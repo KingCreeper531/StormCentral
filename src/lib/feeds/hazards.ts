@@ -389,21 +389,32 @@ const ECCC_RISK: Record<string, string> = { yellow: "#facc15", orange: "#f97316"
 const titleCase = (s: string) => s.replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, before: string, c: string) => before + c.toUpperCase());
 
 /** What is out of Canada's list, which entries are one alert, and which regions each names: collected once, there can be hundreds for one. */
-function ecccAlerts(features: readonly { properties: EcccProps }[], now: number) {
+function ecccAlerts(features: readonly { id?: string | number; properties: EcccProps }[], now: number) {
   const out = (p: EcccProps) => !!p.alert_name_en && p.status_en?.toLowerCase() !== "ended" && !isPast(Date.parse(p.event_end_datetime || p.expiration_datetime || ""), now);
   const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.province, p.published ?? p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
   /** English names, each with the French one. */
   const areasOf = new Map<string, Map<string, string>>();
-  for (const { properties: p } of features) {
-    if (!out(p) || !p.feature_name_en) continue;
+  /**
+   * By Canada's own number of the alert ("5591…0506" of "5591…0506_fea1-816"), which stays through all its updates, so
+   * that one somebody has open or on air goes on in its newest version. With province and kind it was never two at once
+   * in fifteen lists; should it be, the second one goes by its words.
+   */
+  const ids = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const { id: of, properties: p } of features) {
+    if (!out(p)) continue;
     const k = key(p);
+    if (!ids.has(k)) {
+      const id = `eccc-${p.province ?? "ca"}-${p.alert_code ?? "x"}-${shortHash(/^(.+)_fea/.exec(String(of ?? ""))?.[1] ?? k)}`;
+      ids.set(k, taken.has(id) ? `${id}-${shortHash(k)}` : id);
+      taken.add(id);
+    }
+    if (!p.feature_name_en) continue;
     const names = areasOf.get(k) ?? new Map<string, string>();
     if (!names.has(p.feature_name_en)) names.set(p.feature_name_en, p.feature_name_fr || p.feature_name_en);
     areasOf.set(k, names);
   }
-  /** Stable across refreshes (the feed's order isn't), so a selected alert stays selected. */
-  const idOf = (p: EcccProps) => `eccc-${p.province ?? "ca"}-${p.alert_code ?? "x"}-${shortHash(key(p))}`;
-  return { out, key, idOf, areas: (p: EcccProps) => areasOf.get(key(p)) ?? new Map<string, string>() };
+  return { out, key, idOf: (p: EcccProps) => ids.get(key(p))!, areas: (p: EcccProps) => areasOf.get(key(p)) ?? new Map<string, string>() };
 }
 const ecccSent = (p: EcccProps, now: number) => iso(p.publication_datetime) ?? new Date(now).toISOString();
 const ecccText = (p: EcccProps) => (p.alert_text_en ?? "").trim();
@@ -442,7 +453,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
  * One of the map's Canadian alerts in Environment Canada's own French. Only of the very text, time and regions that are
  * on the reader's screen in English (`version`, lib/canada-details): null for any other, or without all of it.
  */
-export function ecccFrench(features: readonly { properties: EcccProps }[], id: string, version: string, now = trueNow()): CanadaFrench | null {
+export function ecccFrench(features: readonly { id?: string | number; properties: EcccProps }[], id: string, version: string, now = trueNow()): CanadaFrench | null {
   const { out, idOf, areas } = ecccAlerts(features, now);
   const p = features.find((f) => out(f.properties) && idOf(f.properties) === id)?.properties;
   const [name, text] = [p?.alert_name_fr?.trim(), p?.alert_text_fr?.trim()];

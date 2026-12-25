@@ -58,7 +58,20 @@ const URL = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&l
 /** Under a minute: the map's own server asks once a minute (feeds/hazards.ts), and should get a new one each time. */
 const LIST_MS = 55_000;
 
-let before = { count: 0, at: 0 };
+/** What an entry says, without its outline. */
+export type EcccWords = Pick<EcccFeature, "id" | "properties">;
+interface State {
+  before: { count: number; at: number };
+  latest?: { list: CanadaList; at: number };
+  /** The words of the one before, for whoever still has that on the screen. */
+  older?: EcccWords[];
+  loading?: Promise<CanadaList>;
+  heard?: (list: CanadaList) => void;
+}
+// One for the whole server: each of its addresses has a copy of this file of its own, and each would load the list again
+// and know another one than the map's.
+const g = globalThis as typeof globalThis & { __stormcentralCanada?: State };
+const state = (): State => (g.__stormcentralCanada ??= { before: { count: 0, at: 0 } });
 /** How long a much shorter list is doubted: a storm's end doesn't halve it within minutes, a fault at their end does. */
 const DOUBT_MS = 15 * 60_000;
 
@@ -124,42 +137,42 @@ export function readCanadaList(raw: Raw, last: { count: number; at: number }, no
   };
 }
 
-let heard: ((list: CanadaList) => void) | undefined;
 /** Who hears of each new list: our server's record of storm warnings (server/canada-storms-file.ts). */
-export const onCanadaList = (tell: (list: CanadaList) => void) => void (heard = tell);
+export const onCanadaList = (tell: (list: CanadaList) => void) => void (state().heard = tell);
 
-let latest: { list: CanadaList; at: number } | null = null;
+async function load(): Promise<CanadaList> {
+  // They ask not to be sent "no-cache", which a request that isn't to be stored says by itself.
+  const raw = await upstreamJson<Raw>(URL, { timeoutMs: 15_000, headers: typeof window === "undefined" ? { "Cache-Control": "max-age=60" } : {} });
+  const now = trueNow();
+  const s = state();
+  const list = readCanadaList(raw, s.before, now);
+  // A doubted one isn't what the next is measured by.
+  if (!list.partial) s.before = { count: raw.features!.length, at: now };
+  s.older = s.latest?.list.features.map(({ id, properties }) => ({ id, properties }));
+  s.latest = { list, at: Date.now() };
+  s.heard?.(list);
+  return list;
+}
 
 /** Canada's list, a minute old at most, or a failure: the map has a rule of its own for what stands in then. */
-export const canadaList = (): Promise<CanadaList> =>
-  cached(
-    "canada-list",
-    LIST_MS,
-    async () => {
-      // They ask not to be sent "no-cache", which a request that isn't to be stored says by itself.
-      const raw = await upstreamJson<Raw>(URL, { timeoutMs: 15_000, headers: typeof window === "undefined" ? { "Cache-Control": "max-age=60" } : {} });
-      const now = trueNow();
-      const list = readCanadaList(raw, before, now);
-      // A doubted one isn't what the next is measured by.
-      if (!list.partial) before = { count: raw.features!.length, at: now };
-      latest = { list, at: Date.now() };
-      heard?.(list);
-      return list;
-    },
-    { staleMs: 0 },
-  );
+export function canadaList(): Promise<CanadaList> {
+  const s = state();
+  if (s.latest && Math.abs(Date.now() - s.latest.at) < LIST_MS) return Promise.resolve(s.latest.list);
+  return cached("canada-list", LIST_MS, () => (s.loading ??= load().finally(() => delete s.loading)), { staleMs: 0 });
+}
 
 /** How long the last list stands in for the notifications while Canada doesn't answer. It says how old it is (`asOf`). */
 const STAND_IN_MS = 8 * 60_000;
 
 export const canadaListOrLast = (): Promise<CanadaList> =>
   canadaList().catch((err: unknown) => {
+    const { latest } = state();
     if (typeof window === "undefined" && latest && Date.now() - latest.at < STAND_IN_MS) return latest.list;
     throw err;
   });
 
-/** The last list that came, whatever its age. */
-export const canadaListHeld = (): CanadaList | null => latest?.list ?? null;
+/** The words of the last two lists that came, the newest first, whatever their age. */
+export const canadaWordsHeld = (): readonly (readonly EcccWords[])[] => [state().latest?.list.features, state().older].flatMap((l) => (l ? [l] : []));
 
 /** Whether a region's area holds a place, by Canada's own line (the map's is simplified). */
 export const holds = (f: EcccFeature, contains: (g: PolygonalGeometry | null) => boolean): boolean => contains(f.geometry as PolygonalGeometry | null);

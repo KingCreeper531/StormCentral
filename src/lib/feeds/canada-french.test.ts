@@ -61,23 +61,59 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-it("comes from the list that's here; a server loads one when it has none, a phone doesn't", async () => {
-  const raw = { timeStamp: new Date(NOW).toISOString(), features: LIST };
-  upstreamJson.mockResolvedValue(raw);
-  const q = new URLSearchParams({ id: shown!.id, version: canadaVersion(shown!) });
-  const load = async () => {
-    vi.resetModules();
-    return (await import("./canada-french")).canadaFrenchFeed;
-  };
-  const server = await load();
-  await expect(server.load(q)).resolves.toMatchObject({ name: "Avertissement de pluie" });
-  await server.load(q);
+const forget = () => delete (globalThis as { __stormcentralCanada?: unknown }).__stormcentralCanada;
+/** A copy of its own, as each address of the built server has one. */
+const copy = async () => {
+  vi.resetModules();
+  return { french: (await import("./canada-french")).canadaFrenchFeed, list: (await import("./canada-list")).canadaList };
+};
+const asked = (a = shown!) => new URLSearchParams({ id: a.id, version: canadaVersion(a) });
+it("comes from the list the server holds, whichever of its addresses loaded it; without any it loads one, a phone doesn't", async () => {
+  forget();
+  upstreamJson.mockReset().mockResolvedValue({ timeStamp: new Date(NOW).toISOString(), features: LIST });
+  const server = await copy();
+  await expect(server.french.load(asked())).resolves.toMatchObject({ name: "Avertissement de pluie" });
+  await (await copy()).list();
+  await (await copy()).french.load(asked());
+  await expect(server.french.load(new URLSearchParams({ id: shown!.id, version: "0" }))).rejects.toMatchObject({ status: 404 });
+  for (const bad of [{ id: "x", version: "0" }, { id: shown!.id, version: "" }, { id: "eccc-<b>", version: "0" }]) await expect(server.french.load(new URLSearchParams(bad))).rejects.toMatchObject({ status: 400 });
   expect(upstreamJson).toHaveBeenCalledOnce();
-  await expect(server.load(new URLSearchParams({ id: shown!.id, version: "0" }))).rejects.toMatchObject({ status: 404 });
-  for (const bad of [{ id: "x", version: "0" }, { id: shown!.id, version: "" }, { id: "eccc-<b>", version: "0" }]) await expect(server.load(new URLSearchParams(bad))).rejects.toMatchObject({ status: 400 });
-  expect(upstreamJson).toHaveBeenCalledOnce();
-  const phone = await load();
+  forget();
+  const phone = await copy();
   vi.stubGlobal("window", {});
-  await expect(phone.load(q)).rejects.toMatchObject({ status: 404 });
+  await expect(phone.french.load(asked())).rejects.toMatchObject({ status: 404 });
   expect(upstreamJson).toHaveBeenCalledOnce();
+});
+
+it("still has the version before, for whoever's map is a minute behind", async () => {
+  forget();
+  const later = LIST.map((f) => ({ ...f, properties: { ...f.properties, published: "2026-12-24T11:59:00.000Z", publication_datetime: "2026-12-24T11:59:00.000Z", alert_text_en: "Rain goes on.", alert_text_fr: "La pluie continue." } }));
+  upstreamJson.mockReset().mockResolvedValueOnce({ features: LIST }).mockResolvedValueOnce({ features: later });
+  const { french, list } = await copy();
+  await list();
+  vi.setSystemTime(NOW + 60_000);
+  await list();
+  const newer = parseEccc({ features: later } as Parameters<typeof parseEccc>[0], NOW)[0]!;
+  await expect(french.load(asked(newer))).resolves.toMatchObject({ text: "La pluie continue." });
+  await expect(french.load(asked())).resolves.toMatchObject({ text: "On prévoit de la pluie, parfois forte." });
+  expect(upstreamJson).toHaveBeenCalledTimes(2);
+  forget();
+});
+
+it("an alert keeps its id through its updates, by Canada's own number, and the French is the newest version's", () => {
+  const numbered = (list: EcccFeature[], n: string) => list.map((f, i) => ({ ...f, id: `${n}_fea1-${i}` }));
+  const parse = (features: EcccFeature[]) => parseEccc({ features } as Parameters<typeof parseEccc>[0], NOW);
+  const before = numbered(LIST, "559");
+  const after = before.map((f) => ({ ...f, properties: { ...f.properties, published: "2026-12-24T11:40:00Z", publication_datetime: "2026-12-24T11:40:00Z", alert_text_en: "Rain goes on.", alert_text_fr: "La pluie continue." } }));
+  const [[a], [b]] = [parse(before), parse(after)];
+  expect(b!.id).toBe(a!.id);
+  expect(b!.description).toBe("Rain goes on.");
+  expect(ecccFrench(after, b!.id, canadaVersion(b!), NOW)!.text).toBe("La pluie continue.");
+  // The old words are never given beside the new ones, nor the other way round.
+  expect(ecccFrench(after, a!.id, canadaVersion(a!), NOW)).toBeNull();
+  expect(ecccFrench(before, b!.id, canadaVersion(b!), NOW)).toBeNull();
+  // Another number is another alert, and two texts under one number are two.
+  expect(parse(numbered(LIST, "560"))[0]!.id).not.toBe(a!.id);
+  const two = parse([before[0]!, after[1]!]);
+  expect(new Set(two.map((x) => x.id)).size).toBe(2);
 });

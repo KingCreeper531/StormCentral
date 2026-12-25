@@ -89,6 +89,8 @@ function useCanadasFrench(a: WeatherAlert): { french: CanadaFrench | null; engli
     staleTime: Infinity,
     retry: 1,
     retryDelay: 3000,
+    // Our server may have it a minute later.
+    refetchInterval: ({ state }) => state.status === "error" && 60_000,
   });
   if (!wanted) return { french: null, english: a.source === "eccc" && t.lang !== "en" ? "only" : null };
   return { french: q.data ?? null, english: q.isError ? "late" : null };
