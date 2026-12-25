@@ -96,3 +96,5 @@ tornado-scans found it from `control.json` and learning days alone, without any 
 - **Learned again:** A, B and the control, all with that term (`nets2/`). The first ones (`nets/`) are dropped without having been counted, whatever they would have given.
 - **The gate only gets stricter:** wherever A had to be above the control, it now has to be above **both**, the old one and the new one.
 - **Tries:** still two (A and B), because no result of the first ones was seen by anybody.
+
+**Settled with the keeper (2026-12-25 00:53 UTC):** all of it agreed, the rule is final again. The first scores (branch tornado-scans-scores, `scores.parquet`) are **dropped, never opened or counted**. Before the count, `left_out.py` looks at the new control and networks on learning days they haven't learned from: the share with a tornado to come has to rise with the score, also below a first chance of 0.05. If not, the keeper hears of it first.
