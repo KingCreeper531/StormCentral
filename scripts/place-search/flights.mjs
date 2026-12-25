@@ -28,7 +28,7 @@ for (let i = 0; i < found.length; i += 100) {
   for (const a of await res.json()) if (Number(a.passengers) > 0) passengers.set(a.icaoId, Number(a.passengers));
 }
 if (passengers.size < 180 || passengers.get("KATL") < 50_000) throw new Error(`Passengers of only ${passengers.size} airports`);
-// The biggest without a number there, 27 million in 2019.
+// The biggest without a number there. A rough figure from memory, not looked up: enough to stand among its neighbours.
 if (!passengers.has("KBWI")) passengers.set("KBWI", 27_000);
 const lines = found.map((a) => `${a.code} ${a.icao === `K${a.code}` ? "" : `${a.icao} `}${a.lat.toFixed(3)} ${a.lon.toFixed(3)} ${passengers.get(a.icao) ?? 0}`);
 const target = path.join(import.meta.dirname, "../../src/lib/place-search/flights.ts");
