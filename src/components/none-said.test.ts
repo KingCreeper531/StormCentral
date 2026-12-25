@@ -13,6 +13,7 @@ import { lookAtClock } from "@/lib/device-clock";
 import { boxAround, LSR_HOURS } from "@/lib/nearby-reports";
 import { DEFAULT_RADAR, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import type { ModeId } from "@/modes/registry";
+import { useAir } from "./broadcast/use-air";
 import { useAirWarnings } from "./broadcast/use-air-warnings";
 import { ModerationQueue } from "./community/moderation-queue";
 import { Feed } from "./community/feed";
@@ -31,6 +32,7 @@ import { WarningsTab } from "./radar/warnings-tab";
 
 // The phone's sheet has the play button; nothing here is about the loop.
 vi.mock("./radar/loop-context", () => ({ useLoop: () => ({ loop: { frames: [], index: 0, ready: [], playing: false } }), useLoopMaybe: () => null }));
+vi.mock("./broadcast/use-air-measure", () => ({ useAirMeasure: () => ({ measure: (s: string) => s.length * 8, family: "x", loaded: true }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => {} }), useSearchParams: () => new URLSearchParams() }));
 
 /**
@@ -137,10 +139,24 @@ describe("warnings", () => {
     expect(read(usePro, lists, 0).warned).toBeNull();
     sleep();
     expect(draw("severe", tab, lists, 0)).not.toMatch(/No (US )?storm warnings/);
-    expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "loading", standsIn: true, local: { all: false } });
+    expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "loading", standsIn: false, old: true, local: { all: false } });
     expect(read(usePro, lists, 0).warned).toBe("unknown");
     // Asked again since: as before.
-    expect(read(useAirWarnings, lists, -11.02)).toMatchObject({ state: "ready", standsIn: false });
+    expect(read(useAirWarnings, lists, -11.02)).toMatchObject({ state: "ready", standsIn: false, old: false });
+  });
+
+  it("on air, an old list with a warning far away says nothing calming of the place, and is still the weather service's, not an archive's", () => {
+    onlineManager.setOnline(true);
+    const far = { id: "w", event: "Tornado Warning", severity: "Extreme", sent: "2026-12-24T18:00:00Z", effective: "2026-12-24T18:00:00Z", expires: "2026-12-24T19:00:00Z", ends: "2026-12-24T19:00:00Z", areaDesc: "Miami-Dade, FL", description: "x", hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: { type: "Polygon", coordinates: [[[-81, 25], [-80, 25], [-80, 26], [-81, 25]]] } };
+    const useAired = () => useAir({ map: null, loop: null, panels: { playing: true, newest: NOW }, family: "reflectivity", place: { ...place, name: "Norman, OK" }, openingZoom: 7, scene: null, dark: false, size: { width: 1280, height: 720 } } as unknown as Parameters<typeof useAir>[0]);
+    const says = (min: number) => JSON.stringify(read(useAired, [[qk.localAlerts(place), noAlerts], [qk.nationalAlerts, { alerts: [far], updated: "" }]], min).layout);
+    expect(says(1)).toContain("No warnings for Norman");
+    expect(says(11)).toContain("Warnings unavailable,");
+    for (const picture of [says(1), says(11)]) {
+      expect(picture).toContain("Miami-Dade County");
+      expect(picture).toContain("radar NOAA");
+      expect(picture).not.toContain("Iowa");
+    }
   });
 });
 
@@ -180,6 +196,9 @@ describe("the same of storms, reports and the rest", () => {
     // With a connection a new one is on its way: a quiet morning doesn't move the page for that.
     onlineManager.setOnline(true);
     expect([state(outlook([], later), 181), state(outlook([risk], past), 600)]).toEqual(["none", "loading"]);
+    // One that was past its time when it came: SPC's file isn't renewed, and grey boxes would stay for as long as that lasts. Also while it's asked for again (11 minutes old).
+    expect([state(outlook([risk], past), 1), state(outlook([], past), 1), state(outlook([risk], past), 11)]).toEqual(["failed", "failed", "failed"]);
+    expect(draw("daily", () => createElement(SevereRiskPanel), outlook([risk], past), 1)).toContain("No data. Severe storms are possible");
   });
 
   it("today's rain isn't zero by an answer of this morning", () => {
@@ -189,6 +208,14 @@ describe("the same of storms, reports and the rest", () => {
     const page = () => createElement(RainfallPanel, { f, now: NOW });
     expect(draw("daily", page, seed, 1)).toContain("No rain so far today");
     expect(draw("daily", page, seed, 121)).not.toContain("No rain so far today");
+    // The folded row, over the totals that an old answer has: "unavailable" only while no new one is on its way, and never "Loading" without a connection.
+    const row = () => createElement(RainfallPanel, { f, now: NOW, fold: true });
+    const [gone, loads] = ["Rain totals are unavailable right now.", "Loading…"];
+    const says = (min: number | null) => [gone, loads].filter((s) => draw("daily", row, seed, min).includes(s));
+    expect([says(1), says(121), says(null)]).toEqual([[], [gone], [gone]]);
+    onlineManager.setOnline(true);
+    expect([says(1), says(121), says(null)]).toEqual([[], [loads], [loads]]);
+    expect(draw("daily", row, seed, 121)).toContain("Today so far");
   });
 
   it("spotters' posts and warnings, the moderators' list, live chasers and cameras: not before there's an answer", () => {
@@ -202,8 +229,44 @@ describe("the same of storms, reports and the rest", () => {
       expect(draw("severe", page, seed, 1)).toMatch(says);
       expect(draw("severe", page, seed, null)).not.toMatch(says);
     }
-    const streams = (data?: object) => words(renderToStaticMarkup(createElement(ChaserStreams, { data, error: null, chaserFor: () => null, onShowOnMap: () => {}, now: NOW } as unknown as React.ComponentProps<typeof ChaserStreams>)));
+    const streams = (data?: object) => words(renderToStaticMarkup(createElement(ChaserStreams, { streams: { data, error: null, errorUpdateCount: 0, fetchStatus: "idle" }, chaserFor: () => null, onShowOnMap: () => {}, now: NOW } as unknown as React.ComponentProps<typeof ChaserStreams>)));
     expect(streams({ live: [], channels: [] })).toContain("No storm chasers on the list are live");
     expect(streams()).not.toContain("No storm chasers");
+  });
+});
+
+describe("without a connection the lists on Radar say so: a question only waits then, and \"Loading\" would stand there for as long as that lasts", () => {
+  const storms = radar((data) => createElement(StormsTab, { data, ...tabProps }));
+  const reports = radar((data) => createElement(ReportsTab, { data, ...tabProps }));
+  const empty: Seed = [[qk.stormCells, { cells: [] }], [qk.stormReports(LSR_HOURS), { reports: [], hours: LSR_HOURS }], [qk.tropical, { storms: [], updated: "" }], [["webcams"], { cams: [] }]];
+  const missing = (html: string) => [...html.matchAll(/Couldn't load ([\w ]+)\. Check your connection and try again\./g)].map((m) => m[1]);
+
+  it.each([["no answer", null, true], ["old empty answers", 400, false]] as const)("%s", (_, min, cams) => {
+    const [a, b] = [draw("severe", storms, empty, min), draw("severe", reports, empty, min)];
+    expect(missing(a)).toEqual([...(cams ? ["the live cameras"] : []), "the NEXRAD storm cells", "the NHC storms", "the NWS storm reports"]);
+    expect(missing(b)).toEqual(["the NWS storm reports", "the spotter posts"]);
+    for (const page of [a, b]) expect(page).not.toMatch(/Loading|No (storm|radar|reports|active)/);
+    onlineManager.setOnline(true);
+    for (const page of [storms, reports]) {
+      expect(draw("severe", page, empty, min)).toContain("Loading");
+      expect(missing(draw("severe", page, empty, min))).toEqual([]);
+    }
+  });
+
+  it("what an old answer has stays listed, with that note", () => {
+    const report = { id: "r", kind: "hail", typeText: "HAIL", lat: place.lat, lon: place.lon, time: new Date(NOW - 60 * MIN).toISOString(), place: "1 N Norman", state: "OK" };
+    const seed: Seed = [[qk.stormReports(LSR_HOURS), { reports: [report], hours: LSR_HOURS }]];
+    for (const page of [storms, reports]) expect(draw("severe", page, seed, 20)).toContain("1 N Norman");
+    expect(missing(draw("severe", reports, seed, 20))).toContain("the NWS storm reports");
+  });
+
+  it("on Guam it's Guam's typhoon advisories that are missing", () => {
+    const home = store.location;
+    Object.assign(store, { location: { ...home, lat: 13.44, lon: 144.79, name: "Hagåtña, GU" } });
+    try {
+      expect(draw("severe", storms, [], null)).toContain("Guam's typhoon advisories couldn't be loaded");
+    } finally {
+      Object.assign(store, { location: home });
+    }
   });
 });

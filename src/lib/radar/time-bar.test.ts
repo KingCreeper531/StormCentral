@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { frameAt, layoutBar, placeLabels, xOf, type BarFrame } from "./time-bar";
+import { hrrrFrames } from "./hrrr";
+import { frameAt, frameNow, layoutBar, placeLabels, xOf, type BarFrame } from "./time-bar";
 
 const MIN = 60_000;
 const T0 = Date.UTC(2026, 9, 14, 0, 0);
@@ -119,6 +120,26 @@ describe("a pull to Now", () => {
     expect(frameAt(bar, x, null)).toBe(12);
     const late = { x: at(bar, 120), hold: 0.05 };
     expect(frameAt(bar, late.x, late)).toBe(frameAt(bar, late.x));
+  });
+});
+
+describe("a press on the word Now", () => {
+  // Six hours of the model, as the loop asks for them: from the end of the estimate, or from the newest scan without one.
+  const withEstimate = layoutBar([...scans(12), ...nowcast, ...hrrrFrames(T0 + 60 * MIN, T0, 6)]);
+  const without = layoutBar([...scans(12), ...hrrrFrames(T0, T0, 6)]);
+  it("goes to the newest scan, also with our estimate switched off, where the model's first frame begins right after it", () => {
+    for (const bar of [withEstimate, without]) for (const age of [0, 3, 9, 30, 59]) expect(frameNow(bar, T0 + age * MIN), `${age} min`).toBe(11);
+  });
+  it("goes where a pull to Now goes once the scans are hours old: to a frame of about now, not to last night's", () => {
+    const times = [...scans(12), ...nowcast, ...hrrrFrames(T0 + 60 * MIN, T0, 6)].map((f) => f.time);
+    for (const age of [61, 75, 120, 300]) {
+      const now = T0 + age * MIN;
+      const x = xOf(withEstimate, now)!;
+      const i = frameNow(withEstimate, now)!;
+      expect(i, `${age} min`).toBe(frameAt(withEstimate, x, { x, hold: 0.02 }));
+      expect(Math.abs(times[i]! - now), `${age} min`).toBeLessThanOrEqual(30 * MIN);
+    }
+    expect(frameNow(withEstimate, T0 + 12 * 60 * MIN)).toBeNull();
   });
 });
 

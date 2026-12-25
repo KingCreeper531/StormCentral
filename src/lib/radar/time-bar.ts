@@ -113,7 +113,7 @@ export function xOf(bar: TimeBar, at: number): number | null {
 }
 
 /** The newest scan on the bar. */
-export const newestScan = (bar: TimeBar): BarCell | undefined => bar.cells.findLast((c) => c.kind === "scans");
+const newestScan = (bar: TimeBar): BarCell | undefined => bar.cells.findLast((c) => c.kind === "scans");
 
 /**
  * The frame under a pointer at `x` (0 to 1): the nearest one, also from the gaps and beyond the ends. Around "Now"
@@ -140,6 +140,17 @@ export function frameAt(bar: TimeBar, x: number, now?: { x: number; hold: number
     }
   }
   return best ? best.i : null;
+}
+
+/**
+ * The frame a press on the word "Now" goes to: the newest scan. Once that's an hour old or more (the device slept), what
+ * the bar has at "Now", as for a pull there: the model's frame.
+ */
+export function frameNow(bar: TimeBar, now: number): number | null {
+  const scan = newestScan(bar);
+  if (scan && now - scan.to < HOUR_MS) return scan.i;
+  const x = xOf(bar, now);
+  return x == null ? null : frameAt(bar, x, { x, hold: 0 });
 }
 
 /* ---------- the words under it ---------- */

@@ -17,6 +17,7 @@ import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
+import { useWhyNoAnswer } from "./waits";
 
 /** How many the list shows; the newest are what matters while a storm is on. */
 const SHOWN = 40;
@@ -65,19 +66,22 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
   const official = layers.showStormReports;
   const spotters = layers.showReports && COMMUNITY_ENABLED;
   const waiting = (official && !d.none.lsr) || (spotters && !d.none.posts);
-  const failed = (official && !!d.lsr.error) || (spotters && !!d.nearPosts.error);
+  const [whyOfficial, whyPosts] = [useWhyNoAnswer(d.lsr), useWhyNoAnswer(d.nearPosts)];
+  const noOfficial = official && (d.none.lsr ? d.lsr.error : whyOfficial);
+  const noPosts = spotters && (d.none.posts ? d.nearPosts.error : whyPosts);
+  const failed = !!noOfficial || !!noPosts;
   const pick = (r: NearbyReport) => (r.kind === "lsr" ? onFocus("lsr", r.id, r.report.lon, r.report.lat) : onFocus("post", r.id, r.post.lon, r.post.lat));
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
   return (
     <div className="pt-1">
-      {official && !!d.lsr.error && (
+      {!!noOfficial && (
         <div className="px-4 pt-2 pb-1 md:px-6">
-          <ErrorNote error={d.lsr.error} what="the NWS storm reports" />
+          <ErrorNote error={noOfficial} what="the NWS storm reports" />
         </div>
       )}
-      {spotters && !!d.nearPosts.error && (
+      {!!noPosts && (
         <div className="px-4 pt-2 pb-1 md:px-6">
-          <ErrorNote error={d.nearPosts.error} what="the spotter posts" />
+          <ErrorNote error={noPosts} what="the spotter posts" />
         </div>
       )}
       {nearby.length > 0 ? (

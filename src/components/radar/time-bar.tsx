@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/use-t";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
-import { frameAt, newestScan, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
+import { frameAt, frameNow, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { clockIn, fmtIn } from "@/lib/weather/view";
@@ -316,8 +316,10 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
 
   const nowX = xOf(bar, now);
   const { setIndex } = loop;
-  const newest = newestScan(bar)?.i;
-  const toNow = useCallback(() => newest != null && setIndex(newest), [newest, setIndex]);
+  const toNow = useCallback(() => {
+    const i = frameNow(bar, now);
+    if (i != null) setIndex(i);
+  }, [bar, now, setIndex]);
 
   /** `press`: also onto the frame that's showing, which stops the loop there. */
   const scrubTo = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
