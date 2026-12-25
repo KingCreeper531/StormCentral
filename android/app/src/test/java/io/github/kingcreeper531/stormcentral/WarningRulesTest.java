@@ -15,11 +15,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /** Android's rules for telling about warnings, on the same list the page's tests run (src/lib/alerting/engine.test.ts). */
@@ -394,6 +396,58 @@ public class WarningRulesTest {
         // Home has taken it over: it's home's.
         spots.put("w@home", "35.228,-97.440");
         assertEquals("[x@gone]", WarningRules.leftBehind(told, spots, watched, now).toString());
+    }
+
+    /** As on the page (notification-owner.test.ts): deleted by mistake and saved again a minute later, the place is told again. */
+    @Test
+    public void tellsAPlaceAgainWhoseNotificationWasTakenDown() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject(), levels = new JSONObject();
+        for (String k : new String[] {"w@home", "id1@home", "z@home", "w@school", "id1@school"}) {
+            told.put(k, now + HOUR);
+            levels.put(k, 1);
+        }
+        JSONObject spots = new JSONObject().put("w@home", "35.223,-97.439").put("w@school", "35.232,-97.439").put("z@home", "35.300,-97.439");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("school", new double[] {35.2316, -97.4392});
+        WarningRules.takeOver(told, levels, spots, watched);
+        assertEquals("[w@home]", WarningRules.leftBehind(told, spots, watched, now).toString());
+        WarningRules.untell(told, levels, spots, "w@home");
+        // The other warning, whose notification is still there, stays noted.
+        assertEquals(new TreeSet<>(Arrays.asList("w@school", "id1@school", "z@home")), told.keySet());
+        assertEquals(told.keySet(), levels.keySet());
+        assertEquals(new TreeSet<>(Arrays.asList("w@school", "z@home")), spots.keySet());
+    }
+
+    /** Also there: of two older notes for one spot the worse one counts, whichever comes first. */
+    @Test
+    public void takesOverTheWorstThatWasTold() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("again", new double[] {35.2226, -97.4392});
+        for (double[] was : new double[][] {{0, 3}, {3, 0}}) {
+            JSONObject told = new JSONObject().put("w@home", now + HOUR).put("w@current", now + HOUR);
+            JSONObject levels = new JSONObject().put("w@home", was[0]).put("w@current", was[1]);
+            JSONObject spots = new JSONObject().put("w@home", "35.223,-97.439").put("w@current", "35.223,-97.440");
+            WarningRules.takeOver(told, levels, spots, watched);
+            assertEquals(3, levels.optDouble("w@again"), 0);
+            assertEquals(was[0] > was[1] ? "35.223,-97.439" : "35.223,-97.440", spots.optString("w@again"));
+        }
+    }
+
+    /** Also there: Home is saved where My location is, and Norman beside it is asked about first. */
+    @Test
+    public void aNewPlaceTakesOverBeforeAnythingIsTakenDown() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject().put("w@norman", now + HOUR).put("w@current", now + HOUR), levels = new JSONObject();
+        JSONObject spots = new JSONObject().put("w@norman", "35.229,-97.439").put("w@current", "35.223,-97.439");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("norman", new double[] {35.2289, -97.4392});
+        watched.put("home", new double[] {35.2226, -97.4392});
+        assertEquals("[w@current]", WarningRules.leftBehind(told, spots, watched, now).toString());
+        WarningRules.takeOver(told, levels, spots, watched);
+        assertEquals("35.223,-97.439", spots.optString("w@home"));
+        assertTrue(WarningRules.leftBehind(told, spots, watched, now).isEmpty());
     }
 
     /** As on the page (engine.test.ts): cancelled for a part and continued for the rest, a warning can be missing from one list. */

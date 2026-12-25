@@ -258,12 +258,15 @@ public final class AlertsWorker extends Worker {
         int warnings = 0;
         int known = 0;
         boolean homeWarned = false;
+        // How far the phone's clock is ahead of the NWS's, below zero.
+        int ahead = 0;
         CheckResult result = CheckResult.of(warningPlaces.size());
         for (Place p : warningPlaces) {
             try {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
                 warnings += r[0];
                 sent += r[1];
+                ahead = Math.min(ahead, r[3]);
                 known++;
                 if (p == home || (home != null && p == sameSpot(all, home))) homeWarned = r[2] > 0;
             } catch (NotCovered e) {
@@ -273,6 +276,11 @@ public final class AlertsWorker extends Worker {
                 missed[0] = true;
                 result.problem(CheckResult.WARNINGS, p.name);
             }
+        }
+        try {
+            tidy(ctx, cfg, now + ahead);
+        } catch (Exception e) {
+            // The next check does it.
         }
 
         JSONObject lightning = settings.optJSONObject("lightning");
@@ -345,7 +353,7 @@ public final class AlertsWorker extends Worker {
     /** The NWS doesn't warn for the place. */
     private static final class NotCovered extends IOException {}
 
-    /** Returns {active matching warnings, notifications sent}. */
+    /** Returns {active matching warnings, notifications sent, those that lead or watch, how far the phone's clock is ahead of the NWS's: below zero, or 0}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
@@ -380,7 +388,7 @@ public final class AlertsWorker extends Worker {
         int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
         update(ctx, cfg, p, all, now, changed, off);
-        return new int[] {alerts.size(), sent, leading};
+        return new int[] {alerts.size(), sent, leading, (int) Math.max(Math.min(0, off), Integer.MIN_VALUE)};
     }
 
     /**
@@ -396,7 +404,7 @@ public final class AlertsWorker extends Worker {
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
             Map<String, double[]> watched = watchedAt(cfg);
-            WarningRules.takeOver(told, levels, spots, p.id, p.lat, p.lon, watched);
+            WarningRules.takeOver(told, levels, spots, watched);
             Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
@@ -460,16 +468,36 @@ public final class AlertsWorker extends Worker {
                     }
                 }
             }
-            if (!showing.isEmpty()) {
-                for (String key : WarningRules.leftBehind(told, spots, watched, now)) {
-                    for (double level : WarningRules.LEVELS) {
-                        int id = warningId(key.substring(0, key.lastIndexOf('@')), spots.optString(key), level);
-                        if (showing.containsKey(id)) Notifier.takeDown(ctx, id);
-                    }
-                }
-            }
             WarningRules.forget(told, levels, now);
             WarningRules.forgetOthers(spots, told);
+            WarningRules.forgetOthers(missing, told);
+            writeJson(ctx, SEEN_ALERT_MISSING, missing);
+            writeTold(ctx, told, levels, spots);
+        }
+    }
+
+    /**
+     * Once every place has been asked about, and with none too: takes down what nobody looks after any more. Such a place
+     * hasn't been told then.
+     */
+    private static void tidy(Context ctx, JSONObject cfg, long now) throws JSONException {
+        synchronized (SEEN_LOCK) {
+            JSONObject told = readJson(ctx, SEEN_ALERTS);
+            JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
+            JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
+            Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
+            Map<String, double[]> watched = watchedAt(cfg);
+            // Also when no place could be asked about: a notification may be a new place's by now.
+            WarningRules.takeOver(told, levels, spots, watched);
+            for (String key : WarningRules.leftBehind(told, spots, watched, now)) {
+                for (double level : WarningRules.LEVELS) {
+                    int id = warningId(key.substring(0, key.lastIndexOf('@')), spots.optString(key), level);
+                    if (showing.containsKey(id)) Notifier.takeDown(ctx, id);
+                }
+                WarningRules.untell(told, levels, spots, key);
+            }
+            // Told again, it would be missing from before.
+            JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
             WarningRules.forgetOthers(missing, told);
             writeJson(ctx, SEEN_ALERT_MISSING, missing);
             writeTold(ctx, told, levels, spots);

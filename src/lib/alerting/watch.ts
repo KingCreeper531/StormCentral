@@ -58,26 +58,44 @@ export const spotFor = (spots: Spots, event: string, place: SavedPlace, watched:
  * Notifications nobody looks after any more, of places that aren't watched now: over by what they say, or a watched place
  * within a kilometer has one for the same warning. Not one that a watched place has taken over.
  */
-export function leftBehind(told: Told, spots: Spots, watched: readonly SavedPlace[], now: number): { event: string; spot: string; level: number }[] {
+export function leftBehind(told: Told, spots: Spots, watched: readonly SavedPlace[], now: number): { event: string; id: string; spot: string }[] {
   return Object.entries(spots).flatMap(([k, spot]) => {
     const at = k.lastIndexOf("@");
     const [event, id] = [k.slice(0, at), k.slice(at + 1)];
     if (watched.some((p) => p.id === id || spots[`${event}@${p.id}`] === spot)) return [];
     const over = isPast(told.ends[k] ?? 0, now) || watched.some((p) => told.ends[`${event}@${p.id}`] != null && kmFrom(spot, p) < THERE_KM);
-    return over ? [{ event, spot, level: told.levels[k] ?? 0 }] : [];
+    return over ? [{ event, id, spot }] : [];
   });
 }
 
 /**
+ * The place's notification is gone, and nobody watches it: watched again, it's told again. Else one deleted by mistake
+ * and saved again had neither a sound nor anything on the screen. The notes by the messages' ids name no event, so all
+ * of the place's go: told twice is better than not told.
+ */
+export function untell(told: Told, spots: Spots, event: string, id: string) {
+  for (const k of Object.keys(told.ends)) {
+    if (k !== `${event}@${id}` && (!k.endsWith(`@${id}`) || k in spots)) continue;
+    delete told.ends[k];
+    delete told.levels[k];
+  }
+  delete spots[`${event}@${id}`];
+}
+
+/**
  * A place has been told what was told of the same spot under another id, with a notification that names that spot. `from`
- * says of an id, and of the spot it was told at, whether it's that place.
+ * says of an id, and of the spot it was told at, whether it's that place. Of several the one told the worst: else an
+ * emergency told here already would sound once more.
  */
 function takeOver(told: Told, spots: Spots, place: string, from: (id: string, spot: string | undefined) => boolean) {
+  const taken = new Set<string>();
   for (const k of Object.keys(told.ends)) {
     const at = k.lastIndexOf("@");
     const [event, id] = [k.slice(0, at), k.slice(at + 1)];
     const mine = `${event}@${place}`;
-    if (id === place || told.ends[mine] != null || !from(id, spots[k])) continue;
+    if (id === place || !from(id, spots[k])) continue;
+    if (told.ends[mine] != null && !(taken.has(mine) && (told.levels[k] ?? 0) > told.levels[mine]!)) continue;
+    taken.add(mine);
     told.ends[mine] = told.ends[k]!;
     told.levels[mine] = told.levels[k] ?? 0;
     if (spots[k]) spots[mine] = spots[k];

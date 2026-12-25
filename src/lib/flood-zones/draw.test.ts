@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { drawTile, patternCell, REPEAT, TILE } from "./draw";
-import { cellsOf, MASK_SIZE, ZONE } from "./mask";
+import { cellsOf, MASK_SIZE } from "./mask";
+import { ZONE } from "./shown";
 
 const square = (paint: (x: number, y: number) => number) => {
   const zones = Uint8Array.from({ length: MASK_SIZE * MASK_SIZE }, (_, i) => paint(i % MASK_SIZE, Math.floor(i / MASK_SIZE)));

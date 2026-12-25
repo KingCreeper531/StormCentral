@@ -25,7 +25,7 @@ import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
 import { dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
-import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, watchedPlaces } from "./watch";
+import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 
 export interface EngineIO {
   now(): number;
@@ -263,14 +263,18 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
       }
     }
   }
-  for (const { event, spot, level } of io.replace ? leftBehind(told, spots, watched, now) : []) {
-    for (const l of LEVELS.filter((l) => l <= level)) {
+  for (const { event, id, spot } of io.replace ? leftBehind(told, spots, watched, now) : []) {
+    let down = true;
+    // Every one there may be: another place told of worse at the same spot can have left it.
+    for (const l of LEVELS) {
       try {
         await io.replace!(hashId(idOf({ event, level: l }, spot)), null, null);
       } catch (err) {
+        down = false;
         io.log?.(`notification not taken down: ${String(err)}`);
       }
     }
+    if (down) untell(told, spots, event, id);
   }
   forget(told, now, spots, missing);
   save();
