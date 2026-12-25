@@ -130,8 +130,8 @@ final class WarningRules {
     private static final String ANNOUNCED = "\\bTHIS IS AN? %1$s EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )%1$s EMERGENCY FOR\\b(?![^.]*\\bCANCEL)";
     private static final Pattern TORNADO_ANNOUNCED = Pattern.compile(String.format(ANNOUNCED, "TORNADO"));
     private static final Pattern FLOOD_ANNOUNCED = Pattern.compile(String.format(ANNOUNCED, "FLASH FLOOD"));
-    /** The words, other than of one that may still come. */
-    private static final String NAMED = "%1$s EMERGENCY(?! (?:MAY|WILL|MIGHT|COULD|WOULD|TO FOLLOW)\\b)";
+    /** The words, other than of one that may still come. One that "will remain" or "will continue" is there. */
+    private static final String NAMED = "%1$s EMERGENCY(?! (?:MAY|WILL(?! (?:REMAIN|CONTINUE|BE EXTENDED)\\b)|MIGHT|COULD|WOULD|TO FOLLOW)\\b)";
     private static final Pattern TORNADO_NAMED = Pattern.compile(String.format(NAMED, "TORNADO"));
     private static final Pattern FLOOD_NAMED = Pattern.compile(String.format(NAMED, "FLASH FLOOD"));
 

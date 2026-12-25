@@ -388,7 +388,7 @@ describe.each([["TORNADO", "Tornado Warning", "tornadoDamageThreat"], ["FLASH FL
     expect(read(says, { [tag]: ["CATASTROPHIC"] })).toMatchObject({ tags: [`${kind} EMERGENCY`] });
   });
 
-  it.each(["Notably, a KIND emergency remains in effect for Jackson County", "A KIND EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "KIND EMERGENCY CONTINUES FOR NORMAN", "a KIND emergency mayhem", "A KIND emergency may be issued. The KIND emergency goes on."])("is only named: %s", (words) => {
+  it.each(["Notably, a KIND emergency remains in effect for Jackson County", "A KIND EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "KIND EMERGENCY CONTINUES FOR NORMAN", "a KIND emergency mayhem", "The KIND emergency will remain in effect until 6 PM", "The KIND emergency will\ncontinue", "The KIND emergency will be extended", "A KIND emergency may be issued. The KIND emergency goes on."])("is only named: %s", (words) => {
     expect(read(words.replaceAll("KIND", kind))).toMatchObject({ tags: [`${kind} EMERGENCY`], onlyNamed: [`${kind} EMERGENCY`] });
   });
 

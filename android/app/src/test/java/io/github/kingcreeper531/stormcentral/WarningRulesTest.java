@@ -109,7 +109,7 @@ public class WarningRulesTest {
                 props.put("parameters", new JSONObject().put(tag, new JSONArray().put("CATASTROPHIC")));
                 assertEquals(says + " Tagged.", 3, WarningRules.dangerLevel(props), 0);
             }
-            for (String says : new String[] {"Notably, a %s emergency remains in effect for Jackson County", "A %s EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "%s EMERGENCY CONTINUES FOR NORMAN", "a %s emergency mayhem", "A %s emergency may be issued. The %s emergency goes on."}) {
+            for (String says : new String[] {"Notably, a %s emergency remains in effect for Jackson County", "A %s EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "%s EMERGENCY CONTINUES FOR NORMAN", "a %s emergency mayhem", "The %s emergency will remain in effect until 6 PM", "The %s emergency will\ncontinue", "The %s emergency will be extended", "A %s emergency may be issued. The %s emergency goes on."}) {
                 assertEquals(says, WarningRules.NAMED_ONLY, WarningRules.dangerLevel(new JSONObject().put("event", event).put("description", says.replace("%s", kind))), 0);
             }
             for (String says : new String[] {"...%s EMERGENCY FOR ROSWELL...", "This is a %s\nEMERGENCY for Roswell", "At 605 PM EDT, %s EMERGENCY FOR SOUTH SHORE AREA."}) {

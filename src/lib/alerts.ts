@@ -469,7 +469,7 @@ const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined
  * announces it: "...FLASH FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for", or in the middle of a
  * sentence, "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." (Charleston, September 27, 2024, without the
  * tag). "named": only the words are there, "remains in effect for" another county, or a wording nobody has thought of.
- * Null: no word of it, or only of one that may still come ("may be issued"). WarningRules.java has the same for Android.
+ * Null: no word of it, or only of one that may still come ("may be issued"; one that "will remain" or "will continue" is there). WarningRules.java has the same for Android.
  */
 export type Emergency = "declared" | "named" | null;
 const EMERGENCIES = Object.fromEntries(
@@ -479,7 +479,7 @@ const EMERGENCIES = Object.fromEntries(
       // Looked for first, in the text as sent: most have none of it, and the whole country's list is long.
       words: new RegExp(`${kind.replace(" ", "\\s+")}\\s+EMERGENCY`, "i"),
       announced: new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`),
-      named: new RegExp(`${kind} EMERGENCY(?! (?:MAY|WILL|MIGHT|COULD|WOULD|TO FOLLOW)\\b)`),
+      named: new RegExp(`${kind} EMERGENCY(?! (?:MAY|WILL(?! (?:REMAIN|CONTINUE|BE EXTENDED)\\b)|MIGHT|COULD|WOULD|TO FOLLOW)\\b)`),
     },
   ]),
 ) as Record<"TORNADO" | "FLASH FLOOD", { words: RegExp; announced: RegExp; named: RegExp }>;
