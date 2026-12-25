@@ -500,3 +500,6 @@ Commit 78cd3b3c froze the candidate too early: the parent session had corrected 
 
 ### Version 1 stands (2026-12-25, 05:42 UTC)
 The parent session has decided (05:33 UTC): the freeze of 78cd3b3c stands. The very same `frozen.json` is back (SHA-256 `8557051497ab7ed2eb243f4b9f3fa6863e551d6444d0614406bf54b72d5fd472`), every file as in that commit. Version 1 is the fallback and the yardstick: if the join passes its count on the open days, version 2 goes to the exam and version 1 never does; if not, version 1 goes. The exam's one command, its form and a rehearsal on ten open days are in `exam/`.
+
+### The join didn't pass (2026-12-25, 06:55 UTC, counted by tornado-together, cb45ded8 there)
+232 open days that both paths share, 2.7 marks a day: idea 6 alone 41.0 of 100 right, path 2 alone 37.2, the joined line 43.7; +2.7 over idea 6 (99% range -1.5 to 5.4). Not above zero, so there is no version 2 from it. **Version 1 stays idea 6 alone, frozen in 78cd3b3c,** and is the one for the exam. The keeper runs that on the parent session's word.
