@@ -83,7 +83,8 @@ describe("a storm that turns but leads the page only for its rain or hail", () =
     const { lead, list } = draw([cell("N1", 30, {}), cell("N2", 45, { meso: null, maxDbz: 60 })]);
     expect(lead("bar")).toContain(TURNS);
     expect(list).not.toContain(TURNS);
-    expect(list).toContain(ACT);
+    expect([lead("full"), lead("bar")].every((x) => x.includes(ACT))).toBe(true);
+    expect(list).not.toContain(ACT);
     expect(list).not.toContain("Rotating storm");
   });
   it("is spoken of without the calm half where nobody knows of the warnings", () => {
@@ -92,5 +93,15 @@ describe("a storm that turns but leads the page only for its rain or hail", () =
       expect(lead(size)).toContain(TURNS);
       expect(lead(size)).not.toContain(CALM);
     }
+  });
+  it("says what to do under one that leads as rotating too, once, and nothing of it under a plain one", () => {
+    const strong = cell("N3", 30, { tvs: "TVS", maxDbz: 60 });
+    for (const cells of [[strong], [strong, cell("N4", 45, { tvs: "TVS", maxDbz: 60 })]]) {
+      const { opening, lead, list } = draw(cells);
+      expect(opening.storm!.title).toContain("Rotating storm about");
+      for (const size of ["full", "bar"] as const) expect(lead(size).split(ACT)).toHaveLength(2);
+      expect(list).not.toContain(ACT);
+    }
+    expect(draw([cell("N5", 30, { meso: null, maxDbz: 60 })]).lead("full")).not.toContain(ACT);
   });
 });

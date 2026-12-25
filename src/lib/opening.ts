@@ -12,7 +12,7 @@ import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
-import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
+import { compassWord, destination, geometryContains, distanceToGeometryKm, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
@@ -569,6 +569,8 @@ export interface Opening {
   notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
+  /** Under a storm that leads: no official warning is out for the place, by its own recent and whole answer, whatever else (a watch, an advisory) is. `beside`: the name of one whose edge is this near that nobody should hear "none". */
+  official: { checkedAt: number; beside: string | null } | null;
   /** A warning leads, and the place's list couldn't be refreshed or is old and being asked for again: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
   stale: string | null;
   /** All of the place's alerts, most urgent first. */
@@ -585,6 +587,29 @@ const MAX_ROWS = 2;
 
 /** The place's own list is there and recent: what isn't in it isn't in effect here any more. */
 export const isAnswered = (o: Pick<Opening, "stale" | "notice"> & Partial<Pick<Opening, "unsure">>) => !o.unsure && !o.stale && !["unknown", "checking", "partial"].includes(o.notice?.about ?? "");
+
+/** An answer older than this isn't about "right now": the pages with a storm ask every minute, so by then asking fails. */
+const NOW_MIN = 2;
+
+/**
+ * Beside a storm that leads: whether an official warning is out for the place, for "Follow official warnings" reads as if
+ * one were. "None" only from the place's own recent and whole answer, with its age once that isn't from just now, and
+ * never as an all-clear. `detail`: whose word it is, where there's room.
+ */
+export function officialNow({ official, noWarnings, notice }: Pick<Opening, "official" | "noWarnings" | "notice">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
+  const { t, now } = say;
+  const name = placeInSentence(place.name);
+  if (official?.beside) return { now: name ? t("{event} right beside {place}.", { event: official.beside, place: name }) : t("{event} right beside your area.", { event: official.beside }), more: t("Follow official warnings.") };
+  if (official) {
+    // In this order, and both alike: with "none" first a hurried reader relaxed, with it in thinner letters one was thought to be out.
+    const can = t("An official warning can come any minute.");
+    const n = Math.floor(Math.max(0, now - official.checkedAt) / MIN);
+    if (n >= NOW_MIN) return { now: `${can} ${name ? t("None was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("None was out for your area at the last check, {n} min ago.", { n })}`, more: "" };
+    return { now: `${can} ${name ? t("None is out for {place} right now.", { place: name }) : t("None is out for your area right now.")}`, more: "", detail: `${noWarnings?.detail ?? checkedLine(official.checkedAt, say)}.` };
+  }
+  if (!notice) return null;
+  return { now: notice.about === "partial" ? t("We can't check all warnings right now.") : `${notice.title}.`, more: t("Follow official warnings.") };
+}
 
 /** Whether a warning to act on is in effect at the place: also at the example's, where none leads. Nothing that calms may be said beside it. */
 export const actsHere = (o: Pick<Opening, "warning" | "example" | "alerts">): boolean => !!o.warning || (o.example != null && o.alerts.some(slabLevel));
@@ -668,6 +693,14 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
   return passing[0] ? passingWords(passing[0], input.place, say) : null;
 }
 
+/** A place this near to a warned area's edge isn't told that there's none: a phone's own position can be off by as much. */
+const BESIDE_KM = 2;
+/** The most serious warning on the map that ends right beside the place. */
+function besideName({ national = [], place }: OpeningInput, { t, now }: Speaking): string | null {
+  const near = inEffect([...national], now).filter((a) => a.geometry && isWarning(a) && !NOT_FOR_PLACES.has(a.source) && !isTest(a) && !isOver(a) && distanceToGeometryKm(a.geometry, place) <= BESIDE_KM);
+  return near.length ? warningName(near.reduce((x, y) => (y.rank > x.rank ? y : x)), t) : null;
+}
+
 /** Decides what the page opens with, and words it. */
 export function openingState(input: OpeningInput, say: Speaking): Opening {
   const { t, now } = say;
@@ -734,6 +767,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     moreText: more > 0 ? t("{n} more", { n: more }) : null,
     storm,
     notice,
+    official: kind === "storm" && check === "quiet" && !alerts.some(isWarning) ? { checkedAt, beside: besideName(input, say) } : null,
     noWarnings:
       check === "quiet" && !alerts.length && !example
         ? input.lookingBack

@@ -4,7 +4,8 @@ import { Clock, Globe, Info, RefreshCw, ShieldCheck, Siren, TriangleAlert } from
 import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
-import { HAIL_IN, whole, type StormWords } from "@/lib/opening";
+import { HAIL_IN, officialNow, whole, type StormWords } from "@/lib/opening";
+import { actOfLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
@@ -157,6 +158,10 @@ export function StormLead({
   const listed = m.tracks.some((l) => l !== own);
   // It leads for its rain and hail, and turns too.
   const turns = own?.asRain ? own.plain : null;
+  // The time stays on one line, so it counts as one word: with its zone and large text it was wider than a phone.
+  const time = hourIn(m.say.timeZone, s.at, m.say.t);
+  const act = actOfLead(m.opening, m.tracks);
+  const official = officialNow(m.opening, m.place, m.say);
   const read = warned && (
     <button type="button" onClick={() => openWarningText(warned)} className={slabButton("line", null, size === "bar" ? "relative z-[1] text-sm" : "relative z-[1] mt-4")}>
       {t("Read the warning")}
@@ -172,8 +177,13 @@ export function StormLead({
               {title}
             </PlainHeading>
             <p className="text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
-              {s.detail} {turns?.risk} {s.note}
+              {s.detail} {turns?.risk} {act} {!official && s.note}
             </p>
+            {official && (
+              <p className="mt-0.5 text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
+                <b className="font-semibold text-ink">{official.now}</b> {official.more}
+              </p>
+            )}
           </div>
         </div>
         {read}
@@ -182,17 +192,22 @@ export function StormLead({
   return (
     <section {...WARNING_LINE} aria-label={t("Storm on its way")} className={cn("relative pt-3 pb-4 md:pt-1.5", PAD, className)}>
       <div className="@container">
-        <h1 className={cn(TITLE, "mb-2 md:mt-2")} style={{ fontSize: fitWords(s.title, TITLE_REM) }}>
+        <h1 className={cn(TITLE, "mb-2 md:mt-2")} style={{ fontSize: fitWords(s.title.replace(time, time.replace(/\s/g, "_")), TITLE_REM) }}>
           {title}
         </h1>
       </div>
       <p className={TEXT}>
-        <b className="font-semibold text-ink">{first}</b> {rest} {turns?.risk} {!listed && turns?.act} {extras(s, m.say)}
+        <b className="font-semibold text-ink">{first}</b> {rest} {turns?.risk} {act} {extras(s, m.say)}
       </p>
-      {!listed && (
+      {official && (
+        <p className={cn(TEXT, "mt-2.5")}>
+          <b className="font-semibold text-ink">{official.now}</b> {official.more} {official.detail}
+        </p>
+      )}
+      {!listed && (mapped || !official) && (
         <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">
           {mapped && !warned && <EstimateArrowIcon className="shrink-0 text-ink" />}
-          <span>{mapped && !warned ? t("Dashed on the map. Follow official warnings.") : s.note}</span>
+          <span>{mapped && !warned ? (official ? t("The storm's path is dashed on the map.") : t("Dashed on the map. Follow official warnings.")) : s.note}</span>
         </p>
       )}
       {!listed && <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2" />}
@@ -208,7 +223,9 @@ export function StormLead({
  * "we can't check warnings" already leads, or a watch is shown.
  */
 export function CheckLine({ model: m, className }: { model: Pick<Model, "opening">; className?: string }) {
-  const { noWarnings, notice } = m.opening;
+  const { noWarnings, notice, kind } = m.opening;
+  // Said beside the storm that leads (officialNow).
+  if (kind === "storm" && noWarnings) return null;
   const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
   if (!line) return null;
   const Icon = noWarnings ? ShieldCheck : notice?.about === "uncovered" ? Globe : notice?.about === "partial" ? Info : Clock;
