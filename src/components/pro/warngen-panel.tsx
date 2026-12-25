@@ -281,7 +281,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
               <p className="text-ink-2">{t("Click the storm's core on any panel (drag me to storm).")}</p>
             ) : g.motion ? (
               <p className="font-mono text-ink">
-                {t("Moving {dir} at {mph} mph", { dir: compassPoint(g.motion.headingDeg), mph: Math.round(g.motion.speedKt * KT_TO_MPH) })}, {String(Math.round(motionFrom(g.motion))).padStart(3, "0")}°/{Math.round(g.motion.speedKt)} kt
+                {t("Moving {dir} at {mph}\u00a0mph", { dir: compassPoint(g.motion.headingDeg), mph: Math.round(g.motion.speedKt * KT_TO_MPH) })}, {String(Math.round(motionFrom(g.motion))).padStart(3, "0")}°/{Math.round(g.motion.speedKt)}&nbsp;kt
               </p>
             ) : (
               <p className="text-ink-2">
@@ -315,7 +315,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-ink">{t("Polygon")}</span>
                 <span className="font-mono text-ink-2">
-                  {openRing(g.polygon).length} · {Math.round(ringAreaKm2(g.polygon)).toLocaleString(t.locale)} km²
+                  {openRing(g.polygon).length} · {Math.round(ringAreaKm2(g.polygon)).toLocaleString(t.locale)}&nbsp;km²
                 </span>
               </div>
               <p className="text-ink-2">{t("Drag corners on any panel. Drag a midpoint to add a corner; right-click or double-click a corner to remove it.")}</p>

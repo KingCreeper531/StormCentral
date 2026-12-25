@@ -18,9 +18,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -186,11 +188,13 @@ public class WarningRulesTest {
         List<JSONObject> here = new ArrayList<>();
         here.add(hurricane);
         for (WarningRules.News n : WarningRules.newsFor(told, levels, here, "home", now)) WarningRules.remember(told, levels, n);
+        JSONObject runs = new JSONObject();
+        WarningRules.noteRuns(runs, told, here, "home", now);
         List<JSONObject> none = new ArrayList<>();
-        assertEquals("taken back", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut - HOUR)));
-        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + HOUR)));
-        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 5 * HOUR)));
-        assertEquals("over", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 7 * HOUR)));
+        assertEquals("taken back", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut - HOUR, runs, ranOut - HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + HOUR, runs, ranOut + HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 5 * HOUR, runs, ranOut + 5 * HOUR)));
+        assertEquals("over", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 7 * HOUR, runs, ranOut + 7 * HOUR)));
     }
 
     /** Of the event itself: each message is noted too. */
@@ -198,6 +202,51 @@ public class WarningRulesTest {
         int n = 0;
         for (WarningRules.News x : since) if (x.event.equals("2022.KTBW.HU.W.1009")) n++;
         return n;
+    }
+
+    /** As taken-back.test.ts, the way AlertsWorker does it: tell, note how long the messages run, take down what's gone for good. */
+    @Test
+    public void showsNoWarningThatWasTakenBack() throws Exception {
+        JSONArray stories = checks("taken-back-checks.json").getJSONArray("stories");
+        for (int s = 0; s < stories.length(); s++) {
+            JSONObject story = stories.getJSONObject(s), messages = story.getJSONObject("messages");
+            JSONObject told = new JSONObject(), levels = new JSONObject(), missing = new JSONObject(), runs = new JSONObject(), down = new JSONObject(), spots = new JSONObject();
+            int sounds = 0;
+            Set<String> shown = new HashSet<>();
+            List<String> screen = new ArrayList<>();
+            JSONArray checks = story.getJSONArray("checks");
+            for (int c = 0; c < checks.length(); c++) {
+                JSONObject check = checks.getJSONObject(c);
+                long at = IsoTime.parse(check.getString("at"));
+                long behind = check.has("list") ? at - IsoTime.parse(check.getString("list")) : 0, slow = check.optLong("slow", 0) * MINUTE;
+                for (long real : new long[] {at, at + MINUTE}) {
+                    long now = real - slow, listAt = real - behind;
+                    List<JSONObject> listed = new ArrayList<>();
+                    for (int i = 0; i < check.getJSONArray("listed").length(); i++) listed.add(messages.getJSONObject(check.getJSONArray("listed").getString(i)));
+                    for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "home", now)) {
+                        if (WarningRules.wasTakenDown(down, n.event, "here", listAt)) continue;
+                        WarningRules.remember(told, levels, n);
+                        spots.put(n.event + "@home", "here");
+                        sounds++;
+                        screen.add(n.event.substring(5));
+                    }
+                    WarningRules.noteRuns(runs, told, listed, "home", now);
+                    for (WarningRules.News n : WarningRules.sinceTold(told, levels, listed, "home", now, runs, real)) {
+                        if (!n.gone) WarningRules.stillListed(missing, n.event, "home", listAt);
+                        if (n.gone && !WarningRules.goneForGood(missing, n.event, "home", listAt)) continue;
+                        if (n.props != null) continue;
+                        if (n.event.length() > 5) screen.remove(n.event.substring(5));
+                        if (n.gone) down.put(n.event + "@here", missing.getLong(n.event + "@home"));
+                        WarningRules.untell(told, levels, spots, n, "here", "home", new HashMap<String, double[]>(), now);
+                    }
+                }
+                List<String> showing = new ArrayList<>();
+                for (int i = 0; i < check.getJSONArray("showing").length(); i++) showing.add(check.getJSONArray("showing").getString(i));
+                assertEquals(story.getString("name") + ", " + check.getString("at"), showing, screen);
+                shown.addAll(showing);
+            }
+            assertEquals(story.getString("name") + ", sounds", shown.size(), sounds);
+        }
     }
 
     @Test
@@ -411,26 +460,26 @@ public class WarningRulesTest {
         for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "home", now)) WarningRules.remember(told, levels, n);
         // Both messages can be listed for a moment: the worse one counts.
         int events = 0;
-        for (WarningRules.News n : WarningRules.sinceTold(told, levels, listed, "home", now)) {
+        for (WarningRules.News n : WarningRules.sinceTold(told, levels, listed, "home", now, new JSONObject(), now)) {
             if (!n.event.startsWith("2026.")) continue;
             events++;
             assertEquals(3, n.level, 0);
             assertEquals(messages.getJSONObject("emergency"), n.props);
         }
         assertEquals(1, events);
-        assertEquals(0, WarningRules.sinceTold(told, levels, listed, "cabin", now).size());
-        List<WarningRules.News> gone = WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now);
+        assertEquals(0, WarningRules.sinceTold(told, levels, listed, "cabin", now, new JSONObject(), now).size());
+        List<WarningRules.News> gone = WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now, new JSONObject(), now);
         assertTrue(gone.size() > 0);
         for (WarningRules.News n : gone) {
             assertNull(n.props);
             assertTrue(n.gone);
         }
         // At its end it's over, whatever the list.
-        for (WarningRules.News n : WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 24 * HOUR)) assertFalse(n.gone);
+        for (WarningRules.News n : WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 24 * HOUR, new JSONObject(), now + 24 * HOUR)) assertFalse(n.gone);
         // Others drop off the list between two messages.
         told = new JSONObject().put("2026.KOUN.HW.W.0003@home", now + HOUR);
-        assertEquals(0, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now).size());
-        assertEquals(1, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 2 * HOUR).size());
+        assertEquals(0, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now, new JSONObject(), now).size());
+        assertEquals(1, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 2 * HOUR, new JSONObject(), now + 2 * HOUR).size());
     }
 
     /** As on the page (engine.test.ts): "My location" moves on, its notification keeps its id. */
@@ -514,7 +563,7 @@ public class WarningRulesTest {
                 WarningRules.remember(told, levels, n);
                 spots.put(n.event + "@" + p.getKey(), spot);
             }
-            for (WarningRules.News n : WarningRules.sinceTold(told, levels, list, p.getKey(), now)) {
+            for (WarningRules.News n : WarningRules.sinceTold(told, levels, list, p.getKey(), now, new JSONObject(), now)) {
                 String spot = WarningRules.spotTold(spots, n.event, p.getKey(), here);
                 if (!n.gone) missing.remove(n.event + "@" + p.getKey());
                 else if (!WarningRules.isAt(spot, p.getValue()[0], p.getValue()[1]) || !WarningRules.goneForGood(missing, n.event, p.getKey(), now)) continue;

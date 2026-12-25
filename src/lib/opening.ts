@@ -20,7 +20,7 @@ import { isOfficialWarning, NEAR_KM, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
-import { anyMinute } from "./path-words";
+import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
 import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
@@ -405,7 +405,8 @@ function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords |
   return {
     from: "warning",
     title: t("{event} approaching", { event: warningName(a, t) }),
-    detail: tracked?.detail ?? `${anyMinute(a.motion && pathTimed(a.motion, now) ? aboutTime(now + etaMin * MIN, say) : null, t)} ${t("Our estimate from the storm's motion in the warning.")}`,
+    // It leads here only for places outside its area.
+    detail: tracked?.detail ?? `${anyMinute(a.motion && pathTimed(a.motion, now) ? aboutTime(now + etaMin * MIN, say) : null, t, isSoon(false, etaMin))} ${t("Our estimate from the storm's motion in the warning.")}`,
     note: t("Follow official warnings."),
     at: tracked?.at ?? now + etaMin * MIN,
     passes: tracked?.passes,
@@ -485,20 +486,26 @@ export const STAYS_MS = 30 * MIN;
  * place, only a sentence beside it; unless it's due so soon that it is the storm overhead itself (`SAME_MIN`). `timed`: its
  * motion line is new enough for a clock time (`pathTimed`). `over`: when the radar saw a storm that is overhead by that answer. `came`: when one
  * was due here that has left the tracking since (0 for none): nobody saw it arrive, it may have turned.
+ * `brief`: only what somebody has to know first, where there's room for one line.
  */
-export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, warned, timed = true }: { tracksAt: number; failing: boolean; over?: number; came?: number; warned?: number | null; timed?: boolean }): string {
+export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, warned, timed = true, brief = false }: { tracksAt: number; failing: boolean; over?: number; came?: number; warned?: number | null; timed?: boolean; brief?: boolean }): string {
   const { t, now } = say;
   const late = failing || now - tracksAt > TRACKS_DUE_MS;
   const here = !over || failing || now - tracksAt > OVER_MS ? null : now - over <= SEEN_MS ? "surely" : "maybe";
   if (warned != null) {
-    if (warned > SAME_MIN) return [warningArrivalLine(warned, timed, say), here && (here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now."))].filter(Boolean).join(" ");
-    if (here !== "surely") return warningArrivalLine(warned, timed, say);
+    const own = warningArrivalLine(warned, timed && !brief, say);
+    if (warned > SAME_MIN) {
+      const other = here && (here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now."));
+      return brief ? (here === "surely" && other) || own : [own, other].filter(Boolean).join(" ");
+    }
+    if (here !== "surely") return own;
   }
   if (here) return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
-  if (came && now - came <= STAYS_MS) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
+  if (came && now - came <= STAYS_MS) return brief ? t("A storm may be over you now.") : oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
+  if (brief) return anyMinute(null, t);
   // The warning covers the place, and that nobody has a time doesn't mean that it won't come: half of the towns in warned
   // areas that no path named were reached (lib/storm-path). So that comes first, then why there's no time.
-  const why = !tracksAt ? t("There's no time: storm tracking couldn't be loaded.") : late ? t("There's no time: storm tracking couldn't be updated.") : t("The radar track isn't clear enough for a time.");
+  const why = !tracksAt ? t("No time can be told: storm tracking couldn't be loaded.") : late ? t("No time can be told: storm tracking couldn't be updated.") : t("The radar track isn't clear enough for a time.");
   return `${anyMinute(null, t)} ${why}`;
 }
 

@@ -38,7 +38,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
         className,
       )}
     >
-      <AlertIcon event={row.alert.event} className={cn("size-5 shrink-0", inline && "max-[15rem]:hidden")} />
+      <AlertIcon event={row.alert.event} className="size-5 shrink-0 max-[15rem]:hidden" />
       <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", onPress ? "min-w-[min(10rem,calc(100%-2.5rem))]" : more ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
@@ -52,7 +52,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
           {t("Read it")}
         </button>
       ) : (
-        (more || <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />)
+        (more || <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 max-[15rem]:hidden print:hidden" aria-hidden />)
       )}
       {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
     </div>
@@ -70,12 +70,12 @@ export function ApproachingRow({ storm: { title, detail, note, alert } }: { stor
   if (!alert) return null;
   return (
     <div {...WARNING_LINE} className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
-      <Siren className="size-5 shrink-0 text-est" aria-hidden />
+      <Siren className="size-5 shrink-0 max-[15rem]:hidden text-est" aria-hidden />
       <button type="button" onClick={() => openWarningText(alert)} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2", COVER)}>
         <b className="font-semibold text-ink">{title}.</b> {detail} {note}
         <span className="sr-only"> {t("Read the full text")}</span>
       </button>
-      <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
+      <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 max-[15rem]:hidden print:hidden" aria-hidden />
     </div>
   );
 }

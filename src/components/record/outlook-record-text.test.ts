@@ -54,7 +54,7 @@ it("puts the simple rule and the test beside it, and how much was drawn", () => 
 
 it("never says a share of a few", () => {
   const rows = bySize(version(), en, "mi");
-  expect(rows.map((r) => r.name)).toEqual(["Under 7,700 mi²", "7,700 mi² to 15,400 mi²", "15,400 mi² to 30,900 mi²", "30,900 mi² to 46,300 mi²", "46,300 mi² or more"]);
+  expect(rows.map((r) => r.name)).toEqual(["Under 7,700\u00a0mi²", "7,700\u00a0mi² to 15,400\u00a0mi²", "15,400\u00a0mi² to 30,900\u00a0mi²", "30,900\u00a0mi² to 46,300\u00a0mi²", "46,300\u00a0mi² or more"]);
   expect(rows.map((r) => r.cells.map((c) => c.main))).toEqual([["40", "35", "35"], ["25", "64", "66"], ["15", "80", "79"], ["5", "too few yet", "85"], ["5", "too few yet", "100"]]);
   expect(bySize(version(), es, "km")[0]!.name).toContain("km²");
   expect(byPlace(version())).toEqual([{ said: 20, was: 21 }, { said: 30, was: 29 }]);

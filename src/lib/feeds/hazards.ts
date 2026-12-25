@@ -11,6 +11,8 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
+import { canadaVersion, type CanadaFrench } from "../canada-details";
+import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
 import { endsAt, NEVER_ENDS } from "../alerting/told";
 import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
@@ -386,52 +388,61 @@ export function parseWatchOutlines(fc: FeatureCollection<WatchOutlineProps>, now
 
 /* ---------- Canada: Environment and Climate Change Canada ---------- */
 
-/** Short stable hash (FNV-1a) for ids built from text. */
-function hash(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(36);
-}
-
 const ECCC_RISK: Record<string, string> = { yellow: "#facc15", orange: "#f97316", red: "#dc2626" };
 /** Not by `\b`, for which "ê" is no letter: "Les SuêTes". */
 const titleCase = (s: string) => s.replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, before: string, c: string) => before + c.toUpperCase());
 
-export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): WeatherAlert[] {
-  const live = (fc.features ?? []).filter((f) => {
-    const end = Date.parse(f.properties.event_end_datetime || f.properties.expiration_datetime || "");
-    return f.properties.alert_name_en && f.properties.status_en?.toLowerCase() !== "ended" && !isPast(end, now);
-  });
+/** What is out of Canada's list, which entries are one alert, and which regions each names: collected once, there can be hundreds for one. */
+function ecccAlerts(features: readonly { id?: string | number; properties: EcccProps }[], now: number) {
+  const out = (p: EcccProps) => !!p.alert_name_en && p.status_en?.toLowerCase() !== "ended" && !isPast(Date.parse(p.event_end_datetime || p.expiration_datetime || ""), now);
   const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.province, p.published ?? p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
-  // Which areas each alert names, collected once: there can be hundreds of features per alert.
-  const areasOf = new Map<string, Set<string>>();
-  for (const { properties: p } of live) {
-    if (!p.feature_name_en) continue;
+  /** English names, each with the French one. */
+  const areasOf = new Map<string, Map<string, string>>();
+  /**
+   * By Canada's own number of the alert ("5591…0506" of "5591…0506_fea1-816"), which stays through all its updates, so
+   * that one somebody has open or on air goes on in its newest version. With province and kind it was never two at once
+   * in fifteen lists; should it be, the second one goes by its words.
+   */
+  const ids = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const { id: of, properties: p } of features) {
+    if (!out(p)) continue;
     const k = key(p);
-    const names = areasOf.get(k);
-    if (names) names.add(p.feature_name_en);
-    else areasOf.set(k, new Set([p.feature_name_en]));
+    if (!ids.has(k)) {
+      const id = `eccc-${p.province ?? "ca"}-${p.alert_code ?? "x"}-${shortHash(/^(.+)_fea/.exec(String(of ?? ""))?.[1] ?? k)}`;
+      ids.set(k, taken.has(id) ? `${id}-${shortHash(k)}` : id);
+      taken.add(id);
+    }
+    if (!p.feature_name_en) continue;
+    const names = areasOf.get(k) ?? new Map<string, string>();
+    if (!names.has(p.feature_name_en)) names.set(p.feature_name_en, p.feature_name_fr || p.feature_name_en);
+    areasOf.set(k, names);
   }
+  return { out, key, idOf: (p: EcccProps) => ids.get(key(p))!, areas: (p: EcccProps) => areasOf.get(key(p)) ?? new Map<string, string>() };
+}
+const ecccSent = (p: EcccProps, now: number) => iso(p.publication_datetime) ?? new Date(now).toISOString();
+const ecccText = (p: EcccProps) => (p.alert_text_en ?? "").trim();
+
+export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): WeatherAlert[] {
+  const { out, key, idOf, areas } = ecccAlerts(fc.features ?? [], now);
+  const live = (fc.features ?? []).filter((f) => out(f.properties));
   return group(live, key, 0.004).flatMap(({ props: p, polys }) => {
     const geometry = merge(polys);
     if (!geometry) return [];
     const event = titleCase(p.alert_name_en!.trim());
     const type = p.alert_type ?? "";
     const category: AlertCategory = type === "warning" ? "warning" : type === "watch" ? "watch" : type === "advisory" ? "advisory" : "statement";
-    const areas = [...(areasOf.get(key(p)) ?? [])];
-    const sent = iso(p.publication_datetime) ?? new Date(now).toISOString();
     return [
       alert({
         source: "eccc",
-        // Stable across refreshes (the feed's order isn't), so a selected alert stays selected.
-        id: `eccc-${p.province ?? "ca"}-${p.alert_code ?? "x"}-${hash(key(p))}`,
+        id: idOf(p),
         event,
-        sent,
+        sent: ecccSent(p, now),
         expires: iso(p.expiration_datetime) ?? "",
         ends: iso(p.event_end_datetime),
-        areaDesc: areas.join("; "),
+        areaDesc: [...areas(p).keys()].join("; "),
         sender: "Environment and Climate Change Canada",
-        description: (p.alert_text_en ?? "").trim(),
+        description: ecccText(p),
         severity: p.risk_colour_en === "red" ? "Extreme" : p.risk_colour_en === "orange" ? "Severe" : p.risk_colour_en === "yellow" ? "Moderate" : "Minor",
         color: (p.risk_colour_en && ECCC_RISK[p.risk_colour_en.toLowerCase()]) || hazardColor(event) || CATEGORY_COLORS[category],
         category,
@@ -440,6 +451,21 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
       }),
     ];
   });
+}
+
+/**
+ * One of the map's Canadian alerts in Environment Canada's own French. Only of the very text, time and regions that are
+ * on the reader's screen in English (`version`, lib/canada-details): null for any other, or without all of it.
+ */
+export function ecccFrench(features: readonly { id?: string | number; properties: EcccProps }[], id: string, version: string, now = trueNow()): CanadaFrench | null {
+  const { out, idOf, areas } = ecccAlerts(features, now);
+  const p = features.find((f) => out(f.properties) && idOf(f.properties) === id)?.properties;
+  const [name, text] = [p?.alert_name_fr?.trim(), p?.alert_text_fr?.trim()];
+  if (!p || !name || !text) return null;
+  const names = areas(p);
+  if (canadaVersion({ sent: ecccSent(p, now), areaDesc: [...names.keys()].join("; "), description: ecccText(p) }) !== version) return null;
+  const capital = (s: string) => s.replace(/^\p{L}/u, (c) => c.toUpperCase());
+  return { name: capital(name), areaDesc: capital([...names.values()].join("; ")), text };
 }
 
 /* ---------- Germany: Deutscher Wetterdienst ---------- */

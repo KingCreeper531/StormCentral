@@ -140,10 +140,11 @@ async function trim(purgeExpired) {
 // never cached here.
 //
 // The same when the server answers a page with an error (Cloudflare's 52x while
-// it's down), or not at all for a few seconds: the kept app asks the weather
-// service itself, so the warnings for the place come without our server. Only a
-// device without a kept page gets offline.html in its website mode: it says that
-// the server isn't answering and reloads once it's back.
+// it's down), when another's page comes in its place, or nothing for a few
+// seconds: the kept app asks the weather service itself, so the warnings for the
+// place come without our server. Only a device without a kept page gets
+// offline.html in its website mode: it says that the server isn't answering and
+// reloads once it's back.
 
 const SHELL = "app-shell-v1";
 const SHELL_MAX = 400;
@@ -184,6 +185,26 @@ async function whole(cache, name, how) {
 const isPrivate = (page) => /no-store/i.test(page.headers.get("Cache-Control") || "");
 const mayKeep = (page) => page.ok && page.type === "basic" && !isPrivate(page);
 
+/**
+ * Whether an answer is another's in the place of our app: Cloudflare's page while our server is down (52x, 530), or a
+ * host's for an app that's switched off (402). The address can lead to such a copy (vps/failover.sh), and with its error
+ * in place of the kept app nobody would see a warning.
+ *
+ * The opposite would be as bad: a kept app in front of a server that's well. So it takes proof, and what is in doubt is
+ * shown as it came. Our server marks every answer, a missing page's too, with rules that nobody else has. An extension
+ * can take those away, so without them our own page is still known by its files.
+ */
+async function isAnothers(response) {
+  if (response.status >= 500) return true;
+  // A redirect, whose place, headers and status a worker isn't told: the browser follows it.
+  if (response.type !== "basic" || !response.status) return false;
+  if (/open-meteo\.com/.test(response.headers.get("Content-Security-Policy") || "")) return false;
+  // Cloudflare wants to see whether it's a person: only its own page can ask that.
+  if (response.headers.has("cf-mitigated")) return false;
+  if (!/^text\/html/i.test(response.headers.get("Content-Type") || "")) return !response.ok;
+  return !(await response.clone().text().catch(() => "/_next/static/")).includes("/_next/static/");
+}
+
 async function shellPage(request, event) {
   const cache = await store(SHELL);
   // A tab that the browser had put away comes back with "force-cache": its own old copy would take the place of a newer one here.
@@ -200,20 +221,24 @@ async function shellPage(request, event) {
     response = await within(GONE_MS - PAGE_MS);
   }
   // Our server is gone: then any does, for the warnings.
-  if (!response || response.status >= 500) {
+  if (!response || (await isAnothers(response))) {
     const hit = await mine();
     if (hit) return hit;
     // One that was never opened here: the front page, under its own address.
     if (await whole(cache, "/")) return Response.redirect(`${self.location.origin}/`);
-    response = await asked.catch(async (err) => {
-      const page = await serverDownPage();
-      if (page) return page;
+    const down = await serverDownPage();
+    if (response) return down || response;
+    // Still nothing after a long wait: whatever comes now.
+    response = await asked.catch((err) => {
+      if (down) return down;
       throw err;
     });
+    if (response === down) return down;
+    if (await isAnothers(response)) return down || response;
   }
   // Only one that is shown is kept: the files of one that came too late were never loaded.
   if (cache && mayKeep(response)) event.waitUntil(cache.put(pageOf(request), response.clone()).catch(() => {}));
-  return response.status >= 500 ? (await serverDownPage()) || response : response;
+  return response;
 }
 
 /**
@@ -241,7 +266,7 @@ self.addEventListener("message", (event) => {
       // The page itself may be from an update that came since, or the visit began on another one: with its own files, or
       // it wouldn't open without the server.
       const page = await fetch("/");
-      if (!mayKeep(page)) return;
+      if (!mayKeep(page) || (await isAnothers(page))) return;
       await Promise.all((await filesOf(page)).map(keepFile));
       await cache.put("/", page);
     })().catch(() => {}),

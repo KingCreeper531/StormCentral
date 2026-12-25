@@ -71,7 +71,7 @@ export function compared(v: Version, t: Translator, radius: string): { name: str
 
 /** Areas with a report by their size, beside the test. */
 export function bySize({ ours: { all: tally }, days }: Version, t: Translator, unit: DistanceUnit): { name: string; cells: Cell[] }[] {
-  const size = (km2: number) => (unit === "mi" ? `${(Math.round((km2 * 0.386102) / 100) * 100).toLocaleString(t.locale)} mi²` : `${km2.toLocaleString(t.locale)} km²`);
+  const size = (km2: number) => (unit === "mi" ? `${(Math.round((km2 * 0.386102) / 100) * 100).toLocaleString(t.locale)}\u00a0mi²` : `${km2.toLocaleString(t.locale)}\u00a0km²`);
   return tally.sizes.map(([all, right], i) => ({
     name: i === 0 ? t("Under {size}", { size: size(SIZES[0]!) }) : i === SIZES.length ? t("{size} or more", { size: size(SIZES.at(-1)!) }) : t("{from} to {to}", { from: size(SIZES[i - 1]!), to: size(SIZES[i]!) }),
     cells: [all.toLocaleString(t.locale), all < ENOUGH_ROW.areas || days.sizes[i]! < ENOUGH_ROW.days ? t("too few yet") : String(hundred(right, all)), String(Math.round(100 * shareForSize(i === SIZES.length ? SIZES.at(-1)! : SIZES[i]! - 1)))].map((main) => ({ main })),

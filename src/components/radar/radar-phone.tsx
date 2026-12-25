@@ -11,7 +11,7 @@ import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
-import { FIXED_WARNING_LINE } from "@/lib/first-visit";
+import { FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
@@ -142,7 +142,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
         </DetailBox>
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
-      <div hidden={!!showDetail}>
+      {/* An open list of warnings is one long warning line: the question where somebody lives lay on it, and none could be pressed. */}
+      <div hidden={!!showDetail} {...(tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE)}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && opening.tracks.length > 0 && (
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
@@ -163,16 +164,19 @@ const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection
  * The storm times in as few words as they go: when the next one is here, or closest where none comes. In the colour of
  * our estimates; that it's one, and what to follow instead, stands in the open sheet and is told to screen readers here.
  */
-function firstStorm({ opening, tracks }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
+function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
   // The one that leads the page has its time up there.
   const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
   const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from && l.storm.id !== lead).sort((a, b) => a.at - b.at)[0];
   const l = soonest("arriving") ?? soonest("passing");
-  if (!l) return { title: t("Storm tracking") };
+  if (!l) return { title: soon ?? trackNoteBrief ?? t("Storm tracking"), sub: trackNote ?? undefined };
   const n = l.minutes;
   const title = l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
   // The number stays with its unit.
-  return { title: title.replace(/ (?=min$)/, "\u00a0"), sub: t("Our estimate. Follow official warnings."), estimate: true };
+  const time = title.replace(/ (?=min$)/, "\u00a0");
+  const whose = t("Our estimate. Follow official warnings.");
+  // Under a warning the time isn't what the one line says: somebody would wait for it.
+  return soon ? { title: soon, sub: `${time}. ${whose}` } : { title: time, sub: whose, estimate: true };
 }
 
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
