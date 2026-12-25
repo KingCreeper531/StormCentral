@@ -39,3 +39,12 @@ it("keeps a credit's link off the one in the line above it: a finger's tap there
   const padding = readFileSync(path.join(root, "ui/open-meteo-links.tsx"), "utf8").match(/pointer-coarse:py-([\d.]+)/)![1];
   expect(Number(padding) * 4).toBeLessThan(8);
 });
+
+it("keeps titles, verdicts and rows on a small phone at twice the text size", () => {
+  // "Configuración" and "Vuela con precaución" ran off a 320 px page and made it wider; "Hide these buttons" ran out of its button.
+  const has = (f: string, c: string) => expect(readFileSync(path.join(root, f), "utf8"), f).toContain(c);
+  has("ui/section.tsx", "max-[12rem]:text-[min(1.4375rem,12vw)]");
+  has("ui/status.tsx", "whitespace-nowrap max-[17rem]:whitespace-normal");
+  has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
+  has("broadcast/one-window.tsx", "flex gap-[7px] max-[17rem]:flex-wrap");
+});
