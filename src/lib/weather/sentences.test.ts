@@ -211,6 +211,18 @@ describe("quietHeading", () => {
     expect(q(9.1, f)).toMatch(/^Rain now\. /);
     expect(plain(rainHeading(forecast({ now: MIDNIGHT + 9.1 * HOUR, ...f }), say(9.1))!.title)).toBe("Light rain until at least 9:45 AM");
   });
+  it("rain that surely goes on after the 15-minute figures doesn't end with them", () => {
+    // Boston, 11:06 PM: "Rain until 11:30 PM", and under it "rain all night".
+    const f = (sure: (h: number) => number, mm = 0.8): object => ({ hourly: { precip: () => 1, precipProb: sure, code: () => 63 }, quarters: [MIDNIGHT + 23 * HOUR, [mm, mm, 0, 0]] });
+    const title = (sure: (h: number) => number, s = {}, mm = 0.8) => plain(rainHeading(forecast({ now: MIDNIGHT + 23.1 * HOUR, ...f(sure, mm) }), say(23.1, s))!.title);
+    expect(title(() => 100)).toBe("Rain now, and on through the night");
+    expect(title(() => 100, { t: es })).toBe("Lluvia ahora, y durante toda la noche");
+    expect(title((h) => (h <= 27 ? 95 : 40))).toBe("Rain until at least 3 AM");
+    // Less than sure, only that it isn't over; and the heavy part has an end of its own.
+    expect(title(() => 60)).toBe("Rain until at least 11:30 PM");
+    expect(title(() => 10)).toBe("Rain until 11:30 PM");
+    expect(title(() => 100, {}, 3)).toBe("Heavy rain until 11:30 PM");
+  });
   it("says it's raining, and when it's dry again", () => {
     expect(q(9.5, { hourly: wetHours(9, 11) })).toBe("Rain now, over by 11 AM. 72° by 3 PM.");
     expect(q(9.5, { hourly: { precip: () => 1, precipProb: () => 90, code: () => 63 } })).toBe("Rain now. 72° by 3 PM.");
@@ -796,14 +808,22 @@ describe("a few hundred odd forecasts", () => {
           const ends = /until (?!at least)(.+)$/.exec(rain.title)?.[1];
           if (ends && !heavy) expect(spans.find((x) => x.from >= when(ends, (y) => y > now))?.p ?? 0, `${where}: ${rain.title}`).toBeLessThan(50);
           // The night the clocks go back, one reading can be two moments: one of them must fit.
-          const fits = said.some(([a, b]) => {
+          // Hours after the figures: each of them surely wet.
+          const on = /until at least (.+)$/.exec(rain.title)?.[1];
+          const last = /through the night$/.test(rain.title) ? Q[upTo - 1]!.to + 60_000 : on && !said.length ? when(on, (y) => y > Q[0]!.to) : null;
+          if (last != null) {
+            count("rain goes on");
+            const wetTo = Q[Q.slice(0, upTo).findLastIndex((x) => x.mm! >= 0.1)]!.to;
+            expect(spans.filter((x) => x.from >= wetTo && x.to <= last).every((x) => (x.p ?? 0) >= 80), `${where}: ${rain.title}`).toBe(true);
+          }
+          const fits = last != null || said.some(([a, b]) => {
             const inside = Q.filter((x) => x.from >= a && x.to <= b).map((x) => x.mm!);
             const top = force(Math.max(...inside));
             return inside.every((x) => x >= 0.1 && (!heavy || force(x) === "heavy")) && (/^Light/.test(rain.title) ? top === "light" : /^(Rain|Snow)/.test(rain.title) ? top === "moderate" : true);
           });
           expect(fits, `${where}: ${rain.title}`).toBe(true);
           // Raining now: it says so, unless it tells of something heavy to come.
-          if (Q[0]!.mm! >= 0.1 && !heavy) expect(rain.title, where).toMatch(/ until /);
+          if (Q[0]!.mm! >= 0.1 && !heavy) expect(rain.title, where).toMatch(/ until | now, /);
           if (rain.over) {
             count("over");
             const end = when(rain.over.replace("Over by ", ""), (x) => Q.every((y) => y.from < x || (y.mm ?? 0) < 0.1));

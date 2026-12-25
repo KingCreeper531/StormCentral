@@ -425,6 +425,19 @@ const goesOn = (f: Forecast, from: number): boolean => {
   return next >= 0 && (f.hourly.precipProb[next] ?? 0) >= LIKELY;
 };
 
+/** From this chance (%) on, an hour after the 15-minute figures counts as wet for sure. */
+const SURE = 80;
+/** Until when it surely goes on after the 15-minute figures: hour after hour, with the same falling. `from` itself where it doesn't. */
+function onUntil(f: Forecast, from: number, falls: Falling): number {
+  let end = from;
+  for (let i = f.hourly.time.findIndex((x) => x * 1000 - HOUR >= from); i > 0 && (f.hourly.precipProb[i] ?? 0) >= SURE; i++) {
+    const to = at(f, i);
+    if (fallingAt(f, to - HOUR, to) !== falls) break;
+    end = to;
+  }
+  return end;
+}
+
 /** When the rain that falls now ends by the 15-minute figures; null when they don't have its end. */
 function spellEnd(f: Forecast, now: number): number | null {
   const q = quarters(f, now);
@@ -512,12 +525,20 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   while (same(a - 1)) a--;
   while (same(b + 1)) b++;
   const [from, to] = [q[a]!.from, q[b]!.to];
-  const what = t(FORCE[fallingAt(f, from, to)][intensityOf(q[peak]!.mm)]);
+  const falls = fallingAt(f, from, to);
+  const what = t(FORCE[falls][intensityOf(q[peak]!.mm)]);
   const time = (ms: number) => atHour(tz, ms, t);
   // A pause of a quarter or two isn't an end either. The heavy part's end is its own.
   const toEnd = b === q.length - 1 || (!isHeavy && goesOn(f, to));
   let title: string;
-  if (a === 0) title = toEnd ? t("{what} until at least {time}", { what, time: time(to) }) : t("{what} until {time}", { what, time: time(to) });
+  // More than an hour of dry figures after it: then the hours don't know better.
+  const on = a === 0 && toEnd && !isHeavy && q.length - b <= 5 && hourNow(f, now) >= 0 ? onUntil(f, to, falls) : to;
+  // These figures see three hours, or one: the hours after them say how long it really rains, not how hard.
+  if (on > to) {
+    const { night, end: morning } = period(f, now);
+    title = night && on >= morning ? t("{what} now, and on through the night", { what: t(FORCE[falls].moderate) }) : t("{what} until at least {time}", { what: t(FORCE[falls].moderate), time: time(on) });
+  }
+  else if (a === 0) title = toEnd ? t("{what} until at least {time}", { what, time: time(to) }) : t("{what} until {time}", { what, time: time(to) });
   else title = toEnd ? t("{what} from {time}", { what, time: time(from) }) : `${what} ${hourSpan(tz, from, to, t)}`;
 
   const firstWet = wet.indexOf(true);
