@@ -12,7 +12,7 @@ describe("a warned storm's times in words", () => {
     expect(anyMinute("2:28 AM", en)).toBe("It can be here any minute. The middle of the storm about 2:28 AM.");
     expect(anyMinute("las 2:28 a.m.", es)).toBe("Puede llegar en cualquier momento. El centro de la tormenta, a eso de las 2:28 a.m.");
     expect(townTime({ here: false }, "2:28 AM", en)).toBe("middle about 2:28 AM");
-    expect(townTime({ here: false }, "las 2:28", es)).toBe("centro a eso de las 2:28");
+    expect(townTime({ here: false }, "las 2:28", es)).toBe("el centro pasa a eso de las 2:28");
   });
   it("has no clock time without one, and none for a town the storm is over or beside", () => {
     expect(anyMinute(null, en)).toBe("It can be here any minute.");
