@@ -1,0 +1,51 @@
+# The candidate "both places" (idea 6, "2net-turn"; prepared, not frozen)
+
+Marks at storms with strong rotation that may bring a tornado within half an hour. Nothing here is in the app. It is meant to take the place of `../net-line/`, with one model for both levels; only one of the two goes to the exam.
+
+**How it decides**
+1. Storms of the radars' storm lists with rotation rank 3 or more, or a TVS, followed by their motion.
+2. `first-….txt`: trees on what the list and NOAA's ProbSevere say about the storm and its last half hour. Learned on 2020 to 2022, towards "right" where the storm's tornado usually is.
+3. Where that chance is 0.0112 or more, the TorNet network (MIT license, finished, not learned further here) looks at the two lowest tilts of the nearest radar within 150 km. The rotation is measured in the same tilts.
+4. The network's map and the rotation are read twice: at the storm list's place, the middle of the rain, and where the storm's tornado usually is, 5 km behind it and 3.7 km to the right (the common judge's `at_tornado`).
+5. `second-….txt`: trees that put it all together, the first chance and ProbTor within 10 km included. No warning, report or outcome is read.
+6. The mark stands at `at_tornado`'s place.
+
+**How it was chosen, plainly**
+- It is the best of twelve versions compared on 140 days (203 right marks at 2.7 a day there, "net-line" 177).
+- **Its named count said no:** on 280 other days 287 right marks at 2.7 a day to "net-line"'s 285 (99% range of the difference -34 to 34). It isn't shown to have more right marks than "net-line".
+- **Its early marks passed:** on 140 more days 35 early right marks at 5 a day to 23 (difference 90% range 6 to 19), named beforehand.
+- It is nowhere worse, and one model for both levels is simpler. That is a choice, not a proven gain.
+
+**The levels** (`levels.json`): the strong one was moved because the first one, 2.7 marks a day, found too few tornadoes on calmer days. The keeper's rule: the score that meets the four limits most often in made-up proof blocks of 170 days, from open days in folds (`tools/tornado-proof/made_up_blocks.py`, counted by the keeper with its own tables).
+
+| strong level | of 100 blocks from the 420 days that chose nothing | from all 560 open days |
+|---|---|---|
+| 0.275 | 81 | 91 |
+| **0.25** | 88 | 93 |
+| 0.23 | 80 | 88 |
+
+0.25 makes 2.9 to 3.6 marks a day. The weaker level, 0.189, makes 5 a day on the 560 days. These are the days the level was chosen by, so the figures are a little too good; they know nothing of 2026, and only 74 of the days have ProbSevere's new version (since August 2025).
+
+**Files**
+
+| file | what it is |
+|---|---|
+| `marks.py` | days in, rows out; see its head |
+| `first-exam.txt`, `second-exam.txt` | for the exam: 731 days of 2020 to 2022 and 366 of the 420 newer days, none within 3 days of an exam day |
+| `first-final.txt`, `second-final.txt` | for a proof block: all 733 and all 420 days |
+| `levels.json` | the strong and the weaker level |
+| `files.json` | SHA-256 of the two files that aren't in the repository: `decode.cjs` and `more.onnx` (both on branch `tornado-tables`, `storms/models/`) |
+| `learn.py` | writes the models |
+| `freeze.py` | SHA-256 of everything it runs on |
+| `three-days/` | output of both models for three free days (a quiet one without a row, a middle one, the biggest of 140) |
+| `packages.txt` | Python packages; besides them Node 20 or newer |
+
+The five models of the folds it was counted with: branch `tornado-tables`, `storms/models/both-places-second-fold0.txt` to `4`, on the scores of `first-final.txt`.
+
+**One difference to what was counted.** The counted version looked at the scans that an older first step had picked. This one picks its own, with 0.0112 instead of 0.01, so that it looks at as many rows on the 420 days (221,007); 88 of 100 are the same ones. On the biggest of the three days that gives 119 marks, 69 of them right, at the strong level, where the counted tables give 124 and 70 (scores agree with 0.986); on the middle day the same single mark. The keeper's run on 40 days will say more.
+
+**Time and memory:** the three days took 13 minutes on 4 cores with all downloads (about 1,250 scans); on 2 cores see `../net-line/README.md`, the work for a scan is the same.
+
+**The time of a row** is the ProbSevere file's arrival plus 30 seconds of calculation; a look of the network is used 40 seconds after its last piece has arrived.
+
+**Open before it's frozen:** the parent session's decision between the two candidates, the keeper's run, the joined version's count.
