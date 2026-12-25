@@ -14,6 +14,7 @@ import { useOnline } from "./use-online";
 import { SEES_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import { RADAR_SITES } from "@/lib/radar/site-utils";
 import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
+import { OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
 import { trueNow, trueTime } from "@/lib/feeds/true-time";
@@ -240,6 +241,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
     [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead],
   );
+  // After sleep the newest scan is hours old until the next is here: that nothing fell then says nothing of the next hour.
+  const past = now - lastLive > OLD_MIN * 60_000;
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
   const [playing, setPlaying] = useState(autoplay);
@@ -374,7 +377,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
-    gap: named && live.length && !ahead.length ? gap : null,
+    gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few") ? "failed" : gap) : null,
     without,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,
