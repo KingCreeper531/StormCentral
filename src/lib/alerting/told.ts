@@ -21,10 +21,14 @@ const EVENT = /^\/O\.([A-Z]{3})\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.(?!0000)\d{4})\./;
 /** The event line of a message (VTEC, "/O.EXT.KTAE.FF.W.0062.…/"): of several, the first still going. */
 export const eventLine = (lines: readonly string[] | undefined) => lines?.find((l) => !OVER.test(l)) ?? lines?.[0];
 
+export type Rang = [level: number, at: number];
+
 /** What was told about: when it ends and how dangerous it was, by event or message id and place ("2026.KTAE.FF.W.0062@home"). */
 export interface Told {
   ends: Record<string, number>;
   levels: Record<string, number>;
+  /** Flood warnings that were shown with a sound (quiet-floods.ts): how bad it was then, 0 to 2, and when that was. */
+  rang?: Record<string, Rang>;
 }
 
 /** A warning to tell about, and what to note once it's been told. */

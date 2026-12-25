@@ -76,6 +76,8 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** Which were taken down because a list lacked them ({@link WarningRules#wasTakenDown}). */
     private static final String SEEN_ALERT_DOWN = "native-seen-alert-down";
+    /** Which floods made a sound ({@link Floods}). */
+    private static final String SEEN_ALERT_RANG = "native-seen-alert-rang";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
     /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
@@ -471,27 +473,34 @@ public final class AlertsWorker extends Worker {
             Map<String, double[]> watched = watchedAt(cfg);
             List<WarningRules.News> news = new ArrayList<>();
             List<WarningRules.News> floods = new ArrayList<>();
-            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) (Rivers.river(n.props) == null ? news : floods).add(n);
-            // Of several rivers' floods the worst first, with a sound: another one of the same river comes without.
+            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) (Floods.is(n.props) ? floods : news).add(n);
+            // Of several floods the worst first, with a sound: the others may come without.
             floods.sort((a, b) -> Double.compare(b.level, a.level));
             news.addAll(floods);
             JSONObject down = readJson(ctx, SEEN_ALERT_DOWN);
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
+            JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
+            Floods.seen(rang, told, all == null ? alerts : all, all != null, p.id, now);
             for (WarningRules.News n : news) {
+                boolean quiet = Floods.isQuiet(rang, told, n, now);
                 String spot = WarningRules.spotFor(spots, n.event, p.id, spot(p), watched);
-                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), WarningRules.toldOfRiver(told, levels, n, all == null ? alerts : all, now))) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet)) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
+                if (!quiet) Floods.rang(rang, n, now);
                 spots.put(n.event + "@" + p.id, spot);
                 writeTold(ctx, told, levels, spots);
+                writeJson(ctx, SEEN_ALERT_RANG, rang);
                 if (all == null) {
                     JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
                     WarningRules.pushed(missing, n, now);
                     writeJson(ctx, SEEN_ALERT_MISSING, missing);
                 }
             }
+            WarningRules.forgetOthers(rang, told);
+            writeJson(ctx, SEEN_ALERT_RANG, rang);
             writeTold(ctx, told, levels, spots);
             return sent;
         }
