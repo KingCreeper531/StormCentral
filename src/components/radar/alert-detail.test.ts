@@ -239,7 +239,10 @@ describe("a river's flood, opened", () => {
     expect(said.indexOf("20.0 ft")).toBeLessThan(said.indexOf("Little Falls"));
     // The sheet around it says so; here only the agency's own text does.
     expect(said.match(/until further notice/gi)).toHaveLength(1);
-    expect(words({})).toMatch(/Issued 5:10 AM EST, until further notice/);
+    // Nor who sent it, above: which office of theirs it was comes after the text.
+    expect(said).toMatch(/^\|Issued 5:10 AM EST\|/);
+    expect(said.indexOf("NWS Hanford CA")).toBeGreaterThan(said.indexOf("Flood stage is 19.0 feet"));
+    expect(words({})).toMatch(/NWS Hanford CA\|Issued 5:10 AM EST, until further notice/);
     expect(words({ whole: true }, { ...alert, headline: "FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE FOR THE PASSAIC RIVER" })).toContain("FOR THE PASSAIC RIVER");
     vi.useRealTimers();
   });
