@@ -57,3 +57,56 @@ On the real sets' sizes and days. Strength drives hail, MESH, the spread and the
 
 ## What may be said
 "Goes together with", never "causes". Never that a storm brings only small hail: a storm with small reports may have dropped giant hail nobody found. Every number with its range and days.
+
+---
+
+# The final rules
+
+Written 2026-12-25, after the open days and before any closed day. **Where they differ from the text above, these count.** They were built on the open days, so the open days prove nothing about them. Code: `final.py`.
+
+## What the open days showed (`results/open-days.txt`)
+Beside the tools: rotation 1.51 (1.14 to 2.00), low correlation 1.41 (1.08 to 1.83), updraft width 0.72 (0.53 to 0.97, the other way than expected), turning right 1.07 (0.85 to 1.35). By the first rules **none of the four was a full yes**: both good signs failed the second measure (rotation from 42 to 25 minutes before: 1.25, 0.94 to 1.67; area of low correlation: 1.17, 0.96 to 1.43).
+
+## The one question for the closed days
+**One main number, one test, no correction.** The *pair*: rotation at 4 to 7.5 km and low correlation aloft, each less its mean and divided by its SD among small-hail storms of the open days (11.17 and 3.08 m/s; 0.9748 and 0.0162), averaged. Odds ratio per SD beside MESH, the spread at the top, distance, people and age. Updraft width and turning right are given beside it and decide nothing.
+
+**Storms with earlier hail are out.** Giant or small, a storm with any hail report more than 10 minutes before T doesn't count: the question is what comes before. All storms together are given beside it. Hail nobody reported can still have fallen, so "before the first report", never "before the hail".
+
+**Yes** needs all of:
+1. p below 0.05 (two-sided), in the expected direction;
+2. odds ratio 1.25 or more;
+3. more than for "just stronger", the 95% range of the ratio above 1 (fake sets of open and closed days together, since they say nothing about giant hail);
+4. "just watched" shows nothing: its range isn't wholly above 1;
+5. still 1.25 or more after correcting for the tools' error, and without the biggest day.
+
+**No:** the whole range is below 1.25.
+**Undecided:** everything else.
+**All three go on the page**, with the number, its range and its days, and the updraft and the turn as "nothing found beside the tools". No second look at the closed days, no change of the pair, of the minutes or of the 10 kilometers.
+
+**When it comes before.** On the open days the pair from 42 to 25 minutes before is only **1.09 (0.79 to 1.50)**. So a yes is worded "in the last 25 to 10 minutes before the first report of 2 inches". "Earlier than 25 minutes" may only be said if the early number's own range is above 1 on the closed days.
+
+**Loosened, said openly:** the first rules asked for p below 0.05 with a second measure, after the error's correction and without the biggest day. The last two are now "still 1.25 or more", because the smaller sets can't carry that many tests. The second measure is gone as a condition and has become the limit on the wording above.
+
+## The days
+The 683 closed days, **and all of 2026 to 15 December as further closed days**, if the readers agree: nothing of it was looked at for this test. The same rule for a day, but from Iowa State's reports only, because the yearly file for 2026 isn't out. Result also without 2026, and without the days other tests used.
+
+## How often this would show a true effect (`power.py`, 400 rounds: give or take 5)
+Rules 1 to 3, on the open days' own sets redrawn by spell. In 100 rounds:
+
+| True odds ratio | Closed days as drawn | With 2026 | With 2026 and 2027 |
+|---|---|---|---|
+| 1.0 (nothing there) | 1 | 1 | 2 |
+| 1.25 | 16 | 23 | 22 |
+| 1.35 | 30 | 35 | 43 |
+| 1.5 | 55 | 59 | 68 |
+| 1.76 (as on the open days) | 81 | 85 | 92 |
+
+- At the size seen it's above 7 in 10. **But that size is probably too large**, because these two signs were picked for doing well there. For 1.5 it's 6 in 10.
+- A clear no is unlikely even if nothing is there: 34 to 38 in 100. The rest ends as "undecided".
+- **Proposal: open with 2026 now.** Waiting for 2027 lifts 1.5 only from 59 to 68. If it ends undecided, that's the result, and 2027 can be a new test of its own with these same rules.
+
+## What it can't show
+- The pair is already known to grow with hail size. New would only be: same day, before the first big report, beside the two tools.
+- A report can be minutes late, so part of the last 10 to 25 minutes may be hail already falling.
+- Small-hail storms may have dropped giant hail nobody found. That makes the pair look weaker, not stronger.
+- The closest study (Homeyer, Murillo and Kumjian 2023) hasn't been read in full. It has to be, before publishing.

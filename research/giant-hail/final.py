@@ -58,10 +58,13 @@ if __name__ == "__main__":
     print("tools' error out    ", A.line(x))
     print(f"without {big}  ", A.line(n))
     print("42 to 25 min only   ", A.line(e))
-    rules = {"p below 0.05": r["p"] < 0.05 and r["b"] > 0, "1.25 or more": r["odds"] >= 1.25, "beats just stronger": np.nanquantile(b[:, 0] - b[:, 1], 0.025) > 0, "just watched shows nothing": w["lo"] <= 1, "1.25 or more without the tools' error": x["odds"] >= 1.25, "1.25 or more without the biggest day": n["odds"] >= 1.25, "above 1 in the early minutes": e["odds"] > 1}
+    rules = {"p below 0.05": r["p"] < 0.05 and r["b"] > 0, "1.25 or more": r["odds"] >= 1.25, "beats just stronger": np.nanquantile(b[:, 0] - b[:, 1], 0.025) > 0, "just watched shows nothing": w["lo"] <= 1, "1.25 or more without the tools' error": x["odds"] >= 1.25, "1.25 or more without the biggest day": n["odds"] >= 1.25}
     for k, v in rules.items():
         print("  ", "yes" if v else "NO ", k)
     print("RESULT:", "YES" if all(rules.values()) else "NO" if r["hi"] < 1.25 else "UNDECIDED")
+    print("May be called a sign from more than 25 minutes before:", "yes" if e["lo"] > 1 else "NO, only from the last 25 to 10 minutes")
+    if part == "open":
+        print("(On the open days this is no result: the rules were built on them.)")
     print("\nBeside it, decides nothing")
     for k in ("rot", "mincc", "wide", "right"):
         print(f"  {k:18s}", A.line(f(S, k)))

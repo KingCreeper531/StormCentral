@@ -52,15 +52,16 @@ def one(a):
 
 
 if __name__ == "__main__":
-    rounds, more = int(sys.argv[1]) if len(sys.argv) > 1 else 200, float(sys.argv[2]) if len(sys.argv) > 2 else 1.05
-    _, d = A.load("open")
+    import final
+
+    rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 400
+    d = final.load("open")[1]
+    q = prepare(d["real"], "pair")
+    r = C.odds(d["stronger"], "pair", A.BASE + A.TOOLS, A.CURVE)
+    print("in 100 rounds: p below 0.05 and 1.25 or more | and beats 'just stronger' | a clear no")
     with Pool(4) as p:
-        for name, S in (("all sets", d["sets"]), ("no hail reported before", A.fresh(d["sets"]))):
-            for k in ("rot", "mincc"):
-                q = prepare(S, k)
-                r = C.odds(d["fakes-mesh_t"], k, A.BASE + A.TOOLS, A.CURVE)
-                fake = (0.0, r["se"] / np.sqrt(1 + more))  # the fakes of open and closed days together
-                print(f"{name}, {k}: {q[1].sum()} sets, now {A.line(C.odds(S, k, A.BASE + A.TOOLS, A.CURVE))}", flush=True)
-                for true in (1.0, 1.25, 1.35, 1.5, 1.8):
-                    x = np.mean(p.map(one, [(q, fake, true, more, 2.24, i) for i in range(rounds)], chunksize=10), 0) * 100
-                    print(f"   true {true}: p<.025 {x[0]:.0f}, and 1.25+ {x[1]:.0f}, and beats the fake {x[2]:.0f} | a clear no {x[3]:.0f}  of 100", flush=True)
+        for name, more in (("closed days as drawn", 1.05), ("with 2026", 1.22), ("with 2026 and 2027", 1.4)):
+            for true in (1.0, 1.25, 1.35, 1.5, 1.76):
+                # The fakes of open and closed days together; they show nothing (1.0) here.
+                x = np.mean(p.map(one, [(q, (0.0, r["se"] / np.sqrt(1 + more)), true, more, 1.96, i) for i in range(rounds)], chunksize=10), 0) * 100
+                print(f"{name}, true {true}: {x[1]:.0f} | {x[2]:.0f} | {x[3]:.0f}", flush=True)
