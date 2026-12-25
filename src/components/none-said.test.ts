@@ -180,6 +180,9 @@ describe("the same of storms, reports and the rest", () => {
     // With a connection a new one is on its way: a quiet morning doesn't move the page for that.
     onlineManager.setOnline(true);
     expect([state(outlook([], later), 181), state(outlook([risk], past), 600)]).toEqual(["none", "loading"]);
+    // One that was past its time when it came: SPC's file isn't renewed, and grey boxes would stay for as long as that lasts. Also while it's asked for again (11 minutes old).
+    expect([state(outlook([risk], past), 1), state(outlook([], past), 1), state(outlook([risk], past), 11)]).toEqual(["failed", "failed", "failed"]);
+    expect(draw("daily", () => createElement(SevereRiskPanel), outlook([risk], past), 1)).toContain("No data. Severe storms are possible");
   });
 
   it("today's rain isn't zero by an answer of this morning", () => {

@@ -9,6 +9,7 @@ import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { OutlookFeature, OutlookKind, OutlookResponse } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
+import { trueTime } from "@/lib/feeds/true-time";
 import { OUTLOOK_RADIUS_KM, SPC_CATEGORICAL, SPC_PROB_STEPS, type SpcCategory, type SpcHazard } from "@/lib/feeds/parse";
 import { geometryContains, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
@@ -115,7 +116,9 @@ export function useSevereRisk(enabled = true) {
   // An outlook past its time says nothing, and one of this morning can't say that there's no risk by now.
   const over = risk.expires != null && Date.parse(risk.expires) <= now;
   const old = over || !tellsNone(categorical, now, NONE_MS.outlook);
-  const unreachable = categorical.isError || categorical.failureCount > 1 || categorical.fetchStatus === "paused";
+  // One that came in past its time already: SPC hasn't renewed its file, and asking again changes nothing.
+  const overdue = over && (categorical.fetchStatus === "idle" || trueTime(categorical.dataUpdatedAt) >= Date.parse(risk.expires!));
+  const unreachable = overdue || categorical.isError || categorical.failureCount > 1 || categorical.fetchStatus === "paused";
   const loading = [categorical, tornado, hail, wind].some((q) => q.data === undefined && !q.isError);
   const some = !!risk.level || HAZARDS.some(({ kind }) => (risk.hazards[kind]?.pct ?? 0) > 0 || risk.hazards[kind]?.significant);
   // Left out, the panel would say what it says on a quiet day.
