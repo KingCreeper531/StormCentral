@@ -61,6 +61,8 @@ it("a Canadian warning that leads says how old its list is, also when our server
   expect(seen.model!.opening.stale).toMatch(/12 min ago\. There may be a newer warning we can't see/);
   await show(12, true);
   expect(seen.model!.opening).toMatchObject({ kind: "red", stale: expect.stringMatching(/12 min ago/) as string });
+  await show(40, true);
+  expect(seen.model!.opening).toMatchObject({ kind: "red", stale: expect.stringMatching(/40 min ago/) as string });
 });
 
 it("Try again asks for Canada's list too, and shows that it does", async () => {
