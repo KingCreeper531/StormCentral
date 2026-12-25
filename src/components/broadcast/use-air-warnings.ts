@@ -33,7 +33,7 @@ export interface AirWarnings {
   /** The NWS's own list is old, which can't say that either. */
   old: boolean;
   /** What the place's own list says besides. */
-  local: { other: string | null; /** Of one of Canada's: "Orange". */ color?: string; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; /** Whether the NWS warns there. */ covered: Nearby["covered"] };
+  local: { other: string | null; /** Of one of Canada's: "Orange". */ color?: string; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; /** Whether the NWS warns there. */ covered: Nearby["covered"]; /** Something is out for it that nobody can read: it never says that there are none. */ unread: boolean; /** Its own that came without an outline, by id. */ bare: ReadonlySet<string> };
   /** For a place or a scene in Canada: whether its weather service's list is here and new. */
   canada?: WarningsState;
 }
@@ -52,7 +52,8 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
   const live = useNationalAlerts(archiveAt == null);
   const local = useLocalAlerts();
   const archived = archiveAt != null;
-  const national = archived ? old.data : live.data;
+  // Those without an outline can't be on the map, and are said all the same.
+  const national = useMemo(() => (archived ? old.data : live.data?.noOutline ? { ...live.data, alerts: [...live.data.alerts, ...live.data.noOutline] } : live.data), [archived, old.data, live.data]);
   const own = archived ? undefined : local.data;
   const loc = useAppStore((s) => s.location);
   const in48 = useIn48(loc);
@@ -67,7 +68,7 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
   const us = useMemo(() => broadcastWarnings(withOwnList(national, own), now), [national, own, now]);
   const warnings = useMemo(() => together(us, canadaWarnings(theirs?.alerts ?? [], now)), [us, theirs, now]);
   const standsIn = !archived && !!live.data?.from;
-  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock) || (standsIn && !us.length);
+  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock) || ((standsIn || (!archived && !!live.data?.unread)) && !us.length);
   // Too old to say that there are none, and a new one is on its way. What it has stays on the picture for as long as it's in effect.
   const [liveOld, localOld] = [useListOld(live, clock), useListOld(local, clock)];
   const past = !archived && liveOld;
@@ -81,11 +82,12 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
     const here = placeAlerts(all.filter((a) => geometryContains(a.geometry, loc)), now);
     return { ...here, none: here.none && !beside };
   }, [theirs, loc, now]);
+  const bare = useMemo(() => new Set((own?.alerts ?? []).filter((a) => !a.geometry).map((a) => a.id)), [own]);
   if (inCanada) {
     // Kept from before, late or left out: it can't say that there are none.
     const fresh = !!theirs && !theirs.failed.length && clock - trueTime(theirs.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
     const canada: WarningsState = fresh ? "ready" : canadaList.isLoading ? "loading" : "failed";
-    return { now, clock, archived, warnings, state, standsIn, old: past, canada, local: { other: fresh ? there.other : null, color: there.color, all: fresh && there.none, covered } };
+    return { now, clock, archived, warnings, state, standsIn, old: past, canada, local: { other: fresh ? there.other : null, color: there.color, all: fresh && there.none, covered, unread: false, bare } };
   }
-  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial, covered } };
+  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial && !own?.unread, covered, unread: !!own?.unread, bare } };
 }

@@ -44,6 +44,8 @@ export interface LeadInput {
   /** Everything on the map, for a pick of another kind (a watch, a winter storm warning). While it can't be loaded it may hold some that are over. */
   all?: readonly WeatherAlert[];
   place: LatLon;
+  /** Those on the place's own list that came without an outline, by id: they're its own all the same. */
+  own?: ReadonlySet<string>;
   /** What a scene shows: only warnings in it lead then. Null without a scene. */
   view?: BBox | null;
   /** The warning that leads now: it stays while nothing more serious comes up, so the picture doesn't jump between two. */
@@ -51,18 +53,18 @@ export interface LeadInput {
 }
 
 /** The warnings that count as the place's, or as the scene's: the ones it shows. */
-export const nearWarnings = ({ warnings, place, view = null }: Pick<LeadInput, "warnings" | "place" | "view">): WeatherAlert[] =>
-  warnings.filter((a) => a.geometry && (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM));
+export const nearWarnings = ({ warnings, place, own, view = null }: Pick<LeadInput, "warnings" | "place" | "own" | "view">): WeatherAlert[] =>
+  warnings.filter((a) => !a.geometry ? !view && !!own?.has(a.id) : (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM));
 
-export function pickLead({ now, pick, warnings, all = [], place, view = null, before = null }: LeadInput): WeatherAlert | null {
+export function pickLead({ now, pick, warnings, all = [], place, own, view = null, before = null }: LeadInput): WeatherAlert | null {
   if (pick === "none") return null;
   if (pick !== "auto") {
     const picked = following(pick.id, warnings) ?? following(pick.id, inEffect([...all], now));
     // One that ended gives the lead back.
     if (picked) return picked;
   }
-  const near = nearWarnings({ warnings, place, view })
-    .map((a) => ({ a, weight: seriousness(a), km: geometryContains(a.geometry, place) ? 0 : distanceToGeometryKm(a.geometry!, place) }))
+  const near = nearWarnings({ warnings, place, own, view })
+    .map((a) => ({ a, weight: seriousness(a), km: !a.geometry || geometryContains(a.geometry, place) ? 0 : distanceToGeometryKm(a.geometry, place) }))
     .sort((x, y) => y.weight - x.weight || x.km - y.km || Date.parse(y.a.ends ?? y.a.expires) - Date.parse(x.a.ends ?? x.a.expires));
   const best = near[0];
   if (!best) return null;

@@ -92,7 +92,7 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
     if (!source.includes(",")) return (await otherMap(here, () => packed(url).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(url))), whole, signal)) as T;
   }
   // A place's warnings and the country's. An old text or a past day can wait.
-  if (path === "/api/alerts" && (searchParams.has("lat") || searchParams.get("scope") === "national")) return beside(load, () => server(url), signal, part);
+  if (path === "/api/alerts" && (searchParams.has("lat") || searchParams.get("scope") === "national")) return beside(load, () => server(url), signal, part, !searchParams.has("lat"));
   let data: T;
   try {
     data = await load();
@@ -115,10 +115,11 @@ const BESIDE_MS = 4_000;
 const QUIET_MS = 2 * 60_000;
 let quietUntil = 0;
 
-async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signal?: AbortSignal, late?: (data: T) => void): Promise<T> {
+async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signal?: AbortSignal, late?: (data: T) => void, country = false): Promise<T> {
   const start = Date.now();
-  // A bad request is just as bad on the server; anything else (CORS, a network error) gets one more try there.
-  const final = (err: unknown) => signal?.aborted || (err instanceof HttpError && err.status === 400);
+  // A bad request is just as bad on the server; anything else (CORS, a network error) gets one more try there. So does the
+  // country's question, which has no place in it that could be wrong: our server can ask it in other words (feeds/alerts.ts).
+  const final = (err: unknown) => signal?.aborted || (!country && err instanceof HttpError && err.status === 400);
   const own = load();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const waited = new Promise<boolean>((r) => (timer = setTimeout(() => r(true), start < quietUntil ? 0 : BESIDE_MS)));
@@ -239,7 +240,7 @@ async function withServerSources(data: HazardsResponse, server: Server<HazardsRe
   if (!data.failed.length) return data;
   try {
     const rest = await server(`/api/hazards?sources=${data.failed.join(",")}`);
-    return { ...data, alerts: [...data.alerts, ...rest.alerts].sort((a, b) => b.rank - a.rank), failed: rest.failed };
+    return { ...data, alerts: [...data.alerts, ...rest.alerts].sort((a, b) => b.rank - a.rank), failed: rest.failed, ...(rest.unsure && { unsure: true }) };
   } catch {
     return data;
   }

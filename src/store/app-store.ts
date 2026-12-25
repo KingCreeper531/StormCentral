@@ -5,9 +5,7 @@ import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
-import { FAMILIES, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/products";
-import { SPEEDS, type Speed } from "@/lib/radar/playback";
-import { isSnowMap, isSnowThreshold, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
+import { DEFAULT_RING_STEP, FAMILY_ORDER, isRingStep, isSnowMap, isSnowThreshold, SPEEDS, TILTS, type ProductFamily, type RingStep, type SnowMap, type SnowThreshold, type Speed, type TiltPrefix } from "@/lib/setting-values";
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/daily-layout";
 import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref } from "@/lib/clock";
@@ -15,7 +13,6 @@ import { deviceLangs, isLangPref, resolveLang, type LangPref } from "@/lib/i18n/
 import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
 import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
-import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
 import { choseTheirPlace } from "@/lib/first-visit";
 import type { PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
@@ -304,7 +301,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     ...r,
     source: oneOf(r.source, ["mosaic", "site"], d.source),
     site: typeof r.site === "string" ? r.site : null,
-    family: oneOf(r.family, Object.keys(FAMILIES) as ProductFamily[], d.family),
+    family: oneOf(r.family, FAMILY_ORDER, d.family),
     tilt: oneOf(r.tilt, TILTS.map((t) => t.prefix), d.tilt),
     frames: inRange(r.frames, 1, 100) ? r.frames : d.frames,
     speed: oneOf(r.speed, SPEEDS, d.speed),

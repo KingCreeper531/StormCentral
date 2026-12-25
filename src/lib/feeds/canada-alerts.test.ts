@@ -8,10 +8,11 @@ import { canadaLangOf, canadaZone } from "../canada-details";
 import "../i18n/all";
 import { alertsAt, canadaAlertsFeed, inZone } from "./canada-alerts";
 import { readCanadaList, type CanadaList, type EcccFeature } from "./canada-list";
+import { parseEccc } from "./hazards";
 
 // Entries of December 24, 2026 as Canada sent them, at 04:52 and at 07:27 UTC.
 const F = JSON.parse(readFileSync(join(__dirname, "__fixtures__/canada-alerts.json"), "utf8")) as { times: [string, string]; alerts: Record<string, { at: [number, number]; before: EcccFeature | null; after: EcccFeature }> };
-const list = (when: 0 | 1): CanadaList => ({ features: Object.values(F.alerts).flatMap((x) => (when ? x.after : x.before) ?? []), asOf: F.times[when], partial: false });
+const list = (when: 0 | 1): CanadaList => ({ features: Object.values(F.alerts).flatMap((x) => (when ? x.after : x.before) ?? []), asOf: F.times[when], partial: false, unread: 0 });
 const at = (key: string, when: 0 | 1 = 1, lang: "en" | "fr" = "en") => {
   const [lat, lon] = F.alerts[key]!.at;
   return alertsAt(list(when), { lat, lon }, lang, Date.parse(F.times[when]));
@@ -70,6 +71,61 @@ describe("Canada's list", () => {
     expect(read({}, { count: features.length * 3, at: now - 3 * 3_600_000 }).partial).toBe(false);
   });
   it("is a fault when it's no list at all", () => expect(() => readCanadaList({}, { count: 0, at: 0 }, now)).toThrow());
+});
+
+describe("an entry of Canada's with a field missing, empty or of another kind", () => {
+  const now = Date.parse(F.times[1]);
+  const { at: [lat, lon], after } = F.alerts.replaces!;
+  const FIELDS = ["alert_code", "alert_type", "alert_name_en", "alert_name_fr", "alert_text_en", "alert_text_fr", "feature_name_en", "feature_name_fr", "province", "publication_datetime", "expiration_datetime", "validity_datetime", "event_end_datetime", "risk_colour_en", "risk_colour_fr", "status_en"];
+  const others = Object.values(F.alerts).filter((x) => x.after !== after).map((x) => x.after);
+  const read = (f: unknown) => readCanadaList({ features: [f, ...others], timeStamp: F.times[1] }, { count: 0, at: 0 }, now);
+  const said = (l: CanadaList, lang: "en" | "fr" = "en") => alertsAt(l, { lat, lon }, lang, now);
+  const whole = said(read(after))[0]!;
+
+  it.each(FIELDS.flatMap((k) => ([["missing", undefined], ["null", null], ["empty", ""], ["a number", 7], ["an object", {}], ["a time without a zone", "2026-12-24T18:00:00"]] as const).map(([how, v]) => [k, how, v] as const)))("%s %s: it's told about with what's left, and on the map", (k, _, v) => {
+    // Its other end is gone as well: then it goes on.
+    const f = { ...after, properties: { ...after.properties, [k]: v } };
+    const list = read(f);
+    expect(list.unread).toBe(0);
+    const [a, ...more] = said(list);
+    expect(more).toEqual([]);
+    expect(a!.id).toBe(whole.id);
+    if (!/name|type/.test(k)) expect(a!.event).toBe(whole.event);
+    for (const lang of ["en", "fr"] as const) {
+      const n = canadaNotification(said(list, lang)[0]!, "White River", now, "en", false);
+      expect(n.title + n.body).not.toMatch(/undefined|\bnull\b|NaN|Invalid|\bUntil \.|Fin\u00a0: ?\./);
+    }
+    expect(parseEccc({ features: list.features }, now).length).toBe(parseEccc({ features: read(after).features }, now).length);
+  });
+  it("goes on when no end can be read, and says none", () => {
+    const f = { ...after, properties: { ...after.properties, event_end_datetime: null, expiration_datetime: "soon", validity_datetime: null } };
+    const [a] = said(read(f));
+    expect([a!.ends, a!.expires]).toEqual([null, ""]);
+    expect(canadaNotification(a!, "White River", now, "en", false).body).toMatch(/^Orange\. White River/);
+  });
+  it("is told once, whatever it lacks, not at each new list", () => {
+    const f = { ...after, id: undefined, properties: { ...after.properties, publication_datetime: undefined } };
+    const later = readCanadaList({ features: [f], timeStamp: "2026-12-24T07:30:00Z" }, { count: 0, at: 0 }, now);
+    expect(said(read(f))[0]!.id).toBe(said(later)[0]!.id);
+  });
+  it("never gets an American name, though it's a kind nobody knows", () => {
+    const f = { ...after, properties: { ...after.properties, alert_name_en: "tornado warning (test region)" } };
+    expect(said(read(f))[0]!.event).toBe("Tornado Warning (test Region)");
+  });
+  it.each([null, 7, {}, { properties: {} }, { ...after, geometry: null }, { ...after, geometry: { type: "Polygon", coordinates: [[]] } }])("one that says nowhere it is for keeps the list from saying that there are none, and takes no other with it (%#)", async (f) => {
+    const list = read(f);
+    expect(list.unread).toBe(1);
+    expect(list.features).toHaveLength(others.length);
+    vi.resetModules();
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    (await import("./upstream")).setUpstreamTransport(async () => ({ features: [f, ...others], timeStamp: F.times[1] }));
+    expect(await (await import("./canada-alerts")).canadaAlertsFeed.load(new URLSearchParams("lat=43.65&lon=-79.38"))).toMatchObject({ alerts: [], partial: true });
+    expect(await (await import("./hazards")).hazardsFeed.load(new URLSearchParams("sources=eccc"))).toMatchObject({ unsure: true });
+    vi.useRealTimers();
+  });
+  it("one that is over counts for nothing", () => {
+    expect(read({ ...after, geometry: null, properties: { ...after.properties, status_en: "ended" } }).unread).toBe(0);
+  });
 });
 
 describe("the times", () => {
