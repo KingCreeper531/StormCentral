@@ -5,7 +5,7 @@
  */
 import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
-import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS } from "../../alerting/told";
+import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS, NAMED_ONLY } from "../../alerting/told";
 import { ALERT_CATEGORIES } from "../../alerting/types";
 import type { WeatherAlert } from "../../api/types";
 import { cutTo, grownIn, ringsOf, smallGrownIn, smallSquaresOf, type Rings } from "./squares";
@@ -33,32 +33,19 @@ export function readMessage(raw: NwsMessage, now: number): Message {
   if (!f) throw new Error("nothing says what it is");
   const p = f.properties;
   const a = asAlert(f);
-  const m: Message = {
+  return {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
     headline: (p.headline || p.areaDesc || "").replace(/\s+/g, " ").trim(),
     rings: a.geometry && ringsOf(a.geometry),
     codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
     over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),
-    named: 0,
+    named: onlyNamed(a),
   };
-  return { ...m, named: onlyNamed(f, m) };
 }
 
-/**
- * The emergencies its text names that aren't its own, as the first two bits of FLAGS: "may be issued", or "remains in
- * effect for" another county. One of its own has the tag for it, or is announced: "...FLASH FLOOD EMERGENCY FOR ROSWELL...",
- * "This is a FLASH FLOOD EMERGENCY for", "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." On Android `NightRules.emergency`.
- */
-function onlyNamed(f: NwsMessage, { a, text }: Message): number {
-  const more = f.properties.parameters ?? {};
-  const headline = (more.NWSheadline?.[0] ?? "").toUpperCase();
-  return (["TORNADO", "FLASH FLOOD"] as const).reduce((bits, kind, i) => {
-    const announced = new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
-    const own = more[i ? "flashFloodDamageThreat" : "tornadoDamageThreat"]?.[0] === "CATASTROPHIC" || announced.test(text) || announced.test(headline);
-    return a.tags.includes(`${kind} EMERGENCY`) && !own ? bits | (1 << i) : bits;
-  }, 0);
-}
+/** The emergencies its text only names, as the first two bits of FLAGS: "remains in effect for" another county (emergencyIn in lib/alerts.ts). */
+const onlyNamed = (a: WeatherAlert) => ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].reduce((bits, tag, i) => (a.onlyNamed?.includes(tag) ? bits | (1 << i) : bits), 0);
 
 const sentAt = (m: Message) => Date.parse(m.a.sent);
 
@@ -161,7 +148,7 @@ function minutesFromUtc(iso: string | null | undefined): number | undefined {
  * v 1 · t "warn" · k event · i message id · r earlier messages, where the event has no number · e kind, in English ·
  * s, o, x when it was sent, begins and ends (seconds) · u the place's time at its end, in minutes from UTC, and w at its
  * start where that differs · d danger 0-3 in halves (dangerLevel in told.ts) · f what makes it that, see FLAGS ·
- * n which of its emergencies the text only names, as in f, for the alarm that wakes people · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
+ * n which of its emergencies the text only names, as in f: the real one is news after it, and it doesn't ring the alarm that wakes people · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
  * y fire weather zones · at when we sent it (ms)
  *
  * One too long for that comes without its area and with p 1: the phone looks for itself.
@@ -185,7 +172,8 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     x: Math.round(ends / 1000),
     ...(zone != null && { u: zone }),
     ...(before != null && before !== zone && { w: before }),
-    d: level,
+    // Phones check this against what they make of the rest, and older ones know no NAMED_ONLY. Newer ones have it from n.
+    d: level === NAMED_ONLY ? 3 : level,
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
     ...(m.named && { n: m.named }),
     ...(change && { c: 1 }),

@@ -96,6 +96,30 @@ public class WarningRulesTest {
         assertTrue("only " + stories + " stories", stories > 10);
     }
 
+    /** As emergencyIn in src/lib/alerts.test.ts. */
+    @Test
+    public void tellsADeclaredEmergencyFromOneThatIsNamedOrMayStillCome() throws Exception {
+        for (String kind : new String[] {"TORNADO", "FLASH FLOOD"}) {
+            String event = kind.equals("TORNADO") ? "Tornado Warning" : "Flash Flood Warning";
+            String tag = kind.equals("TORNADO") ? "tornadoDamageThreat" : "flashFloodDamageThreat";
+            for (String says : new String[] {"A %s\nEMERGENCY may be issued.", "A %s emergency will be issued if breach is imminent.", "a %s emergency might come", "a %s emergency could be needed", "a %s emergency would follow", "may need a %s Emergency to\nfollow up", "Heavy rain."}) {
+                JSONObject props = new JSONObject().put("event", event).put("description", String.format(says, kind));
+                assertEquals(says, 0, WarningRules.dangerLevel(props), 0);
+                assertEquals(says, event, WarningText.event(props));
+                props.put("parameters", new JSONObject().put(tag, new JSONArray().put("CATASTROPHIC")));
+                assertEquals(says + " Tagged.", 3, WarningRules.dangerLevel(props), 0);
+            }
+            for (String says : new String[] {"Notably, a %s emergency remains in effect for Jackson County", "A %s EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "%s EMERGENCY CONTINUES FOR NORMAN", "a %s emergency mayhem", "A %s emergency may be issued. The %s emergency goes on."}) {
+                assertEquals(says, WarningRules.NAMED_ONLY, WarningRules.dangerLevel(new JSONObject().put("event", event).put("description", says.replace("%s", kind))), 0);
+            }
+            for (String says : new String[] {"...%s EMERGENCY FOR ROSWELL...", "This is a %s\nEMERGENCY for Roswell", "At 605 PM EDT, %s EMERGENCY FOR SOUTH SHORE AREA."}) {
+                assertEquals(says, 3, WarningRules.dangerLevel(new JSONObject().put("event", event).put("description", says.replace("%s", kind))), 0);
+            }
+            JSONObject headline = new JSONObject().put("event", event).put("description", "").put("parameters", new JSONObject().put("NWSheadline", new JSONArray().put(kind + " EMERGENCY FOR ROSWELL")));
+            assertEquals(3, WarningRules.dangerLevel(headline), 0);
+        }
+    }
+
     @Test
     public void staysNewsUntilItWasShown() throws Exception {
         JSONObject messages = checks().getJSONArray("real").getJSONObject(0).getJSONObject("messages");

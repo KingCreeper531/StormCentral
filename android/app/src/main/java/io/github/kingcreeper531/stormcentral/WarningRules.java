@@ -42,8 +42,14 @@ final class WarningRules {
     /** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
     static final Pattern LISTED_TO_THE_END = Pattern.compile("^(?:\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.|eccc:)");
 
+    /**
+     * An emergency by its words only, just below a declared one: when that comes, it's news again, with its sound. So no
+     * wording, meant for another county or for later, can silence the real one.
+     */
+    static final double NAMED_ONLY = 2.75;
+
     /** The levels there are ({@link #dangerLevel}), as the notifications' ids have them. */
-    static final double[] LEVELS = {0, 0.5, 1, 1.5, 2, 2.5, 3};
+    static final double[] LEVELS = {0, 0.5, 1, 1.5, 2, 2.5, NAMED_ONLY, 3};
 
     private WarningRules() {}
 
@@ -109,15 +115,46 @@ final class WarningRules {
 
     /** The text in capitals on one line: it's sent in lines of 69 letters, which can split any of the words looked for. */
     static String text(JSONObject props) {
-        return str(props, "description").toUpperCase(Locale.US).replaceAll("\\s+", " ");
+        return oneLine(str(props, "description"));
     }
 
+    private static String oneLine(String text) {
+        return text.toUpperCase(Locale.US).replaceAll("\\s+", " ");
+    }
+
+    /**
+     * How the NWS announces an emergency: "...FLASH FLOOD EMERGENCY FOR ROSWELL..." or "This is a FLASH FLOOD EMERGENCY for",
+     * or in the middle of a sentence: "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." (Charleston, September 27, 2024, without the tag).
+     * Not every text with the words does: "a Flash Flood Emergency may be issued", or "remains in effect for" another county.
+     */
+    private static final String ANNOUNCED = "\\bTHIS IS AN? %1$s EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )%1$s EMERGENCY FOR\\b(?![^.]*\\bCANCEL)";
+    private static final Pattern TORNADO_ANNOUNCED = Pattern.compile(String.format(ANNOUNCED, "TORNADO"));
+    private static final Pattern FLOOD_ANNOUNCED = Pattern.compile(String.format(ANNOUNCED, "FLASH FLOOD"));
+    /** The words, other than of one that may still come. */
+    private static final String NAMED = "%1$s EMERGENCY(?! (?:MAY|WILL|MIGHT|COULD|WOULD|TO FOLLOW)\\b)";
+    private static final Pattern TORNADO_NAMED = Pattern.compile(String.format(NAMED, "TORNADO"));
+    private static final Pattern FLOOD_NAMED = Pattern.compile(String.format(NAMED, "FLASH FLOOD"));
+
+    /** By the NWS's tag for it, or announced in its text or headline (emergencyIn in src/lib/alerts.ts). */
+    private static boolean declared(JSONObject props, String tag, Pattern announced) {
+        return is(props, tag, "CATASTROPHIC") || announced.matcher(text(props)).find() || announced.matcher(oneLine(param(props, "NWSheadline"))).find();
+    }
+
+    static boolean tornadoDeclared(JSONObject props) {
+        return declared(props, "tornadoDamageThreat", TORNADO_ANNOUNCED);
+    }
+
+    static boolean floodDeclared(JSONObject props) {
+        return declared(props, "flashFloodDamageThreat", FLOOD_ANNOUNCED);
+    }
+
+    /** Declared, or named by its text as one there is. */
     static boolean tornadoEmergency(JSONObject props) {
-        return is(props, "tornadoDamageThreat", "CATASTROPHIC") || text(props).contains("TORNADO EMERGENCY");
+        return tornadoDeclared(props) || TORNADO_NAMED.matcher(text(props)).find();
     }
 
     static boolean floodEmergency(JSONObject props) {
-        return is(props, "flashFloodDamageThreat", "CATASTROPHIC") || text(props).contains("FLASH FLOOD EMERGENCY");
+        return floodDeclared(props) || FLOOD_NAMED.matcher(text(props)).find();
     }
 
     /** Whether it's a tornado warning ("tornado"), a flash flood warning ("flood") or anything else (""), also an emergency sent in another kind of alert (warningKind and slabLevel in src/lib/warning-advice.ts). */
@@ -162,12 +199,13 @@ final class WarningRules {
 
     /**
      * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable
-     * or major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more. Canada's: 1 orange, 2 red.
+     * or major flooding, 3 tornado or flash flood emergency ({@link #NAMED_ONLY} by its words only). A thunderstorm that may bring a tornado is a half more. Canada's: 1 orange, 2 red.
      */
     static double dangerLevel(JSONObject props) {
         // Canada says it by color: orange, red.
         if (CanadaText.is(props)) return "Extreme".equals(str(props, "severity")) ? 2 : "Severe".equals(str(props, "severity")) ? 1 : 0;
-        if (tornadoEmergency(props) || floodEmergency(props)) return 3;
+        if (tornadoDeclared(props) || floodDeclared(props)) return 3;
+        if (tornadoEmergency(props) || floodEmergency(props)) return NAMED_ONLY;
         double level = floodLevel(props);
         if (dangerousSituation(props) || is(props, "flashFloodDamageThreat", "CONSIDERABLE") || is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) level = 2;
         else if (is(props, "thunderstormDamageThreat", "CONSIDERABLE") || is(props, "tornadoDetection", "OBSERVED")) level = 1;

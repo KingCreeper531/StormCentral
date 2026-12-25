@@ -1,6 +1,6 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
+import { alertsUnknown, clockOff, emergencyIn, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
 import { nearAlerts } from "./abroad";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import { broadcastWarnings } from "./broadcast/warnings";
@@ -372,5 +372,33 @@ describe("a warning that one list has from the weather service and the other fro
     expect(withoutCopies([own, other, archived])).toEqual([own, other]);
     const live = [own, tornado("urn:2", 12)];
     expect(withoutCopies(live)).toBe(live);
+  });
+});
+
+// On Android tellsADeclaredEmergencyFromOneThatIsNamedOrMayStillCome in WarningRulesTest.java.
+describe.each([["TORNADO", "Tornado Warning", "tornadoDamageThreat"], ["FLASH FLOOD", "Flash Flood Warning", "flashFloodDamageThreat"]] as const)("a %s emergency", (kind, event, tag) => {
+  const read = (description: string, params = {}) => normalizeAlerts([feature(event, params, { description })])[0]!;
+
+  it.each(["A KIND\nEMERGENCY may be issued.", "A KIND emergency will be issued if breach is imminent.", "a KIND emergency might come", "a KIND emergency could be needed", "a KIND emergency would follow", "may need a KIND Emergency to\nfollow up", "Heavy rain."])("is none while it may still come: %s", (words) => {
+    const says = words.replace("KIND", kind);
+    expect(emergencyIn(kind, "CONSIDERABLE", says)).toBeNull();
+    expect(read(says).tags).toEqual([]);
+    // The tag always counts.
+    expect(emergencyIn(kind, "CATASTROPHIC", says)).toBe("declared");
+    expect(read(says, { [tag]: ["CATASTROPHIC"] })).toMatchObject({ tags: [`${kind} EMERGENCY`] });
+  });
+
+  it.each(["Notably, a KIND emergency remains in effect for Jackson County", "A KIND EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "KIND EMERGENCY CONTINUES FOR NORMAN", "a KIND emergency mayhem", "A KIND emergency may be issued. The KIND emergency goes on."])("is only named: %s", (words) => {
+    expect(read(words.replaceAll("KIND", kind))).toMatchObject({ tags: [`${kind} EMERGENCY`], onlyNamed: [`${kind} EMERGENCY`] });
+  });
+
+  it.each(["...KIND EMERGENCY FOR ROSWELL...", "This is a KIND\nEMERGENCY for Roswell", "At 605 PM EDT, KIND EMERGENCY FOR SOUTH SHORE AREA."])("is declared: %s", (words) => {
+    const a = read(words.replace("KIND", kind));
+    expect(a.tags).toEqual([`${kind} EMERGENCY`]);
+    expect(a).not.toHaveProperty("onlyNamed");
+  });
+
+  it("is declared by the headline", () => {
+    expect(read("", { NWSheadline: [`${kind} EMERGENCY FOR ROSWELL`] }).tags).toEqual([`${kind} EMERGENCY`]);
   });
 });

@@ -464,6 +464,37 @@ function hailTag(v: string | undefined): string | undefined {
 /** The wind tag as sent ("60 MPH", "34 knots"), unless it's zero. */
 const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined);
 
+/**
+ * Whether a text has a tornado or flash flood emergency. "declared": the NWS's tag says so, or the text or its headline
+ * announces it: "...FLASH FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for", or in the middle of a
+ * sentence, "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." (Charleston, September 27, 2024, without the
+ * tag). "named": only the words are there, "remains in effect for" another county, or a wording nobody has thought of.
+ * Null: no word of it, or only of one that may still come ("may be issued"). WarningRules.java has the same for Android.
+ */
+export type Emergency = "declared" | "named" | null;
+const EMERGENCIES = Object.fromEntries(
+  (["TORNADO", "FLASH FLOOD"] as const).map((kind) => [
+    kind,
+    {
+      // Looked for first, in the text as sent: most have none of it, and the whole country's list is long.
+      words: new RegExp(`${kind.replace(" ", "\\s+")}\\s+EMERGENCY`, "i"),
+      announced: new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`),
+      named: new RegExp(`${kind} EMERGENCY(?! (?:MAY|WILL|MIGHT|COULD|WOULD|TO FOLLOW)\\b)`),
+    },
+  ]),
+) as Record<"TORNADO" | "FLASH FLOOD", { words: RegExp; announced: RegExp; named: RegExp }>;
+/** The text is sent in lines of 69 letters, which can split any of the words looked for. */
+const inCapitals = (s = "") => s.toUpperCase().replace(/\s+/g, " ");
+
+export function emergencyIn(kind: "TORNADO" | "FLASH FLOOD", threat: string | undefined, description: string, headline?: string): Emergency {
+  const { words, announced, named } = EMERGENCIES[kind];
+  if (threat === "CATASTROPHIC") return "declared";
+  if (!words.test(description) && !words.test(headline ?? "")) return null;
+  const text = inCapitals(description);
+  if (announced.test(text) || announced.test(inCapitals(headline))) return "declared";
+  return named.test(text) ? "named" : null;
+}
+
 /** A warning's impact-based tags (damage threat, tornado detection), however they were sent. */
 export interface ImpactTags {
   event: string;
@@ -523,15 +554,19 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   const tstmThreat = first(params, "thunderstormDamageThreat");
   const ffThreat = first(params, "flashFloodDamageThreat");
   const description = p.description ?? "";
-  // The text is sent in lines of 69 letters: any of these can be split over two.
+  const nwsHeadline = first(params, "NWSheadline");
+  const tornado = emergencyIn("TORNADO", tornadoThreat, description, nwsHeadline);
+  const flood = emergencyIn("FLASH FLOOD", ffThreat, description, nwsHeadline);
+  const onlyNamed = [...(tornado === "named" ? ["TORNADO EMERGENCY"] : []), ...(flood === "named" ? ["FLASH FLOOD EMERGENCY"] : [])];
   const { tags, bonus } = impactTags({
     event: p.event,
     tornadoThreat,
     tstmThreat,
     ffThreat,
     tornadoDetection,
-    tornadoEmergency: /TORNADO\s+EMERGENCY/i.test(description),
-    ffEmergency: /FLASH\s+FLOOD\s+EMERGENCY/i.test(description),
+    tornadoEmergency: !!tornado,
+    ffEmergency: !!flood,
+    // Can be split over two lines.
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
   const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
@@ -546,7 +581,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   return {
     id: p.id,
     event: p.event,
-    headline: first(params, "NWSheadline") || p.headline || null,
+    headline: nwsHeadline || p.headline || null,
     severity: p.severity ?? "Unknown",
     urgency: p.urgency ?? "Unknown",
     certainty: p.certainty ?? "Unknown",
@@ -567,6 +602,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
       damageThreat: tornadoThreat ?? tstmThreat ?? ffThreat,
     },
     tags,
+    ...(onlyNamed.length ? { onlyNamed } : {}),
     color: hazardColor(p.event),
     rank,
     motion: parseEventMotion(first(params, "eventMotionDescription")),
