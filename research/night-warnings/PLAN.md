@@ -53,3 +53,46 @@ The part of the day is dealt out again among tornadoes of the same strength, reg
 
 ## What it's for
 What a person can do: be woken. Alerts on the phone that sound at night, a weather radio. Nothing here is a reason to trust a night without a warning, or to doubt a warning. An entry on the website only if it adds something to `KNOWN.md`.
+
+# Changes after the keeper's reading (2026-12-25, still before any count)
+
+**These replace what stands above where they differ.**
+
+## Days
+- **A day runs from 12 to 12 UTC and has the name of the day it begins on.** A tornado at 08:00 UTC on May 5 belongs to May 4. The reading script drops every row of a day that isn't kept (warnings and radar marks: those not within some hours of a kept tornado) before it prints anything. No totals of whole files. (Before this was written I printed one: tornadoes by part of the day and strength for all days of 2008 to 2025 together, without warnings, radar or deaths. The keeper counted tornadoes and deadly ones by part of the day in the first half, for the widths below.)
+- **The 188 days kept for version 2 of the tornado AI are left out as well.** Now 2,928 days in the first half, 2,673 in the closed one. The days left out aren't a random pick, nearly all are of 2021 to 2025: **nothing is said about the years since 2019 by themselves.**
+- The lists' SHA-256: first `6b17eb7ada58afd6b477b35b421710982fd9306aff7d0cd1f9b6e58ee108c42e`, second `21ea644a593e071df530afa27310ed354b44dd703ed093a68afa3ceb60a0ef3f`.
+
+## Data
+- **Clock:** the record's times are CST (code 3) or UTC (code 9); other codes, tornadoes without a place or outside the lower 48 states are left out. The sun: the usual low-precision formula (about 0.01 degrees), sunrise and sunset at -0.833 degrees.
+- **Warnings with every change of their outline,** from Iowa State's request form: its ready yearly files have only the first outline.
+- **Nearest radar:** of those that had any mark near a kept tornado in that year (one was moved, some came later).
+- **A radar that had no mark within 3 hours** may have been silent, or have seen no rotation at all, which is a real miss. So question 2 is counted twice: (a) silent counts as missed, (b) silent is left out. The answer holds only if both give it. The share of silent ones is shown for each part of the day.
+- **Ranks with a letter ("5L", low storms) count by their number,** as in the app.
+- **First of the day:** no other tornado in the record within 300 km earlier that day (12 to 12 UTC).
+
+## The calculation
+- **Ranges of the three main numbers: 98.3%** (three questions), from drawing blocks of five days again 2,000 times (days since 1970 divided by 5, seed 1). No Holm. Plain shares have 95%.
+- **Terms of the regression:** constant, night, evening, and each group of strength (4), region (4), season (4), distance (3) and time (3). No others are added later. A small fixed penalty (0.1 on every term but the constant) keeps groups without a single case finite.
+
+## Yes, no, undecided
+| | questions 1 and 2 (points) | question 3 (times) |
+|---|---|---|
+| **yes, worse at night** | whole range below 0, and at least 3 points | whole range above 1, and at least 1.25 times |
+| **no difference worth telling** | whole range between -5 and 5 | whole range between 0.8 and 1.25 |
+| **better at night** | the mirror of "yes" | the mirror of "yes" |
+
+**For a "yes" these must have the same sign too:** the first half, the closed half without a model, and the closed half without the day with the most night tornadoes. Else: undecided.
+
+**Undecided is likely.** The keeper's estimate for question 1 is a range of 5 to 6 points either way, so "no difference" can hardly be reached, and "yes" needs some 6 points.
+
+**Shown, but never a reason to change the answer:** 2 km of tolerance, warnings joined together, first of the day, times shifted at random, and **by how many minutes night's times would have to be wrong, all in one direction, for the difference to vanish.**
+
+## Does the range keep its word? (`sim.py`, before the closed half is opened)
+200 made-up sets on the first half's own tornadoes with no difference at night, where all tornadoes of a day share the same luck as strongly as in the first half. "Yes" or "better" may come in at most 3 of 100. The same with 5 and 10 points put in, to see what can be found.
+
+## A sentence that belongs to every "yes"
+"The kind of storm isn't held equal: lines of storms are warned less often and have more of the night's share. So this isn't 'because of the night'."
+
+## Before the closed half
+Scripts and the first half's results are pushed, the keeper looks at that commit, then it is opened once.

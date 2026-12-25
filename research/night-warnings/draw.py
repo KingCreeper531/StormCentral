@@ -9,7 +9,7 @@ import numpy as np
 show = lambda p: subprocess.run(["git", "-C", sys.argv[1], "show", p], capture_output=True, text=True, check=True).stdout
 proof = "origin/tornado-look-test:tools/tornado-proof/"
 off = json.loads(show(proof + "off-limits.json"))
-shut = set(show(proof + "compare-days.txt").split()) | set(show("origin/tornado-early:tools/tornado-early/closed-days.txt").split()) | set(show("origin/tornado-tables:storms/reserve-140.txt").split())
+shut = set(show(proof + "compare-days.txt").split()) | set(show("origin/tornado-early:tools/tornado-early/closed-days.txt").split()) | set(show("origin/tornado-early:tools/tornado-early/to-read/version-2.txt").split()) | set(show("origin/tornado-tables:storms/reserve-140.txt").split())
 D = dt.date.fromisoformat
 far = dt.timedelta(off["keep_clear_days_on_both_sides"])
 spans = [(D(a) - far, D(b) + far) for a, b in off["two_weeks_each"]]
