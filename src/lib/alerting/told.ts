@@ -86,7 +86,7 @@ export function eventOf(a: WeatherAlert, endsAt: (event: string) => number | und
 }
 
 /** What a message is known by: its event, itself, and the messages it says it updates. */
-const namesOf = (a: WeatherAlert, told: Told, place: string) => [eventOf(a, (name) => told.ends[`${name}@${place}`]), a.id, ...(a.references ?? [])];
+export const namesOf = (a: WeatherAlert, told: Told, place: string) => [eventOf(a, (name) => told.ends[`${name}@${place}`]), a.id, ...(a.references ?? [])];
 
 /** Two messages of one event can be out at once: the more dangerous counts, then the newer. */
 const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAlert) => number) => levelOf(a) - levelOf(b) || Date.parse(a.sent) - Date.parse(b.sent);
