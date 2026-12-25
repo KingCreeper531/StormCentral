@@ -182,7 +182,7 @@ export function StormLead({
   return (
     <section {...WARNING_LINE} aria-label={t("Storm on its way")} className={cn("relative pt-3 pb-4 md:pt-1.5", PAD, className)}>
       <div className="@container">
-        <h1 className={cn(TITLE, "mb-2 md:mt-2")} style={{ fontSize: fitWords(s.title, TITLE_REM) }}>
+        <h1 className={cn(TITLE, "mb-2 md:mt-2")} style={{ fontSize: fitWords(s.title, TITLE_REM, hourIn(m.say.timeZone, s.at, m.say.t)) }}>
           {title}
         </h1>
       </div>
