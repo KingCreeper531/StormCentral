@@ -363,3 +363,14 @@ The chance itself wins 50.7 in the same pairs. 1,121 tornadoes on 138 days.
 2026-12-25 09:51 UTC. Learned again from the same 438 days (20 tree models, 10 networks, 10 curves). On 20 days drawn from version 4's own they give its chances again, farthest apart 2e-12, so they are version 4's. Their hashes: `results/models-4.sha256`; the files themselves (14 MB packed) aren't in git.
 
 Then the reading of the 188 days began (`to-read/version-2.txt` without the reserve, in the drawn order). Their tables are made without the truth. The 119 reserve days stay unread.
+
+## Where this stopped
+
+2026-12-25 15:21 UTC. At rest until the leading session writes again, about December 28.
+
+- **The 188 days** (version 2 of the join): 185 were read when this was written, the last three and the scoring (`score.py`) finish by themselves. **Not checked and not handed over yet.** A script then puts the chances into `version-2-unchecked/` here, only so that they aren't lost with the machine. Nobody should use them before they are checked.
+- **To do first afterwards:** check them (all 188 days there, own 12 to 12 UTC day, no truth in the file, places as in version 4: its share of chances over 0.01 and 0.3 a day), then `hand.py <days> <chances> <folder>` into a folder of its own on `tornado-tables` with a list of the days read, and tell the joining session and the keeper. It needs `t` as version 4's `time`, places of 0.01 or more, and days without a place in the list too.
+- **The 119 reserve days are unread and stay so** until the leading session has named version 2 in writing.
+- **All three ideas that could have changed version 2 are a no:** the ZDR column (round 15), changed storms (`made-up-storms`) and the network that learns from warnings (50.4 of 100 pairs, by the leading session's word). What is left is the rebuilt TORP as a third voice, counted once elsewhere.
+- **121 days of the reading list** are unread too. With them and the 70 days new in version 4 there are about 205 days on which no idea here has been judged. 4 of 10 tries are used.
+- **Only on this machine:** version 4's models (14 MB; hashes in `results/models-4.sha256`), all fields and tables. If it is gone: about 2 hours to learn the models again once the 438 days are read again, and that takes about 13 hours.
