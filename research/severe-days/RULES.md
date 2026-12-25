@@ -124,4 +124,26 @@ the check above. The code, the inputs and the choice of years are our own.
 
 ## Changes
 
-None so far.
+**December 25, 2026, 09:05 UTC**, after the small first try (2008 to 2014) and before anything of 2000 to 2007, 2015 or later was loaded:
+
+1. **The comparison with SPC.** Our run is taken to be out at 07 UTC: the ensemble is complete to hour 180 by about 06 UTC.
+   - *What people had then:* for each forecast day the newest SPC outlook issued before 07 UTC. That is the same night's outlook for day 2, and for
+     days 3 to 7 the one of the morning before (then its day 4 to 8), as SPC issues day 3 at about 07:30 and days 4 to 8 at about 09 UTC.
+   - *The harder one:* SPC's outlook of the same morning, one to three hours later than ours. People would see ours beside that one all day,
+     so **whether a day is offered (point 3 of what it has to pass) is decided against this one.** Both are shown. Nothing issued after 12 UTC counts for either.
+   - Same points, same reports, same days. SPC's areas are laid on the points; a point in several counts with the highest.
+   - *Same steps:* SPC's day 2 and 3 know 5, 15, 30 and 45 %, days 4 to 8 only 15 and 30 %. For the main comparison ours is cut to the same steps. Each step of either gets
+     the chance it had: on 2015 what 2016 showed, and the other way round (for the final years: what 2015 and 2016 showed). Below the lowest step neither
+     counts as 0 but as "below 15 %" (or 5 %): the climate of the point and day times one factor, found the same way.
+     A day without any SPC area counts like that everywhere.
+   - Beside it: ours with its full chances, and at 15 % and at 30 %: how often an area was drawn, how much of it was hit, what share of the reports lay inside.
+   - *Clearly better* means: the whole 90 % range of the difference in Brier score is on SPC's side.
+2. **High chances.** In the first try 48 % came true 34 times in 100. One correction with two numbers (a straight line in the logit of the chance), for each day ahead,
+   learned on 2015 and 2016 only. On those years themselves it's judged crosswise, one year from the other. The final years never go into it.
+3. **Significant storms** get one try in a simpler form on 2015 and 2016: a weighted sum of four numbers: their own climate, the chance of any severe report
+   from the chosen version, CAPE times shear, and helicity. A day ahead on which that isn't above the climate with its whole range has no chance of significant storms. No second try.
+4. **The six versions**, all named now: one number; A; B as in the first try; B with only the numbers for the whole day (no single hours); B with 800 smaller
+   steps (31 leaves, learning rate 0.02, at least 1,000 cases in a leaf); and the mean of that one and A. Chosen by the Brier score on 2015 and 2016 over days 2 to 7 together, a simpler one staying
+   unless the other is better with its whole range.
+5. **Runs:** learning every 3rd day of 2000 to 2014, choosing every 2nd day of 2015 and 2016.
+6. **The final years aren't loaded** until the result of 1 to 4 is written down. If SPC is clearly better on days 2 to 7 all, it ends there.
