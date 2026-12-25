@@ -5,9 +5,11 @@ const LONGEST_MS = 2_500;
 
 /**
  * What a map shows right now, to stand over the one that takes its place: a warning's outline mustn't go from the screen
- * while the land under it is changed. Null when there's nothing left to copy.
+ * while the land under it is changed. Null when there's nothing left to copy, or nobody looks: a hidden page draws no
+ * frames, and an hour later the picture would still be there for a moment.
  */
 export function stillOf(map: MlMap): HTMLCanvasElement | null {
+  if (document.hidden) return null;
   try {
     const from = map.getCanvas();
     if (from.getContext("webgl2")?.isContextLost()) return null;
@@ -28,7 +30,12 @@ export function stillOf(map: MlMap): HTMLCanvasElement | null {
 export function layStill(map: MlMap, still: HTMLCanvasElement): void {
   map.getCanvas().after(still);
   for (const touch of ["mousedown", "touchstart", "wheel"] as const) map.once(touch, () => still.remove());
+  // The page is left meanwhile.
+  document.addEventListener("visibilitychange", () => still.remove(), { once: true });
 }
+
+/** Another place is shown: the picture is of the last one. */
+export const dropStill = (map: MlMap): void => map.getContainer().querySelector("[data-map-still]")?.remove();
 
 /** To be called once the new map has been given all its layers: the picture goes when those are drawn. */
 export function endStill(map: MlMap, still: HTMLCanvasElement): void {
