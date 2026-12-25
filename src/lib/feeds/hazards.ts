@@ -401,24 +401,28 @@ function ecccAlerts(features: readonly { id?: string | number; properties: EcccP
   /**
    * By Canada's own number of the alert ("5591…0506" of "5591…0506_fea1-816"), which stays through all its updates, so
    * that one somebody has open or on air goes on in its newest version. With province and kind it was never two at once
-   * in fifteen lists; should it be, the second one goes by its words.
+   * in fifteen lists; should it be, both go by their words, or they could change places with the list's order.
    */
   const ids = new Map<string, string>();
-  const taken = new Set<string>();
+  const shared = new Map<string, number>();
   for (const { id: of, properties: p } of features) {
     if (!out(p)) continue;
     const k = key(p);
     if (!ids.has(k)) {
       const id = `eccc-${p.province ?? "ca"}-${p.alert_code ?? "x"}-${shortHash(/^(.+)_fea/.exec(String(of ?? ""))?.[1] ?? k)}`;
-      ids.set(k, taken.has(id) ? `${id}-${shortHash(k)}` : id);
-      taken.add(id);
+      ids.set(k, id);
+      shared.set(id, (shared.get(id) ?? 0) + 1);
     }
     if (!p.feature_name_en) continue;
     const names = areasOf.get(k) ?? new Map<string, string>();
     if (!names.has(p.feature_name_en)) names.set(p.feature_name_en, p.feature_name_fr || p.feature_name_en);
     areasOf.set(k, names);
   }
-  return { out, key, idOf: (p: EcccProps) => ids.get(key(p))!, areas: (p: EcccProps) => areasOf.get(key(p)) ?? new Map<string, string>() };
+  const idOf = (p: EcccProps) => {
+    const id = ids.get(key(p))!;
+    return shared.get(id)! > 1 ? `${id}-${shortHash(key(p))}` : id;
+  };
+  return { out, key, idOf, areas: (p: EcccProps) => areasOf.get(key(p)) ?? new Map<string, string>() };
 }
 const ecccSent = (p: EcccProps, now: number) => iso(p.publication_datetime) ?? new Date(now).toISOString();
 const ecccText = (p: EcccProps) => (p.alert_text_en ?? "").trim();
