@@ -1,10 +1,10 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
+import { cellPath, readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
 import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
-import { build, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
-import { isTimeToTell, isWaiting, monthFor, monthOfRun } from "./main";
+import { build, check, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
+import { isTimeToTell, isWaiting, KNOWN, monthFor, monthOfRun } from "./main";
 import { pack } from "./pack";
 import { squaresOf, usSquares } from "./squares";
 import { inFolder, r2Store, signed, type Store } from "./store";
@@ -193,6 +193,27 @@ describe("what isn't put in use", () => {
     const gone: Known = { ...order.known[0]!, name: "Atlantis", has: (p) => p.name === "Atlantis" };
     expect(await build({ ...order, known: [gone] }, tools)).toBe("not good");
     expect((await progress(store))!.trouble).toContain("Atlantis isn't on it");
+  });
+
+  it("a map without the houses' heights, or without the rivers' names from zoom 9", async () => {
+    const [river, house] = ["the Mississippi's name at zoom 9", "a house in Moore with its height"].map((n) => KNOWN.find((k) => k.name === n)!) as [Known, Known];
+    expect([river.z, house.z]).toEqual([9, 14]);
+    // Cut as the build cuts them, so a rule of trim.ts that drops one of the two is found here too.
+    const wrong = async (water: Props, building: Props) => {
+      const store = memory();
+      const tile = (k: Known, l: ReturnType<typeof layer>) => ({ id: tileId(k.z, k.x, k.y), data: new Uint8Array(gzipSync(writeTile([l]))) });
+      const cell: Cell = [house.x >> 4, house.y >> 4];
+      const put = async (path: string, data: Uint8Array) => store.put({ path, type: "tile", data });
+      await put(tilePath("2027-02", river.z, river.x, river.y), pack({ kind: "tiles", tiles: [tile(river, layer("water", 2, water))] }).files[0]!.data);
+      await put(cellPath("2027-02", "h", cell), pack({ kind: "houses", cell, tiles: [tile(house, layer("building", 3, building))], addresses: [] }).files[0]!.data);
+      const bytes = [...store.files.values()].reduce((n, f) => n + f.length, 0);
+      const done = { all: { files: 2, bytes, tiles: 2, houses: 1, numbers: 0, left: 0 } };
+      return check({ month: "2027-02", sources: { map: "", buildings: "", addresses: "" }, started: START, done, houses: [], troubles: 0 }, [], [river, house], null, store);
+    };
+    const mississippi = { kind: "river", name: "Mississippi River" };
+    expect(await wrong(mississippi, { height: 5 })).toEqual([]);
+    expect(await wrong({ kind: "river" }, { height: 5 })).toEqual([`${river.name} isn't on it`]);
+    expect(await wrong(mississippi, {})).toEqual([`${house.name} isn't on it`]);
   });
 
   it("a month much smaller than the last, until somebody has looked: the old one stays", async () => {
