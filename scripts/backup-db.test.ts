@@ -1,7 +1,10 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { createClient } from "@libsql/client";
 import { describe, expect, it, vi } from "vitest";
 import { SCHEMA_SQL } from "../src/lib/db/schema";
-import { again, decrypt, dumpSql, encrypt, literal, quoteIdent, readTables, type Table } from "./backup-db";
+import { again, backup, decrypt, dumpSql, encrypt, literal, quoteIdent, readTables, tryRestore, type Table } from "./backup-db";
 
 describe("database backup", () => {
   it("asks a database that doesn't answer three times", async () => {
@@ -61,5 +64,64 @@ describe("database backup", () => {
     expect(tables.find((t) => t.name === "users")?.rows).toHaveLength(1);
     const dst = createClient({ url: ":memory:" });
     await dst.executeMultiple(sql);
+  });
+
+  describe("is only a success once it was restored", () => {
+    const filled = async () => {
+      const src = createClient({ url: ":memory:" });
+      await src.executeMultiple(SCHEMA_SQL);
+      for (const id of ["u1", "u2"]) await src.execute({ sql: "INSERT INTO users (id, username, email, password_hash, display_name, avatar_hue, created_at) VALUES (?, ?, ?, 'h', 'O''Brien ñ', 1.5, 1)", args: [id, id, id] });
+      return src;
+    };
+    const dir = mkdtempSync(path.join(tmpdir(), "backup-"));
+    const env = { DATABASE_URL: "libsql://x", BACKUP_PASSPHRASE: "p", BACKUP_OUT: path.join(dir, "b.enc"), GITHUB_STEP_SUMMARY: path.join(dir, "summary") };
+
+    it("writes the file, tries it and says what was in it", async () => {
+      const said = vi.spyOn(console, "log").mockImplementation(() => {});
+      const src = await filled();
+      await backup(env, () => src);
+      expect(readFileSync(env.GITHUB_STEP_SUMMARY, "utf8")).toMatch(/tables with 2 rows\. Restored into an empty database/);
+      expect(said.mock.calls.at(-1)![0]).toContain("users: 2");
+      const { tables, indexes } = await readTables(src);
+      expect(indexes.length).toBeGreaterThan(5);
+      await tryRestore(readFileSync(env.BACKUP_OUT), "p", tables, indexes);
+    });
+
+    it("finds a row that is missing or another, a table and an index that are gone, and the wrong passphrase", async () => {
+      const src = await filled();
+      const whole = await readTables(src);
+      const fails = async (change: (t: Table[], i: string[]) => string) => {
+        const { tables, indexes } = await readTables(src);
+        const sql = change(tables, indexes);
+        return tryRestore(encrypt(Buffer.from(sql), "p"), "p", whole.tables, whole.indexes).then(() => "", (e: Error) => e.message);
+      };
+      expect(await fails((t, i) => dumpSql(t, i))).toBe("");
+      expect(await fails((t, i) => (t.find((x) => x.name === "users")!.rows.pop(), dumpSql(t, i)))).toContain("users has 1 rows instead of 2");
+      expect(await fails((t, i) => dumpSql(t, i).replace("O''Brien ñ", "O''Brien n"))).toContain("users has other contents");
+      expect(await fails((t, i) => dumpSql(t.filter((x) => x.name !== "blocks"), i.filter((x) => !/ON blocks/i.test(x))))).toContain("blocks is missing");
+      expect(await fails((t, i) => dumpSql(t, i.slice(1)))).toContain("indexes instead of");
+      await expect(tryRestore(encrypt(Buffer.from("SELECT 1;"), "p"), "q", [], [])).rejects.toThrow("Wrong passphrase");
+    });
+
+    it("fails for a database with nothing in it, and leaves no file", async () => {
+      rmSync(env.BACKUP_OUT, { force: true });
+      const empty = createClient({ url: ":memory:" });
+      await empty.executeMultiple(SCHEMA_SQL);
+      await expect(backup(env, () => empty)).rejects.toThrow("no rows at all");
+      expect(existsSync(env.BACKUP_OUT)).toBe(false);
+      rmSync(dir, { recursive: true, force: true });
+    });
+  });
+
+  it("never looks like a success without its secrets", () => {
+    const yml = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/backup.yml"), "utf8");
+    const [, nothing, real] = yml.split(/^ {2}(?:nothing|backup):$/m);
+    expect(nothing).toContain('name: "NOT BACKED UP: secrets missing"\n    needs: secrets\n    if: needs.secrets.outputs.there != \'true\'');
+    expect(nothing).toContain("GITHUB_STEP_SUMMARY");
+    expect(real).toContain("if: needs.secrets.outputs.there == 'true'");
+    // Every step of the real one fails the run, and the health check knows its file by this name.
+    expect(real).not.toMatch(/continue-on-error|\n {8}if:/);
+    expect(real).toContain("name: database-backup\n");
+    expect(readFileSync(path.resolve(import.meta.dirname, "../shorts/health.ts"), "utf8")).toContain("artifacts?name=database-backup&");
   });
 });

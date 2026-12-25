@@ -6,13 +6,15 @@
  *   node backup-db.mjs                     dump DATABASE_URL (+ DATABASE_AUTH_TOKEN) to BACKUP_OUT (default backup.sql.gz.enc)
  *   node backup-db.mjs decrypt FILE [OUT]  turn a backup back into plain SQL (default OUT: FILE without .gz.enc)
  *
+ * It's only a success once the file was restored into an empty database and had the same rows in it.
+ *
  * The dump is plain SQL (the schema, then INSERTs), gzipped and encrypted
  * with AES-256-GCM under a key derived (scrypt) from BACKUP_PASSPHRASE, so a
  * leaked artifact is useless without the passphrase. Restore: decrypt, then
  * `turso db shell <db> < backup.sql` (or sqlite3 for a local copy).
  */
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Client } from "@libsql/client";
 
@@ -107,16 +109,49 @@ export async function again<T>(run: () => Promise<T>, waits: readonly number[] =
   }
 }
 
-async function backup(env: Record<string, string | undefined>) {
+/** Restores a backup's file into an empty database, and throws unless every table comes back with all its rows as they were. */
+export async function tryRestore(file: Buffer, pass: string, tables: readonly Table[], indexes: readonly string[]): Promise<void> {
+  const { createClient } = await import("@libsql/client");
+  const db = createClient({ url: ":memory:" });
+  try {
+    await db.executeMultiple(decrypt(file, pass).toString());
+    const back = await readTables(db);
+    const wrong = tables.flatMap((t) => {
+      const rows = back.tables.find((b) => b.name === t.name)?.rows;
+      if (!rows) return `${t.name} is missing`;
+      if (rows.length !== t.rows.length) return `${t.name} has ${rows.length} rows instead of ${t.rows.length}`;
+      const lines = (all: Value[][]) => all.map((r) => r.map(literal).join()).sort();
+      const was = lines(t.rows);
+      return lines(rows).every((r, i) => r === was[i]) ? [] : `${t.name} has other contents`;
+    });
+    if (back.tables.length > tables.length) wrong.push("there are more tables");
+    if (back.indexes.length !== indexes.length) wrong.push(`there are ${back.indexes.length} indexes instead of ${indexes.length}`);
+    if (wrong.length) throw new Error(`The backup doesn't restore as it was: ${wrong.join(", ")}.`);
+  } finally {
+    db.close();
+  }
+}
+
+export async function backup(env: Record<string, string | undefined>, connect?: () => Pick<Client, "execute">) {
   const url = env.DATABASE_URL || env.TURSO_DATABASE_URL;
   const pass = env.BACKUP_PASSPHRASE;
   if (!url || !pass) throw new Error("Set the DATABASE_URL (+ DATABASE_AUTH_TOKEN) and BACKUP_PASSPHRASE secrets.");
   const { createClient } = await import("@libsql/client/web");
-  const { tables, indexes } = await again(() => readTables(createClient({ url, authToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || undefined })));
+  const open = connect ?? (() => createClient({ url, authToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || undefined }));
+  const { tables, indexes } = await again(() => readTables(open()));
+  // The app makes its tables at its first start: an empty database is the wrong one.
+  if (!tables.some((t) => t.rows.length)) throw new Error("The database has no rows at all. DATABASE_URL may be another one's address.");
   const sql = dumpSql(tables, indexes);
   const out = env.BACKUP_OUT || "backup.sql.gz.enc";
   writeFileSync(out, encrypt(Buffer.from(sql), pass));
-  console.log(`Backed up ${tables.length} tables (${tables.map((t) => `${t.name}: ${t.rows.length}`).join(", ")}) to ${out}.`);
+  // What lies on the disk, not what is still in memory. One that doesn't restore isn't left there to be kept as a backup.
+  await tryRestore(readFileSync(out), pass, tables, indexes).catch((err: unknown) => {
+    rmSync(out, { force: true });
+    throw err;
+  });
+  const rows = tables.reduce((n, t) => n + t.rows.length, 0);
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `## Backed up\n\n${tables.length} tables with ${rows} rows. Restored into an empty database, all of them came back as they were.\n`);
+  console.log(`Backed up and restored as a test: ${tables.length} tables (${tables.map((t) => `${t.name}: ${t.rows.length}`).join(", ")}) to ${out}.`);
 }
 
 function decryptFile(env: Record<string, string | undefined>, file: string, out?: string) {
