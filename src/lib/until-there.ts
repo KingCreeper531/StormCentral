@@ -1,3 +1,6 @@
+import { fileGone } from "./file-gone";
+import { headOf } from "./head-of";
+
 /**
  * Files of the app that didn't come, and when they're asked for again. While our server is away every open page misses
  * some, and thousands of pages asking for each of theirs every few seconds would fall on it just as it starts. So a page
@@ -27,12 +30,7 @@ const offline = () => globalThis.navigator?.onLine === false;
 /** Whether our server is there. The Android app has its files with it. (Looked up only here: its background runner, which has this code too, knows no `process`.) */
 async function answers(): Promise<boolean> {
   if (process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" || turn % ANYWAY === 0) return true;
-  // Not AbortSignal.timeout(): phones before 2022 have none.
-  const stop = new AbortController();
-  const late = setTimeout(() => stop.abort(), PATIENCE_MS);
-  const there = await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: stop.signal }).then((r) => r.ok, () => false);
-  clearTimeout(late);
-  return there;
+  return !!(await headOf("/api/health", PATIENCE_MS))?.ok;
 }
 
 function plan() {
@@ -111,10 +109,12 @@ export const untilThere =
     for (let tries = 0; ; tries++) {
       try {
         return await load();
-      } catch {
+      } catch (err) {
+        // One that's gone for good makes the page an old one (lib/old-page): no haste any more.
+        const gone = tries >= SOON_MS.length && (await fileGone(err));
         // The first tries after the connection is back come quickly again.
         if (offline()) tries = -1;
-        await new Promise<void>((r) => void (SOON_MS[tries] ? setTimeout(r, SOON_MS[tries]) : askAgain(r, urgent)));
+        await new Promise<void>((r) => void (SOON_MS[tries] ? setTimeout(r, SOON_MS[tries]) : askAgain(r, urgent && !gone)));
       }
     }
   };

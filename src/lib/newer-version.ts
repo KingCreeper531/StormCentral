@@ -5,6 +5,7 @@ import { hasUnsaved } from "@/store/take-settings";
 import { alertCategory, inEffect } from "./alerts";
 import type { AlertsResponse } from "./api/types";
 import { trueNow } from "./feeds/true-time";
+import { onOld } from "./old-page";
 import { putView } from "./put-view";
 import { forgetTried, TRIED, VERSION_PARAM } from "./version-param";
 
@@ -14,6 +15,8 @@ import { forgetTried, TRIED, VERSION_PARAM } from "./version-param";
  * loads itself again before anybody has begun to read. Never otherwise: not while it's looked at, not in the middle of
  * something, not under a warning, not with a place or setting that storage had no room for (the page would come back
  * about the last one saved), and not when our server doesn't answer. If it takes too long, it's for the next return.
+ *
+ * One whose files are gone (lib/old-page) can't wait for a return: it does the same once nobody has touched it for a while.
  */
 const AWAY_MS = 5 * 60_000;
 /** Later than this after coming back, the page is being read. */
@@ -21,6 +24,9 @@ const SOON_MS = 2_500;
 /** Our server gets this long to say its version, and the new page to come. */
 const ASK_MS = 2_000;
 const PAGE_MS = 10_000;
+/** An old page looks this often, and nobody has touched it for that long. */
+const LOOK_MS = 15_000;
+const UNTOUCHED_MS = 30_000;
 
 /** The version of our own server is a commit's name; a backup copy elsewhere and the installed apps' own server have none like it. */
 const COMMIT = /^[0-9a-f]{40}$/;
@@ -77,14 +83,25 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
   let left: number | null = document.hidden ? Date.now() : null;
   let touched = false;
   let ready: string | null = null;
-  const touch = () => (touched = true);
+  let last = Date.now();
+  let trying = false;
+  const touch = () => {
+    touched = true;
+    last = Date.now();
+  };
   forgetTried(own);
 
   async function back(away: number) {
-    if (away < AWAY_MS || NEVER.test(location.pathname) || hasUnsaved()) return;
-    const [came, since] = [performance.now(), Date.now()];
+    if (away < AWAY_MS) return;
+    const came = performance.now();
+    await renew(() => document.hidden || performance.now() - came > SOON_MS);
+  }
+
+  async function renew(tooLate: () => boolean) {
+    if (NEVER.test(location.pathname) || hasUnsaved()) return;
+    const since = Date.now();
     touched = false;
-    const late = () => touched || document.hidden || performance.now() - came > SOON_MS;
+    const late = () => touched || tooLate();
     const version = await serversVersion();
     if (!version || version === own || sessionStorage.getItem(TRIED) === version) return;
     if (ready !== version && !(await getReady(version))) return;
@@ -99,6 +116,17 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
     load();
   }
 
+  let looks: ReturnType<typeof setInterval> | undefined;
+  const look = async () => {
+    if (trying || Date.now() - last < UNTOUCHED_MS) return;
+    trying = true;
+    const began = performance.now();
+    // The warnings are asked for once a minute at least.
+    await renew(() => performance.now() - began > 90_000).catch(() => {});
+    trying = false;
+  };
+  const off = onOld(() => (looks ??= setInterval(() => void look(), LOOK_MS)));
+
   const seen = () => {
     if (document.hidden) left ??= Date.now();
     else if (left !== null) {
@@ -111,6 +139,8 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
   document.addEventListener("visibilitychange", seen);
   for (const type of touches) window.addEventListener(type, touch, { capture: true, passive: true });
   return () => {
+    off();
+    clearInterval(looks);
     document.removeEventListener("visibilitychange", seen);
     for (const type of touches) window.removeEventListener(type, touch, { capture: true });
   };
