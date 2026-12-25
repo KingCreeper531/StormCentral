@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { Segmented } from "./segmented";
+import { Tabs } from "./tabs";
+
+// With forced colours (Windows contrast themes) backgrounds, shadows and see-through borders are gone.
+const src = path.resolve(import.meta.dirname, "../..");
+const options = [{ value: "a", label: "One" }, { value: "b", label: "Two" }];
+
+it("a switch has an edge around what's picked: an underline doesn't reach a label that's a box of its own", () => {
+  const h = renderToStaticMarkup(createElement(Segmented, { options, value: "a", onChange: () => {}, ariaLabel: "x" }));
+  const [one, two] = h.match(/<button[^>]*>/g)!;
+  expect(one).toContain("forced-colors:border-[CanvasText]");
+  expect(two).toContain("forced-colors:border-[Canvas]");
+});
+
+it("only the tab that's open has a line under it", () => {
+  const h = renderToStaticMarkup(createElement(Tabs, { items: options, value: "a", onChange: () => {}, ariaLabel: "x" }));
+  const [one, two] = h.match(/<button[^>]*>/g)!;
+  expect(two).toContain("forced-colors:border-[Canvas]");
+  expect(one).not.toContain("forced-colors:border-[Canvas]");
+});
+
+it("the large temperature has no ground of its own, which lay over the line under it, and today's bar is there", () => {
+  const css = readFileSync(path.join(src, "app/globals.css"), "utf8");
+  expect(css).toMatch(/@media \(forced-colors: active\) \{[\s\S]*?\.display-num \{\s*color: CanvasText;\s*forced-color-adjust: none;/);
+  expect(readFileSync(path.join(src, "components/daily/now.tsx"), "utf8")).toContain("rounded-[3px] bg-ink forced-colors:bg-[CanvasText]");
+});
