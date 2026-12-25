@@ -1,0 +1,4 @@
+import {createRequire} from 'module';import http from 'http';import fs from 'fs';const pw=createRequire('/')('playwright');const D=new URL('.',import.meta.url).pathname;
+http.createServer((q,r)=>{const f=D+q.url.slice(1);if(q.url==='/'||!fs.existsSync(f))return r.writeHead(404).end();r.writeHead(200,{'content-type':f.endsWith('html')?'text/html':f.endsWith('mjs')?'text/javascript':'application/octet-stream'}).end(fs.readFileSync(f))}).listen(4700);
+const b=await pw.chromium.launch();const p=await b.newPage();await p.goto('http://localhost:4700/speed.html');const cd=await p.context().newCDPSession(p);
+for(const r of [1,6]){await cd.send('Emulation.setCPUThrottlingRate',{rate:r});for(const k of ['png','webp','png','webp'])console.log('slower x'+r,k,JSON.stringify(await p.evaluate(k=>run(k),k)))}process.exit(0)

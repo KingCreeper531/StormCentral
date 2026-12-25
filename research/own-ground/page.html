@@ -1,0 +1,16 @@
+<!doctype html><link rel=stylesheet href=/maplibre-gl.css><style>body{margin:0}#m{width:100vw;height:100vh}</style><div id=m></div><script type=module>
+import * as ml from '/maplibre-gl.mjs'; import {hillshadePaint} from '/shading.mjs'; ml.setWorkerUrl?.('/maplibre-gl-worker.mjs');
+const q=new URLSearchParams(location.search),v=q.get('v'),max=+q.get('max'),pitch=+q.get('p');
+const style=await (await fetch('/c/basemaps.cartocdn.com/gl/positron-gl-style/style.json')).json();
+const fix=u=>u.replace(/^https:\/\//,location.origin+'/c/');
+style.glyphs=fix(style.glyphs);style.sprite=fix(style.sprite);
+const K=Object.keys(style.sources).find(k=>style.sources[k].type==='vector');style.sources[K].tiles=style.sources[K].tiles.map(fix);
+const dem=()=>({type:'raster-dem',tiles:[location.origin+`/dem/${v}/{z}/{x}/{y}.png`],encoding:'terrarium',tileSize:+(q.get('ts')??256),maxzoom:max});
+style.sources.s=dem();style.sources.t=dem();
+const i=style.layers.findIndex(l=>l.type==='line'||l.id.startsWith('water'));
+style.layers.splice(i,0,{id:'h',type:'hillshade',source:'s',paint:hillshadePaint(+(q.get('s')??0.5),'light')});
+const map=window.map=new ml.Map({container:'m',style,center:[+q.get('lon'),+q.get('lat')],zoom:+q.get('z'),pitch,bearing:+(q.get('b')??0),maxPitch:60,fadeDuration:0,canvasContextAttributes:{preserveDrawingBuffer:true},attributionControl:false});
+map.on('error',e=>console.log('err',e.error?.message));
+if(pitch)map.on('load',()=>map.setTerrain({source:'t',exaggeration:1.5}));
+map.once('load',()=>{const ok=()=>map.loaded()&&map.areTilesLoaded();let n=0;const t=setInterval(()=>{n=ok()?n+1:0;if(n>8){clearInterval(t);window.done=true}},150)});
+</script>

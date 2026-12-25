@@ -1,0 +1,4 @@
+<script type=module>import {cleanElevation} from '/elevation.mjs';
+const c=new OffscreenCanvas(256,256).getContext('2d',{willReadFrequently:true});const O={colorSpaceConversion:'none',premultiplyAlpha:'none'};
+window.run=async(kind)=>{const L=await(await fetch('/speed.json')).json();const B=await Promise.all(L.map(async k=>[k,await(await fetch(`/sp/${kind}/${k}`)).blob()]));
+ for(const w of [0,1]){}; let t=performance.now(),ok=0;const px=[];for(const [k,b] of B){const i=await createImageBitmap(b,O);c.drawImage(i,0,0);i.close();px.push([k,c.getImageData(0,0,256,256).data])}const a=performance.now()-t;t=performance.now();for(const [k,p] of px){const [z,x,y]=k.split('_').map(Number);cleanElevation(p,256,{z,x,y})}return{decode:a/L.length,clean:(performance.now()-t)/L.length,n:L.length,kb:B.reduce((s,b)=>s+b[1].size,0)/1024}}</script>
