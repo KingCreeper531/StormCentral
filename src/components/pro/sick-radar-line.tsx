@@ -19,13 +19,13 @@ export function SickRadarLine({ icao, frames, alerts, className }: { icao: strin
   const at = useProSync(sync, (s) => frameAt(times, syncTime(s)));
   const playing = useProSync(sync, (s) => s.playing);
   const { onScreen: sick } = useSickRadar(icao, times, playing, times[at]);
-  useSickOnAir(!!onAir && sick);
-  const warned = useMemo(() => sick && warnedInPicture(icao, alerts), [sick, icao, alerts]);
+  useSickOnAir(onAir ? sick : null);
+  const warned = useMemo(() => sick === "now" && warnedInPicture(icao, alerts), [sick, icao, alerts]);
   if (!sick || onAir) return null;
   return (
     <p role="status" className={className}>
       <CircleAlert className="mr-1 inline size-3 align-[-2px] text-caution" aria-hidden />
-      {t("Much of what this radar shows is probably not weather. Look at the national map.")}
+      {sick === "past" ? t("Some of the older pictures here are probably not weather.") : t("Much of what this radar shows is probably not weather. Look at the national map.")}
       {warned && ` ${t("The warnings stay in effect.")}`}
     </p>
   );
