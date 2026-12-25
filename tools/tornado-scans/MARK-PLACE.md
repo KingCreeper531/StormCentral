@@ -1,0 +1,39 @@
+# Can a mark stand in a better place?
+
+An experiment, not a warning. **Draft, 2026-12-25, before any scan was read for it. It holds once the keeper has answered.** Asked for by the parent session after `tornado-ahead` had sorted idea 6's wrong marks (WRONG-MARKS.md there): 19 of 179 stood at the wrong neighbor, 8 just outside 10 km, 4 were a little early.
+
+**Question.** Idea 6's chance stays as it is. Does the rotation measured in the newest scan say better where its mark should stand, and how it should move?
+
+## What is known already
+- The step from the list's place to where the tornado usually is (5 km behind, 3.7 km right) is in every version.
+- A shift learned from the TorNet map brought +14 on the choosing days and +5 on the 280 others (tornado-when): no.
+- **The ceiling:** at most 31 of 378 marks can be helped (tornado-ahead); a perfect shift of up to 10 km would mend 32 (tornado-when).
+
+## Days
+- **Learning, and every setting:** the 663 open days of 2020 to 2022, path 1's first chance at 2.7 marks a day. No value of the TorNet network, which may know these days.
+- **One count:** the 140 choosing days, idea 6 at 2.7 a day.
+- Never: the 280 other days, the reserve, exam, compare and closed days, the blocks.
+
+## What is measured
+In the newest scan that was there (its last ray plus 15 seconds, its files, plus 40 seconds) and up to three before it within 30 minutes: rotations within 15 km of the expected place in the lowest tilt, each with its place, shear, half the difference of the fastest winds on both sides (vrot), and the same at the second tilt nearby. A rotation's strength is the weaker of the two tilts.
+
+## The three changes, each with few settings
+- **a) Place.** If a rotation of at least V m/s lies within D km of the expected place, the mark stands at the strongest of them, plus a fixed step along and across the motion: the middle of (tornado minus rotation) on the learning days. V: 10, 15, 20. D: 5, 10, 15.
+- **b) Motion.** The rotation's track over the scans it can be followed through (at least 3, at least 8 minutes, each within 5 km of where it was expected), joined with the list's motion by a share W: 0.5 or 1. The difference is capped at C m/s: 3, 6, 10.
+- **c) Which of two.** With another listed storm within 25 km whose own newest scan shows a rotation: the mark goes to the other one if its shear grew faster over the last 6 to 15 minutes by more than G (in the logarithm): 0, 0.25, 0.5, and its rotation is at least as strong.
+
+Settings are picked on the learning days by right marks, in the usual five folds, 3 days clear; what counts is the left-out folds together.
+
+## Tries
+a, b and c are tries 3, 4 and 5 of ten. They are decided on the learning days alone. **What has more right marks there on the left-out folds, also without the three biggest days, goes into one version, try 6.** Only that meets the 140 days, once. If nothing does, or if together they bring less than 3 more on 100 marks there, it stops here.
+
+## The bar for try 6 (named before)
+Right marks at 2.7 a day on the 140 days, new minus idea 6, by the common `gain.py`:
+1. at least 5 more on 100 marks: 19 of 378;
+2. the 95% range above zero (10,000 draws of blocks of 5 days);
+3. above zero without the three biggest days;
+4. "to come" doesn't fall, with and without those days.
+
+ProbTor's marks get the same rule beside it. **Whatever comes out is a gain of the place, not of the forecast** (GAIN.md, point 6).
+
+**Expected:** a no. 19 is about two thirds of the ceiling.
