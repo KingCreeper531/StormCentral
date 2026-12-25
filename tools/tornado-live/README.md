@@ -4,12 +4,68 @@ An experiment, not a warning. **It isn't switched on**, and it refuses to start 
 
 One process follows the weather as it comes. After every ProbSevere file it writes down what path 1 says about every storm, as one file, chained to the one before. Nobody compares them with tornadoes before the keeper counts them, months later, against NOAA's Storm Events.
 
+**This branch** is the runner for the frozen version 1 (`../tornado-ai/both-places`, idea 6). It was built on the loop of the branch tornado-together. How to start it: **`START.md`**. The sections from "Against the keeper's rules" on are that branch's own notes about its loop before the changes here.
+
+## What is new here
+- **Marks when made** (`made.py`): one line a mark in `marks/<version>/<day>.jsonl`, with the time the calculation ended. The judge's rule, both levels. When the day is over (12 UTC) `<day>.sha256` is written, which may be published at once.
+- **Goes on after a restart:** its state is saved every round, at most about 20 seconds old.
+- **Says when it falls behind:** in every file of the book and in `status.json`: seconds for the calculation, age of the newest source, scans waiting, scans left out.
+- **Storms are linked as in the whole-day version** (a cell keeps the storm it was given). Before, 4 of 100 first chances differed on the most crowded day. It also needs a quarter of the time.
+- `loop.py as-if-live`: the live loop itself on an old day, with a clock that only skips the waiting. `SLOW=4`: as if the computer were four times slower.
+
+## Tested on two used-up storm days, 24 hours each (2026-12-25)
+**1. Same marks?** With the times the tests assume, against the whole-day version (`against.py`):
+
+| Day | Strong: run, whole day, the same | Weaker | Chances the same to 0.001 | Largest difference |
+|---|---|---|---|---|
+| 2023-03-31 | 119, 119, **119** | 159, 159, **159** | 99.7 of 100 | 0.048 |
+| 2025-04-02 | 145, 144, **144** | 202, 202, **202** | 97.5 of 100 | 0.080 |
+
+- The one mark more, and one of the 202 that comes 1.5 minutes later, are the same storm in the day's first minute: the whole-day version had marked it just before 12 UTC, when the run wasn't speaking yet.
+- The few chances that differ moved no mark. The inputs of the first step were the same in all 11,491 rows checked, so it lies in the radar pictures or how they are assigned; not cleared up further.
+
+**2. As if live:** real arrival times of the storm lists plus a minute, looks as soon as they are done, real computing time:
+
+| Day | Strong: run, whole day, pairs | Weaker | Pairs within 3 minutes (strong, weaker) | Minutes from the scan's end to the mark: middle, 10 to 90 of 100, most |
+|---|---|---|---|---|
+| 2023-03-31 | 118, 119, 110 | 156, 159, 149 | 86, 120 | 2.5, 1.1 to 6.7, 9.6 |
+| 2025-04-02 | 134, 144, 125 | 192, 202, 175 | 89, 135 | 3.0, 1.1 to 7.1, 9.4 |
+
+So about 9 of 10 marks have a partner, and the middle one comes some 20 seconds sooner. Every mark that differs is in `differences/`, with the other one's chance there. The reasons:
+- **The other one's chance stayed under the level** (54 of the 106 marks without a partner, both days and levels): lists come later and looks sooner than assumed, so a storm that is just over the level for a moment in one isn't in the other.
+- **Both had it over the level, but another mark still held there** (49): a mark that begins some minutes earlier or later blocks others for 30 minutes.
+- **No storm there** (3): its list was too late.
+
+Whether that is better or worse was not compared with tornadoes here. Counted before on 560 days, with real list delays: at most half a mark in 100.
+"Scan's end" is the last ray used of the newest scan behind the mark. A few marks (3 a day) have none, because the network hadn't looked yet.
+
+**3. What it needs**, one core, loop and decoder together:
+
+| | 2023-03-31 | 2025-04-02 |
+|---|---|---|
+| Storms judged at once, most | 37 | 55 |
+| Scans looked at | 1,078 | 1,473 |
+| Memory, most | 0.84 GB (as a simple sum 0.96) | 0.86 GB (0.97); 1.03 (1.11) at full speed |
+| Loaded, most in an hour | 702 MB | 618 MB |
+| Loaded in the day | 6.8 GB | 9.4 GB |
+| One calculation, most | 1.2 s | 1.5 s |
+| Radar scans that came too late or were left out | 0 | 0, but for 5 at the cold start |
+| Requests for lists of files, most in an hour (their size isn't in the MB) | about 3,900 | about 4,000 |
+
+**4. A slower computer** (2025-04-02, the busiest hours). Four times slower, 22 to 24 UTC: it kept up, 1 scan left out. Fifteen times slower, 23 to 0:30 UTC: behind in 27 of 29 rounds, 33 scans left out, and it says so every time. Both were run before the faster linking.
+
+**5. Restart:** killed hard three times between 21 and 24 UTC on 2025-04-02 and started again after 1, 4 and 12 minutes. **No storm marked twice.** The first calculation comes 0.5 to 1.7 minutes after the start. Compared with the run that wasn't stopped: 24 of 27 strong marks the same, 33 of 38 weaker ones.
+
+**Not tested:** the real live stores with this version (every day since 2026-12-24 is closed; tornado-together's six-hour try was with the loop before), a small computer at home, a run of more than 24 hours, a machine without network for longer.
+
 ## What is what
 | File | What it does |
 |---|---|
 | `window.py` | Path 1's own code on the last hours: only what is known at this minute |
 | `feeds.py` | Where the files come from: `Live` from the live stores, `Replay` from the archives by their upload times |
 | `loop.py` | The loop itself, for both |
+| `made.py` | The marks, written when they are made, and the day's hash |
+| `against.py` | Check: a run's marks against the whole-day version's, one by one |
 | `marks.py` | The book: a file for each calculation, with the SHA-256 of the one before and a number, so one published hash fixes everything up to it |
 | `same.py` | Check: the moving window against path 1's whole-day tables |
 | `compare.py` | Check: a replay against path 1's published rows |
@@ -25,7 +81,7 @@ The learned files aren't in here. `config.json` names them with their SHA-256; t
 | A file for each calculation, also without a storm or without a source, chained and numbered | done, 3.8 KB in the middle of the biggest day, at most 12 |
 | In it: the version, begin and end, how far the clock is off, every source file with size, checksum, upload time and when it was read | done; the storm lists have no upload time, only when they were read |
 | Every storm from a first chance of 0.004 on, with first chance, ProbTor, the network's values and second chance | done |
-| The marks that begin, for both levels | not written: they follow from the storms, and the levels aren't frozen |
+| The marks that begin, for both levels | done here (`made.py`) |
 | Refuses every version but the registered one, and every day before the first | done |
 | Files go at once to a locked bucket whose provider sets the time | **missing**, needs an account |
 | Two stamps an hour of the last hash by outside time-stamping services; once a day the hash into the public branch `tornado-live-seals` | **missing**, comes with the server |
