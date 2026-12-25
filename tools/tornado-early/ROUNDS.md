@@ -324,3 +324,9 @@ Written 2026-12-25 07:14 UTC.
 - **Version 2 of the join gets one count of its own** on 307 open days never read here (the keeper's `VERSION-2.md` on `tornado-look-test`): the 188 of path 1's counting days that the join hasn't used, and the 119 reserve days never read here. Checked: none closed, compare or off-limits, none among the 438 days learned from.
 - `to-read/version-2.txt` holds them in the order they are to be read, drawn by lot (start number 20261225) before the first is read. **Reading hasn't begun;** it waits for the go-ahead of the session that leads this work.
 - When it begins: version 4's recipe and folds, learned from the same 438 days; nothing is learned from these days, no outcome on them is looked at, and only places and chances are handed over. They are not days for round 15 or any other idea here.
+
+**Changed on 2026-12-25 07:26 UTC, before any gate day was counted:**
+- Of the 307 days only the 188 of path 1's counting days are read now. The 119 reserve days stay unread until the session that leads this work writes again: they can be spent once, and a better joined version may come out of round 15 or of the trial with changed storms.
+- The 121 days still on this path's own list (for round 15's count) are paused until the gate is passed.
+- Version 4's models are learned again and kept this time (`MODELS` in `learn.py` and `net.py`). `score.py` gives new days their chances; before it scores one it has to give version 4's own chances again on 20 days. The tables of the 188 days are made without the truth (`places.py` with an empty work folder).
+- **To settle before the gate is counted:** 37 of its 252 days are also among path 1's 280 counting days. The keeper decides whether they stay in.

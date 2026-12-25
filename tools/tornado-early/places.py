@@ -142,7 +142,8 @@ def one(a):
 if __name__ == "__main__":
     fields, folder, work, listed = sys.argv[1:5]
     os.makedirs(folder, exist_ok=True)
-    O.tornadoes(work)
+    if work:  # "": no truth at all, every place counts as not right
+        O.tornadoes(work)
     days = [d for d in open(listed).read().split() if os.path.exists(f"{fields}/{d}.parquet")]
     with Pool(int(os.environ.get("PROCESSES", 4))) as p:
         for r in p.imap_unordered(one, [(fields, folder, work, d) for d in days], chunksize=4):

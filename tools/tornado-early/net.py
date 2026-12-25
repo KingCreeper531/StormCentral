@@ -12,7 +12,7 @@ Places without a picture get a curve of their own from the trees alone. ONLY_TRE
 EVERYTHING=1: writes every place, with the trees' chance and the network's log odds beside the blend.
 """
 import datetime as dt
-import os, shutil, sys, time
+import json, os, shutil, sys, time
 
 import numpy as np
 import pandas as pd
@@ -52,6 +52,22 @@ def pictures(fields, tables, day, thin):
     return t._row.to_numpy(), t._y.to_numpy(), x
 
 
+def ready(a):
+    """Bytes of pictures → what the network takes in."""
+    import torch
+
+    n = 2 * len(PAST)
+    mid, wide = torch.tensor([100, 100, 40, 5.0] + [100.0] * n).view(1, -1, 1, 1), torch.tensor([40, 40, 40, 20.0] + [40.0] * n).view(1, -1, 1, 1)
+    return (torch.from_numpy(np.array(a)).float() - mid) / wide
+
+
+def small():
+    from torch import nn
+
+    step = lambda a, b, s: [nn.Conv2d(a, b, 3, s, 1, bias=False), nn.BatchNorm2d(b), nn.ReLU()]
+    return nn.Sequential(*step(4 + 2 * len(PAST), 16, 1), *step(16, 32, 2), *step(32, 48, 2), *step(48, 64, 2), nn.Flatten(), nn.Dropout(0.4), nn.Linear(64 * 16, 1))
+
+
 def learn(fields, tables, out):
     import torch
     from torch import nn
@@ -69,13 +85,6 @@ def learn(fields, tables, out):
     x, y = np.memmap(out + ".x", np.uint8, "r").reshape(-1, 4 + 2 * len(PAST), 32, 32), np.concatenate(got)
     who, z = np.repeat(ds, [len(g) for g in got]), np.repeat([w[d] for d in ds], [len(g) for g in got])
     print(len(ds), "days", x.shape, int(y.sum()), "right", flush=True)
-    mid, wide = torch.tensor([100, 100, 40, 5.0] + [100.0] * 2 * len(PAST)).view(1, -1, 1, 1), torch.tensor([40, 40, 40, 20.0] + [40.0] * 2 * len(PAST)).view(1, -1, 1, 1)
-    ready = lambda a: (torch.from_numpy(np.array(a)).float() - mid) / wide
-
-    def net():
-        step = lambda a, b, s: [nn.Conv2d(a, b, 3, s, 1, bias=False), nn.BatchNorm2d(b), nn.ReLU()]
-        return nn.Sequential(*step(4 + 2 * len(PAST), 16, 1), *step(16, 32, 2), *step(32, 48, 2), *step(48, 64, 2), nn.Flatten(), nn.Dropout(0.4), nn.Linear(64 * 16, 1))
-
     parts = []
     for f in range(5):
         torch.manual_seed(seed * 10 + f)
@@ -83,7 +92,7 @@ def learn(fields, tables, out):
         may = np.isin(who, [d for d in ds if T.apart(d, f)])
         yes, no = np.flatnonzero(may & y), np.flatnonzero(may & ~y)
         chance = [np.cumsum(z[k]) / z[k].sum() for k in (yes, no)]
-        m = net()
+        m = small()
         o = torch.optim.AdamW(m.parameters(), 2e-3, weight_decay=0.05)
         rate = torch.optim.lr_scheduler.OneCycleLR(o, 4e-3, total_steps=steps)
         for _ in range(steps):
@@ -97,6 +106,8 @@ def learn(fields, tables, out):
             o.step()
             rate.step()
         m.eval()
+        if L.MODELS:
+            torch.save(m.state_dict(), f"{L.MODELS}/net-{seed}-{f}.pt")
         with torch.no_grad():
             for d in ds:
                 if T.fold(d) == f:
@@ -138,6 +149,7 @@ def blend(tables, base, out, nets):
     q = pd.concat(parts, ignore_index=True)
     p = q.score.fillna(0.001).clip(1e-5, 1 - 1e-5).to_numpy()
     x = np.stack([np.ones(len(q)), np.log(p / (1 - p)), q.net.fillna(0).to_numpy(float)], 1)
+    kept = {}
     has, y, z, new = q.net.notna().to_numpy(), q.y.to_numpy(bool), q.weight.to_numpy(), np.zeros(len(q))
     for f in range(5):
         here = q.day.map({d: T.fold(d) == f for d in ds}).to_numpy(bool)
@@ -146,8 +158,11 @@ def blend(tables, base, out, nets):
             if g.any():
                 c = fit(x[away & g, :cols], y[away & g], z[away & g])
                 new[here & g] = 1 / (1 + np.exp(-(x[here & g, :cols] @ c)))
+                kept[f"{f} {'with' if g is has else 'without'}"] = list(c)
                 print("fold", f, "with a picture" if g is has else "without one", c.round(2))
     q["score"] = new
+    if L.MODELS:
+        json.dump(kept, open(f"{L.MODELS}/curves.json", "w"))
     if os.environ.get("EVERYTHING"):  # every place with all three chances, for share.py
         q.assign(trees=p).to_parquet(out)
     else:

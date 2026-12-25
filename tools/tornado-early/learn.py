@@ -30,6 +30,7 @@ days_of = lambda f: open(os.path.join(HERE, "../tornado-proof", f)).read().split
 PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 400, "feature_fraction": 0.3, "bagging_fraction": 0.7, "bagging_freq": 1, "lambda_l2": 20.0, "max_bin": 127, "verbose": -1, "seed": int(os.environ.get("SEED", 0))}
 SHARE = 0.08  # of the rows without a tornado
 ONLY = set(open(os.environ["DAYS"]).read().split()) if "DAYS" in os.environ else None  # compare ideas on the same days while more are read
+MODELS = os.environ.get("MODELS")  # a folder: the models are kept there, for score.py
 AIR = lambda c: c.startswith("e_")
 NEAR = lambda c: c.startswith("p_")
 CLOCK = ("lat", "hour", "season")
@@ -155,6 +156,8 @@ def main(folder, out, work, choose, part=1.0, ahead=None, near=lambda c: False, 
         a = time.time()
         m = lgb.train(PARAMS | {"num_threads": threads} | more, lgb.Dataset(x[may], y[may].astype(np.float32), weight=z[may], feature_name=names), rounds)
         gain = gain + m.feature_importance("gain")
+        if MODELS:
+            m.save_model(f"{MODELS}/trees-{PARAMS['seed']}-{f}.txt")
         for d in ds:
             if T.fold(d) == f:
                 t = load(folder, d, [*names, "_seen", "_lat", "_lon", "_east", "_north", "_track", "_y", "_lead", "_row"])
