@@ -10,8 +10,6 @@ import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
 import { nearestSites } from "./site-utils";
 import { AROUND_KM, MAY_MIN, TIMED_MIN, type Echo, type Going, type Faint, type Reading, type Strength } from "./reading";
 
-/** Older than this, in minutes, the picture doesn't say what's here now. */
-export const OLD_MIN = 20;
 /** The nearest radar has sent nothing for this long, in minutes: what's near it can be missing from the picture. Every radar sends one within ten. */
 export const SILENT_MIN = 20;
 /** The US radar whose silence can leave rain at a place out of the picture: the nearest, up to 300 km away; from 200 km on only where none of Canada's sees the place as well. Winnipeg is 264 km from the nearest of these. */
@@ -234,10 +232,9 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const reported = nearest?.falls ?? null;
   const kind = kindAt(how);
   const parts: Part[] = [];
-  const sure = reaches(r, heat, how, kind);
-  const sureHere = how.rainAlert ? "here" : sure;
-  /** The light edge of a storm may be told with less certainty, but never without the storm. */
-  const beside = sure === "here" ? null : r.beside;
+  const sureHere = how.rainAlert ? "here" : reaches(r, heat, how, kind);
+  /** The edge of a storm is never told without the storm. */
+  const { beside } = r;
   const strongHere = (r.here ?? 0) >= 3;
   // The front edge of a storm is weaker than its middle, but it's the same storm.
   const ahead = r.coming ? Math.max(1, r.coming.minutes - how.ageMin) : Infinity;
@@ -262,7 +259,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (track && !r.here && !r.coming && !r.nearest) return void parts.push({ text: lineSays(), meaning: "strong" });
     saysFar = !r.here && !r.coming && !r.nearest;
     // That it ends soon isn't worth a word when more is on its way.
-    parts.push(first(track || soon !== null || may ? { ...r, ends: null } : r, how, kind, names, oneStorm || warned, sureHere));
+    parts.push(first(track || soon !== null || may || beside?.going === "here" ? { ...r, ends: null } : r, how, kind, names, oneStorm || warned, sureHere));
     /** What gets heavier is the line's storm. */
     const lineSoon = lines !== null && lines <= MAY_MIN + SAME_MIN;
     const n = r.heavierIn === null ? 0 : r.heavierIn - how.ageMin;
@@ -271,7 +268,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     } else if (r.strongIn !== null && kind === "rain" && mine !== null && !oneStorm) parts.push({ text: t("A strong storm may be here about {time} (our estimate).", { time: how.clock(mine) }), meaning: "strong" });
     else if (may) parts.push({ text: t("A strong storm may be here within half an hour (our estimate)."), meaning: "strong-may" });
     else if (n >= 2 && !lineSoon) parts.push({ text: t({ snow: "Heavier snow in about {n} minutes (our estimate).", rain: "Heavier rain in about {n} minutes (our estimate).", mix: "Heavier rain or snow in about {n} minutes (our estimate)." }[kind], { n: roundMinutes(n) }), meaning: "heavier" });
-    else if ((r.heavier || r.heavierIn) && !lineSoon && !beside) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
+    else if ((r.heavier || r.heavierIn) && !lineSoon && (!beside || beside.going === "away")) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
     // Unless it was just told of.
     if (beside && mine === null && !may && !lineSoon) parts.push(near(beside, how, kind, names));
     // One that's here may be the line's own, a little early.

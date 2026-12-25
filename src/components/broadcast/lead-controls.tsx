@@ -6,7 +6,8 @@ import { useTimePrefs } from "@/hooks/use-time-prefs";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airColors } from "@/lib/broadcast/kinds";
 import { following, nearWarnings } from "@/lib/broadcast/lead";
-import { airName, airTime } from "@/lib/broadcast/model";
+import { airName, airTime, midnightOf } from "@/lib/broadcast/model";
+import { midnightWords } from "@/lib/midnight";
 import { placeLines, warnedPlaces } from "@/lib/broadcast/places";
 import { openEnded } from "@/lib/alert-when";
 import { useT } from "@/lib/i18n/use-t";
@@ -24,7 +25,7 @@ type T = ReturnType<typeof useT>;
 const placesOf = (a: WeatherAlert, t: T, max: number, first?: string) => placeLines(warnedPlaces(a), t, { max, first })[0] ?? a.sender;
 const untilOf = (a: WeatherAlert, zone: string | undefined, t: T) => {
   const end = Date.parse(a.ends ?? a.expires);
-  return openEnded(a) || !Number.isFinite(end) ? null : airTime(end, zone, t);
+  return openEnded(a) || !Number.isFinite(end) ? null : midnightOf(end, end, zone, t) ? t("until {when}", { when: midnightWords(null, t.lang) }) : t("until {time}", { time: airTime(end, zone, t) });
 };
 
 /** The warnings to pick from: the place's own first, the most serious first, then the rest. */
@@ -78,7 +79,7 @@ export function LeadCard({ className, compact = false, count }: { className?: st
           {count ?? (
             <>
               {onAir && <span className="block">{held ? t("Comes next") : t("On air")}</span>}
-              {until && t("until {time}", { time: until })}
+              {until}
             </>
           )}
         </p>
@@ -123,7 +124,7 @@ function WarningRow({ warning: w, leads, onPick }: { warning: WeatherAlert; lead
           <span className="block text-[14.5px] leading-5 font-[650] text-pretty text-ink">{airName(w, t)}</span>
           <span className="block truncate text-[13px] leading-[18px] text-ink-2">{placesOf(w, t, 2)}</span>
         </span>
-        <span className="text-right text-[13px] leading-[18px] font-semibold text-ink-2">{leads ? t("Leads") : until && t("until {time}", { time: until })}</span>
+        <span className="text-right text-[13px] leading-[18px] font-semibold text-ink-2">{leads ? t("Leads") : until}</span>
       </button>
     </li>
   );

@@ -6,6 +6,8 @@ export const DAILY: Record<string, string> = {
   Humidity: "Humedad",
   "Next 24 hours": "Próximas 24 horas",
   "chance of precipitation": "de probabilidad de precipitación",
+  "is the chance of rain": "es la probabilidad de lluvia",
+  "is the chance of rain or snow": "es la probabilidad de lluvia o nieve",
 
   // ─── An hour or a day, tapped (weather/forecast-detail.ts) ─────────────────
   "{pop}% chance of {what} {when}.": "{pop}% de probabilidad de {what} {when}.",

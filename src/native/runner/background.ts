@@ -16,11 +16,11 @@
  */
 import "../../lib/i18n/all";
 import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
-import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
+import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseBlend, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, forPhoneClock, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
 import { homePlace } from "../../lib/alerting/watch";
-import { BLEND_RUN_URL, parseBlendRun, type Forecast } from "../../lib/api/forecast-shape";
+import { BLEND_RUN_URL, parseBlendRun, unlikePlace, type Forecast } from "../../lib/api/forecast-shape";
 import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
@@ -112,14 +112,29 @@ const OWN_MS = 5_000;
 /** `p`, or null when it fails or takes longer. (No AbortSignal in here.) */
 const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
+/** How deep the place lies in a valley, as the page found out for it: kept with its last forecast. */
+function deepAt(lat: number, lon: number): number {
+  for (const key of [STORED_KEY, STORED_HOME_KEY]) {
+    try {
+      const kept = JSON.parse(kvGet(key) ?? "null") as StoredForecast | null;
+      if (kept?.deep != null && Math.abs(kept.lat - lat) < 0.005 && Math.abs(kept.lon - lon) < 0.005) return kept.deep;
+    } catch {
+      /* none kept */
+    }
+  }
+  return 0;
+}
+
 /** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
 async function fetchMixed(lat: number, lon: number) {
   if (!in48(lat, lon)) return fetchSteady(lat, lon);
-  const blend = within(BLEND_MS, getJson(blendUrl(lat, lon)).then((r) => parseForecast(r)));
+  const ask = (land?: boolean) => getJson(blendUrl(lat, lon, land));
+  const own = within(BLEND_MS, ask());
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);
-  const nbm = await blend;
-  return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, io.now()) ? mixUs(base, nbm) : base;
+  const raw = await own;
+  const nbm = raw == null ? null : await within(BLEND_MS, (async () => parseBlend(raw, undefined, unlikePlace(raw, base.elevation) ? await ask(true) : undefined))());
+  return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, io.now()) ? mixUs(base, nbm, undefined, deepAt(lat, lon)) : base;
 }
 
 /** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */

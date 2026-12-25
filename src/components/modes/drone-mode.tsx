@@ -320,8 +320,8 @@ function DroneMode() {
             <ErrorNote error={kp.error} what="the Kp data" />
           ) : (
             <>
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-min">
                   <p className="note">{t("Now")}</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className={FIGURE_2}>{kpNow != null ? kpNow.toFixed(1) : "—"}</span>

@@ -3,9 +3,11 @@
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { WeatherAlert } from "@/lib/api/types";
+import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { byDanger } from "@/lib/warning-advice";
+import { useAppStore } from "@/store/app-store";
 import { ErrorNote } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 import { AlertList } from "./alert-list";
@@ -17,17 +19,18 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   const t = useT();
   const fmt = useFormat();
   const { radar, setRadar, now, warningZone, archived } = d;
-  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial, error, ranked, reportsFor, allAsked } = d.alerts;
+  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, reportsFor, allAsked } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const items = all ? [...warnings].sort((x, y) => byDanger(x, y) || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : ranked.map((r) => r.alert);
   // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
-  const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || warningsLoading);
+  const pending = squares && all ? !items.length && (nationalFailed || !national.data || warningsOld) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
   // An archive stands in for the NWS's list (AlertsResponse.from): it can't say that there are none.
   const archive = !archived && national.data?.from ? t("From the Iowa State University archive, the weather service isn't answering") : null;
   // Not "none": a watch or a county-wide alert may be missing.
-  const noneNearby = archive ?? (partial ? t("Watches and county-wide alerts couldn't be loaded.") : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within));
+  const example = useAppStore((s) => isExample(s.location));
+  const noneNearby = archive ?? (partial ? t("Watches and county-wide alerts couldn't be loaded.") : example ? t("No storm warnings within {distance} of {place}", within) : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within));
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">
@@ -54,7 +57,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
           />
         )}
       </div>
-      {(national.isLoading || (pending && warningsLoading)) && !warningsFailed && (
+      {(national.isLoading || (pending && (warningsLoading || warningsOld))) && !warningsFailed && (
         <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
           {t("Loading NWS warnings")}
         </p>

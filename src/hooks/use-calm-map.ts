@@ -19,8 +19,8 @@ export const layersOf = (r: RadarSettings) => JSON.stringify(Object.entries(r).f
  */
 export function useCalmMap(opening: Opening, radar: RadarSettings, on: boolean): { calm: CalmMap | null; all: boolean; toggle: (() => void) | null } {
   const all = useShowAll((s) => s.all);
-  const { alerts, kind } = opening;
-  const less = useMemo(() => (on ? calmMap(alerts) : null), [on, alerts]);
+  const { alerts, kind, example } = opening;
+  const less = useMemo(() => (on && !example ? calmMap(alerts) : null), [on, example, alerts]);
   const known = kind !== "checking" && kind !== "unknown";
   const red = !!less;
   useEffect(() => {

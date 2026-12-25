@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { qk, useSession, useSpotterWarnings } from "@/hooks/queries";
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { useNow } from "@/hooks/use-now";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { compassPoint, pointInRing, type LatLon } from "@/lib/geo";
@@ -407,7 +408,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
 
       <section className="space-y-1.5 border-t border-line pt-3">
         <h3 className="font-semibold text-ink">{t("Spotter network warnings")}</h3>
-        {!active.length && !ended.length && <p className="text-ink-2">{t("None right now.")}</p>}
+        {!active.length && !ended.length && <p className="text-ink-2">{t(tellsNone(list, now, NONE_MS.cells) ? "None right now." : list.isError ? "Not available right now." : "Loading")}</p>}
         {[...active, ...ended].map((w) => (
           <div key={w.id} className={cn("rounded-[4px] border border-line p-2", w.status !== "active" && "opacity-60")}>
             <div className="flex items-start gap-2">

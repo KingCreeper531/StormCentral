@@ -83,7 +83,7 @@ export function Feed({ user }: { user?: string }) {
       )}
 
       <div role={user ? undefined : "tabpanel"} aria-label={user ? undefined : t("Reports")}>
-        {feed.isLoading && (
+        {feed.isPending && (
           <div className="divide-y divide-line">
             <PostSkeleton />
             <PostSkeleton />
@@ -95,7 +95,7 @@ export function Feed({ user }: { user?: string }) {
             <ErrorNote error={feed.error} what="reports" />
           </div>
         )}
-        {!feed.isLoading && !posts.length && !feed.error && (
+        {!feed.isPending && !posts.length && !feed.error && (
           <EmptyState title={t(empty.title)}>
             <p>{t(empty.body, { radius })}</p>
             {!user && (

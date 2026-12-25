@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { replaceWebNotification, showWebNotification } from "./notify-web";
+import { onTold } from "../warning-told";
 
 const n = { id: 7, title: "Tornado Warning: Norman, OK", body: "Until 4:45 PM.", kind: "warning" as const };
 
@@ -47,6 +48,26 @@ describe("showWebNotification", () => {
     // Without one, waiting for it would never end.
     browser("granted", false);
     expect(await showWebNotification(n)).toBe(false);
+  });
+});
+
+describe("word of a warning's notification", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("reaches this page when one comes up, not when its words change or it's about something else", async () => {
+    browser("granted", true);
+    const heard = vi.fn();
+    const stop = onTold(heard);
+    const after = () => new Promise((r) => setTimeout(r, 50));
+    await showWebNotification(n);
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    await showWebNotification(n, true);
+    await showWebNotification({ ...n, id: 9, kind: "custom" });
+    await after();
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
+    await showWebNotification(n);
+    await after();
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });
 

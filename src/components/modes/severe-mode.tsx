@@ -303,7 +303,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
-      <RadarReading archived={archived} warned={!!opening.opening.warning} model={opening} />
+      <RadarReading archived={archived} model={opening} />
       <div
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.

@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { setOverhead, useOverhead } from "@/hooks/use-overhead";
+import { lookAtStorms, useOverhead } from "@/hooks/use-overhead";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -13,12 +13,15 @@ import { firstScreen, stagePlan, staysArranged, type StageBlock, type StageParts
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { slabLevel } from "@/lib/warning-advice";
 import { hoursHeading } from "@/lib/weather/sentences";
 import { withReading } from "@/lib/weather/view";
+import { useAppStore } from "@/store/app-store";
 import { HoursChart } from "../charts/hours-chart";
 import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
 import { PAD } from "../opening/parts";
-import { PlaceHeader } from "../shell/place-header";
+import { LiveHere } from "../shell/live-here";
+import { PlaceHeader, useExampleTitle } from "../shell/place-header";
 import { LoadFailed, type FailedQuery } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -64,21 +67,23 @@ const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
  * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
  * or an hour after the storm. Under a watch, which runs for hours, it can well be clear.
  */
-export function doubt({ opening: { warning, storm, alerts }, tracks }: OpeningModel): number | null {
+export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown }: OpeningModel): number | null {
+  // At the example's place none leads, and they count all the same, as its storms do.
+  const acts = warning ? [warning.alert] : example != null ? alerts.filter(slabLevel) : [];
   const stormy = alerts.filter(ofStorm);
-  const until = Math.max(warning ? endOf(warning.alert) : 0, ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks].map((s) => (s ? s.at + HOUR_MS : 0)));
-  return warning || until > 0 || stormy.length ? until : null;
+  const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks, ...unshown].map((s) => (s ? s.at + HOUR_MS : 0)));
+  return acts.length || until > 0 || stormy.length ? until : null;
 }
 
 /** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
 export function useDoubt(m: OpeningModel): number | null {
   const { now } = m.say;
   const { storm } = m.opening;
-  // The page looks every minute, and a storm stays in the list for one after its time.
-  const arrived = Math.max(0, ...[storm && !storm.passes ? storm.at : 0, ...m.tracks.map((s) => (s.from === "arriving" ? s.at : 0))].filter((at) => at - now < 2 * 60_000));
+  const { tracksAsOf } = m;
   useEffect(() => {
-    if (arrived) setOverhead(m.place, arrived + HOUR_MS);
-  }, [arrived, m.place]);
+    const coming = [...m.tracks, ...m.unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
+    lookAtStorms(m.place, coming, now, tracksAsOf);
+  }, [m.tracks, m.unshown, storm, m.place, now, tracksAsOf]);
   const here = useOverhead(m.place, now);
   const until = doubt(m);
   return here || until != null ? Math.max(here, until ?? 0) : null;
@@ -88,7 +93,7 @@ const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|ty
 /** By its name, a statement by what it speaks of. One that says nothing counts. */
 const isWet = (a: WeatherAlert) => ofStorm(a) || !(statement(a) ?? a.event).trim() || WET.test(statement(a) ?? a.event);
 /** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
@@ -192,6 +197,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });
   const alone = !phone && plan.filter((p) => p.row === 1).length === 1;
 
+  const example = useExampleTitle();
+  const asked = useAppStore((s) => s.placeAsked);
   const quiet = f ? (
     hero ? (
       <QuietHero f={f} now={now} className={cn(alone && "max-w-[38rem]")} />
@@ -200,6 +207,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     )
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>
+      {example && <h1 className="mb-2 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-ink">{example}</h1>}
+      {example && asked && <LiveHere className="-mt-3 mb-2 text-left" />}
       <LoadFailed query={query} what="the forecast" />
     </div>
   ) : hero ? (

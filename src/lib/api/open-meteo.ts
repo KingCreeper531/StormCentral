@@ -15,7 +15,7 @@ import { withDayChances } from "../day-chance";
 import { in48, knownIn48 } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
-export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
+export { blendUrl, forecastUrl, parseBlend, parseForecast, type Forecast } from "./forecast-shape";
 
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 /** Our own place search and names. Only who searches or shares a position needs them. */
@@ -40,9 +40,8 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
   return withDayChances({ ...parseForecast(raw), us: await knownIn48(lat, lon) }, model);
 }
 
-export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
-  return parseForecast(await getJson<RawForecast>(blendUrl(lat, lon), { signal, timeoutMs: 15_000, cache }));
-}
+/** The National Blend's answer as it comes, for `parseBlend`. `land`: see `blendUrl`. */
+export const fetchBlend = (lat: number, lon: number, land: boolean, signal?: AbortSignal, cache?: RequestCache) => getJson<RawForecast>(blendUrl(lat, lon, land), { signal, timeoutMs: 15_000, cache });
 
 /** When the National Blend's newest run at Open-Meteo began (epoch ms). */
 export async function fetchBlendRun(signal?: AbortSignal): Promise<number | null> {

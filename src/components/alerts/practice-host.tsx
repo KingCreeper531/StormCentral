@@ -5,7 +5,7 @@ import { useRealWarnings } from "@/hooks/use-real-warnings";
 import { useOnline } from "@/hooks/use-online";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { placeInSentence } from "@/lib/opening";
-import { barFor, cautions, GO_ON_MS, isSameWarning, moreSerious, placeKey, START_MS, type RealWarning } from "@/lib/real-warnings";
+import { barsFor, cautions, GO_ON_MS, isSameWarning, moreSerious, placeKey, START_MS, type RealWarning } from "@/lib/real-warnings";
 import { useAppStore } from "@/store/app-store";
 import { Practice } from "../practice/practice";
 import { usePlaceName } from "../shell/place-header";
@@ -28,9 +28,9 @@ const onPage = (look: () => void) => {
   return () => seen.disconnect();
 };
 
-function Bar({ real, elsewhere, onShown }: { real: RealWarning; elsewhere: readonly RealWarning[]; onShown: () => void }) {
-  const said = barFor(real, elsewhere, useSyncExternalStore(onPage, toldByPage, () => null));
-  return said && <RealBar real={said} onShown={onShown} />;
+function Bars({ real, counted, onShown }: { real: RealWarning; counted: readonly RealWarning[]; onShown: () => void }) {
+  const said = barsFor(real, counted, useSyncExternalStore(onPage, toldByPage, () => null));
+  return said.map((w) => <RealBar key={w.place.selected ? "here" : "there"} real={w} onShown={onShown} />);
 }
 
 /**
@@ -77,7 +77,7 @@ export default function PracticeHost({ bar, onBar, onClose }: { bar: boolean; on
 
   if (real) {
     const left = () => onClose(false);
-    if (bar) return real.over ? null : <Bar real={real} elsewhere={more.elsewhere} onShown={left} />;
+    if (bar) return real.over ? null : <Bars real={real} counted={more.counted} onShown={left} />;
     const close = () => {
       if (real.over) return onClose(true);
       setReal({ ...real, stopped: false });

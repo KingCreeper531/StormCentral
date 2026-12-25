@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AlertsResponse } from "@/lib/api/types";
 import { moment } from "@/lib/device-clock";
 import { checkReal, heard, realOnes, standing, uncheckedPlaces, wholePlaces, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
+import { onTold } from "@/lib/warning-told";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { askLocalAlerts, onNewAlert, qk } from "./queries";
@@ -20,20 +21,20 @@ const keyOf = (p: { lat: number; lon: number }) => qk.localAlerts(p).join();
 export interface MoreKnown {
   /** Warnings that run for days, which don't count as one for `check`. */
   beside: readonly RealWarning[];
-  /** Warnings that count as one, at places other than the selected one, the most serious first. */
-  elsewhere: readonly RealWarning[];
+  /** All that count as one, the most serious first. */
+  counted: readonly RealWarning[];
   /** Places (`placeKey`) whose newest list is recent and whole. */
   whole: readonly string[];
   /** Names of saved places the weather service doesn't cover. */
   unchecked: readonly string[];
 }
 const idsOf = (w: RealWarning) => (w.others ?? []).map((o) => o.id).join();
-const saysOf = ({ beside, elsewhere, whole, unchecked }: MoreKnown) => JSON.stringify([beside.map((w) => [keyOf(w.place), w.alert.id]), elsewhere.map((w) => [keyOf(w.place), w.alert.id, idsOf(w)]), whole, unchecked]);
+const saysOf = ({ beside, counted, whole, unchecked }: MoreKnown) => JSON.stringify([beside.map((w) => [keyOf(w.place), w.alert.id]), counted.map((w) => [keyOf(w.place), w.alert.id, w.place.selected, idsOf(w)]), whole, unchecked]);
 const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || (a.alert.id === b.alert.id && keyOf(a.place) === keyOf(b.place) && a.place.selected === b.place.selected && idsOf(a) === idsOf(b)));
 
 /**
  * Whether there is a real warning for the selected place or a saved one, asked for every minute while this is on screen
- * and at once when the page's own list has something new. Also with notifications off: what matters is that somebody cares
+ * and at once when the page's own list has something new or a warning's notification comes up. Also with notifications off: what matters is that somebody cares
  * about the place. What it learns goes into the page's own lists, so a new warning is on the page without waiting for its turn.
  *
  * `shown`: the place of a warning that's on the screen. It goes on being asked for when the phone has moved on to another
@@ -63,11 +64,11 @@ export function useRealWarnings(maxAge: number, shown?: CheckedPlace): { check: 
   });
 
   const [check, setCheck] = useState<RealCheck>({ kind: "asking" });
-  const [more, setMore] = useState<MoreKnown>({ beside: [], elsewhere: [], whole: [], unchecked: [] });
+  const [more, setMore] = useState<MoreKnown>({ beside: [], counted: [], whole: [], unchecked: [] });
   const look = useCallback(() => {
     const asked = latest.current.places.map((place) => ({ place, answer: answers.current.get(keyOf(place)) }));
     const at = { now: moment(), maxAge: latest.current.maxAge };
-    const other: MoreKnown = { beside: standing(asked), elsewhere: realOnes(asked).filter((w) => !w.place.selected), whole: wholePlaces(asked, at), unchecked: uncheckedPlaces(asked) };
+    const other: MoreKnown = { beside: standing(asked), counted: realOnes(asked), whole: wholePlaces(asked, at), unchecked: uncheckedPlaces(asked) };
     setMore((before) => (saysOf(before) === saysOf(other) ? before : other));
     const now = checkReal(asked, { ...at, askingSince: asking.current });
     setCheck((before) => (same(before, now) ? before : now));
@@ -125,11 +126,21 @@ export function useRealWarnings(maxAge: number, shown?: CheckedPlace): { check: 
       if (document.visibilityState === "visible") void ask();
     };
     const stop = onNewAlert(client, () => !writing.current && void ask());
+    // A notification is up. A question that was on its way may be from before its warning; and when the weather service's list
+    // hasn't got it yet, it's asked again soon.
+    const stopTold = onTold(() => {
+      void Promise.resolve(running.current)
+        .then(ask)
+        .then((found) => {
+          if (found.kind !== "real") failed.current = true;
+        });
+    });
     document.addEventListener("visibilitychange", now);
     window.addEventListener("online", now);
     return () => {
       clearInterval(tick);
       stop();
+      stopTold();
       document.removeEventListener("visibilitychange", now);
       window.removeEventListener("online", now);
     };

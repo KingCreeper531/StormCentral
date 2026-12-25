@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForecastRecord } from "@/hooks/queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { useFormat } from "@/hooks/use-format";
-import { ENOUGH, sumLeads, whoWasCloser, type ForecastRecord, type Lead, type Measure } from "@/lib/forecast-record";
+import { CHANGES, ENOUGH, sumLeads, whoWasCloser, type ForecastRecord, type Lead, type Measure } from "@/lib/forecast-record";
 import { measuredFrom } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -161,6 +161,7 @@ function Rules({ r }: { r: ForecastRecord }) {
     t("A report more than 25 °F from both forecasts for tomorrow is taken as broken and left out."),
     t("One is called closer only when its share is at least two points higher and the difference is larger than chance gives in 19 of 20 cases. Otherwise it says about the same."),
     t("About 30% is 25 to 34%."),
+    ...(r.changes ?? []).flatMap((c) => (CHANGES[c.formula] ? [t(CHANGES[c.formula]!, { day: dayText(c.day, t) })] : [])),
     ...(gaps.length ? [t("No forecast could be saved on these days: {days}.", { days: new Intl.ListFormat(t.locale).format(gaps) })] : []),
   ];
   return (

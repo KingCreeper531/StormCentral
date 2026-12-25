@@ -5,7 +5,7 @@
  * new. Pure, like lib/opening.
  */
 import type { WeatherAlert } from "./api/types";
-import { dangerLevel, newsFor, remember, type Told } from "./alerting/told";
+import { dangerLevel, endOf, isOver, namesOf, newsFor, remember, type Told } from "./alerting/told";
 import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
@@ -23,7 +23,7 @@ export interface TrackLine extends TrackingRow {
   /** For the smallest labels on the map: "Rain, hail", "Rotating storm". */
   tag: string;
   /** What it means for the place, first in plain words, then what else there is to know. */
-  plain: { head: string; rest: string; /** What its rotation means, also part of `rest`. */ risk: string | null; /** What to do about that, where there's room. */ act: string | null };
+  plain: { head: string; rest: string; /** What its rotation means, also part of `rest`: not for the storm that leads for its rain, whose heading says it (`asRain`). */ risk: string | null; /** What to do about that, where there's room. */ act: string | null };
   /** The label on the map, under the time: "Heaviest rain and hail," / "7 mi west now". */
   label: readonly string[];
 }
@@ -45,15 +45,15 @@ export const surelyMisses = (closestKm: number, minutes: number) => closestKm > 
 function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, calm: boolean): TrackLine["plain"] {
   const about = t("About {time}.", { time: withArticle(row.time, t) });
   // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
-  const turns = kind === "rotation";
-  const risk = !turns ? null : calm ? t("The radar sees it turning. Most storms like it don't make a tornado.") : t("The radar sees it turning.");
+  const turns = row.storm.level >= 3;
+  const risk = !turns ? null : calm ? t("The radar sees it spinning. Most storms like it don't make a tornado.") : t("The radar sees it spinning.");
   const act = turns ? t("If a tornado warning covers you, take cover at once.") : null;
   const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
   if (vars && "closestKm" in row.storm) {
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
     return say(sure ? t("Rotating storm passes by") : t("Rotating storm may pass close by"), sure ? t("{distance} {side}.", vars) : t("About {distance} {side}.", vars), risk);
   }
-  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, risk);
+  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, row.asRain ? null : risk);
 }
 
 /** Lists and maps show this many storms before "2 more". */
@@ -81,7 +81,9 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean)
   }
   const p = stormPosition(s, place, now);
   const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
-  const rotating = s.level >= 3;
+  const rotating = s.level >= 3 && !row.asRain;
+  // Nothing else on the map says it of one that is told for its rain or hail.
+  const named = (what: string) => (row.asRain ? t("{what}, storm spins", { what }) : what);
   const where = noStop(t("{distance} {side} now.", { distance: fmt.distanceKm(p.distanceKm), side: atSide(t(compassWord(p.bearingDeg)), t) }));
   const kind = rotating ? "rotation" : hail ? "hail" : "rain";
   return {
@@ -89,8 +91,8 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean)
     id,
     kind,
     plain: plainWords(row, kind, null, t, calm),
-    tag: rotating ? t("Rotating storm") : hail ? t("Rain, hail") : t("Rain"),
-    label: [`${row.title},`, lowerFirst(where)],
+    tag: rotating ? t("Rotating storm") : named(hail ? t("Rain, hail") : t("Rain")),
+    label: [`${named(row.title)},`, lowerFirst(where)],
   };
 }
 
@@ -102,13 +104,13 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
   if (lines.length <= max) return [...lines];
   const next = max > 1 ? lines.reduce((a, b) => (b.at < a.at ? b : a)) : null;
   return [...lines]
-    .sort((a, b) => Number(b === next) - Number(a === next) || Number(b.kind === "rotation") - Number(a.kind === "rotation") || a.at - b.at)
+    .sort((a, b) => Number(b === next) - Number(a === next) || Number(b.storm.level >= 3) - Number(a.storm.level >= 3) || a.at - b.at)
     .slice(0, max)
     .sort((a, b) => a.at - b.at);
 }
 
 /** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
-export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm === o.storm?.storm;
+export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm.id === o.storm?.storm?.id;
 
 /**
  * Whether the storm tracking has a time for this warning's storm: one that
@@ -167,7 +169,10 @@ export function sameMarks(a: readonly StormMark[], b: readonly StormMark[]): boo
 /* ---------- Saying a new warning out loud ---------- */
 
 /** What was said already. */
-export type Said = Told;
+export interface Said extends Told {
+  /** Until when a warning was said to last, by its names. */
+  until?: Record<string, number>;
+}
 
 /** How serious a warning reads: red above orange, whatever it's called, then its danger. */
 const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
@@ -188,6 +193,7 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
   let both = false;
   const out = news.map((n) => {
     remember(said, n);
+    noteUntil(said, [n.event, n.a.id], endOf(n.a, say.now));
     const w = describeWarning(n.a, place, say, { applies: true });
     const joint = !!bothAdvice(n.a, alerts, say.t);
     both ||= joint;
@@ -195,4 +201,30 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
   });
   if (both && lead) out.push(bothAdvice(lead, alerts, say.t)!.text);
   return oneStop(out.join(" "));
+}
+
+const noteUntil = (said: Said, names: readonly string[], until: number) => {
+  said.until ??= {};
+  for (const name of names) said.until[name] = until;
+};
+
+/**
+ * That a warning which was said already lasts longer now: once for each later end, or null. It's no new warning and
+ * nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
+ */
+export function announceLonger(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
+  const out: string[] = [];
+  for (const a of alerts) {
+    if (!slabLevel(a) || isOver(a, say.now)) continue;
+    const names = namesOf(a, said, "");
+    const told = names.map((name) => said.until?.[name]).filter((at) => at != null);
+    if (!told.length) continue;
+    const [was, until] = [Math.max(...told), endOf(a, say.now)];
+    // Its next update may name only this message.
+    noteUntil(said, names, Math.max(was, until));
+    if (until - was < 60_000) continue;
+    const w = describeWarning(a, place, say, { applies: true });
+    if (w.until) out.push(say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
+  }
+  return out.length ? oneStop(out.join(" ")) : null;
 }

@@ -21,6 +21,7 @@ import { DEFAULT_LOOK, DEFAULT_TAGLINE, isDefault, OWN_BOX_KEYS } from "./look";
 import { placeLines, warnedPlaces } from "./places";
 import { radarKey, type RadarKey } from "./radar-key";
 import { radarAge, type AirSign } from "./sign";
+import { midnightWords } from "../midnight";
 
 /** Whether an empty list of warnings means there are none ("ready"), or only that they haven't loaded or couldn't be. */
 export type WarningsState = "ready" | "loading" | "failed";
@@ -192,7 +193,7 @@ export interface AirInput {
   /** A scene is on: its name takes the place of the person's own title. */
   scene?: boolean;
   /** What's known about the place itself when no warning leads. */
-  nearby: { /** The list is an archive's (AlertsResponse.from), so none doesn't mean there are none. */ standsIn?: boolean; warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
+  nearby: { /** The list is an archive's (AlertsResponse.from), so none doesn't mean there are none. */ standsIn?: boolean; /** The list is old, which means the same. */ old?: boolean; warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
   /** Whose turn it is in the ticker, and its text when it arrived without. */
   turn: number;
   turnText?: string | null;
@@ -248,16 +249,27 @@ function meets(a: WeatherAlert, b: WeatherAlert): boolean {
   return cornerIn(a, b) || cornerIn(b, a);
 }
 
+/** For an end at midnight, the day that ends with it: "today", "Friday"; null for any other time. */
+export function midnightOf(end: number, now: number, zone: string | undefined, t: Translator): string | null {
+  if (!Number.isFinite(end) || format(zone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, "en-US").format(end) !== "00:00") return null;
+  return dayKey(end - 1, zone) === dayKey(now, zone) ? "today" : format(zone, { weekday: "long" }, t.locale).format(end - 1);
+}
+
 function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const { t, now, timeZone } = i;
   const begins = startsAt(a, now);
   const end = Date.parse(a.ends ?? a.expires);
   const at = begins ?? end;
+  const midnight = begins == null ? midnightOf(end, now, timeZone, t) : null;
+  // "Until midnight" over a large "tonight" or "Friday".
+  const [untilMidnight, night] = t.lang === "es" ? ["Hasta la medianoche", midnight === "today" ? "de hoy" : `del ${midnight}`] : ["Until midnight", midnight === "today" ? "tonight" : midnight];
   const until = openEnded(a) && begins == null
     ? { label: t("Until further notice"), time: null }
-    : Number.isFinite(at)
-      ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) + zoneBeside(i, !i.radar) }
-      : null;
+    : midnight
+      ? { label: untilMidnight!, time: night + zoneBeside(i, !i.radar) }
+      : Number.isFinite(at)
+        ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) + zoneBeside(i, !i.radar) }
+        : null;
   const known = a.event in CODES;
   return {
     id: a.id,
@@ -276,11 +288,13 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
 function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null): AirTick {
   const { t, timeZone } = i;
   const end = Date.parse(a.ends ?? a.expires);
-  const time = airTime(end, timeZone, t) + zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const time = airTime(end, timeZone, t) + beside;
   const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
-  const when = !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const midnight = midnightOf(end, i.now, timeZone, t);
+  const when = midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {
@@ -312,7 +326,7 @@ function statusRuns(i: AirInput): Run[] {
   if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
   if (state === "loading") return runs(t("Loading warnings"));
   if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
-  if (nearby.standsIn && nearby.covered && !nearby.other && !nearby.all) return runs(t("**Warnings unavailable,** check weather.gov"));
+  if ((nearby.standsIn || nearby.old) && nearby.covered && !nearby.other && !nearby.all) return runs(t("**Warnings unavailable,** check weather.gov"));
   // A view may reach over the border, where we know of no warnings.
   if (i.scene && nearby.covered) return runs(t("No U.S. storm warnings in view"));
   if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
