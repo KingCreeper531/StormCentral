@@ -1,0 +1,77 @@
+# A hidden live run that counts as a proof
+
+What a run on a server has to write down from January 2027 on, so that spring 2027 is a proof nobody can fool, us included. Nothing here is switched on yet; that needs the owner's yes. It adds to RULES.md: same marks, same truth, same limits.
+
+**The idea in one line:** every word of the model is stored the moment it is said, in a place whose clock isn't ours, and nothing said later counts.
+
+## 1. Before the first day
+One file, `registration.json`, public and stamped (part 4) before the first day it counts:
+- the version: SHA-256 of code, models, levels, package list and container image
+- the strong level and the weaker one
+- the first day and the last day. The last day is June 30, 2027, or the 150th day if that is later. It isn't moved afterwards, whatever comes out.
+- what will be counted: the four limits of RULES.md, once
+
+**Every version that runs is registered, and every registered version is reported,** also a bad one. Otherwise five could run and the luckiest be shown. A changed version is a new one: new registration, new first day.
+
+## 2. Every two minutes: one file
+Each calculation writes one, **also when there is no storm, and also when a source is missing.**
+
+`live/<version, 12 characters>/<day>/<YYYYMMDDTHHMMSSZ>.json.gz` holds:
+- the version's hash, and a number that goes up by one each time
+- **the SHA-256 of the file before it.** So a file that is changed, left out or slipped in later shows.
+- when the calculation began and ended by the server's clock, and how far that clock is off
+- every source file used: name, size, checksum, the provider's upload time, and when we had it. For the radars' live pieces, which aren't kept, their SHA-256 as well
+- **every storm with a first chance of 0.004 or more:** id, place, motion, first chance, ProbTor, the network's values, second chance. So other levels can be counted later without calculating anything again
+- the marks aren't stored: they follow from these storms by the judge's rule and the level. The registration names the judge's version for that
+- what was missing, and errors in words
+
+## 3. Where, and whose clock
+In a storage bucket of its own at a provider that sets the upload time itself, for example Cloudflare R2 (`uploaded`) or Amazon S3 (`LastModified`).
+- The one who uploads can't choose that time. A file uploaded again gets a later time, never an earlier one. **So cheating with it only makes us worse.**
+- A lock on the bucket for at least a year: nothing is overwritten or deleted. Whoever owns the account can lift the lock, but the chain and the numbers show what is gone.
+- The server's key may write there and nothing else. It writes only if the name isn't there yet.
+
+**Cloudflare R2 is enough** (decided 2026-12-24 22:18 UTC, after reading its documents; the table is in `tools/tornado-live/README.md` on tornado-together). Its lock can be lifted by the account's owner, so the lock alone proves nothing. Together with the chain, the outside stamps and the daily public hash it does, on these conditions:
+- **Each file is written in one piece** (PutObject, only if the name is free), never as a multi-part upload. At Amazon a file sent in parts carries the time at which the upload was *begun*, as far as I remember; what R2 does isn't said. If it is the same there, somebody could begin an upload now and fill it an hour later. A file sent in parts doesn't count; it can be told by its ETag, which ends in a hyphen and a number.
+- **The lock covers the whole bucket,** until a date at least a year after the last day, and it is set before the first counted file.
+- **Two outside stamps an hour** (part 4). A file whose upload time is later than the first stamp that covers it, or that no stamp covers, is looked into and named in the result.
+- **A second pair of eyes:** the keeper gets a key that may only read. Once a day the list of all files (name, size, checksum, upload time) is copied and its SHA-256 goes into the public branch. After that no upload time can change unnoticed.
+- **Tried once before the registration, with made-up files** and nothing about any storm: does the upload time follow R2's own clock, also when a file, a copy or an upload in parts tries to say something else; does the lock stop overwriting and deleting; is the server's key refused when it tries to change the lock. The answers go into the README.
+
+## 4. A second clock that belongs to neither us nor the provider
+- **Twice an hour** the SHA-256 of the newest file goes to a public time-stamping service (RFC 3161), better to two different ones. The signed answers are stored beside the files. Because of the chain one stamp covers every file before it.
+- **Once a day** the day's last hash, the number of files and the stamps go into a public branch. Hashes tell nothing about the marks, so the run stays hidden.
+
+Not tried yet: the time-stamping services can't be reached from the machine this was written on.
+
+## 5. What counts
+- **A mark begins at the upload time of its file, by the provider's clock.** Not at the time in the name or inside it. It stands where the storm has moved to by then.
+- Nothing is calculated again or filled in later.
+- **When the run is down, it has no marks,** and tornadoes in that time are missed. ProbTor, TVS and the warnings count all the time. The hours without a file are reported. A second number for only the hours it ran may be shown, but doesn't decide.
+- ProbTor, TVS and warnings come from the public archives as always, by judge.py.
+- Truth is NOAA's Storm Events for all of the days, which is out about three months after the last one. A count from the first reports can come earlier, but it is called provisional.
+- **Counted once, by the keeper,** not by a session that builds the model.
+
+## 6. Who may look before the end
+Nobody compares marks with tornadoes, reports or warnings before the last day. Allowed at any time: are the files there, how long a calculation takes, which sources were missing, how many marks a day.
+
+If that shows a fault and the code is changed, it is a new version (part 1).
+
+## 7. A check without any tornado
+Once a week the keeper takes three hours at random, calculates them again from the public archives with the same version, and compares the marks. That shows whether the times assumed in all the tests so far were honest. It is the one thing that no test on old days can show.
+
+## 8. How it fits the rest
+- These are the days of the unseen block in RULES.md. For a version registered before them, the live run is its count there. Another version may only use days after its own registration.
+- The live run doesn't replace the exam and the block, and doesn't have to wait for them.
+- Most tornadoes come from March to June. A version registered by the end of February loses little. One registered in April misses most of the season.
+- January to June has more tornadoes than an average half year. "Right of 100" is therefore higher than over a whole year, for ProbTor as well. The result has to say so.
+- It proves how good the marks are at the time they are stored. It says nothing about how people use them.
+
+## 9. The loop that exists (`tools/tornado-live` on tornado-together, read 2026-12-24 22:09 UTC)
+Since bfcd4b04 it writes one chained and numbered file for every calculation, with the version, the sources (size, SHA-256, upload time, when read) and every storm from a first chance of 0.004 on, and it runs only the version in `registration.json`, from its first day. What is still missing needs an account and the owner's yes:
+1. the upload into the locked bucket, at once after each calculation (part 3)
+2. the time stamps twice an hour (part 4)
+
+**When it may start.** The first counted day is the first 12 UTC that comes at least a day after the registration is public. The keeper gives that date once a version is frozen, and nothing starts without the owner's yes.
+
+**Trying it out before.** The live stores can be tried on real weather without a proof day being lost, as long as nothing about the storms gets out: only times, sizes, delays, errors and memory may be stored or shown, no chance, place or mark. Days before a version's registration never count for it.

@@ -9,11 +9,18 @@ All days run from 12 to 12 UTC and are named after the day they begin on.
 - **Free** (`free-days.txt`): 1,552 days from 2020-10-14 to 2025-12-11 for learning and choosing. Version 1's 60 proof days are not among them.
 - **Compare days** (`compare-days.txt`): 200 of the free days, the same for every candidate: version 1's 72 choice days and 128 random ones of 2023 to 2025. The number to compare candidates by comes from `judge.py` on these days, each scored by a model that hasn't learned from that day or the 2 days on either side.
 - **Proof blocks** (`blocks.json`): three blocks of 170 secret days each, 104 of 2026 and 66 of the closed weeks before, with every season in each. Only their SHA-256 is published. Not every day of the closed time is in a block.
-- **The unseen block:** every day from 2026-12-24 on. It needs no secret, because it hasn't happened yet. It is used last, with at least 150 days.
+- **The unseen block:** every day from 2026-12-24 on. It needs no secret, because it hasn't happened yet. It is used last, with at least 150 days. A hidden live run from January 2027 on would use the same days: `LIVE.md` says what it has to store.
 - **Drawn twice.** The first hashes (commit a48d24d) were replaced on 2026-12-24 at 02:00 UTC with a new key, before anything was opened: the key had been written into a log that others could have read. The new one is written nowhere. If it is ever lost with the machine it is on, the block is drawn again from the closed days after the candidate is frozen, and the result says so.
 - **One candidate, one block, once.** After that the block's list is published with its salt, and `draw_blocks.py check` shows that it wasn't changed.
 
 **What isn't untouched.** Version 1 drew 800 tornadoes on 332 days for its proof, and some of those days are in the blocks. Leaving them out would have left one tornado in six and not a single big day. On them version 1 only looked at the storms those tornadoes passed, and no builder has seen more than the totals.
+
+## Hail and wind (2026-12-24)
+A session for hail and damaging wind has its own days, so that neither takes from the other.
+- **Learning and choosing:** the free days, without the compare days and without the builders' 120 closed days.
+- **Its test, once, with a frozen version:** 56 secret days (`hail and wind 1` in `blocks.json`). They are all the closed days since ProbSevere's version 3 (August 5, 2025) that are in no block, plus version 1's random proof days since then, which were only ever used for tornadoes. 42 of them are in 2026, 30 between March and September. No free day is among them.
+- **The keeper runs it** and gives back totals only. The list would show which closed days are in a block, so it is published after the three blocks are used.
+- Nothing learned from this test goes to a tornado path before the blocks are used.
 
 ## Truth
 NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports for the months it doesn't have yet. The newest files at the time of the proof, named in the result. As in `../tornado-look/RULES.md`.
@@ -52,7 +59,7 @@ They are version 1's. Missing one means: not good enough for a visible setting. 
 
 ## Handing a candidate over
 One folder on its branch, and the commit:
-- `marks.py <days.txt> <out.csv>`: fetches what it needs for the days itself, and writes a row whenever it says something about a storm. Columns as in the head of `judge.py`. It has to work for any day from 2023 on, in at most about four hours for 170 days on 4 cores without a graphics card, and only from public sources.
+- `marks.py <days.txt> <out.csv>`: fetches what it needs for the days itself, and writes a row whenever it says something about a storm. Columns as in the head of `judge.py`. It has to work for any day from 2023 on, in at most about six hours for 170 days on 4 cores without a graphics card, and only from public sources.
 - The model, `levels.json` with `strong` (and `weaker`), a list of the Python packages, and `frozen.json` with the SHA-256 of all of these.
 - The output for three free days, so that the run here can be compared.
 - What it learned from: days, sources, and every choice that was made by looking at results.
