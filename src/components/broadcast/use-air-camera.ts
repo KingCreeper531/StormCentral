@@ -45,6 +45,42 @@ export function useBoxSide({ map, area, format, boxAt, held, arrange }: { map: M
   return boxAt === "auto" ? (auto && area ? side : "bottom") : boxAt;
 }
 
+/**
+ * The map takes its box's size before it sets out. It watches the box itself, but hears of a new size after we do, and a
+ * flight that has begun by then ends beside its aim, by half of what the box grew or shrank: the top of a warned area
+ * was cut off, for the viewers as well.
+ */
+function fitted(map: MlMap) {
+  const [box, canvas] = [map.getContainer(), map.getCanvas()];
+  if (box.clientWidth !== canvas.clientWidth || box.clientHeight !== canvas.clientHeight) map.resize();
+}
+
+/**
+ * Keeps a map that's smaller than what viewers see showing as much, when either changes its size (`out`: how much further
+ * out it is). The view of a warning (`leads`) is worked out from the map's own size and stays as it is; and a flight
+ * that's under way gets to its end first.
+ */
+export function useFurtherOut({ map, out, leads }: { map: MlMap | null; out: number; leads: boolean }) {
+  const was = useRef(out);
+  const step = useEffectEvent((by: number) => {
+    if (map && !leads) map.jumpTo({ zoom: map.getZoom() + by });
+  });
+  useEffect(() => {
+    if (!map) {
+      was.current = out;
+      return;
+    }
+    const go = () => {
+      const by = out - was.current;
+      was.current = out;
+      if (Math.abs(by) > 0.002) step(by);
+    };
+    if (!map.isMoving()) return go();
+    map.once("moveend", go);
+    return () => void map.off("moveend", go);
+  }, [map, out]);
+}
+
 /** An update of the same warning moves the map only when it no longer fits, or fits much larger. */
 const ZOOM_STEP = 0.4;
 
@@ -91,7 +127,10 @@ export function useAirCamera({
     if (!map) return;
     const last = shown.current;
     const window = `${size.width}x${size.height} ${place.lat},${place.lon}`;
-    const go = (center: LatLon, zoom: number) => map.easeTo({ center: [center.lon, center.lat], zoom, duration: reducedMotion() ? 0 : 1400, essential: true });
+    const go = (center: LatLon, zoom: number) => {
+      fitted(map);
+      map.easeTo({ center: [center.lon, center.lat], zoom, duration: reducedMotion() ? 0 : 1400, essential: true });
+    };
     if (!lead?.geometry) {
       // The place's own view, but only back from a warning: otherwise the map is there already.
       if (last?.id) go(place, openingZoom);
