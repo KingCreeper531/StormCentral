@@ -56,6 +56,18 @@ export interface LeadInput {
 export const nearWarnings = ({ warnings, place, own, view = null }: Pick<LeadInput, "warnings" | "place" | "own" | "view">): WeatherAlert[] =>
   warnings.filter((a) => !a.geometry ? !view && !!own?.has(a.id) : (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM));
 
+/** A red one of Canada's this close to a place in the U.S. is named beside it: the map around the place shows it, and nothing else would say what it is. */
+export const ACROSS_KM = 80;
+
+/**
+ * The gravest across the border from a place or in a scene's view in the U.S.: one of Canada's in red, or for a tornado.
+ * It doesn't lead by itself, for it isn't for the people there.
+ */
+export function acrossBorder(canada: readonly WeatherAlert[], { place, view = null }: Pick<LeadInput, "place" | "view">): WeatherAlert | null {
+  const shown = (a: WeatherAlert) => !!a.geometry && (view ? inView(a, view) || geometryContains(a.geometry, { lat: (view.south + view.north) / 2, lon: (view.west + view.east) / 2 }) : distanceToGeometryKm(a.geometry, place) <= ACROSS_KM);
+  return canada.filter((a) => (canadaColor(a) === "Red" || a.event === "Tornado Warning") && shown(a)).sort((x, y) => seriousness(y) - seriousness(x))[0] ?? null;
+}
+
 export function pickLead({ now, pick, warnings, all = [], place, own, view = null, before = null }: LeadInput): WeatherAlert | null {
   if (pick === "none") return null;
   if (pick !== "auto") {
