@@ -45,8 +45,11 @@ describe("how old the warnings are", () => {
     const kept = (min: number, o: object = {}) => oldestSince([{ ...list(0), dataUpdatedAt: HERE - min * 60_000, error: new Error("403"), fetchStatus: "idle", ...o }], HERE);
     expect(kept(1.5)).toBeNull();
     expect(kept(3)).toBe(HERE - 3 * 60_000);
-    // The last try went well, or there's no connection.
-    for (const o of [{ error: null }, { fetchStatus: "paused" }]) expect(kept(3, o)).toBeNull();
+    // The last try went well.
+    expect(kept(3, { error: null })).toBeNull();
+    // Without a connection nobody can be asked, whatever the last one said: a phone in a dead spot had a red warning and no word of its age.
+    for (const error of [null, new Error("Failed to fetch")]) expect(kept(3, { error, fetchStatus: "paused" })).toBe(HERE - 3 * 60_000);
+    expect(kept(1.5, { error: null, fetchStatus: "paused" })).toBeNull();
     // They refused half a minute after the list came, and nobody has been asked since: that says nothing of now.
     expect(kept(3, { errorUpdatedAt: HERE - 2.5 * 60_000 })).toBeNull();
     expect(kept(3, { errorUpdatedAt: HERE - 0.5 * 60_000 })).toBe(HERE - 3 * 60_000);

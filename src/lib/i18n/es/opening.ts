@@ -186,6 +186,7 @@ export const OPENING: Record<string, string> = {
   "Other warnings can't be checked right now.": "En este momento no se pueden comprobar otros avisos.",
   "From the Iowa State University archive, the weather service isn't answering": "Del archivo de la Universidad Estatal de Iowa; el servicio meteorológico no responde",
   "Warnings as of {time}, the weather service isn't answering": "Avisos actualizados {time}; el servicio meteorológico no responde",
+  "No connection, warnings as of {time}": "Sin conexión; avisos actualizados {time}",
   "There may be a warning we can't see. Use a weather radio, local TV or weather.gov.":
     "Puede haber un aviso que no vemos. Usa una radio meteorológica, la televisión local o weather.gov.",
   "There may be a newer warning we can't see.": "Puede haber un aviso más reciente que no vemos.",
