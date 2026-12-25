@@ -35,11 +35,12 @@ it.each(lists)("%s: \"Loading\" only while the first answer is on its way", (_, 
 });
 
 /** Radar's tabs with one question in them. */
-const tab = (Tab: typeof StormsTab | typeof ReportsTab, q: Asked) =>
-  createElement(Tab, { data: { layers: { showStormReports: true }, radar: { showStormReports: true }, loc: DEFAULT_LOCATION, storms: [], nearby: [], none: {}, lsr: { isPending: !q.data && !q.error, ...q }, nearPosts: {}, typhoons: {} }, selection: null, onFocus: () => {} } as unknown as React.ComponentProps<typeof StormsTab>);
+const tab = (Tab: typeof StormsTab | typeof ReportsTab, layers: { showStormReports?: true; showReports?: true }, q: Asked) =>
+  createElement(Tab, { data: { layers, radar: layers, loc: DEFAULT_LOCATION, storms: [], nearby: [], none: {}, lsr: { isPending: !q.data && !q.error, ...q }, nearPosts: q, typhoons: {} }, selection: null, onFocus: () => {} } as unknown as React.ComponentProps<typeof StormsTab>);
 const tabs: [name: string, page: (q: Asked) => React.ReactElement][] = [
-  ["Storms", (q) => tab(StormsTab, q)],
-  ["Reports", (q) => tab(ReportsTab, q)],
+  ["Storms", (q) => tab(StormsTab, { showStormReports: true }, q)],
+  ["Reports", (q) => tab(ReportsTab, { showStormReports: true }, q)],
+  ["Reports (the spotters')", (q) => tab(ReportsTab, { showReports: true }, q)],
   ["Chasers", (streams) => createElement(ChaserStreams, { streams, chaserFor: () => null, onShowOnMap: () => {}, now: 0 })],
 ];
 
@@ -71,6 +72,21 @@ it.each(tabs)("the %s tab: a new try leaves the reason of the last one, until it
       expect(said.match(/Couldn't load/g)).toHaveLength(1);
       expect(said).not.toContain("Loading");
     }
+  await close();
+});
+
+it.each(tabs.slice(0, 3))("the %s tab: another view's or time's answer, standing in while a question that failed is asked again, doesn't bring \"Loading\" back", async (_, page) => {
+  const { show, close } = open();
+  const say = (q: object) => show(page({ ...first, ...q } as Asked));
+  const other = { data: { reports: [] }, isPlaceholderData: true };
+  const moved = await say(other);
+  expect(moved).toContain("Loading");
+  expect(moved).not.toContain("Couldn't load");
+  for (const q of [{ error: new Error("Upstream 503"), fetchStatus: "idle" }, other]) {
+    const said = await say({ ...q, errorUpdateCount: 1 });
+    expect(said).toContain("The service isn't answering right now.");
+    expect(said).not.toContain("Loading");
+  }
   await close();
 });
 

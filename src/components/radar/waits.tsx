@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { neverLoaded, type FailedQuery } from "../ui/load-failed";
 import { ErrorNote } from "../ui/misc";
 
-type Asked = Pick<FailedQuery, "data" | "error" | "errorUpdateCount" | "fetchStatus">;
+type Asked = Pick<FailedQuery, "data" | "error" | "errorUpdateCount" | "fetchStatus"> & { /** Another view's answer stands in: none to this question. */ isPlaceholderData?: boolean };
 
 /**
  * Why there's no answer, null while one may be on its way. Without a connection a question only waits, and has no error;
@@ -14,7 +14,8 @@ type Asked = Pick<FailedQuery, "data" | "error" | "errorUpdateCount" | "fetchSta
 export function whyNoAnswer(q: Asked, last?: unknown): unknown {
   const offline = new TypeError("offline");
   if (q.fetchStatus === "paused") return offline;
-  return q.error ?? (neverLoaded(q) ? (navigator.onLine === false ? offline : (last ?? new Error("failed before"))) : null);
+  const failed = neverLoaded(q) || (q.isPlaceholderData && q.errorUpdateCount > 0);
+  return q.error ?? (failed ? (navigator.onLine === false ? offline : (last ?? new Error("failed before"))) : null);
 }
 
 /** The same, with the last try's reason while the next one runs: one that changes back and forth every two minutes would be read out each time. */
