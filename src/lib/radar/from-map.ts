@@ -61,3 +61,35 @@ export function sheetOf({ tiles, width, height }: ReturnType<typeof tilesFor>, t
   // Tiles lie whole tiles apart: rounding only takes away what adding fractions left over.
   return { width: Math.round(w), height: Math.round(h), at: tiles.map((t) => [Math.round(t.px - left), Math.round(t.py - top)] as const), on: [left * kx, top * ky, Math.round(w) * kx, Math.round(h) * ky] as const };
 }
+
+/** More than this much of the squares it would stand for, and strips aren't worth it: a whole square NOAA has often drawn already. */
+const STRIPS_WORTH = 0.6;
+/** One picture for a grid's mosaic: where it lies in it, and its place on the ground (`box`) or its tile. */
+export type Piece = { x: number; y: number; width: number; height: number } & ({ tile: { z: number; x: number; y: number } } | { box: Grid });
+
+/**
+ * A grid that reaches a little past the map's view (`VIEW_MARGIN`), in the pixels of the tiles the map shows: those the
+ * view lies on as they are, for the browser has them, and of the squares beside them only the strip the grid takes in.
+ */
+export function piecesFor(g: Grid, view: readonly [number, number, number, number], z: number, tileSize: number): Piece[] {
+  const cover = tilesFor(g, z, tileSize);
+  const whole = (t: (typeof cover.tiles)[number]): Piece => ({ x: t.px, y: t.py, width: tileSize, height: tileSize, tile: { z: t.z, x: t.x, y: t.y } });
+  const world = tileSize * 2 ** z;
+  const at = (m: number) => ((m + WORLD_M / 2) / WORLD_M) * world;
+  const [left, top] = [at(g.west), world - at(g.north)];
+  // Whole pixels of the tiles', so that what's picked from a strip is what would be picked from its square.
+  const [x0, y0, x1, y1] = [Math.floor(left), Math.floor(top), Math.ceil(left + cover.width), Math.ceil(top + cover.height)];
+  const down = (px: number) => Math.floor((px + 1e-3) / tileSize) * tileSize;
+  const up = (px: number) => Math.ceil((px - 1e-3) / tileSize) * tileSize;
+  const [w, s, e, n] = view;
+  const [l, r, t, b] = [Math.max(x0, down(at(lonToX(w)))), Math.min(x1, up(at(lonToX(e)))), Math.max(y0, down(world - at(latToY(n)))), Math.min(y1, up(world - at(latToY(s))))];
+  // Over the date line, or at the end of the world: squares as ever.
+  if (x0 < 0 || y0 < 0 || x1 > world || y1 > world || r <= l || b <= t) return cover.tiles.map(whole);
+  const shown = cover.tiles.filter(({ px, py }) => px + left < r - 1e-3 && px + left + tileSize > l + 1e-3 && py + top < b - 1e-3 && py + top + tileSize > t + 1e-3);
+  const metres = (px: number) => (px / world - 0.5) * WORLD_M;
+  const strips = ([[x0, y0, x1, t], [x0, b, x1, y1], [x0, t, l, b], [r, t, x1, b]] as const)
+    .filter(([a, c, d, f]) => d > a && f > c)
+    .map(([a, c, d, f]): Piece => ({ x: a - left, y: c - top, width: d - a, height: f - c, box: { west: metres(a), east: metres(d), north: -metres(c), south: -metres(f), width: d - a, height: f - c } }));
+  const beside = (cover.tiles.length - shown.length) * tileSize ** 2;
+  return strips.reduce((sum, p) => sum + p.width * p.height, 0) > beside * STRIPS_WORTH ? cover.tiles.map(whole) : [...shown.map(whole), ...strips];
+}

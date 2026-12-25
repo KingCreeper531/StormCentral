@@ -49,5 +49,7 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
   has("daily/radar-bar.tsx", "size-[0.9375rem] max-[12rem]:hidden");
   has("daily/chapter.tsx", "break-words hyphens-auto");
-  has("broadcast/one-window.tsx", "flex gap-[7px] max-[17rem]:flex-wrap");
+  has("broadcast/one-window.tsx", "max-[17rem]:text-[17px] max-[17rem]:leading-[21px]");
+  has("daily/severe-risk-panel.tsx", "max-[12rem]:text-[min(1.4375rem,11vw)]");
+  has("modes/drone-mode.tsx", "bg-surface-3 max-[12rem]:order-last max-[12rem]:col-span-3");
 });

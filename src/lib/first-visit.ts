@@ -11,13 +11,29 @@ export const choseTheirPlace = (l: Pick<AppLocation, "source"> | undefined) => l
 /** Nobody chose it: the weather of an example, never to be taken for the reader's own. A link's place is what somebody was sent to see. */
 export const isExample = (l: Pick<AppLocation, "source">) => l.source === "default";
 
+/** What somebody has switched on and saved, as far as it's about the place on screen (store/alerts-store). */
+interface Watching {
+  places: readonly { lat: number; lon: number }[];
+  settings: { enabled: boolean; watchCurrent: boolean };
+}
+
 /**
- * The place the app starts with is somebody's own after all: they saved it, or have its warnings sent. They never had to
- * look for it. `asked`: the question was answered or closed. Until then it's to stay: whoever switches notifications on
- * before it hasn't said where they live, and may be waiting for the warnings of another place.
+ * The place the app starts with is somebody's own after all: they saved it, and never had to look for it. Neither
+ * closing the question nor having notifications on says where somebody lives.
  */
-export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon">, { places, settings }: { places: readonly { lat: number; lon: number }[]; settings: { enabled: boolean; watchCurrent: boolean } }, asked: boolean) =>
-  isExample(l) && ((asked && settings.enabled && settings.watchCurrent) || places.some((p) => Math.abs(p.lat - l.lat) < 0.01 && Math.abs(p.lon - l.lon) < 0.01));
+export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon">, { places }: Pick<Watching, "places">) =>
+  isExample(l) && places.some((p) => Math.abs(p.lat - l.lat) < 0.01 && Math.abs(p.lon - l.lon) < 0.01);
+
+/**
+ * Whether somebody had the example's warnings sent when a version that says it's an example first read their settings:
+ * for them they go on (`exampleWatched`, store/app-store). Most live elsewhere, but an update mustn't take warnings away
+ * from anybody. `rules`: custom alerts can be for it too.
+ */
+export const wasWatched = (l: Pick<AppLocation, "source">, { settings, rules }: Pick<Watching, "settings"> & { rules: readonly { placeId: string; enabled: boolean }[] }) =>
+  isExample(l) && settings.enabled && (settings.watchCurrent || rules.some((r) => r.enabled && r.placeId === "current"));
+
+/** They want to be told of the place they selected, and there's none but the example, whose warnings aren't sent to them. */
+export const watchesNowhere = (l: Pick<AppLocation, "source">, { places, settings }: Watching, exampleWatched: boolean) => isExample(l) && !exampleWatched && settings.watchCurrent && !places.length;
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 

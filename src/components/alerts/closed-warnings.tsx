@@ -15,6 +15,7 @@ import { GITHUB_REPO } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { useAlertsStore } from "@/store/alerts-store";
 import { Button, buttonClass } from "../ui/button";
+import { NeedsPlace, useWatchesNowhere } from "../shell/needs-place";
 import { useWatchConfig } from "./alert-checks";
 import { IphoneSteps } from "./iphone-steps";
 
@@ -170,6 +171,7 @@ export function ClosedWarnings() {
   const { state } = useWebPush();
   const permission = usePermission();
   const { warnMe, test, busy, result, places } = useWarnMe(key);
+  const nowhere = useWatchesNowhere();
   useEffect(() => {
     if (device === "can") void readState();
   }, [device]);
@@ -209,7 +211,7 @@ export function ClosedWarnings() {
                   {t("Warn me")}
                 </Button>
               )}
-              {places.length > 0 ? <p className="mt-2">{t("For {places}.", { places: places.map((p) => p.name).join("; ") })}</p> : <p className="mt-2">{t("Save a place first, below.")}</p>}
+              {places.length > 0 ? <p className="mt-2">{t("For {places}.", { places: places.map((p) => p.name).join("; ") })}</p> : nowhere ? <NeedsPlace className="mt-2" /> : <p className="mt-2">{t("Save a place first, below.")}</p>}
             </>
           )}
           {state?.problem === "lost" && key && permission === "granted" && (

@@ -165,6 +165,8 @@ describe("other countries", () => {
     const ww = out.find((a) => a.event === "Wind Warning")!;
     expect(ww.category).toBe("warning");
     expect(ww.color).toBe("#facc15");
+    const named = (alert_name_en: string) => parseEccc({ features: [{ ...ended, properties: { ...base, status_en: "issued", alert_name_en } }] }, NOW)[0]!.event;
+    expect([named("Les Suêtes wind warning"), named("snow squall watch")]).toEqual(["Les Suêtes Wind Warning", "Snow Squall Watch"]);
   });
 
   it("translates German warnings and keeps DWD's colour", () => {

@@ -320,7 +320,7 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
         </div>
         <Figure label={t("3 h change")} value={tend ? fmt.pressureDelta(tend.delta3h) : "—"} sub={tend ? sentence(t(tend.term)) : undefined} className="shrink-0 text-right" />
       </div>
-      <div className="mt-3">
+      {idx.filter((i) => f.hourly.pressureMsl[i] != null).length > 1 && <div className="mt-3">
         <TimeSeriesChart
           ariaLabel={t("Sea-level pressure, past and next 24 hours")}
           times={idx.map((i) => f.hourly.time[i]! * 1000)}
@@ -340,7 +340,7 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
             },
           ]}
         />
-      </div>
+      </div>}
       <p className="note mt-2">
         {t("Falling pressure ahead of a front often triggers feeding. A sharp rise after the front passes usually shuts it down.")}
       </p>
