@@ -36,6 +36,7 @@ import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
 import { Button, IconButton } from "../ui/button";
 import { Segmented } from "../ui/segmented";
@@ -209,10 +210,8 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     const canvas = map.getCanvas();
     canvas.style.background = String(skyFor(dark)["horizon-color"]);
     const { clientHeight: tall, clientWidth: wide } = map.getContainer();
-    // On a phone the card stands over the foot of the map: the place stays above it.
-    const card = wide < 700 ? 130 : 0;
     const middle = destination(cell, (bearing + 180) % 360, wide < 700 ? 9 : 6);
-    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: wide < 700 ? 10.7 : 10.1, padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, tall * (wide < 700 ? 0.45 : 0.5)), bottom: Math.max(before.padding.bottom ?? 0, card) }, duration: reduced ? 0 : 1500 });
+    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: wide < 700 ? 10.7 : 10.1, padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, tall * (wide < 700 ? 0.45 : 0.5)) }, duration: reduced ? 0 : 1500 });
     return () => {
       canvas.style.background = "";
       if (!mapAlive(map)) return;
@@ -311,10 +310,22 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     offer?.toggleAttribute("hidden", true);
     return () => void offer?.toggleAttribute("hidden", false);
   }, []);
+  const [top] = useState(() => notes?.closest<HTMLElement>(".isolate") ?? null);
+  const brief = (map?.getContainer().clientWidth ?? 0) < 700;
+  const card = <Storm3dCard now={data.now} timeZone={timeZone} brief={brief} place={data.loc} />;
   return (
     <>
       {alone && <StormTime timeZone={timeZone} />}
-      {notes && createPortal(<Storm3dCard now={data.now} timeZone={timeZone} brief={(map?.getContainer().clientWidth ?? 0) < 700} place={data.loc} />, notes)}
+      {notes && !brief && createPortal(card, notes)}
+      {top &&
+        brief &&
+        createPortal(
+          // A phone's sheet can reach over the foot of the map: at its top, under the warnings' bar, the way out is always free.
+          <div {...MAP_OVERLAY} data-chrome className="on-frame map-cards absolute top-[calc(var(--slab-h,0px)+10px)] left-[10px] z-[33] max-w-[calc(100%-20px)] [&>.overlay]:rounded-[9px]">
+            {card}
+          </div>,
+          top,
+        )}
     </>
   );
 }
@@ -346,12 +357,12 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
                 ? t("The scan from {time} has no storm here anymore.", { time })
                 : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : brief ? "3D, {time}, {n} min ago" : "Only this storm: scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
   return (
-    <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-3 py-2 text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
+    <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-[min(0.75rem,12px)] py-[min(0.5rem,8px)] text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
       <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !(brief && shown) && "flex-wrap")}>
         {shown ? (
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 min-w-0 flex-[1_1_9em] items-center gap-1.5 text-left font-semibold text-ink pointer-coarse:min-h-11">
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 min-w-0 flex-[1_1_9em] items-center gap-1.5 text-left font-semibold text-ink pointer-coarse:min-h-[44px]">
             <span role="status">{line}</span>
-            <Info className="size-4 shrink-0" aria-hidden />
+            <Info className="size-[min(1rem,20px)] shrink-0" aria-hidden />
           </button>
         ) : (
           <p role="status" className="flex min-w-0 flex-[1_1_9em] items-start gap-1.5 text-ink">
@@ -366,8 +377,8 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
             </Button>
           )}
           {brief && shown ? (
-            <IconButton label={t("Close 3D")} onClick={closeStorm3d}>
-              <X className="size-5" aria-hidden />
+            <IconButton label={t("Close 3D")} onClick={closeStorm3d} className="size-[44px]! min-h-0! min-w-0! shrink-0">
+              <X className="size-[20px]" aria-hidden />
             </IconButton>
           ) : (
             <Button size="sm" onClick={closeStorm3d}>
@@ -445,7 +456,7 @@ function StormTime({ timeZone }: { timeZone: PlaceZone }) {
   }, []);
   if (time == null || !place) return null;
   return createPortal(
-    <div data-chrome className={cn("on-frame absolute inset-x-0 bottom-0 z-20 flex flex-col justify-center overflow-y-auto bg-frame px-3 text-[min(0.875rem,18px)] leading-[1.35] text-ink-2 tabular", !place.from && "border-t border-line")} style={{ top: place.from }}>
+    <div data-chrome className={cn("on-frame absolute inset-x-0 bottom-0 z-20 flex flex-col justify-center overflow-y-auto bg-frame px-3 text-[min(0.875rem,16px)] leading-[1.35] text-ink-2 tabular", !place.from && "border-t border-line")} style={{ top: place.from }}>
       <p className={cn("flex-none", !place.from && "px-2")}>
         <span className="font-semibold text-ink">{t("3D scan from {time}, only this storm.", { time: clockIn(timeZone, time, t.locale) })}</span> {t("The loop waits while 3D is open.")}
       </p>
