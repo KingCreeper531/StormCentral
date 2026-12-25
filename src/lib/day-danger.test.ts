@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { widgetSnapshot } from "./alerting/engine";
 import { briefingText } from "./alerting/extras";
+import type { Forecast } from "./api/forecast-shape";
 import type { WatchConfig } from "./alerting/types";
 import { isIce, isStorm, withDayChances } from "./day-chance";
 import { isHeavySnow } from "./day-code";
@@ -9,6 +11,7 @@ import { madeUpDays, MIDNIGHT, type MadeUp } from "./made-up-days";
 import { storedForecast } from "./stored-forecast";
 import { dayFalls } from "./weather/day-rain";
 import { dayDetail } from "./weather/forecast-detail";
+import { mixUs } from "./us-mix";
 import { UNIT_PRESETS } from "./weather/units";
 
 const cfg = (lang: "en" | "es") => ({ units: { temp: "F", wind: "mph" }, lang }) as unknown as WatchConfig;
@@ -34,6 +37,19 @@ describe("600 made-up days with everything in them", () => {
       told.heavy += +codes.some(isHeavySnow);
     });
     expect(Math.min(told.ice, told.storm, told.heavy)).toBeGreaterThan(150);
+  });
+
+  it("briefing, widget and stored forecast are the same when the code for the days came too late and the app works them out itself (alert-checks)", () => {
+    // The forecast as it was read, without its days worked out; the mix always works them out itself.
+    const raw = madeUpDays(600, 20261225, { withDayChances: (f) => f, mixUs });
+    days.forEach((d, n) => {
+      if (d.k || d.source === "mix") return;
+      const late = withDayChances(raw[n]!.f, null, d.now);
+      expect(briefingText(late, cfg("en"), d.now), `day ${n}`).toBe(briefingText(d.f, cfg("en"), d.now));
+      expect(storedForecast(late, late, d.now), `day ${n}`).toEqual(storedForecast(d.f, d.f, d.now));
+      const widget = (f: Forecast) => widgetSnapshot({ id: "x", name: "x", lat: f.lat, lon: f.lon }, "F", f, [], d.now).days;
+      expect(widget(late), `day ${n}`).toEqual(widget(d.f));
+    });
   });
 
   /** The same file is read by DayNamesTest.java: the code, the words and the chance's kind, from the hours and from what's stored. */
