@@ -99,6 +99,15 @@ describe("replaceWebNotification", () => {
     expect(made[0]!.closed).toBe(true);
   });
 
+  it("doesn't change one by a list from before it was shown: there an emergency is still the warning it was", async () => {
+    const made = browser("granted", true);
+    await showWebNotification({ ...n, title: "Tornado Emergency: Home" });
+    await replaceWebNotification(7, { ...n, title: "Tornado Warning: Home" }, Date.now() - 60_000);
+    expect(made).toHaveLength(1);
+    await replaceWebNotification(7, later, Date.now() + 1);
+    expect(made[1]).toMatchObject({ body: later.body, options: { silent: true } });
+  });
+
   it("leaves one alone that was closed or never shown", async () => {
     const made = browser("granted", true);
     await showWebNotification(n);
@@ -121,5 +130,45 @@ describe("replaceWebNotification", () => {
     // Before it was shown anew, since Safari would keep both, and when it's over.
     expect(showing.close).toHaveBeenCalledTimes(2);
     expect(other.close).not.toHaveBeenCalled();
+  });
+
+  it("takes down and changes one from before the page was loaded again", async () => {
+    const screen: { title: string; body: string; tag: string; data: unknown; silent: boolean; close: () => void }[] = [];
+    const showNotification = async (title: string, o: NotificationOptions) => {
+      const note = { title, body: o.body!, tag: o.tag!, data: o.data, silent: !!o.silent, close: () => void (screen.includes(note) && screen.splice(screen.indexOf(note), 1)) };
+      screen.push(note);
+    };
+    const made = browser("granted", true, { showNotification, getNotifications: async () => [...screen] });
+    expect(await showWebNotification(n)).toBe(true);
+    expect(made).toHaveLength(0);
+    // Loaded again: this module knows of none.
+    vi.resetModules();
+    const anew = await import("./notify-web");
+    await anew.replaceWebNotification(7, later, NaN);
+    expect(screen).toMatchObject([{ body: later.body, silent: true }]);
+    await anew.replaceWebNotification(7, null, Date.now() + 1);
+    expect(screen).toEqual([]);
+  });
+
+  it("leaves none of its own beside the service worker's", async () => {
+    const made = browser("granted", true);
+    await showWebNotification(n);
+    const showNotification = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => ({ showNotification }) } });
+    await replaceWebNotification(7, later, NaN);
+    expect(showNotification).toHaveBeenCalledTimes(1);
+    expect(made.map((m) => m.closed)).toEqual([true]);
+  });
+
+  it("shows its own in the desktop apps, where a click brings back the hidden window", async () => {
+    const showNotification = vi.fn(async () => {});
+    const made = browser("granted", true, { showNotification });
+    const showWindow = vi.fn();
+    const nothing = () => {};
+    Object.assign(window, { focus: nothing, stormcentralDesktop: { platform: "win32", setTrayStatus: nothing, showWindow, getSettings: nothing, setSettings: nothing } });
+    await showWebNotification(n);
+    expect(showNotification).not.toHaveBeenCalled();
+    (made[0] as unknown as { onclick: () => void }).onclick();
+    expect(showWindow).toHaveBeenCalledTimes(1);
   });
 });

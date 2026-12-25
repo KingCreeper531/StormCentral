@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
+import vm from "node:vm";
+import { transformSync } from "esbuild";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import checks from "../src/lib/alerting/reader-checks.json";
 import { readAlerts, type RawAlertFeature } from "../src/lib/alerts";
 import { ES } from "../src/lib/i18n/es";
 import { addWords, translator } from "../src/lib/i18n/core";
-import { ask, EVERY_MS, forCounty, groups, isDue, nameOf, NotCovered, questions, radarPicture, stateNumber, untilOf, wordOf, type Answer } from "../src/lifeboat/ask";
+import { ask, EVERY_MS, forCounty, groups, floodMeans, isDue, nameOf, NotCovered, questions, radarPicture, stateNumber, untilOf, wordOf, type Answer } from "../src/lifeboat/ask";
 import { LIFEBOAT } from "../src/lifeboat/words";
 import { US_STATES } from "../src/lib/us-states";
 import floods from "./lifeboat-floods.json";
@@ -37,7 +39,7 @@ describe("the lifeboat page", () => {
   });
 
   it("is one small file that needs nobody but the weather service", () => {
-    expect(gzipSync(made.html).length).toBeLessThan(33_000);
+    expect(gzipSync(made.html).length).toBeLessThan(35_000);
     expect(made.html).not.toMatch(/<script[^>]+src=|<link[^>]+stylesheet|@import/);
     const hosts = new Set([...made.html.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]));
     expect([...hosts].sort()).toEqual(["api.weather.gov", "app.stormcentralwx.com", "forecast.weather.gov", "opengeo.ncep.noaa.gov", "radar.weather.gov", "www.weather.gov"]);
@@ -46,6 +48,37 @@ describe("the lifeboat page", () => {
   it("has nothing in its code that breaks an older phone's browser", () => {
     // Look-behind stops the whole script on iPhones before iOS 16.4.
     expect(made.html).not.toMatch(/\(\?<[=!]|\?\?=|\|\|=|\.replaceAll\(|\.at\(-|structuredClone|AbortSignal\.(timeout|any)|\.toSorted|\.findLast|Object\.hasOwn/);
+  });
+
+  it("finds what a flood's and an emergency's text says on a phone without matchAll, too (iOS 12)", async () => {
+    const own = String.prototype.matchAll;
+    const texts = ["", "aXbXc", "- At 4:30 AM EST Friday the stage was 20.0 feet. - At 5 AM EST Friday the stage was 21 feet.", "FLASH FLOOD EMERGENCY FOR HUNT... TORNADO EMERGENCY FOR MOORE"];
+    const patterns = [/X/g, /(?:)/g, /At (\d+)(?::(\d\d))? AM/g, /(FLOOD|TORNADO) EMERGENCY/gi];
+    const all = () => texts.map((s) => patterns.map((re) => [...s.matchAll(re)].map((m) => [m.index, ...m])));
+    const right = all();
+    try {
+      // @ts-expect-error a phone that doesn't have it
+      delete String.prototype.matchAll;
+      vi.resetModules();
+      await import("../src/lifeboat/old-phones");
+      expect(String.prototype.matchAll).not.toBe(own);
+      expect(all()).toEqual(right);
+    } finally {
+      Object.defineProperty(String.prototype, "matchAll", { configurable: true, writable: true, value: own });
+    }
+    // First of all: before the code that needs it.
+    expect(readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/main.ts"), "utf8").match(/^import .*$/m)![0]).toBe('import "./old-phones";');
+  });
+
+  it("brings along the rest of what phones before 2019 lack", () => {
+    expect(made.html).not.toMatch(/\bglobalThis\b/);
+    const code = transformSync(readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/old-phones.ts"), "utf8"), { loader: "ts", format: "iife", target: "es2018" }).code;
+    const use = `JSON.stringify([Object.fromEntries([["a", 1], ["b", [2]]]), [[1], [2, [3]], 4].flat(), [1, 2].flatMap((n, i) => (n > 1 ? [n, [i]] : []))])`;
+    const old = vm.createContext({});
+    vm.runInContext("delete Object.fromEntries; delete Array.prototype.flat; delete Array.prototype.flatMap;", old);
+    expect(() => vm.runInContext(use, old)).toThrow();
+    vm.runInContext(code, old);
+    expect(vm.runInContext(use, old)).toBe(vm.runInNewContext(use));
   });
 
   it("has Spanish for all it says", () => {
@@ -173,14 +206,21 @@ describe("what it says", () => {
   });
 
   it("says of real floods how long they last, and never puts them under \"Also out\"", () => {
-    // Morris County, New Jersey, on December 25, 2026, cut short. All three messages run out that evening; none of the floods does.
+    // Morris County, New Jersey, on December 25, 2026. All three messages run out that evening; none of the floods does.
     const now = Date.parse("2026-12-25T11:30:00Z");
     const { alerts } = readAlerts(floods as unknown as RawAlertFeature[], now);
     expect(forCounty(floods, "NJC027")).toHaveLength(3);
     addWords("es", ES);
     const said = (lang: "en" | "es") => alerts.map((a) => untilOf(a, "America/New_York" as never, now, translator(lang)));
-    expect(said("en")).toEqual(["until further notice", "from 7:00 AM EST until Sun 10:00 PM EST", "until Sat 10:00 AM EST"]);
-    expect(said("es")[0]).toBe("hasta nuevo aviso");
+    expect(said("en")).toEqual(["until Sat 10:00 AM EST", "until further notice", "from 7:00 AM EST until Sun 10:00 PM EST"]);
+    expect(said("es")[1]).toBe("hasta nuevo aviso");
+    // Each by its river, not three times the same.
+    const names = (lang: "en" | "es") => alerts.map((a) => nameOf(a, translator(lang)));
+    expect(names("en")).toEqual(["Major flooding forecast: Pompton River at Pompton Plains", "Moderate flooding now: Rockaway River", "Minor flooding now: Passaic River at Millington"]);
+    expect(names("es")[0]).toMatch(/Pompton River.*Pompton Plains$/);
+    expect(floodMeans(alerts[0]!, now, translator("en"))).toBe("Flood Warning. Highest this morning. It's flooding already. Many buildings and roads can be under water.");
+    expect(floodMeans(alerts[0]!, now, translator("es"))).toMatch(/^Aviso de inundación\. .+/);
+    expect(floodMeans(readAlerts([alert("Tornado Warning")], NOW).alerts[0]!, NOW, translator("en"))).toBe("");
     const all = [...alerts, ...readAlerts([alert("Tornado Warning"), alert("Wind Advisory")], NOW).alerts];
     const { slabs, warnings, others } = groups(all);
     expect([slabs, warnings, others].map((g) => g.map((a) => a.event))).toEqual([["Tornado Warning"], Array(3).fill("Flood Warning"), ["Wind Advisory"]]);

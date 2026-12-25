@@ -56,6 +56,9 @@ export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boole
   return out;
 }
 
+/** This near to Canada (10 km) its warnings count too, which a storm's card and list don't ask for. */
+export const nearCanada = (at: LatLon): boolean => neighboursInReach(at, 10).canada;
+
 export interface NearAlert {
   alert: WeatherAlert;
   distanceKm: number;

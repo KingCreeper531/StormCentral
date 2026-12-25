@@ -28,6 +28,8 @@ final class Rivers {
     private static final Pattern STEP = Pattern.compile("(?i)\\b(minor|moderate|major|record)(?=(?: to (?:minor|moderate|major|record))? flooding\\b)|\\bto (minor|moderate|major|record) flooding\\b");
     private static final Pattern THERE = Pattern.compile("(?i)^(.*?\\bflooding (?:is|continues|is already)\\b(?: occurring| ongoing)?)");
     private static final Pattern CREST = Pattern.compile("(?i)\\bcrest(?: of| near| around)? [\\d.,]+ (?:feet|ft|cfs) (?:by )?([^.,]*)");
+    private static final Pattern STAGE = Pattern.compile("- At \\d{1,2}(?::\\d\\d)? [AP]M [A-Z]{3,4} [A-Z][a-z]+day,? the stage was (-?\\d+(?:\\.\\d+)?) feet\\b");
+    private static final Pattern FEET = Pattern.compile("(?i)([\\d.]+) (?:feet|ft)\\b");
     private static final Pattern RISE = Pattern.compile("(?i)\\bris(?:e|es|ing)\\b");
     private static final Pattern MORE = Pattern.compile("(?i)\\b(?:ris(?:e|es|ing)|crests?)\\b");
     private static final Pattern OVER = Pattern.compile("(?i)\\bhas crested\\b|\\bcurrently near (?:its )?crest\\b");
@@ -115,15 +117,32 @@ final class Rivers {
         Matcher crest = CREST.matcher(says);
         String sent = WarningRules.str(props, "sent");
         // "a crest of 15.1 feet just after midnight tonight. It will then rise to 17.5 feet": the first crest isn't when it's highest.
-        long[] when = crest.find() && !over && !MORE.matcher(says.substring(crest.start(1))).find() ? when(crest.group(1), sent) : null;
+        boolean tops = crest.find();
+        boolean lower = tops && lower(crest.group(), text);
+        long[] when = tops && !lower && !over && !MORE.matcher(says.substring(crest.start(1))).find() ? when(crest.group(1), sent) : null;
         String highest = when == null ? null : crestWords(when, sent, now, es);
 
         StringBuilder s = new StringBuilder(title(level, already >= level, es)).append(where.isEmpty() ? "" : ": " + where).append('.');
         if (highest != null) s.append(es ? " Nivel más alto: " : " Highest ").append(highest).append('.');
         else if (down && already > 0) s.append(es ? " Se espera que el agua baje, pero sigue alta." : " The water is expected to fall, but it's still high.");
-        else if (moves && !falls && when == null) s.append(es ? " Se espera que el agua suba." : " The water is expected to rise.");
+        else if (moves && !falls && !lower && when == null) s.append(es ? " Se espera que el agua suba." : " The water is expected to rise.");
         if (already > 0 && already < level) s.append(es ? " Ya hay inundación." : " It's flooding already.");
         return s.append(' ').append(means(level, es)).toString();
+    }
+
+    /** Whether that crest is lower than the water is now: the river falls first ("the stage was 17.5 feet … a crest of 13.5 feet"). */
+    private static boolean lower(String crest, String text) {
+        Matcher feet = FEET.matcher(crest);
+        Matcher stage = STAGE.matcher(text);
+        if (!feet.find() || !stage.find()) return false;
+        String now = stage.group(1);
+        // Two gauges in one text: nobody can tell whose it is.
+        if (stage.find()) return false;
+        try {
+            return Double.parseDouble(feet.group(1)) < Double.parseDouble(now);
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** The worst step its WHAT line names, 0 where it doesn't say. */
@@ -198,12 +217,5 @@ final class Rivers {
                         {"tonight", "tomorrow night", "% night"},
                         {"early this afternoon", "early tomorrow afternoon", "early % afternoon"}};
         return says[(int) c[2]][ahead].replace("%", (es ? DIAS : DAYS)[weekday]);
-    }
-
-    /** Whether two flood warnings are about the same river, at two gauges. */
-    static boolean same(JSONObject a, JSONObject b) {
-        String[] one = river(a);
-        String[] other = river(b);
-        return one != null && other != null && one[0].equals(other[0]);
     }
 }

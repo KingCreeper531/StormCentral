@@ -49,6 +49,7 @@ export const SHELL: Record<string, string> = {
   "Couldn't sign out. Check your connection and try again.":
     "No se pudo cerrar sesión. Revisa tu conexión e inténtalo de nuevo.",
   "No places match “{q}”.": "Ningún lugar coincide con “{q}”.",
+  "A road runs through many places. Type a town on it.": "Una carretera pasa por muchos lugares. Escribe un pueblo que esté en ella.",
   "I live in {place}": "Vivo en {place}",
   "Example: {place}": "Ejemplo: {place}",
   "Search places": "Buscar lugares",

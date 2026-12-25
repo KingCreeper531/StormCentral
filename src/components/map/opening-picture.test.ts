@@ -368,6 +368,7 @@ it("lets go of what was asked for a view the map has left", async () => {
 it("adds each tile of land that comes later to those there are, and draws it all anew only for another view", async () => {
   const { p, map } = open();
   const land = () => canvases.land!.tiles;
+  p.setWarnings("none");
   p.setStyle(DRESSED);
   await tiles(/6\/16\/25/);
   expect(land()).toBe(0);
@@ -399,8 +400,25 @@ it("draws the land in every place where the world shows again, zoomed far out on
     getCanvas: () => ({ before: () => {}, after: () => {}, clientWidth: 2560, clientHeight: 1000 }),
     project: (q: number[] | { lng: number; lat: number }) => ({ x: 1280 + x(at(q)[0]!) - x(-90), y: 500 + y(at(q)[1]!) - y(0) }),
   });
+  p.setWarnings("none");
   p.setStyle(DRESSED);
   await tiles(/./);
   // Four tiles make up the world here, 1024 px wide: 2560 px show five columns of two rows.
   expect(canvases.land!.tiles).toBe(10);
+});
+
+it("keeps the land back for the warnings, which come first, but not for long", async () => {
+  const { p } = open();
+  p.setStyle(DRESSED);
+  await tiles(/./);
+  expect(canvases.land!.tiles).toBe(0);
+  p.setWarnings(warning(-84.3, 30.4));
+  expect(canvases.warnings!.style.opacity).toBe("1");
+  expect(canvases.land!.tiles).toBe(4);
+  // Nobody can say what they are: then the land comes by itself.
+  const other = open();
+  other.p.setStyle(DRESSED);
+  await tiles(/./);
+  await pass(1300);
+  expect(canvases.land!.tiles).toBe(4);
 });

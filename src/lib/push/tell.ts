@@ -23,7 +23,7 @@ import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
-import { toldOfRiver } from "../rivers-told";
+import { floodRang, isQuietFlood, noteRang } from "../alerting/quiet-floods";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
 import { zoneKey, zonesFor } from "./zones";
@@ -181,14 +181,18 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const showing = await io.showing().catch(() => []);
   const loud: Note[] = [];
   const quiet: Note[] = [];
+  /** Once the list didn't come it isn't asked for again: a warning can't wait. */
+  let asks = true;
   for (const { place, a } of on) {
     heard[key(place)] = { alert: a, ends: endOf(a, now) };
     const news = isWanted(a, cfg.settings) ? newsFor(told, [a], place.id, now)[0] : undefined;
     if (news) {
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
-      const listed = Object.entries(heard).filter(([k]) => k.endsWith(`@${place.id}`)).map(([, h]) => h.alert);
-      const quietly = toldOfRiver(a, listed, (b) => told.levels[`${eventOf(b, (name) => told.ends[`${name}@${place.id}`])}@${place.id}`], now);
+      // Without a sound only by the list: a browser isn't told of every end, and another flood warning may be over by now.
+      const listed = asks && a.event === "Flood Warning" && floodRang(told, place.id, now) ? ((await io.alertsAt(place, now).catch(() => null)) ?? (asks = false, null)) : null;
+      const quietly = isQuietFlood({ ...news, event: m.event }, !!m.rings, listed, told, now);
+      if (!quietly) for (const name of [m.event, news.event]) noteRang(told, { ...news, event: name }, now);
       (quietly ? quiet : loud).push(note(m.event, a, place, news.level, quietly));
       spots[key(place)] = spotFor(spots, m.event, place, places);
     } else quiet.push(note(m.event, a, place, levelAt(m.event, place), true));
@@ -262,7 +266,7 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
       sure: right - m.at > LATE_MS ? right : m.at,
       notes: notes.length ? notes : [unknown(t, now, m.alert, cfg)],
       later: async () => {
-        forget(told, right, spots);
+        forget(told, right, spots, told.rang ?? {});
         for (const [event, h] of Object.entries(heard)) if (h.ends < right) delete heard[event];
         await io.store.set("told", told);
         await io.store.set("spots", spots);

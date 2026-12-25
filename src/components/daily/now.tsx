@@ -1,18 +1,18 @@
 "use client";
 
 import { useContext } from "react";
-import { Leaf, Snowflake, Sun, Umbrella, Wind, WifiOff } from "lucide-react";
+import { Snowflake, Umbrella, WifiOff } from "lucide-react";
 import { useForecast } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useOnline } from "@/hooks/use-online";
-import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
+import type { Forecast } from "@/lib/api/open-meteo";
 import { compassPoint, compassWord } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { daylight, sunAllDayText } from "@/lib/weather/daylight";
-import { isLittle } from "@/lib/weather/rain-to-come";
-import { atSide, oneStop } from "@/lib/weather/say-time";
-import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
+import { sunAllDayText } from "@/lib/weather/daylight";
+import { nextSun } from "@/lib/weather/next-sun";
+import { atSide } from "@/lib/weather/say-time";
+import { nextRain, quietHeading, rainAndTonight, rainHeading, thunderIn, tonightLow, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn } from "@/lib/weather/view";
 import { middayOf, todayIndex } from "@/lib/weather/day-view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
@@ -53,15 +53,6 @@ export function SavedNote({ f, now, className }: Props) {
       <span>{online ? t("Can't reach the forecast. Showing the one saved at {time}.", { time }) : t("Offline. Showing the forecast saved at {time}.", { time })}</span>
     </p>
   );
-}
-
-/** The next sunset or sunrise, today or tomorrow. */
-function nextSun(f: Forecast, now: number): { up: boolean; ms: number } | null {
-  const next = (l: readonly (number | null)[]) => l.map((s) => (s ?? 0) * 1000).find((s) => s > now);
-  const rise = next(f.daily.sunrise);
-  const set = next(f.daily.sunset);
-  if (rise == null && set == null) return null;
-  return rise != null && (set == null || rise < set) ? { up: true, ms: rise } : { up: false, ms: set! };
 }
 
 const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-ink tabular">{children}</b>;
@@ -148,8 +139,31 @@ const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.
   </span>
 ));
 
+/**
+ * The day's sentences. `asking`: a tornado warning may come in their place in a moment, so they promise nothing until it's
+ * known: the temperature stays, "Dry and sunny all day" waits, with its room kept.
+ */
+function Calm({ f, say, asking, full }: { f: Forecast; say: Say; asking: boolean | undefined; full: string }) {
+  if (!asking) return <Sentences>{full}</Sentences>;
+  return (
+    <span className="grid *:[grid-area:1/1]">
+      <span className="invisible" aria-hidden>
+        <Sentences>{full}</Sentences>
+      </span>
+      <span>
+        <Sentences>{quietHeading(f, { ...say, noDry: true }) ?? ""}</Sentences>
+      </span>
+    </span>
+  );
+}
+
+/** Of the opening: whether the warnings are still being asked for (`OpeningModel.asking`). */
+interface Opens extends Props {
+  asking?: boolean;
+}
+
 /** A quiet day's opening: the temperature, the day in a sentence, and where between low and high it is now. Stands on the sky (or on the frame while warnings are being checked). */
-export function QuietHero({ f, now, className }: Props) {
+export function QuietHero({ f, now, asking, className }: Opens) {
   const t = useT();
   const fmt = useFormat();
   const say = useSay(now);
@@ -174,17 +188,17 @@ export function QuietHero({ f, now, className }: Props) {
           {temp}
         </p>
         {/* No big sun beside a storm that the forecast has missed. */}
-        {!(say.noDry && (c.code ?? 0) < 50) && <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-[min(2rem,11cqi)] w-[min(8.1875rem,45cqi)] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-[min(6rem,33cqi)] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />}
+        {!((say.noDry || asking) && (c.code ?? 0) < 50) && <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-[min(2rem,11cqi)] w-[min(8.1875rem,45cqi)] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-[min(6rem,33cqi)] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />}
       </div>
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
         {c.feelsLike == null ? (heading || say.noDry) && sky : heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
       {(example || heading || !say.noDry) && <div className="@container">
         <h1 className="mt-0.5 mb-3 text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>
-          {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
+          {example ?? (heading || asking ? <Calm f={f} say={say} asking={asking} full={heading || sky} /> : sky)}
         </h1>
       </div>}
-      {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink"><Calm f={f} say={say} asking={asking} full={heading} /></p>}
       {example && <NeedsPlacePart className="-mt-1.5 mb-3" />}
       {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
       {c.thunder && <p className="mb-3 text-base leading-[1.3125rem] text-ink">{t("Thunder at {town}, {distance} {side}.", { town: c.thunder.town, distance: fmt.distanceKm(c.thunder.km), side: atSide(t(compassWord(c.thunder.deg)), t) })}</p>}
@@ -219,7 +233,7 @@ function SnowLine({ f, now, className }: Props) {
 }
 
 /** The opening's words without the figures, when "Current conditions" is hidden or stands further down. */
-export function QuietWords({ f, now, className }: Props) {
+export function QuietWords({ f, now, asking, className }: Opens) {
   const say = useSay(now);
   const heading = quietHeading(f, say);
   const example = useExampleTitle();
@@ -228,74 +242,13 @@ export function QuietWords({ f, now, className }: Props) {
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
       <div className="@container">
         <h1 className="text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading!)}>
-          {example ?? <Sentences>{heading!}</Sentences>}
+          {example ?? <Calm f={f} say={say} asking={asking} full={heading!} />}
         </h1>
       </div>
-      {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink"><Calm f={f} say={say} asking={asking} full={heading} /></p>}
       {example && <NeedsPlacePart className="mt-1.5" />}
       <RiskLine f={f} at={thunderIn(heading, f, say)} today className="mt-2" />
     </div>
-  );
-}
-
-/** Wind, sun, rain and air for the rest of the day, each with its short answer first. */
-export function QuietFacts({ f, air, airFailed, now, className }: Props & { air: AirQuality | undefined; airFailed: boolean }) {
-  const t = useT();
-  const fmt = useFormat();
-  const say = useSay(now);
-  const c = f.current;
-  const d = todayIndex(f, now);
-  const sun = nextSun(f, now);
-  const uv = f.daily.uvMax[d];
-  const rain = nextRain(f, say);
-  const soon = rainHeading(f, say);
-  const [sum, chance] = [f.daily.precipSum[d], f.daily.precipProbMax[d]];
-  const allDay = sunAllDayText(f.daily.daylight?.[d], t);
-  // Environment Canada says how likely, not how much: there a small chance alone would promise dry weather.
-  const nothing = say.noDry && !rain && !soon && (sum == null ? chance != null : isLittle(sum)) && (chance ?? 0) < 50;
-  const facts: [typeof Wind, FactLine][] = [
-    [
-      Wind,
-      windLine(f, say) ?? {
-        title: t("Wind {speed} {dir}", { speed: fmt.wind(c.windSpeed), dir: c.windDir != null ? t(compassPoint(c.windDir)) : "" }).trim(),
-        detail: c.windGust != null ? t("Gusts {wind}", { wind: fmt.wind(c.windGust) }) : "",
-      },
-    ],
-    [
-      Sun,
-      sunLine(f, say) ??
-        (allDay
-          ? { title: allDay, detail: "" }
-          : sun
-          ? { title: t(sun.up ? "Sunrise {time}" : "Sunset {time}", { time: clockIn(f.timezone, sun.ms, t.locale) }), detail: daylight(f.daily.sunrise[d], f.daily.sunset[d], t) ?? "" }
-          : { title: t("UV index"), detail: uv != null ? t("Max {n} today", { n: Math.round(uv) }) : t("No data") }),
-    ],
-    [
-      Umbrella,
-      rain
-        ? { title: rain.title, detail: rain.detail ?? "" }
-        : soon
-          ? { title: soon.title, detail: oneStop([soon.starts, soon.over].filter(Boolean).join(". ")) }
-          : { title: t("Precipitation today"), detail: [sum != null && fmt.precip(sum), chance != null && t("{pct} chance", { pct: fmt.percent(chance) })].filter(Boolean).join(", ") || t("No data") },
-    ],
-    [Leaf, airLine(air, say) ?? { title: t("Air quality"), detail: air || airFailed ? t("No data") : t("Loading…") }],
-  ];
-  return (
-    <section aria-label={t("The rest of today")} className={cn("@container min-w-0", className)}>
-      <ul className="@[44rem]:grid @[44rem]:grid-cols-2 @[44rem]:gap-x-10 @[70rem]:grid-cols-4">
-        {facts.filter(([Icon]) => !(nothing && Icon === Umbrella)).map(([Icon, { title, detail }], i) => (
-          <li key={i} className="grid min-h-[2.9375rem] grid-cols-[1.375rem_minmax(0,1fr)] items-center gap-3 border-t border-line py-1 first:border-t-0 @[44rem]:nth-2:border-t-0 @[70rem]:border-t-0">
-            <Icon className="size-[1.3125rem] text-ink-2" aria-hidden />
-            <p>
-              <b className="block text-[0.9375rem] leading-5 font-semibold text-ink">{title}</b>
-              {detail && <span className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2">{detail}</span>}
-              {Icon === Umbrella && <RiskLine f={f} at={rain?.thunder} today={false} className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2" />}
-            </p>
-          </li>
-        ))}
-      </ul>
-      <ForecastSource f={f} now={now} className="mt-1" />
-    </section>
   );
 }
 

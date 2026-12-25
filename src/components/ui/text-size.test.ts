@@ -93,3 +93,8 @@ it("has the question where somebody lives wait for an open warning and for the o
   expect(readFileSync(path.join(root, "radar/alert-detail.tsx"), "utf8")).toContain("<div {...WARNING_LINE}");
   expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE');
 });
+
+it("says whose words a story is in full, on a second line where it has to", () => {
+  // Beside a picture on a small phone "NWS Newport/Morehead City, NC" ended in dots, with very large text everywhere.
+  for (const f of ["news/news-list.tsx", "news/news-reader.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("truncate");
+});

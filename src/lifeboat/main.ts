@@ -1,4 +1,5 @@
 /** The lifeboat page (page.html beside this; `npm run lifeboat` makes website/lifeboat.html of both). No framework: it has to open on an old phone over a bad line. */
+import "./old-phones";
 import { alertCategory } from "../lib/alerts";
 import type { WeatherAlert } from "../lib/api/types";
 import { trueNow } from "../lib/feeds/true-time";
@@ -6,7 +7,7 @@ import { addWords, translator } from "../lib/i18n/core";
 import { US_STATES } from "../lib/us-states";
 import { actionFor, BOTH_ADVICE, bothDangers, creditLine, inEnglish, isFlashFlooding, shortInstruction, slabLevel, stepsFor, warningKind } from "../lib/warning-advice";
 import { untilIn } from "../lib/weather/view";
-import { AGAIN_MS, ask, countiesUrl, COUNTY, EVERY_MS, groups, isDue, isSpot, nameOf, NotCovered, radarPicture, ROUGH_M, untilOf, wordOf, type Answer, type Where } from "./ask";
+import { AGAIN_MS, ask, countiesUrl, COUNTY, EVERY_MS, floodMeans, groups, isDue, isSpot, nameOf, NotCovered, radarPicture, ROUGH_M, untilOf, wordOf, type Answer, type Where } from "./ask";
 
 declare const __SPANISH__: Record<string, string>;
 addWords("es", __SPANISH__);
@@ -74,6 +75,7 @@ const weatherGov = () => {
   return spot ? `https://forecast.weather.gov/MapClick.php?lat=${spot.lat.toFixed(3)}&lon=${spot.lon.toFixed(3)}` : "https://www.weather.gov/alerts";
 };
 
+const means = (a: WeatherAlert) => floodMeans(a, trueNow(), t);
 const until = (a: WeatherAlert) => untilOf(a, zone, trueNow(), t);
 const english = (a: WeatherAlert): Record<string, string> => (inEnglish(a, t) ? { lang: "en" } : {});
 const official = (a: WeatherAlert) =>
@@ -94,7 +96,7 @@ function slab(a: WeatherAlert, level: string, flooding: boolean, both: boolean):
   }
   return el("article", { class: `slab ${level}` }, el("h2", {}, nameOf(a, t)), el("p", { class: "until" }, until(a)), el("p", { class: "action" }, actionFor(a, t)), !said && el("p", {}, creditLine(short, t)), list, official(a));
 }
-const row = (a: WeatherAlert) => el("article", { class: "row" }, el("h3", {}, nameOf(a, t)), el("p", {}, until(a)), a.headline && el("p", english(a), a.headline), official(a));
+const row = (a: WeatherAlert) => el("article", { class: "row" }, el("h3", {}, nameOf(a, t)), el("p", {}, until(a)), means(a) ? el("p", {}, means(a)) : a.headline && el("p", english(a), a.headline), official(a));
 
 const checked = (from: number) => t("{agency}, checked at {time}", { agency: t("National Weather Service"), time: at(from) });
 const note = (kind: string, title: string, ...lines: string[]) => el("div", { class: `note ${kind}` }, el("h2", {}, title), ...lines.map((l) => el("p", {}, l)));
@@ -116,7 +118,7 @@ function show() {
   if (word === "none") top.push(note("", name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), checked(answer!.at), t("A new one can come any minute. While this page is open, it asks every minute, but it makes no sound.")));
   put("state", ...top);
   // Only when something has changed: a text that's open stays open, and nobody hears it all again every minute.
-  const now = JSON.stringify(alerts.map((a) => [a.id, until(a), a.tags]));
+  const now = JSON.stringify(alerts.map((a) => [a.id, until(a), means(a), a.tags]));
   if (now !== drawn) {
     drawn = now;
     const both = !!bothDangers(alerts);

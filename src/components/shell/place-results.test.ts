@@ -9,7 +9,7 @@ import { useAppStore } from "@/store/app-store";
 import { PlaceResults } from "./place-results";
 
 const answers = vi.hoisted(() => new Map<string, (found: unknown[]) => void>());
-vi.mock("@/lib/api/open-meteo-more", () => ({ PLACE_HOSTS: [], reverseGeocode: vi.fn(), searchPlaces: (term: string) => new Promise((found) => answers.set(term, found)) }));
+vi.mock("@/lib/api/open-meteo-more", () => ({ PLACE_HOSTS: [], searchPlaces: (term: string) => new Promise((found) => answers.set(term, found)) }));
 
 const place = (name: string, region: string, lat: number) => ({ id: `${name}${region}`, name, region, country: "United States", countryCode: "US", lat, lon: -71 }) as unknown as Place;
 const BOSTON = place("Boston", "Massachusetts", 42.36);
@@ -252,6 +252,19 @@ it("says it when there's no room for one more saved place", async () => {
   await type("boston");
   expect(status()).not.toContain("Up to");
   useAlertsStore.setState({ places: [] });
+});
+
+it.each(["near me", "Current Location", "cerca de mí"])("offers the phone's own position for %s", async (typed) => {
+  await type(typed);
+  await answer(typed, []);
+  expect(rows()).toEqual([expect.stringContaining("Use my current location")]);
+  expect([marked().length, status()]).toEqual([1, ""]);
+});
+
+it.each([["i-80", true], ["US 1", true], ["Route 66", true], ["New Jersey Turnpike", true], ["Interlaken", false]])("says of a road that it's no one place: %s", async (typed, road) => {
+  await type(typed);
+  await answer(typed, []);
+  expect(status()).toBe(road ? "A road runs through many places. Type a town on it." : `No places match “${typed}”.`);
 });
 
 describe("3. Enter means the marked row, or what is typed now", () => {

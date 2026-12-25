@@ -12,6 +12,7 @@ import { eventName } from "../lib/i18n/nws-events";
 import { hearList } from "../lib/device-clock";
 import { trueNow } from "../lib/feeds/true-time";
 import { outsideUs } from "../lib/outside-us";
+import { underName, withRiver } from "../lib/rivers";
 import { byDanger, slabLevel } from "../lib/warning-advice";
 
 /** A spot, or a county as the weather service names it ("OKC109"). */
@@ -117,7 +118,14 @@ export function wordOf(answer: Answer | null, failed: number, now: number, abroa
 }
 
 /** An emergency goes by that name, as in the app: never by its warning's. */
-export const nameOf = (a: WeatherAlert, t: Translator) => eventName(t.lang, calledEvent(a));
+const named = (a: WeatherAlert, t: Translator) => eventName(t.lang, calledEvent(a));
+/** A flood goes by its river: "Major flooding forecast: Passaic River at Pine Brook". */
+export const nameOf = (a: WeatherAlert, t: Translator) => withRiver(named(a, t), a, t);
+/** What stands under a flood's name: its official one, when the water is highest and what that means. "" for any other, and where the bulletin doesn't say. */
+export function floodMeans(a: WeatherAlert, now: number, t: Translator): string {
+  const under = underName(a, now, t);
+  return under && `${named(a, t)}. ${under}`;
+}
 
 /** The slabs, the other warnings with a heading of their own (a major flood is no "also"), and the rest. */
 export function groups(alerts: WeatherAlert[]) {

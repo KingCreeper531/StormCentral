@@ -23,7 +23,7 @@ const OPEN = "Open triangle: the rotation is higher up in the storm (ETVS).";
 
 function page(tvs: StormCell["tvs"], props: Partial<Parameters<typeof StormTracking>[0]> = {}, lang: "en" | "es" = "en", soon: string | null = null): string {
   const say: Speaking = { t: translator(lang), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
-  const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs, meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 12) } as unknown as StormCell;
+  const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs, meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 20) } as unknown as StormCell;
   const tracks = trackLines(trackingRows(incomingStorms([cell], PLACE, NOW, NONE), undefined, PLACE, say), PLACE, say);
   const model = { opening: { kind: "warning" }, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, soon, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
   return renderToString(createElement(StormTracking, { model, ...props })).replace(/<!-- -->/g, "");
@@ -44,6 +44,14 @@ describe("storm tracking next to a map", () => {
     for (const mapped of [false, "keyed"] as const) expect(page("TVS", { mapped })).not.toContain("riangle");
     useAppStore.getInitialState().radar = { ...DEFAULT_RADAR, showTvs: false };
     expect(page("TVS")).not.toContain("riangle");
+  });
+  it("doesn't say that the storm is dashed on the map while Radar has put its arrow away, and follows official warnings all the same", () => {
+    const html = page("TVS");
+    const spans = [...html.matchAll(/<span class="([^"]*group-data-later\/radar[^"]*)">(.*?)<\/span>/g)].map((m) => [m[1], m[2]!.replace(/<[^>]+>/g, "")]);
+    expect(spans).toEqual([
+      [expect.stringContaining("group-data-later/radar:invisible"), "Dashed on the map. Follow official warnings."],
+      [expect.stringMatching(/^invisible .*group-data-later\/radar:visible$/), "Follow official warnings."],
+    ]);
   });
   it("never lets the radar's time stand alone under a warning: first of all, it can be any minute", () => {
     const soon = "It can be here any minute.";

@@ -1,5 +1,6 @@
 /** Shapes returned by our own /api routes (shared by server and client). */
 import type { AlertCategory } from "../alerts";
+import type { CanadaAdvice } from "../canada-advice";
 import type { PolygonalGeometry } from "../geo";
 
 export interface StormMotion {
@@ -64,6 +65,8 @@ export interface WeatherAlert {
   vtec?: string;
   /** Environment Canada's own words, for a notification: `event` stays English, for the rules that go by it. */
   said?: { lang: "en" | "fr"; name: string; color: string | null; text: string };
+  /** What Environment Canada's color asks of people (lib/canada-advice), in English, the keys for `t`. */
+  advice?: CanadaAdvice;
 }
 
 /** Spotter: an unofficial warning from the spotter network (Professional mode's WarnGen). */

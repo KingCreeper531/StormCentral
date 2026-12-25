@@ -2,6 +2,7 @@ import { baseRank } from "../alerts";
 import { HttpError } from "../api/http";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { warnedByCanada } from "../canada";
+import { canadaAdvice, canadaRank, canadaSeverity } from "../canada-advice";
 import { canadaZone, type CanadaLang } from "../canada-details";
 import { geometryContains, type LatLon } from "../geo";
 import { knownIn48 } from "../us-outline";
@@ -10,7 +11,6 @@ import { isPast, trueNow } from "./true-time";
 import type { Feed } from "./types";
 import { badParams, parseLatLon } from "./upstream";
 
-const SEVERITY: Record<string, string> = { red: "Extreme", orange: "Severe", yellow: "Moderate" };
 const capital = (s: string) => s.replace(/^\p{L}/u, (c) => c.toUpperCase());
 /** "Snow Squall Warning": English, for the rules that go by a kind's name. What people read is `said`. */
 const kindOf = (name: string) => name.trim().replace(/(^|\s)(\p{L})/gu, (_, space: string, c: string) => space + c.toUpperCase());
@@ -31,6 +31,8 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
   const time = (t: number) => inZone(new Date(t).toISOString(), zone);
   const event = kindOf(p.alert_name_en);
   const begins = Date.parse(p.validity_datetime ?? "");
+  const severity = canadaSeverity(p.risk_colour_en);
+  const advice = canadaAdvice(event, p.alert_type, severity);
   const fr = lang === "fr";
   const pick = (en: string | null | undefined, french: string | null | undefined) => ((fr && french) || en || "").trim();
   return {
@@ -38,7 +40,8 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     id: `eccc:${id}`,
     event,
     headline: null,
-    severity: SEVERITY[p.risk_colour_en?.toLowerCase() ?? ""] ?? "Minor",
+    severity,
+    ...(advice && { advice }),
     urgency: "Unknown",
     certainty: "Unknown",
     sent: time(sent),
@@ -54,7 +57,7 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     hazards: {},
     tags: [],
     color: "",
-    rank: baseRank(event),
+    rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
     motion: null,
     geometry: null,
     said: {
