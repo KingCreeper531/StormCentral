@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { LOOK_AT, makeFrameBudget } from "./frame-budget";
+import { LOOK_AT, makeFrameBudget, type FrameLevel } from "./frame-budget";
 
-function moving() {
+function moving(start?: FrameLevel) {
   const heard = new Set<() => void>();
   let t = 0;
   const map = { on: (_: "render", f: () => void) => heard.add(f), off: (_: "render", f: () => void) => heard.delete(f), isMoving: () => state.moves };
   const state = { moves: true, heard, draw: (n: number, ms: number) => { for (let i = 0; i < n; i++) { t += ms; for (const f of heard) f(); } } };
-  return { ...state, state, budget: makeFrameBudget(map, () => t) };
+  return { ...state, state, budget: makeFrameBudget(map, { now: () => t, start }) };
 }
 
 describe("the budget of drawing time", () => {
@@ -46,5 +46,21 @@ describe("the budget of drawing time", () => {
     expect(b).toHaveBeenLastCalledWith("full");
     other();
     expect(heard.size).toBe(0);
+  });
+  it("starts careful on a phone, and gives it everything when it's quick", () => {
+    const { budget, draw } = moving("less");
+    budget.join("a", () => {});
+    expect(budget.level).toBe("less");
+    draw(LOOK_AT + 1, 30);
+    expect(budget.level).toBe("less");
+    draw(LOOK_AT * 2 + 2, 16);
+    expect(budget.level).toBe("full");
+  });
+  it("doesn't go up again once it was too much", () => {
+    const { budget, draw } = moving("less");
+    budget.join("a", () => {});
+    draw(LOOK_AT + 1, 60);
+    draw(LOOK_AT * 4, 16);
+    expect(budget.level).toBe("least");
   });
 });
