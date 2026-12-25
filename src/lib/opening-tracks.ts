@@ -6,7 +6,7 @@
  */
 import { deviceByName } from "./clock";
 import type { WeatherAlert } from "./api/types";
-import { dangerLevel, endOf, isOver, namesOf, newsFor, remember, type Told } from "./alerting/told";
+import { dangerLevel, endOf, isOver, namesOf, newsFor, openEnded, remember, type Told } from "./alerting/told";
 import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
@@ -204,7 +204,7 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
   let both = false;
   const out = news.map((n) => {
     remember(said, n);
-    noteUntil(said, [n.event, n.a.id], timeless ? UNSAID : endOf(n.a, say.now));
+    noteUntil(said, [n.event, n.a.id], timeless ? UNSAID : untilOf(n.a, say.now));
     const w = describeWarning(n.a, place, say, { applies: true });
     const joint = !!bothAdvice(n.a, alerts, say.t);
     both ||= joint;
@@ -216,6 +216,9 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
 
 /** Its end hasn't been said. */
 const UNSAID = 0;
+/** Until further notice is the latest there is: the next message about it says nothing new. */
+const untilOf = (a: WeatherAlert, now: number) => (openEnded(a) ? Infinity : endOf(a, now));
+
 const noteUntil = (said: Said, names: readonly string[], until: number) => {
   said.until ??= {};
   for (const name of names) said.until[name] = until;
@@ -234,10 +237,11 @@ export function announceLonger(alerts: readonly WeatherAlert[], said: Said, plac
     const names = namesOf(a, said, "");
     const told = names.map((name) => said.until?.[name]).filter((at) => at != null);
     if (!told.length) continue;
-    const [was, until] = [Math.max(...told), endOf(a, say.now)];
+    const [was, until] = [Math.max(...told), untilOf(a, say.now)];
     // Its next update may name only this message.
     noteUntil(said, names, Math.max(was, until));
-    if (until - was < 60_000) continue;
+    // (Until further notice, and still: no number.)
+    if (!(until - was >= 60_000)) continue;
     const w = describeWarning(a, place, say, { applies: true });
     if (w.until) out.push(was === UNSAID ? `${w.name} ${w.until}.` : say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
   }

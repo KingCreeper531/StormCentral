@@ -169,7 +169,7 @@ final class PushTrial {
     static List<AlertsWorker.Place> points(SharedPreferences state) {
         List<AlertsWorker.Place> out = new ArrayList<>();
         JSONArray all = state.getBoolean(FOLLOW, false) ? list(state, POINTS) : new JSONArray();
-        for (int i = 0; i + 1 < all.length(); i += 2) out.add(new AlertsWorker.Place(PLACE, "", all.optDouble(i), all.optDouble(i + 1), false));
+        for (int i = 0; i + 1 < all.length(); i += 2) out.add(new AlertsWorker.Place(PLACE, "", all.optDouble(i), all.optDouble(i + 1), false, ""));
         return out;
     }
 

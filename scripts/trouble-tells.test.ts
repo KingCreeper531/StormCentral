@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -140,7 +140,13 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(note(2_000_000, 90)).toEqual([]);
     writeFileSync(path.join(app, "failed"), "abc");
     expect(note(300_000, 91)).toEqual(["memory", "disk", "build"]);
+    // With not a byte left on the disk it's told as well: written over the old words, which leaves none of them.
+    symlinkSync("/dev/full", path.join(out, "new"));
+    expect(note(2_000_000, 100)).toEqual(["disk", "build"]);
+    symlinkSync("/dev/full", path.join(out, "new"));
     rmSync(path.join(app, "failed"));
+    expect(note(2_000_000, 100)).toEqual(["disk"]);
+    expect(note(2_000_000, 90)).toEqual([]);
     // An update that never got as far as to note that. `is`: how systemd says the service is.
     // (With a real systemd, and an update that hangs: .github/workflows/server-test.yml.)
     const update = (is: string) => {
