@@ -50,3 +50,12 @@ No count on marks now. It would go as one column into a version 3, which gets da
 
 ## What a no would not say
 That scans hold nothing more: only that this small network with these days doesn't find it.
+
+## What it costs (measured 2026-12-25 10:05 UTC, 4 cores, no graphics card; 40 days by lot)
+- **Loading and cutting:** 1,851 volumes in 6 minutes (0.19 seconds each, 6.5 MB loaded and thrown away), 1,846 usable; 3,966 looks of 64 KB. 977 of 1,008 moments have all four looks in time, 537 yes and 440 no.
+- **All 663 days:** 13,592 moments (7,601 yes from 2,477 warnings, 1,962 of them before the warning was out; 5,991 no), 13,358 with four volumes on both sides alike (98 of 100); 24,805 volumes, about 80 minutes; 3.4 GB.
+- **Learning:** 273,000 weights, 196 examples a second: about 1.2 hours for five networks with 15 passes.
+- **The gate's scans:** at most 22,374 rows of the line, estimated at 1 to 2 hours.
+- **Together about 5 hours of computing, far below two days.** So it goes on.
+
+**Corrected after the 40 days, before anything was learned:** a whole patch of echo could lie on the wrong fold of the velocity (3 of 100 pictures); now it takes the fold nearest to the storm's own motion (0.5 of 100 left). Above a chance of 0.4 there are only 11 no moments beside 204 yes, so that range teaches little.
