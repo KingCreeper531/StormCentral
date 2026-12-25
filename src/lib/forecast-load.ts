@@ -125,6 +125,8 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
     after: OTHER_MS + 10_000,
     run: async (s) => {
       const { fetchCanadaForecast } = await import("./canada-forecast");
+      // Detroit and Windsor: only the outline tells them apart, and it may still be on its way. If it doesn't come, a neighbour's forecast is better than none.
+      await knownIn48(lat, lon);
       if (in48(lat, lon)) throw new HttpError("Not in Canada", 404);
       return fetchCanadaForecast(lat, lon, s);
     },

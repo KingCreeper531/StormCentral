@@ -4,7 +4,7 @@
  * sorting and z-ordering polygons.
  */
 import { isPast, ownTime, trueNow, trueTime } from "./feeds/true-time";
-import { endsAt, eventLine, NEVER_ENDS } from "./alerting/told";
+import { endsAt, eventLine, NEVER_ENDS, NO_END } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import { geometryContains, haversineKm, outlinesTouch, type LatLon, type PolygonalGeometry } from "./geo";
@@ -420,7 +420,7 @@ export function readable(f: unknown): RawAlertFeature | null {
   const sent = zoned(p.sent) ?? zoned(p.effective) ?? at.begins ?? references.flatMap((r) => r.sent ?? []).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? "";
   const said = zoned(p.ends) ?? zoned(params.eventEndingTime?.[0]) ?? null;
   // The event line of a hurricane warning says that it has no end. Should an end be sent all the same, it's the message's.
-  const never = NEVER_ENDS.test(event) && /-000000T0000Z\//.test(line ?? "");
+  const never = NEVER_ENDS.test(event) && NO_END.test(line ?? "");
   const ends = never ? null : (said ?? at.ends ?? null);
   // An end that is there and can't be read: the time the message runs out isn't it, and nothing says that it's over.
   const endless = !ends && !never && !!p.ends;
