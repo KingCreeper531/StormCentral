@@ -1,0 +1,24 @@
+== 2.7 a day
+old: level 0.4156, 2.70 marks a day, right 199 (52.6 of 100): to come 86, on ground 98, over 15; before a warning or without one 9; tornadoes found 201 of 768
+new: level 0.4156, 2.70 marks a day, right 196 (51.9 of 100): to come 93, on ground 91, over 12; before a warning or without one 9; tornadoes found 200 of 768
+
+140 days, 768 tornadoes; the three biggest: 2023-03-31, 2024-05-08, 2024-05-06
+new minus old, in all [99.5%] [99%] [90%]; without the three biggest days [90%]
+  right         -3 [-14 to +6] [-13 to +5] [-9 to +2];    -2 [-7 to +3]
+  to come       +7 [-8 to +25] [-7 to +23] [-2 to +17];    +1 [-5 to +7]
+  on ground     -7 [-28 to +7] [-26 to +6] [-18 to +2];    +0 [-6 to +5]
+  over          -3 [-12 to +3] [-11 to +3] [-8 to +1];    -3 [-8 to +1]
+  early         +0 [-7 to +7] [-6 to +6] [-4 to +4];    -1 [-5 to +3]
+  found         -1 [-15 to +14] [-14 to +12] [-9 to +7];    +2 [-5 to +10]
+== 5 a day
+old: level 0.2731, 5.00 marks a day, right 278 (39.7 of 100): to come 143, on ground 106, over 29; before a warning or without one 34; tornadoes found 276 of 768
+new: level 0.2672, 5.00 marks a day, right 274 (39.1 of 100): to come 146, on ground 104, over 24; before a warning or without one 34; tornadoes found 262 of 768
+
+140 days, 768 tornadoes; the three biggest: 2023-03-31, 2024-05-08, 2024-05-06
+new minus old, in all [99.5%] [99%] [90%]; without the three biggest days [90%]
+  right         -4 [-21 to +11] [-20 to +10] [-14 to +5];    +0 [-8 to +8]
+  to come       +3 [-14 to +18] [-13 to +16] [-7 to +12];    +1 [-9 to +9]
+  on ground     -2 [-16 to +12] [-15 to +11] [-10 to +6];    +0 [-8 to +8]
+  over          -5 [-20 to +7] [-18 to +6] [-13 to +2];    -1 [-7 to +5]
+  early         +0 [-8 to +8] [-7 to +7] [-5 to +5];    +0 [-5 to +5]
+  found        -14 [-37 to +5] [-36 to +4] [-28 to -2];    -7 [-18 to +3]

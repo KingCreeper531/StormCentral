@@ -46,3 +46,34 @@ The three kinds, 5 marks a day, marks before a warning, found tornadoes, and Pro
 **Before the rehearsal, after tornado-scans' second reading (2026-12-25 02:14 UTC):** if more than 5 of 100 rows that should have a score have none, I look for the reason first. `gain.py` runs without `--listed` (the places are moved already). Once the full rows are there, every scored row has to be found again with the same first chance and place; new rows get their pictures in a folder of their own.
 
 **Ready for the rehearsal (2026-12-25 03:03 UTC; tried with invented scores once more, no real one has met an outcome):** `second.py` now reads `newer-days-both.parquet` (every row idea 6 scores). The rows it adds have a first chance under 0.004 and so get no pictures; nothing new had to be read. 140 days: 446 of 25,679 rows without a score (1.7 of 100). All scored rows found again, same first chance and place. My truth and path 1's `right_there` agree in 174,155 of 174,159 rows. The scores of the second half of the 280 days are there too (tornado-scans-scores, 70e7d7ee), unopened.
+
+## THE REHEARSAL (2026-12-25 03:03 UTC, try 8 of ten): **NO. The 280 days stay shut**
+Idea 6 with the pictures' score against idea 6 alone, 140 choosing days, 2.7 marks a day, learned in folds on days the step hadn't seen (`rehearsal-gain.txt`):
+
+| right marks | idea 6 | with A | difference | 99.5% range | without the three biggest days |
+|---|---|---|---|---|---|
+| **all (decides)** | 199 | 196 | **-3** | -14 to 6 | -2 |
+| to come | 86 | 93 | +7 | -8 to 25 | +1 |
+| on the ground | 98 | 91 | -7 | -28 to 7 | 0 |
+| just over | 15 | 12 | -3 | -12 to 3 | -3 |
+| before a warning or without one | 9 | 9 | 0 | -7 to 7 | -1 |
+
+At 5 a day 278 and 274 (-4, 99.5% -21 to 11), found tornadoes 276 and 262. The plan asked for more right marks than idea 6 (middle value); there are fewer. So it ends here: nothing of the 280 days has been counted, the scores made for them are never used, my own half of the reading was stopped.
+
+The chances themselves fit (said 4,446, happened 4,537), and every fold gave A real weight (0.53 to 0.83 beside 0.81 to 0.91 for idea 6). It isn't a mistake of scale.
+
+**"To come" +7 is not a result.** It wasn't the named number, its range holds zero, and it is +1 without three days.
+
+**Why the gate passed and this didn't** (`why.py`, the gate's rows against idea 6; explains only): in how many of 100 pairs A is higher for the storm with a tornado to come, by idea 6's chance:
+
+| idea 6's chance | tornadoes, days | A | 99% range |
+|---|---|---|---|
+| all | 273, 35 | 63.8 | 55.3 to 69.7 |
+| below 0.05 | 116, 29 | 63.6 | 52.8 to 72.1 |
+| 0.05 to 0.15 | 142, 30 | 67.0 | 58.9 to 72.6 |
+| 0.15 to 0.3 | 88, 23 | 56.6 | 46.3 to 66.9 |
+| 0.3 and more | 74, 19 | 61.7 | 45.6 to 71.4 |
+
+What A knows is shown only below 0.15. Marks at 2.7 a day begin at 0.42. A doubles or triples a small chance at best, which isn't enough to reach the marks, and up there it isn't shown to know anything that idea 6 doesn't. The upper bands are thin, so "not shown", not "nothing".
+
+Not tested: B in the second step, other numbers of marks than 2.7 and 5, path 2's pictures, the 280 days.

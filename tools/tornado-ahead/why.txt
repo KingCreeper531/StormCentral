@@ -1,0 +1,5 @@
+idea 6 0 to 1: 664 yes (273 tornadoes, 35 days), 3700 no; A 63.8  90% 58.6 to 67.7  99% 55.3 to 69.7
+idea 6 0 to 0.05: 182 yes (116 tornadoes, 29 days), 1485 no; A 63.6  90% 57.3 to 69.1  99% 52.8 to 72.1
+idea 6 0.05 to 0.15: 230 yes (142 tornadoes, 30 days), 1236 no; A 67.0  90% 62.3 to 70.6  99% 58.9 to 72.6
+idea 6 0.15 to 0.3: 124 yes (88 tornadoes, 23 days), 601 no; A 56.6  90% 50.7 to 62.7  99% 46.3 to 66.9
+idea 6 0.3 to 1: 128 yes (74 tornadoes, 19 days), 378 no; A 61.7  90% 51.3 to 68.3  99% 45.6 to 71.4
