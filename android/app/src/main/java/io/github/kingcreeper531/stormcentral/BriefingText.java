@@ -74,7 +74,12 @@ final class BriefingText {
         }
 
         boolean danger() {
-            return worst || "ice".equals(kind) || "storm".equals(kind);
+            return danger(worst);
+        }
+
+        /** Ice and thunder always, the others when {@code heavy}. */
+        boolean danger(boolean heavy) {
+            return heavy || "ice".equals(kind) || "storm".equals(kind);
         }
 
         String name(boolean es) {
@@ -101,6 +106,13 @@ final class BriefingText {
         Part one = Part.of(t, 0);
         if (n < 2 && (t.runHeavy[0] < 0 || (one.worst && !"snow".equals(one.kind))) && (!more || "rain".equals(one.kind))) return name;
         String text;
+        if (n == 3 && kinds.size() == 3 && Part.of(t, 2).danger(t.runHeavy[2] >= 0) && !Part.of(t, 0).danger(false) && !Part.of(t, 1).danger(false)) {
+            // Closed, a notification shows some forty letters: a danger that would come third stands first (noticeWords).
+            String last = Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", title(Part.of(t, 2).name(es)), "time", fromHour(t.runHours[2], es, h24));
+            String two = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
+            two = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), two, Part.of(t, 1), es, h24), t, 1, es, h24);
+            return heavier(last, t, 2, es, h24) + ". " + two;
+        }
         if (n <= 3 && kinds.size() == n) {
             text = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
             for (int i = 1; i < n; i++) {
