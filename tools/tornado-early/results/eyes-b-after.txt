@@ -1,0 +1,11 @@
+ordinary storms only: warned against not warned, the eyes           68.8  90% [52 to 84]  16 and 16
+the same, this path's chance                                        45.3  90% [29 to 63]  16 and 16
+path 1: a chance of 0.2 or more at 2 of 16 and 5 of 32
+  path 1's highest chance in the half hour, tornado against ordinary  49.2  90% [41 to 59]  16 and 32
+  against the warned ones                                           47.7  90% [38 to 58]  16 and 16
+the join: a chance of 0.2 or more at 2 of 16 and 6 of 32
+  the join's highest chance in the half hour, tornado against ordinary  47.1  90% [38 to 57]  16 and 32
+  against the warned ones                                           41.0  90% [28 to 53]  16 and 16
+warned at the last scan, both kinds                                 61.1  90% [42 to 78]  11 and 16
+not warned at the last scan, both kinds                             63.7  90% [35 to 90]  5 and 16
+pairs within each of these two groups only: 61.9  90% [47 to 76]

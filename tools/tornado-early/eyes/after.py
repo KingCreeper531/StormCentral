@@ -25,7 +25,8 @@ o, t = a[a.kind == "ordinary"], a[a.kind == "tornado"]
 pairs("ordinary storms only: warned against not warned, the eyes", o.chance[o.warned], o.chance[~o.warned])
 pairs("the same, this path's chance", o.best[o.warned], o.best[~o.warned])
 for c in ("couplet", "trend", "hook", "inflow", "depth", "spectrum", "against"):
-    pairs(f"{c}: tornado against warned ordinary", t[c], o[c][o.warned])
+    if c in a:
+        pairs(f"{c}: tornado against warned ordinary", t[c], o[c][o.warned])
 l = pd.read_csv(args[2])
 end = (pd.to_datetime(l.scans_to_utc) - pd.Timestamp(0)).dt.total_seconds()
 for f, name in (("one", "path 1"), ("line", "the join")):

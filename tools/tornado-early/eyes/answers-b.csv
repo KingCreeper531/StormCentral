@@ -1,0 +1,49 @@
+number,chance,decided_by,strongest_sign,reading
+1,8,No couplet near the place in any sweep; the shear along the front edge has passed to the southeast.,no couplet,good
+2,38,"A step in the leading edge of the line with rotation at its north side, strongest 13 to 8 minutes before the end and a little weaker since.",step in the line with a couplet,good
+3,13,"A smooth cold outflow around the place, no couplet; only the echo itself has a notch to the northeast.",no couplet,good
+4,32,"The marked place is a quiet notch, but 10 to 14 km east of it a hook with a clear eye and strong inflow forms in the last sweeps.",hook beside the place,middle
+5,9,Rain behind the front with the same wind everywhere; no couplet at any angle.,no couplet,good
+6,28,A big comma-shaped swirl that was strong 13 to 10 minutes before the end and has since grown wide and weak.,weakening swirl,good
+7,54,A couplet at a notch on the front of a narrow line that grew from 7 to 28 m/s in 18 minutes and is strongest in the last sweep.,grows from sweep to sweep,"middle, beam high"
+8,62,"A tight couplet at the same place for 17 minutes, at a bend in the line, through three angles.",lasting tight couplet,good
+9,40,"Strong shear (32 m/s) along the front of the line at a small bulge, growing; most of it looks like wind running together, not turning.",front with a bulge,"middle, radar far"
+10,60,"A small hanging hook under a compact storm with a couplet at its tip that grew from 6 to 25 m/s, at all three angles.",hook with a growing couplet,good
+11,68,"A tight couplet inside a break of the line, steady at 26 m/s for 10 minutes, broad spectrum width in it, at all three angles.",lasting tight couplet at a break,good
+12,61,A bulge with a sharp notch at its north end and a couplet of 34 to 41 m/s there for half an hour.,bulge with notch and couplet,good
+13,36,"A long, even gust front with strong shear; only in the last sweep a small step near the place.",gust front,good
+14,40,"A clear hook with a dry slot right at the place, but only weak turning at the lowest angle.",hook without a strong couplet,"middle, near the radar"
+15,34,A hook whose couplet was strong 28 to 17 minutes before the end; since then the place trails behind it and the turning is weak.,weakening couplet,"middle, radar far"
+16,13,"The place is behind the line in weak rain, with a wide, weak swirl.",behind the line,good
+17,7,The place lies in the weak echo behind the storm; the wind is the same on all sides.,no couplet,good
+18,36,"Steady strong shear along the front of a compact storm for 20 minutes, but as a long even edge, without a hook or a tight couplet.",front without a tight couplet,good
+19,74,"A hook that wraps up around a weak-echo eye, with the couplet on its outer side growing from 4 to 28 m/s and very broad spectrum width.",hook wrapping up with a growing couplet,good
+20,61,"A sharp couplet that grew from 6 to 32 m/s in the last 13 minutes, at the end of a hanging echo, at two angles.",grows from sweep to sweep,"middle, radar far"
+21,44,"A lone storm in the last 8 minutes puts out a hanging echo with a notch beside it, right at the place, while the turning is still wide (18 m/s).",hook just forming,middle
+22,59,"A notch in the leading edge right at the place, where the turning tightens in the last 10 minutes (36 m/s) at all three angles.",step in the line with a growing couplet,good
+23,29,"Strong shear along the south edge of the storm, but long and even; for one sweep it was tighter, then wide again.",front without a tight couplet,"middle, radar far"
+24,25,The place is inside the line with the same wind around it; the bend in the front with some shear lies 6 to 8 km southeast.,no couplet at the place,good
+25,49,"A very big storm with a hanging, wrapped-up echo and a wide, strong rotation for half an hour; the single velocities in it are partly folded wrongly.",big lasting rotation in a hook,"poor, velocities unclear"
+26,7,Almost no echo at the lowest angles; the couplet of the first sweeps was in very weak echo.,no echo,good
+27,45,"A lone strong storm that grows a small hook at its southwest end during the half hour, with some turning in it (14 to 18 m/s).",hook forming,"middle, beam high"
+28,37,A front bulging forward with even shear of about 20 m/s and a small step at the north end of the bulge.,front with a bulge,"middle, radar far"
+29,50,"A bulge in the line with strong inflow beside it and a lasting, fairly wide turning (22 to 24 m/s) at a notch in its front.",bulge with notch and wide couplet,good
+30,46,"A hanging echo at the back of a very strong storm with rotation at the place at the low angles, 18 to 24 m/s, moving about from sweep to sweep.",hanging echo with rotation,middle
+31,56,"A small storm with a round, isolated couplet that grew steadily from 7 to 20 m/s and sits at the bend of the echo, at all three angles.",small couplet that grows,good
+32,82,"A tight couplet at the tip of a hook for 27 minutes that grew to 31 m/s, with very broad spectrum width in it at three angles.",lasting tight couplet in a hook,good
+33,65,"The end of a strong echo hangs down behind the front, with a couplet that grew from 14 to 34 m/s; in the last sweep it's a longer edge again.",grows from sweep to sweep,good
+34,38,"A clear hook 16 to 13 minutes before the end that has since been overrun by its own outflow; now a long, even wind boundary.",hook overrun by outflow,good
+35,44,The line breaks into an S with a swirl at the bend 12 to 8 minutes before the end; since then smoother.,S-shaped break with a short swirl,good
+36,33,"Nothing at the place itself, but a hook with a strong couplet 9 km northeast of it, a little weaker in the last sweep.",hook beside the place,"middle, radar far"
+37,62,"A couplet that tightened from 10 to 23 m/s in the last 13 minutes right at the place, at a notch on the front of the line, at three angles.",grows from sweep to sweep,good
+38,69,"A bulge whose north end curls into a deep notch, with a couplet growing from 10 to 33 m/s right there in the last 12 minutes, at three angles.",bulge with a deepening notch and a growing couplet,good
+39,59,A clear hook around an echo-free notch at the place for 25 minutes; the turning in it is only about 20 m/s and little changes.,lasting hook,good
+40,68,"A steady couplet at the tip of a hanging echo for 25 minutes; in the first three sweeps low correlation in it, which looks like debris, though the echo there is weak.","lasting couplet, possible earlier debris","middle, radar far"
+41,20,"A small dent in the front of a wide line, with weak, patchy turning (10 to 18 m/s) that doesn't grow; the wind ahead of it is in very weak echo.",weak patchy turning,middle
+42,70,"A big hook of a very strong storm, with a small tight couplet (over 30 m/s) in its tip 5 to 2 minutes before the end, 5 to 7 km southwest of the place, at three angles.",tight couplet in a hook,good
+43,63,"A hook that grows out of a very strong storm, with a broad rotation strengthening from 8 to 25 m/s and strong inflow behind it.",hook with growing rotation,middle
+44,34,"A small curl of echo beside a bigger storm, with weak turning at the low angle and somewhat more higher up; steady, not growing.",small curl with weak turning,middle
+45,49,"A small storm with a hook-like end and a notch at the place, but half of the couplet lies in very weak echo and may be false.",hook-like end with a notch,"poor, couplet partly in weak echo"
+46,13,"Heavy rain inside a wide line; no couplet at the lowest angle, only some turning higher up.",no couplet,good
+47,66,"A thin hook with a couplet that grew from 12 to 30 m/s, most in the last sweep, with very broad spectrum width and strong inflow, at three angles.",hook with a growing couplet,good
+48,61,"Two storms join, and a sharp couplet of 34 to 40 m/s appears in the last 5 minutes at three angles; in the last sweep it's already more of a long front.",new strong couplet where storms merge,good

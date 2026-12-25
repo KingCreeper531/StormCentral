@@ -1,0 +1,8 @@
+agreement of the order (1: the same, 0: none), all 48    0.70  90% [0.54 to 0.82]
+agreement of the order (1: the same, 0: none), tornado   0.66  90% [0.30 to 0.86]
+agreement of the order (1: the same, 0: none), ordinary  0.70  90% [0.47 to 0.84]
+among each one's 16 highest: 13 the same (5.3 by chance), 7 of them tornadoes; the first alone has 8, the second 8
+both together (mean rank) against all ordinary             68.1  90% [55 to 80]
+both together (mean rank) against ordinary with a warning  55.1  90% [38 to 72]
+both together (mean rank) against without one              81.1  90% [68 to 93]
+first minus second: 3.9  90% [-8 to 16]

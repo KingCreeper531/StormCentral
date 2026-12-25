@@ -204,6 +204,22 @@ They issued 3,729 tornado warnings on these days, 16.1 a day; 33 of 100 had a to
 
 **The signs,** a hint only: highest for spectrum width (73 [61 to 84]) and depth (69 [55 to 81]), lowest for the hook (53). Against warned ordinary storms none stands out (44 to 59).
 
+## A second pair of eyes (counted 2026-12-25 09:42 UTC)
+Another session looked at the same 48 storms, with its own pictures and rules (`storm-eyes-b`, answers at 82e2f976, hash checked, copied to `eyes/answers-b.csv`). It says it opened only the list and the README; the key was already public by then. Counted by the same rule: `results/eyes-b.txt`, `eyes-b-after.txt`, `eyes-two.txt`.
+
+| Of 100 pairs, 90% range | First | Second | Both together (mean rank, afterwards) |
+|---|---|---|---|
+| **Against all ordinary storms** | **68.0** [54 to 80] | **64.1** [50 to 77] | 68.1 [55 to 80] |
+| against those with a warning | 53.9 [37 to 71] | 52.7 [36 to 69] | 55.1 [38 to 72] |
+| against those without one | 82.0 [69 to 93] | 75.4 [60 to 89] | 81.1 [68 to 93] |
+| pairs within warned and within not warned only | 62.7 [48 to 77] | 61.9 [47 to 76] | |
+| ordinary storms only: warned before not warned | 76.8 [62 to 89] | 68.8 [52 to 84] | |
+
+- **By the rule the second look just misses:** 64.1 where 65 was asked for. The two don't differ clearly (3.9 [-8 to 16]).
+- **They agree well:** 0.70 [0.54 to 0.82] for the order of the storms (1 is the same, 0 none). Of each one's 16 highest 13 are the same storms, 5 would be by chance. But only 7 of those 13 had a tornado: the eyes see the same things, and are fooled by the same storms.
+- **Same picture as before:** both see what makes a forecaster warn; neither shows that it can tell which warned storm makes a tornado.
+- It isn't an independent proof: the same 48 storms, the same too kind draw.
+
 ## Does what forecasters see matter? (looked at afterwards)
 All places of the 232 days, **at the same chance of this path:** of 100 places, how many have a tornado beginning 3 to 30 minutes later (`eyes/warned.py`, `results/warned.txt`; places with one already on the ground left out).
 
