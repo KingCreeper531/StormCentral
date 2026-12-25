@@ -30,6 +30,7 @@ const NAMES = Object.keys(PAGES) as Page[];
 
 /** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
 const NOWHERE_AT_FIRST = [
+  /(components|lib)\/practice\//,
   /community\/chaser-beacon\.tsx/,
   /lib\/alerting\/(engine|extras)/,
   /lib\/i18n\/es\//,
