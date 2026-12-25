@@ -303,9 +303,6 @@ const FLOOD_RANK = [0, 2, 28] as const;
 
 export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
-/** What the weather service gives storm-based warnings as severity, for lists that come without. */
-export const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
-
 export const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
 
 interface RawAlertFeature {
@@ -471,13 +468,25 @@ function hailTag(v: string | undefined): string | undefined {
 /** The wind tag as sent ("60 MPH", "34 knots"), unless it's zero. */
 const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined);
 
+/**
+ * What can be one: the 1,182 from 1999 to December 2026 in Iowa State University's list were all tornado or flash flood
+ * warnings. Any other alert that has the words speaks of another's ("hit in the tornado emergency yesterday").
+ */
+const CAN_BE = { tornado: /^(?:Tornado (?:Warning|Emergency)|Severe Weather Statement)$/, flood: /^Flash Flood (?:Warning|Statement|Emergency)$/ };
 /** Looked for first, in the text as sent: most have none of it, and the whole country's list is long. */
 const WORDS = /(?:torna[dg]o|flood|an|public)\s+(?:warning\s+)?emergenc|emergency\s+flooding/i;
 const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
-/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
-const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER IN THE) (?:FLASH )?$/;
-/** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
-const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\b/;
+/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency", "this is no longer a". */
+const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$/;
+/** And after it: "may be issued". */
+const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW)\b/;
+/** That it's over, said of the emergency itself: right after it, or after its own place, "for Kerr County has expired". Farther on that's said of a watch, of the rain or of another place, and in doubt it stands. */
+const ENDED = /^(?: CANCELL?ED\b|(?: SITUATION)?(?: FOR (?:THE )?(?:(?! THE | - |\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERG|CONTINUE|REMAIN|UNTIL|WHE|RAIN|FLOOD|WATER|(?:BUT|IS|WAS|HAS|WILL)\b))[^\d.:;]){1,120})?,? (?:HAS|WAS|IS)(?: NOW| ALSO| BEEN)* (?:ENDED|EXPIRED|CANCELL?ED|DOWNGRADED|ALLOWED TO EXPIRE|NO LONGER IN EFFECT|OVER(?=$|\.(?!\.)|,| BUT | FOR ))\b)(?!(?:(?!WARNING|WATCH|ADVISORY|STATEMENT).){0,200}\b(?:ONLY|EXCEPT|(?:BUT|AND|IT|EMERGENCY) (?:IT )?(?:STILL )?(?:CONTINUES|REMAINS|(?:IS|HAS BEEN) (?:STILL|EXTENDED|EXPANDED))))/;
+/** "For a flood emergency call 911." But "This is a FLASH FLOOD EMERGENCY, call 911" is one. */
+const ANY = /(?:^|\. )(?:FOR|IN) AN? (?:FLASH )?$/;
+const CALL = /^,? (?:PLEASE )?(?:CALL|DIAL)\b/;
+/** Whether a mention with this before and after it says that there is one. */
+const isOn = (before: string, after: string) => !NOT_BEFORE.test(before) && !NOT_AFTER.test(after) && !ENDED.test(after) && !(ANY.test(before) && CALL.test(after));
 /** A flash flood warning's own words for it, mostly where a dam fails. */
 const PLAIN_EMERGENCY = /\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\b/;
 /** How an office declares one, mostly with the tag. */
@@ -490,7 +499,7 @@ const ANNOUNCED = { tornado: announced("TORNADO"), flood: announced("FLASH FLOOD
  * its area or a part, "remains in effect for areas along the Guadalupe River". Both are one, with the sound and the
  * alarm at night. Only, a declared one is news again after one that was named (NAMED_ONLY in alerting/told.ts).
  *
- * Any mention counts but those that say it's over or not there yet: one too many is better than one too few. What it has
+ * In what can be one, any mention counts but those that say it's over or not there yet: one too many is better than one too few. What it has
  * to answer is in alerting/emergency-checks.json. WarningRules.java has the same for Android.
  */
 export type Emergency = "declared" | "named" | null;
@@ -500,9 +509,10 @@ export function emergencyIn(event: string, threat: { tornado?: string; flood?: s
   const texts = says.flatMap((words) => (words && WORDS.test(words) ? words.toUpperCase().replace(/\s+/g, " ") : []));
   for (const s of texts) {
     for (const m of s.matchAll(EMERGENCY)) {
-      if (!NOT_BEFORE.test(s.slice(0, m.index)) && !NOT_AFTER.test(s.slice(m.index + m[0].length))) found[m[1] === "FLOOD" ? "flood" : "tornado"] = "named";
+      const kind = m[1] === "FLOOD" ? "flood" : "tornado";
+      if (CAN_BE[kind].test(event) && isOn(s.slice(0, m.index), s.slice(m.index + m[0].length))) found[kind] = "named";
     }
-    if (/flood/i.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
+    if (CAN_BE.flood.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
   }
   for (const kind of ["tornado", "flood"] as const) if (threat[kind] === "CATASTROPHIC" || (found[kind] && texts.some((s) => ANNOUNCED[kind].test(s)))) found[kind] = "declared";
   return found;
@@ -668,24 +678,6 @@ export const lacksOutline = (a: Pick<WeatherAlert, "event" | "geometry" | "sourc
 
 export type { RawAlertFeature };
 
-/**
- * Hazard-map polygons to draw next to the storm-based warnings: the kinds the
- * user picked, other countries' only when wanted (all of theirs when no kind is
- * picked beside them), and nothing the warnings feed already has (it carries
- * the full text).
- */
-export function visibleHazards(hazards: readonly WeatherAlert[], warnings: readonly WeatherAlert[], kinds: readonly AlertCategory[], intl: boolean): WeatherAlert[] {
-  const have = new Set(warnings.map((a) => a.id));
-  const want = new Set(kinds);
-  return hazards.filter(
-    (a) => {
-      const foreign = a.source === "eccc" || a.source === "dwd";
-      if (!a.geometry || have.has(a.id) || (foreign && !intl)) return false;
-      return want.has(a.category ?? alertCategory(a.event)) || (foreign && !want.size);
-    },
-  );
-}
-
 /** How long a failed source's last polygons stay on the map. */
 const KEEP_MS = 15 * 60_000;
 /** One without an end that can be read (it's empty then) stays this long at most, and Germany's. */
@@ -833,20 +825,12 @@ export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazar
 
 /** Whether an alert has ended, by every clock there is (`isPast`). */
 export const hasEnded = (a: Ending, now: number): boolean => isPast(endsAt(a), now);
-type Ending = Parameters<typeof endsAt>[0];
+export type Ending = Parameters<typeof endsAt>[0];
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */
 export function inEffect<T extends Ending>(alerts: T[], now: number): T[] {
   const over = (a: T) => hasEnded(a, now);
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
-}
-
-/**
- * The alerts in effect at a moment in the archive (`at`), or now (null). For a moment long ago no clock has a say
- * (`isPast`): by any of them every one of its warnings has ended.
- */
-export function inEffectAt<T extends Ending>(alerts: T[], at: number | null, now: number): T[] {
-  return at == null ? inEffect(alerts, now) : alerts.filter((a) => Date.parse(a.ends ?? a.expires) > at);
 }
 
 /** Two fixes of one spot, each good to about 100 m, are hardly farther apart. */
@@ -951,7 +935,7 @@ export function withOthers(answer: AlertsResponse, before: { data?: AlertsRespon
 }
 
 /** How long the alerts can go without a successful refresh before the page says so. */
-const STALE_MS = 10 * 60_000;
+export const STALE_MS = 10 * 60_000;
 
 /**
  * Whether the alerts for the selected place can't be relied on: none could be

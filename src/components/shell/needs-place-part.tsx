@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { preloadPart, usePart } from "@/hooks/use-part";
-import { mayNeedPlace } from "@/lib/first-visit";
+import { mayNeedPlace } from "@/lib/may-need-place";
 import { ALERTS_STORE_KEY, useAlertsStore } from "@/store/alerts-store";
 import { APP_STORE_KEY } from "@/store/app-store";
 

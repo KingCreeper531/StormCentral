@@ -1,5 +1,6 @@
 import { cached } from "./cache";
 import { nearestSites } from "../radar/site-utils";
+import { withEmergencies } from "./emergencies";
 import { withRealEnds } from "./real-ends";
 import { parseLsrGeoJson } from "./storm-parse";
 import { FIRST_DATE, RADAR_RANGE_KM, REPORT_RADIUS_MI, parsePointWarnings, parseStormAttrsCsv, stormDay, summarize, type StormHistory } from "./storm-history-parse";
@@ -72,7 +73,7 @@ export const stormHistoryFeed: Feed<StormHistory> = {
           // An extended one's real end, or the listed one when it can't be had: the rest of the report doesn't wait for it.
           (raw) => {
             const listed = parsePointWarnings(raw, day.start, day.end);
-            return withRealEnds(listed).catch(() => listed);
+            return withRealEnds(listed).catch(() => listed).then(withEmergencies);
           },
           () => null,
         ),

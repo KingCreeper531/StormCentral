@@ -10,13 +10,13 @@
  */
 import { endsAt, floodLevel } from "./alerting/told";
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, calledEvent, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
+import { alertCategory, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { withRiver } from "./flood-part";
 import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import { eventName } from "./i18n/nws-events";
+import { alertName, nameInFull } from "./i18n/alert-name";
 import { isVague, maybeSoon } from "./only-rain";
 import { isOfficialWarning, NEAR_KM, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
@@ -214,7 +214,7 @@ export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, 
 
 /** The name on the slab or row: an emergency goes by that name, a river's flood by how bad it gets, and where. */
 export function warningName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "description" | "sent">>, t: Translator): string {
-  return withRiver(eventName(t.lang, calledEvent(a)), a, t);
+  return withRiver(alertName(t.lang, a), a, t);
 }
 
 /** Longer than this, "until" goes on a line of its own under the name. */
@@ -666,10 +666,10 @@ export interface AlertRow {
   level: SlabLevel | null;
 }
 
-/** An alert on one line, for a row of its own. `example`: the place's name when it isn't the reader's: it says where, and isn't red. */
+/** An alert on one line, for a row of its own: of two tornado warnings it has to say which is the worse. `example`: the place's name when it isn't the reader's: it says where, and isn't red. */
 export const alertRow = (a: WeatherAlert, say: Speaking, example?: string | null): AlertRow => ({
   alert: a,
-  name: example ? `${example}: ${warningName(a, say.t)}` : warningName(a, say.t),
+  name: (example ? `${example}: ` : "") + withRiver(nameInFull(a, say.t), a, say.t),
   until: untilText(a, say),
   // Major flooding of a river has no slab of its own, and must not look like the watch under it.
   level: example ? null : (slabLevel(a) ?? (floodLevel(a) > 1 ? "orange" : null)),
