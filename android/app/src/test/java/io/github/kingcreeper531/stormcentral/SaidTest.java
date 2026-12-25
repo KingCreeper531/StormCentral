@@ -1,0 +1,33 @@
+package io.github.kingcreeper531.stormcentral;
+
+import static org.junit.Assert.assertEquals;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.util.Collections;
+
+/** What to do comes first, then when. The page answers to the same list: src/lib/alerting/said.test.ts. */
+public class SaidTest {
+    @Test
+    public void saysWhatToDoFirst() throws Exception {
+        JSONArray all = WarningRulesTest.checks("told-what-to-do-checks.json").getJSONArray("says");
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject c = all.getJSONObject(i), props = c.getJSONObject("properties");
+            for (String lang : new String[] {"en", "es"}) {
+                assertEquals(c.getString("name"), c.getString(lang), WarningText.body(props, Collections.singletonList(props), IsoTime.parse(c.getString("at")), lang.equals("es"), false, false, c.getString("place")));
+            }
+        }
+    }
+
+    @Test
+    public void wakesNobodyWhenItGotBetter() throws Exception {
+        JSONArray all = WarningRulesTest.checks("told-what-to-do-checks.json").getJSONArray("milder");
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject c = all.getJSONObject(i), told = new JSONObject();
+            for (int k = 0; k < c.getJSONArray("told").length(); k++) told.put(c.getJSONArray("told").getString(k), 1);
+            assertEquals(c.getString("name"), c.getBoolean("quiet"), Said.isMilder(c.getJSONObject("properties"), told, "home"));
+        }
+    }
+}

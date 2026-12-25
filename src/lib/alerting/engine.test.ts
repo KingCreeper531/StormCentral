@@ -4,6 +4,7 @@ import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
+import { detailOf } from "./said";
 import { clockAt, clockFromIso, dayKeyAt, endFromIso, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { Told } from "./told";
@@ -87,7 +88,7 @@ describe("checkWarnings", () => {
     const { io, sent } = fakeIO({ "35.22": [svr, tor], "35.34": [tor] });
     const first = await checkWarnings(cfg(), io);
     expect(first.sent.map((n) => n.title)).toEqual(["Tornado Warning: Norman, OK", "Tornado Warning: Moore, OK", "Severe Thunderstorm Warning: Norman, OK"]);
-    expect(first.sent[0]!.body).toMatch(/^Particularly dangerous situation\. Until /);
+    expect(first.sent[0]!.body).toMatch(/^Take cover now\. Until \S+ PM UTC\. Particularly dangerous situation\. /);
     expect(new Set(sent.map((n) => n.id)).size).toBe(3);
     const again = await checkWarnings(cfg(), io);
     expect(again.sent).toHaveLength(0);
@@ -133,7 +134,7 @@ describe("checkWarnings", () => {
     const up = (await checkWarnings({ ...cfg(), places: one }, io)).sent;
     expect(up).toHaveLength(1);
     expect(up[0]!.title).toBe("Tornado Emergency: Norman, OK");
-    expect(up[0]!.body).toMatch(/^Tornado observed\. Until/);
+    expect(up[0]!.body).toMatch(/^Take cover now\. Until \S+ PM UTC\. Tornado observed\. /);
     // Updated again at the same level: quiet.
     feed["35.22"] = [later];
     expect((await checkWarnings({ ...cfg(), places: one }, io)).sent).toHaveLength(0);
@@ -237,8 +238,8 @@ describe("checkWarnings", () => {
   it("uses the 24-hour clock when that's chosen", async () => {
     const tor = alert("tor", "Tornado Warning", { expires: "2026-05-20T16:45:00-05:00" });
     const one = cfg().places.slice(0, 1);
-    expect((await checkWarnings({ ...cfg(), places: one, clock: "24" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Until 16:45\. /);
-    expect((await checkWarnings({ ...cfg(), places: one, clock: "24", lang: "es" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Hasta las 16:45\. /);
+    expect((await checkWarnings({ ...cfg(), places: one, clock: "24" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Take cover now\. Until 16:45\. /);
+    expect((await checkWarnings({ ...cfg(), places: one, clock: "24", lang: "es" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Refúgiate ahora\. Hasta las 16:45\. /);
   });
 });
 
@@ -303,18 +304,18 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
         await checkWarnings({ ...cfg({ level }), places }, io);
         told.push(...sent.slice(before).map(({ title, body }) => ({ now, title, body })));
         for (const p of places) {
-          const says = [...screen.values()].filter((n) => n.title.endsWith(`: ${p.name}`)).flatMap((n) => /^.*?(?:Until|From) .*? [AP]M(?: UTC)?\. (\S.* also in effect\. .*?\.) /.exec(n.body)?.[1] ?? []);
+          const says = [...screen.values()].filter((n) => n.title.endsWith(`: ${p.name}`)).flatMap((n) => /(?:Until|From) .*? [AP]M(?: UTC)?\..*? ((?:Flash Flood|Tornado) (?:Warning|Emergency) also in effect\. .*?\.) /.exec(n.body)?.[1] ?? []);
           expect(says.sort(), `${at}, ${p.name}`).toEqual(Object.values(adds[p.id] ?? {}).sort());
         }
       }
       for (const p of places) {
         for (const name of tells[p.id] ?? []) {
           const m = messages[name]!;
-          // Of a river's flood the advice stands there in place of the headline, which only repeats the name.
-          const headline = m.event === "Flood Warning" && /\* WHAT/.test(m.description ?? "") ? "Never drive or walk through water on a road." : (m.parameters?.NWSheadline?.[0] ?? m.headline!);
-          expected.push({ now: Date.parse(at), title: `${called[name] ?? m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
+          // Of a river's flood the advice stands there. (What it takes from the bulletin: said.test.ts.)
+          const detail = m.event === "Flood Warning" && /\* WHAT/.test(m.description ?? "") ? "Never drive or walk through water on a road." : detailOf(normalizeAlerts([{ geometry: null, properties: m }], Date.parse(at))[0]!);
+          expected.push({ now: Date.parse(at), title: `${called[name] ?? m.event}: ${p.name}`, body: expect.stringContaining(detail.slice(0, 40)) });
           const said = says[name];
-          if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^${said && `${said} `}(Until|From) `)) });
+          if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^(?:${said && `${said} `}(?:Until|From) |(?:Take cover now|Move to higher ground now|Stay where you are\\. Don't drive)\\. (?:.* around .*\\. )?Until .*? [AP]M(?: UTC)?\\. ${said})`)) });
         }
       }
     }
@@ -363,7 +364,7 @@ describe("a tornado warning and a flash flood warning for the same place", () =>
 
   it("says it too when only one of them is asked for", async () => {
     const { sent } = await checkWarnings({ ...cfg({ categories: { flood: false } }), places: one }, fakeIO(both()).io);
-    expect(sent.map((n) => n.body)).toEqual([expect.stringMatching(/^Tornado observed\. Until 4:45 PM\. Flash Flood Warning also in effect\. Lowest floor that stays dry, away from windows\. /)]);
+    expect(sent.map((n) => n.body)).toEqual([expect.stringMatching(/^Take cover now\. Until 4:45 PM\. Tornado observed\. Flash Flood Warning also in effect\. Lowest floor that stays dry, away from windows\. /)]);
   });
 });
 
@@ -400,8 +401,8 @@ describe("notifications that are still showing", () => {
 
   it("say when it ends now, without another sound", async () => {
     const { check, sent } = phone([]);
-    expect(await check([at("1")])).toEqual(["Tornado Warning: Norman, OK | Until 4:45 PM."]);
-    expect(await check([at("2", { ends: "2026-05-20T17:15:00-05:00" })])).toEqual(["Tornado Warning: Norman, OK | Until 5:15 PM."]);
+    expect(await check([at("1")])).toEqual(["Tornado Warning: Norman, OK | Take cover now. Until 4:45 PM."]);
+    expect(await check([at("2", { ends: "2026-05-20T17:15:00-05:00" })])).toEqual(["Tornado Warning: Norman, OK | Take cover now. Until 5:15 PM."]);
     expect(sent).toHaveLength(1);
   });
 
@@ -450,7 +451,7 @@ describe("notifications that are still showing", () => {
     io.now = () => Date.parse("2026-05-20T16:46:00-05:00");
     expect(await check([at("1")])).toEqual([]);
     const extended = at("2", { ends: "2026-05-20T17:30:00-05:00" });
-    expect(await check([extended])).toEqual(["Tornado Warning: Norman, OK | Until 5:30 PM."]);
+    expect(await check([extended])).toEqual(["Tornado Warning: Norman, OK | Take cover now. Until 5:30 PM."]);
     expect(await check([extended])).toHaveLength(1);
     expect(sent).toHaveLength(2);
   });
@@ -497,19 +498,19 @@ describe("notifications that are still showing", () => {
   it("make way for the one about its getting worse, and stay as that when it's lowered again", async () => {
     const { check, sent } = phone([]);
     await check([at("1")]);
-    expect(await check([at("2", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Tornado observed. Until 4:45 PM."]);
-    expect(await check([at("3")])).toEqual(["Tornado Warning: Norman, OK | Until 4:45 PM."]);
+    expect(await check([at("2", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Take cover now. Until 4:45 PM. Tornado observed."]);
+    expect(await check([at("3")])).toEqual(["Tornado Warning: Norman, OK | Take cover now. Until 4:45 PM."]);
     expect(sent).toHaveLength(2);
   });
 
   it("get an emergency's name without telling about it again: one shown by an app from before, and one that's lowered", async () => {
     const { check, screen, sent } = phone([]);
     const emergency = { tags: ["TORNADO EMERGENCY", "OBSERVED"] };
-    expect(await check([at("1", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    expect(await check([at("1", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Take cover now. Until 4:45 PM. Tornado observed."]);
     const [id] = screen.keys();
     screen.set(id!, "Tornado Warning: Norman, OK | Tornado emergency, Observed. Until 4:45 PM.");
-    expect(await check([at("2", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Tornado observed. Until 4:45 PM."]);
-    expect(await check([at("3", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    expect(await check([at("2", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Take cover now. Until 4:45 PM. Tornado observed."]);
+    expect(await check([at("3", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Take cover now. Until 4:45 PM. Tornado observed."]);
     expect(sent).toHaveLength(1);
   });
 
@@ -525,12 +526,12 @@ describe("notifications that are still showing", () => {
       return [...screen.values()].map((s) => s.replace(/ Tornado Warning issued.*/, ""));
     };
     await go([at("1")], "Norman, OK", 35.22, -97.44);
-    expect(await go([at("2", { ends: "2026-05-20T17:15:00-05:00" })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Until 5:15 PM."]);
-    expect(await go([at("3", { tags: ["OBSERVED"] })], "Edmond, OK", 35.65, -97.48)).toEqual(["Tornado Warning: Edmond, OK | Tornado observed. Until 4:45 PM."]);
+    expect(await go([at("2", { ends: "2026-05-20T17:15:00-05:00" })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Take cover now. Until 5:15 PM."]);
+    expect(await go([at("3", { tags: ["OBSERVED"] })], "Edmond, OK", 35.65, -97.48)).toEqual(["Tornado Warning: Edmond, OK | Take cover now. Until 4:45 PM. Tornado observed."]);
     expect(sent).toHaveLength(2);
     // Out of it and back in: it would never be told about again, so it's still there.
     for (let i = 0; i < 2; i++) expect(await go([], "Dallas, TX", 32.78, -96.8)).toHaveLength(1);
-    expect(await go([at("3", { tags: ["OBSERVED"] })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Tornado observed. Until 4:45 PM."]);
+    expect(await go([at("3", { tags: ["OBSERVED"] })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Take cover now. Until 4:45 PM. Tornado observed."]);
     expect(sent).toHaveLength(2);
     io.now = () => Date.parse("2026-05-20T17:16:00-05:00");
     expect(await go([], "Dallas, TX", 32.78, -96.8)).toEqual([]);
@@ -662,7 +663,7 @@ describe("warning types", () => {
     const { io } = fakeIO({ "35.22": [tor] });
     const [n] = (await checkWarnings({ ...cfg(), places: cfg().places.slice(0, 1), lang: "es" }, io)).sent;
     expect(n!.title).toBe("Aviso de tornado: Norman, OK");
-    expect(n!.body).toMatch(/^Situación particularmente peligrosa\. Posible tornado\. Hasta las 4:45 p\. m\. /);
+    expect(n!.body).toMatch(/^Refúgiate ahora\. Hasta las 4:45 p\. m\. Situación particularmente peligrosa\. Posible tornado\. /);
   });
 
   it("skips muted types", async () => {

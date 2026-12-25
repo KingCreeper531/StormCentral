@@ -161,7 +161,7 @@ describe("packNews", () => {
       d: 3,
       // It has an end, whatever its text says.
       f: 2 | 4,
-      h: "Flash Flood Warning issued December 23",
+      h: "",
       g: [[30.4, -84.412, 30.4, -84.1, 30.6, -84.1, 30.6, -84.412, 30.4, -84.412]],
       at: NOW,
     });

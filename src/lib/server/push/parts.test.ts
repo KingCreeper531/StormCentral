@@ -31,7 +31,7 @@ const PAIR = {
   contact: "https://example.com",
 };
 /** What must never be said while it goes on. */
-const ALL_CLEAR = /no longer|over|ended|isn't on the/i;
+const ALL_CLEAR = /no longer|\bover|ended|isn't on the/i;
 
 let clock = START;
 let folder: string;
@@ -159,7 +159,7 @@ describe.each([["Tornado Warning", "TO"], ["Severe Thunderstorm Warning", "SV"],
     const [inside, left, close] = [await browser("inside", [{ id: "i", name: "Inside", lat: 34.02, lon: -83.72 }]), await browser("left", [{ id: "l", name: "Left", lat: 34.02, lon: -84.27 }]), await browser("close", [{ id: "c", name: "Close", lat: 34.02, lon: -84.415 }])];
     issue(event, MINUTE, [-84.4, -83.6], `NEW.${V}`);
     await until(START + 3 * MINUTE);
-    expect((await inside.hears())[0]).toMatch(new RegExp(`^!${event}: Inside \\| Until 7 PM UTC\\.`));
+    expect((await inside.hears())[0]).toMatch(new RegExp(`^!${event}: Inside \\| ${event === "Tornado Warning" ? "Take cover now\\. " : ""}Until 7 PM UTC\\.`));
     await Promise.all([left.hears(), close.hears()]);
     issue(event, LATER, [-84.4, -84.01], `CAN.${V}`, { out: LATER + cancel * SECOND });
     issue(event, LATER, [-84.01, -83.6], `CON.${V}`, { out: LATER + goesOn * SECOND });
@@ -168,12 +168,12 @@ describe.each([["Tornado Warning", "TO"], ["Severe Thunderstorm Warning", "SV"],
     // It goes on for longer: said in the note that is there, without a sound.
     issue(event, LATER + 6 * MINUTE, [-84.01, -83.6], `EXT.${V}`, { lasts: 100 * MINUTE });
     await until(START + LATER + 8 * MINUTE);
-    expect(await inside.hears()).toEqual([expect.stringMatching(new RegExp(`^${event}: Inside \\| Until 7:40 PM UTC\\.`))]);
+    expect(await inside.hears()).toEqual([expect.stringMatching(new RegExp(`^${event}: Inside \\| ${event === "Tornado Warning" ? "Take cover now\\. " : ""}Until 7:40 PM UTC\\.`))]);
     for (const line of [...(await left.hears()), ...(await close.hears())]) expect(line).not.toMatch(ALL_CLEAR);
     // And with a sound when it gets worse.
     issue(event, LATER + 10 * MINUTE, [-84.01, -83.6], `CON.${V}`, { lasts: 100 * MINUTE, description: "THIS IS A PARTICULARLY DANGEROUS SITUATION." });
     await until(START + LATER + 12 * MINUTE);
-    expect((await inside.hears()).at(-1)).toMatch(new RegExp(`^!${event}: Inside \\| Particularly dangerous situation\\.`));
+    expect((await inside.hears()).at(-1)).toMatch(new RegExp(`^!${event}: Inside \\| ${event === "Tornado Warning" ? "Take cover now\\. Until \\S+ PM UTC\\. " : ""}Particularly dangerous situation\\.`));
     expect(inside.screen()).toHaveLength(1);
   });
 });

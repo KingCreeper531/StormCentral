@@ -16,7 +16,7 @@ import { hasEnded, tagLabel } from "../alerts";
 import { alertName, tagsBeside } from "../i18n/alert-name";
 import { nameAlone } from "../i18n/name-alone";
 import { eventName } from "../i18n/nws-events";
-import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
+import { actionFor, BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
@@ -25,7 +25,7 @@ import { todayIndex } from "../weather/day-view";
 import { canadaNotification } from "./canada-words";
 import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
-import { headlineOf } from "../statement-headline";
+import { cutTo, detailOf, isMilder, nearAt } from "./said";
 import { isQuietFlood, noteRang } from "./quiet-floods";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
@@ -129,6 +129,16 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
   return `${translate(lang, "{event} also in effect.", { event: eventName(lang, event) })} ${translate(lang, kind === "tornado" ? BOTH_ADVICE.tornadoShort : BOTH_ADVICE.floodShort)}`;
 }
 
+/**
+ * What to do, for the warnings where minutes count: a tornado, a flash flood that is worse than most, a blizzard. The
+ * page's own words (lib/warning-advice). On Android `WarningText.whatToDo`.
+ */
+function whatToDo(a: WeatherAlert, lang: Lang): string {
+  const kind = warningKind(a);
+  if (a.event === "Blizzard Warning") return translate(lang, "Stay where you are. Don't drive.");
+  return kind === "tornado" || (kind === "flashFlood" && a.tags.some((t) => t === "CONSIDERABLE" || t === "FLASH FLOOD EMERGENCY")) ? `${actionFor(a, translator(lang))}.` : "";
+}
+
 export function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, spot: string, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
@@ -143,7 +153,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
   // What the title says already isn't said again.
-  const tags = tagsBeside(a).filter((t) => t !== "PDS").map(tagLabel);
+  const tags = tagsBeside(a).filter((t) => t !== "PDS").map((t) => (t === "CONSIDERABLE" && /flood/i.test(a.event) ? "Considerable flash flooding" : tagLabel(t)));
   const flood = floodLead(a, now, translator(lang));
   const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
   if (level && !floodOf(a)) tags.push(level);
@@ -152,12 +162,16 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
     flood,
   ].filter(Boolean).join(" ");
-  const detail = (flood ? translate(lang, NOT_THROUGH) : headlineOf(a) || a.areaDesc || "").replace(/\s+/g, " ").trim();
+  const detail = (flood ? translate(lang, NOT_THROUGH) : detailOf(a)).replace(/\s+/g, " ").trim();
   const both = alsoOn(a, listed, now, lang);
+  // On a locked phone some forty letters are read: what to do, then when.
+  const act = place.example || from ? "" : whatToDo(a, lang);
+  const near = act && warningKind(a) === "tornado" ? nearAt(a, place.name, now) : null;
+  const first = near && oneStop(translate(lang, near.tornado ? "Tornado near {place} around {time}." : "Storm near {place} around {time}.", { place: place.name.split(",")[0]!.trim(), time: untilFromIso(near.iso, Date.parse(near.iso), lang, h24) }));
   return {
     id: hashId(idOf(news, spot)),
     title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),
-    body: [lead, oneStop(when), place.example && !from ? namedAction(a, !!both, lang) : "", both, detail.length > 140 ? `${detail.slice(0, 137)}…` : place.example && /\w$/.test(detail) ? `${detail}.` : detail, place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
+    body: [...(act ? [act, first, oneStop(when), lead] : [lead, oneStop(when)]), place.example && !from ? namedAction(a, !!both, lang) : "", both, place.example && detail.length <= 140 && /\w$/.test(detail) ? `${detail}.` : cutTo(detail, 140), place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
     kind: "warning",
   };
 }
@@ -248,7 +262,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   if (rest.length) list.push({ n: restNotification(rest, cfg.lang ?? "en"), about: rest });
   for (const { n, about } of list) {
     // The worst comes first, with a sound.
-    const quiet = about.every(({ news, place }) => isQuietFlood(news, !!news.a.geometry, alerts.get(place.id) ?? null, told, now));
+    const quiet = about.every(({ news, place }) => isQuietFlood(news, !!news.a.geometry, alerts.get(place.id) ?? null, told, now) || isMilder(news.a, told.ends, place.id));
     if (!(await shown(io, quiet ? { ...n, silent: true } : n))) continue;
     sent.push(n);
     for (const { news, place } of about) {

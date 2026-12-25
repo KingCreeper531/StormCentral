@@ -3,7 +3,7 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
-import { headlineOf, isStatement } from "../../statement-headline";
+import { detailOf, milderIn, nearIn } from "../../alerting/said";
 import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS, NAMED_ONLY } from "../../alerting/told";
@@ -19,7 +19,7 @@ export interface Message {
   a: WeatherAlert;
   /** What it says, on one line and in capitals. */
   text: string;
-  /** As on the phone: the NWS's sentence, else the places it names. Of a Special Weather Statement what it's about. */
+  /** As on the phone (alerting/said.ts): the bulletin's headline, or what it says is coming where that only repeats the name. */
   headline: string;
   /** Its shape, or without one the zones and counties it is for: "forecast/SCZ027", "county/SCC063", "fire/SCZ027". */
   rings: Rings | null;
@@ -38,7 +38,7 @@ export function readMessage(raw: NwsMessage, now: number): Message {
   return {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
-    headline: ((isStatement(a) ? headlineOf(a) : p.headline) || p.areaDesc || "").replace(/\s+/g, " ").trim(),
+    headline: detailOf(a),
     rings: a.geometry && ringsOf(a.geometry),
     codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
     over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),
@@ -161,7 +161,7 @@ function bulletinLines(a: WeatherAlert): string {
  * b a flood's own lines: what, where, and the forecast (lib/rivers.ts), as far as they are short ·
  * m which of its emergencies are by its words only, as in f: a declared one is news after it (n, which it was, kept older
  * phones from ringing at night) · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
- * y fire weather zones · at when we sent it (ms)
+ * l another line of the bulletin (alerting/said.ts), as far as it fits: where a tornado will be when, or that this takes the place of a worse one · y fire weather zones · at when we sent it (ms)
  *
  * One too long for that comes without its area and with p 1: the phone looks for itself.
  *
@@ -197,8 +197,10 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
   const zones = codes.filter((c) => !c.startsWith("fire/")).map((c) => c.split("/")[1]);
   const fire = codes.filter((c) => c.startsWith("fire/")).map((c) => c.split("/")[1]);
   const short = (n = 0) => Math.round(n * 1000) / 1000;
-  const whole = JSON.stringify({ ...about, ...(rings ? { g: rings.map((ring) => ring.flatMap(([lon, lat]) => [short(lat), short(lon)])) } : { z: zones, ...(fire.length && { y: fire }) }) });
-  return Buffer.byteLength(whole) <= MAX_BYTES ? whole : JSON.stringify({ ...about, p: 1 });
+  const area = rings ? { g: rings.map((ring) => ring.flatMap(([lon, lat]) => [short(lat), short(lon)])) } : { z: zones, ...(fire.length && { y: fire }) };
+  const line = nearIn(a.description) || milderIn(a);
+  const fits = (all: object) => ((json) => (Buffer.byteLength(json) <= MAX_BYTES ? json : null))(JSON.stringify(all));
+  return (line && line.length <= 700 ? fits({ ...about, l: line, ...area }) : null) ?? fits({ ...about, ...area }) ?? JSON.stringify({ ...about, p: 1 });
 }
 
 /** Whether phones that want warnings only want this one. */

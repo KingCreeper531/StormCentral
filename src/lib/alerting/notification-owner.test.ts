@@ -41,7 +41,7 @@ function device() {
       now += minutes * 60_000;
       sounds = [];
       await checkWarnings({ settings: { enabled: true, level: "warnings", watchCurrent: true }, places, rules: [], units: { temp: "F", wind: "mph" }, drone: { altitudeM: 120, profileId: "" } }, io);
-      return { sounds, screen: [...screen.values()].map((s) => s.replace(/Until (\S+ \S+) UTC\.\s?|Cleveland, OK/g, "$1").trim()).sort() };
+      return { sounds, screen: [...screen.values()].map((s) => s.replace("Take cover now. ", "").replace(/Until (\S+ \S+) UTC\.\s?|Cleveland, OK/g, "$1").trim()).sort() };
     },
   };
 }

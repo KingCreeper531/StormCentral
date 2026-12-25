@@ -38,10 +38,10 @@ describe("what a Special Weather Statement is about", () => {
     }
   });
 
-  it("is what it was without a headline, and for any other alert", () => {
-    for (const a of [normalizeAlert(raw()), sent(raw())]) expect(says(a).body).toContain(issued);
+  it("is where it is without a headline: the title and the end say the rest", () => {
+    for (const a of [normalizeAlert(raw()), sent(raw())]) expect(says(a).body).toMatch(/\. Rabun$/);
     const other = raw("WIND ADVISORY IN EFFECT", "Wind Advisory");
     expect(normalizeAlert(other).headline).toBe("WIND ADVISORY IN EFFECT");
-    expect(sent(other).headline).toBe(issued);
+    expect(sent(other).headline).toBe("Rabun");
   });
 });
