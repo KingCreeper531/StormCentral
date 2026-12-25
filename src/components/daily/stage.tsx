@@ -30,7 +30,7 @@ import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section-title";
 import { Doubt } from "./doubt";
 import { ForecastSource } from "./forecast-source";
-import { NowBlock, NowLine, QuietFacts, QuietHero, QuietWords, RainLine, useSay } from "./now";
+import { NowBlock, NowLine, QuietHero, QuietWords, RainLine, useSay } from "./now";
 import { rainAhead, RainSection } from "./rain-section";
 
 const loadRadar = () => import("./radar-stage").then((m) => m.default);
@@ -42,6 +42,16 @@ export function RadarStage(props: React.ComponentProps<Awaited<ReturnType<typeof
   if (Part) return <Part {...props} />;
   if (failed) return <PartFailed text={t("The map couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="size-full bg-surface-2" />;
   return <div aria-hidden className="size-full bg-surface-2" />;
+}
+
+const loadFacts = () => import("./quiet-facts").then((m) => m.QuietFacts);
+
+/** Wind, sun, rain and air in four lines: only from 768 px on, so no phone gets their code. Their place is kept until it's here. */
+function Facts(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof loadFacts>>>, "say">) {
+  const say = useSay(props.now);
+  const { Part, failed } = usePart(loadFacts);
+  if (Part) return <Part {...props} say={say} />;
+  return <div className={props.className} aria-hidden>{!failed && <Skeleton className="h-[11.75rem] w-full" />}</div>;
 }
 
 export type StageWidth = StageParts["width"];
@@ -257,7 +267,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
       ) : (
         <NowBlock f={f} now={now} className={cn("pt-[1.375rem] pb-3", pad(p))} />
       ),
-    facts: (p) => (f ? <QuietFacts f={f} air={air} airFailed={airFailed} now={now} className={cn("pt-3.5 pb-3", pad(p))} /> : <NowLoading className={cn("pt-[1.375rem] pb-6", pad(p))} />),
+    facts: (p) => (f ? <Facts f={f} air={air} airFailed={airFailed} now={now} className={cn("pt-3.5 pb-3", pad(p))} /> : <NowLoading className={cn("pt-[1.375rem] pb-6", pad(p))} />),
     rain: (p) =>
       !f ? null : phone && !storm && !rain.wet && hero ? (
         <RainLine f={f} now={now} className="border-t border-line px-4 py-1" />
