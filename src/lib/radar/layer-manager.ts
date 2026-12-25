@@ -221,8 +221,6 @@ export class RadarLayerManager {
   private readonly views = new Map<string, NonNullable<RadarFrame["image"]>>();
   private readonly under = new Set<string>();
   private whole = false;
-  /** Every scan was in: from now on whoever moves the map isn't the app opening. */
-  private complete = false;
   private readonly sourceOf = (id: string) => (this.views.has(id) ? VIEW_SOURCE : SOURCE_PREFIX) + id;
   private readonly layerOf = (id: string) => (this.views.has(id) ? VIEW_LAYER : LAYER_PREFIX) + id;
 
@@ -602,8 +600,8 @@ export class RadarLayerManager {
   }
 
   private readonly onMoveStart = (e?: unknown) => {
-    // A hand, or a button once the loop was there.
-    if ((e as { originalEvent?: unknown } | undefined)?.originalEvent || this.complete) this.setWhole();
+    // A hand. Where the app itself or a button moves the map, the scans get a new picture each (onMoveEnd).
+    if ((e as { originalEvent?: unknown } | undefined)?.originalEvent) this.setWhole();
     if (this.resumeTimer) {
       clearTimeout(this.resumeTimer);
       this.resumeTimer = null;
@@ -636,7 +634,6 @@ export class RadarLayerManager {
     if (this.destroyed) return;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     const less = this.look();
-    // The app has put the map somewhere else while it opened.
     for (const f of this.frames) {
       const view = this.views.get(f.id);
       if (!view || this.reaches(view.coordinates)) continue;
@@ -716,7 +713,6 @@ export class RadarLayerManager {
     const loaded = this.frames.map((f) => this.settled(f));
     const failed = this.frames.map((f, i) => loaded[i]! && this.onlyFailed(f.id));
     const ready = loaded.map((l, i) => l && !failed[i]);
-    if (this.views.size && ready.every(Boolean)) this.complete = true;
     for (const id of this.under) {
       if (!loaded[this.frames.findIndex((f) => f.id === id)]) continue;
       this.under.delete(id);
