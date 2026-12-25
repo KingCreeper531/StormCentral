@@ -120,5 +120,7 @@ export interface AppNotification {
   id: number;
   title: string;
   body: string;
+  /** Shown without a sound: another one for the same river was told already. */
+  silent?: boolean;
   kind: "warning" | "custom" | "test" | "lightning" | "spotter" | "briefing" | "rain" | "storm" | "activity";
 }

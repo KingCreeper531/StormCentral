@@ -143,12 +143,21 @@ function minutesFromUtc(iso: string | null | undefined): number | undefined {
   return sign ? (Number(h) * 60 + Number(m)) * (sign === "-" ? -1 : 1) : undefined;
 }
 
+/** What a flood warning's notification is made from; "" for any other, and where it's too long. */
+function bulletinLines(a: WeatherAlert): string {
+  if (a.event !== "Flood Warning") return "";
+  const text = a.description.replace(/\s+/g, " ");
+  const lines = [/\* WHAT\.\.\..*?(?= \* |$)/, /\* WHERE\.\.\..*?(?= \* |$)/, /- Forecast\.\.\..*?(?= - [A-Z]| \* |$)/].map((re) => re.exec(text)?.[0].trim() ?? "");
+  return lines[0] && lines[0].length <= 300 ? lines.filter((l) => l && l.length <= 300).join(" ") : "";
+}
+
 /**
  * What goes to a phone, before encryption. Short names, since it all has to fit into one message:
  *
  * v 1 · t "warn" · k event · i message id · r earlier messages, where the event has no number · e kind, in English ·
  * s, o, x when it was sent, begins and ends (seconds) · u the place's time at its end, in minutes from UTC, and w at its
  * start where that differs · d danger 0-3 in halves (dangerLevel in told.ts) · f what makes it that, see FLAGS ·
+ * b a flood's own lines: what, where, and the forecast (lib/rivers.ts), as far as they are short ·
  * m which of its emergencies are by its words only, as in f: a declared one is news after it (n, which it was, kept older
  * phones from ringing at night) · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
  * y fire weather zones · at when we sent it (ms)
@@ -180,6 +189,7 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
     ...(m.named && { m: m.named }),
     ...(change && { c: 1 }),
+    ...(bulletinLines(a) && { b: bulletinLines(a) }),
     h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
     at,
   };

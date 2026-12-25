@@ -15,6 +15,8 @@ import { translate, translatePlural, translator, type Lang } from "../i18n/core"
 import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
+import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
+import { toldOfRiver } from "../rivers-told";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex, todayIndex } from "../weather/view";
@@ -24,7 +26,7 @@ import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from ".
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { LISTED_TO_THE_END, dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, eventOf, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -138,13 +140,15 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const called = calledEvent(a);
   // What the title says already isn't said again.
   const tags = a.tags.filter((t) => t !== "PDS" && t !== called.toUpperCase()).map(tagLabel);
-  const flood = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
-  if (flood) tags.push(flood);
+  const flood = floodLead(a, now, translator(lang));
+  const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
+  if (level && !floodOf(a)) tags.push(level);
   const lead = [
     a.tags.includes("PDS") ? translate(lang, "Particularly dangerous situation.") : "",
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
+    flood,
   ].filter(Boolean).join(" ");
-  const detail = (a.headline || a.areaDesc || "").replace(/\s+/g, " ").trim();
+  const detail = (flood ? translate(lang, NOT_THROUGH) : a.headline || a.areaDesc || "").replace(/\s+/g, " ").trim();
   const both = alsoOn(a, listed, now, lang);
   return {
     id: hashId(idOf(news, spot)),
@@ -232,7 +236,9 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, spotFor(spots, f.news.event, f.place, watched), now, cfg), about: [f] }));
   if (rest.length) list.push({ n: restNotification(rest, cfg.lang ?? "en"), about: rest });
   for (const { n, about } of list) {
-    if (!(await shown(io, n))) continue;
+    // The worst of a river's comes first, with a sound.
+    const quiet = about.every(({ news, place }) => toldOfRiver(news.a, alerts.get(place.id) ?? [], (b) => told.levels[`${eventOf(b, (name) => told.ends[`${name}@${place.id}`])}@${place.id}`], now));
+    if (!(await shown(io, quiet ? { ...n, silent: true } : n))) continue;
     sent.push(n);
     for (const { news, place } of about) {
       remember(told, news);

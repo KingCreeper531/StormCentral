@@ -465,12 +465,17 @@ public final class AlertsWorker extends Worker {
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
             Map<String, double[]> watched = watchedAt(cfg);
-            Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
+            List<WarningRules.News> news = new ArrayList<>();
+            List<WarningRules.News> floods = new ArrayList<>();
+            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) (Rivers.river(n.props) == null ? news : floods).add(n);
+            // Of several rivers' floods the worst first, with a sound: another one of the same river comes without.
+            floods.sort((a, b) -> Double.compare(b.level, a.level));
+            news.addAll(floods);
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             for (WarningRules.News n : news) {
                 String spot = WarningRules.spotFor(spots, n.event, p.id, spot(p), watched);
-                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), false)) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), WarningRules.toldOfRiver(told, levels, n, all == null ? alerts : all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 spots.put(n.event + "@" + p.id, spot);
