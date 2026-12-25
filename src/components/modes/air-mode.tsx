@@ -142,7 +142,7 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
               <span className="text-ink-2">{t(cat?.label ?? "US AQI")}</span>
             </p>
             <p className="note mt-0.5 tabular">
-              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)} µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)} µg/m³` : "—" })}
+              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)}\u00a0µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)}\u00a0µg/m³` : "—" })}
             </p>
           </>
         )}

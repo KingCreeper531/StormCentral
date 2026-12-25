@@ -70,7 +70,7 @@ export function BuoyDetail({
       )}
       {hideTitle && <p className="text-xs text-ink-3 tabular">{sub}</p>}
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         {b.waveHeight != null && <Fact label={t("Wave height")}>{formatWaveHeight(b.waveHeight, fmt.units.height)}</Fact>}
         {b.dominantPeriod != null && <Fact label={t("Dominant period")}>{t("{n} s", { n: b.dominantPeriod })}</Fact>}
         {b.waveDir != null && (

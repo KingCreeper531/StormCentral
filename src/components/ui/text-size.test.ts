@@ -77,3 +77,19 @@ it("asks for the window's width in rem everywhere, as the classes do", () => {
     .flatMap((f) => (readFileSync(path.join(src, f), "utf8").match(/\((?:min|max)-width: ?(?:640|76[78]|102[34]|1279|1280)(?:\.\d+)?px\)(?! 640px)/g) ?? []).map((c) => `${f}: ${c}`));
   expect(inPixels).toEqual([]);
 });
+
+it("keeps a number and its unit on one line: facts stand under each other, and no plain space joins the two", () => {
+  for (const f of ["alert-detail", "storm-detail", "tropical-detail", "buoy-detail", "aviation-detail"]) {
+    const grids = readFileSync(path.join(root, `radar/${f}.tsx`), "utf8").match(/<dl className="[^"]*"/g) ?? [];
+    expect(grids.length, f).toBeGreaterThan(0);
+    expect(grids.filter((g) => !g.includes("max-[17rem]:grid-cols-1")), f).toEqual([]);
+  }
+  const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx"));
+  const plain = files.flatMap((f) => (readFileSync(path.join(root, f), "utf8").match(/\} (?:mph|km\/h|m\/s|kt|kn|mi|km|mm|inHg|hPa|dBZ|µg\/m³)[²`<]/g) ?? []).map((m) => `${f}: ${m}`));
+  expect(plain).toEqual([]);
+});
+
+it("has the question where somebody lives wait for an open warning and for the open list of them", () => {
+  expect(readFileSync(path.join(root, "radar/alert-detail.tsx"), "utf8")).toContain("<div {...WARNING_LINE}");
+  expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE');
+});

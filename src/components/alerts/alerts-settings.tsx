@@ -381,7 +381,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
 
 /** Distance choices in the person's units, stored in km. */
 function distanceOptions(imperial: boolean, km: readonly number[]) {
-  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)} mi` : `${k} km` }));
+  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)}\u00a0mi` : `${k}\u00a0km` }));
 }
 
 const SELECT =

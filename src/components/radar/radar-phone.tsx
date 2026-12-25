@@ -11,7 +11,7 @@ import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
-import { FIXED_WARNING_LINE } from "@/lib/first-visit";
+import { FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
@@ -142,7 +142,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
         </DetailBox>
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
-      <div hidden={!!showDetail}>
+      {/* An open list of warnings is one long warning line: the question where somebody lives lay on it, and none could be pressed. */}
+      <div hidden={!!showDetail} {...(tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE)}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && opening.tracks.length > 0 && (
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />

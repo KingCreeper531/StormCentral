@@ -21,6 +21,7 @@ import { EDGE_KM } from "@/lib/storm-course";
 import { everywhere, townsIntro } from "@/lib/path-list-words";
 import { anyMinute, biggestFirst, townTime } from "@/lib/path-words";
 import { type PathTown } from "@/lib/storm-path";
+import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -174,7 +175,8 @@ export function AlertDetail({
   );
 
   return (
-    <div className={cn("min-w-0", className)} {...(!whole && { role: "dialog", "aria-label": event })}>
+    // A warning line: the question where somebody lives waits while one is open where it would stand.
+    <div {...WARNING_LINE} className={cn("min-w-0", className)} {...(!whole && { role: "dialog", "aria-label": event })}>
       {hideTitle ? (
         <div>{issued}</div>
       ) : (
@@ -205,7 +207,7 @@ export function AlertDetail({
       )}
 
       {hasFacts && (
-        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line pt-3">
+        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
           {a.hazards.maxHail && <Fact label={t("Max hail")}>{fmt.precip(Number(a.hazards.maxHail) * 25.4)}</Fact>}
           {a.hazards.maxWind && <Fact label={t("Max wind")}>{gust ? fmt.wind(gust) : a.hazards.maxWind}</Fact>}
           {a.hazards.tornado && (
