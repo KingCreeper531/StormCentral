@@ -6,7 +6,7 @@
  *
  *   node scripts/live-check.mjs [places with something, 40] [address, https://app.stormcentralwx.com]
  *
- * About 10 minutes: it opens a page every 10 seconds at most. CHROME names a browser, else Playwright's own. Open-Meteo is
+ * 10 to 15 minutes: it opens a page every 10 seconds at most. CHROME names a browser, else Playwright's own. Open-Meteo is
  * blocked in it: warnings don't need it. Ends with 1 when something differs. The places are in live-check.txt.
  */
 import { readFileSync } from "node:fs";
