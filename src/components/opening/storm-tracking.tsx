@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { Skeleton } from "../ui/misc";
 import { useAppStore } from "@/store/app-store";
-import { COVER, PAD, PlainHeading } from "./parts";
+import { ArrowWords, COVER, PAD, PlainHeading } from "./parts";
 import { RotationKey, type Mapped } from "./rotation-key";
 
 /** "7:48 PM CDT" → the clock, and the zone beside it in small letters (only there when the place's clock isn't yours). */
@@ -216,7 +216,7 @@ export function StormTracking({
         {list}
         {moreButton}
         <p className="mt-1.5 flex items-center gap-2 text-[0.84375rem] leading-[1.0625rem] font-semibold text-ink-2">
-          {arrow && <EstimateArrowIcon size={30} className={cn("shrink-0 text-ink", minutes && "max-[379px]:hidden")} />}
+          {arrow && <EstimateArrowIcon size={30} className={cn("shrink-0 text-ink group-data-later/radar:invisible", minutes && "max-[379px]:hidden")} />}
           <span className={cn(minutes && "max-[379px]:text-[0.8125rem]")}>{m.tracks.length ? t("Our estimate. Follow official warnings.") : t("Follow official warnings.")}</span>
         </p>
         <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-2 text-[0.84375rem] leading-[1.0625rem] text-ink-2" />
@@ -232,8 +232,7 @@ export function StormTracking({
       {list}
       {moreButton}
       <p className="mt-auto flex items-center gap-[9px] pt-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-        {arrow && <EstimateArrowIcon className="shrink-0 text-ink" />}
-        <span>{arrow ? t("Dashed on the map. Follow official warnings.") : t("Follow official warnings.")}</span>
+        {arrow ? <ArrowWords without={t("Follow official warnings.")}>{t("Dashed on the map. Follow official warnings.")}</ArrowWords> : <span>{t("Follow official warnings.")}</span>}
       </p>
       <RotationKey marks={m.marks} mapped={mapped} className="gap-[9px] pt-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2" />
     </section>

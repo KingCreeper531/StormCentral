@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
-import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
-import { COVER, fitWords, PAD, PlainHeading, slabButton } from "./parts";
+import { StormMarkIcon } from "../map/layers/mark-icons";
+import { ArrowWords, COVER, fitWords, PAD, PlainHeading, slabButton } from "./parts";
 import { RotationKey, type Mapped } from "./rotation-key";
 import { openWarningText } from "./sheet-store";
 
@@ -201,8 +201,7 @@ export function StormLead({
       )}
       {!listed && (mapped || !official) && (
         <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {mapped && !warned && <EstimateArrowIcon className="shrink-0 text-ink" />}
-          <span>{mapped && !warned ? (official ? t("The storm's path is dashed on the map.") : t("Dashed on the map. Follow official warnings.")) : s.note}</span>
+          {!mapped || warned ? <span>{s.note}</span> : official ? <ArrowWords>{t("The storm's path is dashed on the map.")}</ArrowWords> : <ArrowWords without={t("Follow official warnings.")}>{t("Dashed on the map. Follow official warnings.")}</ArrowWords>}
         </p>
       )}
       {!listed && <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2" />}

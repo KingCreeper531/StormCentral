@@ -5,6 +5,7 @@ import { withoutCodes } from "@/lib/alert-text";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
+import { EstimateArrowIcon } from "../map/layers/mark-icons";
 
 /** The side padding everything in the opening shares, so its text lines up with the place's name above it. */
 export const PAD = "px-4 md:px-6";
@@ -14,6 +15,19 @@ export const COVER =
   "before:absolute before:inset-0 before:content-[''] focus-visible:outline-none! focus-visible:before:outline-2 focus-visible:before:-outline-offset-4 focus-visible:before:outline-(--color-accent) focus-visible:before:outline-solid";
 
 /** The pictures' button: 44 px, solid (the one thing to press) or outlined. */
+/** A line about the arrows on the map, with their sign. Radar puts them away over an hour that's still to come (`data-later`): then `without` stands there, in the same room, so nothing moves while the loop plays. */
+export function ArrowWords({ children, without }: { children: string; without?: string }) {
+  return (
+    <span className="grid *:[grid-area:1/1]">
+      <span className="flex items-center gap-[9px] group-data-later/radar:invisible">
+        <EstimateArrowIcon className="shrink-0 text-ink" />
+        <span>{children}</span>
+      </span>
+      {without && <span className="invisible self-center group-data-later/radar:visible">{without}</span>}
+    </span>
+  );
+}
+
 export function slabButton(kind: "solid" | "line", level?: SlabLevel | null, className?: string) {
   return cn(
     "inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-3 py-1.5 text-center text-[0.9375rem] leading-5 font-[650] transition-colors print:hidden",
