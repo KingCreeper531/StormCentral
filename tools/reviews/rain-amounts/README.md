@@ -18,3 +18,18 @@ For 6 hours: 86 (85-87), 79 (76-81) from 68 °F on. With the gauge's hours moved
 
 Not the page's own forecast: that one is a mix, made fresher. Thunder wasn't counted by itself; warm air stands in for it.
 To repeat: `get.py` (one request at a time, some 10 minutes), then `an.py`.
+
+## Whole days (`day.py`)
+
+The same airports and days, 24 hours from 6 UTC on, 68 °F or more at some time:
+
+| Forecast | It rained: stayed under, of 100 | Cases | Twice the limit or more |
+|---|---|---|---|
+| all | 76 (74-78) | 2,013 | 10 in 100 |
+| under 0.1 in | 64 (60-68) | 465 | 21 in 100 |
+| 0.1 to 0.25 in | 76 (72-79) | 507 | 10 in 100 |
+| 0.25 to 0.5 in | 80 (76-83) | 500 | 7 in 100 |
+| 0.5 in and more | 83 to 87 | 541 | 2 to 3 in 100 |
+
+Cooler days: 90 (88-91) of 1,495. With the dry days in (chance of 20 % and more): 84 (82-85) when it's warm.
+Raining at the start and an inch or more forecast for the next 12 hours (292 cases): 41 of 100 got more than the forecast's amount, 15 half as much again.
