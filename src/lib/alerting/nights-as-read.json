@@ -1,0 +1,2104 @@
+{
+ "Asheville": {
+  "place": {
+   "name": "Asheville, NC",
+   "lat": 35.567,
+   "lon": -82.54
+  },
+  "zone": "America/New_York",
+  "from": "2024-09-25T17:00:00-04:00",
+  "to": "2024-09-29T09:00:00-04:00",
+  "bulletins": [
+   {
+    "sent": "2024-09-25T15:51:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.NEW.KGSP.FL.W.0015.240927T0600Z-240928T1200Z/",
+    "onset": "2024-09-27T02:00:00-04:00",
+    "expires": "2024-09-26T04:00:00-04:00",
+    "ends": "2024-09-28T08:00:00-04:00",
+    "headline": "Flood Warning issued September 25 at 3:51PM EDT until September 28 at 8:00AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING IN EFFECT FROM LATE THURSDAY NIGHT TO SATURDAY \nMORNING...\n\n* WHAT...Moderate flooding is forecast.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...From late Thursday night to Saturday morning.\n\n* IMPACTS...At 15.0 feet, Moderate Flooding continues.  Sweeten \n  Creek Rd. and Brook St. flooding continues between Biltmore Ave. \n  and I-40.  Several inches of floodwaters are likely inundating \n  Decatur St., Garfield St., portions of Thompson St., and the first \n  floors of adjacent buildings.  Flooding of land, roadways, and \n  buildings between the Swannanoa River and Brook St.-Fairview Rd. \n  is likely.\n\n* At 16.5 feet, Major Flood Stage. Floodwaters are likely inundating \n  Biltmore Ave. north and south of the Swannanoa River bridge.  \n  Significant flooding of adjacent land, roadways, railroads, and \n  buildings between Sweeten Creek Rd. and the Swannanoa River is \n  likely.\n\n\n* ADDITIONAL DETAILS...\n  - At 2:00 PM EDT Wednesday the stage was 1.9 feet and falling\n    slowly.\n  - Action/Advisory Stage is 8.5 feet.\n  - Forecast...The river will rise to 5.3 feet tomorrow evening.\n    It will then fall to 5.2 feet early Friday morning before the\n    next round of rainfall from Helene. It will then rise above\n    Minor Flood Stage late Friday morning to Moderate Flood Stage\n    and the crest of 15.5 feet early Friday afternoon.  It will\n    then fall below Minor Flood Stage early Saturday morning.\n\n    NOTE: There is a potential for the crest to approach 17 feet.\n\n  - Minor Flood Stage is 10.0 feet.\n    Moderate Flood Stage is 14.5 feet.\n    Major Flood Stage is 16.5 feet.\n\n  - Flood History...This crest compares to a previous crest of\n    15.3 feet on 08/30/1940.  The Swannanoa River crested at\n    19.22 feet during Hurricane Frances on September 8, 2004 and\n    16.74 feet during Hurricane Ivan on September 17, 2004.\n\n  - Http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING IN EFFECT FROM LATE THURSDAY NIGHT TO SATURDAY MORNING"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-25T17:06:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.NEW.KGSP.TR.W.1009.240925T2106Z-000000T0000Z/",
+    "onset": "2024-09-25T17:06:00-04:00",
+    "expires": "2024-09-26T01:15:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 25 at 5:06PM EDT until September 26 at 1:15AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING IN EFFECT...\n\nA Tropical Storm Warning means tropical storm-force winds are \nexpected somewhere within this area within the next 36 hours\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Tropical storm force winds remain \n      possible\n        - Peak Wind Forecast: 20-30 mph with gusts to 50 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Efforts to protect property should now be \n          underway. Prepare for limited wind damage.\n        - ACT: Act now to complete preparations before the wind \n          becomes hazardous.\n\n    - POTENTIAL IMPACTS: Limited\n        - Damage to porches, awnings, carports, sheds, and unanchored \n          mobile homes. Unsecured lightweight objects blown about.\n        - Many large tree limbs broken off. A few trees snapped or \n          uprooted, but with greater numbers in places where trees \n          are shallow rooted. Some fences and roadway signs blown \n          over.\n        - A few roads impassable from debris, particularly within \n          urban or heavily wooded places. Hazardous driving \n          conditions on bridges and other elevated roadways.\n        - Scattered power and communications outages.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional 8-12 inches, with locally \n          higher amounts\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is somewhat favorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for a few \n      tornadoes\n        - The tornado threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Emergency plans should include the potential for a \n          few tornadoes.\n        - PREPARE: If your shelter is particularly vulnerable to \n          tornadoes, prepare to relocate to safe shelter before \n          hazardous weather arrives.\n        - ACT: If a tornado warning is issued, be ready to shelter \n          quickly.\n\n    - POTENTIAL IMPACTS: Limited\n        - The occurrence of isolated tornadoes can hinder the \n          execution of emergency plans during tropical events.\n        - A few places may experience tornado damage, along with \n          power and communications disruptions.\n        - Locations could realize roofs peeled off buildings, \n          chimneys toppled, mobile homes pushed off foundations or \n          overturned, large tree tops and branches snapped off, \n          shallow-rooted trees knocked over, moving vehicles blown \n          off roads, and small boats pulled from moorings.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-25T18:12:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.NEW.KGSP.FF.W.0053.240925T2212Z-240926T0315Z/",
+    "onset": "2024-09-25T18:12:00-04:00",
+    "expires": "2024-09-25T23:15:00-04:00",
+    "ends": "2024-09-25T23:15:00-04:00",
+    "headline": "Flash Flood Warning issued September 25 at 6:12PM EDT until September 25 at 11:15PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "* Flash Flood Warning for...\n  Central Buncombe County in western North Carolina...\n  Northwestern Henderson County in western North Carolina...\n  Southeastern Madison County in western North Carolina...\n\n* Until 1115 PM EDT.\n\n* At 612 PM EDT, A slow moving band of training thunderstorms has \n  resulted in between 2 and 3 inches of rain through the Asheville \n  metro and surrounding areas. Urban flooding is already ongoing \n  across the city of Asheville. The expected rainfall rate is 1.5 to \n  2.5 inches in 1 hour. Additional rainfall amounts of 1 to 3 inches \n  are possible in the warned area. Flash flooding is ongoing or \n  expected to begin shortly.\n\n  HAZARD...Flash flooding caused by thunderstorms.\n\n  SOURCE...Radar.\n\n  IMPACT...Flash flooding of small creeks and streams, urban\n           areas, highways, streets and underpasses as well as\n           other poor drainage and low-lying areas.\n\n* Some locations that will experience flash flooding include...\n  Downtown Asheville, Hendersonville, East Asheville, Arden, West \n  Asheville, North Asheville, Mills River, Woodfin, Fletcher, \n  Etowah, Weaverville, Mountain Home, Mars Hill, Biltmore Forest, \n  Bent Creek, B.R. Parkway-Nc Arboretum To East Asheville, \n  UNC-Asheville, Skyland, Biltmore Park and Enka.",
+    "parameters": {
+     "flashFloodDetection": [
+      "RADAR INDICATED"
+     ]
+    },
+    "outline": [
+     [
+      35.78,
+      -82.61
+     ],
+     [
+      35.83,
+      -82.52
+     ],
+     [
+      35.79,
+      -82.42
+     ],
+     [
+      35.54,
+      -82.46
+     ],
+     [
+      35.33,
+      -82.5
+     ],
+     [
+      35.3,
+      -82.57
+     ],
+     [
+      35.33,
+      -82.65
+     ],
+     [
+      35.37,
+      -82.69
+     ],
+     [
+      35.38,
+      -82.7
+     ],
+     [
+      35.39,
+      -82.71
+     ],
+     [
+      35.44,
+      -82.7
+     ],
+     [
+      35.64,
+      -82.67
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-25T22:59:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CON.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "onset": "2024-09-25T22:59:00-04:00",
+    "expires": "2024-09-26T07:00:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 25 at 10:59PM EDT until September 26 at 7:00AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 55 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Efforts to protect property should now be \n          underway. Prepare for limited wind damage.\n        - ACT: Act now to complete preparations before the wind \n          becomes hazardous.\n\n    - POTENTIAL IMPACTS: Limited\n        - Damage to porches, awnings, carports, sheds, and unanchored \n          mobile homes. Unsecured lightweight objects blown about.\n        - Many large tree limbs broken off. A few trees snapped or \n          uprooted, but with greater numbers in places where trees \n          are shallow rooted. Some fences and roadway signs blown \n          over.\n        - A few roads impassable from debris, particularly within \n          urban or heavily wooded places. Hazardous driving \n          conditions on bridges and other elevated roadways.\n        - Scattered power and communications outages.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional 6-10 inches, with locally \n          higher amounts\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is somewhat favorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for a few \n      tornadoes\n        - The tornado threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Emergency plans should include the potential for a \n          few tornadoes.\n        - PREPARE: If your shelter is particularly vulnerable to \n          tornadoes, prepare to relocate to safe shelter before \n          hazardous weather arrives.\n        - ACT: If a tornado warning is issued, be ready to shelter \n          quickly.\n\n    - POTENTIAL IMPACTS: Limited\n        - The occurrence of isolated tornadoes can hinder the \n          execution of emergency plans during tropical events.\n        - A few places may experience tornado damage, along with \n          power and communications disruptions.\n        - Locations could realize roofs peeled off buildings, \n          chimneys toppled, mobile homes pushed off foundations or \n          overturned, large tree tops and branches snapped off, \n          shallow-rooted trees knocked over, moving vehicles blown \n          off roads, and small boats pulled from moorings.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-25T23:14:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.EXP.KGSP.FF.W.0053.000000T0000Z-240926T0315Z/",
+    "over": true
+   },
+   {
+    "sent": "2024-09-26T01:11:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FL.W.0015.240927T0000Z-240928T1200Z/",
+    "onset": "2024-09-26T20:00:00-04:00",
+    "expires": "2024-09-28T08:00:00-04:00",
+    "ends": "2024-09-28T08:00:00-04:00",
+    "headline": "Flood Warning issued September 26 at 1:11AM EDT until September 28 at 8:00AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT FROM THIS EVENING TO SATURDAY \nMORNING...\n\n* WHAT...Moderate flooding is forecast.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...From this evening to Saturday morning.\n\n* IMPACTS...At 15.0 feet, Moderate Flooding continues.  Sweeten \n  Creek Rd. and Brook St. flooding continues between Biltmore Ave. \n  and I-40.  Several inches of floodwaters are likely inundating \n  Decatur St., Garfield St., portions of Thompson St., and the first \n  floors of adjacent buildings.  Flooding of land, roadways, and \n  buildings between the Swannanoa River and Brook St.-Fairview Rd. \n  is likely.\n\n* At 16.5 feet, Major Flood Stage. Floodwaters are likely inundating \n  Biltmore Ave. north and south of the Swannanoa River bridge.  \n  Significant flooding of adjacent land, roadways, railroads, and \n  buildings between Sweeten Creek Rd. and the Swannanoa River is \n  likely.\n\n\n* ADDITIONAL DETAILS...\n  - At 12:00 AM EDT Thursday the stage was 5.8 feet and nearly\n    steady.\n  - Action/Advisory Stage is 8.5 feet.\n  - Forecast...The river will rise to 7.8 feet later this morning\n    then hold nearly steady through Thursday afternoon. It will\n    rise above Minor Flood Stage just after midnight tonight to\n    Moderate Flood Stage and a crest of 15.5 feet early tomorrow\n    afternoon.  It will then fall below Minor Flood Stage early\n    Saturday morning.\n\n    NOTE: There is a potential for the crest to approach 17 feet.\n\n  - Minor Flood Stage is 10.0 feet.\n    Moderate Flood Stage is 14.5 feet.\n    Major Flood Stage is 16.5 feet.\n\n  - Flood History...This crest compares to a previous crest of\n    15.3 feet on 08/30/1940.  The Swannanoa River crested at\n    19.22 feet during Hurricane Frances on September 8, 2004 and\n    16.74 feet during Hurricane Ivan on September 17, 2004.\n\n  - Http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT FROM THIS EVENING TO SATURDAY MORNING"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-26T03:30:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.CON.KGSP.FL.W.0015.240927T0000Z-240928T1200Z/",
+    "onset": "2024-09-26T20:00:00-04:00",
+    "expires": "2024-09-28T08:00:00-04:00",
+    "ends": "2024-09-28T08:00:00-04:00",
+    "headline": "Flood Warning issued September 26 at 3:30AM EDT until September 28 at 8:00AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING REMAINS IN EFFECT FROM THIS EVENING TO SATURDAY \nMORNING...\n\n* WHAT...Moderate flooding is forecast.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...From this evening to Saturday morning.\n\n* IMPACTS...At 10.0 feet, Minor Flood Stage.  Backwater effects from \n  the Swannanoa River may be causing flooding along Sweeten Creek \n  forcing floodwaters onto Garfield St.  Swannanoa River floodwaters \n  are approaching and may be flooding parts of Swannanoa River Rd. \n  (NC 81), Caledonia Rd., Glendale Ave., and Thompson St.\n\n* At 15.0 feet, Moderate Flooding continues.  Sweeten Creek Rd. and \n  Brook St. flooding continues between Biltmore Ave. and I-40.  \n  Several inches of floodwaters are likely inundating Decatur St., \n  Garfield St., portions of Thompson St., and the first floors of \n  adjacent buildings.  Flooding of land, roadways, and buildings \n  between the Swannanoa River and Brook St.-Fairview Rd. is likely.\n\n* At 16.5 feet, Major Flood Stage. Floodwaters are likely inundating \n  Biltmore Ave. north and south of the Swannanoa River bridge.  \n  Significant flooding of adjacent land, roadways, railroads, and \n  buildings between Sweeten Creek Rd. and the Swannanoa River is \n  likely.\n\n\n* ADDITIONAL DETAILS...\n  - At 3:15 AM EDT Thursday the stage was 9.9 feet and rising\n    steadily.\n  - Action/Advisory Stage is 8.5 feet.\n  - Forecast...The river is exceeding Minor Flood Stage.  It may\n    crest briefly near 11.0 feet this morning, then rise to\n    Moderate Flood Stage and a crest of 15.5 feet early tomorrow\n    afternoon.  It will then fall below Minor Flood Stage early\n    Saturday morning.\n\n    NOTE: There is a potential for the crest to approach 17 feet.\n\n  - Minor Flood Stage is 10.0 feet.\n    Moderate Flood Stage is 14.5 feet.\n    Major Flood Stage is 16.5 feet.\n\n  - Flood History...This crest compares to a previous crest of\n    15.3 feet on 08/30/1940.  The Swannanoa River crested at\n    19.22 feet during Hurricane Frances on September 8, 2004 and\n    16.74 feet during Hurricane Ivan on September 17, 2004.\n\n  - Http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING REMAINS IN EFFECT FROM THIS EVENING TO SATURDAY MORNING"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-26T05:04:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CON.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "onset": "2024-09-26T05:04:00-04:00",
+    "expires": "2024-09-26T13:15:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 26 at 5:04AM EDT until September 26 at 1:15PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 65 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Efforts to protect property should now be \n          underway. Prepare for limited wind damage.\n        - ACT: Act now to complete preparations before the wind \n          becomes hazardous.\n\n    - POTENTIAL IMPACTS: Limited\n        - Damage to porches, awnings, carports, sheds, and unanchored \n          mobile homes. Unsecured lightweight objects blown about.\n        - Many large tree limbs broken off. A few trees snapped or \n          uprooted, but with greater numbers in places where trees \n          are shallow rooted. Some fences and roadway signs blown \n          over.\n        - A few roads impassable from debris, particularly within \n          urban or heavily wooded places. Hazardous driving \n          conditions on bridges and other elevated roadways.\n        - Scattered power and communications outages.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional 6-10 inches, with locally \n          higher amounts\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is somewhat favorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for a few \n      tornadoes\n        - The tornado threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Emergency plans should include the potential for a \n          few tornadoes.\n        - PREPARE: If your shelter is particularly vulnerable to \n          tornadoes, prepare to relocate to safe shelter before \n          hazardous weather arrives.\n        - ACT: If a tornado warning is issued, be ready to shelter \n          quickly.\n\n    - POTENTIAL IMPACTS: Limited\n        - The occurrence of isolated tornadoes can hinder the \n          execution of emergency plans during tropical events.\n        - A few places may experience tornado damage, along with \n          power and communications disruptions.\n        - Locations could realize roofs peeled off buildings, \n          chimneys toppled, mobile homes pushed off foundations or \n          overturned, large tree tops and branches snapped off, \n          shallow-rooted trees knocked over, moving vehicles blown \n          off roads, and small boats pulled from moorings.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-26T11:16:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CON.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "onset": "2024-09-26T11:16:00-04:00",
+    "expires": "2024-09-26T19:30:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 26 at 11:16AM EDT until September 26 at 7:30PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 65 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Efforts to protect property should now be \n          underway. Prepare for limited wind damage.\n        - ACT: Act now to complete preparations before the wind \n          becomes hazardous.\n\n    - POTENTIAL IMPACTS: Limited\n        - Damage to porches, awnings, carports, sheds, and unanchored \n          mobile homes. Unsecured lightweight objects blown about.\n        - Many large tree limbs broken off. A few trees snapped or \n          uprooted, but with greater numbers in places where trees \n          are shallow rooted. Some fences and roadway signs blown \n          over.\n        - A few roads impassable from debris, particularly within \n          urban or heavily wooded places. Hazardous driving \n          conditions on bridges and other elevated roadways.\n        - Scattered power and communications outages.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional 4-8 inches, with locally \n          higher amounts\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is somewhat favorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for a few \n      tornadoes\n        - The tornado threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Emergency plans should include the potential for a \n          few tornadoes.\n        - PREPARE: If your shelter is particularly vulnerable to \n          tornadoes, prepare to relocate to safe shelter before \n          hazardous weather arrives.\n        - ACT: If a tornado warning is issued, be ready to shelter \n          quickly.\n\n    - POTENTIAL IMPACTS: Limited\n        - The occurrence of isolated tornadoes can hinder the \n          execution of emergency plans during tropical events.\n        - A few places may experience tornado damage, along with \n          power and communications disruptions.\n        - Locations could realize roofs peeled off buildings, \n          chimneys toppled, mobile homes pushed off foundations or \n          overturned, large tree tops and branches snapped off, \n          shallow-rooted trees knocked over, moving vehicles blown \n          off roads, and small boats pulled from moorings.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-26T12:44:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FL.W.0015.240926T1644Z-240929T0630Z/",
+    "onset": "2024-09-26T12:44:00-04:00",
+    "expires": "2024-09-27T00:45:00-04:00",
+    "ends": "2024-09-29T02:30:00-04:00",
+    "headline": "Flood Warning issued September 26 at 12:44PM EDT until September 29 at 2:30AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT FROM THIS AFTERNOON TO EARLY SUNDAY \nMORNING...\n\n* WHAT...Major flooding is forecast. This approaches the flood of \n  record.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...From this afternoon to early Sunday morning.\n\n* IMPACTS...At 19.0 feet, Major Flooding continues. Significant \n  flooding around Biltmore Village continues including Brook St., \n  Lodge St., Swan St., Angle St., and Boston Way.  Floodwater levels \n  are similar to those which occurred during Hurricane Frances in \n  early September 2004.\n  At 21.0 feet, Major Flooding continues.  Devastating flooding of \n  the Swannanoa River Valley is likely.  Biltmore Village and \n  surrounding areas in the Swannanoa River Valley are experiencing \n  the worst flooding since measurements began in 1920.\n\n* ADDITIONAL DETAILS...\n  - At 12:15 PM EDT Thursday the stage was 9.4 feet.\n  - Action/Advisory Stage is 8.5 feet.\n  - Forecast...The river is expected to rise above flood stage\n    this afternoon to a crest of 21.0 feet early tomorrow\n    afternoon. It will then fall below flood stage early Saturday\n    afternoon.\n  - Flood stage is 10.0 feet.\n  - Flood History...This crest compares to a previous crest of\n    20.7 feet on 07/16/1916.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT FROM THIS AFTERNOON TO EARLY SUNDAY MORNING"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-26T17:09:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CON.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "onset": "2024-09-26T17:09:00-04:00",
+    "expires": "2024-09-27T01:15:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 26 at 5:09PM EDT until September 27 at 1:15AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 70 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Remaining efforts to protect property should be \n          completed as soon as possible. Prepare for limited wind \n          damage.\n        - ACT: Move to safe shelter before the wind becomes hazardous.\n\n    - POTENTIAL IMPACTS: Limited\n        - Damage to porches, awnings, carports, sheds, and unanchored \n          mobile homes. Unsecured lightweight objects blown about.\n        - Many large tree limbs broken off. A few trees snapped or \n          uprooted, but with greater numbers in places where trees \n          are shallow rooted. Some fences and roadway signs blown \n          over.\n        - A few roads impassable from debris, particularly within \n          urban or heavily wooded places. Hazardous driving \n          conditions on bridges and other elevated roadways.\n        - Scattered power and communications outages.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional 4-8 inches, with locally \n          higher amounts\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is somewhat favorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for a few \n      tornadoes\n        - The tornado threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Emergency plans should include the potential for a \n          few tornadoes.\n        - PREPARE: If your shelter is particularly vulnerable to \n          tornadoes, prepare to relocate to safe shelter before \n          hazardous weather arrives.\n        - ACT: If a tornado warning is issued, be ready to shelter \n          quickly.\n\n    - POTENTIAL IMPACTS: Limited\n        - The occurrence of isolated tornadoes can hinder the \n          execution of emergency plans during tropical events.\n        - A few places may experience tornado damage, along with \n          power and communications disruptions.\n        - Locations could realize roofs peeled off buildings, \n          chimneys toppled, mobile homes pushed off foundations or \n          overturned, large tree tops and branches snapped off, \n          shallow-rooted trees knocked over, moving vehicles blown \n          off roads, and small boats pulled from moorings.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-26T21:02:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.NEW.KGSP.FF.W.0071.240927T0102Z-240927T0600Z/",
+    "onset": "2024-09-26T21:02:00-04:00",
+    "expires": "2024-09-27T02:00:00-04:00",
+    "ends": "2024-09-27T02:00:00-04:00",
+    "headline": "Flash Flood Warning issued September 26 at 9:02PM EDT until September 27 at 2:00AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "* Flash Flood Warning for...\n  Buncombe County in western North Carolina...\n  Southeastern Haywood County in western North Carolina...\n  Southeastern Jackson County in western North Carolina...\n  Central Transylvania County in western North Carolina...\n\n* Until 200 AM EDT.\n\n* At 902 PM EDT, Persistent moderate to heavy rain across the area \n  today has resulted in between 4 and 6 inches of rain. A band of \n  moderate to heavy rain with rainfall rates of 1 to 2 inches in 1 \n  hour is moving into the area with saturated soils. Additional \n  rainfall amounts of 1 to 2 inches are possible in the warned area, \n  which will result in additional flash flooding. Flash flooding is \n  ongoing or expected to begin shortly.\n\n  HAZARD...Flash flooding caused by heavy rain.\n\n  SOURCE...Radar.\n\n  IMPACT...Flash flooding of small creeks and streams, urban\n           areas, highways, streets and underpasses as well as\n           other poor drainage and low-lying areas.\n\n* Some locations that will experience flash flooding include...\n  Downtown Asheville, Brevard, Arden, East Asheville, West \n  Asheville, North Asheville, Black Mountain, Mills River, Woodfin, \n  Fletcher, Swannanoa, Canton, Lake Junaluska, Weaverville, Fairview \n  In Buncombe County, Biltmore Forest, Bent Creek, Clyde, Mount \n  Pisgah and B.R. Parkway-Mount Pisgah To The Nc Arboretum.",
+    "parameters": {
+     "flashFloodDetection": [
+      "RADAR INDICATED"
+     ]
+    },
+    "outline": [
+     [
+      35.39,
+      -82.98
+     ],
+     [
+      35.68,
+      -82.9
+     ],
+     [
+      35.69,
+      -82.8
+     ],
+     [
+      35.8,
+      -82.51
+     ],
+     [
+      35.82,
+      -82.38
+     ],
+     [
+      35.8,
+      -82.34
+     ],
+     [
+      35.75,
+      -82.33
+     ],
+     [
+      35.71,
+      -82.28
+     ],
+     [
+      35.7,
+      -82.32
+     ],
+     [
+      35.57,
+      -82.37
+     ],
+     [
+      35.49,
+      -82.31
+     ],
+     [
+      35.44,
+      -82.54
+     ],
+     [
+      35.42,
+      -82.53
+     ],
+     [
+      35.46,
+      -82.67
+     ],
+     [
+      35.42,
+      -82.74
+     ],
+     [
+      35.3,
+      -82.62
+     ],
+     [
+      35.11,
+      -83.18
+     ],
+     [
+      35.16,
+      -83.22
+     ],
+     [
+      35.22,
+      -83.22
+     ],
+     [
+      35.23,
+      -83.25
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-26T21:48:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.CON.KGSP.FL.W.0015.000000T0000Z-240929T0630Z/",
+    "onset": "2024-09-26T21:48:00-04:00",
+    "expires": "2024-09-27T10:00:00-04:00",
+    "ends": "2024-09-29T02:30:00-04:00",
+    "headline": "Flood Warning issued September 26 at 9:48PM EDT until September 29 at 2:30AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING REMAINS IN EFFECT UNTIL EARLY SUNDAY MORNING...\n\n* WHAT...Major flooding is forecast. This approaches the flood of \n  record.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...Until early Sunday morning.\n\n* IMPACTS...At 19.0 feet, Major Flooding continues. Significant \n  flooding around Biltmore Village continues including Brook St., \n  Lodge St., Swan St., Angle St., and Boston Way.  Floodwater levels \n  are similar to those which occurred during Hurricane Frances in \n  early September 2004.\n  At 21.0 feet, Major Flooding continues.  Devastating flooding of \n  the Swannanoa River Valley is likely.  Biltmore Village and \n  surrounding areas in the Swannanoa River Valley are experiencing \n  the worst flooding since measurements began in 1920.\n\n* ADDITIONAL DETAILS...\n  - At 8:00 PM EDT Thursday the stage was 7.5 feet.\n  - Bankfull stage is 8.5 feet.\n  - Forecast...The river is expected to rise above flood stage\n    late this evening to a crest of 21.0 feet early tomorrow\n    afternoon. It will then fall below flood stage early Saturday\n    afternoon.\n  - Flood stage is 10.0 feet.\n  - Flood History...This crest compares to a previous crest of\n    20.7 feet on 07/16/1916.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING REMAINS IN EFFECT UNTIL EARLY SUNDAY MORNING"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-26T22:44:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CON.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "onset": "2024-09-26T22:44:00-04:00",
+    "expires": "2024-09-27T06:45:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 26 at 10:44PM EDT until September 27 at 6:45AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 75 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Remaining efforts to protect property should be \n          completed as soon as possible. Prepare for limited wind \n          damage.\n        - ACT: Move to safe shelter before the wind becomes hazardous.\n\n    - POTENTIAL IMPACTS: Limited\n        - Damage to porches, awnings, carports, sheds, and unanchored \n          mobile homes. Unsecured lightweight objects blown about.\n        - Many large tree limbs broken off. A few trees snapped or \n          uprooted, but with greater numbers in places where trees \n          are shallow rooted. Some fences and roadway signs blown \n          over.\n        - A few roads impassable from debris, particularly within \n          urban or heavily wooded places. Hazardous driving \n          conditions on bridges and other elevated roadways.\n        - Scattered power and communications outages.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional 3-6 inches, with locally \n          higher amounts\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is somewhat favorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for a few \n      tornadoes\n        - The tornado threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Emergency plans should include the potential for a \n          few tornadoes.\n        - PREPARE: If your shelter is particularly vulnerable to \n          tornadoes, prepare to relocate to safe shelter before \n          hazardous weather arrives.\n        - ACT: If a tornado warning is issued, be ready to shelter \n          quickly.\n\n    - POTENTIAL IMPACTS: Limited\n        - The occurrence of isolated tornadoes can hinder the \n          execution of emergency plans during tropical events.\n        - A few places may experience tornado damage, along with \n          power and communications disruptions.\n        - Locations could realize roofs peeled off buildings, \n          chimneys toppled, mobile homes pushed off foundations or \n          overturned, large tree tops and branches snapped off, \n          shallow-rooted trees knocked over, moving vehicles blown \n          off roads, and small boats pulled from moorings.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-27T01:38:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.EXT.KGSP.FF.W.0071.000000T0000Z-240927T0800Z/",
+    "onset": "2024-09-27T01:38:00-04:00",
+    "expires": "2024-09-27T04:00:00-04:00",
+    "ends": "2024-09-27T04:00:00-04:00",
+    "headline": "Flash Flood Warning issued September 27 at 1:38AM EDT until September 27 at 4:00AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "* Flash Flood Warning for...\n  Buncombe County in western North Carolina...\n  Southeastern Haywood County in western North Carolina...\n  Southeastern Jackson County in western North Carolina...\n  Central Transylvania County in western North Carolina...\n\n* Until 400 AM EDT.\n\n* At 138 AM EDT, Persistent moderate to heavy rain across the area \n  today has resulted in between 5 and 7 inches of rain. Additional \n  rainfall amounts of 1 to 2 inches are possible in the warned area, \n  which will result in additional flash flooding. Flash flooding is \n  ongoing or expected to begin shortly.\n\n  HAZARD...Flash flooding caused by heavy rain.\n\n  SOURCE...Radar.\n\n  IMPACT...Flash flooding of small creeks and streams, urban\n           areas, highways, streets and underpasses as well as\n           other poor drainage and low-lying areas.\n\n* Some locations that will experience flash flooding include...\n  Downtown Asheville, Brevard, Arden, East Asheville, West \n  Asheville, North Asheville, Black Mountain, Mills River, Woodfin, \n  Fletcher, Swannanoa, Canton, Lake Junaluska, Weaverville, Fairview \n  In Buncombe County, Biltmore Forest, Bent Creek, Clyde, Mount \n  Pisgah and B.R. Parkway-Mount Pisgah To The Nc Arboretum.",
+    "parameters": {
+     "flashFloodDetection": [
+      "RADAR INDICATED"
+     ]
+    },
+    "outline": [
+     [
+      35.39,
+      -82.98
+     ],
+     [
+      35.68,
+      -82.9
+     ],
+     [
+      35.69,
+      -82.8
+     ],
+     [
+      35.8,
+      -82.51
+     ],
+     [
+      35.82,
+      -82.38
+     ],
+     [
+      35.8,
+      -82.34
+     ],
+     [
+      35.75,
+      -82.33
+     ],
+     [
+      35.71,
+      -82.28
+     ],
+     [
+      35.7,
+      -82.32
+     ],
+     [
+      35.57,
+      -82.37
+     ],
+     [
+      35.49,
+      -82.31
+     ],
+     [
+      35.44,
+      -82.54
+     ],
+     [
+      35.42,
+      -82.53
+     ],
+     [
+      35.46,
+      -82.67
+     ],
+     [
+      35.42,
+      -82.74
+     ],
+     [
+      35.3,
+      -82.62
+     ],
+     [
+      35.11,
+      -83.18
+     ],
+     [
+      35.16,
+      -83.22
+     ],
+     [
+      35.22,
+      -83.22
+     ],
+     [
+      35.23,
+      -83.25
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T03:16:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.NEW.KGSP.FF.W.0085.240927T0716Z-240927T1215Z/",
+    "onset": "2024-09-27T03:16:00-04:00",
+    "expires": "2024-09-27T08:15:00-04:00",
+    "ends": "2024-09-27T08:15:00-04:00",
+    "headline": "Flash Flood Warning issued September 27 at 3:16AM EDT until September 27 at 8:15AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "* Flash Flood Warning for...\n  Buncombe County in western North Carolina...\n  Haywood County in western North Carolina...\n\n* Until 815 AM EDT.\n\n* At 316 AM EDT, Doppler radar indicated thunderstorms producing \n  heavy rain across the warned area. Between 6 and 9 inches of rain \n  have fallen.  Significant flooding appears likely across much of \n  the warned area, with numerous road closures and water rescues \n  likely, damage to even well-built structures, and standing in \n  low-lying areas.\n\n  HAZARD...Life threatening flash flooding. Thunderstorms\n           producing flash flooding.\n\n  SOURCE...Radar.\n\n  IMPACT...Life threatening flash flooding of creeks and streams,\n           urban areas, highways, streets and underpasses.\n\n* Some locations that will experience flash flooding include...\n  Downtown Asheville, Waynesville, East Asheville, Arden, West \n  Asheville, North Asheville, Cherokee, Black Mountain, Mills River, \n  Woodfin, Fletcher, Swannanoa, Canton, Lake Junaluska, Weaverville, \n  Fairview In Buncombe County, Biltmore Forest, Bent Creek, Clyde \n  and Maggie Valley.",
+    "parameters": {
+     "flashFloodDamageThreat": [
+      "CONSIDERABLE"
+     ],
+     "flashFloodDetection": [
+      "RADAR INDICATED"
+     ]
+    },
+    "outline": [
+     [
+      35.69,
+      -82.8
+     ],
+     [
+      35.8,
+      -82.51
+     ],
+     [
+      35.82,
+      -82.36
+     ],
+     [
+      35.71,
+      -82.28
+     ],
+     [
+      35.59,
+      -82.29
+     ],
+     [
+      35.53,
+      -82.17
+     ],
+     [
+      35.52,
+      -82.23
+     ],
+     [
+      35.46,
+      -82.25
+     ],
+     [
+      35.5,
+      -82.33
+     ],
+     [
+      35.42,
+      -82.54
+     ],
+     [
+      35.45,
+      -82.7
+     ],
+     [
+      35.32,
+      -82.83
+     ],
+     [
+      35.29,
+      -82.92
+     ],
+     [
+      35.51,
+      -83.19
+     ],
+     [
+      35.55,
+      -83.16
+     ],
+     [
+      35.67,
+      -83.18
+     ],
+     [
+      35.72,
+      -83.26
+     ],
+     [
+      35.79,
+      -83.08
+     ],
+     [
+      35.79,
+      -82.96
+     ],
+     [
+      35.68,
+      -82.9
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T03:27:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.CAN.KGSP.FF.W.0071.000000T0000Z-240927T0800Z/",
+    "over": true
+   },
+   {
+    "sent": "2024-09-27T04:34:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CON.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "onset": "2024-09-27T04:34:00-04:00",
+    "expires": "2024-09-27T12:45:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 27 at 4:34AM EDT until September 27 at 12:45PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 30-40 mph with gusts to 75 mph\n        - Window for Tropical Storm force winds: through the next few \n          hours\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Last minute efforts to protect property should now \n          be complete. The area remains subject to limited wind \n          damage.\n        - ACT: Now is the time to shelter from hazardous wind.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional 3-6 inches, with locally \n          higher amounts\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is somewhat favorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for a few \n      tornadoes\n        - The tornado threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Emergency plans should continue to include possible \n          tornadoes.\n        - PREPARE: Stay within your shelter keeping informed of the \n          latest tornado situation.\n        - ACT: Move quickly to the safest place within your shelter \n          if a tornado warning is issued.\n\n    - POTENTIAL IMPACTS: Limited\n        - The occurrence of isolated tornadoes can hinder the \n          execution of emergency plans during tropical events.\n        - A few places may experience tornado damage, along with \n          power and communications disruptions.\n        - Locations could realize roofs peeled off buildings, \n          chimneys toppled, mobile homes pushed off foundations or \n          overturned, large tree tops and branches snapped off, \n          shallow-rooted trees knocked over, moving vehicles blown \n          off roads, and small boats pulled from moorings.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-27T05:30:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.NEW.KGSP.FF.W.0097.240927T0930Z-240927T1715Z/",
+    "onset": "2024-09-27T05:30:00-04:00",
+    "expires": "2024-09-27T13:15:00-04:00",
+    "ends": "2024-09-27T13:15:00-04:00",
+    "headline": "Flash Flood Warning issued September 27 at 5:30AM EDT until September 27 at 1:15PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLASH FLOOD EMERGENCY FOR SWANNANOA RIVER VALLEY BELOW NORTH FORK \nRESERVOIR...\n\nThe National Weather Service in Greenville-Spartanburg has issued a\n\n* Flash Flood Warning for...\n  East Central Buncombe County in western North Carolina...\n\n* Until 115 PM EDT Friday.\n\n* At 530 AM EDT, Buncombe County Emergency Management is reporting \n  significant flows coming from the North Fork Reservoir on the \n  North Fork Swannanoa River due to the excessive rainfall observed \n  since last Wednesday.  Additional significant flows are \n  originating from the headwaters of the Swannanoa River near and \n  above Montreat and Black Mountain as well as other tributaries of \n  the Swannanoa River.  Rapid rises are imminent along the Swannanoa \n  River, resulting in major, catastophic, and potentially historic \n  flash flooding within the valley.  There is an increasing \n  likelihood that this flooding will exceed the flash flooding \n  observed in September 2004.  Prepare NOW and heed all evacuation \n  and other guidance from Buncombe County and local law enforcement \n  in order to protect your life.\n\n* Additional torrential rainfall is imminent for the North Fork \n  Swannanoa River and the Swannanoa River Valley which will \n  significantly exacerbate developing Major flood conditions, \n  leading to the potentially historic rainfall anticipated.\n\n  This is a FLASH FLOOD EMERGENCY for Swannanoa River Valley below \n  North Fork Reservoir. This is a PARTICULARLY DANGEROUS SITUATION. \n  SEEK HIGHER GROUND NOW!\n\n  HAZARD...Life threatening flash flooding. Heavy rain producing\n           flash flooding.\n\n  SOURCE...Emergency management reported.\n\n  IMPACT...This is a PARTICULARLY DANGEROUS SITUATION. SEEK\n           HIGHER GROUND NOW! Life threatening flash flooding of\n           low water crossings, small creeks and streams, urban\n           areas, highways, streets and underpasses.\n\n* Some locations that may experience catastrophic flash flooding \n  include...\n  Downtown Asheville, East Asheville, West Asheville, North \n  Asheville, Black Mountain, Swannanoa, Biltmore Forest, Warren \n  Wilson College\n\nA sheltering location is open at the WNC Agricultural Center.  \nPlease monitor the latest guidance from Buncombe County governement \nat https://buncombeready.org.",
+    "parameters": {
+     "flashFloodDamageThreat": [
+      "CATASTROPHIC"
+     ],
+     "flashFloodDetection": [
+      "OBSERVED"
+     ],
+     "NWSheadline": [
+      "FLASH FLOOD EMERGENCY FOR SWANNANOA RIVER VALLEY BELOW NORTH FORK RESERVOIR"
+     ]
+    },
+    "outline": [
+     [
+      35.59,
+      -82.36
+     ],
+     [
+      35.55,
+      -82.5
+     ],
+     [
+      35.55,
+      -82.56
+     ],
+     [
+      35.6,
+      -82.59
+     ],
+     [
+      35.6,
+      -82.57
+     ],
+     [
+      35.62,
+      -82.5
+     ],
+     [
+      35.63,
+      -82.41
+     ],
+     [
+      35.63,
+      -82.4
+     ],
+     [
+      35.64,
+      -82.39
+     ],
+     [
+      35.64,
+      -82.38
+     ],
+     [
+      35.69,
+      -82.35
+     ],
+     [
+      35.68,
+      -82.33
+     ],
+     [
+      35.67,
+      -82.29
+     ],
+     [
+      35.6,
+      -82.29
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T07:57:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.NEW.KGSP.FF.W.0106.240927T1157Z-240927T1745Z/",
+    "onset": "2024-09-27T07:57:00-04:00",
+    "expires": "2024-09-27T13:45:00-04:00",
+    "ends": "2024-09-27T13:45:00-04:00",
+    "headline": "Flash Flood Warning issued September 27 at 7:57AM EDT until September 27 at 1:45PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLASH FLOOD EMERGENCY FOR BUNCOMBE COUNTY...\n\nThe National Weather Service in Greenville-Spartanburg has issued a\n\n* Flash Flood Warning for...\n  Buncombe County in western North Carolina...\n\n* Until 145 PM EDT.\n\n* At 757 AM EDT, emergency management reported widespread \n  catastrophic flooding resulting in damage to infrastructure and \n  inundation of countless homes and businesses.  Emergency managers \n  request that those in low-lying areas seek higher ground \n  immediately.  Potential for life-threatening landslides is greatly \n  increased.\n\n  This is a FLASH FLOOD EMERGENCY for Buncombe County. This is a \n  PARTICULARLY DANGEROUS SITUATION. SEEK HIGHER GROUND NOW!\n\n  HAZARD...Life threatening flash flooding. Thunderstorms\n           producing flash flooding.\n\n  SOURCE...Emergency management reported.\n\n  IMPACT...This is a PARTICULARLY DANGEROUS SITUATION. SEEK\n           HIGHER GROUND NOW! Life threatening flash flooding of\n           low water crossings, small creeks and streams, urban\n           areas, highways, streets and underpasses.  Numerous\n           road closures.  Damage to roads, homes, and bridges.\n           High risk of dangerous landslides.\n\n* Some locations that will experience flash flooding include...\n  Downtown Asheville, East Asheville, Arden, West Asheville, North \n  Asheville, Black Mountain, Mills River, Woodfin, Fletcher, \n  Swannanoa, Weaverville, Fairview In Buncombe County, Biltmore \n  Forest, Bent Creek, UNC-Asheville, B.R. Parkway-Nc Arboretum To \n  East Asheville, Warren Wilson College, B.R. Parkway-East Asheville \n  To Craggy Gardens, Skyland and Biltmore Park.",
+    "parameters": {
+     "flashFloodDamageThreat": [
+      "CATASTROPHIC"
+     ],
+     "flashFloodDetection": [
+      "OBSERVED"
+     ],
+     "NWSheadline": [
+      "FLASH FLOOD EMERGENCY FOR BUNCOMBE COUNTY"
+     ]
+    },
+    "outline": [
+     [
+      35.75,
+      -82.33
+     ],
+     [
+      35.71,
+      -82.28
+     ],
+     [
+      35.61,
+      -82.27
+     ],
+     [
+      35.59,
+      -82.29
+     ],
+     [
+      35.53,
+      -82.17
+     ],
+     [
+      35.52,
+      -82.23
+     ],
+     [
+      35.46,
+      -82.25
+     ],
+     [
+      35.5,
+      -82.33
+     ],
+     [
+      35.46,
+      -82.36
+     ],
+     [
+      35.44,
+      -82.54
+     ],
+     [
+      35.42,
+      -82.53
+     ],
+     [
+      35.46,
+      -82.67
+     ],
+     [
+      35.42,
+      -82.74
+     ],
+     [
+      35.47,
+      -82.8
+     ],
+     [
+      35.58,
+      -82.77
+     ],
+     [
+      35.67,
+      -82.89
+     ],
+     [
+      35.73,
+      -82.67
+     ],
+     [
+      35.73,
+      -82.68
+     ],
+     [
+      35.8,
+      -82.51
+     ],
+     [
+      35.82,
+      -82.36
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T09:47:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.CON.KGSP.FL.W.0015.000000T0000Z-240929T0630Z/",
+    "onset": "2024-09-27T09:47:00-04:00",
+    "expires": "2024-09-27T22:00:00-04:00",
+    "ends": "2024-09-29T02:30:00-04:00",
+    "headline": "Flood Warning issued September 27 at 9:47AM EDT until September 29 at 2:30AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING REMAINS IN EFFECT UNTIL EARLY SUNDAY MORNING...\n\n* WHAT...Major flooding is occurring and major flooding is forecast. \n  This approaches the flood of record.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...Until early Sunday morning.\n\n* IMPACTS...At 10.0 feet, Minor Flood Stage.  Backwater effects from \n  the Swannanoa River may be causing flooding along Sweeten Creek \n  forcing floodwaters onto Garfield St.  Swannanoa River floodwaters \n  are approaching and may be flooding parts of Swannanoa River Rd. \n  (NC 81), Caledonia Rd., Glendale Ave., and Thompson St.\n\n* At 15.0 feet, Moderate Flooding continues.  Sweeten Creek Rd. and \n  Brook St. flooding continues between Biltmore Ave. and I-40.  \n  Several inches of floodwaters are likely inundating Decatur St., \n  Garfield St., portions of Thompson St., and the first floors of \n  adjacent buildings.  Flooding of land, roadways, and buildings \n  between the Swannanoa River and Brook St.-Fairview Rd. is likely.\n\n* At 16.5 feet, Major Flood Stage. Floodwaters are likely inundating \n  Biltmore Ave. north and south of the Swannanoa River bridge.  \n  Significant flooding of adjacent land, roadways, railroads, and \n  buildings between Sweeten Creek Rd. and the Swannanoa River is \n  likely.\n\n\n* ADDITIONAL DETAILS...\n  - At 9:15 AM EDT Friday the stage was 20.0 feet.\n  - Bankfull stage is 8.5 feet.\n  - Recent Activity...The maximum river stage in the 24 hours\n    ending at 9:15 AM EDT Friday was 19.5 feet.\n  - Forecast...The river is expected to rise to a crest of 21.0\n    feet this afternoon. It will then fall below flood stage\n    Monday morning.\n  - Minor Flood Stage is 10.0 feet.\n    Moderate Flood Stage is 14.5 feet.\n    Major Flood Stage is 16.5 feet.\n\n  - Flood History...This crest compares to a previous crest of\n    15.3 feet on 08/30/1940.  The Swannanoa River crested at\n    19.22 feet during Hurricane Frances on September 8, 2004 and\n    16.74 feet during Hurricane Ivan on September 17, 2004.\n\n  - Http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING REMAINS IN EFFECT UNTIL EARLY SUNDAY MORNING"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T11:09:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CON.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "onset": "2024-09-27T11:09:00-04:00",
+    "expires": "2024-09-27T19:15:00-04:00",
+    "ends": null,
+    "headline": "Tropical Storm Warning issued September 27 at 11:09AM EDT until September 27 at 7:15PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Asheville\n    - Weaverville\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 60 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Last minute efforts to protect property should now \n          be complete. The area remains subject to limited wind \n          damage.\n        - ACT: Now is the time to shelter from hazardous wind.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* FLOODING RAIN\n    - LATEST LOCAL FORECAST: Flood Watch is in effect\n        - Peak Rainfall Amounts: Additional around 1 inch\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for extreme \n      flooding rain\n        - The flooding rain threat has remained nearly steady from \n          the previous assessment.\n        - PLAN: Emergency plans should include the potential for \n          extreme flooding from heavy rain. Evacuations and rescues \n          are likely.\n        - PREPARE: Urgently consider protective actions from extreme \n          and widespread rainfall flooding.\n        - ACT: Heed any flood watches and warnings. Failure to take \n          action will likely result in serious injury or loss of life.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Extreme rainfall flooding may prompt numerous evacuations \n          and rescues.\n        - Rivers and tributaries may overwhelmingly overflow their \n          banks in many places with deep moving water. Small streams, \n          creeks, canals, arroyos, and ditches may become raging \n          rivers. In mountain areas, deadly runoff may rage down \n          valleys while increasing susceptibility to rockslides and \n          mudslides. Flood control systems and barriers may become \n          stressed.\n        - Flood waters can enter numerous structures within multiple \n          communities, some structures becoming uninhabitable or \n          washed away. Numerous places where flood waters may cover \n          escape routes. Streets and parking lots become rivers of \n          raging water with underpasses submerged. Driving conditions \n          become very dangerous. Numerous road and bridge closures \n          with some weakened or washed out.\n\n* TORNADO\n    - LATEST LOCAL FORECAST: \n        - Situation is unfavorable for tornadoes\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Tornadoes not expected\n        - The tornado threat has decreased from the previous \n          assessment.\n        - PLAN: Tornadoes are not expected. Showers and thunderstorms \n          with gusty winds may still occur.\n        - PREPARE: Little to no preparations needed to protect \n          against tornadoes at this time. Keep informed of the latest \n          tornado situation.\n        - ACT: Listen for changes in the forecast.\n\n    - POTENTIAL IMPACTS: Little to None\n        - Little to no potential impacts from tornadoes.\n\n* FOR MORE INFORMATION:\n    - https://readync.org",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2024-09-27T11:12:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FL.W.0015.000000T0000Z-240929T0940Z/",
+    "onset": "2024-09-27T11:12:00-04:00",
+    "expires": "2024-09-27T23:15:00-04:00",
+    "ends": "2024-09-29T05:40:00-04:00",
+    "headline": "Flood Warning issued September 27 at 11:12AM EDT until September 29 at 5:40AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT UNTIL EARLY SUNDAY MORNING...\n\n* WHAT...Major flooding is occurring and major flooding is forecast. \n  This exceeds the flood of record.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...Until early Sunday morning.\n\n* IMPACTS...At 26.0 feet, Record Flood Stage.  This stage last \n  occurred in April of 1791 according to Tennessee Valley Authority \n  records.  Catastrophic flooding of the Swannanoa River Valley is \n  likely and devastating damage is likely in Biltmore Village.\n\n* ADDITIONAL DETAILS...\n  - At 11:00 AM EDT Friday the stage was a record 22.7 feet.\n  - Bankfull stage is 8.5 feet.\n  - Recent Activity...The maximum river stage in the 24 hours\n    ending at 11:00 AM EDT Friday was 22.7 feet.\n  - Forecast...The river is expected to rise to a crest of 27.0\n    feet this afternoon. It will then fall below flood stage\n    tomorrow afternoon.\n  - Minor Flood Stage is 10.0 feet.\n    Moderate Flood Stage is 14.5 feet.\n    Major Flood Stage is is 16.5 feet.\n    Major Flood Stage is 16.5 feet.\n\n  - Flood History...This crest exceeds the record crest of 20.7\n    feet from way back in 1916!\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT UNTIL EARLY SUNDAY MORNING"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T13:13:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.EXP.KGSP.FF.W.0097.000000T0000Z-240927T1715Z/",
+    "over": true
+   },
+   {
+    "sent": "2024-09-27T13:37:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.NEW.KGSP.FA.W.0024.240927T1737Z-240927T2245Z/",
+    "onset": "2024-09-27T13:37:00-04:00",
+    "expires": "2024-09-27T18:45:00-04:00",
+    "ends": "2024-09-27T18:45:00-04:00",
+    "headline": "Flood Warning issued September 27 at 1:37PM EDT until September 27 at 6:45PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING IN EFFECT UNTIL 645 PM EDT THIS EVENING...\n...REPLACES FLASH FLOOD WARNING...\n\n* WHAT...Flooding caused by excessive rainfall is ongoing.\n\n* WHERE...Buncombe County.\n\n* WHEN...Until 645 PM EDT.\n\n* IMPACTS...Flooding of rivers, creeks, streams, and other low-lying \n  and flood-prone locations is occurring. Numerous roads remain \n  closed due to flooding. Streams continue to rise due to excess \n  runoff from earlier rainfall. Low-water crossings are inundated \n  with water and may not be passable.\n\n* ADDITIONAL DETAILS...\n  - At 132 PM EDT, emergency management reported widespread\n    flooding is ongoing in the warned area. Flooding is ongoing\n    or expected to begin shortly. Between 6 and 11 inches of rain\n    have fallen.\n  - Flooding impacts will continue, but little to no additional\n    rainfall is expected.\n  - Some locations that will experience flooding include...\n    Downtown Asheville, East Asheville, Arden, West Asheville,\n    North Asheville, Black Mountain, Mills River, Woodfin,\n    Fletcher, Swannanoa, Weaverville, Fairview In Buncombe\n    County, Biltmore Forest, Bent Creek, UNC-Asheville, B.R.\n    Parkway-Nc Arboretum To East Asheville, Warren Wilson\n    College, B.R. Parkway-East Asheville To Craggy Gardens,\n    Skyland and Biltmore Park.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING IN EFFECT UNTIL 645 PM EDT THIS EVENING"
+     ]
+    },
+    "outline": [
+     [
+      35.53,
+      -82.17
+     ],
+     [
+      35.52,
+      -82.23
+     ],
+     [
+      35.46,
+      -82.25
+     ],
+     [
+      35.5,
+      -82.33
+     ],
+     [
+      35.46,
+      -82.37
+     ],
+     [
+      35.47,
+      -82.42
+     ],
+     [
+      35.44,
+      -82.54
+     ],
+     [
+      35.42,
+      -82.53
+     ],
+     [
+      35.46,
+      -82.67
+     ],
+     [
+      35.42,
+      -82.74
+     ],
+     [
+      35.47,
+      -82.8
+     ],
+     [
+      35.58,
+      -82.77
+     ],
+     [
+      35.67,
+      -82.89
+     ],
+     [
+      35.73,
+      -82.67
+     ],
+     [
+      35.8,
+      -82.51
+     ],
+     [
+      35.82,
+      -82.36
+     ],
+     [
+      35.75,
+      -82.33
+     ],
+     [
+      35.71,
+      -82.28
+     ],
+     [
+      35.59,
+      -82.29
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T13:37:00-04:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.CAN.KGSP.FF.W.0106.000000T0000Z-240927T1745Z/",
+    "over": true
+   },
+   {
+    "sent": "2024-09-27T14:28:00-04:00",
+    "event": "Tropical Storm Warning",
+    "vtec": "/O.CAN.KGSP.TR.W.1009.000000T0000Z-000000T0000Z/",
+    "over": true
+   },
+   {
+    "sent": "2024-09-27T18:41:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FA.W.0024.000000T0000Z-240928T0545Z/",
+    "onset": "2024-09-27T18:41:00-04:00",
+    "expires": "2024-09-28T01:45:00-04:00",
+    "ends": "2024-09-28T01:45:00-04:00",
+    "headline": "Flood Warning issued September 27 at 6:41PM EDT until September 28 at 1:45AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT UNTIL 145 AM EDT SATURDAY...\n\n* WHAT...Flooding caused by excessive rainfall is ongoing.\n\n* WHERE...A portion of western North Carolina, including the \n  following county, Buncombe.\n\n* WHEN...Until 145 AM EDT Saturday.\n\n* IMPACTS...Flooding of rivers, creeks, streams, and other low-lying \n  and flood-prone locations is occurring. Numerous roads remain \n  closed due to flooding. Streams continue to rise due to excess \n  runoff from earlier rainfall. Low-water crossings are inundated \n  with water and may not be passable.\n\n* ADDITIONAL DETAILS...\n  - At 639 PM EDT, emergency management reported widespread\n    flooding is ongoing in the warned area. Flooding is ongoing\n    or expected to begin shortly. Between 6 and 11 inches of rain\n    have fallen.\n  - Flooding impacts will continue, but little or no additional\n    rainfall is expected.\n  - Some locations that will experience flooding include...\n    Downtown Asheville, East Asheville, Arden, West Asheville,\n    North Asheville, Black Mountain, Mills River, Woodfin,\n    Fletcher, Swannanoa, Weaverville, Fairview In Buncombe\n    County, Biltmore Forest, Bent Creek, UNC-Asheville, B.R.\n    Parkway-Nc Arboretum To East Asheville, Warren Wilson\n    College, B.R. Parkway-East Asheville To Craggy Gardens,\n    Skyland and Biltmore Park.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT UNTIL 145 AM EDT SATURDAY"
+     ]
+    },
+    "outline": [
+     [
+      35.53,
+      -82.17
+     ],
+     [
+      35.52,
+      -82.23
+     ],
+     [
+      35.46,
+      -82.25
+     ],
+     [
+      35.5,
+      -82.33
+     ],
+     [
+      35.46,
+      -82.37
+     ],
+     [
+      35.47,
+      -82.42
+     ],
+     [
+      35.44,
+      -82.54
+     ],
+     [
+      35.42,
+      -82.53
+     ],
+     [
+      35.46,
+      -82.67
+     ],
+     [
+      35.42,
+      -82.74
+     ],
+     [
+      35.47,
+      -82.8
+     ],
+     [
+      35.58,
+      -82.77
+     ],
+     [
+      35.67,
+      -82.89
+     ],
+     [
+      35.73,
+      -82.67
+     ],
+     [
+      35.8,
+      -82.51
+     ],
+     [
+      35.82,
+      -82.36
+     ],
+     [
+      35.75,
+      -82.33
+     ],
+     [
+      35.71,
+      -82.28
+     ],
+     [
+      35.59,
+      -82.29
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T21:30:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FA.W.0024.000000T0000Z-240928T1100Z/",
+    "onset": "2024-09-27T21:30:00-04:00",
+    "expires": "2024-09-28T07:00:00-04:00",
+    "ends": "2024-09-28T07:00:00-04:00",
+    "headline": "Flood Warning issued September 27 at 9:30PM EDT until September 28 at 7:00AM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT UNTIL 7 AM EDT SATURDAY...\n\n* WHAT...Flooding caused by excessive runoff continues.\n\n* WHERE...A portion of western North Carolina, including the \n  following county, Buncombe.\n\n* WHEN...Until 700 AM EDT Saturday.\n\n* IMPACTS...Expect many areas of slow moving or standing water. \n\n* ADDITIONAL DETAILS...\n  - At 924 PM EDT, Remain vigilant overnight as locally excessive\n    runoff continues to work through the French Broad Basin.\n    Watch for ongoing road closures where high water is slow to\n    recede and also be aware of the dangers of encountering\n    debris flows in the higher terrain.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT UNTIL 7 AM EDT SATURDAY"
+     ]
+    },
+    "outline": [
+     [
+      35.53,
+      -82.17
+     ],
+     [
+      35.52,
+      -82.23
+     ],
+     [
+      35.46,
+      -82.25
+     ],
+     [
+      35.5,
+      -82.33
+     ],
+     [
+      35.46,
+      -82.37
+     ],
+     [
+      35.47,
+      -82.42
+     ],
+     [
+      35.44,
+      -82.54
+     ],
+     [
+      35.42,
+      -82.53
+     ],
+     [
+      35.46,
+      -82.67
+     ],
+     [
+      35.42,
+      -82.74
+     ],
+     [
+      35.47,
+      -82.8
+     ],
+     [
+      35.58,
+      -82.77
+     ],
+     [
+      35.67,
+      -82.89
+     ],
+     [
+      35.73,
+      -82.67
+     ],
+     [
+      35.8,
+      -82.51
+     ],
+     [
+      35.82,
+      -82.36
+     ],
+     [
+      35.75,
+      -82.33
+     ],
+     [
+      35.71,
+      -82.28
+     ],
+     [
+      35.59,
+      -82.29
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-27T23:09:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FL.W.0015.000000T0000Z-240928T1800Z/",
+    "onset": "2024-09-27T23:09:00-04:00",
+    "expires": "2024-09-28T14:00:00-04:00",
+    "ends": "2024-09-28T14:00:00-04:00",
+    "headline": "Flood Warning issued September 27 at 11:09PM EDT until September 28 at 2:00PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT UNTIL EARLY TOMORROW AFTERNOON...\n\n* WHAT...Major flooding is occurring and major flooding is \n  forecast.  The river has crested\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...Until early tomorrow afternoon.\n\n* IMPACTS...At 16.5 feet, Major Flood Stage. Floodwaters are likely \n  inundating Biltmore Ave. north and south of the Swannanoa River \n  bridge.  Significant flooding of adjacent land, roadways, \n  railroads, and buildings between Sweeten Creek Rd. and the \n  Swannanoa River is likely.\n\n* At 19.0 feet, Major Flooding continues. Significant flooding \n  around Biltmore Village continues including Brook St., Lodge St., \n  Swan St., Angle St., and Boston Way.  Floodwater levels are \n  similar to those which occurred during Hurricane Frances in early \n  September 2004.\n\n* At 21.0 feet, Major Flooding continues.  Devastating flooding of \n  the Swannanoa River Valley is likely.  Biltmore Village and \n  surrounding areas in the Swannanoa River Valley are experiencing \n  the worst flooding since measurements began in 1920.\n\n* ADDITIONAL DETAILS...\n  - At 10:30 PM EDT Friday the stage was 20.9 feet.\n  - Bankfull stage is 8.5 feet.\n  - Recent Activity...The maximum river stage in the 24 hours\n    ending at 10:30 PM EDT Friday was 26.1 feet.\n  - Forecast...The river is expected to fall below flood stage\n    tomorrow morning and continue falling to 1.5 feet Wednesday\n    evening.\n  - Flood stage is 10.0 feet.\n  - Flood History...This crest compares to a previous crest of\n    20.7 feet on 07/16/1916.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT UNTIL EARLY TOMORROW AFTERNOON"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-28T00:05:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.CON.KGSP.FL.W.0015.000000T0000Z-240928T1800Z/",
+    "onset": "2024-09-28T00:05:00-04:00",
+    "expires": "2024-09-28T14:00:00-04:00",
+    "ends": "2024-09-28T14:00:00-04:00",
+    "headline": "Flood Warning issued September 28 at 12:05AM EDT until September 28 at 2:00PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING REMAINS IN EFFECT UNTIL EARLY TOMORROW AFTERNOON...\n\n* WHAT...Record flooding is occurring and record flooding is \n  forecast. The river has crested.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...Until early tomorrow afternoon.\n\n* IMPACTS...At 21.0 feet, Major Flooding continues.  Devastating \n  flooding of the Swannanoa River Valley is likely.  Biltmore \n  Village and surrounding areas in the Swannanoa River Valley are \n  experiencing the worst flooding since measurements began in 1920.\n\n* ADDITIONAL DETAILS...\n  - At 10:30 PM EDT Friday the stage was 20.9 feet and falling\n    steadily.\n  - Action/Advisory Stage is 8.5 feet.\n  - Recent Activity...The river crested at 26.10 feet on\n    September 27, 2024 at 3:45 PM.\n\n  - Forecast...The river is expected to fall below Minor Flood\n    Stage tomorrow morning and continue falling to 1.5 feet by\n    Wednesday evening.\n\n  - Minor Flood Stage is 10.0 feet.\n    Moderate Flood Stage is 14.5 feet.\n    Major Flood Stage is is 16.5 feet.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING REMAINS IN EFFECT UNTIL EARLY TOMORROW AFTERNOON"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-28T06:56:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXP.KGSP.FA.W.0024.000000T0000Z-240928T1100Z/",
+    "over": true
+   },
+   {
+    "sent": "2024-09-28T13:49:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FL.W.0015.000000T0000Z-240929T1708Z/",
+    "onset": "2024-09-28T13:49:00-04:00",
+    "expires": "2024-09-29T02:00:00-04:00",
+    "ends": "2024-09-29T13:08:00-04:00",
+    "headline": "Flood Warning issued September 28 at 1:49PM EDT until September 29 at 1:08PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT UNTIL EARLY TOMORROW AFTERNOON...\n\n* WHAT...Moderate to major flooding continues. This event has become \n  the flood of record for the Swannanoa River.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...Until early tomorrow afternoon.\n\n* IMPACTS...At 21.0 feet, Major Flooding continues.  Devastating \n  flooding of the Swannanoa River Valley is likely.  Biltmore \n  Village and surrounding areas in the Swannanoa River Valley are \n  experiencing the worst flooding since measurements began in 1920.\n\n* ADDITIONAL DETAILS...\n  - At 10:30 PM EDT Friday the stage was 20.9 feet.\n  - Bankfull stage is 8.5 feet.\n  - Recent Activity...The maximum river stage in the 24 hours\n    ending at 10:30 PM EDT Friday was 23.0 feet.\n  - Forecast...The river is expected to fall below flood stage\n    just after midnight tonight and continue falling to 2.2 feet\n    by Thursday morning.\n  - Flood stage is 10.0 feet.\n  - Flood History...This crest compares to a previous crest of\n    20.7 feet on 07/16/1916.\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT UNTIL EARLY TOMORROW AFTERNOON"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   },
+   {
+    "sent": "2024-09-29T01:56:00-04:00",
+    "event": "Flood Warning",
+    "vtec": "/O.EXT.KGSP.FL.W.0015.000000T0000Z-240929T1700Z/",
+    "onset": "2024-09-29T01:56:00-04:00",
+    "expires": "2024-09-29T13:00:00-04:00",
+    "ends": "2024-09-29T13:00:00-04:00",
+    "headline": "Flood Warning issued September 29 at 1:56AM EDT until September 29 at 1:00PM EDT by NWS Greenville-Spartanburg SC",
+    "description": "...FLOOD WARNING NOW IN EFFECT UNTIL THIS AFTERNOON...\n\n* WHAT...Moderate to major flooding continues. This event has become \n  the flood of record for the Swannanoa River.\n\n* WHERE...Swannanoa River at Biltmore.\n\n* WHEN...Until this afternoon.\n\n* IMPACTS...At 26.0 feet, Record Flood Stage.  This stage last \n  occurred in April of 1791 according to Tennessee Valley Authority \n  records.  Catastrophic flooding of the Swannanoa River Valley is \n  likely and devastating damage is likely in Biltmore Village.\n\n* ADDITIONAL DETAILS...\n  - At 11:00 AM EDT Friday the stage was a record 22.7 feet.\n  - Bankfull stage is 8.5 feet.\n  - Forecast...The river is expected to fall to 2.2 feet Thursday\n    evening.\n  - Minor Flood Stage is 10.0 feet.\n    Moderate Flood Stage is 14.5 feet.\n    Major Flood Stage is is 16.5 feet.\n    Major Flood Stage is 16.5 feet.\n\n  - Flood History...This crest exceeds the record crest of 20.7\n    feet from way back in 1916!\n  - http://www.weather.gov/safety/flood",
+    "parameters": {
+     "NWSheadline": [
+      "FLOOD WARNING NOW IN EFFECT UNTIL THIS AFTERNOON"
+     ]
+    },
+    "outline": [
+     [
+      35.55,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.55
+     ],
+     [
+      35.63,
+      -82.45
+     ],
+     [
+      35.58,
+      -82.44
+     ]
+    ]
+   }
+  ]
+ },
+ "Joplin": {
+  "place": {
+   "name": "Joplin, MO",
+   "lat": 37.06,
+   "lon": -94.53
+  },
+  "zone": "America/Chicago",
+  "from": "2011-05-22T13:00:00-05:00",
+  "to": "2011-05-22T23:58:00-05:00",
+  "bulletins": [
+   {
+    "sent": "2011-05-22T17:17:00-05:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.NEW.KSGF.TO.W.0031.110522T2217Z-110522T2300Z/",
+    "onset": "2011-05-22T17:17:00-05:00",
+    "expires": "2011-05-22T18:00:00-05:00",
+    "ends": "2011-05-22T18:00:00-05:00",
+    "headline": "Tornado Warning issued May 22 at 5:17PM CDT until May 22 at 6:00PM CDT by NWS Springfield MO",
+    "description": "* TORNADO WARNING FOR...\n  NORTHWESTERN NEWTON COUNTY IN SOUTHWEST MISSOURI...\n  SOUTHEASTERN CHEROKEE COUNTY IN SOUTHEAST KANSAS...\n  SOUTHWESTERN JASPER COUNTY IN SOUTHWEST MISSOURI...\n\n* UNTIL 600 PM CDT.\n\n* AT 514 PM CDT...NATIONAL WEATHER SERVICE DOPPLER RADAR INDICATED A\n  TORNADO NEAR RIVERTON...OR 4 MILES NORTH OF BAXTER SPRINGS...MOVING\n  NORTHEAST AT 40 MPH.\n\n* LOCATIONS IMPACTED INCLUDE BAXTER SPRINGS...CLIFF VILLAGE...DENNIS\n  ACRES...DIAMOND...DUENWEG...DUQUESNE...FIDELITY...GALENA...IRON\n  GATES...JOPLIN...LEAWOOD...LOWELL...REDINGS MILL...RIVERTON...\n  SAGINAW...SHOAL CREEK DRIVE...SHOAL CREEK ESTATES...SHOAL CREEK\n  ESTATE AND SILVER CREEK.\n\nINTERSTATE 44 BETWEEN MILE MARKERS 0 AND 13 WILL ALSO BE IMPACTED BY\nTHIS TORNADO.\n\nIN ADDITION TO A TORNADO...THIS STORM IS CAPABLE OF PRODUCING LARGE\nDAMAGING HAIL UP TO GOLF BALL SIZE.\n\nTHERE IS ADDITIONAL TORNADO WARNING FOR A SEPARATE STORM ACROSS \nCENTRAL AND NORTHERN JASPER COUNTY.",
+    "parameters": {},
+    "outline": [
+     [
+      37.16,
+      -94.79
+     ],
+     [
+      37.07,
+      -94.26
+     ],
+     [
+      36.97,
+      -94.3
+     ],
+     [
+      37.01,
+      -94.79
+     ]
+    ]
+   },
+   {
+    "sent": "2011-05-22T17:30:00-05:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.CON.KSGF.TO.W.0031.000000T0000Z-110522T2300Z/",
+    "onset": "2011-05-22T17:30:00-05:00",
+    "expires": "2011-05-22T18:00:00-05:00",
+    "ends": "2011-05-22T18:00:00-05:00",
+    "headline": "Tornado Warning issued May 22 at 5:30PM CDT until May 22 at 6:00PM CDT by NWS Springfield MO",
+    "description": "...A TORNADO WARNING REMAINS IN EFFECT UNTIL 600 PM CDT FOR\nNORTHWESTERN NEWTON...SOUTHWESTERN JASPER AND SOUTHEASTERN CHEROKEE\nCOUNTIES...\n\nAT 524 PM CDT...NATIONAL WEATHER SERVICE DOPPLER RADAR CONTINUED TO\nINDICATE A TORNADO NEAR RIVERTON...OR NEAR GALENA...MOVING EAST AT 20\nMPH. THIS STORM HAS AS HISTORY OF PRODUCING A FUNNEL CLOUD IN \nRIVERTON KANSAS.\n\nLOCATIONS IMPACTED INCLUDE CLIFF VILLAGE...DENNIS ACRES...DIAMOND...\nDUENWEG...DUQUESNE...FIDELITY...GALENA...IRON GATES...JOPLIN...\nLEAWOOD...LOWELL...REDINGS MILL...RIVERTON...SAGINAW...SHOAL CREEK\nDRIVE...SHOAL CREEK ESTATES...SHOAL CREEK ESTATE AND SILVER CREEK.\n\nINTERSTATE 44 BETWEEN MILE MARKERS 0 AND 13 WILL ALSO BE IMPACTED BY\nTHIS TORNADO.\n\nIN ADDITION TO A TORNADO...THIS STORM IS CAPABLE OF PRODUCING LARGE\nDAMAGING HAIL UP TO BASEBALL SIZE.",
+    "parameters": {
+     "NWSheadline": [
+      "A TORNADO WARNING REMAINS IN EFFECT UNTIL 600 PM CDT FOR NORTHWESTERN NEWTON...SOUTHWESTERN JASPER AND SOUTHEASTERN CHEROKEE COUNTIES"
+     ]
+    },
+    "outline": [
+     [
+      37.01,
+      -94.72
+     ],
+     [
+      37.15,
+      -94.72
+     ],
+     [
+      37.07,
+      -94.26
+     ],
+     [
+      36.97,
+      -94.3
+     ]
+    ]
+   },
+   {
+    "sent": "2011-05-22T17:39:00-05:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.CON.KSGF.TO.W.0031.000000T0000Z-110522T2300Z/",
+    "onset": "2011-05-22T17:39:00-05:00",
+    "expires": "2011-05-22T18:00:00-05:00",
+    "ends": "2011-05-22T18:00:00-05:00",
+    "headline": "Tornado Warning issued May 22 at 5:39PM CDT until May 22 at 6:00PM CDT by NWS Springfield MO",
+    "description": "...A TORNADO WARNING REMAINS IN EFFECT UNTIL 600 PM CDT FOR\nNORTHWESTERN NEWTON...SOUTHWESTERN JASPER AND SOUTHEASTERN CHEROKEE\nCOUNTIES...\n\nAT 534 PM CDT...TRAINED WEATHER SPOTTERS REPORTED A TORNADO NEAR \nGALENA...MOVING EAST AT 25 MPH. THIS STORM IS MOVING INTO THE CITY \nOF JOPLIN.\n\nLOCATIONS IMPACTED INCLUDE CLIFF VILLAGE...DENNIS ACRES...DIAMOND...\nDUENWEG...DUQUESNE...FIDELITY...GALENA...IRON GATES...JOPLIN...\nLEAWOOD...LOWELL...REDINGS MILL...RIVERTON...SAGINAW...SHOAL CREEK\nDRIVE...SHOAL CREEK ESTATES...SHOAL CREEK ESTATE AND SILVER CREEK.\n\nINTERSTATE 44 BETWEEN MILE MARKERS 0 AND 13 WILL ALSO BE IMPACTED BY\nTHIS TORNADO.\n\nIN ADDITION TO A TORNADO...THIS STORM IS CAPABLE OF PRODUCING LARGE\nDAMAGING HAIL UP TO BASEBALL SIZE.",
+    "parameters": {
+     "NWSheadline": [
+      "A TORNADO WARNING REMAINS IN EFFECT UNTIL 600 PM CDT FOR NORTHWESTERN NEWTON...SOUTHWESTERN JASPER AND SOUTHEASTERN CHEROKEE COUNTIES"
+     ]
+    },
+    "outline": [
+     [
+      37.01,
+      -94.72
+     ],
+     [
+      37.15,
+      -94.72
+     ],
+     [
+      37.07,
+      -94.26
+     ],
+     [
+      36.97,
+      -94.3
+     ]
+    ]
+   },
+   {
+    "sent": "2011-05-22T17:48:00-05:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.NEW.KSGF.TO.W.0032.110522T2248Z-110522T2330Z/",
+    "onset": "2011-05-22T17:48:00-05:00",
+    "expires": "2011-05-22T18:30:00-05:00",
+    "ends": "2011-05-22T18:30:00-05:00",
+    "headline": "Tornado Warning issued May 22 at 5:48PM CDT until May 22 at 6:30PM CDT by NWS Springfield MO",
+    "description": "* TORNADO WARNING FOR...\n  NORTHERN NEWTON COUNTY IN SOUTHWEST MISSOURI...\n  SOUTHERN JASPER COUNTY IN SOUTHWEST MISSOURI...\n  WESTERN LAWRENCE COUNTY IN SOUTHWEST MISSOURI...\n\n* UNTIL 630 PM CDT.\n\n* AT 543 PM CDT...TRAINED WEATHER SPOTTERS REPORTED A TORNADO NEAR   \nEASTERN JOPLIN...OR 9 MILES EAST OF GALENA...MOVING EAST AT 45 MPH. \nDAMAGING AND MULTIPLE VORTEX TORNADO WAS REPORTED WITH THIS STORM.\n\n* LOCATIONS IMPACTED INCLUDE AIRPORT DRIVE...ALBA...ATLAS...AVILLA...\n  BROOKLYN HEIGHTS...CARL JUNCTION...CARTERVILLE...CARTHAGE...\n  CARYTOWN...CLIFF VILLAGE...DENNIS ACRES...DIAMOND...DUENWEG...\n  DUQUESNE...FIDELITY...FREISTATT...IRON GATES...JOPLIN...LA\n  RUSSELL...LAKESIDE...LEAWOOD...MAPLE GROVE...NECK CITY...OAKLAND\n  PARK...ORONOGO...PIERCE CITY...PURCELL...RED OAK...REDINGS MILL...\n  REEDS...SAGINAW...SARCOXIE...SHOAL CREEK DRIVE...SHOAL CREEK\n  ESTATES...SHOAL CREEK ESTATE...SILVER CREEK...STOTTS CITY...WEBB\n  CITY AND WENTWORTH.\n\nINTERSTATE 44 BETWEEN MILE MARKERS 4 AND 42 WILL ALSO BE IMPACTED BY\nTHIS TORNADO.\n\nIN ADDITION TO A TORNADO...THIS STORM IS CAPABLE OF PRODUCING LARGE\nDAMAGING HAIL UP TO BASEBALL SIZE.\n\nTHIS TORNADO WARNING REPLACES THE TORNADO WARNINGS PREVIOUS OUT FOR \nTHESE LOCATIONS.",
+    "parameters": {},
+    "outline": [
+     [
+      37.25,
+      -94.57
+     ],
+     [
+      37.29,
+      -93.98
+     ],
+     [
+      37.29,
+      -93.86
+     ],
+     [
+      36.94,
+      -93.87
+     ],
+     [
+      36.96,
+      -94.6
+     ]
+    ]
+   },
+   {
+    "sent": "2011-05-22T17:53:00-05:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.NEW.KSGF.FF.W.0041.110522T2253Z-110523T0500Z/",
+    "onset": "2011-05-22T17:53:00-05:00",
+    "expires": "2011-05-23T00:00:00-05:00",
+    "ends": "2011-05-23T00:00:00-05:00",
+    "headline": "Flash Flood Warning issued May 22 at 5:53PM CDT until May 23 at 12:00AM CDT by NWS Springfield MO",
+    "description": "* FLASH FLOOD WARNING FOR...\n  JASPER COUNTY IN SOUTHWEST MISSOURI...\n  NEWTON COUNTY IN SOUTHWEST MISSOURI...\n  SOUTHERN BARTON COUNTY IN SOUTHWEST MISSOURI...\n\n* UNTIL MIDNIGHT CDT MONDAY.\n\n* AT 548 PM CDT...NATIONAL WEATHER SERVICE DOPPLER RADAR INDICATED\n  SLOW MOVING THUNDERSTORMS WITH VERY HEAVY RAINFALL ACROSS THE      \n  WARNED AREA. RAINFALL UP TO TWO INCHES AN HOUR WILL BE POSSIBLE. \n\n* RUNOFF FROM THIS EXCESSIVE RAINFALL WILL CAUSE FLASH FLOODING TO\n  OCCUR. CREEKS...STREAMS AND LOW WATER CROSSINGS WILL BE ESPECIALLY\n  SUSCEPTIBLE TO THE DANGERS OF FLASH FLOODING.\n\nTHIS WARNING INCLUDES BUT IS NOT LIMITED TO THE FOLLOWING LOW WATER\nCROSSINGS...\n\nNORTH MAIN AND MURPHY BOULEVARD IN JOPLIN...\nBUSINESS HIGHWAY 60 JUST NORTH OF NEOSHO...\nHIGHWAY 37 AT THE SPRING RIVER SOUTHWEST OF AVILLA.",
+    "parameters": {},
+    "outline": [
+     [
+      36.78,
+      -94.62
+     ],
+     [
+      37.44,
+      -94.61
+     ],
+     [
+      37.42,
+      -94.08
+     ],
+     [
+      36.78,
+      -94.07
+     ]
+    ]
+   },
+   {
+    "sent": "2011-05-22T18:01:00-05:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.CON.KSGF.TO.W.0032.000000T0000Z-110522T2330Z/",
+    "onset": "2011-05-22T18:01:00-05:00",
+    "expires": "2011-05-22T18:30:00-05:00",
+    "ends": "2011-05-22T18:30:00-05:00",
+    "headline": "Tornado Warning issued May 22 at 6:01PM CDT until May 22 at 6:30PM CDT by NWS Springfield MO",
+    "description": "...A TORNADO WARNING REMAINS IN EFFECT UNTIL 630 PM CDT FOR\nSOUTHWESTERN LAWRENCE...NORTHERN NEWTON AND SOUTHERN JASPER\nCOUNTIES...\n\nAT 558 PM CDT...TRAINED WEATHER SPOTTERS REPORTED A TORNADO \nPRODUCING DAMAGE 4 MILES SOUTHEAST OF DUENWEG...OR 10 MILES \nSOUTH OF CARTHAGE...MOVING EAST AT 35 MPH.\n\nLOCATIONS IMPACTED INCLUDE ATLAS...BROOKLYN HEIGHTS...CARTERVILLE...\nCARTHAGE...CLIFF VILLAGE...DENNIS ACRES...DIAMOND...DUENWEG...\nDUQUESNE...FIDELITY...FREISTATT...JOPLIN...LA RUSSELL...LAKESIDE...\nLEAWOOD...OAKLAND PARK...ORONOGO...PIERCE CITY...REDINGS MILL...\nREEDS...SAGINAW...SARCOXIE...SHOAL CREEK DRIVE...SHOAL CREEK\nESTATES...SHOAL CREEK ESTATE...SILVER CREEK...STOTTS CITY...WEBB CITY\nAND WENTWORTH.\n\nINTERSTATE 44 BETWEEN MILE MARKERS 4 AND 41 WILL ALSO BE IMPACTED BY\nTHIS TORNADO.\n\nIN ADDITION TO A TORNADO...THIS STORM IS CAPABLE OF PRODUCING LARGE\nDAMAGING HAIL UP TO BASEBALL SIZE.",
+    "parameters": {
+     "NWSheadline": [
+      "A TORNADO WARNING REMAINS IN EFFECT UNTIL 630 PM CDT FOR SOUTHWESTERN LAWRENCE...NORTHERN NEWTON AND SOUTHERN JASPER COUNTIES"
+     ]
+    },
+    "outline": [
+     [
+      37.24,
+      -94.45
+     ],
+     [
+      37.16,
+      -93.87
+     ],
+     [
+      36.94,
+      -93.87
+     ],
+     [
+      36.96,
+      -94.6
+     ]
+    ]
+   },
+   {
+    "sent": "2011-05-22T18:19:00-05:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.CON.KSGF.TO.W.0032.000000T0000Z-110522T2330Z/",
+    "over": true
+   },
+   {
+    "sent": "2011-05-22T23:48:00-05:00",
+    "event": "Flash Flood Warning",
+    "vtec": "/O.CAN.KSGF.FF.W.0041.000000T0000Z-110523T0500Z/",
+    "over": true
+   }
+  ]
+ },
+ "Mayfield": {
+  "place": {
+   "name": "Mayfield, KY",
+   "lat": 36.741,
+   "lon": -88.637
+  },
+  "zone": "America/Chicago",
+  "from": "2021-12-10T15:00:00-06:00",
+  "to": "2021-12-10T23:00:00-06:00",
+  "bulletins": [
+   {
+    "sent": "2021-12-10T21:05:00-06:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.NEW.KPAH.TO.W.0036.211211T0305Z-211211T0345Z/",
+    "onset": "2021-12-10T21:05:00-06:00",
+    "expires": "2021-12-10T21:45:00-06:00",
+    "ends": "2021-12-10T21:45:00-06:00",
+    "headline": "Tornado Warning issued December 10 at 9:05PM CST until December 10 at 9:45PM CST by NWS Paducah KY",
+    "description": "* Tornado Warning for...\n  Marshall County in western Kentucky...\n  Central Graves County in western Kentucky...\n\n* Until 945 PM CST.\n    \n* At 904 PM CST, a confirmed large and extremely dangerous tornado\n  was located near Cayce, or near Clinton, moving northeast at 55\n  mph.\n\n  This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW!\n\n  HAZARD...Damaging tornado.\n\n  SOURCE...Radar confirmed tornado.\n\n  IMPACT...You are in a life-threatening situation. Flying debris \n           may be deadly to those caught without shelter. Mobile \n           homes will be destroyed. Considerable damage to homes, \n           businesses, and vehicles is likely and complete \n           destruction is possible.\n\n* The tornado will be near...\n  Mayfield around 930 PM CST.\n  Benton around 945 PM CST.\n\nOther locations impacted by this tornadic thunderstorm include Fancy\nFarm, Brewers, Symsonia, Wingo and Water Valley.\n\nThis includes the following highways...\n Interstate 24 in Kentucky between Mile Markers 18 and 25.\n Interstate 69 in Kentucky between Mile Markers 9 and 51.",
+    "parameters": {
+     "tornadoDetection": [
+      "OBSERVED"
+     ],
+     "tornadoDamageThreat": [
+      "CONSIDERABLE"
+     ]
+    },
+    "outline": [
+     [
+      36.79,
+      -88.81
+     ],
+     [
+      36.94,
+      -88.57
+     ],
+     [
+      36.94,
+      -88.49
+     ],
+     [
+      36.99,
+      -88.49
+     ],
+     [
+      37.05,
+      -88.39
+     ],
+     [
+      36.82,
+      -88.2
+     ],
+     [
+      36.75,
+      -88.35
+     ],
+     [
+      36.75,
+      -88.48
+     ],
+     [
+      36.69,
+      -88.49
+     ],
+     [
+      36.54,
+      -88.81
+     ]
+    ]
+   },
+   {
+    "sent": "2021-12-10T21:26:00-06:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.NEW.KPAH.TO.W.0038.211211T0326Z-211211T0415Z/",
+    "onset": "2021-12-10T21:26:00-06:00",
+    "expires": "2021-12-10T22:15:00-06:00",
+    "ends": "2021-12-10T22:15:00-06:00",
+    "headline": "Tornado Warning issued December 10 at 9:26PM CST until December 10 at 10:15PM CST by NWS Paducah KY",
+    "description": "...TORNADO EMERGENCY FOR Mayfield...\n\nThe National Weather Service in Paducah has issued a\n\n* Tornado Warning for...\n  Central Graves County in western Kentucky...\n\n* Until 1015 PM CST.\n    \n* At 925 PM CST, a confirmed large and destructive tornado was\n  observed over Mayfield, moving northeast at 60 mph.\n\n  TORNADO EMERGENCY for Mayfield! This is a PARTICULARLY DANGEROUS \nSITUATION. TAKE COVER NOW!\n\n  HAZARD...Deadly tornado.\n\n  SOURCE...Weather spotters confirmed tornado.\n\n  IMPACT...You are in a life-threatening situation. Flying debris \n           may be deadly to those caught without shelter. Mobile \n           homes will be destroyed. Considerable damage to homes, \n           businesses, and vehicles is likely and complete \n           destruction is possible.\n\n* This tornadic thunderstorm will remain over mainly rural areas of\n  central Graves County.\n\nThis includes Interstate 69 in Kentucky between Mile Markers 18 and\n25.",
+    "parameters": {
+     "tornadoDetection": [
+      "OBSERVED"
+     ],
+     "tornadoDamageThreat": [
+      "CATASTROPHIC"
+     ],
+     "NWSheadline": [
+      "TORNADO EMERGENCY FOR Mayfield"
+     ]
+    },
+    "outline": [
+     [
+      36.67,
+      -88.69
+     ],
+     [
+      36.72,
+      -88.75
+     ],
+     [
+      36.79,
+      -88.65
+     ],
+     [
+      36.72,
+      -88.57
+     ]
+    ]
+   },
+   {
+    "sent": "2021-12-10T21:35:00-06:00",
+    "event": "Tornado Warning",
+    "vtec": "/O.CAN.KPAH.TO.W.0038.000000T0000Z-211211T0415Z/",
+    "over": true
+   }
+  ]
+ },
+ "Buffalo": {
+  "place": {
+   "name": "Buffalo, NY",
+   "lat": 42.886,
+   "lon": -78.878
+  },
+  "zone": "America/New_York",
+  "from": "2022-12-21T13:00:00-05:00",
+  "to": "2022-12-26T12:00:00-05:00",
+  "bulletins": [
+   {
+    "sent": "2022-12-21T13:43:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.NEW.KBUF.LS.W.0005.221223T1200Z-221225T0000Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-21T21:45:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 21 at 1:43PM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING IN EFFECT FROM 7 AM FRIDAY TO 7 PM EST\nSATURDAY...\n\n* WHAT...Significant lakeshore flooding expected. The lake level \n  at Buffalo may exceed 11 feet above low water datum which would \n  be more than 3 feet above flood stage. \n\n* WHERE...Niagara, Erie, and Chautauqua counties.\n\n* WHEN...From 7 AM Friday to 7 PM EST Saturday.\n\n* IMPACTS...The rapid rise in water levels will result in\n  SIGNIFICANT lakeshore flooding along the Lake Erie and Upper\n  Niagara River shores. Along the Lake Erie shore, flooding is\n  likely along Route 5 in Hamburg, Buffalo Harbor, Canalside,\n  Buffalo Riverworks, Dunkirk Harbor, Hoover Beach in Hamburg, Old\n  First ward in South Buffalo, and other flood prone locations.\n  Along the Upper Niagara River, flooding is likely to affect\n  Grand Island, Cayuga Island, and beneath the North Grand Island\n  bridge at the Lasalle Expressway ramps. Very high wave action \n  will also result in significant shoreline erosion.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING IN EFFECT FROM 7 AM FRIDAY TO 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-21T20:48:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.221223T1200Z-221225T0000Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-22T05:00:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 21 at 8:48PM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO\n7 PM EST SATURDAY...\n\n* WHAT...Significant lakeshore flooding expected. The lake level \n  at Buffalo may exceed 11 feet above low water datum which \n  would be more than 3 feet above flood stage.\n\n* WHERE...Niagara, Erie, and Chautauqua counties.\n\n* WHEN...From 7 AM Friday to 7 PM EST Saturday.\n\n* IMPACTS...The rapid rise in water levels will result in \n  SIGNIFICANT lakeshore flooding along the Lake Erie and Upper \n  Niagara River shores. Along the Lake Erie shore, flooding is \n  likely along Route 5 in Hamburg, Buffalo Harbor, Canalside, \n  Buffalo Riverworks, Dunkirk Harbor, Hoover Beach in Hamburg, \n  Old First ward in South Buffalo, and other flood prone \n  locations. Along the Upper Niagara River, flooding is likely \n  to affect Grand Island, Cayuga Island, and beneath the North \n  Grand Island bridge at the Lasalle Expressway ramps. Very high \n  wave action will also result in significant shoreline erosion.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-22T03:54:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.NEW.KBUF.BZ.W.0001.221223T1200Z-221225T1200Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-22T12:00:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 22 at 3:54AM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING IN EFFECT FROM 7 AM FRIDAY TO 7 AM EST\nSUNDAY...\n\n* WHAT...Blizzard conditions expected. Total snow accumulations of\n  1 to 3 feet. Winds gusting as high as 70 mph Friday and Friday \n  night. A rapid switch from rain to snow with sharply falling \n  temperatures into the teens and single digits will result in a \n  flash freeze on Friday. Blizzard conditions will develop Friday \n  afternoon lasting into Saturday night.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...From 7 AM Friday to 7 AM EST Sunday.\n\n* IMPACTS...Travel will be very difficult to impossible at times.\n  Widespread blowing snow could significantly reduce visibility.\n  Very strong winds could cause extensive tree damage and numerous\n  power outages. The cold wind chills as low as 10 to 20 below \n  zero could cause frostbite on exposed skin in as little as 30 \n  minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING IN EFFECT FROM 7 AM FRIDAY TO 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-22T04:05:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.221223T1200Z-221225T0000Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-22T12:15:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 22 at 4:05AM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO\n7 PM EST SATURDAY...\n\n* WHAT...Significant lakeshore flooding expected. The lake level \n  at Buffalo may exceed 11 feet above low water datum which \n  would be more than 3 feet above flood stage.\n\n* WHERE...Niagara, Erie, and Chautauqua counties.\n\n* WHEN...From 7 AM Friday to 7 PM EST Saturday.\n\n* IMPACTS...The rapid rise in water levels will result in\n  SIGNIFICANT lakeshore flooding along the Lake Erie and Upper\n  Niagara River shores. Along the Lake Erie shore, flooding is\n  likely along Route 5 in Hamburg, Buffalo Harbor, Canalside,\n  Buffalo Riverworks, Dunkirk Harbor, Hoover Beach in Hamburg, Old\n  First ward in South Buffalo, and other flood prone locations.\n  Along the Upper Niagara River, flooding is likely to affect\n  Grand Island, Cayuga Island, and beneath the North Grand Island\n  bridge at the Lasalle Expressway ramps. Very high wave action\n  will also result in significant shoreline erosion. Temperatures\n  in the teens and single digits will result in freezing spray\n  along the lakeshore, and water from lakeshore flooding may\n  freeze after the water levels subside.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-22T11:28:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.221223T1200Z-221225T1200Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-22T19:30:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 22 at 11:28AM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 AM\nEST SUNDAY...\n\n* WHAT...Blizzard conditions expected. Total snow accumulations \n  of 1 to 3 feet. Winds gusting as high as 70 mph Friday and \n  Friday night. A rapid switch from rain to snow with sharply \n  falling temperatures into the teens and single digits will \n  result in a flash freeze on Friday. Blizzard conditions will \n  develop Friday afternoon lasting into Saturday night.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...From 7 AM Friday to 7 AM EST Sunday.\n\n* IMPACTS...Travel will be extremely difficult to impossible at\n  times. Widespread blowing snow could significantly reduce\n  visibility. Very strong winds could cause extensive tree damage\n  and numerous power outages. The bitter wind chills as low as 10\n  to 20 below zero could cause frostbite on exposed skin in as \n  little as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-22T11:38:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.221223T1200Z-221225T0000Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-22T19:45:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 22 at 11:38AM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO\n7 PM EST SATURDAY...\n\n* WHAT...Significant lakeshore flooding expected. The lake level\n  at Buffalo may exceed 12 feet above low water datum which would\n  be more than 4 feet above flood stage.\n\n* WHERE...Niagara, Erie, and Chautauqua counties.\n\n* WHEN...From 7 AM Friday to 7 PM EST Saturday.\n\n* IMPACTS...The very rapid rise in water levels will result in\n  SIGNIFICANT and possibly extensive lakeshore flooding and damage\n  along the Lake Erie and Upper Niagara River shores. Along the\n  Lake Erie shore, flooding is likely along Route 5 in Hamburg,\n  Buffalo Harbor, Canalside, Buffalo Riverworks, Dunkirk Harbor,\n  the Hoover Beach and Woodlawn areas in Hamburg, Old First ward \n  in South Buffalo, and other flood prone locations. Along the \n  Upper Niagara River, flooding is likely to affect Grand Island, \n  Cayuga Island, and beneath the North Grand Island bridge at the \n  Lasalle Expressway ramps. Very high wave action will also result\n  in significant shoreline erosion. \n\n* ADDITIONAL DETAILS...Temperatures in the teens and single \n  digits will result in freezing spray along the lakeshore, and \n  water from lakeshore flooding may freeze after the water levels \n  subside.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-22T14:09:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.221223T1200Z-221225T1200Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-22T22:15:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 22 at 2:09PM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 AM\nEST SUNDAY...\n\n* WHAT...Blizzard conditions expected. Total snow accumulations \n  of 1 to 3 feet. Winds gusting as high as 70 mph Friday and \n  Friday night. A rapid switch from rain to snow with sharply \n  falling temperatures into the teens and single digits will \n  result in a flash freeze on Friday. Blizzard conditions will \n  develop Friday afternoon lasting into Saturday night.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...From 7 AM Friday to 7 AM EST Sunday.\n\n* IMPACTS...Travel will be extremely difficult to impossible at \n  times. Widespread blowing snow could significantly reduce \n  visibility. Very strong winds could cause extensive tree \n  damage and numerous power outages. The bitter wind chills as \n  low as 10 to 20 below zero could cause frostbite on exposed \n  skin in as little as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-22T18:39:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.221223T1200Z-221225T0000Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-23T04:00:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 22 at 6:39PM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO\n7 PM EST SATURDAY...\n\n* WHAT...Significant lakeshore flooding expected. The lake level \n  at Buffalo may exceed 12 feet above low water datum which \n  would be more than 4 feet above flood stage.\n\n* WHERE...Lake Erie and Upper Niagara River shore of Niagara, \n  Erie, and Chautauqua counties.\n\n* WHEN...From 7 AM Friday to 7 PM EST Saturday.\n\n* IMPACTS...The very rapid rise in water levels will result in\n  SIGNIFICANT and possibly extensive lakeshore flooding and damage\n  along the Lake Erie and Upper Niagara River shores. Along the\n  Lake Erie shore, flooding is likely along Route 5 in Hamburg,\n  Buffalo Harbor, Canalside, Buffalo Riverworks, Dunkirk Harbor,\n  the Hoover Beach and Woodlawn areas in Hamburg, Old First ward\n  in South Buffalo, and other flood prone locations. Along the\n  Upper Niagara River, flooding is likely to affect Grand Island,\n  Cayuga Island, and beneath the North Grand Island bridge at the\n  Lasalle Expressway ramps. Very high wave action will also result\n  in significant shoreline erosion.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-22T18:48:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.221223T1200Z-221225T1200Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-23T04:00:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 22 at 6:48PM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 AM\nEST SUNDAY...\n\n* WHAT...Blizzard conditions expected. Total snow accumulations of\n  2 to 3 feet with locally higher amounts possible. Winds gusting\n  as high as 65 to 70 mph Friday and Friday night. A rapid switch\n  from rain to snow with sharply falling temperatures into the\n  teens and single digits will result in a flash freeze on Friday.\n  Blizzard conditions will develop Friday afternoon lasting into\n  Saturday night. Wind chills as cold as 10 to 20 below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...From 7 AM Friday to 7 AM EST Sunday.\n\n* IMPACTS...Travel will be extremely difficult to impossible at\n  times. Widespread blowing snow will significantly reduce \n  visibility. Very strong winds could cause extensive tree damage \n  and numerous power outages. The bitter wind chills as low as 10 \n  to 20 below zero could cause frostbite on exposed skin in as \n  little as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM FRIDAY TO 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-23T02:25:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.221223T1200Z-221225T0000Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-23T11:00:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 23 at 2:25AM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM THIS\nMORNING TO 7 PM EST SATURDAY...\n\n* WHAT...Significant lakeshore flooding expected. The lake level \n  at Buffalo may exceed 12 feet above low water datum which \n  would be more than 4 feet above flood stage.\n\n* WHERE...Lake Erie and Upper Niagara River shore of Niagara, \n  Erie, and Chautauqua counties.\n\n* WHEN...From 7 AM this morning to 7 PM EST Saturday.\n\n* IMPACTS...The very rapid rise in water levels will result in\n  SIGNIFICANT and possibly extensive lakeshore flooding and damage\n  along the Lake Erie and Upper Niagara River shores. Along the\n  Lake Erie shore, flooding is likely along Route 5 in Hamburg,\n  Buffalo Harbor, Canalside, Buffalo Riverworks, Dunkirk Harbor,\n  the Hoover Beach and Woodlawn areas in Hamburg, Old First ward\n  in South Buffalo, and other flood prone locations. Along the\n  Upper Niagara River, flooding is likely to affect Grand Island,\n  Cayuga Island, and beneath the North Grand Island bridge at the\n  Lasalle Expressway ramps. Very high wave action will also result\n  in significant shoreline erosion.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT FROM 7 AM THIS MORNING TO 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-23T02:36:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.221223T1200Z-221225T1200Z/",
+    "onset": "2022-12-23T07:00:00-05:00",
+    "expires": "2022-12-23T11:00:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 23 at 2:36AM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM THIS MORNING TO\n7 AM EST SUNDAY...\n\n* WHAT...Blizzard conditions expected. Total snow accumulations of\n  2 to 3 feet with locally higher amounts possible. Winds gusting\n  as high as 65 to 70 mph today and tonight. A rapid switch from\n  rain to snow with sharply falling temperatures into the teens\n  and single digits will result in a flash freeze today. Blizzard\n  conditions will develop this afternoon lasting into Saturday \n  night. Wind chills as cold as 10 to 20 below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...From 7 AM this morning to 7 AM EST Sunday.\n\n* IMPACTS...Travel will be extremely difficult to impossible at \n  times. Widespread blowing snow will significantly reduce \n  visibility. Very strong winds could cause extensive tree \n  damage and numerous power outages. The bitter wind chills as \n  low as 10 to 20 below zero could cause frostbite on exposed \n  skin in as little as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT FROM 7 AM THIS MORNING TO 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-23T09:56:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "onset": "2022-12-23T09:56:00-05:00",
+    "expires": "2022-12-23T18:00:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 23 at 9:56AM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY...\n\n* WHAT...Blizzard conditions expected. Total snow accumulations of\n  2 to 3 feet with locally higher amounts possible. Winds gusting\n  as high as 65 to 75 mph today and tonight. Blizzard conditions \n  will last into Saturday night. Wind chills as cold as 10 to 20 \n  below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...Until 7 AM EST Sunday.\n\n* IMPACTS...Travel will be extremely difficult to impossible at \n  times. Widespread blowing snow will significantly reduce \n  visibility. Very strong winds could cause extensive tree \n  damage and numerous power outages. The bitter wind chills as \n  low as 10 to 20 below zero could cause frostbite on exposed \n  skin in as little as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-23T12:20:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.000000T0000Z-221225T0000Z/",
+    "onset": "2022-12-23T12:20:00-05:00",
+    "expires": "2022-12-23T20:30:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 23 at 12:20PM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT UNTIL 7 PM EST\nSATURDAY...\n\n* WHAT...Significant lakeshore flooding.\n\n* WHERE...Lake Erie and Upper Niagara River shore of Niagara, \n  Erie, and Chautauqua counties.\n\n* WHEN...Until 7 PM EST Saturday.\n\n* IMPACTS...Water levels at the eastern end of Lake Erie will\n  remain 2-3 feet above flood stage and result in significant\n  lakeshore flooding along the Lake Erie and Upper Niagara River\n  shores into this evening. Along the Lake Erie shore, flooding is\n  likely along Route 5 in Hamburg, Buffalo Harbor, Canalside,\n  Buffalo Riverworks, Dunkirk Harbor, the Hoover Beach and\n  Woodlawn areas in Hamburg, Old First ward in South Buffalo, and\n  other flood prone locations. Along the Upper Niagara River,\n  flooding is likely to affect Grand Island, Cayuga Island, and\n  beneath the North Grand Island bridge at the Lasalle Expressway\n  ramps. Very high wave action will also result in significant\n  shoreline erosion. The potential for lakeshore flooding will\n  continue through Saturday.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT UNTIL 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-23T18:25:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "onset": "2022-12-23T18:25:00-05:00",
+    "expires": "2022-12-24T02:30:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 23 at 6:25PM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY...\n\n* WHAT...Blizzard conditions and very heavy lake effect snow will\n  produce life threatening conditions. Storm total snow \n  accumulations of 4 to 5 feet across the Buffalo Metro area, and \n  1 to 3 feet in surrounding areas. Winds gusting as high as 70 \n  mph. Wind chills as cold as 15 to 25 below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...Until 7 AM EST Sunday.\n\n* IMPACTS...Travel will be impossible in the lake effect snow\n  band. Areas of blowing snow will produce zero visibility. Very\n  strong winds will cause extensive tree damage and power \n  outages. The cold wind chills as low as 25 below zero could \n  cause frostbite on exposed skin in as little as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-23T18:33:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.000000T0000Z-221225T0000Z/",
+    "onset": "2022-12-23T18:33:00-05:00",
+    "expires": "2022-12-24T02:45:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 23 at 6:33PM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT UNTIL 7 PM EST\nSATURDAY...\n\n* WHAT...Significant lakeshore flooding.\n\n* WHERE...Lake Erie and Upper Niagara River shore of Niagara, \n  Erie, and Chautauqua counties.\n\n* WHEN...Until 7 PM EST Saturday.\n\n* IMPACTS...Water levels at the eastern end of Lake Erie will\n  remain around or just above flood stage and result in \n  significant lakeshore flooding along the Lake Erie and Upper \n  Niagara River shores into this evening. Along the Lake Erie \n  shore, flooding is likely along Route 5 in Hamburg, Buffalo \n  Harbor, Canalside, Buffalo Riverworks, Dunkirk Harbor, the \n  Hoover Beach and Woodlawn areas in Hamburg, Old First ward in \n  South Buffalo, and other flood prone locations. Along the Upper \n  Niagara River, flooding is likely to affect Grand Island, Cayuga\n  Island, and beneath the North Grand Island bridge at the \n  Lasalle Expressway ramps. Very high wave action will also result\n  in significant shoreline erosion. The potential for lakeshore \n  flooding will continue through Saturday.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT UNTIL 7 PM EST SATURDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-24T01:25:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CON.KBUF.LS.W.0005.000000T0000Z-221225T0000Z/",
+    "onset": "2022-12-24T01:25:00-05:00",
+    "expires": "2022-12-24T10:30:00-05:00",
+    "ends": "2022-12-24T19:00:00-05:00",
+    "headline": "Lakeshore Flood Warning issued December 24 at 1:25AM EST until December 24 at 7:00PM EST by NWS Buffalo NY",
+    "description": "...LAKESHORE FLOOD WARNING REMAINS IN EFFECT UNTIL 7 PM EST THIS\nEVENING...\n\n* WHAT...Significant lakeshore flooding. Although the highest\n  levels have been reached, lakeshore flooding will continue\n  today.\n\n* WHERE...Lake Erie and Upper Niagara River shore of Niagara, \n  Erie, and Chautauqua counties.\n\n* WHEN...Until 7 PM EST this evening.\n\n* IMPACTS...Water levels at the eastern end of Lake Erie will\n  remain around or just above flood stage and result in\n  significant lakeshore flooding along the Lake Erie and Upper\n  Niagara River shores into this evening. Along the Lake Erie\n  shore, flooding is likely along Route 5 in Hamburg, Buffalo\n  Harbor, Canalside, Buffalo Riverworks, Dunkirk Harbor, the\n  Hoover Beach and Woodlawn areas in Hamburg, Old First ward in\n  South Buffalo, and other flood prone locations. Along the Upper\n  Niagara River, flooding is likely to affect Grand Island, Cayuga\n  Island, and beneath the North Grand Island bridge at the Lasalle\n  Expressway ramps. Very high wave action will also result in\n  significant shoreline erosion.",
+    "parameters": {
+     "NWSheadline": [
+      "LAKESHORE FLOOD WARNING REMAINS IN EFFECT UNTIL 7 PM EST THIS EVENING"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-24T01:56:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "onset": "2022-12-24T01:56:00-05:00",
+    "expires": "2022-12-24T10:30:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 24 at 1:56AM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY...\n\n* WHAT...Blizzard conditions and very heavy lake effect snow will\n  produce life threatening conditions. Storm total snow\n  accumulations of 4 to 5 feet across the Buffalo Metro area, and\n  1 to 3 feet in surrounding areas. Winds gusting as high as 65 \n  mph. Wind chills as cold as 15 to 25 below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...Until 7 AM EST Sunday.\n\n* IMPACTS...Travel will be impossible in the lake effect snow \n  band. Areas of blowing snow will produce zero visibility. Very \n  strong winds will cause extensive tree damage and power \n  outages. The cold wind chills as low as 25 below zero could \n  cause frostbite on exposed skin in as little as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-24T06:21:00-05:00",
+    "event": "Lakeshore Flood Warning",
+    "vtec": "/O.CAN.KBUF.LS.W.0005.000000T0000Z-221225T0000Z/",
+    "over": true
+   },
+   {
+    "sent": "2022-12-24T09:53:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "onset": "2022-12-24T09:53:00-05:00",
+    "expires": "2022-12-24T18:00:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 24 at 9:53AM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY...\n\n* WHAT...Life threatening blizzard conditions and heavy lake \n  effect snow. Additional snow accumulations of 1 to 3 feet in the\n  most persistent bands across southern Niagara, northern Erie, \n  western Orleans, and western Genesee counties. Winds gusting as \n  high as 55 mph. Wind chills as cold as 25 below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...Until 7 AM EST Sunday.\n\n* IMPACTS...Travel will be impossible in the hardest hit areas.\n  Areas of blowing snow will reduce visibility to zero. Strong \n  winds could cause tree damage. The cold wind chills as low as 25\n  below zero could cause frostbite on exposed skin in as little \n  as 30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-24T15:57:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "onset": "2022-12-24T15:57:00-05:00",
+    "expires": "2022-12-25T00:00:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 24 at 3:57PM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY...\n\n* WHAT...Life threatening blizzard conditions and heavy lake\n  effect snow. Additional snow accumulations of 1 to 3 feet in the\n  most persistent bands. The greatest additional snow amounts will\n  be across Southern Erie County. Winds gusting as high as 50 mph.\n  Wind chills as cold as 20 below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...Until 7 AM EST Sunday.\n\n* IMPACTS...Travel will be impossible in the hardest hit areas.\n  Areas of blowing snow will reduce visibility to zero. Strong\n  winds could cause tree damage. The cold wind chills as low as 20\n  below zero could cause frostbite on exposed skin in as little as\n  30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-24T21:12:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "onset": "2022-12-24T21:12:00-05:00",
+    "expires": "2022-12-25T05:15:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 24 at 9:12PM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY...\n\n* WHAT...Life threatening blizzard conditions and heavy lake\n  effect snow. Additional snow accumulations of 1 to 2 feet in the\n  most persistent bands. Winds gusting as high as 50 mph. Wind\n  chills as cold as 20 below zero.\n\n* WHERE...Niagara, Orleans, Erie, and Genesee counties.\n\n* WHEN...Until 7 AM EST Sunday.\n\n* IMPACTS...Travel will be impossible in the hardest hit areas.\n  Areas of blowing snow will reduce visibility to zero. Strong\n  winds could cause tree damage. The cold wind chills as low as 20\n  below zero could cause frostbite on exposed skin in as little as\n  30 minutes.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST SUNDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-25T02:35:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CON.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "onset": "2022-12-25T02:35:00-05:00",
+    "expires": "2022-12-25T07:00:00-05:00",
+    "ends": "2022-12-25T07:00:00-05:00",
+    "headline": "Blizzard Warning issued December 25 at 2:35AM EST until December 25 at 7:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST THIS\nMORNING...\n\n* WHAT...Blizzard conditions. Additional snow accumulations of 4 \n  to 9 inches. Winds gusting as high as 45 mph.\n\n* WHERE...Erie and Genesee counties.\n\n* WHEN...Until 7 AM EST this morning.\n\n* IMPACTS...Travel could be extremely difficult to impossible in\n  areas of lake effect snow and blowing snow.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 7 AM EST THIS MORNING"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-25T05:45:00-05:00",
+    "event": "Blizzard Warning",
+    "vtec": "/O.CAN.KBUF.BZ.W.0001.000000T0000Z-221225T1200Z/",
+    "over": true
+   },
+   {
+    "sent": "2022-12-25T05:45:00-05:00",
+    "event": "Winter Storm Warning",
+    "vtec": "/O.EXB.KBUF.WS.W.0009.000000T0000Z-221226T0900Z/",
+    "onset": "2022-12-25T05:45:00-05:00",
+    "expires": "2022-12-25T13:45:00-05:00",
+    "ends": "2022-12-26T04:00:00-05:00",
+    "headline": "Winter Storm Warning issued December 25 at 5:45AM EST until December 26 at 4:00AM EST by NWS Buffalo NY",
+    "description": "...BLIZZARD WARNING IS REPLACED BY A WINTER STORM WARNING WHICH IS IN\nEFFECT UNTIL 4 AM EST MONDAY...\n\n* WHAT...Lake effect snow and blowing snow. Additional snow\n  accumulations of 1 to 2 feet in most persistent snows. Winds \n  gusting as high as 40 mph.\n\n* WHERE...Erie and Genesee counties. Greatest additional\n  accumulation will be across southern Erie County including the\n  towns of Eden, Hamburg, Orchard Park, and East Aurora.\n\n* WHEN...Until 4 AM EST Monday.\n\n* IMPACTS...Travel could be very difficult to impossible. Areas \n  of blowing snow could significantly reduce visibility.",
+    "parameters": {
+     "NWSheadline": [
+      "BLIZZARD WARNING IS REPLACED BY A WINTER STORM WARNING WHICH IS IN EFFECT UNTIL 4 AM EST MONDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-25T12:44:00-05:00",
+    "event": "Winter Storm Warning",
+    "vtec": "/O.CON.KBUF.WS.W.0009.000000T0000Z-221226T0900Z/",
+    "onset": "2022-12-25T12:44:00-05:00",
+    "expires": "2022-12-25T20:45:00-05:00",
+    "ends": "2022-12-26T04:00:00-05:00",
+    "headline": "Winter Storm Warning issued December 25 at 12:44PM EST until December 26 at 4:00AM EST by NWS Buffalo NY",
+    "description": "...WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST MONDAY...\n\n* WHAT...Heavy lake effect snow. Additional snow accumulations of\n  8 to 16 inches in the most persistent bands. Winds gusting as\n  high as 40 mph will produce blowing and drifting snow today and\n  this evening.\n\n* WHERE...Erie and Genesee counties. Greatest accumulations across\n  the Buffalo Southtowns and southwest Erie County.\n\n* WHEN...Until 4 AM EST Monday.\n\n* IMPACTS...Travel will be very difficult to impossible with deep\n  snow cover on roads and very poor visibility.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST MONDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-25T15:37:00-05:00",
+    "event": "Winter Storm Warning",
+    "vtec": "/O.CON.KBUF.WS.W.0009.000000T0000Z-221226T0900Z/",
+    "onset": "2022-12-25T15:37:00-05:00",
+    "expires": "2022-12-25T23:45:00-05:00",
+    "ends": "2022-12-26T04:00:00-05:00",
+    "headline": "Winter Storm Warning issued December 25 at 3:37PM EST until December 26 at 4:00AM EST by NWS Buffalo NY",
+    "description": "...WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST MONDAY...\n\n* WHAT...Heavy lake effect snow. Additional snow accumulations of\n  7 to 14 inches. Winds gusting as high as 40 mph will produce\n  blowing and drifting snow, especially through this evening.\n\n* WHERE...Erie and Genesee counties. Greatest additional snow\n  accumulations across southwest Erie County, the Buffalo\n  Southtowns, and southwest Genesee County.\n\n* WHEN...Until 4 AM EST Monday.\n\n* IMPACTS...Travel will be very difficult with deep snow cover and\n  roads and poor visibility.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST MONDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-25T19:02:00-05:00",
+    "event": "Winter Storm Warning",
+    "vtec": "/O.CON.KBUF.WS.W.0009.000000T0000Z-221226T0900Z/",
+    "onset": "2022-12-25T19:02:00-05:00",
+    "expires": "2022-12-26T04:00:00-05:00",
+    "ends": "2022-12-26T04:00:00-05:00",
+    "headline": "Winter Storm Warning issued December 25 at 7:02PM EST until December 26 at 4:00AM EST by NWS Buffalo NY",
+    "description": "...WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST MONDAY...\n\n* WHAT...Heavy lake effect snow. Additional snow accumulations \n  of 7 to 14 inches. Winds gusting as high as 40 mph will \n  produce blowing and drifting snow, especially through this \n  evening.\n\n* WHERE...Erie and Genesee counties. Greatest additional snow \n  accumulations across southwest Erie County, the Buffalo \n  Southtowns, and southwest Genesee County.\n\n* WHEN...Until 4 AM EST Monday.\n\n* IMPACTS...Travel will be very difficult with deep snow cover \n  and roads and poor visibility.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST MONDAY"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-26T00:32:00-05:00",
+    "event": "Winter Storm Warning",
+    "vtec": "/O.CON.KBUF.WS.W.0009.000000T0000Z-221226T0900Z/",
+    "onset": "2022-12-26T00:32:00-05:00",
+    "expires": "2022-12-26T04:00:00-05:00",
+    "ends": "2022-12-26T04:00:00-05:00",
+    "headline": "Winter Storm Warning issued December 26 at 12:32AM EST until December 26 at 4:00AM EST by NWS Buffalo NY",
+    "description": "...WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST EARLY\nTHIS MORNING...\n\n* WHAT...Heavy snow. Additional snow accumulations of 2 to 4 \n  inches.\n\n* WHERE...Erie and Genesee counties.\n\n* WHEN...Until 4 AM EST early this morning.\n\n* IMPACTS...Plan on slippery road conditions. Areas of blowing \n  snow could significantly reduce visibility.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST EARLY THIS MORNING"
+     ]
+    }
+   },
+   {
+    "sent": "2022-12-26T03:41:00-05:00",
+    "event": "Winter Storm Warning",
+    "vtec": "/O.CAN.KBUF.WS.W.0009.000000T0000Z-221226T0900Z/",
+    "over": true
+   }
+  ]
+ }
+}

@@ -24,7 +24,7 @@ export const LIFEBOAT: Record<string, string> = {
   "There may be one for you. Use weather.gov, a weather radio or local TV. This page keeps trying.": "Puede haber uno para ti. Usa weather.gov, una radio meteorológica o la televisión local. Esta página lo sigue intentando.",
   "This is the list from {time}. It can't be checked right now, and there may be newer warnings.": "Esta es la lista recibida {time}. Ahora no se puede consultar, y puede haber avisos más nuevos.",
   "Something is out that this page can't read": "Hay una alerta vigente que esta página no puede leer",
-  "Look at weather.gov for it.": "Consúltalo en weather.gov.",
+  "Look at weather.gov for it.": "Consúltala en weather.gov.",
   "The National Weather Service doesn't warn for this place": "El Servicio Nacional de Meteorología no emite avisos para este lugar",
   "Ask your own country's weather service.": "Consulta el servicio meteorológico de tu país.",
   "A new one can come any minute. While this page is open, it asks every minute, but it makes no sound.": "Puede llegar uno nuevo en cualquier momento. Mientras esta página esté abierta, busca avisos nuevos cada minuto, pero no hace ningún sonido.",

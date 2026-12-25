@@ -130,10 +130,13 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
 const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-/** By the time of whoever warns there. The national list standing in lacks what has no outline, Canada's can be cut short, and a message that can't be read may be the one looked for: by those, no notification is taken down. */
+/** When a place's list last changed, by the time of whoever warns there: words from before a notification don't take its place. */
+const changedAt = ({ lat, lon }: { lat: number; lon: number }) => Date.parse(lists.get(pointOf(lat, lon))?.data.listChanged ?? "");
+
+/** The same to take one down by. The national list standing in lacks what has no outline, Canada's can be cut short, and a message that can't be read may be the one looked for: by those, no notification is taken down. */
 function listAt({ lat, lon }: { lat: number; lon: number }): number {
   const list = lists.get(pointOf(lat, lon))?.data;
-  return list && !list.partial && !list.unread ? Date.parse(list.listChanged ?? "") : NaN;
+  return list && !list.partial && !list.unread ? changedAt({ lat, lon }) : NaN;
 }
 
 export const pageIO: EngineIO = {
@@ -167,7 +170,7 @@ export const pageIO: EngineIO = {
   },
   notify: (n) => showWebNotification(n, n.silent),
   turn: (tell) => toldHere(pageIO, tell),
-  replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime(listAt(place)) : Infinity),
+  replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime((n ? changedAt : listAt)(place)) : Infinity),
   listAt,
 };
 

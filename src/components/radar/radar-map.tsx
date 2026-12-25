@@ -45,7 +45,6 @@ import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
-import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { SatelliteLayer } from "../map/layers/satellite-layer";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
@@ -62,7 +61,6 @@ import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { warningFeatures } from "../map/layers/warnings-style";
 import { WavesLayer } from "../map/layers/waves-layer";
-import { WebcamsLayer } from "../map/layers/webcams-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapView } from "../map/map-view";
 import { OpeningPicture } from "../map/opening-picture";
@@ -127,6 +125,8 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
   return Part ? <Part {...props} loop={loop} /> : null;
 }
 
+const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
+const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -380,7 +380,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {posts && (
         <ReportsLayer posts={posts} now={now} official={reports} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} rotations={rotations} />
       )}
-      {layers.showCams && <WebcamsLayer cams={d.camList} selectedId={picked("cam")} onSelect={(id) => onSelect("cam", id)} />}
+      <LayerPart load={webcams} on={layers.showCams} props={{ cams: d.camList, selectedId: picked("cam"), onSelect: (id: string) => onSelect("cam", id) }} />
       {layers.showBuoys && <BuoysLayer buoys={d.buoyList} selectedId={picked("buoy")} onSelect={(id) => onSelect("buoy", id)} />}
       {layers.showAviation && (
         <AviationLayer
@@ -395,7 +395,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {COMMUNITY_ENABLED && layers.showChasers && (
         <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onSelect={(u) => onSelect("chaser", u)} />
       )}
-      {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
+      <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <MarksNow marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}

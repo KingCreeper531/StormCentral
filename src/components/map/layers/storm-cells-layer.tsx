@@ -21,7 +21,7 @@ const SRC = "storm-cells";
  */
 export const CELL_COLORS: Record<CellLevel, string> = { 4: TVS_PINK, 3: "#ff9f0a", 2: "#ffd60a", 1: "#c7c7cc", 0: "#8e8e93" };
 /** English labels (the translation keys): show them with `t(CELL_LEVEL_LABEL[level])`. */
-export const CELL_LEVEL_LABEL: Record<CellLevel, string> = { 4: "Radar-detected rotation", 3: "Mesocyclone", 2: "Severe hail likely", 1: "Hail or weak rotation", 0: "Storm cell" };
+export const CELL_LEVEL_LABEL: Record<CellLevel, string> = { 4: "Radar-detected rotation", 3: "Rotating storm", 2: "Severe hail likely", 1: "Hail or weak rotation", 0: "Storm cell" };
 
 const LEVEL = ["get", "level"] as unknown as ExpressionSpecification;
 const TRACK_LAYERS = ["cell-track", "cell-tick"];

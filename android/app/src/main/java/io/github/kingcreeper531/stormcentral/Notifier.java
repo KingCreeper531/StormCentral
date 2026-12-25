@@ -161,7 +161,7 @@ final class Notifier {
 
         boolean urgent = WARNINGS.equals(channel) || LIGHTNING.equals(channel) || STORMS.equals(channel);
         // Nothing phones: the Glyph lights breathe for a warning while the app is open (GlyphLights).
-        if (!silent && WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
+        if (!silent && WARNINGS.equals(channel)) GlyphLights.warningPosted(context, (title != null && LIFE_THREATENING.matcher(title).find()) || CanadaText.isRed(body));
         // One of these with a sound would end the alarm that's ringing.
         boolean quiet = silent || NightAlarm.quiet(context);
         if (!quiet) NightAlarm.giveWay();

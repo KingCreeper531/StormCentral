@@ -96,6 +96,7 @@ function careful(f: unknown, asOf: string): EcccFeature | null {
   const type = words.alert_type?.trim().toLowerCase() || /(?:warning|watch|advisory|statement)$/i.exec(words.alert_name_en?.trim() ?? "")?.[0].toLowerCase() || "alert";
   const name = [words.alert_name_en, words.alert_name_fr, words.alert_short_name_en && `${words.alert_short_name_en} ${type}`].find((n) => n?.trim()) ?? `weather ${type}`;
   const [sent, end] = [zoned(p.publication_datetime) ?? asOf, zoned(p.event_end_datetime)];
+  const color = words.risk_colour_en?.trim() || words.risk_colour_fr?.trim();
   const area = words.feature_name_en || words.feature_name_fr;
   return {
     // (Not by the list's own time: that's another each minute, and it would be news each time.)
@@ -112,7 +113,7 @@ function careful(f: unknown, asOf: string): EcccFeature | null {
       event_end_datetime: end,
       // An end that is there and can't be read: when the entry runs out isn't it.
       expiration_datetime: !end && p.event_end_datetime ? undefined : (zoned(p.expiration_datetime) ?? end),
-      risk_colour_en: words.risk_colour_en ?? { rouge: "red", orange: "orange", jaune: "yellow" }[words.risk_colour_fr?.toLowerCase() ?? ""],
+      risk_colour_en: color && ({ rouge: "red", jaune: "yellow" }[color.toLowerCase()] ?? color),
       status_en: words.status_en ?? (/^termin/i.test(words.status_fr ?? "") ? "ended" : undefined),
     },
   };

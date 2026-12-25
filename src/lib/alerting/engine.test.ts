@@ -10,6 +10,7 @@ import type { Told } from "./told";
 import type { AppNotification, WatchConfig } from "./types";
 import stories from "./warning-checks.json";
 import { translator } from "../i18n/core";
+import { warningName } from "../opening";
 
 const NOW = Date.parse("2026-05-20T21:00:00Z");
 
@@ -321,7 +322,7 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
   });
 });
 
-describe("several gauges of one river", () => {
+describe("several gauges", () => {
   const at = (n: number, where: string, level: string) =>
     alert(`f${n}`, "Flood Warning", { rank: { Minor: 58, Moderate: 60, Major: 86 }[level], description: `* WHAT...${level} flooding is forecast.\n\n* WHERE...${where}.`, vtec: `/O.NEW.KPHI.FL.W.00${n}.000000T0000Z-000000T0000Z/` });
   const [falls, brook, ramapo] = [at(18, "Passaic River at Little Falls", "Moderate"), at(12, "Passaic River at Pine Brook", "Major"), at(15, "Ramapo River near Mahwah", "Minor")];
@@ -329,7 +330,7 @@ describe("several gauges of one river", () => {
   it("are told with one sound, the worst first, and each stays its own", async () => {
     const { io, sent } = fakeIO({ "35.22": [falls, ramapo, brook] });
     await checkWarnings({ ...cfg(), places: one }, io);
-    expect(sent.map((n) => [/: (.*?)\./.exec(n.body)?.[1], !!n.silent])).toEqual([["Passaic River at Pine Brook", false], ["Passaic River at Little Falls", true], ["Ramapo River near Mahwah", false]]);
+    expect(sent.map((n) => [/: (.*?)\./.exec(n.body)?.[1], !!n.silent])).toEqual([["Passaic River at Pine Brook", false], ["Passaic River at Little Falls", true], ["Ramapo River near Mahwah", true]]);
     expect(sent[0]!.body).toMatch(/^Major flooding forecast: Passaic River at Pine Brook\. .* Never drive or walk through water on a road\.$/);
   });
   it("are heard again where one gets worse than what was told", async () => {
@@ -641,7 +642,7 @@ describe("noting what was told", () => {
       await checkWarnings(cfg(), io);
       expect(kv.get(TOLD_KEYS[0])!.includes("KOUN.TO.W.0045")).toBe(left);
     }
-    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}", "{}", "{}", "{}"]);
+    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}", "{}", "{}", "{}", "{}"]);
   });
 });
 
@@ -715,7 +716,14 @@ describe("widget snapshot", () => {
     const top = (a: WeatherAlert) => widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", null, [flood, a], NOW).alert!.event;
     expect(top(tor)).toBe("Tornado Warning");
     // Only seen by radar: the emergency.
-    expect(top({ ...tor, tags: [] })).toBe("Flash Flood Warning");
+    expect(top({ ...tor, tags: [] })).toBe("Flash Flood Emergency");
+  });
+
+  it("names a warning as the page does, in the app's language", () => {
+    const named = (lang: "en" | "es", a: WeatherAlert) => widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", null, [a], NOW, null, lang).alert!.event;
+    for (const a of [alert("t", "Tornado Warning"), alert("s", "Severe Thunderstorm Warning"), alert("w", "Winter Storm Watch"), alert("f", "Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] })])
+      for (const lang of ["en", "es"] as const) expect(named(lang, a)).toBe(warningName(a, translator(lang)));
+    expect(named("es", alert("t", "Tornado Warning"))).toBe("Aviso de tornado");
   });
 
   it("carries the top unexpired alert without a forecast", () => {

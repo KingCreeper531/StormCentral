@@ -27,7 +27,7 @@
       "event": "Flood Warning",
       "senderName": "NWS Mount Holly NJ",
       "headline": "Flood Warning issued December 25 at 5:29AM EST by NWS Mount Holly NJ",
-      "description": "...The Flood Warning continues for the following rivers in New\nJersey...\n\nRockaway River At Boonton Below Resvr affecting Morris County.\n\nFor the Rockaway River...including Boonton Below Resvr...Moderate\nflooding is forecast.\n\n* WHAT...Mode",
+      "description": "...The Flood Warning continues for the following rivers in New\nJersey...\n\nRockaway River At Boonton Below Resvr affecting Morris County.\n\nFor the Rockaway River...including Boonton Below Resvr...Moderate\nflooding is forecast.\n\n* WHAT...Moderate flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Rockaway River at Boonton Below Resvr.\n\n* WHEN...Until further notice.\n\n* IMPACTS...At 7.7 feet, Change Bridge Road in Montville, north of\nWoodmont Road and south of Stiles Lane, floods. River Road in\nMontville floods near Condurso's Garden Center. Both roads are\nclosed.\n\n* ADDITIONAL DETAILS...\n- At 5:00 AM EST Friday the stage was 7.4 feet.\n- Recent Activity...The maximum river stage in the 24 hours ending\nat 5:00 AM EST Friday was 7.4 feet.\n- Forecast...The river is expected to rise to a crest of 7.5 feet\nthis morning. It will then fall below flood stage Sunday morning.\n- Flood stage is 5.0 feet.\n- Flood History...This crest compares to a previous crest of 7.4\nfeet on 05/17/1990.\n- http://www.weather.gov/safety/flood",
       "instruction": null,
       "parameters": {
         "NWSheadline": [
@@ -69,7 +69,7 @@
       "event": "Flood Warning",
       "senderName": "NWS Mount Holly NJ",
       "headline": "Flood Warning issued December 25 at 5:10AM EST until December 27 at 10:00PM EST by NWS Mount Holly NJ",
-      "description": "...The Flood Warning continues for the following rivers in New\nJersey...\n\nPassaic River At Little Falls affecting Essex and Passaic Counties.\n\nPassaic River At Chatham affecting Somerset and Morris Counties.\n\nPassaic River At Pine Brook aff",
+      "description": "...The Flood Warning continues for the following rivers in New\nJersey...\n\nPassaic River At Little Falls affecting Essex and Passaic Counties.\n\nPassaic River At Chatham affecting Somerset and Morris Counties.\n\nPassaic River At Pine Brook affecting Essex, Passaic and Morris\nCounties.\n\nPassaic River Above Singac affecting Essex, Passaic and Morris\nCounties.\n\nPassaic River At Millington affecting Somerset and Morris Counties.\n\n.Major flooding impacts are expected along the Passaic River through\nthis weekend.\n\nFor the Passaic River...including Chatham, Little Falls, Millington,\nPine Brook, Singac...Major flooding is forecast.\n\n* WHAT...Minor flooding is occurring and minor flooding is forecast.\nThis approaches the flood of record.\n\n* WHERE...Passaic River at Millington.\n\n* WHEN...Until Sunday evening.\n\n* IMPACTS...At 8.5 feet, Commercial properties along Valley Road in\nLong Hill Township begin to flood.\n\n* ADDITIONAL DETAILS...\n- At 4:30 AM EST Friday the stage was 8.0 feet.\n- Recent Activity...The maximum river stage in the 24 hours ending\nat 4:30 AM EST Friday was 8.0 feet.\n- Forecast...The river is expected to rise to a crest of 8.6 feet\njust after midnight tonight. It will then fall below flood stage\nSunday evening.\n- Flood stage is 8.0 feet.\n- Flood History...This crest compares to a previous crest of 8.6\nfeet on 08/14/1942.\n- http://www.weather.gov/safety/flood",
       "instruction": null,
       "parameters": {
         "NWSheadline": [
@@ -111,7 +111,7 @@
       "event": "Flood Warning",
       "senderName": "NWS Mount Holly NJ",
       "headline": "Flood Warning issued December 25 at 4:58AM EST until December 26 at 10:00AM EST by NWS Mount Holly NJ",
-      "description": "...Forecast flooding changed from Moderate to Major severity and\nincreased in duration for the following rivers in New Jersey...\n\nPompton River At Pompton Plains affecting Passaic and Morris\nCounties.\n\nFor the Pompton River...including Pomp",
+      "description": "...Forecast flooding changed from Moderate to Major severity and\nincreased in duration for the following rivers in New Jersey...\n\nPompton River At Pompton Plains affecting Passaic and Morris\nCounties.\n\nFor the Pompton River...including Pompton Plains...Major flooding is\nforecast.\n\n* WHAT...Moderate flooding is occurring and major flooding is\nforecast.\n\n* WHERE...Pompton River at Pompton Plains.\n\n* WHEN...Until Saturday morning.\n\n* IMPACTS...At 19.0 feet, Widespread flooding occurs in low lying\nareas of Wayne, Pequannock and Pompton Lakes.\n\n* ADDITIONAL DETAILS...\n- At 4:15 AM EST Friday the stage was 18.9 feet.\n- Recent Activity...The maximum river stage in the 24 hours ending\nat 4:15 AM EST Friday was 18.9 feet.\n- Forecast...The river is expected to rise to a crest of 19.0 feet\nthis morning. It will then fall below flood stage just after\nmidnight tonight.\n- Flood stage is 16.0 feet.\n- Flood History...This crest compares to a previous crest of 19.6\nfeet on 04/10/1980.\n- http://www.weather.gov/safety/flood",
       "instruction": null,
       "parameters": {
         "NWSheadline": [
