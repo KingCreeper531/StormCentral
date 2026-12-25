@@ -511,8 +511,18 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   /* The map keeps its colours, so its words and signs do too, and so do the colour keys and swatches that explain it. */
   .maplibregl-marker,
   [aria-hidden][style*="background"],
-  [aria-hidden] > [style*="background"] {
+  [aria-hidden] > [style*="background"],
+  [aria-pressed][style*="background"] {
     forced-color-adjust: none;
+  }
+  /* A pressed button or the picked row of a list is told by its ground and its border's colour, and both are gone. The focus ring wins over this. */
+  :where([aria-pressed="true"], [aria-current="true"]) {
+    outline: 2px solid CanvasText;
+    outline-offset: -4px;
+  }
+  /* A colour to draw with: around it, not on it. */
+  :where([aria-pressed="true"][style*="background"]) {
+    outline-offset: 0;
   }
 }
 
