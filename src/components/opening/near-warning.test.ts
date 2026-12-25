@@ -61,7 +61,7 @@ describe("a warning whose outline ends just beside the place", () => {
 
   it("is left out where one as bad is on, or it's named already, or nothing is known, or the place is an example", () => {
     const own = warning("own", -0.1);
-    for (const opening of [{ alerts: [own] }, { storm: { alert: near } }, { kind: "unknown" }, { stale: true }, { notice: { about: "beside" } }, { example: "Norman" }]) expect(warningBeside(model([near, own], opening))).toBeNull();
+    for (const opening of [{ alerts: [own] }, { storm: { alert: near } }, { kind: "unknown" }, { stale: true }, { notice: { about: "beside" } }, { kind: "storm", official: { is: "beside" } }, { example: "Norman" }]) expect(warningBeside(model([near, own], opening))).toBeNull();
     // A tornado warning beside a flood is worth a line.
     const tornado = warning("t", 0.06, { event: "Tornado Warning", rank: 90 });
     expect(warningBeside(model([near, own, tornado], { alerts: [own] }))?.alert.id).toBe("t");

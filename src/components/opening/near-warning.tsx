@@ -37,7 +37,7 @@ function nearest(g: PolygonalGeometry, p: LatLon): LatLon {
  * would read as if the place's own weren't for it.
  */
 export function warningBeside({ opening: o, around, place, say }: Pick<OpeningModel, "opening" | "around" | "place" | "say">): { alert: WeatherAlert; km: number; edge: LatLon } | null {
-  if (o.example || o.stale || o.kind === "unknown" || o.kind === "checking" || o.notice?.about === "beside") return null;
+  if (o.example || o.stale || o.kind === "unknown" || o.kind === "checking" || o.notice?.about === "beside" || o.official?.is === "beside") return null;
   const own = o.alerts.filter((a) => slabLevel(a));
   const here = Math.max(-1, ...own.map(dangerRank));
   const kinds = new Set(own.map(warningKind));
