@@ -58,6 +58,20 @@
   {"event": "Tornado Warning", "is": "", "description": "A flash flood emergency is also in effect for this area.", "from": "made up: the flash flood warning's"},
   {"event": "Flood Watch", "is": "", "description": "This area had a flash flood emergency last night.", "from": "made up"},
   {"event": "Flood Advisory", "is": "", "description": "A flash flood emergency continues in the next county.", "from": "made up"},
-  {"event": "Flash Flood Statement", "is": "flood", "description": "THE FLASH FLOOD EMERGENCY REMAINS IN EFFECT.", "from": "the usual words"}
+  {"event": "Flash Flood Statement", "is": "flood", "description": "THE FLASH FLOOD EMERGENCY REMAINS IN EFFECT.", "from": "the usual words"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "This is a FLASH FLOOD EMERGENCY, call 911 if you are trapped.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY CALL 911 IF TRAPPED", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "THIS IS A TORNADO EMERGENCY, CALL 911 IF YOU ARE TRAPPED", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "TORNADO EMERGENCY FOR MOORE UNTIL 430 PM CDT THE SEVERE THUNDERSTORM WATCH HAS EXPIRED", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY FOR KERR COUNTY THE FLOOD ADVISORY HAS EXPIRED", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "A flash flood emergency for Kerr County continues although the flood advisory for Bexar County has expired.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY CONTINUES FOR HUNT THE FLASH FLOOD EMERGENCY FOR INGRAM HAS EXPIRED", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY FOR HUNT WHERE HEAVY RAIN IS OVER, BUT WATER IS STILL RISING", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "A flash flood emergency has been declared for Hunt and the watch has been downgraded.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "", "description": "The flash flood emergency for Kerr County was allowed to expire.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "", "description": "The tornado emergency for Moore has now ended.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "", "description": "...FLASH FLOOD EMERGENCY FOR DWARF HAS EXPIRED...", "from": "Jackson, 2015"},
+  {"event": "Flash Flood Warning", "is": "", "description": "The Flash Flood Emergency for the towns of Augusta, Mulvane, Douglas and Rose Hill has expired. A Flash Flood Warning remains in effect", "from": "Wichita, 2019"},
+  {"event": "Flash Flood Warning", "is": "", "description": "...FLASH FLOOD EMERGENCY IS OVER FOR GREENE COUNTY...", "from": "Sterling, 2025"}
  ]
 }
