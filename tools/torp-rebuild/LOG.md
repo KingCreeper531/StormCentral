@@ -18,6 +18,8 @@ Every try, also the failed ones. Times UTC.
 - **Conditions of the keeper** (04:42 and 04:43 UTC), all taken over before any count: FAITHFUL.md and settle.py.
 - **Paused at 04:55 UTC on 2026-12-25** by the parent session, until it writes again (after December 28). The reading of the 86,700 volumes runs to its end; nothing is chosen, learned or tested. The choice of mask and learning way had not begun to count.
 
+- **Going on** (05:03 UTC): the owner lifted the pause. When the reading is through: the choice, learning, the one test.
+
 # What comes next
 1. **Fetch the tables**, if the machine is gone: branch `torp-rebuild-data`, `python pack.py unpack <folder> train <run>` (and `test`). Checked: the same rows and labels as before packing, numbers within 0.05 of 100. Storm Events files newest edition per year (2026-11-19 for 2011, 2012 and 2016 to 2018, 2026-03-23 for 2013 to 2015).
 2. **Choose** the mask and the learning way: `learn.py table` for 2011-2016, then `settle.py <table> 40 15000 <year>` for each year. The rule and the deciding number are in settle.py.

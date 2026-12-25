@@ -3,8 +3,8 @@ Learns the published form and counts it.
 
   python learn.py table <storm events> <run folder> <jobs.jsonl> <years> <out.parquet>
   python learn.py curve <train.parquet>                          a whole year left out, more and more days of the others
-  python learn.py fit <train.parquet> <model.joblib> [trees]
-  python learn.py count <model.joblib> <test.parquet> <out.json>
+  python learn.py fit <train.parquet> <model.joblib> <mask> <"two rounds" or "all points"> [trees]
+  python learn.py count <model.joblib> <test.parquet> <out.json> <mask>
 """
 import glob
 import json
@@ -134,6 +134,26 @@ def auc(y, p, w):
     return float(roc_auc_score(y, p, sample_weight=w))
 
 
+def on_curve(t, p):
+    """Weighted to the paper's share: the best CSI, and how many are right where the paper finds 57, 37, 28 and 13 of 100; the most found with 45 and with 70 right."""
+    y, w = t.y.to_numpy(float), t.w.to_numpy(float)
+    P, N = (w * y).sum(), (w * (1 - y)).sum()
+    o = np.argsort(-p, kind="stable")
+    # Whole steps only: objects with the same probability come together.
+    last = np.append(np.diff(p[o]) != 0, True)
+    tp, fp = np.cumsum((w * y)[o])[last] / P, np.cumsum((w * (1 - y))[o])[last] / N * (1 - RATE) / RATE
+    right, csi = 100 * tp / (tp + fp), tp / (1 + fp)
+    k = int(np.argmax(csi))
+    out = {"best CSI": [round(float(csi[k]), 3), "found", round(100 * float(tp[k]), 1), "right", round(float(right[k]), 1), "at", round(float(p[o][last][k]), 3)]}
+    for f in (0.57, 0.37, 0.28, 0.13):
+        i = min(np.searchsorted(tp, f), len(tp) - 1)
+        out[f"right where {100 * f:.0f} found"] = round(float(right[i]), 1)
+    for g in (45, 70, 80):
+        i = np.nonzero((right >= g) & (tp > 0.005))[0]
+        out[f"found where {g} right"] = [round(100 * float(tp[i[-1]]), 1), round(float(csi[i[-1]]), 3)] if len(i) else [0.0, 0.0]
+    return out
+
+
 def ranged(t, p, n=2000):
     """Everything with 95% ranges, days drawn again."""
     y, w = t.y.to_numpy(float), t.w.to_numpy(float)
@@ -172,20 +192,26 @@ if __name__ == "__main__":
                 rows.append((auc(y, p, w), r["50%"]["csi"][0], r["50%"]["found"][0], r["50%"]["right"][0], r["80%"]["found"][0], r["80%"]["right"][0], int(use.sum()), int(tr.y[use].sum())))
             print(share, np.round(np.mean(rows, 0), 3), flush=True)
     elif what == "fit":
-        d = pd.read_parquet(a[0])
-        m, use = published(d, trees=int(a[2]) if len(a) > 2 else 500)
+        # The mask and the way of learning come from settle.py's choice.
+        from settle import WAYS, at_mask
+
+        d = at_mask(pd.read_parquet(a[0]), a[2])
+        m = WAYS[a[3]](d, int(a[4]) if len(a) > 4 else 500, 1)
         joblib.dump(m, a[1], compress=3)
-        print("learned from", int(use.sum()), "points,", round(100 * (d.y * d.w)[use].sum() / d.w[use].sum(), 1), "of 100 tornadic, weighted;", int(d.y[use].sum()), "tornadic")
-        print(sorted(zip(m.f.feature_importances_.round(3), m.names), reverse=True)[:12])
+        print(len(d), "objects,", a[2], a[3], sorted(zip(m.f.feature_importances_.round(3).tolist(), m.names), reverse=True)[:12])
     elif what == "count":
+        from settle import at_mask
+
         m = joblib.load(a[0])
-        t = test_set(pd.read_parquet(a[1])).reset_index(drop=True)
+        t = at_mask(pd.read_parquet(a[1]), a[3])
+        t = t[t.y >= 0].reset_index(drop=True)
         p = m(t)
         p[t.shear.to_numpy() < 0.006] = 0
         w = west(t.lat, t.lon)
-        r = {"all": ranged(t, p)}
+        r = {"all": ranged(t, p), "on the curve": on_curve(t, p)}
         for name, q in (("west", w), ("the rest", ~w), ("automatic objects only", t.auto.to_numpy()), ("reports' points only", (t.src == "report").to_numpy())):
             r[name] = ranged(t[q].reset_index(drop=True), p[q])
-        r["middle probability by EF"] = {int(e): [round(float(np.median(p[t.ef == e])), 3), int((t.ef == e).sum())] for e in range(-1, 6) if ((t.ef == e) & (t.rkind == 0)).any()}
+        tor = ((t.src == "report") & (t.rkind == 0)).to_numpy()
+        r["middle probability by EF"] = {int(e): [round(float(np.median(p[tor & (t.ef == e)])), 3), int((tor & (t.ef == e)).sum())] for e in sorted(t.ef[tor].unique())}
         json.dump(r, open(a[2], "w"), indent=1)
-        print(json.dumps(r, indent=1))
+        print(json.dumps(r))
