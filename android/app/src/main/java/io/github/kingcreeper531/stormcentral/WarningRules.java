@@ -130,12 +130,12 @@ final class WarningRules {
     private static final Pattern EMERGENCY = Pattern.compile("\\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\\b");
     /** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
     private static final Pattern NOT_BEFORE = Pattern.compile("\\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$");
-    /** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
-    private static final Pattern NOT_AFTER = Pattern.compile("^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\\b");
-    /** That it's over, right after it or after its own place: farther on that's said of a watch, of the rain or of another place. */
-    private static final Pattern ENDED = Pattern.compile("^(?: FOR (?:(?!\\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERGENC(?:Y|IES)|CONTINUES?|REMAINS?|UNTIL|WHERE|WHILE|ALTHOUGH|BUT|IS|ARE|WAS|HAS|HAVE|RAIN|FLOOD|FLOODING|WATER|THREAT)\\b|\\.).){1,80})? (?:HAS (?:NOW )?(?:ENDED|EXPIRED|BEEN DOWNGRADED)|WAS ALLOWED TO EXPIRE|IS (?:NOW )?OVER(?=$|\\.(?!\\.)|,| BUT | FOR ))\\b");
+    /** And after it: "may be issued". */
+    private static final Pattern NOT_AFTER = Pattern.compile("^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW)\\b");
+    /** That it's over, said of the emergency itself: right after it, or after its own place, "for Kerr County has expired". Farther on that's said of a watch, of the rain or of another place, and in doubt it stands. */
+    private static final Pattern ENDED = Pattern.compile("^(?: CANCELL?ED\\b|(?: SITUATION)?(?: FOR (?:THE )?(?: (?:AND|OF) THE\\b|(?! THE\\b|\\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERGENC(?:Y|IES)|CONTINUES?|REMAINS?|UNTIL|WHERE|WHILE|WHEN|ALTHOUGH|BUT|IS|ARE|WAS|WERE|HAS|HAVE|WILL|ALL|RAIN|FLOOD|FLOODING|WATER|THREAT)\\b|\\.).){1,120})?,? (?:HAS (?:NOW |ALSO )?(?:ENDED|EXPIRED|BEEN (?:CANCELL?ED|DOWNGRADED|ALLOWED TO EXPIRE))|WAS (?:CANCELL?ED|ALLOWED TO EXPIRE)|IS (?:NOW |ALSO )?(?:CANCELL?ED|NO LONGER IN EFFECT|OVER(?=$|\\.(?!\\.)|,| BUT | FOR )))\\b)");
     /** "For a flood emergency call 911." But "This is a FLASH FLOOD EMERGENCY, call 911" is one. */
-    private static final Pattern ANY = Pattern.compile("(?:^|\\. )FOR AN? (?:FLASH )?$");
+    private static final Pattern ANY = Pattern.compile("(?:^|\\. )(?:FOR|IN) AN? (?:FLASH )?$");
     private static final Pattern CALL = Pattern.compile("^,? (?:PLEASE )?(?:CALL|DIAL)\\b");
     /** A flash flood warning's own words for it, mostly where a dam fails. */
     private static final Pattern PLAIN_EMERGENCY = Pattern.compile("\\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\\b");
