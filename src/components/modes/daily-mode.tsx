@@ -5,6 +5,7 @@ import { useAirQuality, useForecast } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
+import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import { useSoon } from "@/hooks/use-soon";
@@ -60,7 +61,7 @@ export function DailyMode() {
   const editing = customizing && !!Editor;
   // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
   const hour = now - (now % 3_600_000);
-  const f = useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]);
+  const f = useNowWord(useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]), now);
 
   // What stands in when Open-Meteo doesn't answer: its code is there before it's needed, or an outage of ours could keep it away.
   const quiet = useSoon() && !!f;

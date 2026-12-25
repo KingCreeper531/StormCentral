@@ -9,6 +9,7 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { daylight } from "@/lib/weather/daylight";
 import { isLittle } from "@/lib/weather/rain-to-come";
 import { oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
@@ -25,7 +26,6 @@ import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
 import { OutsideLine, RiskLine } from "./outside-when-needed";
 import { useSnow, useSnowText } from "./snow-text";
-import { daylight } from "./sun-moon-panel";
 
 interface Props {
   f: Forecast;

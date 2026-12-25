@@ -15,7 +15,7 @@ import { usAqiCategory } from "../science/air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { atHour, hourSpan, oneStop } from "./say-time";
 import { convertTemp, formatters, type UnitPrefs } from "./units";
-import { dayFmtIn } from "./view";
+import { dayFmtIn, measuredNow } from "./view";
 import { describeCode } from "./wmo";
 
 export interface Say {
@@ -388,7 +388,9 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   let first: string | null = null;
   const wet = wetNow(f, now, list);
   if (wet) {
-    const what = t(TITLE[kindOf(f, list.filter((h) => h.from <= now && now < h.to))]);
+    const { code, time } = f.current;
+    // The word the sky has beside it, "Light rain"; thunderstorms as in the other sentences.
+    const what = t(code != null && code >= 51 && code < 95 && measuredNow(time, now) ? describeCode(code).label : TITLE[kindOf(f, list.filter((h) => h.from <= now && now < h.to))]);
     const over = say.noDry ? null : dryAgain(f, now, list, end);
     // One rain has one end: the 15-minute figures' own, where they have it (`rainHeading`).
     const stop = spellEnd(f, now);
