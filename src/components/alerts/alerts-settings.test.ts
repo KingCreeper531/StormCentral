@@ -3,7 +3,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { lastCheckText } from "@/lib/native/last-check";
-import { useAlertsStore } from "@/store/alerts-store";
+import { CURRENT_PLACE_ID } from "@/lib/alerting/types";
+import { DEFAULT_ALERT_SETTINGS, useAlertsStore } from "@/store/alerts-store";
+import { useAppStore } from "@/store/app-store";
 import { AlertsSettings, NativeStatus } from "./alerts-settings";
 
 it("says which custom alert a switch and a delete button belong to", () => {
@@ -32,4 +34,22 @@ it("says what Android's last check found, or only when it ran", () => {
   expect(line({ lastResult: "no active warnings for 1 place", say: lastCheckText })).toContain("(none of the warnings you chose for 1 place).");
   // Neither codes nor an old sentence as they are: without its words, or with something it can't read.
   for (const more of [check, { lastResult: "all quiet", say: lastCheckText }]) expect(line(more)).toMatch(/^last ran [^(]*\.$/);
+});
+
+it("says that notifications need a place while there's only the example, never that its warnings come", () => {
+  const shown = (source: "default" | "search") => {
+    Object.assign(useAppStore.getInitialState(), { hydrated: true, location: { ...useAppStore.getInitialState().location, source } });
+    Object.assign(useAlertsStore.getInitialState(), { hydrated: true, places: [], rules: [{ id: "r", placeId: CURRENT_PLACE_ID, metric: "gust", op: "above", value: 20, hours: 24, enabled: true }], settings: { ...DEFAULT_ALERT_SETTINGS, enabled: true } });
+    return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertsSettings)));
+  };
+  const example = shown("default");
+  expect(example).toContain("Notifications need a place.");
+  expect(example).toContain("Where are you?</button>");
+  expect(example).toContain("I live in Norman");
+  expect(example).toContain("Waiting for a place to watch");
+  expect(example).not.toContain("start at Norman");
+  expect(example).not.toContain("Selected location (Norman");
+  const own = shown("search");
+  expect(own).not.toContain("Notifications need a place.");
+  expect(own).toContain("start at Norman, OK");
 });

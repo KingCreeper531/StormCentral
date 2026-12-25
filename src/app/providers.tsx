@@ -14,7 +14,7 @@ import { readWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
-import { isTheirsAfterAll } from "@/lib/first-visit";
+import { isTheirsAfterAll, wasTheirs } from "@/lib/first-visit";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
@@ -64,14 +64,16 @@ export function restoreStores(stores: readonly RestorableStore[] = [useAppStore,
 
 /**
  * All of them. Whoever comes back from before there was a question, and has notifications on, has the place's warnings
- * sent: it's theirs, and they aren't asked. The answer is saved at once, so ones switched on later don't pass for that.
+ * sent: it's theirs, and they aren't asked. That is saved with the place at once: from then on nothing else says so.
  */
 export function restoreAll() {
   const saved = savedSettings();
   restoreStores();
   if (!saved || saved.includes('"placeAsked"')) return;
-  const { location, placeAsked } = useAppStore.getState();
-  useAppStore.setState({ placeAsked: placeAsked || isTheirsAfterAll(location, useAlertsStore.getState(), true) });
+  const { location, setLocation } = useAppStore.getState();
+  if (wasTheirs(location, useAlertsStore.getState())) setLocation({ ...location, source: "search" });
+  // Saved in any case, so that notifications switched on later don't pass for ones from before.
+  else useAppStore.setState((s) => ({ placeAsked: s.placeAsked }));
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -137,8 +139,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const hydrated = useAppStore((s) => s.hydrated);
   // Before the paint: nobody's own place shows as an example first.
   const location = useAppStore((s) => s.location);
-  const asked = useAppStore((s) => s.placeAsked);
-  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s, asked));
+  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s));
   useLayoutEffect(() => {
     const { location, setLocation } = useAppStore.getState();
     if (hydrated && theirs) setLocation({ ...location, source: "search" });

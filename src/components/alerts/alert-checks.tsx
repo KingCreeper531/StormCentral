@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, onNewAlert, qk, riversQuery, useSession, waterTempsQuery } from "@/hooks/queries";
+import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/geo";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
@@ -72,7 +73,8 @@ export function useWatchConfig(): WatchConfig | null {
   const lang = useLang();
   return useMemo(() => {
     if (!hydrated) return null;
-    const usesCurrent = settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID);
+    // Nobody is told of the example's place (lib/first-visit): neither by the page nor by the phone or our server, which go by this too.
+    const usesCurrent = !isExample(location) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
     const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon }, ...places] : places;
     return {
       settings,
