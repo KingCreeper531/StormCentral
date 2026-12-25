@@ -27,7 +27,7 @@ describe("a warned storm's times in words", () => {
     expect(townsIntro(false, en)).not.toContain("times");
   });
   it("says beside a list that the towns in it aren't all", () => {
-    expect(everywhere(en)).toBe("Everywhere in the warned area can be hit, not only these places.");
+    expect(everywhere(en)).toBe("Everywhere in the warned area can be hit, not only in these places.");
     expect(everywhere(es)).not.toBe(everywhere(en));
   });
 });

@@ -77,7 +77,7 @@ describe("a warning's full text", () => {
       expect(out).toContain("and 3 more");
       // A hamlet the storm is over isn't pushed out by a town half an hour away.
       expect(out.indexOf("Hamlet")).toBeLessThan(out.indexOf("Middleton 0"));
-      expect(out).toContain("Everywhere in the warned area can be hit, not only these places.");
+      expect(out).toContain("Everywhere in the warned area can be hit, not only in these places.");
       expect(out).not.toMatch(/in \d+ min/);
       expect(html(5, [town("Hamlet", 2, 0, true)])).toMatch(/Hamlet<\/span><span[^>]*>now</);
     });
