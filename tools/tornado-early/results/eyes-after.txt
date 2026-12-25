@@ -13,3 +13,6 @@ path 1: a chance of 0.2 or more at 2 of 16 and 5 of 32
 the join: a chance of 0.2 or more at 2 of 16 and 6 of 32
   the join's highest chance in the half hour, tornado against ordinary  47.1  90% [38 to 57]  16 and 32
   against the warned ones                                           41.0  90% [29 to 53]  16 and 16
+warned at the last scan, both kinds                                 56.8  90% [37 to 75]  11 and 16
+not warned at the last scan, both kinds                             75.6  90% [52 to 95]  5 and 16
+pairs within each of these two groups only: 62.7  90% [48 to 77]

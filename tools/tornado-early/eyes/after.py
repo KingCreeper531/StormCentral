@@ -41,3 +41,21 @@ for f, name in (("one", "path 1"), ("line", "the join")):
     print(f"{name}: a chance of 0.2 or more at {int((v[a.kind == 'tornado'] >= 0.2).sum())} of 16 and {int((v[a.kind == 'ordinary'] >= 0.2).sum())} of 32")
     pairs(f"  {name}'s highest chance in the half hour, tornado against ordinary", v[a.kind == "tornado"], v[a.kind == "ordinary"])
     pairs("  against the warned ones", v[a.kind == "tornado"], v[(a.kind == "ordinary") & a.warned])
+x, y = (o[o.warned], o[~o.warned]), (t[t.warned], t[~t.warned])
+pairs("warned at the last scan, both kinds", y[0].chance, x[0].chance)
+pairs("not warned at the last scan, both kinds", y[1].chance, x[1].chance)
+
+
+def within(c, seed=None):
+    s = np.random.default_rng(seed)
+    n = m = 0
+    for u, v in zip(y, x):
+        u, v = u[c].to_numpy(float), v[c].to_numpy(float)
+        if seed is not None:
+            u, v = s.choice(u, len(u)), s.choice(v, len(v))
+        n, m = n + won(u, v) * len(u) * len(v), m + len(u) * len(v)
+    return n / m
+
+
+d = [within("chance", k) for k in range(5000)]
+print(f"pairs within each of these two groups only: {within('chance'):.1f}  90% [{np.percentile(d, 5):.0f} to {np.percentile(d, 95):.0f}]")
