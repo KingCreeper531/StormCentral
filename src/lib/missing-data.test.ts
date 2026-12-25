@@ -80,6 +80,17 @@ describe("fire danger", () => {
   });
 });
 
+it("no wildfires: only where the list has all around in it", () => {
+  const says = (local: object | null) => {
+    const client = new QueryClient();
+    client.setQueryData(qk.wildfires(DEFAULT_LOCATION), { fires: [], radiusKm: 250 });
+    if (local) client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [], updated: new Date(NOW).toISOString(), ...local });
+    return /No active.*?wildfires/.exec(render(createElement(FireSmokePanel, { f: forecast(), air: undefined, now: NOW }), client))?.[0];
+  };
+  expect(says({})).toBe("No active wildfires");
+  expect(says(null)).toBe("No active US wildfires");
+});
+
 it("smoke: no PM2.5 isn't clear air", () => {
   const air = { timezone: "UTC", fetchedAt: 0, hourly: { time: [DAY0, DAY0 + H], pm25: [null, null], aod: [0.1, 0.1] } } as unknown as AirQuality;
   expect(smokeOutlook(air, DAY0 * 1000)).toMatchObject({ label: "No data", now: null });

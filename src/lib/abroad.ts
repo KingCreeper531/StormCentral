@@ -43,18 +43,37 @@ export async function knownAbroad(p: LatLon): Promise<boolean> {
   return (inCanada(p) || silent(p)) && !(await import("./us-lakes").then((m) => m.inUsWater(p), () => true));
 }
 
-/** Which neighbours are within `radiusKm` of a place, looked for at points around it, some 40 km apart at 100 miles. */
-export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boolean; others: boolean } {
-  const out = { canada: inCanada(at), others: silent(at) };
+/** A place and points around it up to `radiusKm` away, some 40 km apart at 100 miles. */
+function* pointsAround(at: LatLon, radiusKm: number): Generator<LatLon> {
+  yield at;
   const k = Math.cos((at.lat * Math.PI) / 180);
   for (let ring = 1; ring <= 4; ring++)
     for (let i = 0; i < 24; i++) {
       const [d, a] = [((radiusKm * ring) / 4 / 111.2) * 0.999, (i * Math.PI) / 12];
-      const p = { lat: at.lat + d * Math.cos(a), lon: at.lon + (d * Math.sin(a)) / k };
-      out.canada ||= inCanada(p);
-      out.others ||= silent(p);
+      yield { lat: at.lat + d * Math.cos(a), lon: at.lon + (d * Math.sin(a)) / k };
     }
+}
+
+/** Which neighbours are within `radiusKm` of a place. */
+export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boolean; others: boolean } {
+  const out = { canada: false, others: false };
+  for (const p of pointsAround(at, radiusKm)) {
+    out.canada ||= inCanada(p);
+    out.others ||= silent(p);
+  }
   return out;
+}
+
+/**
+ * What an empty list that only has the US (its wildfires, its weather service's reports) says about the `radiusKm` around
+ * a place: "all" that there is nothing; "us" that there's nothing in the US part; null nothing at all, for the US is out
+ * of reach. `covered`: whether the NWS warns for the place, undefined while that isn't known.
+ */
+export function usListTells(at: LatLon, radiusKm: number, covered: boolean | undefined): "all" | "us" | null {
+  const reach = neighboursInReach(at, radiusKm);
+  if (covered) return reach.canada || reach.others ? "us" : "all";
+  for (const p of pointsAround(at, radiusKm)) if (in48(p.lat, p.lon)) return "us";
+  return null;
 }
 
 export interface NearAlert {

@@ -150,6 +150,9 @@ export const DAILY: Record<string, string> = {
   "No active wildfires within {distance}.": "Sin incendios forestales activos a menos de {distance}.",
   "{n} active wildfire within {distance}.": "{n} incendio forestal activo a menos de {distance}.",
   "{n} active wildfires within {distance}.": "{n} incendios forestales activos a menos de {distance}.",
+  "No active US wildfires within {distance}.": "Sin incendios forestales activos en EE. UU. a menos de {distance}.",
+  "{n} active US wildfire within {distance}.": "{n} incendio forestal activo en EE. UU. a menos de {distance}.",
+  "{n} active US wildfires within {distance}.": "{n} incendios forestales activos en EE. UU. a menos de {distance}.",
   "Fire weather from humidity and wind; smoke from PM2.5": "Tiempo de incendios según humedad y viento; humo según PM2.5",
   "Gusts {wind}": "Ráfagas {wind}",
   "{n} days since meaningful rain, so vegetation is drying out.":

@@ -4,6 +4,8 @@ import { Flame } from "lucide-react";
 import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useOutlineHere } from "@/hooks/use-in48";
+import { usListTells } from "@/lib/abroad";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
@@ -73,12 +75,20 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           ? null
           : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
   // Where the National Weather Service doesn't warn there is no local office of it.
-  const abroad = useLocalAlerts().data?.covered === false;
+  const local = useLocalAlerts().data;
+  const covered = local && local.covered !== false;
+  const abroad = covered === false;
+  // The list has the fires of the US only.
+  const here = useAppStore((s) => s.location);
+  const outline = useOutlineHere();
+  const radiusKm = fires.data?.radiusKm;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the outline tells the two sides of a border apart
+  const tells = useMemo(() => (radiusKm == null ? null : usListTells(here, radiusKm, covered)), [here, radiusKm, covered, outline]);
   const wild =
     fires.data &&
     (nearby.length === 0
-      ? t("No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
-      : t.plural(nearby.length, "{n} active wildfire within {distance}.", "{n} active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));
+      ? tells && t(tells === "us" ? "No active US wildfires within {distance}." : "No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
+      : t.plural(nearby.length, tells === "all" ? "{n} active wildfire within {distance}." : "{n} active US wildfire within {distance}.", tells === "all" ? "{n} active wildfires within {distance}." : "{n} active US wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));
 
   // With room, the heading and its notes stand beside the figures; fire alerts go between them, across.
   const beside = fireAlerts.length === 0;
