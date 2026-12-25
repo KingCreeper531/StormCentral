@@ -32,7 +32,7 @@ describe("how hard it will rain, and how much more", () => {
     expect(said(forecast([1, 1, 9, 1, 1, 1, 1, 0]))![0]).toBe("Heavy at times.");
     // What it stays under was only measured for the mix.
     expect(said(forecast(night(3), { mixed: false }))![1]).toBe("About 0.8 in more by 6 AM.");
-    expect(said(forecast(night(3)), CALM, "es", NOW, UNIT_PRESETS.metric)![1]).toMatch(/^Alrededor de 20 mm más para las 6 a\. ?m\., normalmente no más de 40 mm\.$/);
+    expect(said(forecast(night(3)), CALM, "es", NOW, UNIT_PRESETS.metric)![1]).toMatch(/^Unos 20 mm más para las 6 a\. ?m\., por lo general no más de 40 mm\.$/);
   });
   it("counts what's left, and the 15 minutes where they have more", () => {
     expect(said(forecast([10, ...Array<number>(7).fill(0)]), CALM, "en", NOW + H / 2)![1]).toMatch(/^About 0\.2 in/);
