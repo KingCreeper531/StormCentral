@@ -65,8 +65,21 @@ const Mode = memo(function Mode({ id }: { id: ModeId }) {
   const Loading = LOADING[id];
   const tried = useRef(false);
   if (Part) return <Part />;
-  if (!failed) return id === "severe" ? <RadarLoading /> : <Loading />;
+  if (!failed && id === "severe") return <RadarLoading />;
   const def = MODES[id];
+  const warnings = (def.immersiveMap || def.drawsOwnAlerts) && (
+    <div className={cn("pt-4 empty:hidden", GUTTER)}>
+      <AlertBanner />
+    </div>
+  );
+  // On a slow line Daily's own code comes seconds after its warning.
+  if (!failed)
+    return (
+      <>
+        {warnings}
+        <Loading />
+      </>
+    );
   const again = () => {
     // Twice, with a connection: the app was updated since and this version's files are gone.
     if (tried.current && navigator.onLine) return window.location.reload();
@@ -76,11 +89,7 @@ const Mode = memo(function Mode({ id }: { id: ModeId }) {
   return (
     <div className={cn(def.immersiveMap && "absolute inset-0 overflow-y-auto bg-page")}>
       {def.ownPlaceHeader && <PlaceHeader className="border-b border-line" />}
-      {(def.immersiveMap || def.drawsOwnAlerts) && (
-        <div className={cn("pt-4 empty:hidden", GUTTER)}>
-          <AlertBanner />
-        </div>
-      )}
+      {warnings}
       <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} gone={gone} onRetry={again} className="min-h-64" />
     </div>
   );
