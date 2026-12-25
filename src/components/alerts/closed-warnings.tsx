@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useOutlineHere } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { useThisDevice } from "@/hooks/use-this-device";
-import { outsideUs } from "@/lib/abroad";
+import { outsideUs } from "@/lib/outside-us";
 import { PERMISSION_EVENT, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";

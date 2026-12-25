@@ -404,7 +404,7 @@ The **satellite map** (`satellite-map-layer.tsx`, a toggle in the radar's layers
   - each kind of label, and label size;
   - water and land colours;
   - parks and buildings.
-- **Presets** (`lib/map/presets.ts`, `map-presets.tsx`): built-in ones (Standard, Chaser, Broadcast, Terrain, Minimal, Light) and up to 20 of the person's own. Saving under an existing name replaces that preset. Your own preset is shown as picked over a built-in one with the same style.
+- **Presets** (`lib/map/presets.ts`, `lib/map/preset-list.ts`, `map-presets.tsx`): built-in ones (Standard, Chaser, Broadcast, Terrain, Minimal, Light) and up to 20 of the person's own. Saving under an existing name replaces that preset. Your own preset is shown as picked over a built-in one with the same style.
   - **Sharing**: a style travels as a share code holding only what differs from the default, as base64url JSON. A link to the hosted app (`NEXT_PUBLIC_APP_URL`, so links from the apps work) carries it as `?mapstyle=`.
   - **Opening a link** (`hooks/use-map-style-link.ts`) applies the style, saves it as a preset, and removes the parameter from the address. Pasting a link or code works too.
   - Everything read from a code goes through `normalizeMapStyle`, and names are plain text.
