@@ -104,6 +104,7 @@ def say(places, run, forest, out):
                 b = c.loc[c.p.idxmax()]
                 near = c.loc[c.a.idxmin()]
                 res.loc[i, ["chance", "away", "shear", "nearest", "nearest_km"]] = [b.p, b.a, b.shear, near.p, near.a]
+    res.insert(2, "looked", res.chance.notna())
     res.to_parquet(out, index=False)
     print(len(res), "places; looked", int(res.chance.notna().sum()), "with an object", int(res.away.notna().sum()), "| age of the scan, middle", round(float(res.age.median())), "s")
 

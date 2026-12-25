@@ -56,6 +56,7 @@ Every try, also the failed ones. Times UTC.
 - **The list for the voice** (tornado-together 1dac79b8, SHA-256 ae2392be…): 259,455 places on 200 days of 2023 to 2025, no outcomes in it. Checked: no day of 2026, of the closed weeks, of the 2 days beside them or of the builders' closed days. 251,384 places are within 160 km of a radar. The matching rule is in voice/voice.py, pushed (3380c8f4) before anything was loaded; afterwards one mistake mended: a newer scan without any object counts as the newest too. 54,738 volumes, all their lowest scans (2.7 each), 13 MB and 3 s each: about nine and a half hours, from 10:55 UTC.
 - **Agreed with the joining session** before any chance was worked out: 0 for "scan there, no object", empty with a reason for "no scan", the strongest object within 10 km, the nearest only shown beside it; a scan counts from 45 seconds after its last ray. Its rule is with the keeper.
 - **Because the forest is now lent to a candidate, this session opens nothing that TORP's authors may send.** Only the keeper does. If something arrives here, it stays closed and the parent session is told.
+- **The keeper has approved the counting rule** (THIRD.md at 47f0334e, program 019476f6 on tornado-together; told by the joining session, 10:59 UTC). The chances may be sent when they are ready.
 
 # What comes next
-The chances go to the joining session once the keeper has read its rule (THIRD.md). The contest with TORP waits for its authors.
+When the reading is through: check the chances, put them on `torp-rebuild-data`, send branch and checksum to the joining session, which counts once. The contest with TORP waits for its authors.
