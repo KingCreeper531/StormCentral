@@ -358,14 +358,13 @@ describe("what a browser shows", () => {
     expect(await said({ k: "2026.KOUN.WS.W.0004", i: "x" })).toMatch(/^!Winter Storm Warning: Home/);
     windsor.at(200);
     expect(await said({ k: "2026.KOUN.WS.W.0005", i: "y" })).toMatch(/^!?Winter Storm Warning near Home/);
-    // Not asked again for a day.
+    // It holds for a day while the National Weather Service can't be asked.
     const asked = vi.fn(async () => Promise.reject(new Error("offline")));
     vi.stubGlobal("fetch", asked);
     expect(await zonesFor([HOME], windsor.io.store, NOW + 26 * 60 * MINUTE)).toEqual({ [zoneKey(HOME)]: [] });
-    expect(asked).not.toHaveBeenCalled();
+    expect(asked).toHaveBeenCalledOnce();
     // After that it holds no longer by itself.
     expect(await zonesFor([HOME], windsor.io.store, NOW + 28 * 60 * MINUTE)).toEqual({});
-    expect(asked).toHaveBeenCalledOnce();
     const real = { properties: { forecastZone: "https://api.weather.gov/zones/forecast/OKZ025", county: "https://api.weather.gov/zones/county/OKC027" } };
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify(real)));
     expect(await zonesFor([HOME], windsor.io.store, NOW + 28 * 60 * MINUTE)).toEqual({ [zoneKey(HOME)]: ["OKZ025", "OKC027"] });
@@ -373,7 +372,14 @@ describe("what a browser shows", () => {
     expect(windsor.kept.noZones).toEqual({});
     answers("https://api.weather.gov/problems/InvalidPoint");
     const later = NOW + 40 * 24 * 60 * MINUTE;
-    expect(await zonesFor([HOME], windsor.io.store, later)).toEqual({ [zoneKey(HOME)]: ["OKZ025", "OKC027"] });
+    const known = { [zoneKey(HOME)]: ["OKZ025", "OKC027"] };
+    expect(await zonesFor([HOME], windsor.io.store, later)).toEqual(known);
+    // Another mistake a month later is another one; the same again hours later isn't, and the next right answer ends it at once.
+    const month = later + 31 * 24 * 60 * MINUTE;
+    expect(await zonesFor([HOME], windsor.io.store, month)).toEqual(known);
+    expect(await zonesFor([HOME], windsor.io.store, month + 200 * MINUTE)).toEqual({ [zoneKey(HOME)]: [] });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(real)));
+    expect(await zonesFor([HOME], windsor.io.store, month + 210 * MINUTE)).toEqual(known);
     answers("https://api.weather.gov/problems/NotFound");
     expect((await device().push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
     vi.unstubAllGlobals();
