@@ -12,7 +12,7 @@ import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } fr
 import { keepPicture, readyToKeep } from "@/lib/broadcast/held";
 import { nearWarnings, pickLead } from "@/lib/broadcast/lead";
 import type { BoxAt } from "@/lib/broadcast/map-layout";
-import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput, type WarningsState } from "@/lib/broadcast/model";
+import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput, type Nearby, type WarningsState } from "@/lib/broadcast/model";
 import type { BroadcastLook } from "@/lib/broadcast/look";
 import { paintAir } from "@/lib/broadcast/paint";
 import { motionIn, warnedPlaces } from "@/lib/broadcast/places";
@@ -162,6 +162,7 @@ export interface Air {
   lead: WeatherAlert | null;
   warnings: WeatherAlert[];
   state: WarningsState;
+  nearby: Nearby;
   /** The leading warning's motion line and the towns its text names. */
   motion: WeatherAlert["motion"];
   named: string[];
@@ -229,6 +230,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const sign = airSign({ replay: archived, playing: (loop ?? panels)?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : (panels?.newest ?? null), now: clock, live });
   const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, view: scene ? view : null }).length), [lead, warnings, place, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
+  const nearby = useMemo<Nearby>(() => ({ standsIn, old, warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered }), [standsIn, old, near, scene, local.other, local.all, covered]);
   const radarFailed = !!loop?.unavailable;
   const tileUrl = loop?.frames[loop.index]?.tileUrl ?? null;
   const hasRadar = !!loop;
@@ -250,12 +252,12 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       leadText,
       place: scene?.name ?? place.name,
       scene: !!scene,
-      nearby: { standsIn, old, warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered },
+      nearby,
       turn,
       turnText,
       credits,
     }),
-    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, near, standsIn, old, local.other, local.all, covered, turn, turnText, credits],
+    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, nearby, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
   const [ran, setRan] = useState(false);
@@ -305,5 +307,5 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   );
 
   const moved = still && frame?.time !== kept.radar?.frame?.time;
-  return { lead, warnings, state, motion, named, now, archived, still, moved, format, layout, measure, overlay };
+  return { lead, warnings, state, nearby, motion, named, now, archived, still, moved, format, layout, measure, overlay };
 }
