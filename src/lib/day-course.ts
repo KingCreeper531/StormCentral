@@ -1,10 +1,12 @@
 /** What a day brings, in order: "Rain, then snow from 9 AM" (the words are in lib/weather/day-rain). */
-import { codeOf, mainOf, wetHours, type DayFalls, type Days } from "./day-code";
+import { codeOf, isHeavySnow, mainOf, wetHours, type DayFalls, type Days } from "./day-code";
 
 export interface DayRun {
   kind: DayFalls;
   /** When it begins (ms). */
   at: number;
+  /** Snow with an hour or more of heavy snow in it. */
+  heavy?: true;
 }
 export interface DayCourse {
   /** The day's own weather code. */
@@ -15,7 +17,6 @@ export interface DayCourse {
 
 /** A single hour under this chance (%) isn't a change of the weather. */
 const LIKELY = 50;
-const isHeavySnow = (code: number) => code === 75 || code === 86;
 
 /** Null when nothing falls in the hours left, or a part of them isn't known. */
 export function dayCourse(f: Days, k: number, now: number): DayCourse | null {
@@ -32,5 +33,5 @@ export function dayCourse(f: Days, k: number, now: number): DayCourse | null {
       return runs;
     }, []);
   const real = together(wet.map((h) => ({ kind: h.kind, at: h.at, hours: [h] }))).filter(({ kind, hours }) => kind === main || kind === "storm" || kind === "ice" || hours.length > 1 || hours[0]!.chance >= LIKELY || isHeavySnow(hours[0]!.code));
-  return { code, runs: together(real).map(({ kind, at }) => ({ kind, at })) };
+  return { code, runs: together(real).map(({ kind, at, hours }) => ({ kind, at, ...(hours.some((h) => isHeavySnow(h.code)) && { heavy: true as const }) })) };
 }

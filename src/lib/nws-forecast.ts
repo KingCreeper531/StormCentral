@@ -7,6 +7,7 @@
  */
 import type { Forecast } from "./api/open-meteo";
 import { getJson as fetchJson, HttpError } from "./api/http";
+import { withDayChances } from "./day-chance";
 import { inTime } from "./in-time";
 import type { NwsPoint } from "./nws-point";
 
@@ -42,5 +43,5 @@ export async function fetchNwsForecast(
   const f = code.parseNwsGrid(grid, { lat, lon, timezone: timeZone });
   const now = f.fetchedAt / 1000;
   if (f.hourly.time.filter((t, i) => t >= now && t < now + DAY && f.hourly.temp[i] != null).length < 12) throw new HttpError("The NWS forecast is empty", 502);
-  return f;
+  return withDayChances(f);
 }

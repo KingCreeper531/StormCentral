@@ -53,9 +53,13 @@ describe("Google Weather", () => {
     expect(f.hourly.visibility[1]).toBe(8000);
     expect(f.hourly.cape).toEqual([100, 100, 100]); // Open-Meteo's, untouched
     expect(f.daily.tMax).toEqual([27, 21]);
-    expect(f.daily.precipProbMax[0]).toBe(60);
+    // Today's from the hours still to come, as the page has it.
+    expect(f.daily.precipProbMax[0]).toBe(70);
     expect(f.daily.precipSum[0]).toBe(3);
     expect(f.daily.code[0]).toBe(2);
+    // Google's hours end here: the days after are named by Google alone.
+    expect(f.hoursTo).toBe(T0 + 7200);
+    expect(googleTypeToWmo("RAIN_AND_SNOW")).toBe(68);
     // The base forecast isn't modified.
     expect(b.current.temp).toBe(10);
   });

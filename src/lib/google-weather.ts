@@ -6,6 +6,7 @@
  * are laid over the Open-Meteo forecast, which keeps filling in what Google
  * doesn't provide (15-minute rain, winds aloft, CAPE).
  */
+import { withDayChances } from "./day-chance";
 import { trueNow } from "./feeds/true-time";
 import type { Forecast } from "./api/open-meteo";
 
@@ -19,7 +20,7 @@ export function googleTypeToWmo(type: unknown): number {
   if (!t) return 3;
   if (t.includes("THUNDER")) return 95;
   if (t.includes("HAIL")) return 96;
-  if (t === "RAIN_AND_SNOW") return 67;
+  if (t === "RAIN_AND_SNOW") return 68;
   if (t.includes("SNOW")) return t.includes("HEAVY") || t.includes("STORM") ? 75 : t.includes("LIGHT") ? 71 : t.includes("SHOWER") ? 85 : 73;
   if (t.includes("SHOWER")) return t.includes("HEAVY") ? 82 : t.includes("LIGHT") || t.includes("CHANCE") ? 80 : 81;
   if (t.includes("RAIN")) return t.includes("HEAVY") ? 65 : t.includes("LIGHT") ? 61 : 63;
@@ -120,6 +121,7 @@ export function applyGoogle(base: Forecast, current: any, hours: any[], days: an
   set(f.current, "isDay", c.isDay);
 
   const hourIndex = new Map(f.hourly.time.map((t, i) => [t, i]));
+  let hoursTo = 0;
   for (const h of hours) {
     const start = Date.parse(h?.interval?.startTime);
     const i = Number.isFinite(start) ? hourIndex.get(Math.round(start / 1000)) : undefined;
@@ -131,6 +133,7 @@ export function applyGoogle(base: Forecast, current: any, hours: any[], days: an
     };
     // Google's hour begins at its time. What falls in it, its icon and its strongest gust go where all others have them: at its end.
     const end = i + 1;
+    hoursTo = Math.max(hoursTo, f.hourly.time[i]! + 3600);
     put("temp", r.temp);
     put("feelsLike", r.feelsLike);
     put("dewPoint", r.dewPoint);
@@ -175,7 +178,9 @@ export function applyGoogle(base: Forecast, current: any, hours: any[], days: an
 
   f.fetchedAt = fetchedAt;
   f.source = "google";
-  return f;
+  // The days after that are Google's, their hours Open-Meteo's: those don't name them.
+  f.hoursTo = hoursTo;
+  return withDayChances(f);
 }
 
 /** Google's current conditions, next 48 hours (two pages) and 10 days over `base`, with the person's own key. */
