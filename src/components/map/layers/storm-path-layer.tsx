@@ -18,8 +18,10 @@ import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { pathCallout } from "./storm-path-callout";
 import { PATH_SRC, pathCalloutId, stormPathLayers, stormPathPaint } from "./storm-path-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { useLayersShown } from "./use-layers-shown";
 import { useMarkColors } from "./use-mark-colors";
 
+const PATH_LAYERS = stormPathLayers([]).map((l) => l.id);
 /** Callouts per path: the nearest and the biggest towns, so the map stays readable. */
 const MAX_CALLOUTS = 8;
 
@@ -36,6 +38,7 @@ export function StormPathLayer({
   now,
   timeZone,
   except = null,
+  shown = true,
 }: {
   alerts: WeatherAlert[];
   selectedId: string | null;
@@ -43,6 +46,8 @@ export function StormPathLayer({
   timeZone: PlaceZone;
   /** A warning whose storm is already on the map as an arrow (StormMarksLayer): no second path for it. Its towns still go to the details. */
   except?: string | null;
+  /** Off: put away for a moment. The details keep their towns. */
+  shown?: boolean;
 }) {
   const { map, dark, satellite } = useMapContext();
   const markColors = useMarkColors();
@@ -142,6 +147,7 @@ export function StormPathLayer({
   }, [map, colors, frame]);
 
   useGeoJsonLayers(PATH_SRC, data, stormPathLayers, SLOTS.tracks);
+  useLayersShown(PATH_LAYERS, shown);
   useEffect(() => {
     if (!mapAlive(map)) return;
     for (const [layer, property, value] of stormPathPaint(wordColors(mapLook({ dark, satellite }), markColors), markColors.ink))

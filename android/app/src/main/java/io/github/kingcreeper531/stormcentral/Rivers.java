@@ -27,8 +27,9 @@ final class Rivers {
     private static final Pattern NO_PLACE = Pattern.compile(" (?:Below|Above|Near|At) | (?:at|and) ");
     private static final Pattern STEP = Pattern.compile("(?i)\\b(minor|moderate|major|record)(?=(?: to (?:minor|moderate|major|record))? flooding\\b)|\\bto (minor|moderate|major|record) flooding\\b");
     private static final Pattern THERE = Pattern.compile("(?i)^(.*?\\bflooding (?:is|continues|is already)\\b(?: occurring| ongoing)?)");
-    private static final Pattern CREST = Pattern.compile("(?i)\\bcrest(?: of| near| around)? ([\\d.,]+) (?:feet|ft|cfs) (?:by )?([^.,]*)");
-    private static final Pattern STAGE = Pattern.compile("(?i)\\bstage was ([\\d.,]+) (?:feet|ft)\\b");
+    private static final Pattern CREST = Pattern.compile("(?i)\\bcrest(?: of| near| around)? [\\d.,]+ (?:feet|ft|cfs) (?:by )?([^.,]*)");
+    private static final Pattern STAGE = Pattern.compile("- At \\d{1,2}(?::\\d\\d)? [AP]M [A-Z]{3,4} [A-Z][a-z]+day,? the stage was (-?\\d+(?:\\.\\d+)?) feet\\b");
+    private static final Pattern FEET = Pattern.compile("(?i)([\\d.]+) (?:feet|ft)\\b");
     private static final Pattern RISE = Pattern.compile("(?i)\\bris(?:e|es|ing)\\b");
     private static final Pattern MORE = Pattern.compile("(?i)\\b(?:ris(?:e|es|ing)|crests?)\\b");
     private static final Pattern OVER = Pattern.compile("(?i)\\bhas crested\\b|\\bcurrently near (?:its )?crest\\b");
@@ -116,11 +117,9 @@ final class Rivers {
         Matcher crest = CREST.matcher(says);
         String sent = WarningRules.str(props, "sent");
         // "a crest of 15.1 feet just after midnight tonight. It will then rise to 17.5 feet": the first crest isn't when it's highest.
-        boolean top = crest.find();
-        // "The stage was 16.5 feet … will fall … and then rise to a crest of 9.5 feet this evening.": that isn't its highest, now is.
-        Matcher stage = STAGE.matcher(flat(props));
-        boolean lower = top && stage.find() && number(crest.group(1)) < number(stage.group(1));
-        long[] when = top && !lower && !over && !MORE.matcher(says.substring(crest.start(2))).find() ? when(crest.group(2), sent) : null;
+        boolean tops = crest.find();
+        boolean lower = tops && lower(crest.group(), text);
+        long[] when = tops && !lower && !over && !MORE.matcher(says.substring(crest.start(1))).find() ? when(crest.group(1), sent) : null;
         String highest = when == null ? null : crestWords(when, sent, now, es);
 
         StringBuilder s = new StringBuilder(title(level, already >= level, es)).append(where.isEmpty() ? "" : ": " + where).append('.');
@@ -131,18 +130,24 @@ final class Rivers {
         return s.append(' ').append(means(level, es)).toString();
     }
 
+    /** Whether that crest is lower than the water is now: the river falls first ("the stage was 17.5 feet … a crest of 13.5 feet"). */
+    private static boolean lower(String crest, String text) {
+        Matcher feet = FEET.matcher(crest);
+        Matcher stage = STAGE.matcher(text);
+        if (!feet.find() || !stage.find()) return false;
+        String now = stage.group(1);
+        // Two gauges in one text: nobody can tell whose it is.
+        if (stage.find()) return false;
+        try {
+            return Double.parseDouble(feet.group(1)) < Double.parseDouble(now);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     /** The worst step its WHAT line names, 0 where it doesn't say. */
     private static int level(String what) {
         return what.toLowerCase(Locale.US).matches(".*\\bno flooding\\b.*") ? 0 : worst(what);
-    }
-
-    /** "1,234.5" and "9.5."; NaN, which is less than nothing, for anything else. */
-    private static double number(String s) {
-        try {
-            return Double.parseDouble(s.replace(",", ""));
-        } catch (NumberFormatException e) {
-            return Double.NaN;
-        }
     }
 
     /** Whether the bulletin says how bad it is. */

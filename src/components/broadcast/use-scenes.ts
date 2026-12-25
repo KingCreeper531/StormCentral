@@ -7,6 +7,7 @@ import { useAirStore } from "@/store/air-store";
 import { useBroadcastStore, type BroadcastScene } from "@/store/broadcast-store";
 import { PICTURE, useScenePictures } from "@/store/scene-pictures-store";
 import { mapAlive } from "../map/map-view";
+import { fly } from "./air-flight";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** A scene's small picture is made again when it was on screen this long after the last one. */
@@ -71,7 +72,7 @@ export function useSceneFlight({ map, out, tours, pictures }: { map: MlMap | nul
     if (!map || !id || !s) return;
     const first = flown.current !== map;
     flown.current = map;
-    map.flyTo({ center: [s.lon, s.lat], zoom: s.zoom + out, duration: first || reducedMotion() ? 0 : 2500, essential: true });
+    fly(map, "flyTo", { center: [s.lon, s.lat], zoom: s.zoom + out, duration: first || reducedMotion() ? 0 : 2500, essential: true });
   }, [map, id, turn]);
   useEffect(() => {
     if (map) flown.current = map;

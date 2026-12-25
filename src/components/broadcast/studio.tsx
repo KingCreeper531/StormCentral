@@ -23,6 +23,7 @@ import { NOTHING_SHARED, useAirShared } from "./air-shared";
 import { airScale, isThere, usePicture } from "./picture-window";
 import { useDeskUi } from "./desk-ui";
 import { useAir, useAirParts } from "./use-air";
+import { useFurtherOut } from "./use-air-camera";
 import { useSceneFlight } from "./use-scenes";
 import { SickRadarWatch } from "./sick-on-air";
 
@@ -99,8 +100,8 @@ export function AirStudio({ asleep = false, children }: { /** Nobody sees the ma
   const mirrors = useMirrors();
   // Fading from scan to scan draws the map many times a second. Viewers see it in their window; the small one beside the controls only changes over, so two maps cost little more than one.
   // While a warning leads, its arrow and "any minute" are about now: the hours ahead only come when somebody picks one.
-  const untilNow = useAirShared((s) => s.lead != null);
-  const options = { ...data.loopOptions, untilNow, ...(mirrors && { crossfade: false }) };
+  const leads = useAirShared((s) => s.lead != null);
+  const options = { ...data.loopOptions, playsTo: leads ? ("now" as const) : null, ...(mirrors && { crossfade: false }) };
   const value = useMemo<Studio>(() => ({ data, map, setMap, overlay, out, exporting, setExporting }), [data, map, exporting]);
   return (
     <LoopProvider options={options}>
@@ -155,13 +156,9 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   // A smaller map shows as much as the picture by being further out.
   const { k } = airFormat(size.width, size.height);
   const out = preview ? zoomBy(k, airScale(news, tall)) : 0;
-  const was = useRef(out);
   useEffect(() => {
-    const by = out - was.current;
-    was.current = out;
     outRef.current = out;
-    if (map && Math.abs(by) > 0.002) map.jumpTo({ zoom: map.getZoom() + by });
-  }, [map, out, outRef]);
+  }, [out, outRef]);
 
   const scene = useSceneFlight({ map, out, tours, pictures: preview || tours });
   const { loc, placeName, radar } = d;
@@ -185,6 +182,8 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
     holds: !preview,
     clip: exporting,
   });
+  const follow = useAirStore((s) => s.follow);
+  useFurtherOut({ map, out, leads: follow && !scene && !!lead?.geometry });
   useEffect(() => {
     overlayRef.current = overlay;
   }, [overlay, overlayRef]);

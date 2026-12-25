@@ -45,6 +45,14 @@ describe("storm tracking next to a map", () => {
     useAppStore.getInitialState().radar = { ...DEFAULT_RADAR, showTvs: false };
     expect(page("TVS")).not.toContain("riangle");
   });
+  it("doesn't say that the storm is dashed on the map while Radar has put its arrow away, and follows official warnings all the same", () => {
+    const html = page("TVS");
+    const spans = [...html.matchAll(/<span class="([^"]*group-data-later\/radar[^"]*)">(.*?)<\/span>/g)].map((m) => [m[1], m[2]!.replace(/<[^>]+>/g, "")]);
+    expect(spans).toEqual([
+      [expect.stringContaining("group-data-later/radar:invisible"), "Dashed on the map. Follow official warnings."],
+      [expect.stringMatching(/^invisible .*group-data-later\/radar:visible$/), "Follow official warnings."],
+    ]);
+  });
   it("never lets the radar's time stand alone under a warning: first of all, it can be any minute", () => {
     const soon = "It can be here any minute.";
     for (const props of [{ size: "column" }, { size: "compact" }, { size: "minutes" }, { size: "minutes", glance: true }] as const) {

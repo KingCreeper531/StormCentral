@@ -6,7 +6,7 @@ import { translator } from "./i18n/core";
 import { alertRow, byUrgency, warningName } from "./opening";
 import { normalizeAlert } from "./alerts";
 import list from "./river-checks.json";
-import { floodLead, floodOf, riverOf } from "./rivers";
+import { floodLead, floodOf, gaugeOf, riverOf } from "./rivers";
 import { UNIT_PRESETS } from "./weather/units";
 
 const NOW = Date.parse("2026-12-25T11:00:00Z");
@@ -61,5 +61,34 @@ describe("the page's names for floods", () => {
   it("stand in the order of how bad they get, not of which came last", () => {
     const worst = [flood("Passaic River at Chatham", "Minor", { sent: "2026-12-25T06:00:00-05:00" }), flood("Passaic River above Singac", "Moderate"), flood("Passaic River at Pine Brook", "Major", { sent: "2026-12-25T04:00:00-05:00" })].sort(byUrgency);
     expect(worst.map((a) => riverOf(a)!.spot!.place)).toEqual(["Pine Brook", "Singac", "Chatham"]);
+  });
+});
+
+describe("the numbers of one's own gauge", () => {
+  const en = translator("en");
+  const own = list.checks[0]!;
+  const lines = "\n- At 4:30 AM EST Friday the stage was 20.0 feet.\n- Flood stage is 19.0 feet.";
+  const a = { ...own, description: own.description + lines };
+  it("are the bulletin's", () => {
+    expect(gaugeOf(a, NOW, en)).toEqual({ stage: { feet: "20.0", at: Date.parse("2026-12-25T04:30:00-05:00") }, crest: { feet: "21.1", when: "early tomorrow afternoon" }, floods: "19.0" });
+    // Evening before, as a bulletin of the night has it.
+    expect(gaugeOf({ ...a, description: a.description.replace("4:30 AM EST Friday", "11 PM EST Thursday") }, NOW, en)?.stage?.at).toBe(Date.parse("2026-12-24T23:00:00-05:00"));
+  });
+  it("go by the zone the line names, not the one the bulletin was sent by", () => {
+    const west = { ...a, sent: "2026-07-15T22:10:00-05:00", description: a.description.replace("4:30 AM EST Friday", "8:45 PM MDT Wednesday") };
+    expect(gaugeOf(west, Date.parse("2026-07-16T04:00:00Z"), en)?.stage?.at).toBe(Date.parse("2026-07-15T20:45:00-06:00"));
+    expect(gaugeOf({ ...a, description: a.description.replace("EST", "XYZ") }, NOW, en)?.stage).toBeNull();
+  });
+  it("never call a crest the highest that's lower than the water is now", () => {
+    expect(gaugeOf({ ...a, description: a.description.replace("was 20.0", "was 23.5") }, NOW, en)).toMatchObject({ stage: { feet: "23.5" }, crest: null });
+  });
+  it("stay unsaid where they can't be told for sure", () => {
+    // Once the crest is over; two gauges in one text; a stage days old; a crest that isn't the last.
+    expect(gaugeOf(a, Date.parse("2026-12-27T12:00:00Z"), en)?.crest).toBeNull();
+    expect(gaugeOf({ ...a, description: a.description + lines }, NOW, en)).toMatchObject({ stage: null, floods: null });
+    expect(gaugeOf({ ...a, description: a.description.replace("EST Friday", "EST Tuesday") }, NOW, en)?.stage).toBeNull();
+    expect(gaugeOf({ ...a, description: a.description.replace("tomorrow afternoon.", "tomorrow afternoon. It will then rise to 23 feet Monday.") }, NOW, en)?.crest).toBeNull();
+    expect(gaugeOf(flood("Passaic River at Pine Brook"), NOW, en)).toBeNull();
+    expect(gaugeOf({ ...a, event: "Flood Watch" }, NOW, en)).toBeNull();
   });
 });

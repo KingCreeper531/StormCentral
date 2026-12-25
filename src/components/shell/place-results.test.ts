@@ -254,6 +254,19 @@ it("says it when there's no room for one more saved place", async () => {
   useAlertsStore.setState({ places: [] });
 });
 
+it.each(["near me", "Current Location", "cerca de mí"])("offers the phone's own position for %s", async (typed) => {
+  await type(typed);
+  await answer(typed, []);
+  expect(rows()).toEqual([expect.stringContaining("Use my current location")]);
+  expect([marked().length, status()]).toEqual([1, ""]);
+});
+
+it.each([["i-80", true], ["US 1", true], ["Route 66", true], ["New Jersey Turnpike", true], ["Interlaken", false]])("says of a road that it's no one place: %s", async (typed, road) => {
+  await type(typed);
+  await answer(typed, []);
+  expect(status()).toBe(road ? "A road runs through many places. Type a town on it." : `No places match “${typed}”.`);
+});
+
 describe("3. Enter means the marked row, or what is typed now", () => {
   it("waits for the answer, and takes its first", async () => {
     await waiting();
