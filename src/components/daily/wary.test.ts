@@ -20,6 +20,10 @@ const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
 vi.mock("./sky-icon", () => ({ SkyIcon: ({ name }: { name: string }) => `icon ${name}` }));
 
+// The place the store starts with stands for one the reader chose, unless a test says otherwise.
+const place = vi.hoisted(() => ({ example: false }));
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example }));
+
 const NOW = Date.parse("2026-12-24T20:00:00Z");
 const TORONTO = { ...DEFAULT_LOCATION, name: "Toronto", lat: 43.65, lon: -79.38 };
 const alert = (event: string, o: Partial<WeatherAlert> = {}): WeatherAlert => ({
@@ -56,6 +60,18 @@ it("says how hard it rains only when the place's warnings are known, and none is
 it("no answer yet, or one with the storm warnings only, isn't no warning", () => {
   expect(wary(model())).toBe(true);
   expect(wary(model({ alerts: [], partial: true }))).toBe(true);
+});
+
+it("at the example's place its warnings count the same, though none leads", () => {
+  place.example = true;
+  const warned = model({ alerts: [alert("Tornado Warning")] });
+  expect(warned.opening.warning).toBeNull();
+  expect([doubt(warned), wary(warned)]).toEqual([Date.parse("2026-12-25T06:00:00Z"), true]);
+  const quiet = model({ alerts: [] });
+  expect([doubt(quiet), wary(quiet)]).toEqual([null, false]);
+  expect(wary(model())).toBe(true);
+  expect(wary(model({ alerts: [], partial: true }))).toBe(true);
+  place.example = false;
 });
 
 it("in Canada its own weather service's list counts", () => {

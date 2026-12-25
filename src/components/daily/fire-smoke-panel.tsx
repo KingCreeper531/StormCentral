@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
+import { alertMeaning } from "@/lib/alert-meaning";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { inEffect } from "@/lib/alerts";
@@ -102,6 +103,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.90625rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
                 <span className="note block">{whenLine(a, f.timezone, now, t)}</span>
+                <span className="note block empty:hidden">{alertMeaning(a, now, t)}</span>
               </span>
             </li>
           ))}

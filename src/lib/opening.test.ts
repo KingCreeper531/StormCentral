@@ -671,3 +671,39 @@ describe("a tornado warning and a flash flood warning at once", () => {
     expect(whatToDo(tor(), [flood()], s).steps.map((x) => x.title + x.text).join(" ")).not.toMatch(/\b(the|floor|water|shelter)\b/);
   });
 });
+
+describe("the example: a place nobody chose", () => {
+  const watch = alert("Tornado Watch");
+  it("says nothing of warnings on a quiet day, whatever is known of them", () => {
+    for (const o of [open({ example: true }), open({ example: true, unknown: true }), open({ example: true, partial: true })])
+      expect(o).toMatchObject({ kind: "quiet", noWarnings: null, notice: null, stale: null, warning: null, example: "Norman, OK" });
+    expect(open({ example: true, checkedAt: 0 })).toMatchObject({ kind: "checking", notice: null, calm: false });
+    expect(open({ example: true }).calm).toBe(true);
+    expect(open({ example: true, unknown: true }).calm).toBe(false);
+  });
+  it("never leads with its warning: a plain row that says where", () => {
+    const o = open({ example: true, local: [tornado, watch] });
+    expect(o).toMatchObject({ kind: "quiet", calm: false, warning: null, storm: null });
+    expect(o.rows.map((r) => [r.name, r.level])).toEqual([["Norman, OK: Tornado Warning", null], ["Norman, OK: Tornado Watch", null]]);
+  });
+  it("is the reader's own as soon as they choose it", () => {
+    expect(open({ local: [tornado] })).toMatchObject({ kind: "red", example: null });
+    expect(open().noWarnings?.title).toBe("No warnings for Norman");
+  });
+});
+
+describe("a tornado warning for those who aren't in a building", () => {
+  const words = (a: WeatherAlert, local = [a], s = say) => open({ local }, s).warning!;
+  it("says where to go from a mobile home or outdoors, beside the agency's words for buildings", () => {
+    expect(words(tornado).outside).toBe("In a mobile home or outdoors: go to the closest sturdy building.");
+    expect(words(tornado, [tornado], { ...say, t: es }).outside).toMatch(/^En una casa móvil o al aire libre: /);
+  });
+  it("sends nobody to a low spot when it floods too", () => {
+    expect(words(tornado, [tornado, alert("Flash Flood Warning")]).outside).toMatch(/that isn't in a low spot\.$/);
+  });
+  it("isn't said twice, nor for other warnings", () => {
+    expect(words(alert("Tornado Warning", { instruction: "If you are in a mobile home or outdoors, move to the closest substantial shelter now." })).outside).toBeNull();
+    expect(words(alert("Severe Thunderstorm Warning")).outside).toBeNull();
+    expect(words(alert("Extreme Wind Warning")).outside).toBeNull();
+  });
+});

@@ -14,6 +14,10 @@ import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
+const place = vi.hoisted(() => ({ example: false }));
+// The place the store starts with stands for one the reader chose.
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example }));
+
 const page = vi.hoisted(() => ({ path: "/news", late: false, about: null as string | null }));
 vi.mock("@/hooks/use-lasting", () => ({ useLasting: (on: boolean) => on && page.late }));
 vi.mock("./page-place", () => ({ usePagePlace: (pick: (s: { name: string | null }) => unknown) => pick({ name: page.about }) }));
@@ -49,13 +53,13 @@ describe("the red warning's bar", () => {
     expect(html).toContain('data-red-bar="Tornado Warning"');
   });
 
-  it("names its place where the page's top names another one", () => {
-    expect(bar(alert("Tornado Warning"))).not.toContain("Norman, OK: ");
-    page.about = "Moore, Oklahoma";
-    expect(draw(createElement(PlaceHeader))).toMatch(/Moore, Oklahoma/);
-    expect(draw(createElement(PlaceHeader))).not.toMatch(/Norman/);
-    expect(bar(alert("Tornado Warning"))).toMatch(/Norman, OK: Tornado Warning until (\w{3} )?\d/);
-    page.about = null;
+  it("says nothing of the example's place while its warnings are asked for: there's no notice of them to show", () => {
+    Object.assign(page, { path: "/alerts", late: true });
+    expect(draw(createElement(RedBar))).toContain("data-red-bar");
+    place.example = true;
+    expect(draw(createElement(RedBar))).not.toContain("data-red-bar");
+    place.example = false;
+    Object.assign(page, { path: "/news", late: false });
   });
 
   it("says that warnings can't be checked where the page is about warnings, not on News and Settings", () => {
@@ -114,6 +118,16 @@ describe("the red warning's bar", () => {
     page.path = "/settings";
     expect(shows(3, refused)).toBeNull();
     page.path = "/news";
+  });
+
+  it("asks newcomers whether they're at the example's place, and says what to do there", () => {
+    place.example = true;
+    const html = bar(alert("Tornado Warning"));
+    expect(html).toMatch(/on-warn.*Norman, OK: Tornado Warning until \d.*Are you there\? Take cover now\. In a mobile home or outdoors: go to the closest sturdy building\./);
+    expect(bar(alert("Severe Thunderstorm Warning"))).not.toContain("data-red-bar");
+    // On the Pro page too, whose own voice is quiet about an example.
+    expect(draw(createElement(RedBar, { told: true }), [alert("Tornado Warning")])).toContain('role="status"');
+    place.example = false;
   });
 
   it("is for what the opening counts as red, while it lasts", () => {

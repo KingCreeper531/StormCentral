@@ -3,9 +3,11 @@
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { WeatherAlert } from "@/lib/api/types";
+import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { byDanger } from "@/lib/warning-advice";
+import { useAppStore } from "@/store/app-store";
 import { ErrorNote } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 import { AlertList } from "./alert-list";
@@ -27,7 +29,8 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   // An archive stands in for the NWS's list (AlertsResponse.from): it can't say that there are none.
   const archive = !archived && national.data?.from ? t("From the Iowa State University archive, the weather service isn't answering") : null;
   // Not "none": a watch or a county-wide alert may be missing.
-  const noneNearby = archive ?? (partial ? t("Watches and county-wide alerts couldn't be loaded.") : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within));
+  const example = useAppStore((s) => isExample(s.location));
+  const noneNearby = archive ?? (partial ? t("Watches and county-wide alerts couldn't be loaded.") : example ? t("No storm warnings within {distance} of {place}", within) : allAsked ? t("No storm warnings within {distance}", within) : t("No US storm warnings within {distance}", within));
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">

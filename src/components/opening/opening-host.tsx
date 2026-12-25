@@ -20,7 +20,7 @@ const CLEAR_MS = 20_000;
  * warnings can't be checked is said once too, more quietly.
  */
 export function Announcer({ model: { opening: o, place, say }, redOnly = false, unchecked = !redOnly, age = null }: { model: OpeningModel; /** For a page that shows nothing but red warnings: it says nothing of the others. */ redOnly?: boolean; /** Whether it says that warnings can't be checked. */ unchecked?: boolean; /** How old they are, where the page itself doesn't say that aloud. */ age?: string | null }) {
-  const quiet = redOnly && o.warning?.level !== "red";
+  const quiet = !!o.example || (redOnly && o.warning?.level !== "red");
   const alarm = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLDivElement>(null);
   /** Takes the words away again. */

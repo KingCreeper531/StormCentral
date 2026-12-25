@@ -13,12 +13,15 @@ import { firstScreen, stagePlan, staysArranged, type StageBlock, type StageParts
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { slabLevel } from "@/lib/warning-advice";
 import { hoursHeading } from "@/lib/weather/sentences";
 import { withReading } from "@/lib/weather/view";
+import { useAppStore } from "@/store/app-store";
 import { HoursChart } from "../charts/hours-chart";
 import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
 import { PAD } from "../opening/parts";
-import { PlaceHeader } from "../shell/place-header";
+import { LiveHere } from "../shell/live-here";
+import { PlaceHeader, useExampleTitle } from "../shell/place-header";
 import { LoadFailed, type FailedQuery } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -64,10 +67,12 @@ const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
  * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
  * or an hour after the storm. Under a watch, which runs for hours, it can well be clear.
  */
-export function doubt({ opening: { warning, storm, alerts }, tracks }: OpeningModel): number | null {
+export function doubt({ opening: { warning, storm, alerts, example }, tracks }: OpeningModel): number | null {
+  // At the example's place none leads, and they count all the same.
+  const acts = warning ? [warning.alert] : example != null ? alerts.filter(slabLevel) : [];
   const stormy = alerts.filter(ofStorm);
-  const until = Math.max(warning ? endOf(warning.alert) : 0, ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks].map((s) => (s ? s.at + HOUR_MS : 0)));
-  return warning || until > 0 || stormy.length ? until : null;
+  const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks].map((s) => (s ? s.at + HOUR_MS : 0)));
+  return acts.length || until > 0 || stormy.length ? until : null;
 }
 
 /** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
@@ -192,6 +197,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });
   const alone = !phone && plan.filter((p) => p.row === 1).length === 1;
 
+  const example = useExampleTitle();
+  const asked = useAppStore((s) => s.placeAsked);
   const quiet = f ? (
     hero ? (
       <QuietHero f={f} now={now} className={cn(alone && "max-w-[38rem]")} />
@@ -200,6 +207,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     )
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>
+      {example && <h1 className="mb-2 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-ink">{example}</h1>}
+      {example && asked && <LiveHere className="-mt-3 mb-2 text-left" />}
       <LoadFailed query={query} what="the forecast" />
     </div>
   ) : hero ? (

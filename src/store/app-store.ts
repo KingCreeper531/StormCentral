@@ -23,7 +23,7 @@ import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
-import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
+import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/fields";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 export interface AppLocation extends LatLon {

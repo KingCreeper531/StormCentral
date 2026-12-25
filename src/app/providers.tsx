@@ -14,6 +14,7 @@ import { readWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
+import { isTheirsAfterAll } from "@/lib/first-visit";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
@@ -122,6 +123,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   // A custom theme from GitHub wins: its base picks light or dark.
   const themePref = useAppStore((s) => s.theme);
   const hydrated = useAppStore((s) => s.hydrated);
+  // Before the paint: nobody's own place shows as an example first.
+  const location = useAppStore((s) => s.location);
+  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s));
+  useLayoutEffect(() => {
+    const { location, setLocation } = useAppStore.getState();
+    if (hydrated && theirs) setLocation({ ...location, source: "search" });
+  }, [hydrated, theirs]);
   const custom = useAddonsStore(selectActiveTheme);
   const addonsHydrated = useAddonsStore((s) => s.hydrated);
   useEffect(() => {

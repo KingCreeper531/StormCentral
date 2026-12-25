@@ -10,7 +10,7 @@
  */
 import type { NearAlert } from "./abroad";
 import type { StormCell } from "./feeds/storm-cells";
-import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/storm-parse";
+import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/cell-track";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { CORRIDOR_KM, PASS_KM } from "./storm-eta";

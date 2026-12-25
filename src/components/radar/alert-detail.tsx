@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { firstWords, withoutCodes } from "@/lib/alert-text";
 import { whenText } from "@/lib/alert-when";
+import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
@@ -24,7 +25,7 @@ import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
-import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
+import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/report-words";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";
@@ -219,6 +220,7 @@ export function AlertDetail({
             {t("Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.")}
           </p>
         )}
+        {inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
         {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
         {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
@@ -238,6 +240,7 @@ export function AlertDetail({
           {a.instruction && expanded && (
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
+              {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
               <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
             </div>
           )}

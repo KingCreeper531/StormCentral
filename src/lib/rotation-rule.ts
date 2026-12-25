@@ -11,7 +11,7 @@
 import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import type { StormCell } from "./feeds/storm-cells";
-import { cellHeading, cellSeverity } from "./feeds/storm-parse";
+import { cellHeading, cellSeverity } from "./feeds/cell-track";
 import { destination, distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
 
 /** The strongest echo (dBZ) from which a rotating cell is told as one at all, and from which it leads: with a tornado signature (TVS), or without one when it's this high too (thousands of feet). */

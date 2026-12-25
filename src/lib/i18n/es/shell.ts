@@ -48,6 +48,8 @@ export const SHELL: Record<string, string> = {
   "Couldn't sign out. Check your connection and try again.":
     "No se pudo cerrar sesión. Revisa tu conexión e inténtalo de nuevo.",
   "No places match “{q}”.": "Ningún lugar coincide con “{q}”.",
+  "I live in {place}": "Vivo en {place}",
+  "Example: {place}": "Ejemplo: {place}",
   "Search places": "Buscar lugares",
   "near {place}": "cerca de {place}",
   "Places: {geonames}, {licence}, and the U.S. Census Bureau and USGS; combined by Storm Central.":
@@ -56,6 +58,7 @@ export const SHELL: Record<string, string> = {
   Results: "Resultados",
   Places: "Lugares",
   "Where are you?": "¿Dónde estás?",
+  "This is the weather in {place}, as an example.": "Este es el tiempo en {place}, como ejemplo.",
   "This is the weather in {place}.": "Este es el tiempo en {place}.",
   "Use my location": "Usar mi ubicación",
   "Type your town": "Escribe tu ciudad",

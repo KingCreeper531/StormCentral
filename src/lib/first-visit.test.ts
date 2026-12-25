@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askForPlace, linkedPlace, roomForQuestion } from "./first-visit";
+import { askForPlace, isTheirsAfterAll, linkedPlace, roomForQuestion } from "./first-visit";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 
@@ -16,6 +16,20 @@ describe("asking a newcomer where they live", () => {
   it("leaves a link to a place alone, and asks on the next visit without one", () => {
     expect(askForPlace({ location: { source: "url" }, asked: false, linked: true })).toBe(false);
     expect(askForPlace({ location: { source: "url" }, asked: false, linked: false })).toBe(true);
+  });
+});
+
+describe("the starting place of somebody who does live there", () => {
+  const start = { ...NORMAN, source: "default" } as const;
+  const off = { enabled: false, watchCurrent: true };
+  it("is theirs when they saved it or have its warnings sent", () => {
+    expect(isTheirsAfterAll(start, { places: [{ lat: 35.22, lon: -97.44 }], settings: off })).toBe(true);
+    expect(isTheirsAfterAll(start, { places: [], settings: { enabled: true, watchCurrent: true } })).toBe(true);
+  });
+  it("stays an example for everybody else", () => {
+    expect(isTheirsAfterAll(start, { places: [], settings: off })).toBe(false);
+    expect(isTheirsAfterAll(start, { places: [{ lat: 36.15, lon: -95.99 }], settings: { enabled: true, watchCurrent: false } })).toBe(false);
+    expect(isTheirsAfterAll({ ...start, source: "url" }, { places: [NORMAN], settings: off })).toBe(false);
   });
 });
 

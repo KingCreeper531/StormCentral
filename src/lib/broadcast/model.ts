@@ -21,6 +21,7 @@ import { DEFAULT_LOOK, DEFAULT_TAGLINE, isDefault, OWN_BOX_KEYS } from "./look";
 import { placeLines, warnedPlaces } from "./places";
 import { radarKey, type RadarKey } from "./radar-key";
 import { radarAge, type AirSign } from "./sign";
+import { midnightWords } from "../midnight";
 
 /** Whether an empty list of warnings means there are none ("ready"), or only that they haven't loaded or couldn't be. */
 export type WarningsState = "ready" | "loading" | "failed";
@@ -248,16 +249,27 @@ function meets(a: WeatherAlert, b: WeatherAlert): boolean {
   return cornerIn(a, b) || cornerIn(b, a);
 }
 
+/** For an end at midnight, the day that ends with it: "today", "Friday"; null for any other time. */
+export function midnightOf(end: number, now: number, zone: string | undefined, t: Translator): string | null {
+  if (!Number.isFinite(end) || format(zone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, "en-US").format(end) !== "00:00") return null;
+  return dayKey(end - 1, zone) === dayKey(now, zone) ? "today" : format(zone, { weekday: "long" }, t.locale).format(end - 1);
+}
+
 function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const { t, now, timeZone } = i;
   const begins = startsAt(a, now);
   const end = Date.parse(a.ends ?? a.expires);
   const at = begins ?? end;
+  const midnight = begins == null ? midnightOf(end, now, timeZone, t) : null;
+  // "Until midnight" over a large "tonight" or "Friday".
+  const [untilMidnight, night] = t.lang === "es" ? ["Hasta la medianoche", midnight === "today" ? "de hoy" : `del ${midnight}`] : ["Until midnight", midnight === "today" ? "tonight" : midnight];
   const until = openEnded(a) && begins == null
     ? { label: t("Until further notice"), time: null }
-    : Number.isFinite(at)
-      ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) + zoneBeside(i, !i.radar) }
-      : null;
+    : midnight
+      ? { label: untilMidnight!, time: night + zoneBeside(i, !i.radar) }
+      : Number.isFinite(at)
+        ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) + zoneBeside(i, !i.radar) }
+        : null;
   const known = a.event in CODES;
   return {
     id: a.id,
@@ -276,11 +288,13 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
 function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null): AirTick {
   const { t, timeZone } = i;
   const end = Date.parse(a.ends ?? a.expires);
-  const time = airTime(end, timeZone, t) + zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const time = airTime(end, timeZone, t) + beside;
   const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
-  const when = !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const midnight = midnightOf(end, i.now, timeZone, t);
+  const when = midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {

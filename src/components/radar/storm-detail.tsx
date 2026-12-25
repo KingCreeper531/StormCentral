@@ -9,19 +9,8 @@ import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/geo";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import {
-  cellEta,
-  cellHeading,
-  cellSeverity,
-  placeName,
-  reportCounty,
-  REPORT_GROUPS,
-  reportGroup,
-  reportRegion,
-  reportTitle,
-  sourceLabel,
-  type ReportGroup,
-} from "@/lib/feeds/storm-parse";
+import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-track";
+import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";

@@ -425,7 +425,7 @@ final class NightRules {
         long ends = IsoTime.parse(item.optString("until"));
         if (ends == IsoTime.NONE) return "";
         TimeZone zone = IsoTime.zone(item.optString("until"));
-        String time = WarningText.until(ends, at, zone == null ? TimeZone.getDefault() : zone, es, h24);
+        String time = WarningText.end(ends, at, at, zone == null ? TimeZone.getDefault() : zone, es, h24);
         // Spanish clock times already end in a period.
         return (es ? "Hasta " : "Until ") + time + (time.endsWith(".") ? "" : ".");
     }

@@ -10,6 +10,8 @@ import { withoutCodes } from "@/lib/alert-text";
 import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
+import { alertMeaning } from "@/lib/alert-meaning";
+import { inEnglish } from "@/lib/warning-advice";
 import { inEffect, tagLabel } from "@/lib/alerts";
 import { floodRank, type FloodCategory, type FloodGauge } from "@/lib/feeds/flood-gauges";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -32,6 +34,7 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
   const t = useT();
   const now = useNow();
   const emergency = a.tags.find((tag) => tag.includes("EMERGENCY"));
+  const meaning = !emergency && alertMeaning(a, now, t);
   return (
     <details className="group border-b border-line">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
@@ -39,9 +42,11 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
         <span className="min-w-0 flex-1">
           <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : eventName(t.lang, a.event)}</span>
           <span className="block note">{whenLine(a, timeZone, now, t)}</span>
+          {meaning && <span className="block note">{meaning}</span>}
         </span>
         <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
+      {inEnglish(a, t) && <p className="note">{t("In English:")}</p>}
       <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{withoutCodes(a.description)}</p>
       {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{a.instruction}</p>}
     </details>

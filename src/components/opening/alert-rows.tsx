@@ -2,12 +2,14 @@
 
 import { ChevronDown, ChevronRight, Siren } from "lucide-react";
 import { useId, useState } from "react";
+import { alertMeaning } from "@/lib/alert-meaning";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
+import { isFlashFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
-import { openWarningText } from "./sheet-store";
+import { openWarningText, openWhatToDo } from "./sheet-store";
 
 const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
 
@@ -19,7 +21,7 @@ const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-wa
  * pages) and gets a "Read it" button for the text. `more` is a button at its
  * end for the alerts that have no row yet.
  */
-export function AlertRow({ row, inline = false, onPress, pressLabel, more, className }: { row: Row; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
+export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** What can't wait for a press, above `meaning`. */ urgent?: string | null; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
   const t = useT();
   const read = () => openWarningText(row.alert);
   return (
@@ -29,7 +31,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, more, class
         "relative flex min-h-[52px] items-center gap-[9px] py-2 print:flex-wrap transition-[filter] hover:brightness-110",
         PAD, inline && "min-h-11 py-1.5",
         // With very large text the name takes the width, and what's beside it goes under it.
-        more && "flex-wrap",
+        (more || onPress) && "flex-wrap",
         surfaceOf(row.level),
         "border-t border-line first:border-t-0 print:border print:border-black forced-colors:border forced-colors:border-[CanvasText]",
         row.level && "border-warn-ink/25",
@@ -37,9 +39,11 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, more, class
       )}
     >
       <AlertIcon event={row.alert.event} className="size-5 shrink-0" />
-      <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", more ? "min-w-min" : "min-w-0", COVER)}>
+      <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", onPress ? "min-w-[min(10rem,calc(100%-2.5rem))]" : more ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
+          {urgent && <span className="block font-medium text-pretty">{urgent}</span>}
+          {meaning && <span className={cn("block", onPress ? "font-[650] underline underline-offset-2" : "text-ink-2")}>{meaning}</span>}
         </span>
         <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
       </button>
@@ -103,11 +107,20 @@ export function OtherAlerts({
   const t = useT();
   const [open, setOpen] = useState(false);
   const id = useId();
-  const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say));
+  const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say, o.example));
   if (!rows.length) return null;
   const inRow = inline && !!o.warning;
   const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
   const rest = rows.slice(shown);
+  // Under a warning that leads every line counts, and in the low bar there's only one.
+  const meaning = (r: Row) => (o.warning || inline ? null : alertMeaning(r.alert, say.now, t));
+  // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
+  // Of a tornado what matters most stands there without the press.
+  const cover = (r: Row) => {
+    const outside = outsideLine(r.alert, "", isFlashFlooding(o.alerts), t);
+    return outside && `${t("If you're there: take cover now.")} ${outside}`;
+  };
+  const act = (r: Row) => o.example && slabLevel(r.alert) && { urgent: cover(r), meaning: t("Are you there? See what to do"), onPress: () => openWhatToDo(r.alert), pressLabel: t("What to do now") };
   const names = rest.map((r) => r.name).join(", ");
   const toggle = { type: "button" as const, "aria-expanded": open, "aria-controls": id, onClick: () => setOpen(!open) };
   const plus = inRow && rest.length > 0 && (
@@ -126,7 +139,7 @@ export function OtherAlerts({
   return (
     <div className="[--focus-offset:-3px]">
       {rows.slice(0, shown).map((r, i) => (
-        <AlertRow key={r.alert.id} row={r} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} />
+        <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} {...act(r)} />
       ))}
       {rest.length > 0 && (
         <>
@@ -142,7 +155,7 @@ export function OtherAlerts({
           {/* On paper all of them. */}
           <div id={id} className={cn(!open && "hidden print:block")}>
             {rest.map((r) => (
-              <AlertRow key={r.alert.id} row={r} inline={inline} />
+              <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} {...act(r)} />
             ))}
           </div>
         </>

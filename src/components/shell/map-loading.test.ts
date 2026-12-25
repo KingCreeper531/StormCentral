@@ -8,6 +8,8 @@ import { DEFAULT_LOCATION } from "@/store/app-store";
 import { RadarLoading } from "./map-loading";
 import { afterWarnings } from "./mode-parts";
 
+// The place the store starts with stands for one the reader chose.
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
 // The clock stands at noon: near midnight the bar names the day too ("until Thu 12:10 AM").
 vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 23, 12) });
 const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
