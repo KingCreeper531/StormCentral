@@ -263,6 +263,8 @@ Path 2's version 4 (tornado-tables 78bef7c3), 232 shared open days, 1,743 tornad
 `counted/`: the days and each list's rows from a chance of 0.2 on, for `gain.py`. The levels at 2.7 marks a day lie between 0.46 and 0.53, and the cut file for path 1 against the line gives exactly the same count as the full one.
 
 ## A lead, named for a later count (2026-12-25, 06:57 UTC, before that count)
+*Void since the same morning: the keeper had already named it at 06:58 UTC, more strictly (`VERSION-2.md` on tornado-look-test: marks with a tornado still to come at 5 a day, 99%, 307 days). Only that rule holds. No day of it had been read.*
+
 By GAIN.md's rule 5, once more, unchanged, on days that nobody has looked at for it.
 - **What:** `line` as counted this morning, against idea 6 alone. **The number: right marks at 5 a day.** 8 a day is shown and decides nothing.
 - **Learned from** the 232 days of `counted/days.txt` and nothing else, leaving out for each judged day the days within 3 of it. Path 2 is `blend` of version 4 or, if that is what goes on by then, a later version, named before the count.
@@ -342,3 +344,11 @@ Asked by the main session, only to know what a second opinion would have to brin
 3. Better sight beyond 80 km from the radar, where path 1 makes more of its wrong marks and finds less.
 
 With so many rows a few of these differences are chance; none was fixed beforehand as a test.
+
+## Version 2: the line is frozen before its days are read (2026-12-25, 07:29 UTC)
+The rule is the keeper's `VERSION-2.md` (tornado-look-test, 4d3d5ff5). Path 2 hasn't read any of the 307 days yet, and nothing of them was opened here but their dates.
+- **`version-2-line.json`** (SHA-256 191766f0...): the five lines of this morning's count, learned only on its 232 days. `version2.py say` makes both lists for `gain.py` from what the paths said and reads no truth. On the 232 days it gives this morning's `line` and `one` again, to the last digit.
+- **Path 1's rows** for all 307 days: `storms/late-lists/as-counted.parquet#chance`, one file for the 188 and the 119. On the 232 days compared here with `newer-days-both.parquet#second6`.
+- **Path 2 delivers** day, t, lat, lon, east, north, id and `blend` for places of 0.01 or more. That is all the join takes; smaller ones were always dropped.
+- **With the lists' real times:** the same frozen lines on path 1's rows from `real.parquet`, not learned again, because one fixed version has to stand both. This morning they were learned again; so this is a little stricter.
+- The days, all 307, are allowed, and none is among the 232.
