@@ -254,7 +254,8 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
     const set = sun.find((c) => !c.rising)?.time.getTime();
     daily.sunrise[d] = rise == null ? null : Math.round(rise / 1000);
     daily.sunset[d] = set == null ? null : Math.round(set / 1000);
-    daily.daylight[d] = rise != null && set != null && set > rise ? Math.round((set - rise) / 1000) : null;
+    // Without either it stays down or up all day: how it stands in the middle of it tells.
+    daily.daylight[d] = rise != null && set != null && set > rise ? Math.round((set - rise) / 1000) : rise == null && set == null ? (sunPosition(new Date((start + next) * 500), lat, lon).altitude > HORIZON ? 86_400 : 0) : null;
   });
 
   // Now: between this hour's value and the next one's.

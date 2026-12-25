@@ -1,7 +1,7 @@
 import type { Forecast, RecentPrecip } from "./api/open-meteo";
 import { dateFormat } from "./intl";
 import type { Translator } from "./i18n/core";
-import { rainToCome } from "./weather/rain-total";
+import { rainToCome } from "./weather/rain-to-come";
 import { convertPrecip, type PrecipUnit } from "./weather/units";
 import { todayIndex } from "./weather/day-view";
 

@@ -7,16 +7,19 @@
  */
 import type { Forecast } from "../api/open-meteo";
 import { isStorm, NO_CHANCE, someChance } from "../day-chance";
+import { dayCourse } from "../day-course";
 import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
-import { dayFalls, kindAt, maybeWet, type Falls } from "./day-rain";
+import { convertBack, dayLimit, IN, rough, under } from "./amounts";
+import { dayFalls, dayWords, kindAt, maybeWet, type Falls } from "./day-rain";
 import { fallsIn, skyName } from "./hour-row";
+import { forceWords, harms } from "./rain-total";
 import { hourWord } from "./hour-word";
 import { intensityOf, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
-import { rainToCome } from "./rain-total";
-import { oneStop } from "./say-time";
+import { rainToCome } from "./rain-to-come";
+import { atHour, oneStop } from "./say-time";
 import { hourSpan } from "./say-hours";
-import { convertPrecip, formatters, type PrecipUnit, type UnitPrefs } from "./units";
+import { formatters, type PrecipUnit, type UnitPrefs } from "./units";
 import { dayFmtIn, fmtIn } from "./view";
 import { middayOf, todayIndex } from "./day-view";
 import { describeCode } from "./wmo";
@@ -41,33 +44,14 @@ export interface DetailSay {
 const HOUR = 3_600_000;
 /** From this chance (%) on there's no "if it rains". */
 const SURE = 80;
-const IN = 25.4;
 const finite = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
-
-const convertBack = (v: number, u: PrecipUnit) => (u === "in" ? v * IN : v);
-
-/** Round figures an amount can stay under, in the reader's unit. */
-const STEPS: Record<PrecipUnit, readonly number[]> = { in: [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 20], mm: [2, 3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 100, 150, 200, 300, 500] };
-const under = (mm: number, u: PrecipUnit) => {
-  const v = convertPrecip(mm, u) - 1e-6;
-  return `${STEPS[u].find((s) => s >= v) ?? STEPS[u].at(-1)!}\u00a0${u}`;
-};
 
 /** What an hour's rain mostly stays under, in the reader's unit: a step more from 68 °F on. Never under the forecast's own amount: from 7.6 mm on there's no limit (`rainLines`). */
 export function hourLimit(mm: number, tempC: number | null | undefined, u: PrecipUnit): number {
   const k = (mm < 1.65 ? 0 : mm < 3.8 ? 1 : 2) + ((tempC ?? 20) < 20 ? 0 : 1);
   return (u === "in" ? [0.1, 0.2, 0.3, 0.5] : [3, 5, 8, 12])[k]!;
 }
-/** The same for a day (mm), `ahead` days from now; never under what the forecast itself has. */
-export const dayLimit = (mm: number, ahead: number): number => Math.max(mm, ahead < 3 ? 0.06 * IN + 1.4 * mm : 0.25 * IN + 0.75 * mm);
-
-/** An amount the forecast has, with one figure: more would say it's known better than it is. */
-function rough(mm: number, u: PrecipUnit): string | null {
-  const v = convertPrecip(mm, u);
-  return v < (u === "in" ? 0.01 : 0.1) ? null : `${Number(v.toPrecision(1))}\u00a0${u}`;
-}
-
-const NAME: Record<Falls, string> = { rain: "Rain", snow: "Snow", "freezing rain": "Freezing rain", "rain or snow": "Rain or snow" };
+const NAME: Record<Falls, string> = { rain: "Rain", snow: "Snow", "freezing rain": "Freezing rain", "rain or snow": "Rain or snow", "rain or freezing rain": "Rain or freezing rain", "snow or freezing rain": "Snow or freezing rain", "rain, snow or freezing rain": "Rain, snow or freezing rain" };
 /** The rain an amount stays under in most cases; `sure` without "if it rains". */
 function limitLine(amount: string, sure: boolean, light: boolean, { t }: DetailSay): string {
   const vars = { amount };
@@ -85,10 +69,10 @@ function quartersOf(f: Forecast, at: number): { sum: number; force: RainIntensit
 const fallsNow = (f: Forecast, now: number) => !!f.minutely15?.time.some((s, k) => s * 1000 > now && s * 1000 - SLOT_MS <= now && (f.minutely15!.precip[k] ?? 0) >= WET_MM);
 
 /** How hard it rains in an hour. From 5 mm on it may be heavy; from 7.6 mm on nothing else: of the hours with 10 and more, one in ten brought 0.9 in. */
-function rainLines(mm: number, tempC: number | null | undefined, sure: boolean, light: boolean, say: DetailSay): string[] {
+function rainLines(mm: number, tempC: number | null | undefined, sure: boolean, light: boolean, say: DetailSay, harm = false): string[] {
   const u = say.units.precip;
-  const heavy = mm >= 5 ? [say.t("It may be heavy.")] : [];
-  return mm >= 7.6 ? heavy : [...heavy, limitLine(`${hourLimit(mm, tempC, u)}\u00a0${u}`, sure, light, say)];
+  const heavy = mm >= 5 ? [say.t("It may be heavy.")] : mm >= 2 && !harm ? [say.t("Light to moderate, by the forecast.")] : [];
+  return mm >= 7.6 || harm ? heavy : [...heavy, limitLine(`${hourLimit(mm, tempC, u)}\u00a0${u}`, sure, light, say)];
 }
 
 /** Null for a small chance that a warning, or rain that falls already, says otherwise about. */
@@ -108,8 +92,8 @@ const said = (lines: readonly (string | null)[]) => lines.filter((x) => x != nul
 
 const DRY = new Set(["clear", "partly", "cloudy", "fog"]);
 /** ": Clear" after a name, unless what the page shows says otherwise. */
-const skyOf = (name: string, code: number | null | undefined, at: number, current: boolean, { t, stern, until = 0 }: DetailSay) =>
-  (stern && current) || (at < until && DRY.has(describeCode(code).scene)) ? name : `${name}: ${t(skyName(code))}`;
+const skyOf = (name: string, code: number | null | undefined, at: number, current: boolean, { t, stern, until = 0 }: DetailSay, words = t(skyName(code))) =>
+  (stern && current) || (at < until && DRY.has(describeCode(code).scene)) ? name : `${name}: ${words}`;
 
 /** The hour that begins at `i`: "4 PM" is from 4 to 5. */
 export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
@@ -143,7 +127,7 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
       if (kind === "snow") {
         if (light) lines.push(t(falling ? "Most likely light." : "If it snows, most likely light."));
       } else if (f.mixed) {
-        lines.push(...rainLines(mm, h.temp[r], falling || (pop ?? 100) >= SURE, light, say));
+        lines.push(...rainLines(mm, h.temp[r], falling || (pop ?? 100) >= SURE, light, say, harms(f, r)));
       } else {
         const amount = rough(mm, units.precip);
         if (amount) lines.push(t("The forecast has about {amount} for the hour.", { amount }));
@@ -168,24 +152,37 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const pop = d.precipProbMax[i];
   const end = d.time[i + 1] ?? d.time[i]! + 86_400;
   const hours = f.hourly.time.flatMap((s, j) => (s > d.time[i]! && s <= end ? [j] : []));
-  const { kind, snows } = dayFalls(f, i);
+  const { kind, snows } = dayFalls(f, i, now);
   const some = someChance(f);
   if (finite(pop)) lines.push(chanceLine(kind, pop, some, ahead === 0 ? t("in the rest of the day") : null, ahead === 0 && fallsNow(f, now), maybeWet(f, i, now) || (ahead === 0 && fallsNow(f, now)), say));
   // Part of a day's hours would make a small amount of a wet day. Snow has its own line in the row, as a depth.
   const whole = hours.length >= 23 && hours.every((j) => finite(f.hourly.precip[j]));
+  // How hard: beside a warning only what's heavy.
+  const toCome = hours.filter((j) => f.hourly.time[j]! * 1000 > now);
+  const harm = toCome.some((j) => harms(f, j));
+  const most = Math.max(0, ...toCome.map((j) => f.hourly.precip[j] ?? 0));
+  if (whole && (pop ?? 100) >= some && most >= WET_MM && !snows && kind === "rain") {
+    const force = forceWords(most, !!warned || harm, Math.max(...toCome.map((j) => f.hourly.temp[j] ?? 99)));
+    if (force) lines.push(t(force));
+  }
   // Of today's next hours the 15-minute figures may have more.
   const extra = hours.reduce((sum, j) => sum + (f.hourly.time[j]! * 1000 > now ? Math.max(0, (quartersOf(f, f.hourly.time[j]! * 1000 - HOUR)?.sum ?? 0) - (f.hourly.precip[j] ?? 0)) : 0), 0);
   const left = ahead === 0 ? rainToCome(f, now) : null;
   const mm = ahead === 0 ? left == null ? null : left + extra : whole ? d.precipSum[i] : null;
-  if (finite(mm) && !warned && (pop ?? 100) >= some && !snows && kind !== "snow") {
+  // No amount with thunder or ice: a storm brings more than its forecast, and of ice little is enough.
+  if (finite(mm) && !warned && !harm && (pop ?? 100) >= some && !snows && kind !== "snow") {
     const amount = rough(mm, units.precip);
-    if (f.mixed) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
-    else if (amount) lines.push(t("The forecast has about {amount} in all.", { amount }));
+    if (f.mixed && amount) lines.push(t("The forecast has about {amount}.", { amount }));
+    // From 68 °F on too many days bring more: 24 of 100, and 36 with less than 0.1 in forecast (40 airports, 2024 and 2025).
+    const warm = toCome.some((j) => (f.hourly.temp[j] ?? 0) >= 20) && (ahead === 0 || mm < 0.25 * IN);
+    if (f.mixed && !warm) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
+    else if (!f.mixed && amount) lines.push(t("The forecast has about {amount} in all.", { amount }));
   }
   if (finite(d.tMax[i]) && finite(d.tMin[i])) lines.push(t("High {hi}, low {lo}.", { hi: fmt.temp(d.tMax[i]), lo: fmt.temp(d.tMin[i]) }));
   const wind = finite(d.windMax[i]) ? fmt.wind(d.windMax[i]) : null;
   const gust = finite(d.gustMax[i]) ? fmt.wind(d.gustMax[i]) : null;
   if (wind) lines.push(t(gust ? "Wind up to {speed}, gusts to {gust}." : "Wind up to {speed}.", { speed: wind, gust: gust ?? "" }));
   const name = dayFmtIn(f.timezone, { weekday: "long", month: "long", day: "numeric" }, t.locale).format(middayOf(d.time[i]!));
-  return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say), lines: said(lines) };
+  const words = dayWords(d.code[i] ?? null, dayCourse(f, i, now), t(skyName(d.code[i])), t, (ms) => atHour(f.timezone, ms, t), Math.max(now, d.time[i]! * 1000));
+  return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say, words), lines: said(lines) };
 }

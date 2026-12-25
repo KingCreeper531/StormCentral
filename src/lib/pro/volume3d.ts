@@ -159,7 +159,7 @@ export function heightTicks(topKm: number, imperial: boolean): { km: number; lab
 }
 
 /** A height for people to read: kft (one decimal) or km. */
-export const formatHeight = (km: number, imperial: boolean) => (imperial ? `${(km * 3.28084).toFixed(1)} kft` : `${km.toFixed(1)} km`);
+export const formatHeight = (km: number, imperial: boolean) => (imperial ? `${(km * 3.28084).toFixed(1)}\u00a0kft` : `${km.toFixed(1)}\u00a0km`);
 
 /** A text broken into lines no wider than `width`, each as full as it gets; a single word that's wider stays whole. */
 export function captionLines(text: string, width: number, measure: (s: string) => number): string[] {

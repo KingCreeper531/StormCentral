@@ -245,7 +245,8 @@ export function parseCity(page: CityPage, place: CityPlace, fetchedAt: number): 
     const set = sun.find((c) => !c.rising)?.time.getTime();
     daily.sunrise[d] = rise == null ? null : Math.round(rise / 1000);
     daily.sunset[d] = set == null ? null : Math.round(set / 1000);
-    daily.daylight[d] = rise != null && set != null && set > rise ? Math.round((set - rise) / 1000) : null;
+    // Without either it stays down or up all day: how it stands in the middle of it tells.
+    daily.daylight[d] = rise != null && set != null && set > rise ? Math.round((set - rise) / 1000) : rise == null && set == null ? (sunPosition(new Date((start + next) * 500), lat, lon).altitude > HORIZON ? 86_400 : 0) : null;
     if (d === 0) {
       const most = (s: readonly (number | null)[]) => (values(s).length ? Math.max(...values(s)) : null);
       daily.windMax[0] = most(hourly.wind10);

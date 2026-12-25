@@ -23,6 +23,7 @@ import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
+import { toldOfRiver } from "../rivers-told";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
 import { zoneKey, zonesFor } from "./zones";
@@ -186,7 +187,9 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     if (news) {
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
-      loud.push(note(m.event, a, place, news.level, false));
+      const listed = Object.entries(heard).filter(([k]) => k.endsWith(`@${place.id}`)).map(([, h]) => h.alert);
+      const quietly = toldOfRiver(a, listed, (b) => told.levels[`${eventOf(b, (name) => told.ends[`${name}@${place.id}`])}@${place.id}`], now);
+      (quietly ? quiet : loud).push(note(m.event, a, place, news.level, quietly));
       spots[key(place)] = spotFor(spots, m.event, place, places);
     } else quiet.push(note(m.event, a, place, levelAt(m.event, place), true));
     // The other one of a tornado and a flash flood warning says so too, if it's still there.

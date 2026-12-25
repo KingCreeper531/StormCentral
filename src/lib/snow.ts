@@ -17,6 +17,9 @@ const LINES = [
 const LEAST = 1;
 const CM = 2.54;
 
+/** Alerts whose text can name an amount of snow (./snow-warning, which only then has to be read). */
+export const WINTER = /snow|winter|blizzard|ice storm/i;
+
 export interface SnowRange {
   /** Index into `f.daily`. */
   day: number;

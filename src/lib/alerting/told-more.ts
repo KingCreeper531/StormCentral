@@ -1,18 +1,15 @@
 /** What only the notification checks need of what was told (./told). */
 import { isPast } from "../feeds/true-time";
 import type { WeatherAlert } from "../api/types";
-import { KEEP_MS, type Told, dangerLevel, HOLD_MS, isOver, namesOf, above, LISTED_TO_THE_END, type Spots, type Missing } from "./told";
-
-/** Never with an end of their own (NEVER_ENDS). Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
-const TAKEN_BACK = /\.(?:HU|TY|TR|SS)\.[WA]\./;
-const listedStill = (event: string, ends: number, now: number) => LISTED_TO_THE_END.test(event) || (TAKEN_BACK.test(event) && !isPast(ends - HOLD_MS, now));
+import { KEEP_MS, type Told, dangerLevel, isOver, namesOf, above, LISTED_TO_THE_END, type Runs, type Spots, type Missing } from "./told";
 
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
  * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
- * and may still go on is left out. `gone`: it isn't over, only missing from this list (goneForGood).
+ * and may still go on is left out (`runs`, by `listNow`, the time where the list comes from: on a slow clock, a late
+ * bulletin would look taken back). `gone`: it isn't over, only missing from this list (goneForGood).
  */
-export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
+export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, runs: Runs = {}, listNow = now): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
   const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
   const here = `@${place}`;
   return Object.keys(told.ends)
@@ -21,7 +18,7 @@ export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: st
       const event = k.slice(0, -here.length);
       const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
       const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && !isPast(told.ends[k]!, now) && !listedStill(event, told.ends[k]!, now)) return [];
+      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event) && isPast(runs[k] ?? 0, listNow)) return [];
       return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
     });
 }

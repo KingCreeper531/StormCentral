@@ -263,7 +263,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
         <RainLine f={f} now={now} className="border-t border-line px-4 py-1" />
       ) : (
         <div className={cn(phone ? "border-t border-line pt-[1.125rem] pb-2" : cn("pt-[1.1875rem] pb-2", !storm && p.col > 1 && "border-l border-line pl-6!"), pad(p))}>
-          <RainSection f={f} now={now} className={cn(p.last && p.col === 1 && !phone && "max-w-[44rem]")} />
+          <RainSection f={f} now={now} warned={warned} className={cn(p.last && p.col === 1 && !phone && "max-w-[44rem]")} />
           {phone && storm && <ForecastSource f={f} now={now} className="mt-1.5" />}
         </div>
       ),

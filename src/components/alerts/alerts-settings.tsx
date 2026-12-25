@@ -208,7 +208,7 @@ function CanadaPart({ watched, native }: { watched: readonly SavedPlace[]; nativ
           { value: "fr", label: "Français" },
         ]}
       />
-      <p className="note mt-1.5">{t("For notifications. The app's pages have Canada's text in English.")}</p>
+      <p className="note mt-1.5">{t("For notifications and a warning's full text. The rest of the app stays as it is.")}</p>
       {!native && enabled && check && (
         <p role="status" className={cn("note mt-2", late && "font-medium text-ink")}>
           {late
@@ -382,7 +382,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
 
 /** Distance choices in the person's units, stored in km. */
 function distanceOptions(imperial: boolean, km: readonly number[]) {
-  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)} mi` : `${k} km` }));
+  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)}\u00a0mi` : `${k}\u00a0km` }));
 }
 
 const SELECT =

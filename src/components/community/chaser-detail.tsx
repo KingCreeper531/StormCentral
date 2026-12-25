@@ -78,7 +78,7 @@ export function ChaserDetail({
           )}
         </div>
       )}
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-3 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         <Fact label={t("Speed")}>{moving ? speed : t("Parked")}</Fact>
         <Fact label={t("Heading")}>{moving ? t(compassPoint(c.heading!)) : "—"}</Fact>
         <Fact label={t("Updated")}>

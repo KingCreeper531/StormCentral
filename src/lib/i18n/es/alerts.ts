@@ -7,7 +7,7 @@ export const ALERTS: Record<string, string> = {
   "Notifications go by the U.S. National Weather Service and, in Canada, by Environment Canada. For places elsewhere none come: no notification doesn't mean no warning there.":
     "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. y, en Canadá, a Environment Canada. Para lugares de otros países no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
   "Canada's warnings in": "Avisos de Canadá en",
-  "For notifications. The app's pages have Canada's text in English.": "Para las notificaciones. Las páginas de la app tienen el texto de Canadá en inglés.",
+  "For notifications and a warning's full text. The rest of the app stays as it is.": "Para las notificaciones y el texto completo de un aviso. El resto de la app se queda como está.",
   "Canada's warnings couldn't be checked. No notification doesn't mean no warning.": "No se pudieron consultar los avisos de Canadá. Que no haya notificación no significa que no haya aviso.",
   "Canada's warnings couldn't be checked: the last list is from {ago}. No notification doesn't mean no warning.":
     "No se pudieron consultar los avisos de Canadá: la última lista es de {ago}. Que no haya notificación no significa que no haya aviso.",

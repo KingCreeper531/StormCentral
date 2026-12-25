@@ -5,6 +5,9 @@
 # backup (another copy of the app with the same code and database, on Vercel for
 # example), and after 5 good checks in a row it points it back. Both through
 # Cloudflare's API, with the record proxied, so the switch takes effect at once.
+# A backup that doesn't say it's well is never switched to, and is left again: with
+# the address on a dead one, people would get its host's error page instead of the
+# app their browser has kept, which still brings the warnings (public/sw.js).
 #
 # Settings: /etc/stormcentral/failover.env (vps/setup.sh writes it)
 #   CF_API_TOKEN   Cloudflare token with DNS Edit on the zone (setup also needs Cache Rules and Zone Settings Edit)
@@ -62,6 +65,8 @@ point() { # main | backup
 
 if healthy; then
   echo 0 >"$STATE/fails"
+  echo 0 >"$STATE/backup_fails"
+  rm -f "$STATE/told_both"
   ok=$(($(count oks) + 1))
   echo "$ok" >"$STATE/oks"
   # No record yet (first run), or back to health after a failover.
@@ -92,7 +97,26 @@ else
   fails=$(($(count fails) + 1))
   echo "$fails" >"$STATE/fails"
   log "App server check failed ($fails in a row)."
-  if [ "$mode" = main ] && [ "$fails" -ge 3 ]; then
+  # (Asked by its own name, which it has whether or not the app's address leads to it.)
+  if curl -sf -m 10 --retry 1 "https://$BACKUP_HOST/api/health" | grep -q '"ok":true'; then
+    echo 0 >"$STATE/backup_fails"
+  else
+    echo "$(($(count backup_fails) + 1))" >"$STATE/backup_fails"
+  fi
+  dead=$(count backup_fails)
+  if [ "$fails" -ge 3 ] && [ "$dead" -ge 3 ]; then
+    log "The backup ($BACKUP_HOST) isn't answering either ($dead in a row)."
+    did="NOTHING SWITCHED"
+    if [ "$mode" = backup ]; then
+      did="THE ADDRESS LEAVES THE COPY"
+      if point main; then log "Leaving the backup: $APP_DOMAIN → $APP_IP."; else log "Couldn't update the DNS record."; fi
+    fi
+    # Told once for each time the server is down.
+    if [ ! -f "$STATE/told_both" ]; then
+      touch "$STATE/told_both"
+      notify "SERVER DOWN, COPY DEAD, $did: the app server isn't answering, and the backup ($BACKUP_HOST) doesn't say it's well. Whoever has used the app before still gets warnings in it; nobody else gets in. If the backup comes back, it's switched to by itself."
+    fi
+  elif [ "$mode" = main ] && [ "$fails" -ge 3 ] && [ "$dead" -eq 0 ]; then
     if point backup; then
       log "Failing over: $APP_DOMAIN → $BACKUP_HOST."
       notify "The app server isn't answering, so $APP_DOMAIN now runs on the backup ($BACKUP_HOST). It switches back by itself once the server is healthy for 5 minutes."

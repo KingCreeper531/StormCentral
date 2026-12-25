@@ -146,7 +146,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
                   <span className="block">{t(smoke.detail)}</span>
                   {smoke.peak != null && smoke.now != null && smoke.peak > Math.max(15, smoke.now * 1.5) && smoke.peakTime && (
                     <span className="block font-semibold text-ink">
-                      {t("Worsening: up to {n} µg/m³ around {day} {time}", {
+                      {t("Worsening: up to {n}\u00a0µg/m³ around {day} {time}", {
                         n: Math.round(smoke.peak),
                         day: dayFmt.format(smoke.peakTime),
                         time: clockIn(f.timezone, smoke.peakTime, t.locale),

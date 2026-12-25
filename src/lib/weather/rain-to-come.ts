@@ -1,7 +1,8 @@
 import type { Forecast } from "../api/open-meteo";
+import { todayIndex } from "./day-view";
 
 /** Rain (mm of water) the forecast has from `now` (ms) to `end` (epoch seconds). Each hourly amount is for the hour before its time. Null when an hour is missing. */
-export function rainUntil(f: Forecast, now: number, end: number): number | null {
+function rainUntil(f: Forecast, now: number, end: number): number | null {
   let sum = 0;
   let last = null;
   for (let i = 0; i < f.hourly.time.length; i++) {
@@ -14,6 +15,12 @@ export function rainUntil(f: Forecast, now: number, end: number): number | null 
   }
   // A forecast that ends sooner has only a part of it.
   return last != null && end - last < 3600 ? sum : null;
+}
+
+/** For the rest of the place's day. */
+export function rainToCome(f: Forecast, now: number): number | null {
+  const next = f.daily.time[todayIndex(f, now) + 1];
+  return next == null ? null : rainUntil(f, now, next);
 }
 
 /** For the next so many hours, the one we're in included. */

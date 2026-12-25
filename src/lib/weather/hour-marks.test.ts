@@ -4,7 +4,7 @@ import type { Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
 import { hourMarks } from "./hour-marks";
-import { rainToCome } from "./rain-total";
+import { rainToCome } from "./rain-to-come";
 import { UNIT_PRESETS } from "./units";
 
 // As if the phone were in Norman, so times there carry no zone name.

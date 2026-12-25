@@ -349,12 +349,12 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
     year: "numeric",
   }).format(Date.parse(`${h.date}T12:00:00Z`));
   const metric = units.precip === "mm";
-  const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)} mm` : `${inches.toFixed(2)} in`);
+  const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)}\u00a0mm` : `${inches.toFixed(2)}\u00a0in`);
   const windText = (mph: number) => formatters(units).wind(mph * MPH_TO_MS);
   const miles = units.distance === "mi";
-  const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)} mi` : `${km.toFixed(1)} km`);
-  const near = miles ? `${Math.round(NEAR_KM / 1.609344)} mi` : `${NEAR_KM} km`;
-  const radius = miles ? `${REPORT_RADIUS_MI} mi` : `${Math.round(REPORT_RADIUS_MI * 1.609344)} km`;
+  const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)}\u00a0mi` : `${km.toFixed(1)}\u00a0km`);
+  const near = miles ? `${Math.round(NEAR_KM / 1.609344)}\u00a0mi` : `${NEAR_KM}\u00a0km`;
+  const radius = miles ? `${REPORT_RADIUS_MI}\u00a0mi` : `${Math.round(REPORT_RADIUS_MI * 1.609344)}\u00a0km`;
   const sizeName = (inches: number) => {
     const n = hailSizeName(inches);
     return n ? t(n) : null;

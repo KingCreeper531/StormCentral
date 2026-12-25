@@ -18,8 +18,7 @@ import { storedForecast } from "../stored-forecast";
 import { hourDetail } from "./forecast-detail";
 import { fallsIn } from "./hour-row";
 import { anglerModel, flyabilityAt } from "./hourly-scores";
-import { rainAhead } from "./rain-to-come";
-import { rainToCome } from "./rain-total";
+import { rainAhead, rainToCome } from "./rain-to-come";
 import { nextRain, quietHeading, windLine } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 

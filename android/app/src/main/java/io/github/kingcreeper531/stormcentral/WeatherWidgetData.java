@@ -14,8 +14,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -320,7 +322,7 @@ final class WeatherWidgetData {
                         + "&current=temperature_2m,weather_code,is_day&timezone=auto",
                 lat, lon)
                 + (nowOnly ? "" : String.format(Locale.US,
-                        "&hourly=temperature_2m,weather_code"
+                        "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,snowfall"
                                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
                                 + "&forecast_days=%d&forecast_hours=%d",
                         STORED_DAYS, STORED_HOURS))
@@ -442,7 +444,7 @@ final class WeatherWidgetData {
         if (t.isEmpty()) return 3;
         if (t.contains("THUNDER")) return 95;
         if (t.contains("HAIL")) return 96;
-        if (t.equals("RAIN_AND_SNOW")) return 67;
+        if (t.equals("RAIN_AND_SNOW")) return 68;
         if (t.contains("SNOW")) return t.contains("HEAVY") || t.contains("STORM") ? 75 : t.contains("LIGHT") ? 71 : t.contains("SHOWER") ? 85 : 73;
         if (t.contains("SHOWER")) return t.contains("HEAVY") ? 82 : t.contains("LIGHT") || t.contains("CHANCE") ? 80 : 81;
         if (t.contains("RAIN")) return t.contains("HEAVY") ? 65 : t.contains("LIGHT") ? 61 : 63;
@@ -508,6 +510,8 @@ final class WeatherWidgetData {
             JSONObject day = new JSONObject();
             day.put("date", date.substring(0, 10));
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
+            // Today's from its hours, which are here from now on. The other days' hours aren't.
+            if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -516,6 +520,19 @@ final class WeatherWidgetData {
             out.put(day);
         }
         return out;
+    }
+
+    private static int codeToday(JSONObject body, String date, int own) {
+        JSONObject hourly = body.optJSONObject("hourly");
+        JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
+        if (times == null) return own;
+        List<StoredForecast.Hour> left = new ArrayList<>();
+        // The first hour's code is for what fell up to now.
+        for (int i = 1; i < times.length() && times.optString(i, "").startsWith(date); i++) {
+            double code = at(hourly, "weather_code", i);
+            left.add(new StoredForecast.Hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i)));
+        }
+        return StoredForecast.dayCode(own, left);
     }
 
     /** Hourly forecast as snapshot "hours": instants, code and temperature. */
@@ -589,6 +606,7 @@ final class WeatherWidgetData {
             case 66:
             case 67:
                 return "\uD83C\uDF27\uFE0F";
+            case 68:
             case 71:
             case 73:
             case 75:
@@ -640,6 +658,9 @@ final class WeatherWidgetData {
             case 63:
             case 65:
                 res = R.string.widget_cond_rain;
+                break;
+            case 68:
+                res = R.string.widget_cond_rain_and_snow;
                 break;
             case 71:
             case 73:

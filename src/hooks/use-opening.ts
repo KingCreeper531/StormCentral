@@ -6,6 +6,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
 import { isMexicanZone, warnedByCanada } from "@/lib/canada";
 import { isExample } from "@/lib/first-visit";
+import { useRivers } from "@/lib/flood-part";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
@@ -15,6 +16,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import type { IncomingStorm, PassingStorm } from "@/lib/storm-eta";
 import { stormPosition } from "@/lib/storm-position";
+import { anyMinute } from "@/lib/path-words";
 import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
 import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
@@ -59,6 +61,13 @@ export interface OpeningModel {
   tracksAsOf: number;
   /** Shown in place of the list, when a storm warning leads and there's no arrival time. */
   trackNote: string | null;
+  /** The same in one short sentence. */
+  trackNoteBrief: string | null;
+  /**
+   * "It can be here any minute.", before the radar's times while a storm warning covers the place: a time alone would
+   * let somebody wait for it, and the radar's track may be another storm's than the warned one. Also while they load. Null once one is here: "now" says more.
+   */
+  soon: string | null;
   /** The main storms for the map, same words and times as the list. The same array until something about them changes. */
   marks: readonly StormMark[];
   /** The moment `marks` show: hand this to the map as `now`, not the ticking clock. */
@@ -164,7 +173,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const mexico = uncovered && isMexicanZone(timeZone);
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
-  const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
+  // Its words change once the code that names rivers is here.
+  const rivers = useRivers(here);
+  const say = useMemo<Speaking & { clock: number; rivers: unknown }>(() => ({ t, units, now, timeZone, clock, rivers }), [t, units, now, timeZone, clock, rivers]);
   const { storms, passing, turning, over, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
 
   const unknown = usePlaceUnknown(local, answered, now);
@@ -228,10 +239,14 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   if (drawn !== fresh && !sameMarks(drawn.marks, fresh.marks)) setDrawn(fresh);
 
   const came = useCame(place, now);
-  const trackNote =
+  const noted =
     aboutStorm && !tracks.length && (status === "ready" || status === "failed")
-      ? noArrivalLine(say, { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now), timed: !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now) })
+      ? { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now), timed: !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now) }
       : null;
+
+  // A storm that's here now is more than that: its own line says so.
+  const arrived = tracks.some((l) => l.from === "arriving" && l.minutes < 1);
+  const soon = aboutStorm && !arrived && (tracks.length > 0 || status === "loading") ? anyMinute(null, t) : null;
 
   const refetchLocal = local.refetch;
   const refetchCanada = canadaList.refetch;
@@ -249,7 +264,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     unshown,
     trackStatus: status,
     tracksAsOf: asOf,
-    trackNote,
+    trackNote: noted && noArrivalLine(say, noted),
+    trackNoteBrief: noted && noArrivalLine(say, { ...noted, brief: true }),
+    soon,
     marks: drawn.marks,
     marksAt: drawn.at,
     lead: opening.warning?.alert ?? null,
