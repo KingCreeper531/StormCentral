@@ -33,6 +33,8 @@ export interface Flood {
   goes: "up" | "down" | null;
   /** When it's highest. */
   crest: Crest | null;
+  /** How high that is, in feet as the bulletin has it. */
+  top: string | null;
 }
 interface Crest {
   /** The day in the bulletin's own zone, as days since 1970, and the part of it. */
@@ -71,6 +73,16 @@ export function riverOf(a: Bulletin): River | null {
   return { river, spot: place.length <= MAX_PLACE && NAME.test(place) && !/ (?:Below|Above|Near|At) | (?:at|and) /.test(place) ? { how, place } : null };
 }
 
+/** Its own gauge's line: "At 4:30 AM EST Friday the stage was 20.0 feet." */
+const STAGE = /- At (\d{1,2})(?::(\d\d))? ([AP])M ([A-Z]{3,4}) ([A-Z][a-z]+day),? the stage was (-?\d+(?:\.\d+)?) feet\b/g;
+/** The hours from UTC of the letters bulletins have ("9:45 PM MDT" also stands in one sent by Central time). */
+const ZONES: Record<string, number> = { AST: -4, EDT: -4, EST: -5, CDT: -5, CST: -6, MDT: -6, MST: -7, PDT: -7, PST: -8, AKDT: -8, AKST: -9, HST: -10, CHST: 10, SST: -11 };
+/** What stands there once; null where a text of several gauges has it more often. */
+const only = (text: string, re: RegExp) => {
+  const all = [...text.matchAll(re)];
+  return all.length === 1 ? all[0]! : null;
+};
+
 const STEPS = { minor: 1, moderate: 2, major: 3, record: 3 } as const;
 const worst = (s: string) => Math.max(0, ...[...s.matchAll(/\b(minor|moderate|major|record)(?=(?: to (?:minor|moderate|major|record))? flooding\b)|\bto (minor|moderate|major|record) flooding\b/gi)].map((m) => STEPS[(m[1] ?? m[2])!.toLowerCase() as keyof typeof STEPS]));
 
@@ -85,8 +97,10 @@ export function floodOf(a: Bulletin): Flood | null {
   const now = /\b(?:occurring|ongoing|continues)$/i.test(there) ? worst(there) : 0;
   const says = line(text, /- Forecast\.\.\./);
   const top = /\bcrest(?: of| near| around)? [\d.,]+ (?:feet|ft|cfs) (?:by )?([^.,]*)/i.exec(says);
+  // "At 6:30 AM EST Wednesday the stage was 17.5 feet. … a crest of 13.5 feet early Saturday afternoon.": it falls first, and that crest is lower than the water is now.
+  const lower = parseFloat(/([\d.]+) (?:feet|ft)\b/i.exec(top?.[0] ?? "")?.[1] ?? "") < parseFloat(only(text, STAGE)?.[6] ?? "");
   // "a crest of 15.1 feet just after midnight tonight. It will then rise to 17.5 feet Tuesday evening.": the first crest isn't when it's highest.
-  const crest = top && !/\b(?:ris(?:e|es|ing)|crests?)\b/i.test(says.slice(top.index + top[0].length - top[1]!.length)) ? top[1] : undefined;
+  const crest = top && !lower && !/\b(?:ris(?:e|es|ing)|crests?)\b/i.test(says.slice(top.index + top[0].length - top[1]!.length)) ? top[1] : undefined;
   // "The river has crested", "is currently near its crest": what's left is the way down.
   const over = /\bhas crested\b|\bcurrently near (?:its )?crest\b/i.test(says);
   // "expected to rise to fall below flood stage this morning": a slip, and nobody can tell which.
@@ -97,8 +111,9 @@ export function floodOf(a: Bulletin): Flood | null {
     level: level as Flood["level"],
     now: now as Flood["now"],
     // "will fall below flood stage late this afternoon before seeing a secondary rise back to major flood stage": no word of falling.
-    goes: over || goes === "fall" ? (/\bris(?:e|es|ing)\b/i.test(says) ? null : "down") : goes ? "up" : null,
+    goes: over || goes === "fall" ? (/\bris(?:e|es|ing)\b/i.test(says) ? null : "down") : goes && !lower ? "up" : null,
     crest: crest && !over ? whenIn(crest, a.sent) : null,
+    top: crest != null && !over ? /([\d.]+) (?:feet|ft)\b/i.exec(top![0])?.[1] ?? null : null,
   };
 }
 
@@ -143,6 +158,34 @@ function crestWords(c: Crest, sent: string, now: number, t: Translator): string 
   const ahead = c.day - Math.floor(here / DAY);
   // A night goes on after midnight.
   return t(WORDS[c.part][Math.min(2, Math.max(0, ahead))]!, { day: t(DAYS[(c.day + 4) % 7]!) });
+}
+
+export interface Gauge {
+  /** The water at the gauge, and when that was (epoch ms). */
+  stage: { feet: string; at: number } | null;
+  /** The highest it's forecast to get, and when in words ("early tomorrow afternoon"; null where that can't be read). Null once that's over. */
+  crest: { feet: string; when: string | null } | null;
+  /** Where flooding begins. */
+  floods: string | null;
+}
+/** What the bulletin says of its one gauge, in its own feet; null where it names none, or several, or no numbers. */
+export function gaugeOf(a: Bulletin, now: number, t: Translator): Gauge | null {
+  if (!riverOf(a)) return null;
+  const text = flat(a);
+  const was = only(text, STAGE);
+  // Both by the clock of the line's own zone.
+  const zone = (ZONES[was?.[4] ?? ""] ?? NaN) * 3_600_000;
+  const sent = Date.parse(a.sent) + zone;
+  const today = Math.floor(sent / DAY);
+  const ago = was ? (((today + 4) % 7) - DAYS.indexOf(was[5]!) + 7) % 7 : 0;
+  const local = was ? (today - ago) * DAY + (((+was[1]! % 12) + (was[3] === "P" ? 12 : 0)) * 60 + +(was[2] ?? 0)) * 60_000 : NaN;
+  // Two days back at most: an older one isn't how high the water is.
+  const stage = was && DAYS.includes(was[5]!) && local <= sent && sent - local < 2 * DAY ? { feet: was[6]!, at: local - zone } : null;
+  const f = floodOf(a);
+  const when = f?.crest ? crestWords(f.crest, a.sent, now, t) : null;
+  const crest = f?.top && (when || !f.crest) ? { feet: f.top, when } : null;
+  const floods = only(text, /- Flood stage is (\d+(?:\.\d+)?) feet\b/g)?.[1] ?? null;
+  return stage || crest || floods ? { stage, crest, floods } : null;
 }
 
 const SPOTS = { at: "{river} at {place}", near: "{river} near {place}", above: "{river} above {place}", below: "{river} below {place}" } as const;

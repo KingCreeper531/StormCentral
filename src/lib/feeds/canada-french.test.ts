@@ -116,4 +116,7 @@ it("an alert keeps its id through its updates, by Canada's own number, and the F
   expect(parse(numbered(LIST, "560"))[0]!.id).not.toBe(a!.id);
   const two = parse([before[0]!, after[1]!]);
   expect(new Set(two.map((x) => x.id)).size).toBe(2);
+  // Whichever stands first in the list.
+  const byWords = (list: typeof two) => Object.fromEntries(list.map((x) => [x.description, x.id]));
+  expect(byWords(parse([after[1]!, before[0]!]))).toEqual(byWords(two));
 });

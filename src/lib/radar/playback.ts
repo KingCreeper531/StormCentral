@@ -43,9 +43,17 @@ export function nextPlayableIndex(current: number, ready: readonly boolean[], fa
   return current;
 }
 
-/** The same for a loop that only goes up to now: over the `live` scans alone, and from a forecast that was picked back to them. */
-export function nextScanIndex(current: number, ready: readonly boolean[], failed: readonly boolean[], live: number): number {
-  const next = nextPlayableIndex(Math.min(current, live - 1), ready.slice(0, live), failed.slice(0, live));
+/** How far a loop plays by itself: up to now, or through our own next hour. The frames after that only show when somebody picks one. */
+export type PlaysTo = "now" | "hour";
+/** How many of the frames that is; all of them without `to`. */
+export function framesTo(frames: readonly Pick<RadarFrame, "forecast" | "nowcast">[], to: PlaysTo | null): number {
+  const past = to ? frames.findIndex((f) => f.forecast && (to === "now" || !f.nowcast)) : -1;
+  return past < 0 ? frames.length : past;
+}
+
+/** The next index in a loop that plays its first `end` frames only: from a later one that was picked, back to them. */
+export function nextIndexTo(end: number, current: number, ready: readonly boolean[], failed: readonly boolean[], live: number): number {
+  const next = nextPlayableIndex(Math.min(current, end - 1), ready.slice(0, end), failed.slice(0, end), Math.min(live, end));
   return ready[next] ? next : current;
 }
 

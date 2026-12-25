@@ -188,8 +188,8 @@ function StoryLinks({ title, items }: { title: string; items: NewsItem[] }) {
         {items.map((i) => (
           <li key={i.id} className="wrap-break-word">
             <Link href={newsHref(i)} className="group block py-3">
-              <span className="note flex gap-2.5">
-                <span className="truncate font-semibold">{i.publisher}</span>
+              <span className="note flex flex-wrap gap-x-2.5">
+                <span className="min-w-0 font-semibold">{i.publisher}</span>
                 <time dateTime={i.published} className="shrink-0 tabular">
                   {timeAgo(Date.parse(i.published), undefined, t)}
                 </time>
