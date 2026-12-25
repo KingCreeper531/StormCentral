@@ -2,7 +2,7 @@
 Learns the published form and counts it.
 
   python learn.py table <storm events> <run folder> <jobs.jsonl> <years> <out.parquet>
-  python learn.py curve <train.parquet>                          days left out in five parts, more and more days
+  python learn.py curve <train.parquet>                          a whole year left out, more and more days of the others
   python learn.py fit <train.parquet> <model.joblib> [trees]
   python learn.py count <model.joblib> <test.parquet> <out.json>
 """
@@ -151,18 +151,15 @@ if __name__ == "__main__":
         table(*a)
     elif what == "curve":
         d = pd.read_parquet(a[0])
-        days = np.array(sorted(d.day.unique()))
-        # Weeks stay together.
-        week = {x: pd.Timestamp(x).toordinal() // 7 for x in days}
-        fold = d.day.map(week).map(lambda w: hash((w * 2654435761) % 2**32) % 5).to_numpy()
+        year = d.day.str[:4].to_numpy()
         print("share, area, then at 50%: CSI, found, right; at 80%: found, right; points, tornadic ones")
         for share in (0.1, 0.25, 0.5, 1.0):
             rows = []
-            for f in (0, 1):
-                tr = d[(fold != f)]
+            for f in ("2013", "2015"):
+                tr = d[year != f]
                 keep = np.random.default_rng(3).permutation(tr.day.unique())
                 tr = tr[tr.day.isin(set(keep[: int(len(keep) * share)]))].reset_index(drop=True)
-                te = test_set(d[fold == f]).reset_index(drop=True)
+                te = test_set(d[year == f]).reset_index(drop=True)
                 m, use = published(tr, trees=60, first=40)
                 y, w, p = te.y.to_numpy(float), te.w.to_numpy(float), m(te)
                 p[te.shear.to_numpy() < 0.006] = 0
