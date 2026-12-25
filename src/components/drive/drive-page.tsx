@@ -303,7 +303,7 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
           {unsure.length > 0 && <p className="mb-3 text-sm font-medium text-ink">{t("Not all warnings are known: one may also be out where none is shown.")}</p>}
           <ol>
             {trip.stretches.map((s, i) => (
-              <li key={s.from} className="grid min-h-14 grid-cols-[4.75rem_14px_minmax(0,1fr)] max-[17rem]:grid-cols-[3.25rem_14px_minmax(0,1fr)] gap-x-3">
+              <li key={s.from} className="grid min-h-14 grid-cols-[4.75rem_14px_minmax(0,1fr)] max-[17rem]:grid-cols-[3.25rem_14px_minmax(0,1fr)] gap-x-3 max-[17rem]:gap-x-2">
                 <span className="pt-px text-right text-sm text-ink-2 tabular-nums">{at(s.from, s.zone)}</span>
                 <span aria-hidden className="relative">
                   <span className="absolute top-2 -bottom-2 left-1 w-1.5" style={{ background: alertColor(s.warned) ?? (s.kinds?.[0] ? COLOR[s.kinds[0]] : "var(--color-line-strong)") }} />
@@ -313,7 +313,7 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
                   <span className="block text-[0.9375rem] leading-6 font-medium text-ink">{whereOf(t, s)}</span>
                   {s.warned.map((w) => (
                     <span key={w.event} className="flex items-start gap-1.5 text-sm font-medium text-ink">
-                      <TriangleAlert className={cn("mt-0.5 size-4 shrink-0", w.act ? "text-warn" : "text-caution")} aria-hidden />
+                      <TriangleAlert className={cn("mt-0.5 size-4 shrink-0 max-[17rem]:hidden", w.act ? "text-warn" : "text-caution")} aria-hidden />
                       <span className="min-w-0">{[eventName(t.lang, w.event), !w.whole && t("on part of it"), !w.then && t("right now")].filter(Boolean).join(", ")}</span>
                     </span>
                   ))}
@@ -322,14 +322,14 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
                   </span>
                   {i === trip.worst && (
                     <span className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-ink">
-                      <TriangleAlert className="size-4 shrink-0 text-caution" aria-hidden />
-                      {t("Worst part in the forecast")}
+                      <TriangleAlert className="size-4 shrink-0 text-caution max-[17rem]:hidden" aria-hidden />
+                      <span className="min-w-0">{t("Worst part in the forecast")}</span>
                     </span>
                   )}
                 </span>
               </li>
             ))}
-            <li className="grid grid-cols-[4.75rem_14px_minmax(0,1fr)] max-[17rem]:grid-cols-[3.25rem_14px_minmax(0,1fr)] gap-x-3">
+            <li className="grid grid-cols-[4.75rem_14px_minmax(0,1fr)] max-[17rem]:grid-cols-[3.25rem_14px_minmax(0,1fr)] gap-x-3 max-[17rem]:gap-x-2">
               <span className="pt-px text-right text-sm text-ink-2 tabular-nums">{at(trip.seconds, trip.zones[1])}</span>
               <span aria-hidden className="relative">
                 <span className="absolute top-1 left-0 size-3.5 rounded-full border-[3px] border-ink bg-page" />
