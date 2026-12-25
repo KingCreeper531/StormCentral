@@ -183,3 +183,39 @@ They issued 3,729 tornado warnings on these days, 16.1 a day; 33 of 100 had a to
 - So the 6 of 100 by rules are not there to be had.
 
 **Not tested:** what the forecasters saw; other ways to hold a mark; whether anything here repeats on other days.
+
+# The blind look (counted 2026-12-25 09:30 UTC)
+
+48 storms (`eyes/`): 16 with a tornado 5 to 19 minutes after the last scan, 32 ordinary. Another session looked at the raw scans and gave each a chance (`eyes/answers.csv`, pushed at 72fecac0 on `tornado-ahead` before the key was opened; both hashes fit). In full: `results/eyes.txt`.
+
+| Of 100 pairs the tornado storm got the higher chance | | 90% |
+|---|---|---|
+| **The number fixed beforehand: against all ordinary storms** | **68.0** | **54 to 80** |
+| against ordinary storms **with** a warning | 53.9 | 37 to 71 |
+| against those without one | 82.0 | 69 to 93 |
+| without the 14 storms of days it knew | 78.2 | 64 to 91 |
+| this path's own chance, for comparison | 52.0 | 37 to 67 |
+
+**By the rule: there was something to see** (65 or more, range above 50). **But the rule was too kind, and that is a mistake in how the storms were drawn:** all 16 tornado storms came from a list of *warned* ones, half of the ordinary ones had no warning. So a part of the 68 may only say that the eyes see what makes a forecaster warn. Among the ordinary storms alone they gave the warned ones the higher chance in 77 of 100 pairs [62 to 89], where this path's chance shows nothing (45). Against warned storms without a tornado they were no better than guessing, though 16 against 16 could only have shown a large difference.
+
+**Path 1 and the join** see these storms no better than this path: 49 [41 to 58] and 47 [38 to 57] (looked at afterwards; under 0.2 their chances aren't stored, so most storms count as equal there. And the cases were picked by *this* path's low chance).
+
+**The signs,** a hint only: highest for spectrum width (73 [61 to 84]) and depth (69 [55 to 81]), lowest for the hook (53). Against warned ordinary storms none stands out (44 to 59).
+
+## Does what forecasters see matter? (looked at afterwards)
+All places of the 232 days, **at the same chance of this path:** of 100 places, how many have a tornado beginning 3 to 30 minutes later (`eyes/warned.py`, `results/warned.txt`; places with one already on the ground left out).
+
+| This path's chance | no warning in effect | warning in effect | |
+|---|---|---|---|
+| 0.04 to 0.1 | 3.2 | 8.5 | 2.6 times [2.1 to 3.3] |
+| 0.1 to 0.2 | 5.6 | 13.1 | 2.3 times [1.9 to 2.8] |
+| 0.2 to 0.4 | 10.2 | 16.4 | 1.6 times [1.3 to 2.0] |
+
+- **It isn't only that warned storms are searched more carefully:** for EF2 and stronger, which are hardly ever missed, it is 2.7, 2.8 and 1.8 times.
+- **Nor only that an earlier tornado gave the storm away:** without places that had another one within 40 km in the 2 hours before it is 2.3, 2.3 and 1.8 times.
+- What stays open: reports of funnels and spotters' calls, and the forecasters' view of the day.
+
+## What this says
+- **There is information this path doesn't have.** It is the first clear sign of that after four inputs that came out near nothing. At least a part of it can be seen in the raw scans of the single radar: the eyes told warned from not warned storms that look the same here.
+- **It doesn't say that a program can learn it,** nor that it helps at a mark's level: 48 storms, one pair of eyes, used days.
+- **An idea, not begun:** let a network learn from the scans what makes a forecaster warn. There are many more warnings than tornadoes to learn from. A warning would be something to learn *from*, never an input: live, only the scans would go in. Whether the rule "never use a warning as an input" allows that is for the leading session and the keeper to say. A danger to test first: it would also learn the forecasters' mistakes (two of three warnings had no tornado).

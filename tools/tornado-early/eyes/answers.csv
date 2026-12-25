@@ -1,0 +1,49 @@
+number,chance,main_sign,seen,known,couplet,trend,hook,inflow,depth,spectrum,debris,against
+1,28,"shear line, no tight couplet","broad strong shear edge with inflow, 5 to 10 km ahead of the mark, spreading and weakening towards the end; heavy rain, no hook",no,8,2,6,7,3,1,0,0
+2,36,small notches in a sharp line front,"line with a sharp front where towards meets away, two small bulges that stay for 20 minutes, a kink at the mark; shear only moderate, rain ahead of it",no,10,10,8,7,5,3,0,0
+3,9,outflow running ahead,"no rotation at the mark; the gust front spreads out ahead of heavy rain, weak winds all over",no,2,0,3,2,2,0,0,-10
+4,30,"hook and couplet, but 16 km from the mark","fine supercell with a hook that forms and tightens, but 16 km east of the marked place; at the mark itself only its weak rear side",no,15,14,13,8,8,2,0,-8
+5,17,no couplet left,"early a small strong patch of wind at a notch, gone after 20 minutes; at the end broad winds in even rain, no rotation",yes,4,1,4,5,1,0,0,-5
+6,29,break in the line with a head that spreads,"a sharp corner of the wind edge at a break early on, 20 minutes later it widens into a large, turbulent head of a bow; no tight couplet at the end",no,9,3,9,5,5,2,0,-8
+7,40,kink with towards beside away at the line's front,"far from the radar; at the front of a fast line a small area of towards beside away forms in the last minutes, with wide spectrum; low correlation only a streak along the beam",yes,10,8,5,6,6,4,0,-4
+8,74,small tight couplet that lasts,"small couplet in a rain band, seen in every scan, tighter and stronger in the last 10 minutes, in both tilts, at a narrow place of the echo",yes,20,17,7,5,9,4,0,0
+9,37,sharp wind edge with kinks along a line,"far from the radar; sharp line of convergence at the front of heavy rain, a notch at its northern part, no closed couplet",no,9,8,7,8,6,2,0,-4
+10,62,"couplet at a small hook, tightening","rotation that lasts the whole half hour, first a broad arc, then towards beside away within a few km at the tip of a small hook, in both tilts",no,17,15,10,6,9,3,0,0
+11,75,small tight couplet that lasts,"small couplet beside the mark in every scan for half an hour, in both tilts, wide spectrum in its middle, at a bend of a narrow rain band; the low correlation is a streak along the beam",yes,21,18,7,6,9,4,0,0
+12,63,couplet at a notch in the line's front,"for 20 minutes towards beside away at the same bulge north of a bow, a sharp notch just above it, both tilts; the away side lies at the edge of the echo",no,17,16,13,8,8,4,0,-2
+13,31,kink in a sharp line front,"very sharp wind edge along a line, a small step in it by the mark in the last 8 minutes; warm air ahead still flows in; no closed rotation",no,8,6,6,8,4,4,0,-3
+14,43,strong winds beside weak ones at the tail of a small storm,"small fast storm with a pointed tail; next to it a tight patch of strong wind towards the radar, in several scans, but no away side; one scan unfolded badly",no,13,8,9,6,7,1,0,-5
+15,40,hooked tail with patchy shear,"far away, storm with a hanging tail; a couplet at its front early on, later small noisy patches in the notch with weak echo; the tail gets weaker",no,13,8,11,5,3,2,0,-6
+16,52,spinning head at a break of the line,"fast line breaks, a round head of heavy rain forms north of the break with a strong wind edge and curl at (9,-6); gets stronger in the last 10 minutes; the edge is still long rather than a tight couplet",yes,15,14,12,8,8,4,0,-4
+17,10,"rear of a line, one-sided winds","the mark is behind the heavy rain; broad winds in one direction, rough but without a couplet",no,2,1,2,1,1,1,0,-6
+18,26,shear edge that weakens,"a wind edge with inflow at the front of a storm, clear at first, then flatter; the inflow side thins out at the echo's edge",yes,8,2,6,5,4,2,0,-4
+19,67,small hook with a couplet and wide spectrum,"a small hook grows out of a storm in the line in 15 minutes, at its tip the wind edge folds into a tight, turbulent couplet that stays",no,17,16,13,8,7,5,0,-1
+20,65,couplet that tightens in the last 10 minutes,"the wind edge gets short and sharp near the mark, strong towards beside away, long wide spectrum there, storm with a notch behind; both tilts",yes,18,17,10,9,9,5,0,-3
+21,42,broad rotation at the inflow side of a hail storm,"strong storm, sharp edge with a big inflow notch, broad couplet at the mark that grows in the last 10 minutes, about 8 km wide; weak echo right there",no,11,11,12,9,7,1,0,-9
+22,20,smooth line front,"front of a wide rain area, gust front well mixed, the wind edge smooth with tiny waves; no notch",no,4,3,3,7,3,2,0,-4
+23,46,wind edge that sharpens beside a strong jet,"two storms merge; near the mark the away side gets stronger and the edge sharper from scan to scan, towards side stays weak",yes,13,13,7,8,7,4,0,-5
+24,35,curl in the wind edge behind an inflow notch,"bow with a large notch at its northern side, the wind edge bends in there; broad and a bit weaker with time",yes,10,8,9,7,6,1,0,-6
+25,63,strong couplet in a heavy storm,"big storm with a strong couplet at every scan, the towards side folds, so its size is unsure; much rain and hail around it; in both tilts",no,20,14,11,8,8,4,0,-7
+26,8,hardly anything to see,"the beam is blocked by mountains, at the mark there is no echo in the low tilt and only the edge of weak rain in the second",no,0,0,0,0,0,0,0,-10
+27,46,hook that forms on a lone storm,"classic storm by itself, within 20 minutes a hook grows towards the mark, a small patch of towards winds in it; rotation still weak, rain band cutting in from the south",yes,11,11,14,8,7,3,0,-5
+28,26,bulge of a line with a long smooth edge,"line bows out at the mark, towards and away meet along 20 km; a short spot of wide spectrum north of it, no couplet",no,7,5,6,7,6,2,0,-5
+29,45,strong inflow into the notch of a heavy storm,"heavy storm with a lasting notch, strong inflow right against a small patch of towards wind near the mark; the shear is large, but runs along an arc",no,13,10,11,10,7,2,0,-6
+30,15,disordered winds at the rear,"storm with rain and hail, patches of wind that weaken, the mark at its rear end",no,4,1,4,2,2,1,0,-8
+31,43,small storm with a small couplet that grows,"small storm with a pointed tail, at the mark a faint couplet gets smaller and stronger scan by scan, both tilts; winds still weak",no,13,14,9,4,8,1,0,-2
+32,70,tight couplet with wide spectrum at a hook's tip,"at the tip of a curved small hook away beside towards within 2 to 3 km, wide spectrum right in between, both tilts; no velocities before the last 3 minutes, so no trend",no,20,9,14,6,10,5,0,-2
+33,56,sharp wind edge that curls at the mark,"the line's edge gets sharper for 20 minutes, a strong small patch of towards wind at the mark beside away; the line breaks just south of it",no,15,14,8,9,8,4,0,-3
+34,14,outflow surging out,"a gust front ran ahead early, the storm's cold air pushes out along a straight edge; the notch closes",no,5,2,5,3,3,1,0,-12
+35,49,S-shaped kink in a thin fast line,"the thin line breaks into an S at the mark, the wind edge steps there in the last 15 minutes; shear sharp but winds beside it only moderate, narrow spectrum",no,12,12,10,8,7,1,0,-1
+36,57,couplet at the notch between two cells,"far from the radar; away beside towards 6 to 8 km north-east of the mark at the inflow notch of a storm, in every scan for half an hour, both tilts",no,16,14,11,6,9,3,0,-2
+37,30,weak edge that slowly sharpens,"line edge with moderate inflow, slowly sharper, no tight couplet, winds behind the edge weak",no,8,8,6,6,6,2,0,-6
+38,62,strong small towards patch at a notch north of a bow,"a notch cuts into the line and the wind edge wraps around it; at the mark strong towards wind beside inflow, growing for 15 minutes, both tilts",no,16,16,13,9,8,3,0,-3
+39,39,sharp little hook with weak winds,"small storm with a fine hook at the mark for 20 minutes, but the velocities stay weak and the towards patch fades",no,9,6,14,6,5,1,0,-2
+40,66,couplet that lasts and gets shorter,"far from the radar; a sharp step from towards to away at the storm's tip for half an hour, at the end shorter and tighter with wide spectrum; early low correlation only in weak echo",no,18,15,9,9,9,5,0,-2
+41,8,outflow running ahead,"cold air runs 5 to 10 km ahead of slow heavy rain, no rotation",no,2,1,2,2,1,1,0,-12
+42,44,heavy storm that turns as a whole,"big slow storm with a broad hook and a strong inflow, the away winds behind it grow for 20 minutes; the shear is spread over 8 km, cold air pushes out in front of the hook",no,10,11,12,10,6,3,0,-8
+43,72,hook with a strong inflow jet that grows,"classic storm with a hook that forms within 20 minutes, a strong towards jet curls into it against away winds behind, stronger from scan to scan, both tilts",yes,18,18,15,10,9,2,0,0
+44,55,small couplet in a rain band,"a towards patch beside an away one 5 km west of the mark for half an hour, smaller and stronger at the end, wide spectrum; in the second tilt too",yes,15,14,7,5,9,4,0,-3
+45,22,small storm with a tail but hardly any rotation,"small storm with a pointed tail, winds almost the same all over, low correlation only in weak echo",no,5,4,9,3,4,2,0,-5
+46,18,gust front far ahead,"a sharp wind edge 10 to 13 km ahead of the mark, bowed, cold air has run away from the rain; rough patch north of the mark without a couplet",yes,4,3,4,5,3,2,0,-8
+47,64,hook with a couplet that grows,"storm by itself with a hook, behind it an away patch that gets stronger for 20 minutes right beside inflow, wide spectrum in between, both tilts",yes,17,17,14,8,9,4,0,-3
+48,53,couplet that turns up in the last 5 minutes,"two storms merge; near the mark towards beside away with wide spectrum, suddenly stronger in the last 5 minutes, at the last scan already longer again",no,15,13,8,8,8,5,0,-4

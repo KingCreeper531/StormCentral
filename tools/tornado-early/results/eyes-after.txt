@@ -1,0 +1,15 @@
+ordinary storms only: warned against not warned, the eyes           76.8  90% [62 to 89]  16 and 16
+the same, this path's chance                                        45.3  90% [29 to 63]  16 and 16
+couplet: tornado against warned ordinary                            53.9  90% [37 to 71]  16 and 16
+trend: tornado against warned ordinary                              52.9  90% [36 to 70]  16 and 16
+hook: tornado against warned ordinary                               43.8  90% [28 to 61]  16 and 16
+inflow: tornado against warned ordinary                             50.8  90% [34 to 67]  16 and 16
+depth: tornado against warned ordinary                              58.0  90% [41 to 74]  16 and 16
+spectrum: tornado against warned ordinary                           59.0  90% [43 to 75]  16 and 16
+against: tornado against warned ordinary                            52.7  90% [35 to 70]  16 and 16
+path 1: a chance of 0.2 or more at 2 of 16 and 5 of 32
+  path 1's highest chance in the half hour, tornado against ordinary  49.2  90% [41 to 58]  16 and 32
+  against the warned ones                                           47.7  90% [38 to 59]  16 and 16
+the join: a chance of 0.2 or more at 2 of 16 and 6 of 32
+  the join's highest chance in the half hour, tornado against ordinary  47.1  90% [38 to 57]  16 and 32
+  against the warned ones                                           41.0  90% [29 to 53]  16 and 16

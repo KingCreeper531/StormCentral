@@ -1,0 +1,67 @@
+THE NUMBER: chance, tornado against ordinary          68.0  90% [54 to 80]  99% [46 to 87]  16 and 32; middle 53.5 and 38
+SOMETHING TO SEE
+against the ordinary ones with a warning              53.9  90% [37 to 71]  99% [27 to 79]  16 and 16; middle 53.5 and 45
+against those without one                             82.0  90% [69 to 93]  99% [59 to 97]  16 and 16; middle 53.5 and 27
+without the known storms                              78.2  90% [64 to 91]  99% [54 to 96]  9 and 25; middle 56 and 36
+this path's own chance                                52.0  90% [37 to 67]  99% [29 to 75]  16 and 32; middle 0.1765 and 0.1478
+known: {False: {'ordinary': 25, 'tornado': 9}, True: {'ordinary': 7, 'tornado': 7}}
+
+signs that weighed most:
+kind                                                        ordinary  tornado
+main_sign                                                                    
+S-shaped kink in a thin fast line                                  0        1
+break in the line with a head that spreads                         1        0
+broad rotation at the inflow side of a hail storm                  1        0
+bulge of a line with a long smooth edge                            1        0
+couplet at a notch in the line's front                             0        1
+couplet at a small hook, tightening                                0        1
+couplet at the notch between two cells                             1        0
+couplet that lasts and gets shorter                                1        0
+couplet that tightens in the last 10 minutes                       0        1
+couplet that turns up in the last 5 minutes                        1        0
+curl in the wind edge behind an inflow notch                       1        0
+disordered winds at the rear                                       1        0
+gust front far ahead                                               0        1
+hardly anything to see                                             1        0
+heavy storm that turns as a whole                                  1        0
+hook and couplet, but 16 km from the mark                          1        0
+hook that forms on a lone storm                                    1        0
+hook with a couplet that grows                                     1        0
+hook with a strong inflow jet that grows                           1        0
+hooked tail with patchy shear                                      1        0
+kink in a sharp line front                                         0        1
+kink with towards beside away at the line's front                  0        1
+no couplet left                                                    1        0
+outflow running ahead                                              2        0
+outflow surging out                                                1        0
+rear of a line, one-sided winds                                    1        0
+sharp little hook with weak winds                                  1        0
+sharp wind edge that curls at the mark                             0        1
+sharp wind edge with kinks along a line                            1        0
+shear edge that weakens                                            0        1
+shear line, no tight couplet                                       1        0
+small couplet in a rain band                                       0        1
+small hook with a couplet and wide spectrum                        1        0
+small notches in a sharp line front                                1        0
+small storm with a small couplet that grows                        1        0
+small storm with a tail but hardly any rotation                    1        0
+small tight couplet that lasts                                     1        1
+smooth line front                                                  1        0
+spinning head at a break of the line                               0        1
+strong couplet in a heavy storm                                    1        0
+strong inflow into the notch of a heavy storm                      0        1
+strong small towards patch at a notch north of a bow               0        1
+strong winds beside weak ones at the tail of a small storm         1        0
+tight couplet with wide spectrum at a hook's tip                   0        1
+weak edge that slowly sharpens                                     0        1
+wind edge that sharpens beside a strong jet                        1        0
+
+points for each sign, deciding nothing:
+  couplet                                             65.6  90% [52 to 79]  99% [44 to 85]  16 and 32; middle 15 and 10
+  trend                                               65.4  90% [52 to 78]  99% [43 to 85]  16 and 32; middle 13 and 8
+  hook                                                53.0  90% [39 to 67]  99% [31 to 74]  16 and 32; middle 9 and 9
+  inflow                                              60.8  90% [47 to 74]  99% [38 to 80]  16 and 32; middle 7 and 7
+  depth                                               68.8  90% [55 to 81]  99% [47 to 87]  16 and 32; middle 8 and 6
+  spectrum                                            72.7  90% [61 to 84]  99% [53 to 89]  16 and 32; middle 4 and 2
+  debris                                              50.0  90% [50 to 50]  99% [50 to 50]  16 and 32; middle 0 and 0
+  against                                             66.7  90% [53 to 79]  99% [46 to 85]  16 and 32; middle -3 and -5
