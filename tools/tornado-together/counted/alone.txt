@@ -1,0 +1,64 @@
+chosen on 118 days, looked at on 114: join False, a -1.0, b -1.0; there 193 before touchdown, the join 169; right 286 and 275; the next: [((True, -1.0, 0.0), 193), ((False, 0.0, 0.0), 193), ((True, 1.0, 1.0), 193), ((False, 1.0, 1.0), 193)]
+chosen on 114 days, looked at on 118: join True, a -99.0, b -99.0; there 163 before touchdown, the join 163; right 269 and 269; the next: [((True, -1.0, -99.0), 156), ((True, -1.0, 0.0), 156), ((True, -99.0, 0.0), 155), ((True, 0.0, 0.0), 151)]
+
+levels {'the join, half 0': 0.338, 'path 1 alone, half 0': 0.302, 'path 2 alone, half 0': 0.356, 'both side by side, half 0': 0.44, 'either, half 0': 0.405, 'the rule, half 0': 0.224, 'the join, half 1': 0.355, 'path 1 alone, half 1': 0.332, 'path 2 alone, half 1': 0.349, 'both side by side, half 1': 0.443, 'either, half 1': 0.416, 'the rule, half 1': 0.355}
+
+232 days, 1743 tornadoes
+
+| | marks a day, weighted | right marks | right of 100, weighted | wrong a day, weighted | before touchdown | 5 min or more | 10 | 15 | EF2+: before, 10 | found in all | begun within 20 km of another |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| the join | 2.69 | 544 | 44.1 | 1.50 | 332 | 243 | 181 | 127 | 82, 45 | 544 | 293 of 1181 |
+| path 1 alone | 2.70 | 512 | 41.6 | 1.57 | 283 | 205 | 146 | 100 | 77, 43 | 532 | 190 of 1174 |
+| path 2 alone | 2.69 | 457 | 37.5 | 1.69 | 330 | 241 | 183 | 123 | 80, 44 | 506 | 196 of 1145 |
+| both side by side | 2.69 | 550 | 45.2 | 1.48 | 342 | 247 | 188 | 132 | 92, 53 | 556 | 243 of 1171 |
+| either | 2.69 | 548 | 44.8 | 1.49 | 319 | 231 | 176 | 124 | 87, 47 | 531 | 337 of 1171 |
+| the rule | 2.69 | 539 | 44.1 | 1.51 | 318 | 232 | 181 | 128 | 82, 48 | 536 | 261 of 1173 |
+| first tornado warning (not held to a number) | | | | | 929 | 742 | 570 | 433 | 170, 124 | | |
+
+**the rule minus the join**
+
+| | all | 90% | 99% | 99.5% | without the three biggest days, 90% | even blocks | odd blocks |
+|---|---|---|---|---|---|---|---|
+| before touchdown | -14 | [-34 to +5] | [-47 to +15] | [-51 to +18] | -17 [-38 to +3] | -14 | +0 |
+| 10 minutes or more | +0 | [-13 to +14] | [-19 to +22] | [-21 to +24] | -6 [-17 to +5] | +0 | +0 |
+| right marks | -5 | [-22 to +12] | [-32 to +21] | [-35 to +23] | -8 [-27 to +10] | -5 | +0 |
+| wrong marks | -3 | [-22 to +16] | [-32 to +27] | [-34 to +31] | -3 [-19 to +13] | -3 | +0 |
+| marks | -8 | [-32 to +14] | [-47 to +26] | [-50 to +29] | -11 [-34 to +11] | -8 | +0 |
+| found | -8 | [-25 to +9] | [-36 to +18] | [-39 to +19] | -12 [-32 to +6] | -8 | +0 |
+
+**both side by side minus the join**
+
+| | all | 90% | 99% | 99.5% | without the three biggest days, 90% | even blocks | odd blocks |
+|---|---|---|---|---|---|---|---|
+| before touchdown | +10 | [-20 to +43] | [-38 to +62] | [-40 to +66] | +1 [-28 to +33] | -14 | +24 |
+| 10 minutes or more | +7 | [-11 to +27] | [-20 to +38] | [-23 to +40] | +1 [-15 to +19] | +0 | +7 |
+| right marks | +6 | [-21 to +35] | [-38 to +52] | [-41 to +57] | -4 [-31 to +24] | -5 | +11 |
+| wrong marks | -16 | [-47 to +15] | [-65 to +33] | [-69 to +37] | -11 [-40 to +17] | -3 | -13 |
+| marks | -10 | [-48 to +27] | [-69 to +47] | [-75 to +52] | -15 [-53 to +22] | -8 | -2 |
+| found | +12 | [-15 to +40] | [-30 to +58] | [-35 to +61] | +0 [-26 to +27] | -8 | +20 |
+
+**either minus the join**
+
+| | all | 90% | 99% | 99.5% | without the three biggest days, 90% | even blocks | odd blocks |
+|---|---|---|---|---|---|---|---|
+| before touchdown | -13 | [-44 to +20] | [-62 to +39] | [-66 to +43] | -14 [-45 to +19] | -25 | +12 |
+| 10 minutes or more | -5 | [-21 to +12] | [-30 to +23] | [-32 to +25] | -7 [-23 to +10] | -4 | -1 |
+| right marks | +4 | [-21 to +32] | [-35 to +50] | [-38 to +56] | -1 [-26 to +28] | -6 | +10 |
+| wrong marks | -14 | [-52 to +24] | [-72 to +44] | [-80 to +49] | +5 [-26 to +36] | -6 | -8 |
+| marks | -10 | [-59 to +44] | [-88 to +75] | [-95 to +84] | +4 [-41 to +55] | -12 | +2 |
+| found | -13 | [-41 to +15] | [-57 to +30] | [-61 to +34] | -17 [-42 to +7] | -22 | +9 |
+
+By ALONE.md the candidate is: both side by side; not a lead {'the rule': False, 'both side by side': False, 'either': False}
+
+gain.py, days not weighted: old = the join, new = both side by side
+old: level 0.5218, 2.70 marks a day, right 369 (58.9 of 100): to come 169, on ground 167, over 33; before a warning or without one 32; tornadoes found 379 of 1743
+new: level 0.5971, 2.70 marks a day, right 361 (57.7 of 100): to come 178, on ground 152, over 31; before a warning or without one 29; tornadoes found 381 of 1743
+
+232 days, 1743 tornadoes; the three biggest: 2023-03-31, 2025-04-02, 2024-05-08
+new minus old, in all [99.5%] [99%] [90%]; without the three biggest days [90%]
+  right         -8 [-52 to +27] [-48 to +24] [-32 to +14];   -13 [-36 to +8]
+  to come       +9 [-15 to +33] [-13 to +31] [-5 to +23];    +3 [-9 to +15]
+  on ground    -15 [-46 to +11] [-44 to +8] [-32 to +0];   -16 [-33 to -1]
+  over          -2 [-20 to +15] [-18 to +13] [-12 to +8];    +0 [-9 to +9]
+  early         -3 [-20 to +11] [-19 to +10] [-13 to +6];    -6 [-16 to +2]
+  found         +2 [-50 to +50] [-44 to +45] [-27 to +30];    -8 [-34 to +16]
