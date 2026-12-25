@@ -85,3 +85,19 @@ Rows with a first chance of 0.004 or more in either version (`second` or `second
 ## `newer-days-both.parquet`: every row that either version scores
 
 The 420 newer days with all rows whose first chance is 0.004 or more in "net-line" (`first`) or in idea 6 (`first6`); `newer-days.parquet` only has the first kind. `second` and `second6` are the second steps' chances from the usual folds (0 where that version has none). `right`: at the list's own place, as in the other files; `right_there`: a mark begun then where the storm's tornado usually is (`at_tornado`) would be right. Both are never an input. `lat`, `lon` are the list's own place. For counting idea 6 take this file.
+
+## `late-lists/` and `torp/`: rows for the keeper's counts
+
+Idea 6's rows with a first chance of 0.004 or more: day, storm (numbered anew in each file), known, lat, lon (the list's own place), east, north, probtor10, chance. No outcomes. They hold the reserve days too: **for the keeper's counts only, not for learning or choosing.**
+
+`late-lists/`, 560 open days, second step from the five folds as always:
+- `as-counted.parquet`: every storm list counts 7.5 minutes after its listed minute
+- `real.parquet`: from the upload time of the same scan's storm table (NCR, Level III archive)
+- `real-plus-1-minute.parquet`: a minute later than that
+- `upload-times.parquet`: those times: radar, t (listed minute, seconds since 1970), delay in seconds; 695,758 scans, 318 without a file (they got another scan's delay, drawn with a fixed seed)
+
+How: only the moment from which a list is known changes. An older list that comes after a newer one holds that one up. Storms are linked as before, the scans the network looked at are the stored ones. At 7.5 minutes the same code gives all 560 tables exactly.
+
+`torp/`, the 420 days of `tools/tornado-proof/torp-days/count.txt`:
+- `real-delays.parquet`: the part of `late-lists/real.parquet` on these days
+- `from-140.parquet`: the second step learned only on the 140 choosing days (`chosen-140.txt`), for each day by the fold model that has nothing within 3 days of it; same inputs and settings, first step and network unchanged
