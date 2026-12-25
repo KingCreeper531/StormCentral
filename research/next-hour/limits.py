@@ -2,6 +2,7 @@
 
     limits.py check <data folder>                 a made-up truth with a known cause
     limits.py run <set> <data folder> <out folder> <hours>
+    limits.py spots <data folder>                 how much the size of chance's patches matters
     limits.py report <set> <out folder>
 
 Each correction is found the same way: try many values everywhere, look at the
@@ -104,10 +105,10 @@ def afterwards(s, out):
         at[lead] = torch.nn.functional.interpolate(place - home, scale_factor=8, mode="bilinear", align_corners=False) * 8 + N.coords(1792, 3584)
     return L.carried(out, at)
 
-def drawn(p, ok, seed):
-    """A truth in which the chances are exactly right: what's missed is chance alone, in spots of some 20 km."""
+def drawn(p, ok, seed, spot=4):
+    """A truth in which the chances are exactly right: what's missed is chance alone. `spot`: how large its patches are (standard deviation in cells; 4 gives some 20 km)."""
     from scipy.special import ndtri
-    noise = cv2.GaussianBlur(np.random.default_rng(seed).standard_normal((M.H, M.W)).astype(np.float32), (0, 0), 4); noise /= noise.std()
+    noise = cv2.GaussianBlur(np.random.default_rng(seed).standard_normal((M.H, M.W)).astype(np.float32), (0, 0), spot); noise /= noise.std()
     return [(noise < ndtri(np.clip(q, 1e-6, 1 - 1e-6))) & ok for q in p]
 
 def count(p, y, ok, calm):
@@ -177,6 +178,21 @@ def report(which, out):
                 print(f"| growth minus movement, {name} | " + " | ".join(show(d[c], 1) for c in cols) + " |")
                 print(f"| the same, less chance | | | {show(minus(d['30'], d['chance_30']), 1)} | | {show(minus(d['60'], d['chance_60']), 1)} | | |")
 
+def spots(job):
+    """How much chance alone gives depends on how large its patches are: the squared errors at 60 minutes for one start."""
+    import net as N
+    root, day, hour = job; s = M.Start(root, day, hour); q = s.truth(60)
+    if not s.ok or q is None: return None
+    if "a" not in _net: _net["a"] = L.raw(f"{L.STORE}/net_a.pt")
+    raw, flow = _net["a"](s); p = L.carried(raw, N.trace(flow, N.LEADS))[60][:2]; del raw
+    ok = s.covered & (q != 255); out = []
+    for y in ([(q >= 2 * t) & ok for t in LEVELS], *(drawn(p, ok, int(day) * 100 + hour, k) for k in (1, 2, 4))):
+        wrong = lambda v: [float((((a - b) ** 2) * ok).sum()) for a, b in zip(v, y)]
+        r = {"as it is": wrong(p), **{k: wrong(v) for k, v in corrections(p, y, ok) if "50 km" in k}}
+        # how ragged it is: cells at an edge, per cell with echo
+        out.append([r[k] for k in ("as it is", "movement, 50 km", "growth, 50 km")] + [[float((a[:, 1:] != a[:, :-1]).sum()) for a in y], [float(a.sum()) for a in y]])
+    return np.array(out)
+
 def check(root):
     """Truths drawn from the network's own chances, so that the cause of every miss is known."""
     from days import SETS
@@ -200,6 +216,11 @@ def check(root):
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "check": check(sys.argv[2])
+    elif what == "spots":
+        from days import CHOOSE
+        with ProcessPoolExecutor(int(os.environ.get("PROCS", 3))) as p: r = sum(a for a in p.map(spots, [(sys.argv[2], d, 1 + 3 * ((5 * i) % 8)) for i, d in enumerate(CHOOSE)]) if a is not None)
+        for name, a in zip(("what came", "chance, spots of 1", "of 2", "of 4 cells"), r):
+            print(f"{name}: " + "; ".join(f"{t} dBZ movement {100 * (1 - a[1, i] / a[0, i]):.1f}, growth {100 * (1 - a[2, i] / a[0, i]):.1f}, edges per cell {a[3, i] / a[4, i]:.2f}" for i, t in enumerate(LEVELS)))
     elif what == "report": report(*sys.argv[2:4])
     else:
         from days import SETS
