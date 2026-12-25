@@ -49,7 +49,7 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 
 *If it isn't a lead,* nothing changes, and the rule isn't tried in another form. If the trial with changed storms passes too, the better one is taken by a rule written before the reserve is read; one version, one count.
 
-**A third voice may take the line's place** (decided by the parent session at 10:52 UTC; this rule written 2026-12-25 10:54 UTC, before any chance of a third voice was seen). Two are asked on the 232 used days, each once and by the same rule (`tools/tornado-together/THIRD.md`): the forest of the TORP rebuild, and tornado-ahead's network if it passes its gate first.
+**A third voice may take the line's place** (decided by the parent session at 10:52 UTC; this rule written 2026-12-25 10:54 UTC, before any chance of a third voice was seen). Two are asked on the 232 used days, each once and by the same rule (`tools/tornado-together/THIRD.md`): the forest of the TORP rebuild, and tornado-ahead's network if it passes its gate first. *2026-12-25 13:42 UTC: it didn't (50.4 of 100 pairs), so only the forest is asked.*
 1. **A lead isn't enough for the place: the 95% range has to lie above zero, not only the 90% one.** With ALONE these are three ideas for one place, on days that have been looked at many times. A voice with 90% only is a lead for a version 3.
 2. If both reach it, the one with more tornadoes before touchdown in the middle is taken. Both together isn't tried.
 3. **One change at most, and once:** the parent session says in writing which list it is, with its checksum, before any of the 119 reserve days is read. After that nothing about version 2 changes any more.
