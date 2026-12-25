@@ -591,54 +591,6 @@
           </details>
         </article>
 
-        <article class="find" id="melting-snow" aria-labelledby="melting-snow-t">
-          <div class="find-text">
-            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked at 242 rain gauges on new days</span></p>
-            <h3 id="melting-snow-t">Melting snow can make rain look heavier on radar than it is</h3>
-            <p>
-              Snow that is just melting shines on radar. Where the radar beam passed through it, our test map showed 6.0 mm of rain an hour, and rain
-              gauges measured 3.4. We taught the map to recognize that layer. On the same days, new to it, it then showed 3.8.
-            </p>
-            <p>One of NOAA's two national maps was just as close without us. Our test map isn't in the app.</p>
-            <p class="find-known">
-              Long known: the weather service calls it
-              <a href="https://forecast.weather.gov/glossary.php?word=bright+band">the bright band</a>.
-            </p>
-          </div>
-          <figure class="fig">
-            <figcaption>Rain where the beam passed through melting snow, in millimeters an hour (25 mm is an inch)</figcaption>
-            <ul class="bars">
-              <li><span>Rain gauges</span> <b>3.4</b><i style="--w: 56.7%"></i></li>
-              <li><span>Our test map before</span> <b>6.0</b><i style="--w: 100%"></i></li>
-              <li class="hit"><span>Our test map, knowing the layer</span> <b>3.8</b><i style="--w: 62.5%"></i></li>
-              <li><span>NOAA's map of the lowest beams</span> <b>3.8</b><i style="--w: 63.3%"></i></li>
-              <li><span>NOAA's other map</span> <b>2.4</b><i style="--w: 40%"></i></li>
-            </ul>
-          </figure>
-          <details>
-            <summary>How we tested it<span class="sr">: melting snow</span></summary>
-            <dl>
-              <dt>The test</dt>
-              <dd>
-                We took airport gauges in steady rain, at 64 moments from October to April (October 2022 to April 2024), where our map without the change
-                showed a fairly strong echo (30 dBZ). The echo of each map was turned into rain with the same usual formula. None of these moments was used for
-                building the change.
-              </dd>
-              <dt>More numbers</dt>
-              <dd>
-                Before, our map was 2.6 mm an hour above the gauges (95% range 1.7 to 3.6). After, the difference was 0.4 and can be chance (-0.4 to
-                0.9). The same goes for NOAA's map of the lowest beams, at 0.4 (-0.4 to 1.1).
-              </dd>
-              <dt>What it doesn't tell you</dt>
-              <dd>
-                These are averages: at a single gauge a map can be far off. Ours, with the change, and NOAA's map of the lowest beams can't be told apart
-                here. The places were picked by our map, which makes it look a bit too high. Picked by NOAA's map of the lowest beams instead, that
-                one showed 5.3 where the gauges measured 3.9, and ours before the change 5.9. In a wider test the same map showed false storms at 5 of 95 moments, in one of them because it had missed melting snow. That's why it isn't in the app.
-              </dd>
-            </dl>
-          </details>
-        </article>
-
         <article class="find" id="town-myth" aria-labelledby="town-myth-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on weeks of 2009 to 2026 kept closed until the end</span></p>
@@ -810,6 +762,55 @@
               <dd>
                 Reported sizes are people comparing with coins and balls, and the biggest stone is often not found. In the 12 earlier hours, 63 of the 280
                 reports were 2 inches or more, and those are the ones a fixed guess gets wrong.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="melting-snow" aria-labelledby="melting-snow-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 200 new storms</span></p>
+            <h3 id="melting-snow-t">We tried to take melting snow off our radar map, and it weakened real storms</h3>
+            <p>
+              Snow that is just melting shines on radar, so moderate rain can look like a storm. We taught our test map to turn that shine down. It
+              came closer to the rain gauges, and on storms we already knew it took away no more strong echo than we allow. On 200 new storms it was over
+              three times as much. So we took the change out.
+            </p>
+            <p class="find-note">A real storm that looks too weak is worse than rain that looks too strong. Our test map isn't in the app.</p>
+            <p class="find-known">
+              Long known: the weather service calls the shine
+              <a href="https://forecast.weather.gov/glossary.php?word=bright+band">the bright band</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Strong storm echo that was lost, in percent</figcaption>
+            <ul class="bars">
+              <li><span>Our limit</span> <b>0.5</b><i style="--w: 28.1%"></i></li>
+              <li><span>226 storms we knew</span> <b>0.5</b><i style="--w: 25.8%"></i></li>
+              <li class="hit"><span>200 new storms</span> <b>1.8</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: melting snow</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared one radar scan before and after, within 12 km (7 miles) of a storm report. Strong echo means 45 dBZ and more. The limits were
+                written down first. The 226 known storms were near tornado reports, and we used them to improve the change. The 200 new ones were drawn by
+                chance from hail and wind reports of 2026 and opened once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Of the 200 new storms 6 became more than 3 dB weaker at their strongest, which is half the signal. We allowed 2. Of the 226 known ones it was 3,
+                and 12 with an earlier version. A second change, against wind farms, was on in the same test: it took 0.2 of the 1.8 percent and made none
+                of the storms that much weaker. At 243 rain gauges, on days we knew, the map without the change showed 6.1 mm an hour, with it 4.1, and the
+                gauges measured 3.4.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                A report says that a storm was near, not that its strongest echo was real. Some of what was lost may have been melting snow. We didn't check
+                that, and the limits were set without it. Without the change, our test map still
+                shows too much rain in that layer.
               </dd>
             </dl>
           </details>
