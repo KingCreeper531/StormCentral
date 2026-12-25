@@ -20,6 +20,21 @@ Every try, also the failed ones. Times UTC.
 
 - **Going on** (05:03 UTC): the owner lifted the pause. When the reading is through: the choice, learning, the one test.
 - **The choice ran earlier than told.** At the pause I said that the waiting job was cancelled; the stop command had missed it. It began after its first 15,000 volumes, a few minutes after the pause had been lifted. It is the count as pushed (5b0bd863), folds 2013 to 2016. **Fixed before looking at it:** these four and 2012 on the same table are the choice; there is no second one.
+- **The choice** (15,000 volumes, 2012 to 2016 left out in turn, two seeds, 40 trees; how many tornado points of 100 are found where 70 of 100 are right):
+
+| Mask | all points at once | the paper's two rounds |
+|---|---|---|
+| 0 | 24.7 | 14.8 |
+| 10 km² | 24.5 | 15.2 |
+| 50 km² | 25.4 | 17.2 |
+| 200 km² | 25.5 | 17.8 |
+| 0, clean | 24.6 | 15.2 |
+| 50, clean (four folds) | 25.3 | 17.5 |
+
+  All points win in every year and with every mask. The masks lie 1.0 apart, the two seeds up to 1.7 to 2.5, so by the rule the smaller cut: **mask 0, learning from all points.** Every mask leaves 85 to 86 of 100 tornado points over 0.006 their own object (EF2 and more: 91 to 92). The cleaner mask didn't cure the second round, so that idea was wrong.
+- **Counts that fit the paper** (no model in them, scaled to 62,405 volumes): 17,648 tornadic learning points, the paper 17,336. The first round's false share of 39 of 100 gives about 110,000 false alarms, and with 42,843 hail and wind points nearly the paper's 166,145. So joining within 9 km, the labels and the mix are most likely right. Joining as the text says would give 1.7 times as many objects.
+- **Where the model is weak** (fold 2015, all points, 40 trees): tornado points over 0.006 against automatic objects without a tornado: area 0.89, EF1 and more 0.92. But 13 of 100 points are under 0.006 and count as 0%. Automatic objects within 5 km of a tornado: 0.88; at 5 to 10 km 0.79, at 10 to 15 km 0.76, at 15 to 20 km 0.68. The paper calls all of them tornadic. The whole: 0.80.
+- **Fixed before the test:** both ways learn from all 62,405 volumes with 500 trees, mask 0; both are counted once on 2017 and 2018 against FAITHFUL.md, and the one that counts is "all points".
 
 # What comes next
 1. **Fetch the tables**, if the machine is gone: branch `torp-rebuild-data`, `python pack.py unpack <folder> train <run>` (and `test`). Checked: the same rows and labels as before packing, numbers within 0.05 of 100. Storm Events files newest edition per year (2026-11-19 for 2011, 2012 and 2016 to 2018, 2026-03-23 for 2013 to 2015).
