@@ -1,8 +1,8 @@
 {
  "state": "draft, not frozen",
- "utc": "2026-12-25 01:03",
+ "utc": "2026-12-25 01:16",
  "sha256": {
-  "tornado-ai/both-places/README.md": "8ac06e3392f4f77638d6f9882c5e58102aba8f07388d556d1f030291a1101904",
+  "tornado-ai/both-places/README.md": "21314e0d703ad23e2f0a382eab62ac73cea74faa2d92ec9224f3ee0f63e2c7e7",
   "tornado-ai/both-places/files.json": "5b1a16e8c79039febac239db6a83742fce590611ce0c7756248081699f2f1030",
   "tornado-ai/both-places/first-exam.txt": "e6bb484ee22b161db91fb00613dbf2c56158584d24a22784c8f353db33672561",
   "tornado-ai/both-places/first-final.txt": "7286996306575daa1583dfbce741c68ce1e2b465cdb1a4a4c87132ff34885576",
@@ -14,6 +14,7 @@
   "tornado-ai/both-places/second-exam.txt": "e3a08de56c5e946a45ad67073b939a97d7e4ac4250cc981ae5c5475e2e9fed21",
   "tornado-ai/both-places/second-final.txt": "340d173f6cd99aea970f85a202b989eefee5bf4344b0fe292eef31c5be167070",
   "tornado-ai/both-places/three-days/days.txt": "b5ac7485fc53c30d74b22e6647c8acc6c866956f63e4e7f250a4ab6c7ef1abfd",
+  "tornado-ai/both-places/three-days/exam-model.csv.gz": "5efb5d169795f71324b2e414b6006630df7a73b8442b87f35aeaab9cd774ce07",
   "tornado-ai/both-places/three-days/final-model.csv.gz": "af39b13bb4c16d409f0b516ec3e383280217ee3b25cee53096ecb4ac79be02da",
   "tornado-ai/closed-days.txt": "42d24a4391bbc073d8c9cec311d316afe5f44cdf54058a8eb5c701a703a9cd1b",
   "tornado-look/compare.py": "60a30a6424dd5c5f462a3c0c95a6947d78e65df78eebe749ea3b996a3dc1c542",

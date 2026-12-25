@@ -1,6 +1,6 @@
 # The candidate "both places" (idea 6, "2net-turn"; prepared, not frozen)
 
-Marks at storms with strong rotation that may bring a tornado within half an hour. Nothing here is in the app. It is meant to take the place of `../net-line/`, with one model for both levels; only one of the two goes to the exam.
+Marks at storms with strong rotation that may bring a tornado within half an hour. Nothing here is in the app. Since 2026-12-25 it is the only candidate, one model for both levels (decided by the parent session; the keeper has nothing against it). `../net-line/` stays as the version before.
 
 **How it decides**
 1. Storms of the radars' storm lists with rotation rank 3 or more, or a TVS, followed by their motion.
@@ -12,17 +12,17 @@ Marks at storms with strong rotation that may bring a tornado within half an hou
 
 **How it was chosen, plainly**
 - It is the best of twelve versions compared on 140 days (203 right marks at 2.7 a day there, "net-line" 177).
-- **Its named count said no:** on 280 other days 287 right marks at 2.7 a day to "net-line"'s 285 (99% range of the difference -34 to 34). It isn't shown to have more right marks than "net-line".
+- **Its named count said no:** on 280 other days 287 right marks at 2.7 a day to "net-line"'s 285 (99% range of the difference -34 to 34). On the 420 days that chose nothing, counted by the keeper, it has 367 right marks to 343 at 2.7 a day (+24, 99.5% range -19 to 68): not a proven gain either.
 - **Its early marks passed:** on 140 more days 35 early right marks at 5 a day to 23 (difference 90% range 6 to 19), named beforehand.
-- It is nowhere worse, and one model for both levels is simpler. That is a choice, not a proven gain.
+- It is nowhere worse, and one model for both levels is simpler. That is a choice, not a proven gain. **It isn't sent as "better than net-line", but judged against ProbTor and the fixed limits.**
 
-**The levels** (`levels.json`): the strong one was moved because the first one, 2.7 marks a day, found too few tornadoes on calmer days. The keeper's rule: the score that meets the four limits most often in made-up proof blocks of 170 days, from open days in folds (`tools/tornado-proof/made_up_blocks.py`, counted by the keeper with its own tables).
+**The levels** (`levels.json`): the strong one was moved because the first one, 2.7 marks a day, found too few tornadoes on calmer days. The keeper's rule: the score that meets the four limits most often in made-up proof blocks of 170 days, from open days in folds (`tools/tornado-proof/made_up_blocks.py`, counted by the keeper with its own tables, and again here with the tables of this folder: the same).
 
 | strong level | of 100 blocks from the 420 days that chose nothing | from all 560 open days |
 |---|---|---|
 | 0.275 | 81 | 91 |
 | **0.25** | 88 | 93 |
-| 0.23 | 80 | 88 |
+| 0.23 | 80 (here 81) | 88 (here 89) |
 
 0.25 makes 2.9 to 3.6 marks a day. The weaker level, 0.189, makes 5 a day on the 560 days. These are the days the level was chosen by, so the figures are a little too good; they know nothing of 2026, and only 74 of the days have ProbSevere's new version (since August 2025).
 
@@ -48,4 +48,8 @@ The five models of the folds it was counted with: branch `tornado-tables`, `stor
 
 **The time of a row** is the ProbSevere file's arrival plus 30 seconds of calculation; a look of the network is used 40 seconds after its last piece has arrived.
 
-**Open before it's frozen:** the parent session's decision between the two candidates, the keeper's run, the joined version's count.
+**The tables weren't made anew,** so two small looks ahead stay in, both harmless by the keeper's count (0.09 of 100 cells): `chains.eligible` and `scan.day_jobs` take a radar as working when it has a scan up to 20 minutes later. A live run has to decide by earlier scans only.
+
+**The final model learned from the 420 newer days,** not from the 140 beside the exam days: more days bring next to nothing, and so it stays the model that was counted.
+
+**Open before it's frozen:** the keeper's run from the raw files, the joined version's count.
