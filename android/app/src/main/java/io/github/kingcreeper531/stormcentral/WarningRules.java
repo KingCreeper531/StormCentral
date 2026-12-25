@@ -131,7 +131,12 @@ final class WarningRules {
     /** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
     private static final Pattern NOT_BEFORE = Pattern.compile("\\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$");
     /** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
-    private static final Pattern NOT_AFTER = Pattern.compile("^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS (?:ENDED|EXPIRED|BEEN DOWNGRADED))|(?: FOR (?:(?!TORNADO|STORM|WARNING|\\.).){1,80})? IS (?:NOW )?OVER(?=$|\\.(?!\\.)|,| BUT | FOR )|,? (?:PLEASE )?(?:CALL|DIAL))\\b");
+    private static final Pattern NOT_AFTER = Pattern.compile("^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\\b");
+    /** That it's over, right after it or after its own place: farther on that's said of a watch, of the rain or of another place. */
+    private static final Pattern ENDED = Pattern.compile("^(?: FOR (?:(?!\\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERGENC(?:Y|IES)|CONTINUES?|REMAINS?|UNTIL|WHERE|WHILE|ALTHOUGH|BUT|IS|ARE|WAS|HAS|HAVE|RAIN|FLOOD|FLOODING|WATER|THREAT)\\b|\\.).){1,80})? (?:HAS (?:NOW )?(?:ENDED|EXPIRED|BEEN DOWNGRADED)|WAS ALLOWED TO EXPIRE|IS (?:NOW )?OVER(?=$|\\.(?!\\.)|,| BUT | FOR ))\\b");
+    /** "For a flood emergency call 911." But "This is a FLASH FLOOD EMERGENCY, call 911" is one. */
+    private static final Pattern ANY = Pattern.compile("(?:^|\\. )FOR AN? (?:FLASH )?$");
+    private static final Pattern CALL = Pattern.compile("^,? (?:PLEASE )?(?:CALL|DIAL)\\b");
     /** A flash flood warning's own words for it, mostly where a dam fails. */
     private static final Pattern PLAIN_EMERGENCY = Pattern.compile("\\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\\b");
     /** How an office declares one, mostly with the tag. */
@@ -147,11 +152,16 @@ final class WarningRules {
         if (!(flood ? CAN_BE_FLOOD : CAN_BE_TORNADO).matcher(str(props, "event")).matches()) return false;
         for (String s : new String[] {text(props), oneLine(param(props, "NWSheadline"))}) {
             for (Matcher m = EMERGENCY.matcher(s); m.find(); ) {
-                if (m.group(1).equals("FLOOD") == flood && !NOT_BEFORE.matcher(s.substring(0, m.start())).find() && !NOT_AFTER.matcher(s.substring(m.end())).find()) return true;
+                if (m.group(1).equals("FLOOD") == flood && isOn(s.substring(0, m.start()), s.substring(m.end()))) return true;
             }
             if (flood && PLAIN_EMERGENCY.matcher(s).find()) return true;
         }
         return false;
+    }
+
+    /** Whether a mention with this before and after it says that there is one. */
+    private static boolean isOn(String before, String after) {
+        return !NOT_BEFORE.matcher(before).find() && !NOT_AFTER.matcher(after).find() && !ENDED.matcher(after).find() && !(ANY.matcher(before).find() && CALL.matcher(after).find());
     }
 
     /** By the NWS's tag for it, or announced in its text or headline: "...FLASH FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for". */

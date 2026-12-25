@@ -481,8 +481,15 @@ const WORDS = /(?:torna[dg]o|flood|an|public)\s+(?:warning\s+)?emergenc|emergenc
 const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
 /** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency", "this is no longer a". */
 const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$/;
-/** And after it: "will be issued", "for Haywood County is cancelled", "is over" (not the tornado that "is over Fairfield"). What is said of another warning doesn't count. */
-const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS (?:ENDED|EXPIRED|BEEN DOWNGRADED))|(?: FOR (?:(?!TORNADO|STORM|WARNING|\.).){1,80})? IS (?:NOW )?OVER(?=$|\.(?!\.)|,| BUT | FOR )|,? (?:PLEASE )?(?:CALL|DIAL))\b/;
+/** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
+const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\b/;
+/** That it's over, right after it or after its own place, "for Kerr County has expired": farther on that's said of a watch, of the rain or of another place. */
+const ENDED = /^(?: FOR (?:(?!\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERGENC(?:Y|IES)|CONTINUES?|REMAINS?|UNTIL|WHERE|WHILE|ALTHOUGH|BUT|IS|ARE|WAS|HAS|HAVE|RAIN|FLOOD|FLOODING|WATER|THREAT)\b|\.).){1,80})? (?:HAS (?:NOW )?(?:ENDED|EXPIRED|BEEN DOWNGRADED)|WAS ALLOWED TO EXPIRE|IS (?:NOW )?OVER(?=$|\.(?!\.)|,| BUT | FOR ))\b/;
+/** "For a flood emergency call 911." But "This is a FLASH FLOOD EMERGENCY, call 911" is one. */
+const ANY = /(?:^|\. )FOR AN? (?:FLASH )?$/;
+const CALL = /^,? (?:PLEASE )?(?:CALL|DIAL)\b/;
+/** Whether a mention with this before and after it says that there is one. */
+const isOn = (before: string, after: string) => !NOT_BEFORE.test(before) && !NOT_AFTER.test(after) && !ENDED.test(after) && !(ANY.test(before) && CALL.test(after));
 /** A flash flood warning's own words for it, mostly where a dam fails. */
 const PLAIN_EMERGENCY = /\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\b/;
 /** How an office declares one, mostly with the tag. */
@@ -506,7 +513,7 @@ export function emergencyIn(event: string, threat: { tornado?: string; flood?: s
   for (const s of texts) {
     for (const m of s.matchAll(EMERGENCY)) {
       const kind = m[1] === "FLOOD" ? "flood" : "tornado";
-      if (CAN_BE[kind].test(event) && !NOT_BEFORE.test(s.slice(0, m.index)) && !NOT_AFTER.test(s.slice(m.index + m[0].length))) found[kind] = "named";
+      if (CAN_BE[kind].test(event) && isOn(s.slice(0, m.index), s.slice(m.index + m[0].length))) found[kind] = "named";
     }
     if (CAN_BE.flood.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
   }
