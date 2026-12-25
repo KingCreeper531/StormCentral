@@ -110,7 +110,9 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite }), [loaded, satellite]);
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
-  const drawn = useDrawn();
+  // Where a picture of it stands already (`start`), that has been seen.
+  const [seen] = useState(!!start);
+  const drawn = useDrawn() || seen;
   // Taken away, the map goes at once and a new one takes its place: nobody sees one that came back wrong (lib/map/graphics).
   const [graphics, setGraphics] = useState<Graphics>("fine");
   /** Counts the maps let go: the next word may come before React has drawn this one, and the old map would stay. */
