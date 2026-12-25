@@ -190,6 +190,8 @@ export interface Nearby {
   covered: boolean | "loading" | "failed";
   /** It is in Canada: whether its weather service's list is here, which says it then. */
   canada?: WarningsState;
+  /** One of Canada's across the border from it, which the map shows (lead.ts `acrossBorder`). */
+  across?: WeatherAlert | null;
 }
 
 export interface AirInput {
@@ -350,7 +352,7 @@ export const messageLines = (message: string): string[] =>
     .filter(Boolean)
     .slice(0, 2);
 
-type Quiet = "failed" | "loading" | "near" | "view" | "abroad" | "other" | "none" | "noStorm";
+type Quiet = "failed" | "loading" | "near" | "view" | "abroad" | "other" | "across" | "none" | "noStorm";
 
 /** What can be said of the place while no warning leads. The picture and the controls both go by it. */
 function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "nearby">): Quiet {
@@ -361,13 +363,20 @@ function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "n
   if (!nearby.canada && (nearby.covered === "loading" || nearby.covered === "failed")) return nearby.covered;
   if (!nearby.canada && !nearby.covered) return "abroad";
   if (!nearby.canada && (nearby.standsIn || nearby.old) && !nearby.other && !nearby.all) return "failed";
+  if (!scene && nearby.other) return "other";
+  if (nearby.across) return "across";
   // A view may reach over the border, where we know of no warnings.
-  return scene ? "view" : nearby.other ? "other" : nearby.all ? "none" : "noStorm";
+  return scene ? "view" : nearby.all ? "none" : "noStorm";
 }
 
 /** Canada's own list is what's missing: then its page, not weather.gov. */
 const lacksCanada = (i: Pick<AirInput, "nearby">) => i.nearby.canada === "failed";
 const unavailable = (i: AirInput) => runs(lacksCanada(i) ? i.t("**Warnings unavailable,** check weather.gc.ca") : i.t("**Warnings unavailable,** check weather.gov"));
+
+/** "Red: Tornado Warning in Windsor, Ontario". */
+function acrossWords(a: WeatherAlert, t: Translator): { event: string; place: string } {
+  return { event: airName(a, t), place: placeLines(warnedPlaces(a), t, { max: 1 })[0] ?? "Canada" };
+}
 
 function statusRuns(i: AirInput): Run[] {
   const { t, nearby } = i;
@@ -379,6 +388,7 @@ function statusRuns(i: AirInput): Run[] {
     case "view": return runs(nearby.canada ? t("No storm warnings in view") : t("No U.S. storm warnings in view"));
     case "abroad": return runs(t("Warnings are for the U.S. only"));
     case "other": return runs(`**${colored(nearby.color ?? null, nearby.other!, t)}**`);
+    case "across": return runs(t("**{event}** in {place}", acrossWords(nearby.across!, t)));
     case "none": return runs(t("No warnings for {place}", { place: name }));
     case "noStorm": return runs(t("No storm warnings for {place}", { place: name }));
   }
@@ -395,6 +405,7 @@ export function quietWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">
     case "view": return [nearby.canada ? t("No storm warnings in view") : t("No U.S. storm warnings in view"), next];
     case "abroad": return [t("Warnings are for the U.S. only"), t("There may be one for {place}. The picture says so too.", { place })];
     case "other": return [t("{event}: {place}", { event: colored(nearby.color ?? null, nearby.other!, t), place }), t("To have it lead, click it on the map.")];
+    case "across": return [t("**{event}** in {place}", acrossWords(nearby.across!, t)).replaceAll("**", ""), t("Across the border. To have it lead, click it on the map.")];
     case "none": return [t("No warnings for {place}", { place }), next];
     case "noStorm": return [t("No storm warnings for {place}", { place }), next];
   }
@@ -493,7 +504,7 @@ export function airModel(i: AirInput): AirModel {
       key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: creditLine(i.credits ?? [], !!i.radar?.canada || i.warnings.some((w) => w.source === "eccc") || !!i.nearby.canada, !!i.nearby.standsIn, t),
+    credit: creditLine(i.credits ?? [], !!i.radar?.canada || !!i.nearby.across || i.warnings.some((w) => w.source === "eccc") || !!i.nearby.canada, !!i.nearby.standsIn, t),
     boxAt: look.boxAt,
   };
 }

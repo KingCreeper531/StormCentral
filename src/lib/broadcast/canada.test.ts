@@ -3,7 +3,7 @@ import type { WeatherAlert } from "../api/types";
 import { translator } from "../i18n";
 import "../i18n/all";
 import { airColors } from "./kinds";
-import { pickLead } from "./lead";
+import { acrossBorder, pickLead } from "./lead";
 import { DEFAULT_LOOK } from "./look";
 import { airModel, quietWords, type AirInput, type Nearby } from "./model";
 import { canadaWarnings, placeAlerts, together } from "./warnings";
@@ -72,5 +72,24 @@ describe("Canada's warnings on air", () => {
     expect(quietWords({ t: translator("es"), state: "ready", scene: false, nearby: { warnings: 0, other: "Snow Squall Warning", color: "Orange", all: false, covered: false, canada: "ready" } }, "Toronto")[0]).toMatch(/^Naranja: .*: Toronto$/);
     // One that leads goes on while the list can't be had, and the picture says so.
     expect(words(airModel(input(tornado, "en", { canada: "failed" })).counts!.note)).toBe("Warnings unavailable, check weather.gc.ca");
+  });
+
+  it("a red one or a tornado across the border is named beside a place in the U.S., and doesn't lead there", () => {
+    const DETROIT = { lat: 42.33, lon: -83.05 };
+    const windsor = canada("Tornado Warning", "Extreme", { areaDesc: "Windsor - Essex - Chatham-Kent", geometry: box(42.15, -82.9) });
+    expect(acrossBorder([storm, squall, tornado, windsor], { place: DETROIT })).toBe(windsor);
+    expect(acrossBorder([{ ...windsor, event: "Severe Thunderstorm Warning", severity: "Severe" }, tornado], { place: DETROIT })).toBeNull();
+    expect(acrossBorder([tornado, windsor], { place: DETROIT, view: { west: -84, east: -82, south: 41.5, north: 43 } })).toBe(windsor);
+    // All of the view lies in it.
+    expect(acrossBorder([windsor], { place: DETROIT, view: { west: -82.95, east: -82.85, south: 42.1, north: 42.2 } })).toBe(windsor);
+    const near = (more: Partial<Nearby>, p: Partial<AirInput> = {}, lang: "en" | "es" = "en") => words(airModel(input(null, lang, { all: true, covered: true, canada: undefined, across: windsor, ...more }, { warnings: [], place: "Detroit, MI", ...p })).place!.status);
+    expect(near({})).toBe("Red: Tornado Warning in Windsor - Essex - Chatham-Kent, Ontario");
+    expect(near({}, { scene: true })).toBe("Red: Tornado Warning in Windsor - Essex - Chatham-Kent, Ontario");
+    expect(near({}, {}, "es")).toBe("Rojo: Aviso de tornado en Windsor - Essex - Chatham-Kent, Ontario");
+    // The place's own comes first, and what isn't known stays unknown.
+    expect(near({ other: "Flood Warning", all: false })).toBe("Flood Warning");
+    expect(near({}, { state: "failed" })).toBe("Warnings unavailable, check weather.gov");
+    expect(near({ across: null })).toBe("No warnings for Detroit");
+    expect(quietWords({ t: translator("en"), state: "ready", scene: false, nearby: { warnings: 0, other: null, all: true, covered: true, across: windsor } }, "Detroit")).toEqual(["Red: Tornado Warning in Windsor - Essex - Chatham-Kent, Ontario", "Across the border. To have it lead, click it on the map."]);
   });
 });

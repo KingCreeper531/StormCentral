@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useArchivedAlerts, useCanadaWarnings, useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
+import { neighboursInReach } from "@/lib/abroad";
 import { alertsUnknown } from "@/lib/alerts";
 import { isCanadianZone, warnedByCanada } from "@/lib/canada";
 import { canadaZone } from "@/lib/canada-details";
@@ -12,6 +13,7 @@ import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { FRESH_MS } from "@/lib/opening";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { WeatherAlert } from "@/lib/api/types";
+import { ACROSS_KM, LEAD_KM } from "@/lib/broadcast/lead";
 import { broadcastWarnings, canadaWarnings, placeAlerts, together, withOwnList } from "@/lib/broadcast/warnings";
 import type { Nearby, WarningsState } from "@/lib/broadcast/model";
 import { useListOld } from "@/hooks/use-list-old";
@@ -39,6 +41,8 @@ export interface AirWarnings {
   canada?: WarningsState;
   /** The zone of a place in Canada that one of its alerts holds, until the forecast has named it: by the province. */
   zone?: string;
+  /** For a place or a scene in the U.S. near Canada: Canada's, for what the map shows across the border. */
+  across?: readonly WeatherAlert[];
 }
 
 /**
@@ -66,7 +70,11 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
   const sceneIn48 = useIn48(scene ?? loc);
   // While the NWS hasn't answered, the place's own time zone says it too. Canada has no archive.
   const inCanada = !archived && (scene ? sceneIn48 === false && warnedByCanada(scene, null) : covered !== true && (covered === false || isCanadianZone(zone)) && warnedByCanada(loc, zone));
-  const canadaList = useCanadaWarnings(inCanada);
+  const [at, reachKm] = scene ? [scene, LEAD_KM] : [loc, ACROSS_KM];
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again once the outline is here
+  const beside = useMemo(() => !archived && !inCanada && neighboursInReach(at, reachKm).canada, [archived, inCanada, at, reachKm, in48, sceneIn48]);
+  const canadaList = useCanadaWarnings(inCanada || beside);
+  const across = useMemo(() => (beside ? canadaWarnings(canadaList.data?.alerts ?? [], now) : undefined), [beside, canadaList.data, now]);
   const theirs = inCanada ? canadaList.data : undefined;
   const us = useMemo(() => broadcastWarnings(withOwnList(national, own), now), [national, own, now]);
   const warnings = useMemo(() => together(us, canadaWarnings(theirs?.alerts ?? [], now)), [us, theirs, now]);
@@ -93,5 +101,5 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
     const canada: WarningsState = fresh ? "ready" : canadaList.isLoading ? "loading" : "failed";
     return { now, clock, archived, warnings, state, standsIn, old: past, canada, zone: there.zone, local: { other: fresh ? there.other : null, color: there.color, all: fresh && there.none, covered, unread: false, bare } };
   }
-  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial && !own?.unread, covered, unread: !!own?.unread, bare } };
+  return { now, clock, archived, warnings, state, standsIn, old: past, across, local: { other: known ? other : null, all: known && none && !own?.partial && !own?.unread, covered, unread: !!own?.unread, bare } };
 }
