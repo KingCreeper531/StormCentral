@@ -115,6 +115,17 @@ describe("a rotation's card", () => {
     }
     expect(detail(near, { at: null })).toContain("Warnings come from the National Weather Service.");
   });
+  it("says nothing of a tornado warning as still to come once one is in effect for the place", () => {
+    // Under "Take cover now" in the bar the card said "When a tornado warning covers your place, take cover at once."
+    for (const at of ["warned", "calm", null] as const)
+      for (const cell of [near, { ...near, tvs: null }]) {
+        expect(detail(cell, { warned: "here", at })).not.toMatch(/covers your place|In a warning/);
+        // Right beside the warned area it's still to come.
+        expect(detail(cell, { warned: "tornado", at })).toContain("When a tornado warning covers your place");
+      }
+    expect(detail(near, { warned: "here" })).toContain("The whole warned area counts.");
+    expect(detail(near, { at: "warned" })).not.toContain("In a warning");
+  });
   it("goes by the storm's place, not by the person's", () => {
     const at = destination(near, 45, (30 * 1.852 * 8) / 60);
     const box = [[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05], [-0.05, -0.05]].map(([x, y]) => [at.lon + x!, at.lat + y!]);

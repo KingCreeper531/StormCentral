@@ -38,6 +38,8 @@ export interface SourceAlerts {
   alerts: WeatherAlert[];
   /** Alerts that are out but whose shapes aren't here yet; null when it isn't known what's out. */
   missing: string[] | null;
+  /** It may lack some (HazardsResponse). */
+  unsure?: true;
   /** When the list is from, if it couldn't be loaded anew for longer than usual. */
   asOf?: number;
 }

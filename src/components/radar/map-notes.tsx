@@ -114,12 +114,14 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   );
 }
 
+const HOUR_MS = 3_600_000;
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
 function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
   const t = useT();
   const { loop, satImage } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
   const { site, isSite, productCode } = product;
+  const hours = Math.round((loop.frames[loop.liveCount - 1]?.time ?? 0) / HOUR_MS - (loop.frames[0]?.time ?? 0) / HOUR_MS);
   const sat = layers.satellite !== "off" && satImage ? satelliteLabel(satImage.band, satImage.slotMs, timeZone, satImage.sat, t) : null;
   return (
     <>
@@ -131,6 +133,11 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
           <span>{t("The list of storms is from {time}, too old to show where they are now.", { time: untilIn(timeZone, d.cellsOld, d.now, t) })}</span>
+        </p>
+      )}
+      {loop.newestOnly && !loop.offline && loop.liveCount > 1 && (
+        <p role="status" className="overlay px-2.5 py-1 text-xs text-ink-2">
+          {loop.goingFailed ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
         </p>
       )}
       {loop.offline && loop.liveCount > 0 && (
