@@ -102,6 +102,12 @@ def main(out, *files):
             if judge.any():
                 new[name][judge] = m.predict(x[judge, :c])
             print(k, name, learn.sum(), "rows; weights", m.lr.coef_[0].round(2))
+    # Said against happened, on days the step has not learned from; only where there is a score. Before any mark is counted.
+    here = have & d.day.isin(set(chosen)).to_numpy()
+    for name, v in (("old", d.second.to_numpy()), *new.items()):
+        cut = np.quantile(v[here], [0.5, 0.8, 0.95])
+        g = np.digitize(v[here], cut)
+        print(f"{name}: chosen days, said {v[here].sum():.0f} right rows, happened {y[here].sum()};", "; ".join(f"{100 * v[here][g == i].mean():.0f} said {100 * y[here][g == i].mean():.0f} came" for i in range(4)))
     os.makedirs(out, exist_ok=True)
     open(f"{out}/days.txt", "w").write("\n".join(ds) + "\n")
     # The marks stand where the storm's tornado usually is, as for every version since the judge's version 4.
