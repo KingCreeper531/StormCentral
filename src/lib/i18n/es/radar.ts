@@ -331,6 +331,7 @@ export const RADAR: Record<string, string> = {
   "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
   "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",
   "The radar sees this storm spinning. That doesn't mean a tornado.": "El radar ve vientos que giran dentro de esta tormenta. Eso no significa que haya un tornado.",
+  "An official warning is in effect where this storm is.": "Hay un aviso oficial vigente donde está esta tormenta.",
   "When a tornado warning covers your place, take cover at once.": "Cuando un aviso de tornado cubra tu lugar, refúgiate de inmediato.",
   "arrives in about {n} min": "llega en unos {n} min",
   "{distance} {side} of {place} at {time}": "a {distance} {side} de {place} a {time}",
@@ -343,6 +344,7 @@ export const RADAR: Record<string, string> = {
     "El radar encontró una rotación estrecha y rápida en la parte más baja de esta tormenta que alcanza a ver, llamada firma de vórtice tornádico (TVS).",
   "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).":
     "El radar encontró una rotación estrecha y rápida más arriba en esta tormenta, llamada firma de vórtice tornádico elevada (ETVS).",
+  "Warnings come from the National Weather Service.": "Los avisos los emite el Servicio Nacional de Meteorología.",
   "Most of these happen without a tornado. Warnings come from the National Weather Service.": "La mayoría de estas detecciones ocurren sin tornado. Los avisos los emite el Servicio Nacional de Meteorología.",
   "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves. In a warning, the whole warned area counts.":
     "Si hay un tornado, normalmente no está en esta marca, sino a cerca de {distance} de ella, la mayoría de las veces a la derecha de la dirección en que se mueve la tormenta. En un aviso cuenta toda la zona del aviso.",
