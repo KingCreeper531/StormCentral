@@ -2,7 +2,7 @@
  * One storm, one entry. Where radars overlap each lists the storm under a name of its own, a few kilometers apart, so a
  * place had it on its way twice, and a notification told of "another storm" that was the same one.
  *
- * Counted on days of 2020 to 2025 (112,210 strong cells with another radar's near): the two entries lie 2 to 5 km apart most often, their directions 4 to 7 degrees (nine of ten under 40).
+ * Counted on days of 2022 to 2026 (112,210 strong cells with another radar's near): the two entries lie 2 to 5 km apart most often, their directions 4 to 7 degrees (nine of ten under 40).
  * With a third radar as the judge, about 5 of 100 pairs at 8 km are two storms after all, and twice as many at 11 km, or
  * where the directions differ by more than 45 degrees.
  */

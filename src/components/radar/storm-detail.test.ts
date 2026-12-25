@@ -220,8 +220,20 @@ describe("what the radar found, in plain words", () => {
     expect(text).toContain("Rotation Yes Meso, rank 8");
     expect(text).toContain("Height of the storm 41,000 ft Echo top");
     expect(text).toMatch(/Rain and ice inside the storm A huge amount VIL 45 kg\/m²/);
-    expect(text).toContain("Hail Up to 2.25 in 100% chance of hail in this storm, 80% of 1 in or larger");
+    expect(text).toContain("Hail About 2.25 in 100% chance of hail in this storm, 80% of large hail");
     expect(text).toContain("Automated, unverified signals.");
+  });
+  it("never says none of what the radar was too far away to look for", () => {
+    const text = detail({ ...near, tvs: null, meso: null, maxHailIn: null, hailProb: null, severeHailProb: null, maxDbz: 66, vil: 79, rangeKm: 280 });
+    expect(text).toContain("Hail Not known Too far from the radar to tell hail.");
+    expect(text).toContain("Rotation Not known Too far from the radar to tell.");
+    expect(text).toContain("Rain Heavy 66 dBZ");
+    expect(text).not.toMatch(/None|hail likely|0%/);
+  });
+  it("tells small hail without the list's stand-in for it, and no chance that's missing", () => {
+    expect(detail({ ...near, maxHailIn: 0.01, hailProb: 60, severeHailProb: null })).toContain("Hail Small, under 0.50 in 60% chance of hail in this storm Rotation");
+    // The scale's word for its strongest colors, but not over "Hail: None".
+    expect(detail({ ...near, maxDbz: 66, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })).toContain("Rain Heavy 66 dBZ");
   });
   it("says that there's no hail, and nothing where the radar doesn't tell", () => {
     expect(detail({ ...near, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })).toContain("Hail None 0% chance of hail");

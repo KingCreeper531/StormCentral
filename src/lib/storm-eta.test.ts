@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
 import { bearingDeg, destination, haversineKm } from "./geo";
 import { oneEach } from "./one-each";
-import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormOver, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
+import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, overhead, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 
 /** No official warning at any storm. */
@@ -184,7 +184,7 @@ describe("stormPosition", () => {
 
 describe("a storm that is here", () => {
   // 17 km west, moving east at 26 kt: overhead some 21 minutes after the scan.
-  const minutes = (min: number, c = cell) => stormOver([c], HOME, Date.parse(SCAN) + min * 60_000);
+  const minutes = (min: number, c = cell) => overhead([c], HOME, Date.parse(SCAN) + min * 60_000).over;
   it("is over the place from where it has moved to since the scan", () => {
     expect([0, 10, 17].map((m) => minutes(m))).toEqual([undefined, undefined, Date.parse(SCAN)]);
   });
@@ -255,5 +255,20 @@ describe("a storm that two radars list", () => {
     expect(come(side, near)).toEqual([expect.objectContaining({ id: "TLX-1", tvs: "TVS", also: ["INX-1"] })]);
     expect(passingStorms([side, near], HOME, now, NONE)).toEqual([]);
     expect(passingStorms([side], HOME, now, NONE)).toHaveLength(1);
+  });
+});
+
+describe("hail that no radar was near enough to look for", () => {
+  const now = Date.parse(SCAN) + 4 * 60_000;
+  const far = (id: string, o: Partial<StormCell> = {}) => ({ ...cell, id, radar: id, tvs: null, meso: null, maxHailIn: null, hailProb: null, severeHailProb: null, rangeKm: 260, maxDbz: 62, ...o }) as StormCell;
+  it("is told as not known, unless another radar knows", () => {
+    expect(incomingStorms([far("AAA")], HOME, now, NONE)).toEqual([expect.objectContaining({ hailUnseen: true, maxHailIn: null, level: 0 })]);
+    const [both] = incomingStorms([far("AAA"), far("BBB", { rangeKm: 90, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })], HOME, now, NONE);
+    expect(both).not.toHaveProperty("hailUnseen");
+  });
+  it("doesn't put a strong storm last", () => {
+    const weak = Array.from({ length: 6 }, (_, i) => far(`W${i}`, { rangeKm: 90, maxHailIn: 0, hailProb: 20, severeHailProb: 0, maxDbz: 52, ...destination(HOME, i * 40, 17), motion: { fromDeg: i * 40, speedKt: 26 } }));
+    const last = far("FAR", { ...destination(HOME, 300, 40), motion: { fromDeg: 300, speedKt: 26 } });
+    expect(incomingStorms([...weak, last], HOME, now, NONE).map((s) => s.id)).toContain("FAR");
   });
 });

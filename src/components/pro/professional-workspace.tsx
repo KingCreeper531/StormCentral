@@ -163,7 +163,7 @@ export function ProfessionalWorkspace({
   const placeWarned = usePlaceWarned(mapped, home, now, archiveAt != null);
   // Storm-relative velocity panels, and layers that need the storm's motion, default to the cells' mean motion.
   const moving = panes.some((p) => (layers.has(p.id) ? /\bstorm_wind\b|_before\b/.test(layers.get(p.id)!.code) : p.product === "vol-srv"));
-  const { query: cellsQ, cells, known: knownCells } = useLiveCells(moving || panes.some((p) => p.cells));
+  const { query: cellsQ, cells, known: knownCells, old: cellsOld } = useLiveCells(moving || panes.some((p) => p.cells));
   const timeZone = useForecast().data?.timezone;
 
   // ── Loop clock ────────────────────────────────────────────────────────────
@@ -603,7 +603,7 @@ export function ProfessionalWorkspace({
       </PanelBoundary>
     </div>
   );
-  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, selectedCell, rotations, shapes, home, srv };
+  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, cellsOld, selectedCell, rotations, shapes, home, srv };
   const layerOf = (id: string) => layers.get(id) ?? null;
 
   // ── A pop-out window: one panel, kept in step with the workspace ──────────

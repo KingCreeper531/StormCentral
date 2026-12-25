@@ -22,7 +22,7 @@ vi.mock("./pane", () => ({
   PaneFailed: () => null,
 }));
 
-const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", lat: 40.17, lon: -100.89, tvs: "TVS", motion: null } as StormCell;
+const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: new Date().toISOString(), lat: 40.17, lon: -100.89, tvs: "TVS", motion: null } as StormCell;
 const settings = { app: { ...useAppStore.getInitialState() }, pro: { ...useProStore.getInitialState() } };
 
 describe("the storm cells on the Pro panels", () => {

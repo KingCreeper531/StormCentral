@@ -8,7 +8,7 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { DEFAULT_RADAR, useAppStore, type RadarSettings } from "@/store/app-store";
 import { useRadarData, type RadarData } from "./use-radar-data";
 
-const cell = (id: string, tvs: StormCell["tvs"]): StormCell => ({ id, radar: "GLD", stormId: id, time: "2019-05-17T22:32:00Z", lat: 40.17, lon: -100.89, tvs, meso: null, severeHailProb: null, hailProb: null, maxHailIn: null, vil: null, maxDbz: 60, topKft: null, motion: null, rangeKm: null }) as StormCell;
+const cell = (id: string, tvs: StormCell["tvs"]): StormCell => ({ id, radar: "GLD", stormId: id, time: new Date().toISOString(), lat: 40.17, lon: -100.89, tvs, meso: null, severeHailProb: null, hailProb: null, maxHailIn: null, vil: null, maxDbz: 60, topKft: null, motion: null, rangeKm: null }) as StormCell;
 
 /** The radar page's data with today's storm cells loaded already, as they are after a first look at the map. */
 function data(settings: Partial<RadarSettings>, archiveAt: number | null = null, warnings: Partial<WeatherAlert>[] = []): RadarData {
