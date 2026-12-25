@@ -48,3 +48,13 @@ Written before the key was opened:
 - In 17 storms the radar was more than 85 km away for at least part of the half hour (7, 8, 9, 11, 12, 15, 20, 23, 25, 26, 27, 28, 30, 36, 37, 40, 43): there the lowest part of the storm is hidden or coarse.
 - Where a stronger sign lay beside the marked place but within about 10 km (4, 36, 42) I counted it, because the question is "within 10 km".
 - If these scores were real chances, about 21 of the 48 would become tornadoes. They're meant to put the storms in order, more than as exact chances.
+
+## After the key was opened
+
+Counted by the rule on branch `tornado-early`: 64 [50 to 77] of 100 pairs, not shown (65 was asked for).
+
+One number tried afterwards, on these same 48 storms, so it's a hint and no proof: **growth of the couplet**.
+- For each lowest sweep (up to 0.2 degrees over the lowest angle), `couplet()` in `draw.py`: velocities unfolded by region, then a median over 3 gates along each beam; the largest cyclonic difference between two beams at the same range, at most 2.5 km apart, both within 5 km of the place, which moves with the storm.
+- Growth = median of these differences in the last 8 minutes (0 to under 8 before `scans_to_utc`) less the median from 15 to under 31 minutes before. If one of the two spans has no sweep, the median of all sweeps stands in for it.
+- 70 [56 to 82] of 100 pairs; against ordinary storms with a warning 61 [44 to 77], against those without 78 [64 to 90]. 90 % ranges, storms drawn again 3,000 times. No other definition was tried.
+- The last 8 minutes alone: 67 [52 to 81].
