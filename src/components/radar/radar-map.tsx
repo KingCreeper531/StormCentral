@@ -166,16 +166,14 @@ function mapKey(map: MlMap): number {
   return keys.get(map)!;
 }
 
-/** Hands a map that's just made to the picture that was there before it (./radar-stage). */
+/** Hands a map that's just made to the picture that was there before it (./map-stage). */
 function TakeOver({ map, dressed, onMade }: { map: MlMap; dressed: DressedStyle | null; onMade: (made: MadeMap | null) => void }) {
   useLayoutEffect(() => onMade({ map, dressed }), [map, dressed, onMade]);
-  useLayoutEffect(
-    () => () => {
-      pictured.add(map);
-      onMade(null);
-    },
-    [map, onMade],
-  );
+  useLayoutEffect(() => {
+    // From now on: once that picture is done, this map must not get another.
+    pictured.add(map);
+    return () => onMade(null);
+  }, [map, onMade]);
   return null;
 }
 
@@ -213,7 +211,7 @@ export interface RadarMapProps {
   calm?: CalmMap | null;
   /** The zoom the place is shown at; left out, the radar page's own. */
   zoom?: number;
-  /** A picture was there before this map (./radar-stage): where it stands, and who takes the map once it's made. Null: no more. */
+  /** A picture was there before this map (./map-stage): where it stands, and who takes the map once it's made. Null: no more. */
   before?: { state: () => FlatCameraState; onMade: (made: MadeMap | null) => void } | null;
   /** There won't be a map, or it has gone. */
   onNoMap?: () => void;

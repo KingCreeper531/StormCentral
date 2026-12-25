@@ -40,7 +40,7 @@ interface Props extends Omit<RadarMapProps, "before" | "onNoMap" | "onMap" | "pa
  * The map is then made where the camera stands and takes the picture over. A finger that moves it before that isn't
  * lost: it moves the camera, and then the map until it lets go.
  */
-export function RadarStage({ onMap, framed, tilted, ...props }: Props) {
+export function MapStage({ onMap, framed, tilted, ...props }: Props) {
   const t = useT();
   const { data, opening, padding, calm = null } = props;
   const { loc } = data;
@@ -122,7 +122,7 @@ function useEarlyLand(data: RadarData, wanted: boolean): { ground: string; dress
     );
     return () => stop.abort();
   }, [wanted, own, id, lang]);
-  const dressed = useMemo(() => (raw?.id === id ? dressStyle(raw.style, { style: chosen, dark: isDarkBasemap(id), town, streets, clear: true }) : null), [raw, id, chosen, town, streets]);
+  const dressed = useMemo(() => (wanted && raw?.id === id ? dressStyle(raw.style, { style: chosen, dark: isDarkBasemap(id), town, streets, clear: true }) : null), [wanted, raw, id, chosen, town, streets]);
   return { ground: groundOf(id, chosen), dressed };
 }
 

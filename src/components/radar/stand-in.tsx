@@ -24,7 +24,7 @@ import type { RadarData } from "./use-radar-data";
 const RADAR_WORDS_MS = 500;
 
 export interface StandInProps {
-  /** What the picture begins on: a map that has nothing yet, or the camera before there's a map (./radar-stage). */
+  /** What the picture begins on: a map that has nothing yet, or the camera before there's a map (./map-stage). */
   on: MlMap | FlatCamera;
   /** The map, once it's made. It takes the picture over. */
   map: MlMap | null;

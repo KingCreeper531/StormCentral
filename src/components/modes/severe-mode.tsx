@@ -25,7 +25,7 @@ import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
 import { Archive, ColorHint, Drawing, FloatingDetail, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
-import { RadarStage } from "../radar/radar-stage";
+import { MapStage } from "../radar/map-stage";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
@@ -360,7 +360,7 @@ export function SevereMode() {
             // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
             style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
-            <RadarStage
+            <MapStage
               data={data}
               opening={opening}
               selection={onMap}
