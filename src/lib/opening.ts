@@ -512,6 +512,8 @@ export interface OpeningInput {
   canada?: "none" | "loading" | "unknown";
   /** When that list was loaded, epoch ms. */
   canadaAt?: number;
+  /** How many messages for the place nobody could read (AlertsResponse.unread). */
+  unread?: number;
   /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
   partial?: boolean;
   /** With `partial`: when the alerts of other kinds in it were last checked, epoch ms. */
@@ -534,7 +536,7 @@ export interface OpeningInput {
  * - `storm`: no warning of any kind here, but a storm is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
  * - `uncovered`: the NWS doesn't warn for this place; `notice` says so, or what Environment Canada says. Not calm.
- * - `partial`: nothing leads, but only the storm-based warnings could be loaded; `notice` says so. Not calm.
+ * - `partial`: nothing leads, but only the storm-based warnings could be loaded, or one came that can't be read; `notice` says so. Not calm.
  * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty. Also an example's, whatever its alerts.
  */
 export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "partial" | "quiet";
@@ -566,7 +568,7 @@ export interface Opening {
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet, or nobody we ask covers the place. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string; /** Its words "See weather.gov." lead to the place's page there. */ link?: true } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
   /** A warning leads, and the place's list couldn't be refreshed or is old and being asked for again: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
@@ -681,7 +683,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const name = placeInSentence(place.name);
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
-  const known: OpeningKind = !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial ? "partial" : "quiet";
+  const known: OpeningKind = !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial || input.unread ? "partial" : "quiet";
   // Our estimate never stands above an official warning for the place, whatever it's for (a Flood Warning, high wind):
   // the storm is in the tracking list then. One that has a warning itself, and is coming, is official too.
   const under = storm != null && storm.from !== "warning" && alerts.some(isWarning);
@@ -717,7 +719,9 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
                   : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
               }
             : // Beside a warning that leads too: a watch may be missing.
-              input.partial && (fresh || level)
+              input.unread && (fresh || level)
+              ? { about: "partial", title: t("A weather alert is out that this app can't read"), detail: t("See weather.gov."), link: true }
+              : input.partial && (fresh || level)
               ? {
                   about: "partial",
                   title: some ? t("Some county-wide alerts may be missing") : t("Tornado, thunderstorm and flash flood warnings only"),
@@ -743,7 +747,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
     example,
-    unsure: example != null && (!fresh || !!input.partial || !covered),
+    unsure: example != null && (!fresh || !!input.partial || !!input.unread || !covered),
     unled: example ? coming : null,
   };
 }

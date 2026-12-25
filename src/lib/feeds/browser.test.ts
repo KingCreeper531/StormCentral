@@ -132,8 +132,8 @@ describe("browserFeed", () => {
     });
 
     it("aren't asked of our server for a place the weather service says it can't answer for", async () => {
-      expect(await ask(() => after(100, new HttpError("out of bounds", 400)), async () => from("server"))).toEqual({ who: "out of bounds", at: 0.1, asked: [] });
-      expect(await ask(() => after(6000, new HttpError("out of bounds", 400)), hangs as never)).toMatchObject({ who: "out of bounds", at: 6 });
+      expect(await ask(() => after(100, new HttpError("out of bounds", 400)), async () => from("server"))).toEqual({ who: "out of bounds", at: 0.2, asked: [] }); // (asked once more with the point alone)
+      expect(await ask(() => after(6000, new HttpError("out of bounds", 400)), hangs as never)).toMatchObject({ who: "out of bounds", at: 12 });
     });
   });
 

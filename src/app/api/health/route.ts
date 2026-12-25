@@ -3,7 +3,7 @@ import { databaseState } from "@/lib/db/status";
 import { pushState } from "@/lib/server/push/watch";
 import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
-import { weatherServiceState } from "@/lib/feeds/weather-service";
+import { questionRefused, weatherServiceState } from "@/lib/feeds/weather-service";
 
 /**
  * Runs a look at the database once the answer is out. Vercel has to be told to wait for it, or it freezes the function
@@ -25,6 +25,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  *
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
+ * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's
+ * alerts as we ask it, and only the point alone still works (`askPoint` in lib/feeds/alerts.ts): the question needs a look.
  */
 export function GET() {
   return Response.json(
@@ -37,6 +39,7 @@ export function GET() {
       joined: joinedHealth(),
       clock: clockState(),
       weather: weatherServiceState(),
+      ...(questionRefused() && { weatherQuestion: "refused" }),
     },
     // Read by public/offline.html too, which has another address in the Android app and asks the backup copy as well.
     { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } },

@@ -79,6 +79,10 @@ export interface AlertsResponse {
   partial?: true;
   /** With `partial`, on a page: the alerts of other kinds in it are from the place's last own list, of this time (epoch ms). */
   othersAt?: number;
+  /** How many messages in it nobody can read, not even what they are: with any, an empty list never says there are no warnings. */
+  unread?: number;
+  /** Of the country's list: storms' warnings that came without an outline, which every other one of its list has. */
+  noOutline?: WeatherAlert[];
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
   /** When the NWS's own list last changed, by its clock (`clockOff`). */

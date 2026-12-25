@@ -18,7 +18,7 @@ import { clockFromIso, hashId } from "../alerting/format";
 import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
 import { spotOf, watchedPlaces } from "../alerting/watch";
-import { calledEvent, normalizeAlerts, type RawAlertFeature } from "../alerts";
+import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
@@ -57,8 +57,11 @@ export interface TellIO {
   showing(): Promise<{ tag: string; title: string; body: string }[]>;
 }
 
-/** The alerts in the weather service's answer that are on at `now`. */
-export const listedIn = (answer: { features: RawAlertFeature[] }, now: number): WeatherAlert[] => normalizeAlerts(answer.features, now);
+/** The alerts in the weather service's answer that are on at `now`; null with one in it that can't be read, for that may be the one looked for. */
+export const listedIn = (answer: { features: RawAlertFeature[] }, now: number): WeatherAlert[] | null => {
+  const { alerts, unread } = readAlerts(answer.features, now);
+  return unread.length ? null : alerts;
+};
 
 /** As the page names them (alerting/notify-web.ts). */
 export const tagOf = (id: number) => `stormcentral-${id}`;

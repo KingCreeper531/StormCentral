@@ -11,6 +11,8 @@ interface State {
   failedAt: number;
   /** When it refused a question (429 or 403), within the window. */
   refused: number[];
+  /** When it last took a question for a place only without the words we put beside the point. */
+  misunderstood?: number;
 }
 /** One per process: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralWeather?: State };
@@ -31,6 +33,11 @@ export function noteAnswer(host: string, status: number | null, now = Date.now()
   s.failingSince ||= now;
   s.failedAt = now;
 }
+
+/** It answered 400 to the question for a place's alerts, and took it with the point alone. */
+export const noteQuestionRefused = (now = Date.now()) => void (s.misunderstood = now);
+/** Whether that has been so in the last hour. */
+export const questionRefused = (now = Date.now()): boolean => now - (s.misunderstood ?? -Infinity) < 60 * 60_000;
 
 /** "answering" (or not asked lately), "silent" after five minutes of nothing but failures, "refusing" after a few refusals within five minutes. */
 export function weatherServiceState(now = Date.now()): "answering" | "silent" | "refusing" {

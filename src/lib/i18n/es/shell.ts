@@ -77,6 +77,7 @@ export const SHELL: Record<string, string> = {
   "the scorecard": "el marcador",
   "air quality": "la calidad del aire",
   "the forecast": "el pronóstico",
+  "the form": "el formulario",
   "Kp data": "los datos de Kp",
   "satellite elements": "los elementos orbitales de los satélites",
   "NWS warnings": "Avisos del NWS",

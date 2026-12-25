@@ -115,10 +115,10 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
 const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-/** By the NWS's time. The national list standing in lacks what has no outline: by it, no notification is taken down. */
+/** By the NWS's time. The national list standing in lacks what has no outline: by it, no notification is taken down. Nor by one with a message that can't be read. */
 function listAt({ lat, lon }: { lat: number; lon: number }): number {
   const list = lists.get(pointOf(lat, lon))?.data;
-  return list && !list.partial ? Date.parse(list.listChanged ?? "") : NaN;
+  return list && !list.partial && !list.unread ? Date.parse(list.listChanged ?? "") : NaN;
 }
 
 export const pageIO: EngineIO = {

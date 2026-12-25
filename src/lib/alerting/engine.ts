@@ -123,7 +123,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const end = a.ends ?? a.expires;
   const from = start != null && untilFromIso(a.onset!, now, lang, h24);
   const when = !from
-    ? translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
+    ? !Number.isFinite(Date.parse(end)) ? "" : translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
@@ -136,7 +136,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
     a.tags.includes("PDS") ? translate(lang, "Particularly dangerous situation.") : "",
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
   ].filter(Boolean).join(" ");
-  const detail = (a.headline ?? a.areaDesc ?? "").replace(/\s+/g, " ").trim();
+  const detail = (a.headline || a.areaDesc || "").replace(/\s+/g, " ").trim();
   return {
     id: hashId(idOf(news, spot)),
     title: translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
