@@ -39,6 +39,19 @@ describe("our estimate for the leading storm", () => {
     expect(["Culbertson", "McCook"]).toContain(e.name);
     expect(e.from.lat).toBeGreaterThan(40.09);
   });
+  it("draws no arrow to a town beside the storm's way, but to the next one on it", () => {
+    // Heading east from here; one town 2 km ahead and 7 km to the side, another straight ahead.
+    const east: StormMotion = { time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 30, positions: [[-100.8, 40.15]] };
+    const beside = { name: "Beside", lat: 40.215, lon: -100.77, size: 1 };
+    const onward = { name: "Onward", lat: 40.16, lon: -100.7, size: 2 };
+    const at = (towns: (typeof beside)[], cells: StormCell[] = []) => airEstimate({ lead, motion: east, cells, place: null, towns, now: NOW })?.name;
+    expect(at([beside, onward])).toBe("Onward");
+    expect(at([beside])).toBeUndefined();
+    // The same from the radar's own track, where the warning's line has nothing either.
+    const tracked = { ...cell, lat: 40.15, lon: -100.8, motion: { fromDeg: 270, speedKt: 30 } } as StormCell;
+    expect(at([beside], [tracked])).toBeUndefined();
+    expect(at([beside, onward], [tracked])).toBe("Onward");
+  });
   it("says nothing without a storm to follow, after the warning's end, or for a flood", () => {
     expect(airEstimate({ lead, motion: null, cells: [], place: CULBERTSON, towns, now: NOW })).toBeNull();
     expect(airEstimate({ lead: { ...lead, ends: "2019-05-17T22:43:00Z" }, motion, cells: [cell], place: CULBERTSON, towns, now: NOW })).toBeNull();
