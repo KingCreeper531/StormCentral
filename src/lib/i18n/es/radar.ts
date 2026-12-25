@@ -853,6 +853,8 @@ export const RADAR: Record<string, string> = {
   "The nearest radar, {site}, hasn't sent a picture for over an hour.": "El radar más cercano, {site}, no envía imágenes desde hace más de una hora.",
   "The nearest radar, {site}, hasn't sent a picture for {n} minutes.": "El radar más cercano, {site}, no envía imágenes desde hace {n} minutos.",
   "Rain near you could be missing here.": "Puede faltar lluvia cerca de ti.",
+  "no outline": "sin contorno",
+  "The map may be missing some warnings.": "Es posible que falten algunos avisos en el mapa.",
   "Heavier rain follows.": "Después viene lluvia más fuerte.",
   "Heavier snow follows.": "Después viene nieve más fuerte.",
 };

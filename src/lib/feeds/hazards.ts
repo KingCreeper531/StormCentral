@@ -12,7 +12,7 @@
  * kept and only new ones loaded (see held-shapes.ts).
  */
 import { isPast, trueNow } from "./true-time";
-import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, hasEnded } from "../alerts";
+import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
@@ -197,7 +197,8 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
         sent,
         effective: iso(p.onset) ?? sent,
         onset: iso(p.onset),
-        expires: iso(p.expiration) ?? iso(p.ends) ?? sent,
+        // Without an end it's taken to go on.
+        expires: iso(p.expiration) ?? iso(p.ends) ?? "",
         ends: iso(p.ends),
         sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
         url: p.url ?? null,
@@ -276,7 +277,7 @@ async function wwaShapes(which: string[] | "all") {
 
 /** The storm-based warnings as api.weather.gov has them (minutes ahead of the map service), read like the map's. */
 export function parseStormPolygons(features: RawAlertFeature[], now = trueNow()): WeatherAlert[] {
-  const live = features.filter((f) => f.geometry && f.properties.messageType !== "Cancel");
+  const live = features.flatMap((f) => readable(f) ?? []).filter((f) => f.geometry && f.properties.messageType !== "Cancel");
   return parseWwa(
     {
       features: live.map(({ geometry, properties: p }) => ({
@@ -541,9 +542,10 @@ async function storms() {
   const answer = await upstreamJson<{ features?: RawAlertFeature[]; pagination?: { next?: string } }>(STORMS, { headers: { Accept: "application/geo+json" }, timeoutMs: 8_000 });
   const features = featuresOf(answer);
   // One without a polygon can't be drawn until the map service has it too: until then, what it replaces counts as out.
-  const out = features.flatMap(({ geometry, properties: p }) => [p.id, ...(geometry ? [] : (p.references ?? []).map((r) => r.identifier))]);
+  const out = features.flatMap((f) => readable(f) ?? []).flatMap(({ geometry, properties: p }) => [p.id, ...(geometry ? [] : (p.references ?? []).map((r) => r.identifier))]);
   // Only a complete list says that what isn't on it is over.
-  return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next ? [] : out.filter((id) => id !== undefined)) };
+  // Nor one with a message that can't be read.
+  return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next || !features.every((f) => readable(f)) ? [] : out.filter((id) => id !== undefined)) };
 }
 
 /** The US map alone: what is out, as drawn. */

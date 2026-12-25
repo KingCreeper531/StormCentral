@@ -90,6 +90,18 @@ public class CanadaTextTest {
         assertFalse(CanadaText.asNws(new JSONObject().put("error", "x")).has("features"));
     }
 
+    /** The reader of the NWS's messages must leave them as they are, and the alarm for the night isn't for them yet, nor the page's lead for names nobody here knows. */
+    @Test
+    public void staysWholeAndRingsNoAlarm() throws Exception {
+        JSONObject alert = new JSONObject(cases().getJSONObject(0).getJSONObject("alert").toString()).put("event", "Tornado Warning");
+        JSONObject read = AlertReader.read(CanadaText.asNws(new JSONObject().put("alerts", new JSONArray().put(alert))).getJSONArray("features").get(0));
+        assertEquals(alert.toString(), read.toString());
+        assertEquals("", NightRules.kind(read));
+        assertEquals(null, NightRules.around(read, 46.1, -64.8));
+        assertTrue(WarningRules.leads(read));
+        assertFalse(WarningRules.leads(alert.put("event", "Arctic Outflow Warning")));
+    }
+
     @Test
     public void saysWhereTheRestIsOfATextThatIsTooLong() throws Exception {
         JSONObject c = cases().getJSONObject(0);

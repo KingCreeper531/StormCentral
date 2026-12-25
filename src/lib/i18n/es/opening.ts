@@ -321,6 +321,8 @@ export const OPENING: Record<string, string> = {
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
   "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundación repentina",
   "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
+  "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta aplicación no puede leer",
+  "See weather.gov.": "Consulta weather.gov.",
   "Watches may be missing too.": "También pueden faltar vigilancias.",
   "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
   "Leave right away.": "Sal de inmediato.",

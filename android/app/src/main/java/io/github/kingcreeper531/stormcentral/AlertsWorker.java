@@ -286,8 +286,10 @@ public final class AlertsWorker extends Worker {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
                 warnings += r[0];
                 sent += r[1];
-                known++;
-                if (p == home || (home != null && p == sameSpot(all, home))) homeWarned = r[2] > 0;
+                // With a message that can't be read there's no "no warnings", nor a dry day.
+                if (r[3] > 0) result.problem(CheckResult.WARNINGS, p.name);
+                else known++;
+                if (p == home || (home != null && p == sameSpot(all, home))) homeWarned = r[2] + r[3] > 0;
             } catch (NotCovered e) {
                 // Asking again won't help, and its silence is no "no warnings".
                 result.problem(CheckResult.NOT_COVERED, p.name);
@@ -369,6 +371,7 @@ public final class AlertsWorker extends Worker {
 
     /** So long the NWS's word counts that it doesn't warn for a spot, while it isn't answering. */
     private static final long NOT_US_MS = 7 * 24 * HOUR;
+    private static final long ASK_ALONE_MS = 24 * HOUR;
 
     /**
      * What Environment Canada has out at a place, in the form of the NWS's answer. By our server, which loads Canada's whole
@@ -386,7 +389,7 @@ public final class AlertsWorker extends Worker {
         }
     }
 
-    /** Returns {active matching warnings, notifications sent}. */
+    /** Returns {active matching warnings, notifications sent, those that lead the page and storm watches, messages that can't be read}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
@@ -397,9 +400,18 @@ public final class AlertsWorker extends Worker {
             bytes = getBytes(url, "application/geo+json", null, answered);
             if (notUs.remove(spot(p)) != null) writeJson(ctx, NOT_US, notUs);
         } catch (IOException e) {
-            // Its answer for a place outside the area it warns for. It is asked every time: a wrong one mustn't last.
-            if ("HTTP 400".equals(e.getMessage())) writeJson(ctx, NOT_US, notUs.put(spot(p), now));
-            else if (now - notUs.optLong(spot(p), 0) > NOT_US_MS) throw e;
+            // Its answer for a place outside the area it warns for, and what it would say if it no longer knew a word of
+            // the question: so once a day it is asked again with the point alone (askPoint in src/lib/feeds/alerts.ts).
+            boolean refused = "HTTP 400".equals(e.getMessage());
+            long since = now - notUs.optLong(spot(p), 0);
+            if (refused && (since < 0 || since > ASK_ALONE_MS)) {
+                try {
+                    bytes = getBytes("https://api.weather.gov/alerts/active?point=" + fmt(p.lat) + "," + fmt(p.lon), "application/geo+json", null, answered);
+                } catch (IOException again) {
+                    if ("HTTP 400".equals(again.getMessage())) writeJson(ctx, NOT_US, notUs.put(spot(p), now));
+                    else if (since > NOT_US_MS) throw again;
+                }
+            } else if (!refused && since > NOT_US_MS) throw e;
         }
         JSONObject answer = bytes == null ? askCanada(cfg, settings, p, answered) : new JSONObject(new String(bytes, "UTF-8"));
         JSONArray features = answer.optJSONArray("features");
@@ -412,19 +424,31 @@ public final class AlertsWorker extends Worker {
         List<JSONObject> all = new ArrayList<>();
         List<JSONObject> alerts = new ArrayList<>();
         int leading = 0;
+        int unread = 0;
         for (int i = 0; i < features.length(); i++) {
-            JSONObject props = features.optJSONObject(i) == null ? null : features.optJSONObject(i).optJSONObject("properties");
-            if (props == null) continue;
-            props.put(NightRules.AREA, features.optJSONObject(i).optJSONObject("geometry"));
+            if (AlertReader.notActual(features.opt(i))) continue;
+            JSONObject props = null;
+            try {
+                props = AlertReader.read(features.opt(i));
+            } catch (JSONException | RuntimeException e) {
+                // One that can't be read takes no other with it.
+            }
+            if (props == null) {
+                unread++;
+                continue;
+            }
+            // The NWS lists it for this very place: without an outline that's all there is to go by at night.
+            if (!props.has(NightRules.AREA)) props.put(NightRules.AREA, NightRules.around(props, p.lat, p.lon));
             all.add(props);
             if (WarningRules.inEffect(props, now) && (WarningRules.leads(props) || WarningRules.watches(props))) leading++;
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
         int sent = announce(ctx, cfg, p, alerts, all, now);
-        long changed = IsoTime.parse(str(answer, "updated"));
+        // With one that can't be read, nothing is taken down for being missing: that one may be about it.
+        long changed = unread > 0 ? IsoTime.NONE : IsoTime.parse(str(answer, "updated"));
         update(ctx, cfg, p, all, bytes == null, now, changed, off);
         if (bytes == null && CanadaText.saysNothing(answer)) throw new IOException("Canada's list may lack some");
-        return new int[] {alerts.size(), sent, leading};
+        return new int[] {alerts.size(), sent, leading, unread};
     }
 
     /**

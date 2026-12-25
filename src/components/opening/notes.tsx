@@ -207,7 +207,7 @@ export function StormLead({
  * place the National Weather Service doesn't cover. Nothing when a warning or
  * "we can't check warnings" already leads, or a watch is shown.
  */
-export function CheckLine({ model: m, className }: { model: Pick<Model, "opening">; className?: string }) {
+export function CheckLine({ model: m, className }: { model: Pick<Model, "opening" | "place">; className?: string }) {
   const { noWarnings, notice } = m.opening;
   const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
   if (!line) return null;
@@ -217,8 +217,14 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
       <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
       <p className="min-w-0 break-words">
         <b className="block font-semibold">{line.title}</b>
-        <span className="text-ink-2">{line.detail}</span>
-        {!noWarnings && notice?.link && (
+        {!noWarnings && notice?.link === true ? (
+          <a href={weatherGov(m.place)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center underline underline-offset-2">
+            {line.detail}
+          </a>
+        ) : (
+          <span className="text-ink-2">{line.detail}</span>
+        )}
+        {!noWarnings && typeof notice?.link === "object" && (
           <a href={notice.link.href} target="_blank" rel="noopener noreferrer" className="block w-fit font-semibold underline underline-offset-2 pointer-coarse:py-2.5">
             {notice.link.label}
           </a>
