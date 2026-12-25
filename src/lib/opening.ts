@@ -8,11 +8,12 @@
  * only ever come from a successful, recent answer. And estimates of ours are
  * always called ours, next to "Follow official warnings".
  */
-import { endsAt } from "./alerting/told";
+import { endsAt, floodLevel } from "./alerting/told";
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, calledEvent, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
+import { withRiver } from "./flood-part";
 import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
@@ -210,9 +211,9 @@ export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, 
   return parts.length ? parts.join(" ") : null;
 }
 
-/** The name on the slab or row: an emergency goes by that name. */
-export function warningName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
-  return eventName(t.lang, calledEvent(a));
+/** The name on the slab or row: an emergency goes by that name, a river's flood by how bad it gets, and where. */
+export function warningName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "description" | "sent">>, t: Translator): string {
+  return withRiver(eventName(t.lang, calledEvent(a)), a, t);
 }
 
 /** Longer than this, "until" goes on a line of its own under the name. */
@@ -595,7 +596,8 @@ export const alertRow = (a: WeatherAlert, say: Speaking, example?: string | null
   alert: a,
   name: example ? `${example}: ${warningName(a, say.t)}` : warningName(a, say.t),
   until: untilText(a, say),
-  level: example ? null : slabLevel(a),
+  // Major flooding of a river has no slab of its own, and must not look like the watch under it.
+  level: example ? null : (slabLevel(a) ?? (floodLevel(a) > 1 ? "orange" : null)),
 });
 
 export interface Opening {

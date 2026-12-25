@@ -10,6 +10,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
+import { useRivers, withRiver } from "@/lib/flood-part";
 import { eventName } from "@/lib/i18n/nws-events";
 import { FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -190,6 +191,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
+  useRivers(ranked.map((x) => x.alert));
   const top = ranked[0];
   // Under a warning, or a storm that leads the page, more than one line would leave no map. The open sheet has the rest.
   const large = useMediaQuery(LARGE_TEXT);
@@ -216,7 +218,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
-  } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
+  } else if (top) line = { color: top.alert.color, title: withRiver(eventName(t.lang, top.alert.event), top.alert, t), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.

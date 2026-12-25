@@ -1,0 +1,194 @@
+{
+ "about": "What flood warnings are told as. The page (rivers.test.ts) and Android (RiversTest.java) run this same list, so their rules can't differ. The National Weather Service's own bulletins, most of December 25, 2026, without the lines nobody reads here.",
+ "checks": [
+  {
+   "about": "major flooding forecast, moderate already, the crest tomorrow",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:10:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and major flooding is\nforecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* IMPACTS...At 21.0 feet, Widespread flooding in Fairfield, including\nBloomfield Avenue. Residences between Route 80 and Route 46 flood.\nRoute 46 East in Wayne is shut down. Commercial properties on\nBloomfield Avenue in West Caldwell are flooded.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 21.1 feet\nearly tomorrow afternoon.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Major flooding forecast: Passaic River at Pine Brook. Highest early tomorrow afternoon. It's flooding already. Many buildings and roads can be under water.",
+   "es": "Pronóstico de inundación mayor: Passaic River en Pine Brook. Nivel más alto: mañana a primera hora de la tarde. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "the same bulletin read the next morning: its tomorrow is today",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:10:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and major flooding is\nforecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* IMPACTS...At 21.0 feet, Widespread flooding in Fairfield, including\nBloomfield Avenue. Residences between Route 80 and Route 46 flood.\nRoute 46 East in Wayne is shut down. Commercial properties on\nBloomfield Avenue in West Caldwell are flooded.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 21.1 feet\nearly tomorrow afternoon.",
+   "now": "2026-12-26T12:00:00Z",
+   "en": "Major flooding forecast: Passaic River at Pine Brook. Highest early this afternoon. It's flooding already. Many buildings and roads can be under water.",
+   "es": "Pronóstico de inundación mayor: Passaic River en Pine Brook. Nivel más alto: hoy a primera hora de la tarde. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "and once the crest it named is past",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:10:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and major flooding is\nforecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* IMPACTS...At 21.0 feet, Widespread flooding in Fairfield, including\nBloomfield Avenue. Residences between Route 80 and Route 46 flood.\nRoute 46 East in Wayne is shut down. Commercial properties on\nBloomfield Avenue in West Caldwell are flooded.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 21.1 feet\nearly tomorrow afternoon.",
+   "now": "2026-12-26T23:30:00Z",
+   "en": "Major flooding forecast: Passaic River at Pine Brook. It's flooding already. Many buildings and roads can be under water.",
+   "es": "Pronóstico de inundación mayor: Passaic River en Pine Brook. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "a place the river lies above",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:10:00-05:00",
+   "description": "* WHAT...Minor flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Passaic River above Singac.\n\n* IMPACTS...At 11.0 feet, Little Falls Road in Fairfield floods.\nFlooding increases across the Singac section of Little Falls.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 11.3 feet\nearly tomorrow afternoon.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Moderate flooding forecast: Passaic River above Singac. Highest early tomorrow afternoon. It's flooding already. Some buildings and roads near the river can be under water.",
+   "es": "Pronóstico de inundación moderada: Passaic River aguas arriba de Singac. Nivel más alto: mañana a primera hora de la tarde. Ya hay inundación. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "still rising, without a crest",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:10:00-05:00",
+   "description": "* WHAT...Minor flooding is forecast.\n\n* WHERE...Passaic River at Chatham.\n\n* IMPACTS...At 6.5 feet, The Central and Bridge Avenue bridges in\nChatham Township are subject to closures. Edgewood Road is closed.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise above flood stage\ntomorrow morning and continue rising to 6.5 feet early Monday\nmorning. Additional rises are possible thereafter.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Minor flooding forecast: Passaic River at Chatham. The water is expected to rise. Low roads and low ground near the river can be under water.",
+   "es": "Pronóstico de inundación menor: Passaic River en Chatham. Se espera que el agua suba. Puede haber agua en caminos y terrenos bajos cerca del río."
+  },
+  {
+   "about": "major flooding now, near a place",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:10:00-05:00",
+   "description": "* WHAT...Major flooding is occurring and major flooding is forecast.\nThis approaches the flood of record.\n\n* WHERE...Yantic River near Yantic.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 14.7 feet\nthis morning. It will then fall below flood stage late this\nevening.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Major flooding now: Yantic River near Yantic. Highest this morning. Many buildings and roads can be under water.",
+   "es": "Inundación mayor ahora: Yantic River cerca de Yantic. Nivel más alto: esta mañana. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "falling, and still high",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:02:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Ramapo River near Mahwah.\n\n* IMPACTS...At 9.0 feet, State Route 202 floods downstream. Moderate\nflooding along Route 202 and Route 17. Water into backyards. Minor\nflooding along Brakeshoe Place, Brook Street and Catherine Avenue.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to fall below flood stage late\ntonight and continue falling to 6.1 feet early Monday morning.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Moderate flooding now: Ramapo River near Mahwah. The water is expected to fall, but it's still high. Some buildings and roads near the river can be under water.",
+   "es": "Inundación moderada ahora: Ramapo River cerca de Mahwah. Se espera que el agua baje, pero sigue alta. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "a crest around midnight, close to the record",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:15:00-05:00",
+   "description": "* WHAT...Minor flooding is forecast. This approaches the flood of\nrecord.\n\n* WHERE...North Branch Rancocas Creek at Pemberton.\n\n* IMPACTS...At 2.5 feet, Some minor flooding begins in Eastampton\nalong Rustic, Peninsula, and Paducah Roads. Lee Street, Joe Road,\nand Jill Court in Southampton also begin to flood.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise above flood stage this\nafternoon and continue rising to a crest of 3.0 feet just after\nmidnight tonight where it will remain into Sunday.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Minor flooding forecast: North Branch Rancocas Creek at Pemberton. Highest around midnight tonight. Low roads and low ground near the river can be under water.",
+   "es": "Pronóstico de inundación menor: North Branch Rancocas Creek en Pemberton. Nivel más alto: hacia la medianoche de hoy. Puede haber agua en caminos y terrenos bajos cerca del río."
+  },
+  {
+   "about": "the same after midnight",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:15:00-05:00",
+   "description": "* WHAT...Minor flooding is forecast. This approaches the flood of\nrecord.\n\n* WHERE...North Branch Rancocas Creek at Pemberton.\n\n* IMPACTS...At 2.5 feet, Some minor flooding begins in Eastampton\nalong Rustic, Peninsula, and Paducah Roads. Lee Street, Joe Road,\nand Jill Court in Southampton also begin to flood.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise above flood stage this\nafternoon and continue rising to a crest of 3.0 feet just after\nmidnight tonight where it will remain into Sunday.",
+   "now": "2026-12-26T06:00:00Z",
+   "en": "Minor flooding forecast: North Branch Rancocas Creek at Pemberton. Highest just after midnight. Low roads and low ground near the river can be under water.",
+   "es": "Pronóstico de inundación menor: North Branch Rancocas Creek en Pemberton. Nivel más alto: poco después de la medianoche. Puede haber agua en caminos y terrenos bajos cerca del río."
+  },
+  {
+   "about": "a gauge whose name is no place",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T05:29:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Rockaway River at Boonton Below Resvr.\n\n* IMPACTS...At 7.7 feet, Change Bridge Road in Montville, north of\nWoodmont Road and south of Stiles Lane, floods. River Road in\nMontville floods near Condurso's Garden Center. Both roads are\nclosed.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 7.5 feet\nthis morning. It will then fall below flood stage Sunday morning.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Moderate flooding now: Rockaway River. Highest this morning. Some buildings and roads near the river can be under water.",
+   "es": "Inundación moderada ahora: Rockaway River. Nivel más alto: esta mañana. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "a WHAT line that says two things: only the river",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T04:38:00-05:00",
+   "description": "* WHAT...No flooding is currently forecast at Raritan, however minor\nflooding remains at South Branch.\n\n* WHERE...North Branch Raritan River at Raritan.\n\n* IMPACTS...At 8.0 feet, North Branch Park floods.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to fall to 3.9 feet early Monday\nmorning.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "North Branch Raritan River at Raritan.",
+   "es": "North Branch Raritan River en Raritan."
+  },
+  {
+   "about": "a place with a second word for how it lies",
+   "event": "Flood Warning",
+   "sent": "2026-12-24T21:30:00-05:00",
+   "description": "* WHAT...Major flooding is occurring and major flooding is forecast.\n\n* WHERE...St Johns River near Above Lake Harney.\n\n* IMPACTS...At 10.8 feet, Water covers State Road 46 and it may\nbecome impassable near Jungle Road and Prevatt Road. Standing water\non secondary roads near the river deepens to more than three feet\nin some areas. Flooding becomes more significant to structures and\nmarinas from above Lake Harney to the Lake Jesup area.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 11.0 feet\njust after midnight tonight.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Major flooding now: St Johns River above Lake Harney. Many buildings and roads can be under water.",
+   "es": "Inundación mayor ahora: St Johns River aguas arriba de Lake Harney. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "a gauge's name with a number",
+   "event": "Flood Warning",
+   "sent": "2026-12-24T21:27:00-05:00",
+   "description": "* WHAT...Minor flooding is occurring and minor to moderate flooding\nis forecast.\n\n* WHERE...St Johns River near Cocoa 9w.\n\n* IMPACTS...At 16.5 feet, Road flooding in the Stratford Drive area\nof Cocoa. Flooding of streets and approaching low lying structures\nin the Lake Washington area of Melbourne.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 16.5 feet\njust after midnight tonight.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Moderate flooding forecast: St Johns River. It's flooding already. Some buildings and roads near the river can be under water.",
+   "es": "Pronóstico de inundación moderada: St Johns River. Ya hay inundación. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "a doubled word",
+   "event": "Flood Warning",
+   "sent": "2026-12-24T22:51:00-05:00",
+   "description": "* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* WHERE...French Broad River at at Grove Bridge Rd in Blantyre.\n\n* IMPACTS...At 17.0 feet, Minor Flooding continues.  Floodwaters\ncontinue to inundate farmland between the French Broad River and\nthe old  railroad bed. Floodwaters may start to inundate the\nshoulders of River Road near the Big Willow Road intersection.\nFloodwaters continue to impact boat access areas at Grove Bridge\nRd. and Crab Creek Rd.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to fall below flood stage early\ntomorrow afternoon and continue falling to 9.2 feet Tuesday\nevening.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Minor flooding now: French Broad River. The water is expected to fall, but it's still high. Low roads and low ground near the river can be under water.",
+   "es": "Inundación menor ahora: French Broad River. Se espera que el agua baje, pero sigue alta. Puede haber agua en caminos y terrenos bajos cerca del río."
+  },
+  {
+   "about": "early tomorrow",
+   "event": "Flood Warning",
+   "sent": "2026-12-24T22:09:00-05:00",
+   "description": "* WHAT...Moderate flooding is forecast.\n\n* WHERE...Congaree River at Carolina Eastman.\n\n* IMPACTS...At 115.0 feet, Flooding occurs in low lying areas of the\nCongaree National Park. At 119.0 feet, Extensive flooding occurs in\nthe Congaree National Park. Some area farmland is flooded.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise above flood stage just\nafter midnight tonight to a crest of 120.5 feet early Saturday\nmorning. It will then fall below flood stage early Monday\nmorning.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Moderate flooding forecast: Congaree River at Carolina Eastman. Highest early tomorrow morning. Some buildings and roads near the river can be under water.",
+   "es": "Pronóstico de inundación moderada: Congaree River en Carolina Eastman. Nivel más alto: mañana de madrugada. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "a crest days ahead, and a road in brackets",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T00:25:00-05:00",
+   "description": "* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* WHERE...Withlacoochee River above Valdosta (Skipper Bridge Rd).\n\n* IMPACTS...At 142.0 feet, Skipper Bridge Road floods near Coppage\nRoad, Adams Road, Rowland Road, and Rowland Lane. Additional roads\ndownstream may flood within the next 2 to 3 days.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 141.6 feet\nSunday morning.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Minor flooding now: Withlacoochee River above Valdosta. Highest Sunday morning. Low roads and low ground near the river can be under water.",
+   "es": "Inundación menor ahora: Withlacoochee River aguas arriba de Valdosta. Nivel más alto: el domingo por la mañana. Puede haber agua en caminos y terrenos bajos cerca del río."
+  },
+  {
+   "about": "no gauge: the river stands with what happens",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T00:55:00-05:00",
+   "description": "* WHAT...Flooding caused by excessive rainfall continues along the\nManasquan River at Allenwood.\n\n* WHERE...Southeastern Monmouth County in central New Jersey...\nNortheastern Ocean County in southern New Jersey...\n\n* IMPACTS...Flooding of rivers, creeks, streams, and other low-lying\nand flood-prone locations is imminent or occurring. Expect many\nareas of slow moving or standing water.\n\n* ADDITIONAL DETAILS...",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Manasquan River at Allenwood.",
+   "es": "Manasquan River en Allenwood."
+  },
+  {
+   "about": "a dam: no river named, today's words stay",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T03:29:00-05:00",
+   "description": "* WHAT...Flooding caused by a dam or levee failure is occurring.\n\n* WHERE...Southwestern Coffee County in southeastern Georgia...\n\n* IMPACTS...Flooding due to a partial breach of Hilliards Pond dam.\n\n* ADDITIONAL DETAILS...",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "",
+   "es": ""
+  },
+  {
+   "about": "counties, no river",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T04:49:00-05:00",
+   "description": "* WHAT...Flooding caused by excessive rainfall is expected.\n\n* WHERE...Bristol County in southeastern Massachusetts...\nPlymouth County in southeastern Massachusetts...\nBristol County in Rhode Island...\nKent County in Rhode Island...\nNewport County in Rhode Island...\nProvidence County in Rhode Island...\nWashington County in Rhode Island...\n\n* IMPACTS...Flooding of rivers, creeks, streams, and other low-lying\nand flood-prone locations is imminent or occurring.\n\n* ADDITIONAL DETAILS...",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "",
+   "es": ""
+  },
+  {
+   "about": "a stretch of river after the gauge (Des Moines office, the time made up)",
+   "event": "Flood Warning",
+   "sent": "2026-06-01T10:00:00-05:00",
+   "description": "* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* WHERE...South Skunk River at Colfax, or from the Jasper-Polk County\nLine to the Jasper-Marion County line.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to continue falling.",
+   "now": "2026-06-01T16:00:00Z",
+   "en": "Minor flooding now: South Skunk River at Colfax. The water is expected to fall, but it's still high. Low roads and low ground near the river can be under water.",
+   "es": "Inundación menor ahora: South Skunk River en Colfax. Se espera que el agua baje, pero sigue alta. Puede haber agua en caminos y terrenos bajos cerca del río."
+  },
+  {
+   "about": "a slip of the pen: it rises \"to fall\", so neither is said",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T04:38:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and moderate flooding is\nforecast.\n\n* WHERE...Raritan River at Manville.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to fall below flood\nstage this morning.",
+   "now": "2026-12-25T11:00:00Z",
+   "en": "Moderate flooding now: Raritan River at Manville. Some buildings and roads near the river can be under water.",
+   "es": "Inundación moderada ahora: Raritan River en Manville. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  }
+ ]
+}

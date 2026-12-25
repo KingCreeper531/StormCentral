@@ -6,6 +6,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
 import { isMexicanZone, warnedByCanada } from "@/lib/canada";
 import { isExample } from "@/lib/first-visit";
+import { useRivers } from "@/lib/flood-part";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
@@ -164,7 +165,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const mexico = uncovered && isMexicanZone(timeZone);
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
-  const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
+  // Its words change once the code that names rivers is here.
+  const rivers = useRivers(here);
+  const say = useMemo<Speaking & { clock: number; rivers: unknown }>(() => ({ t, units, now, timeZone, clock, rivers }), [t, units, now, timeZone, clock, rivers]);
   const { storms, passing, turning, over, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
 
   const unknown = usePlaceUnknown(local, answered, now);

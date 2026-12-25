@@ -11,6 +11,7 @@ import { alertCategory, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { canadaLangOf, canadaPage } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
+import { floodMeaning, useRivers, withRiver } from "@/lib/flood-part";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
@@ -160,7 +161,9 @@ export function AlertDetail({
   const today = useNow();
   const over = endsAt(a) < today;
   const past = over ? keyOfAlert(a) : null;
-  const event = eventName(t.lang, a.event);
+  useRivers([a]);
+  const event = withRiver(eventName(t.lang, a.event), a, t);
+  const flood = floodMeaning(a, now, t);
   const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
@@ -197,6 +200,8 @@ export function AlertDetail({
       {!whole && <Covers alert={a} place={loc} own={own} past={over} />}
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
+
+      {flood && !over && !replaced && <p className="mt-2 text-sm leading-[1.375rem] font-medium text-ink">{flood}</p>}
 
       {tags.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
