@@ -266,6 +266,10 @@ public class StoredForecastTest {
         assertEquals(95, code(73, new int[] {63, 95, 73}, 90, 30, 90));
         // Three hours of heavy snow name the day whatever else falls.
         assertEquals(75, code(75, new int[] {51, 51, 51, 51, 51, 51, 51, 75, 75, 75}, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90));
+        // An hour that isn't known doesn't hide the ice in the others, and an unlikely one of ice doesn't name a day of rain.
+        assertEquals(66, code(63, new int[] {63, 66, 63, -1}, 90, 90, 90, 0));
+        assertEquals(63, code(63, new int[] {56, 63, 63}, 3, 90, 90));
+        assertEquals(65, code(68, new int[] {65, 65, 68}, 90, 90, 30));
         // All of it over: the sky's. An hour that isn't known: the day's own.
         assertEquals(3, code(73, new int[] {3, 2, 1}, 5, 5, 5));
         assertEquals(61, code(61, new int[] {3, 2, -1}, 5, 5, 5));

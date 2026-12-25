@@ -16,6 +16,8 @@ export interface MadeUp {
   /** The day that has the weather, from today (0) on. */
   k: number;
   source: (typeof SOURCES)[number];
+  /** One hour of it has no code. */
+  hole: boolean;
 }
 
 /** `make`: the functions under test, so that an older version can be asked for the same days. */
@@ -41,6 +43,9 @@ export function madeUpDays(count: number, seed: number, make: { withDayChances: 
     }
     const base = pick([15, 45, 75, 95]);
     const code = kinds.map((x) => pick(CODES[x]));
+    // On every ninth day the hour from 10 to 11 PM has no code.
+    const hole = n % 9 === 8;
+    const holed = (codes: number[]) => codes.map((c, i) => (hole && i === k * 24 + 23 ? null : c));
     const chance = kinds.map((x) => (x === "dry" ? Math.floor(random() * 15) : Math.min(100, Math.max(1, Math.round(base + (random() - 0.5) * 30)))));
     const mm = kinds.map((x) => (x === "dry" ? 0 : x === "heavy" ? 2 + random() * 2 : x === "storm" ? 5 : x === "drizzle" ? 0.2 : 0.3 + random() * 2));
     const cm = kinds.map((x, i) => (x === "snow" ? mm[i]! * 0.7 : x === "heavy" ? mm[i]! : 0));
@@ -55,13 +60,13 @@ export function madeUpDays(count: number, seed: number, make: { withDayChances: 
         lat, lon, elevation: 80, timezone: "America/New_York", utcOffsetSeconds: -18_000, fetchedAt: now * 1000, us: source !== "world",
         minutely15: source === "mix" ? { time: quarters.map((q) => q.t), precip: quarters.map((q) => q.mm) } : null,
         current: { time: now, temp: 5, feelsLike: 5, rh: 80, code: 3, cloud: 90, isDay: 1, precip: 0, windSpeed: 3, windDir: 180, windGust: 5 },
-        hourly: { time, code: codes, precipProb: chance, precip: mm, snowfall: cm, temp, feelsLike: temp, dewPoint: temp, rh: all(90), cloud: all(90), wind10: all(3), gust10: all(5), wind80: all(5), wind120: all(5), wind180: all(5), dir10: all(180) },
+        hourly: { time, code: holed(codes), precipProb: chance, precip: mm, snowfall: cm, temp, feelsLike: temp, dewPoint: temp, rh: all(90), cloud: all(90), wind10: all(3), gust10: all(5), wind80: all(5), wind120: all(5), wind180: all(5), dir10: all(180) },
         daily: { time: days, code: top(codes), tMax: days.map(() => 12), tMin: days.map(() => -1), precipSum: days.map(() => 5), precipProbMax: days.map((_, d) => Math.max(...chance.slice(d * 24 + 1, d * 24 + 25))), windMax: days.map(() => 5), gustMax: days.map(() => 8), uvMax: days.map(() => 1) },
         ...(source === "nws" && { source: "nws" }),
       }) as unknown as Forecast;
     const own = make.withDayChances(raw(code), null, now * 1000);
     // The Blend has no freezing rain; and where it has thunder, the best match may have plain rain.
     const f = source === "mix" ? make.mixUs(make.withDayChances(raw(code.map((c, i) => (kinds[i] === "storm" ? 63 : c))), null, now * 1000), { hourly: raw(code.map((c, i) => (kinds[i] === "ice" ? 61 : c))).hourly, daily: raw(code.map((c, i) => (kinds[i] === "ice" ? 61 : c))).daily } as Blend, now) : own;
-    return { f, now: now * 1000, k, source };
+    return { f, now: now * 1000, k, source, hole };
   });
 }

@@ -59,22 +59,24 @@ function restOfDay(f: Forecast, i: number): number | null {
 }
 
 /** Where they say more than the code does. */
-const runsOf = (code: number | null | undefined, course: DayCourse | null): { runs?: DayRun[] } => (course && (course.runs.length > 1 || course.runs[0]!.heavy || (isStorm(code) && course.runs[0]!.kind !== "storm")) ? { runs: course.runs } : {});
+const runsOf = (code: number | null | undefined, course: DayCourse | null): { runs?: DayRun[] } => (course && (course.runs.length > 1 || course.runs[0]!.heavy != null || (isStorm(code) && course.runs[0]!.kind !== "storm")) ? { runs: course.runs } : {});
 
-/** What day `k` is called at `at`, as the page has it then. */
+/** What day `k` is called at `at`, as the page has it then. Only with that day and the next: this is asked for every hour. */
 function nameAt(f: Forecast, k: number, at: number): DayLeft {
-  const g = withDayChances(f, null, at);
-  const course = dayCourse(g, k, at);
-  return { code: g.daily.code[k] ?? 3, what: dayFalls(g, k, at).kind, ...runsOf(g.daily.code[k], course) };
+  const daily = Object.fromEntries(Object.entries(f.daily).map(([key, s]) => [key, s?.slice(k, k + 2)])) as Forecast["daily"];
+  const g = withDayChances({ ...f, daily }, null, at);
+  const course = dayCourse(g, 0, at);
+  return { code: g.daily.code[0] ?? 3, what: dayFalls(g, 0, at).kind, ...runsOf(g.daily.code[0], course) };
 }
 
-/** The same for hour `i`: only where it changes with the hours that are over. */
-function leftOfDay(f: Forecast, i: number, now: number): { left?: DayLeft } {
+/** The same for hour `i`: only where it changes with the hours that are over. `whole`: the days' names from now on, each worked out once. */
+function leftOfDay(f: Forecast, i: number, now: number, whole: Map<number, string>): { left?: DayLeft } {
   const at = Math.max(now, f.hourly.time[i]! * 1000);
   const k = f.daily.time.findLastIndex((t) => t * 1000 <= at);
   if (k < 0) return {};
-  const [left, whole] = [nameAt(f, k, at), nameAt(f, k, Math.max(now, f.daily.time[k]! * 1000))];
-  return JSON.stringify(left) === JSON.stringify(whole) ? {} : { left };
+  if (!whole.has(k)) whole.set(k, JSON.stringify(nameAt(f, k, Math.max(now, f.daily.time[k]! * 1000))));
+  const left = nameAt(f, k, at);
+  return JSON.stringify(left) === whole.get(k) ? {} : { left };
 }
 
 export function storedForecast(at: { lat: number; lon: number }, f: Forecast, now: number): StoredForecast {
@@ -88,8 +90,9 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
     days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }), ...runsOf(d.code[i], course) });
   }
   const hours: StoredForecast["hours"] = [];
+  const whole = new Map<number, string>();
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
-    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[fallsIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i), ...leftOfDay(f, i, now) });
+    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[fallsIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i), ...leftOfDay(f, i, now, whole) });
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);

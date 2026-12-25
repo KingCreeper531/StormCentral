@@ -444,7 +444,7 @@ final class WeatherWidgetData {
         if (t.isEmpty()) return 3;
         if (t.contains("THUNDER")) return 95;
         if (t.contains("HAIL")) return 96;
-        if (t.equals("RAIN_AND_SNOW")) return 67;
+        if (t.equals("RAIN_AND_SNOW")) return 68;
         if (t.contains("SNOW")) return t.contains("HEAVY") || t.contains("STORM") ? 75 : t.contains("LIGHT") ? 71 : t.contains("SHOWER") ? 85 : 73;
         if (t.contains("SHOWER")) return t.contains("HEAVY") ? 82 : t.contains("LIGHT") || t.contains("CHANCE") ? 80 : 81;
         if (t.contains("RAIN")) return t.contains("HEAVY") ? 65 : t.contains("LIGHT") ? 61 : 63;

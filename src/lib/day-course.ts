@@ -5,8 +5,8 @@ export interface DayRun {
   kind: DayFalls;
   /** When it begins (ms). */
   at: number;
-  /** Snow with an hour or more of heavy snow in it. */
-  heavy?: true;
+  /** When its first hour of heavy snow begins (ms), if it has any. */
+  heavy?: number;
 }
 export interface DayCourse {
   /** The day's own weather code. */
@@ -15,8 +15,9 @@ export interface DayCourse {
   runs: DayRun[];
 }
 
-/** A single hour under this chance (%) isn't a change of the weather. */
+/** The only hour of its kind, under this chance (%) and with less snow (cm), isn't a change of the weather. */
 const LIKELY = 50;
+const SOME_SNOW = 1;
 
 /** Null when nothing falls in the hours left, or a part of them isn't known. */
 export function dayCourse(f: Days, k: number, now: number): DayCourse | null {
@@ -32,6 +33,17 @@ export function dayCourse(f: Days, k: number, now: number): DayCourse | null {
       else runs.push({ ...r });
       return runs;
     }, []);
-  const real = together(wet.map((h) => ({ kind: h.kind, at: h.at, hours: [h] }))).filter(({ kind, hours }) => kind === main || kind === "storm" || kind === "ice" || hours.length > 1 || hours[0]!.chance >= LIKELY || isHeavySnow(hours[0]!.code));
-  return { code, runs: together(real).map(({ kind, at, hours }) => ({ kind, at, ...(hours.some((h) => isHeavySnow(h.code)) && { heavy: true as const }) })) };
+  /** Whether what falls is worth a word: several hours count together, also when something else falls between them. */
+  const told = (kind: DayFalls) => {
+    const all = wet.filter((h) => h.kind === kind);
+    return kind === main || kind === "storm" || kind === "ice" || all.length > 1 || all.some((h) => h.chance >= LIKELY || h.cm >= SOME_SNOW || isHeavySnow(h.code));
+  };
+  const runs = together(wet.filter((h) => told(h.kind)).map((h) => ({ kind: h.kind, at: h.at, hours: [h] })));
+  return {
+    code,
+    runs: runs.map(({ kind, at, hours }) => {
+      const heavy = hours.find((h) => isHeavySnow(h.code))?.at;
+      return { kind, at, ...(heavy != null && { heavy }) };
+    }),
+  };
 }
