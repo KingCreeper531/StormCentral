@@ -508,6 +508,7 @@ export const RADAR: Record<string, string> = {
   "Live now · {n} chaser": "En vivo · {n} cazador",
   "Live now · {n} chasers": "En vivo · {n} cazadores",
   "No storm chasers on the list are live right now.": "Ningún cazador de la lista está en vivo ahora.",
+  "the storm chaser streams": "las transmisiones de los cazadores de tormentas",
   "Storm chasers on YouTube": "Cazadores de tormentas en YouTube",
   "Not live": "Sin transmisión",
   "{n} watching": "{n} viendo",

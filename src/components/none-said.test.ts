@@ -229,8 +229,44 @@ describe("the same of storms, reports and the rest", () => {
       expect(draw("severe", page, seed, 1)).toMatch(says);
       expect(draw("severe", page, seed, null)).not.toMatch(says);
     }
-    const streams = (data?: object) => words(renderToStaticMarkup(createElement(ChaserStreams, { data, error: null, chaserFor: () => null, onShowOnMap: () => {}, now: NOW } as unknown as React.ComponentProps<typeof ChaserStreams>)));
+    const streams = (data?: object) => words(renderToStaticMarkup(createElement(ChaserStreams, { streams: { data, error: null, errorUpdateCount: 0, fetchStatus: "idle" }, chaserFor: () => null, onShowOnMap: () => {}, now: NOW } as unknown as React.ComponentProps<typeof ChaserStreams>)));
     expect(streams({ live: [], channels: [] })).toContain("No storm chasers on the list are live");
     expect(streams()).not.toContain("No storm chasers");
+  });
+});
+
+describe("without a connection the lists on Radar say so: a question only waits then, and \"Loading\" would stand there for as long as that lasts", () => {
+  const storms = radar((data) => createElement(StormsTab, { data, ...tabProps }));
+  const reports = radar((data) => createElement(ReportsTab, { data, ...tabProps }));
+  const empty: Seed = [[qk.stormCells, { cells: [] }], [qk.stormReports(LSR_HOURS), { reports: [], hours: LSR_HOURS }], [qk.tropical, { storms: [], updated: "" }], [["webcams"], { cams: [] }]];
+  const missing = (html: string) => [...html.matchAll(/Couldn't load ([\w ]+)\. Check your connection and try again\./g)].map((m) => m[1]);
+
+  it.each([["no answer", null, true], ["old empty answers", 400, false]] as const)("%s", (_, min, cams) => {
+    const [a, b] = [draw("severe", storms, empty, min), draw("severe", reports, empty, min)];
+    expect(missing(a)).toEqual([...(cams ? ["the live cameras"] : []), "the NEXRAD storm cells", "the NHC storms", "the NWS storm reports"]);
+    expect(missing(b)).toEqual(["the NWS storm reports", "the spotter posts"]);
+    for (const page of [a, b]) expect(page).not.toMatch(/Loading|No (storm|radar|reports|active)/);
+    onlineManager.setOnline(true);
+    for (const page of [storms, reports]) {
+      expect(draw("severe", page, empty, min)).toContain("Loading");
+      expect(missing(draw("severe", page, empty, min))).toEqual([]);
+    }
+  });
+
+  it("what an old answer has stays listed, with that note", () => {
+    const report = { id: "r", kind: "hail", typeText: "HAIL", lat: place.lat, lon: place.lon, time: new Date(NOW - 60 * MIN).toISOString(), place: "1 N Norman", state: "OK" };
+    const seed: Seed = [[qk.stormReports(LSR_HOURS), { reports: [report], hours: LSR_HOURS }]];
+    for (const page of [storms, reports]) expect(draw("severe", page, seed, 20)).toContain("1 N Norman");
+    expect(missing(draw("severe", reports, seed, 20))).toContain("the NWS storm reports");
+  });
+
+  it("on Guam it's Guam's typhoon advisories that are missing", () => {
+    const home = store.location;
+    Object.assign(store, { location: { ...home, lat: 13.44, lon: 144.79, name: "Hagåtña, GU" } });
+    try {
+      expect(draw("severe", storms, [], null)).toContain("Guam's typhoon advisories couldn't be loaded");
+    } finally {
+      Object.assign(store, { location: home });
+    }
   });
 });
