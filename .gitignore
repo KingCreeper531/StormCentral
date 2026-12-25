@@ -45,3 +45,6 @@ shorts/.state/
 
 # our own radar map's process in one file (vps/app-deploy.sh)
 /.mosaic.mjs
+
+# trials of the 3D map
+out-3d/
