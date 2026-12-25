@@ -30,6 +30,8 @@ const FAILURES = 3;
 const REST_MS = 60_000;
 /** How old the note of which month is in use may get in an open app. */
 const CURRENT_MS = 6 * 3_600_000;
+/** And that of which world, which is looked at more seldom and costs who looks at the US nothing. */
+const WORLD_MS = 30 * 60_000;
 /** Squares whose lists are kept in memory. */
 const LISTS = 60;
 
@@ -256,11 +258,11 @@ export class OwnTiles {
 
   /** Outside the US. Null: neither there nor here, so it's CARTO's. */
   private async abroad(what: What, z: number, x: number, y: number, signal: AbortSignal): Promise<Tile | null> {
-    if (!this.world || this.now() - this.world.at >= CURRENT_MS) {
+    if (!this.world || this.now() - this.world.at >= WORLD_MS) {
       const asked = { at: this.now(), value: this.askWorld() };
       this.world = asked;
       // Without an answer it's asked for again in a minute.
-      void asked.value.then((w) => w ?? (asked.at -= CURRENT_MS - REST_MS));
+      void asked.value.then((w) => w ?? (asked.at -= WORLD_MS - REST_MS));
     }
     const world = await this.world.value;
     if (!world) return null;

@@ -98,6 +98,16 @@ export async function isWaiting(store: Pick<Store, "get">, month: string): Promi
   return !!(await readJson<Progress>(store, `${month}/build.json`));
 }
 
+/** A month that was begun by hand ahead of its time and isn't finished: the daily runs go on with it when there is nothing else to do. */
+export async function monthAhead(now: number, store: Pick<Store, "get">): Promise<string | null> {
+  const d = new Date(now);
+  for (const n of [0, 1]) {
+    const month = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)).toISOString().slice(0, 7);
+    if (month > monthFor(now) && (await isWaiting(store, month))) return month;
+  }
+  return null;
+}
+
 const at = (z: number, lat: number, lon: number) => {
   const n = 2 ** z;
   return { z, x: Math.floor(((lon + 180) / 360) * n), y: Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n) };
@@ -135,7 +145,8 @@ async function main(): Promise<number> {
   }
   const now = Date.now();
   if (values.world) return world(values.world, values.folder ?? `world-${new Date(now).toISOString().slice(0, 7)}`, store, log, values.area, values.trial);
-  const month = values.month ?? monthOfRun(now, !!process.env.OWN_MAP_BY_HAND, await isWaiting(store, monthFor(now)));
+  const waiting = await isWaiting(store, monthFor(now));
+  const month = values.month ?? ((!waiting && (await monthAhead(now, store))) || monthOfRun(now, !!process.env.OWN_MAP_BY_HAND, waiting));
   const wrong = notAMonth(month, now);
   if (wrong) throw new Error(wrong);
   if (values.use) {
@@ -170,7 +181,7 @@ async function main(): Promise<number> {
   // Without a start (the big files can't be had at all) it counts from the month's first day of trying.
   const days = (now - (progress?.started ?? Date.parse(`${month}-${FIRST_DAY}T00:00:00Z`))) / DAY;
   if (!isTimeToTell(days) && !values.out) {
-    log(`::notice::${month} isn't finished${progress?.trouble ? ` (${progress.trouble})` : ""}. ${month > monthFor(now) ? `Start it by hand again with this month: the daily runs only go on with it from ${month}-${FIRST_DAY}` : "The next run goes on from here"}.`);
+    log(`::notice::${month} isn't finished${progress?.trouble ? ` (${progress.trouble})` : ""}. The next run goes on from here.`);
     return 0;
   }
   console.error(`::error::${month} isn't finished after ${Math.floor(days)} days: ${progress?.trouble ?? String(trouble)}`);
