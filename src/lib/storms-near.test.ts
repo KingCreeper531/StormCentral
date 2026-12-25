@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
+import type { WeatherAlert } from "./api/types";
 import { destination } from "./geo";
 import "./i18n/all";
 import { translator } from "./i18n/core";
@@ -35,6 +36,16 @@ describe("whether any storm comes", () => {
     expect(is(one, twin, AWAY())).toEqual({ is: "comes", n: 1, eta: first });
     expect(is(one, storm(300, 30, 300))).toMatchObject({ is: "comes", n: 2 });
     expect(is(storm(0, 2, null), one)).toEqual({ is: "over" });
+  });
+  it("gives an ordinary storm no minutes from 16 on, unless an official warning holds at it", () => {
+    const rain = storm(225, 30, 225, 60, { maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 55 });
+    const far = { ...rain, ...destination(HOME, 225, 60) };
+    expect(is(rain)).not.toHaveProperty("vague");
+    expect(is(far)).toMatchObject({ is: "comes", n: 1, vague: true });
+    expect(stormsNearWords(is(far), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour.");
+    const [w, e] = [far.lon - 0.5, far.lon + 0.5];
+    const warning = { event: "Severe Thunderstorm Warning", source: "nws", ends: null, expires: new Date(NOW + 30 * 60_000).toISOString(), geometry: { type: "Polygon", coordinates: [[[w, far.lat - 0.5], [e, far.lat - 0.5], [e, far.lat + 0.5], [w, far.lat + 0.5], [w, far.lat - 0.5]]] } } as unknown as WeatherAlert;
+    expect(stormsNear([far], HOME, NOW, [warning])).not.toHaveProperty("vague");
   });
   it("doesn't rule out one that passes no farther off than its track may be wrong", () => {
     const beside = (km: number) => ({ ...storm(0, 0, 270, 40), ...destination(destination(HOME, 180, km), 270, 65) });

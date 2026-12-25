@@ -53,4 +53,11 @@ public class StormRulesTest {
         assertEquals("BOX-M9", tell(NOW, "{\"id\":\"TLX-A1\",\"level\":1}", "{\"id\":\"BOX-M9\",\"level\":0,\"hailUnseen\":true,\"maxDbz\":62}").split(" ")[0]);
         assertEquals(0, StormRules.danger(new JSONObject("{\"level\":0,\"hailUnseen\":true,\"maxDbz\":50}")));
     }
+
+    @Test
+    public void onlyAStormToldForItsRainLosesItsMinutes() throws JSONException {
+        assertEquals(false, StormRules.vague(new JSONObject("{\"onlyRain\":true,\"etaMin\":15}")));
+        assertEquals(true, StormRules.vague(new JSONObject("{\"onlyRain\":true,\"etaMin\":16}")));
+        assertEquals(false, StormRules.vague(new JSONObject("{\"etaMin\":40}")));
+    }
 }

@@ -10,6 +10,7 @@ import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
 import { FRESH_MS, dueLine, isAnswered, isRecent, isWarned, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
+import { onlyRainAt } from "@/lib/only-rain";
 import { ownTracks } from "@/lib/own-tracks";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
@@ -211,15 +212,17 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const came = useCame(place, now);
   const danger = !!overhead || wasOver > 0 || !!near || (status !== "off" && !recent && came > 0);
   // One that is over the place has no arrival any more, wherever its middle is; by an old answer it has no place here at all.
-  const storms = useMemo(
-    () =>
-      arriving?.flatMap((s): IncomingStorm[] => {
-        if (!s.over) return [s];
-        const here = overheadNow({ tracksAt, failing, over: s.over }, now) === "surely";
-        return here ? [{ ...s, ...(turning?.some((x) => x.id === s.id) && { turns: true }) }] : [];
-      }),
-    [arriving, turning, tracksAt, failing, now],
-  );
+  const storms = useMemo(() => {
+    const onlyRain = onlyRainAt(place, [...here, ...elsewhere], now);
+    const spins = (s: IncomingStorm) => !!turning?.some((x) => x.id === s.id);
+    return arriving?.flatMap((told): IncomingStorm[] => {
+      // The server says it for the notifications: this page's own warnings decide here.
+      const s = { ...told, onlyRain: undefined };
+      if (!s.over) return [onlyRain(s) && !spins(s) ? { ...s, onlyRain: true } : s];
+      const overhead = overheadNow({ tracksAt, failing, over: s.over }, now) === "surely";
+      return overhead ? [{ ...s, ...(spins(s) && { turns: true }) }] : [];
+    });
+  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere]);
   // While our server can't load it, its answers keep coming with what we had.
   const canadaAt = trueTime(canadaList.data?.kept?.eccc ?? canadaList.dataUpdatedAt);
   const opening = useMemo(
