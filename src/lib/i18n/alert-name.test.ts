@@ -5,8 +5,8 @@ import type { WatchConfig } from "../alerting/types";
 import type { WeatherAlert } from "../api/types";
 import { airName } from "../broadcast/model";
 import { parsePointWarnings } from "../feeds/storm-history-parse";
-import { warningName } from "../opening";
-import { alertName, nameAlone, tagsBeside } from "./alert-name";
+import { alertRow, warningName } from "../opening";
+import { alertName, nameAlone, nameInFull, tagsBeside } from "./alert-name";
 import "./all";
 import { translator } from "./core";
 
@@ -39,6 +39,16 @@ describe("the name of a warning", () => {
   it("has a particularly dangerous situation beside it, or on the air in it", () => {
     const a = alert("Tornado Warning", ["PDS"]);
     expect([alertName("en", a), tagsBeside(a), airName(a, translator("en"))]).toEqual(["Tornado Warning", ["PDS"], "PDS Tornado Warning"]);
+  });
+
+  it("says a particularly dangerous situation in full on a line of its own, and not of an emergency", () => {
+    const say = (lang: "en" | "es") => ({ t: translator(lang), units: "imperial", now: NOW, timeZone: "America/Chicago", h24: false }) as unknown as Parameters<typeof alertRow>[1];
+    const of = (tags: string[], event = "Tornado Warning") => (["en", "es"] as const).map((lang) => alertRow(alert(event, tags), say(lang)).name);
+    expect(of(["PDS"])).toEqual(["Tornado Warning: particularly dangerous situation", "Aviso de tornado: situación particularmente peligrosa"]);
+    expect(of(["PDS"], "Tornado Watch")[0]).toBe("Tornado Watch: particularly dangerous situation");
+    expect(of(["TORNADO EMERGENCY", "PDS"])).toEqual(["Tornado Emergency", "Emergencia de tornado"]);
+    expect(of(["CONSIDERABLE"], "Flash Flood Warning")[0]).toBe("Flash Flood Warning");
+    expect(nameInFull(alert("Tornado Warning", ["PDS"]), translator("en"))).toBe(of(["PDS"])[0]);
   });
 
   it("isn't said twice: the tags beside it leave out what it says", () => {

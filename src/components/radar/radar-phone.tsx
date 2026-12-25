@@ -10,7 +10,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
-import { alertName } from "@/lib/i18n/alert-name";
+import { nameInFull } from "@/lib/i18n/alert-name";
 import { FIXED_WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
@@ -214,8 +214,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
-    line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
-  } else if (top) line = { color: top.alert.color, title: alertName(t.lang, top.alert), sub: where(top), press: () => actions.focusAlert(top.alert) };
+    line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: detail.kind === "alert" ? nameInFull(detail.alert, t) : selectionTitle(detail, t), sub, press: () => onOpen() };
+  } else if (top) line = { color: top.alert.color, title: nameInFull(top.alert, t), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.

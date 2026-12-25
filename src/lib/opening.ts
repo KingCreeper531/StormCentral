@@ -15,7 +15,7 @@ import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import { alertName } from "./i18n/alert-name";
+import { alertName, nameInFull } from "./i18n/alert-name";
 import { isOfficialWarning, NEAR_KM, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
@@ -590,10 +590,10 @@ export interface AlertRow {
   level: SlabLevel | null;
 }
 
-/** An alert on one line, for a row of its own. `example`: the place's name when it isn't the reader's: it says where, and isn't red. */
+/** An alert on one line, for a row of its own: of two tornado warnings it has to say which is the worse. `example`: the place's name when it isn't the reader's: it says where, and isn't red. */
 export const alertRow = (a: WeatherAlert, say: Speaking, example?: string | null): AlertRow => ({
   alert: a,
-  name: example ? `${example}: ${warningName(a, say.t)}` : warningName(a, say.t),
+  name: example ? `${example}: ${nameInFull(a, say.t)}` : nameInFull(a, say.t),
   until: untilText(a, say),
   level: example ? null : slabLevel(a),
 });
