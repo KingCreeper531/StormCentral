@@ -348,12 +348,12 @@ const CODES: Record<string, string> = Object.fromEntries(
     .flatMap((x) => x.split(":")[0]!.split(",").map((code) => [code, x.split(":")[1]!])),
 );
 
-const text = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+export const text = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 /** A list of words; one word alone counts as a list of one. */
 const texts = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-const fields = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+export const fields = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 /** A time that says its zone. One without would be read by this device's own. */
-const zoned = (v: unknown): string | undefined => (typeof v === "string" && /T.*(?:Z|[+-]\d\d:?\d\d)$/i.test(v) && Number.isFinite(Date.parse(v)) ? v : undefined);
+export const zoned = (v: unknown): string | undefined => (typeof v === "string" && /T.*(?:Z|[+-]\d\d:?\d\d)$/i.test(v) && Number.isFinite(Date.parse(v)) ? v : undefined);
 
 /** When the event line says it begins and ends, always in UTC ("261223T2015Z"); "000000T0000Z" is none. */
 function lineTimes(line: string | undefined): { begins?: string; ends?: string } {
@@ -381,7 +381,7 @@ function eventName(p: Record<string, unknown>, params: Record<string, string[]>,
 }
 
 /** Its outline, or null for one that can't be drawn: of several areas, those that can. */
-function outline(v: unknown): PolygonalGeometry | null {
+export function outline(v: unknown): PolygonalGeometry | null {
   const g = v as { type?: string; coordinates?: unknown } | null | undefined;
   const drawn = (rings: unknown) => Array.isArray(rings) && rings.length > 0 && rings.every((ring) => Array.isArray(ring) && ring.length >= 4 && ring.every((at) => Array.isArray(at) && Number.isFinite(at[0]) && Number.isFinite(at[1])));
   if (g?.type === "Polygon") return drawn(g.coordinates) ? (g as PolygonalGeometry) : null;
@@ -621,7 +621,7 @@ export function readAlerts(features: readonly unknown[], now = trueNow()): { ale
 export const normalizeAlerts = (features: readonly unknown[], now?: number): WeatherAlert[] => readAlerts(features, now).alerts;
 
 /** A storm's warning, which always has an outline, came without: it can't be on the map, and stands in the list by its counties. */
-export const lacksOutline = (a: Pick<WeatherAlert, "event" | "geometry">): boolean => !a.geometry && a.event.endsWith("Warning") && (POLYGON_EVENTS as readonly string[]).includes(a.event);
+export const lacksOutline = (a: Pick<WeatherAlert, "event" | "geometry" | "source">): boolean => !a.geometry && (a.source ?? "nws") === "nws" && a.event.endsWith("Warning") && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 
 export type { RawAlertFeature };
 
@@ -697,7 +697,7 @@ export function sameHazards(before: unknown, next: unknown): HazardsResponse {
       return b && (a === b || JSON.stringify(a) === JSON.stringify(b)) ? b : a;
     });
   }
-  const said = ({ failed, missing, asOf, kept, part }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part]);
+  const said = ({ failed, missing, asOf, kept, part, unsure }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part, unsure]);
   if (alerts.length !== old.alerts.length || !alerts.every((a, i) => a === old.alerts[i])) return { ...now, alerts };
   // The same alerts in a later answer: which one it was counts for telling an older one (newestHazards).
   return said(old) === said(now) && old.made?.run === now.made?.run && old.made?.n === now.made?.n ? old : { ...now, alerts: old.alerts };

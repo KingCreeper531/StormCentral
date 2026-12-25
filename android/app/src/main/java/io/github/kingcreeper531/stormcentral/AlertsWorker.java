@@ -413,7 +413,14 @@ public final class AlertsWorker extends Worker {
                 }
             } else if (!refused && since > NOT_US_MS) throw e;
         }
-        JSONObject answer = bytes == null ? askCanada(cfg, settings, p, answered) : new JSONObject(new String(bytes, "UTF-8"));
+        JSONObject answer;
+        try {
+            answer = bytes == null ? askCanada(cfg, settings, p, answered) : new JSONObject(new String(bytes, "UTF-8"));
+        } catch (NotCovered e) {
+            // Nobody warns there: the NWS's word for it isn't kept, or one wrong moment would silence a place in the U.S.
+            if (notUs.remove(spot(p)) != null) writeJson(ctx, NOT_US, notUs);
+            throw e;
+        }
         JSONArray features = answer.optJSONArray("features");
         // Without a list it says nothing about warnings, and none is over because of it.
         if (features == null) throw new IOException("no list of alerts");

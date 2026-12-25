@@ -204,7 +204,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
 
   // ── Which warning leads ──
   const [before, setBefore] = useState<string | null>(null);
-  const picked = useMemo(() => pickLead({ now, pick, warnings, all, place, view: scene ? view : null, before }), [now, pick, warnings, all, place, scene, view, before]);
+  const picked = useMemo(() => pickLead({ now, pick, warnings, all, place, own: local.bare, view: scene ? view : null, before }), [now, pick, warnings, all, place, local.bare, scene, view, before]);
   if ((picked?.id ?? null) !== before) setBefore(picked?.id ?? null);
   const full = useAlertText(parts.lower ? picked : null).data;
   const lead = useMemo(() => (parts.lower && picked ? withFull(picked, full) : null), [parts.lower, picked, full]);
@@ -227,7 +227,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const frame = frames[loop?.index ?? 0] ?? null;
   const newest = useMemo(() => frames.reduce<number | null>((m, f) => (f.kind === "radar" && (m == null || f.time > m) ? f.time : m), null), [frames]);
   const sign = airSign({ replay: archived, playing: (loop ?? panels)?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : (panels?.newest ?? null), now: clock, live });
-  const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, view: scene ? view : null }).length), [lead, warnings, place, scene, view]);
+  const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, own: local.bare, view: scene ? view : null }).length), [lead, warnings, place, local.bare, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
   const radarFailed = !!loop?.unavailable;
   const tileUrl = loop?.frames[loop.index]?.tileUrl ?? null;
@@ -250,12 +250,12 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       leadText,
       place: scene?.name ?? place.name,
       scene: !!scene,
-      nearby: { standsIn, old, warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered },
+      nearby: { standsIn, old: old || (!scene && local.unread), warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered },
       turn,
       turnText,
       credits,
     }),
-    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, near, standsIn, old, local.other, local.all, covered, turn, turnText, credits],
+    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, near, standsIn, old, local.unread, local.other, local.all, covered, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
   const [ran, setRan] = useState(false);

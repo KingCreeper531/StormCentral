@@ -43,6 +43,8 @@ export interface HazardsResponse extends AlertsResponse {
   missing?: string[];
   /** When the US list is from, if the server hasn't been able to load it anew for longer than usual. */
   asOf?: number;
+  /** Canada's list may lack some, or has one that nobody can tell where it is for: it never says that there are none. */
+  unsure?: true;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
   kept?: Partial<Record<AlertSource, number>>;
   /** From our server: which of its answers this is. A later one has a higher number, and a server that was started anew has another `run`. */
@@ -419,7 +421,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
         id: `eccc-${p.province ?? "ca"}-${p.alert_code ?? "x"}-${hash(key(p))}`,
         event,
         sent,
-        expires: iso(p.expiration_datetime) ?? sent,
+        expires: iso(p.expiration_datetime) ?? "",
         ends: iso(p.event_end_datetime),
         areaDesc: areas.join("; "),
         sender: "Environment and Climate Change Canada",
@@ -571,16 +573,17 @@ export const restoreShapes = (alerts: readonly WeatherAlert[]) =>
   );
 
 /** The list as the map has it, worked out once for each: the same list gives the very same answer. */
-const drawn = new WeakMap<CanadaList, WeatherAlert[]>();
-function mapOf(list: CanadaList): WeatherAlert[] {
+const drawn = new WeakMap<CanadaList, Drawn>();
+type Drawn = { alerts: WeatherAlert[]; unsure?: true };
+function mapOf(list: CanadaList): Drawn {
   const known = drawn.get(list);
   if (known) return known;
-  const alerts = parseEccc({ features: list.features });
-  drawn.set(list, alerts);
-  return alerts;
+  const made: Drawn = { alerts: parseEccc({ features: list.features }), ...((list.partial || list.unread > 0) && { unsure: true }) };
+  drawn.set(list, made);
+  return made;
 }
 
-const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[]> }[] = [
+const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[] | Drawn> }[] = [
   {
     id: "spc",
     ttl: 120_000,
@@ -618,10 +621,11 @@ const latest = new Map<AlertSource, { list: SourceAlerts; at: number }>();
 function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
   const load = async () => {
     try {
-      const alerts = await s.load();
+      const got = await s.load();
+      const { alerts, unsure }: Drawn = Array.isArray(got) ? { alerts: got } : got;
       const before = latest.get(s.id)?.list;
       // Asked anew, and nothing has changed: the same list, or every browser gets it again (a new answer has another time in it).
-      const list: SourceAlerts = before && JSON.stringify(before.alerts) === JSON.stringify(alerts) ? before : { alerts, missing: [] };
+      const list: SourceAlerts = before && before.unsure === unsure && JSON.stringify(before.alerts) === JSON.stringify(alerts) ? before : { alerts, missing: [], ...(unsure && { unsure }) };
       late.delete(s.id);
       latest.set(s.id, { list, at: Date.now() });
       return list;
@@ -700,6 +704,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
       failed,
       ...(missing.length ? { missing } : {}),
       ...(asOf ? { asOf } : {}),
+      ...(parts.some((p) => p.unsure) && { unsure: true as const }),
       ...(RUN && { made: { run: RUN, n: ++made } }),
     };
     answers.set(key, { parts, data });

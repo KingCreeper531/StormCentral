@@ -122,7 +122,7 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
 const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-/** By the time of whoever warns there. The national list standing in lacks what has no outline, and Canada's can be cut short: by those, no notification is taken down. Nor by one with a message that can't be read. */
+/** By the time of whoever warns there. The national list standing in lacks what has no outline, Canada's can be cut short, and a message that can't be read may be the one looked for: by those, no notification is taken down. */
 function listAt({ lat, lon }: { lat: number; lon: number }): number {
   const list = lists.get(pointOf(lat, lon))?.data;
   return list && !list.partial && !list.unread ? Date.parse(list.listChanged ?? "") : NaN;

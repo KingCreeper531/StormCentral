@@ -11,7 +11,7 @@ const { addLines, readBack, recordStorms, stormRecorder, STORMS_FILE } = await i
 
 const NOW = Date.parse("2026-12-24T09:48:00Z");
 const alert = (id: string, name: string, more: Partial<EcccFeature["properties"]> = {}): EcccFeature => ({ id, geometry: null, properties: { alert_type: "warning", alert_name_en: name, status_en: "issued", ...more } });
-const list = (features: EcccFeature[], partial = false): CanadaList => ({ features, asOf: "2026-12-24T09:47:30.000Z", partial });
+const list = (features: EcccFeature[], partial = false): CanadaList => ({ features, asOf: "2026-12-24T09:47:30.000Z", partial, unread: 0 });
 const folder = () => mkdtempSync(path.join(tmpdir(), "storms-"));
 const read = (dir: string) => readFileSync(path.join(dir, STORMS_FILE), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
 

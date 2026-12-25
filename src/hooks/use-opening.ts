@@ -176,8 +176,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const canada = useMemo(() => {
     if (!inCanada) return undefined;
     const { data, dataUpdatedAt } = canadaList;
-    // Kept from before, late or left out: it can't say there's none.
-    if (!data || data.failed.length || now - trueTime(dataUpdatedAt) > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
+    // Kept from before, late or left out, or with one that can't be read: it can't say there's none.
+    if (!data || data.failed.length || data.unsure || now - trueTime(dataUpdatedAt) > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
     // At the edge of a warned area, whose outline is rounded off: not for us to say.
     return data.alerts.some((a) => a.geometry && distanceToGeometryKm(a.geometry, place) < EDGE_KM) ? "unknown" : "none";
   }, [inCanada, canadaList, now, place]);

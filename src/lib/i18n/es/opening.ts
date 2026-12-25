@@ -64,6 +64,7 @@ export const OPENING: Record<string, string> = {
   "{place} is outside the area it covers.": "{place} está fuera del área que cubre.",
   "Your area is outside the area it covers.": "Tu zona está fuera del área que cubre.",
   "It covers the county or zone {place} is in.": "Cubre el condado o la zona donde está {place}.",
+  "The exact area isn't given.": "No se indica la zona exacta.",
   "It covers the county or zone you are looking at.": "Cubre el condado o la zona que estás viendo.",
   "It covers the region {place} is in.": "Cubre la región donde está {place}.",
   "It covers the region you are looking at.": "Cubre la región que estás viendo.",

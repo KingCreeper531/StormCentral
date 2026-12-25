@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import checks from "./alerting/reader-checks.json";
 import { asAlert, baseRank, HAZARD_COLORS, isUnknownDanger, lacksOutline, messageId, normalizeAlerts, readable, readAlerts } from "./alerts";
+import { nearAlerts } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 import { parseStormPolygons } from "./feeds/hazards";
 import { openingState, type OpeningInput, type Speaking } from "./opening";
@@ -105,7 +106,11 @@ describe("where it is", () => {
     const [a] = normalizeAlerts([f], NOW);
     expect(a).toMatchObject({ geometry: null, areaDesc: "Cleveland, OK" });
     expect(lacksOutline(a!)).toBe(true);
-    expect(opening({ local: [a!] }).kind).toBe("red");
+    const o = opening({ local: [a!] });
+    expect([o.kind, o.warning!.inside]).toEqual(["red", "It covers the county or zone Norman is in. The exact area isn't given."]);
+    expect(opening({ local: [a!] }, "es").warning!.inside).toMatch(/No se indica la zona exacta\.$/);
+    // Never as one that is only near.
+    expect(nearAlerts([], [a!], PLACE, 100)).toMatchObject([{ inside: true, distanceKm: 0 }]);
     expect(readMessage(f as NwsMessage, NOW).codes).toEqual(["county/OKC027"]);
   });
   it("draws the areas that can be drawn", () => {
@@ -159,14 +164,28 @@ describe("a danger by a name nobody knows", () => {
 describe("one that can't be read", () => {
   it("is said, and nothing beside it says that there are none", () => {
     const o = opening({ unread: 1 });
-    expect(o).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { title: "A weather alert is out that this app can't read", detail: "See weather.gov.", link: true } });
+    expect(o).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { title: "A weather alert is out that this app can't read", detail: "See weather.gov.", link: { label: "See weather.gov.", href: "https://forecast.weather.gov/MapClick.php?lat=35.250&lon=-97.450" } } });
     expect(opening({ unread: 1 }, "es").notice).toMatchObject({ title: "Hay una alerta meteorológica que esta aplicación no puede leer", detail: "Consulta weather.gov." });
     expect(opening({}).noWarnings).not.toBeNull();
   });
   it("is said beside a warning that leads", () => {
     const o = opening({ unread: 1, local: normalizeAlerts([message()], NOW) });
-    expect(o).toMatchObject({ kind: "red", notice: { link: true } });
+    expect(o).toMatchObject({ kind: "red", notice: { link: { label: "See weather.gov." } } });
   });
+});
+
+it("Detroit and Windsor: each is told of its own country's service, and of no other", () => {
+  const at = (name: string, lat: number, lon: number, more: Partial<OpeningInput>) => openingState({ place: { name, lat, lon }, local: [], unknown: false, checkedAt: NOW, ...more } as OpeningInput, say());
+  const detroit = at("Detroit, MI", 42.331, -83.046, { unread: 1 });
+  const windsor = at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "unknown", canadaAt: NOW });
+  expect([detroit.notice!.title, detroit.noWarnings, detroit.calm]).toEqual(["A weather alert is out that this app can't read", null, false]);
+  expect(detroit.notice!.link!.href).toBe("https://forecast.weather.gov/MapClick.php?lat=42.331&lon=-83.046");
+  expect([windsor.notice!.title, windsor.noWarnings, windsor.calm]).toEqual(["Check Environment Canada", null, false]);
+  expect(JSON.stringify(detroit.notice)).not.toMatch(/Canada|weather\.gc/);
+  expect(JSON.stringify(windsor.notice)).not.toMatch(/weather\.gov/);
+  // With whole lists on both sides neither says a word of it.
+  expect(at("Detroit, MI", 42.331, -83.046, {}).noWarnings!.title).toBe("No warnings for Detroit");
+  expect(at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "none", canadaAt: NOW }).notice!.title).toBe("Environment Canada lists no warnings for Windsor");
 });
 
 describe("the country's list", () => {
@@ -186,6 +205,16 @@ describe("the country's list", () => {
     // On air it's said too, with the place's list or without.
     const { broadcastWarnings } = await import("./broadcast/warnings");
     expect(broadcastWarnings([...list.alerts, ...list.noOutline!], Date.now())).toHaveLength(2);
+  });
+  it("is asked for without the names when the question with them is refused, on our server alone, and that is noted", async () => {
+    const time = { sent: new Date().toISOString(), ends: new Date(Date.now() + 9e5).toISOString() };
+    const features = [message({ ...time, event: "TORNADO WARNING" }), message({ ...time, id: "wind", event: "Wind Advisory", "parameters.VTEC": "(gone)" })];
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => (urls.push(String(url)), String(url).includes("event=") ? new Response("{}", { status: 400 }) : new Response(JSON.stringify({ features }), { status: 200 })));
+    const [{ national }, service] = [await import("./feeds/alerts"), await import("./feeds/weather-service")];
+    expect((await national()).alerts.map((a) => a.event)).toEqual(["Tornado Warning"]);
+    expect(urls).toHaveLength(2);
+    expect(service.questionRefused("country")).toBe(true);
   });
   it("says nothing of either on any other day", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ features: [message({ ends: new Date(Date.now() + 9e5).toISOString() })] }), { status: 200 }));
@@ -214,8 +243,8 @@ describe("the question for a place, refused", () => {
     const { ask, urls, service } = await asked(400, 200);
     expect((await ask()).alerts.map((a) => a.event)).toEqual(["Tornado Warning"]);
     expect(urls.at(-1)).toBe("https://api.weather.gov/alerts/active?point=35.250,-97.450");
-    expect(service.questionRefused()).toBe(true);
-    expect(service.questionRefused(Date.now() + 61 * 60_000)).toBe(false);
+    expect(service.questionRefused("place")).toBe(true);
+    expect(service.questionRefused("place", Date.now() + 61 * 60_000)).toBe(false);
   });
   it("means a place it doesn't cover when that is refused too, which isn't asked twice each time", async () => {
     delete (globalThis as { __stormcentralWeather?: unknown }).__stormcentralWeather;
@@ -224,6 +253,6 @@ describe("the question for a place, refused", () => {
     expect(urls).toHaveLength(2);
     await expect(ask()).rejects.toMatchObject({ status: 400 });
     expect(urls).toHaveLength(3);
-    expect(service.questionRefused()).toBe(false);
+    expect(service.questionRefused("place")).toBe(false);
   });
 });

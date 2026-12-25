@@ -8,6 +8,7 @@ import { useHeight } from "@/hooks/use-height";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
 import { FIXED_WARNING_LINE } from "@/lib/first-visit";
@@ -164,7 +165,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     const begins = startsAt(r.alert, d.now);
     const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
     // (No time where its end can't be read.)
-    return (r.inside ? (example ? t("Over {place}, {when}", { place: d.placeName, when }) : t("Over your location, {when}", { when })) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when })).replace(/, $/, "");
+    return (r.inside ? (lacksOutline(r.alert) && !example ? t("For your county, {when}", { when }) : example ? t("Over {place}, {when}", { place: d.placeName, when }) : t("Over your location, {when}", { when })) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when })).replace(/, $/, "");
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);

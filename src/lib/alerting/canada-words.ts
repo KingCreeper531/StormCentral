@@ -34,7 +34,8 @@ export function frenchTime(iso: string, now: number): string {
 function frenchWhen(a: WeatherAlert, now: number): string {
   const end = a.ends ?? a.expires;
   const start = startsAt(a, now);
-  return start == null ? `Fin${NB}: ${frenchTime(end, now)}.` : `Début${NB}: ${frenchTime(a.onset!, now)}. Fin${NB}: ${frenchTime(end, now)}.`;
+  // (No end that can be read: it goes on.)
+  return [start != null && `Début${NB}: ${frenchTime(a.onset!, now)}.`, Number.isFinite(Date.parse(end)) && `Fin${NB}: ${frenchTime(end, now)}.`].filter(Boolean).join(" ");
 }
 
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
@@ -47,7 +48,9 @@ export function canadaNotification(a: WeatherAlert, place: string, now: number, 
   const when =
     said.lang === "fr"
       ? frenchWhen(a, now)
-      : oneStop(start == null ? translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) }) : translate(lang, "From {start} until {time}.", { start: untilFromIso(a.onset!, now, lang, h24), time: endFromIso(end, now, lang, h24, start) }));
+      : !Number.isFinite(Date.parse(end))
+        ? start == null ? "" : oneStop(translate(lang, "From {start}.", { start: untilFromIso(a.onset!, now, lang, h24) }))
+        : oneStop(start == null ? translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) }) : translate(lang, "From {start} until {time}.", { start: untilFromIso(a.onset!, now, lang, h24), time: endFromIso(end, now, lang, h24, start) }));
   return {
     title: said.lang === "fr" ? `${said.name}${NB}: ${place}` : `${said.name}: ${place}`,
     // In Canada's own words and all of them, for its warnings may be passed on, not altered: what a shorter text leaves

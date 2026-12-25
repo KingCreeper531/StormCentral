@@ -4,7 +4,7 @@ import { Clock, Globe, Info, RefreshCw, ShieldCheck, Siren, TriangleAlert } from
 import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
-import { HAIL_IN, whole, type StormWords } from "@/lib/opening";
+import { HAIL_IN, weatherGov, whole, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
@@ -19,9 +19,6 @@ type Model = OpeningModel;
 const TITLE = "leading-[1.12] font-bold tracking-[-0.03em] text-balance break-words";
 const TITLE_REM = 2.0625;
 const TEXT = "text-[0.90625rem] leading-[1.3125rem] text-pretty text-ink-2";
-
-/** The place's own page at the National Weather Service. */
-export const weatherGov = ({ lat, lon }: { lat: number; lon: number }) => `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
 /** The first sentences of the note in bold: how old the last answer is. */
 function CheckedDetail({ detail }: { detail: string }) {
@@ -207,7 +204,7 @@ export function StormLead({
  * place the National Weather Service doesn't cover. Nothing when a warning or
  * "we can't check warnings" already leads, or a watch is shown.
  */
-export function CheckLine({ model: m, className }: { model: Pick<Model, "opening" | "place">; className?: string }) {
+export function CheckLine({ model: m, className }: { model: Pick<Model, "opening">; className?: string }) {
   const { noWarnings, notice } = m.opening;
   const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
   if (!line) return null;
@@ -217,14 +214,8 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
       <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
       <p className="min-w-0 break-words">
         <b className="block font-semibold">{line.title}</b>
-        {!noWarnings && notice?.link === true ? (
-          <a href={weatherGov(m.place)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center underline underline-offset-2">
-            {line.detail}
-          </a>
-        ) : (
-          <span className="text-ink-2">{line.detail}</span>
-        )}
-        {!noWarnings && typeof notice?.link === "object" && (
+        {(noWarnings || notice?.link?.label !== line.detail) && <span className="text-ink-2">{line.detail}</span>}
+        {!noWarnings && notice?.link && (
           <a href={notice.link.href} target="_blank" rel="noopener noreferrer" className="block w-fit font-semibold underline underline-offset-2 pointer-coarse:py-2.5">
             {notice.link.label}
           </a>

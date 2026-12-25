@@ -76,7 +76,8 @@ final class CanadaText {
     static String body(JSONObject props, long now, boolean es, boolean h24) {
         StringBuilder body = new StringBuilder();
         if (!said(props, "color").isEmpty()) body.append(said(props, "color")).append(". ");
-        body.append(french(props) ? frenchWhen(props, now) : when(props, now, es, h24)).append(' ');
+        String when = french(props) ? frenchWhen(props, now) : when(props, now, es, h24);
+        if (!when.isEmpty()) body.append(when).append(' ');
         String area = WarningRules.str(props, "areaDesc");
         if (!area.isEmpty()) body.append(area).append(". ");
         // All of the text: its warnings may be passed on, not altered. What a shorter one leaves out can be the advice.
@@ -113,18 +114,24 @@ final class CanadaText {
     private static String when(JSONObject props, long now, boolean es, boolean h24) {
         long start = startOf(props, now);
         boolean ahead = start != IsoTime.NONE;
+        // No end that can be read: it goes on.
+        if (WarningRules.endOf(props) == IsoTime.NONE) return !ahead ? "" : oneStop((es ? "Desde " : "From ") + WarningText.until(start, now, WarningText.zone(WarningRules.str(props, "onset")), es, h24));
         String end = WarningText.end(WarningRules.endOf(props), now, ahead ? start : now, WarningText.zone(WarningRules.endText(props)), es, h24);
         String text = ahead
                 ? (es ? "Desde " : "From ") + WarningText.until(start, now, WarningText.zone(WarningRules.str(props, "onset")), es, h24) + (es ? " hasta " : " until ") + end
                 : (es ? "Hasta " : "Until ") + end;
-        // Spanish clock times already end in a period.
+        return oneStop(text);
+    }
+
+    /** Spanish clock times already end in a period. */
+    private static String oneStop(String text) {
         return text.endsWith(".") ? text : text + ".";
     }
 
     /** "Début" and "Fin" with a colon need no "au" or "le" that would have to fit the time after them. */
     private static String frenchWhen(JSONObject props, long now) {
-        String end = "Fin" + NB + ": " + frenchTime(WarningRules.endText(props), now) + ".";
-        return startOf(props, now) == IsoTime.NONE ? end : "Début" + NB + ": " + frenchTime(WarningRules.str(props, "onset"), now) + ". " + end;
+        String end = WarningRules.endOf(props) == IsoTime.NONE ? "" : "Fin" + NB + ": " + frenchTime(WarningRules.endText(props), now) + ".";
+        return startOf(props, now) == IsoTime.NONE ? end : ("Début" + NB + ": " + frenchTime(WarningRules.str(props, "onset"), now) + ". " + end).trim();
     }
 
     /** "16 h", "16 h 5", and with the day when it isn't today: "jeudi à 16 h", "4 janvier à 16 h". */

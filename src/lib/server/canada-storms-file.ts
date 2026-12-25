@@ -24,7 +24,7 @@ const DAY_MS = 24 * 3_600_000;
 type Line =
   /** `list`: when Canada put the list together. `at`: when it got here. `first`: from the first list since the server started, so it may have been out before. */
   | { list: string; at: string; first?: true; alert: EcccFeature }
-  /** No longer on a list that is whole, or no longer red. */
+  /** No longer on a list that is whole and could all be read, or no longer red. */
   | { list: string; at: string; gone: string };
 
 /** Thunderstorms and tornadoes, and red ones of any kind: none of those has been seen here in real data. */
@@ -46,7 +46,7 @@ export function stormRecorder(known = new Map<string, string>()): (list: CanadaL
       lines.push({ ...when, ...(first && { first }), alert });
     }
     first = false;
-    if (list.partial) return lines;
+    if (list.partial || list.unread) return lines;
     for (const id of known.keys())
       if (!listed.has(id)) {
         known.delete(id);
