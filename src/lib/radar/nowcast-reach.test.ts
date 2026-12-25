@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { latToY, lonToX, NOWCAST_LEADS, viewGrid, WORLD_M, wmsUrl, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
+import { latToY, lonToX, NOWCAST_LEADS, viewGrid, WORLD_M, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
+import { wmsUrl } from "./nowcast-tiles";
 import { wideGrid } from "./sight";
 
 // The worker with canvases that hold pixels, and a NOAA whose rain lies on the ground: every picture shows its own piece of it.

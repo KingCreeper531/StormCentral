@@ -185,9 +185,3 @@ export type Missing = Record<string, number>;
 
 /** The first list without a warning whose notification was taken down for that, by event and the place's spot: a list from before it still has the warning, and that's no news. */
 export type Down = Record<string, number>;
-export const wasTakenDown = (down: Down, event: string, spot: string, listAt: number) => listAt < (down[`${event}@${spot}`] ?? 0);
-
-/** Drops those no server can be behind by. */
-export function forgetDown(down: Down, now: number) {
-  for (const [k, at] of Object.entries(down)) if (at + KEEP_MS < now) delete down[k];
-}

@@ -31,7 +31,8 @@ import { isQuietFlood, noteRang } from "./quiet-floods";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { LISTED_TO_THE_END, dangerLevel, floodLevel, forgetDown, isOver, LEVELS, newsFor, remember, wasTakenDown, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, floodLevel, isOver, LEVELS, newsFor, remember, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
+import { forgetDown, wasTakenDown } from "./told-down";
 import { forget, goneForGood, sinceTold, spotTold, noteRuns, stillListed } from "./told-more";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 

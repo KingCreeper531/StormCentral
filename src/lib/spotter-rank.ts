@@ -1,5 +1,5 @@
 /** A spotter's rank and badge, and the words around a report. */
-import { TIERS, TRUSTED_SPOTTER_MIN } from "./community";
+import { TIERS, TRUSTED_SPOTTER_MIN } from "./community-more";
 
 export const SEVERITY_LABELS = ["Info", "Notable", "Significant", "Dangerous"] as const;
 

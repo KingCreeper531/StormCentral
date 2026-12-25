@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { MAX_IMAGE_BYTES, type PostedDto } from "@/lib/community";
+import { type PostedDto } from "@/lib/community";
+import { MAX_IMAGE_BYTES } from "@/lib/community-more";
 import { isGenericPlace, isMeasuredPlace } from "@/lib/spotter-rank";
 import { conditionsSchema, firstIssue, postSchema } from "@/lib/community-schemas";
 import { mayAlert } from "@/lib/report-check";

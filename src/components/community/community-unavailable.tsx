@@ -4,7 +4,7 @@ import { Users } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useT } from "@/lib/i18n/use-t";
 import { buttonClass } from "../ui/button";
-import { EmptyState } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Section, Sections } from "../ui/section";
 
 /** Shown on community pages in builds without the server (the Android app's bundled build). */

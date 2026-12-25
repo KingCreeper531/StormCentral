@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ban, Flag, Loader2, MoreHorizontal, ShieldX, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { FLAG_REASON_IDS, FLAG_REASONS, type FlagReason, type FlagTarget } from "@/lib/community";
+import { type FlagReason, type FlagTarget } from "@/lib/community";
+import { FLAG_REASON_IDS, FLAG_REASONS } from "@/lib/community-more";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";

@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS, type Formatters } from "@/lib/weather/units";
 import { clockIn, issuedIn } from "@/lib/weather/view";
-import { EmptyState } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 
 const STAGE_NAMES: Record<string, string> = {
   TD: "Tropical depression",

@@ -8,7 +8,8 @@ import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Tabs } from "../ui/tabs";
 import { PostCard } from "./post-card";
 

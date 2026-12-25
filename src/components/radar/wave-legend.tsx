@@ -5,7 +5,7 @@ import { useId } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { WaveGrid } from "@/lib/api/open-meteo-marine";
 import { useT } from "@/lib/i18n/use-t";
-import { WAVE_GRADIENT, WAVE_LEGEND_M, waveStopAt, waveTick } from "@/lib/marine";
+import { WAVE_GRADIENT, WAVE_LEGEND_M, waveStopAt, waveTick } from "@/lib/marine-legend";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { rich } from "../daily/rich";

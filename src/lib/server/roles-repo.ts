@@ -2,7 +2,8 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { isDeveloper, isModerator, isTrustedSpotter, isWarnGenIssuer, type SessionUser } from "../auth/session";
-import { GRANTABLE_ROLES, type GrantableRole, type GrantedRoleDto, type RoleInfoDto } from "../community";
+import { type GrantableRole, type GrantedRoleDto, type RoleInfoDto } from "../community";
+import { GRANTABLE_ROLES } from "../community-more";
 import { getDb } from "../db/client";
 import { userRoles, users } from "../db/schema";
 

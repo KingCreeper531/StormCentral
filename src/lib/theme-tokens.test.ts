@@ -6,7 +6,8 @@ import type { SkyPhase } from "./astro/sun";
 import type { Scene } from "./weather/wmo";
 import { FEATURED_THEMES } from "./addons/featured";
 import { THEME_SLOTS, themeVars } from "./addons/manifest";
-import { FRAME_COLOR, paletteOf } from "./theme";
+import { paletteOf } from "./theme";
+import { FRAME_COLOR } from "./theme-boot";
 
 /*
  * Reads the colours out of globals.css itself and works them out as the

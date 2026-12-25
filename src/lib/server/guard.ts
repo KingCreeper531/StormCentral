@@ -1,5 +1,5 @@
 import { PasswordsBusy } from "../auth/password";
-import { suspensionText } from "../community";
+import { suspensionText } from "../community-more";
 
 /**
  * CSRF defence for cookie-authenticated mutations: browsers always send

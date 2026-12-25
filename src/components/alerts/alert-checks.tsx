@@ -6,7 +6,7 @@ import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
 import { waterTempsQuery } from "@/hooks/later-queries";
 import { isExample } from "@/lib/first-visit";
-import { measuredFrom } from "@/lib/geo";
+import { measuredFrom } from "@/lib/measured-from";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";

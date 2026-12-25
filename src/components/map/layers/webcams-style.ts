@@ -1,6 +1,7 @@
 import type { Feature } from "geojson";
 import type { ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
-import { WEBCAM_SOURCES, WEBCAM_SOURCE_IDS, type Webcam } from "@/lib/webcams";
+import { type Webcam } from "@/lib/webcams";
+import { WEBCAM_SOURCES, WEBCAM_SOURCE_IDS } from "@/lib/webcam-sources";
 import { webcamIconId } from "./webcam-icon";
 
 /** Map sources: every camera (clustered), and the open one on its own. */

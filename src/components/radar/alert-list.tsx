@@ -14,7 +14,7 @@ import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
-import { EmptyState } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { sentenceCase } from "./radar-legend";
 
 /** A warning in the list of those nearby. */

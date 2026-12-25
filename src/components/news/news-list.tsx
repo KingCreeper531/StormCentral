@@ -9,7 +9,8 @@ import type { NewsItem, NewsTopic } from "@/lib/feeds/news";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
+import { ErrorNote, Skeleton } from "@/components/ui/misc";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Sections } from "../ui/section";
 import { NewsThumb } from "./news-picture";
 

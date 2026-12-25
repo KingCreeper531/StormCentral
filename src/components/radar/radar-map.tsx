@@ -33,8 +33,6 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { AviationLayer } from "../map/layers/aviation-layer";
-import { BuoysLayer } from "../map/layers/buoys-layer";
-import { ChasersLayer } from "../map/layers/chasers-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
@@ -126,6 +124,8 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 }
 
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
+const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
+const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
 const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
@@ -381,7 +381,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <ReportsLayer posts={posts} now={now} official={reports} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} rotations={rotations} />
       )}
       <LayerPart load={webcams} on={layers.showCams} props={{ cams: d.camList, selectedId: picked("cam"), onSelect: (id: string) => onSelect("cam", id) }} />
-      {layers.showBuoys && <BuoysLayer buoys={d.buoyList} selectedId={picked("buoy")} onSelect={(id) => onSelect("buoy", id)} />}
+      <LayerPart load={buoys} on={layers.showBuoys} props={{ buoys: d.buoyList, selectedId: picked("buoy"), onSelect: (id: string) => onSelect("buoy", id) }} />
       {layers.showAviation && (
         <AviationLayer
           airports={d.airportList}
@@ -392,9 +392,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           onSelectAdvisory={(id) => onSelect("advisory", id)}
         />
       )}
-      {COMMUNITY_ENABLED && layers.showChasers && (
-        <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onSelect={(u) => onSelect("chaser", u)} />
-      )}
+      <LayerPart load={chasers} on={COMMUNITY_ENABLED && layers.showChasers} props={{ chasers: d.chaserList, isLive: (c: (typeof d.chaserList)[number]) => !!d.liveOf(c), fetchedAt: trueTime(d.chasers.dataUpdatedAt), now, onSelect: (u: string) => onSelect("chaser", u) }} />
       <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />

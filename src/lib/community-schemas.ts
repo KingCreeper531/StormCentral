@@ -3,7 +3,8 @@
  * that needs a type imports the type alone (community.ts passes them on), so the validation library stays out of the app.
  */
 import { z } from "zod";
-import { CATEGORY_IDS, FLAG_REASON_IDS, FLAG_TARGETS, GRANTABLE_ROLES, SUSPENSION_DAYS } from "./community";
+import { CATEGORY_IDS } from "./community";
+import { FLAG_REASON_IDS, FLAG_TARGETS, GRANTABLE_ROLES, SUSPENSION_DAYS } from "./community-more";
 
 const username = z
   .string()

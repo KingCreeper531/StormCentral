@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchWaveGrid, parseWaveGrid, waveGridPoints, waveHour, WAVE_HOURS } from "./api/open-meteo-marine";
 import { mercatorY } from "./geo";
-import { formatWaveHeight, WAVE_GRADIENT, WAVE_LEGEND_M, WAVE_STOPS, waveRgb, waveStopAt, waveTick } from "./marine";
+import { WAVE_STOPS, waveRgb } from "./marine";
+import { formatWaveHeight, WAVE_GRADIENT, WAVE_LEGEND_M, waveStopAt, waveTick } from "./marine-legend";
 
 describe("wave height scale", () => {
   it("hits each stop's colour and blends between them", () => {

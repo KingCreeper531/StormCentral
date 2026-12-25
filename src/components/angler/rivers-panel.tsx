@@ -9,7 +9,8 @@ import { useFormat } from "@/hooks/use-format";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { TimeSeriesChart } from "../charts/time-series";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Figure, FIGURES, Section } from "../ui/section";
 
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}`;

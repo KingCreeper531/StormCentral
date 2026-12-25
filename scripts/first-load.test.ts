@@ -73,6 +73,12 @@ const NOWHERE_AT_FIRST = [
   /store\/take-settings/,
   /ui\/figures/,
   /us-outline-(data|exact)/,
+  /lib\/theme-boot/,
+  /lib\/us-states-in-text/,
+  /lib\/community-more/,
+  /lib\/webcam-sources/,
+  /lib\/radar\/(intl|noaa)-times/,
+  /record\/record-(line|text)/,
 ];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
@@ -151,6 +157,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /lib\/pro\/scales/,
     /radar\/tropical-list/,
     /layers\/tropical-layer/,
+    /layers\/(buoys|chasers)-layer/,
     /radar\/(outlook|snow)-legend/,
   ],
 };

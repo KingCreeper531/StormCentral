@@ -2,7 +2,7 @@ import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import type { FeatureCollection } from "geojson";
 import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
-import { WEBCAM_SOURCES } from "@/lib/webcams";
+import { WEBCAM_SOURCES } from "@/lib/webcam-sources";
 import { webcamIconId } from "./webcam-icon";
 import { WEBCAM_CLUSTERING, WEBCAM_ICONS, WEBCAM_SELECTED_SRC, webcamLayers, WEBCAMS_SRC, webcamSelectedLayers } from "./webcams-style";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { searchState } from "@/lib/none";
+import { searchState } from "@/lib/search-state";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
 import Link from "@/components/ui/link";

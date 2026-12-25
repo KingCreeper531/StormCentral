@@ -1,4 +1,5 @@
-import { WEBCAM_SOURCE_IDS, WEBCAM_SOURCES, type WebcamRow, type WebcamSource, type WebcamsResponse } from "../webcams";
+import { type WebcamRow, type WebcamSource, type WebcamsResponse } from "../webcams";
+import { WEBCAM_SOURCE_IDS, WEBCAM_SOURCES } from "../webcam-sources";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { upstreamJson } from "./upstream";
