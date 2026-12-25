@@ -200,6 +200,14 @@ const waterWord = (vil: number) => (vil >= 45 ? "A huge amount" : vil >= 25 ? "A
 /** The radar scale's own words for its colors (legend-card `WORDS`), so that card and scale say the same. */
 const rainWord = (dbz: number, hail: number | null) => (dbz >= 65 && hail !== 0 && hail != null ? "Heavy, hail likely" : dbz >= 50 ? "Heavy" : dbz >= 35 ? "Moderate" : "Light rain");
 
+/**
+ * Past this far from the radar (km) no rotation in its list isn't "none": it hardly finds any there, though the storms are
+ * as strong (on days of 2022 to 2026 a tornado signature came from farther than 240 km not once). One it does find is told.
+ */
+const ROTATION_RANGE_KM = 230;
+/** This near to its radar (km) a storm may well be higher than its highest beam (19.5 degrees: some 35,000 ft at 30 km, less when nearer), which is all the list has then. */
+const OVER_BEAM_KM = 30;
+
 /** One NEXRAD storm cell: where it is, signatures, hail, motion and arrival at the selected location. */
 export function StormCellDetail({
   cell: c,
@@ -242,6 +250,8 @@ export function StormCellDetail({
   const course = courseUnder(going, warned);
   const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
+  // The weather service gives VIL out to there, and calls it too high for some storms before that already.
+  const tooFar = (c.rangeKm ?? 0) > HAIL_RANGE_KM;
   // The minutes are bold: split the sentence around them.
   const reach = t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
   return (
@@ -286,15 +296,14 @@ export function StormCellDetail({
             {hailUnseen(c) ? t("Not known") : c.maxHailIn != null && c.maxHailIn > 0 ? hailSize(c.maxHailIn, fmt.precip, t) : c.hailProb === 0 ? sentence(t("none")) : "—"}
           </Fact>
         </div>
-        {c.tvs || c.meso != null || (c.rangeKm ?? 0) <= HAIL_RANGE_KM ? (
+        {c.tvs || c.meso != null || (c.rangeKm ?? 0) <= ROTATION_RANGE_KM ? (
           <Fact label={t("Rotation")} tech={c.tvs ?? (c.meso != null && t("Meso, rank {n}", { n: c.meso }))}>{c.tvs || c.meso != null ? t(c.tvs ? "Tight and fast" : c.meso! >= MESO_RANK ? "Yes" : "Weak") : sentence(t("none"))}</Fact>
         ) : (
-          // The tight kind is found hardly any farther than hail, the other up to some 315 km.
           <Fact label={t("Rotation")} tech={t("Too far from the radar to tell.")}>{t("Not known")}</Fact>
         )}
-        <Fact label={t("Height of the storm")} tech={c.topKft != null && t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
+        <Fact label={t("Height of the storm")} tech={c.topKft != null && t("Echo top")}>{c.topKft == null ? "—" : (c.rangeKm ?? Infinity) <= OVER_BEAM_KM ? t("At least {height}", { height: fmt.height(c.topKft * 304.8) }) : fmt.height(c.topKft * 304.8)}</Fact>
         {/* A word, not a depth: "1.77 in" would read as the rain that falls here. */}
-        <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && `VIL ${Math.round(c.vil)} kg/m²`}>{c.vil != null ? t(waterWord(c.vil)) : "—"}</Fact>
+        <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && (tooFar ? t("Too far from the radar to tell.") : `VIL ${Math.round(c.vil)} kg/m²`)}>{c.vil == null ? "—" : tooFar ? t("Not known") : t(waterWord(c.vil))}</Fact>
       </dl>
       <p className="label">{t("Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.")}</p>
     </div>

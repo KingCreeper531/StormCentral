@@ -24,7 +24,7 @@ const PAGES = {
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // This limit doesn't go up any more, whatever a new layer needs: its code comes with its switch, or room is made first.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575.4 },
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 528.4 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -48,6 +48,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /place-results/,
     /report-form/,
     /store\/(map-style|broadcast)-store/,
+    /lib\/(chasers|radar\/products)\.ts/,
   ],
   settings: [
     ...NOWHERE_AT_FIRST,
@@ -55,6 +56,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /addons-panel/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
+    /lib\/radar\/products\.ts/,
   ],
   daily: [
     ...NOWHERE_AT_FIRST,
@@ -74,6 +76,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /lib\/(nws-grid|us-mix)/,
     /lib\/radar\/(products|playback|snow)/,
     /store\/chaser-store/,
+      /lib\/chasers\.ts/,
   ],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
@@ -89,7 +92,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /map\/measure-tool/,
     /model-field-(bar|layer)/,
     /lib\/warngen\/on-map/,
-    /node_modules\/@capacitor\//,
+    /node_modules\/(motion|motion-dom|framer-motion|@capacitor)\//,
     /own-map-protocol/,
     /place-credits-dialog/,
     /places\/(credits|answer|squares|load|format|gaps)/,
@@ -97,6 +100,9 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/alert-detail/,
     /radar\/storms-tab/,
     /signs-(layer|style)/,
+    /lib\/pro\/scales/,
+    /radar\/tropical-list/,
+    /radar\/(outlook|snow)-legend/,
   ],
 };
 
