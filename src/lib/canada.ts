@@ -9,6 +9,10 @@ const CANADA = new Set(
 
 export const isCanadianZone = (zone: string | null | undefined): boolean => !!zone && CANADA.has(zone);
 
+/** Mexico's time zones. */
+const MEXICO = new Set("Mexico_City Cancun Merida Monterrey Matamoros Chihuahua Ciudad_Juarez Ojinaga Mazatlan Bahia_Banderas Hermosillo Tijuana".split(" ").map((z) => `America/${z}`));
+export const isMexicanZone = (zone: string | null | undefined): boolean => !!zone && MEXICO.has(zone);
+
 /**
  * Whether Environment Canada warns for a place that the NWS doesn't cover. Its zone tells; until the forecast has named
  * that, where it lies: north of the US there's only Canada, less Greenland, and Saint-Pierre and Miquelon.

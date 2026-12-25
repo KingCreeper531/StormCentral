@@ -104,7 +104,7 @@ export interface Forecast {
   /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };
   minutely15: { time: number[]; precip: Series } | null;
-  /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
+  /** Where it came from (lib/forecast-sources), or who stands in for Open-Meteo: "nws", and in Canada "eccc"; absent means Open-Meteo's best match. */
   source?: string;
   /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
   run?: number;
@@ -114,6 +114,8 @@ export interface Forecast {
   deep?: number;
   /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */
   us?: boolean;
+  /** With "eccc": the city it's for, how far that is from the place, and its page. */
+  city?: { name: string; nameFr?: string; km: number; url: string };
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
   notice?: string;
 }

@@ -148,6 +148,26 @@ public class WarningRulesTest {
         assertFalse(WarningRules.wanted(warning, new JSONObject().put("categories", new JSONObject().put("tornado", false))));
     }
 
+    /** As the page words them (src/lib/alerting/engine.test.ts). */
+    @Test
+    public void asksWhetherTheExampleIsTheirPlace() throws Exception {
+        JSONObject tornado = new JSONObject().put("event", "Tornado Warning").put("headline", "For Cleveland County").put("expires", "2026-05-20T16:45:00-05:00");
+        JSONObject flood = new JSONObject(tornado.toString()).put("event", "Flash Flood Warning");
+        JSONObject wind = new JSONObject(tornado.toString()).put("event", "High Wind Warning");
+        List<JSONObject> none = new ArrayList<>();
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        String asks = "For Cleveland County. Is this your place? Say where you are.";
+        assertEquals("Until 4:45 PM. If you're there: take cover now. " + asks, WarningText.body(tornado, none, now, false, false, true));
+        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, true, false, true));
+        assertEquals("Until 4:45 PM. If you're there: move to higher ground now. " + asks, WarningText.body(flood, none, now, false, false, true));
+        assertEquals("Until 4:45 PM. " + asks, WarningText.body(wind, none, now, false, false, true));
+        List<JSONObject> both = new ArrayList<>();
+        both.add(tornado);
+        both.add(flood);
+        assertFalse(WarningText.body(tornado, both, now, false, false, true).contains("If you're there"));
+        assertEquals("Until 4:45 PM. For Cleveland County", WarningText.body(tornado, none, now, false, false));
+    }
+
     /** A phone in New York, a place in Oklahoma, where it's an hour earlier. */
     @Test
     public void saysTheTimeAtThePlace() throws Exception {

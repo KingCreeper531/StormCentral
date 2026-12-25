@@ -226,7 +226,7 @@ function Solunar({ solunar, now, timeZone }: { solunar: SolunarForecast; now: nu
           <p className="note tabular">
             {t("{pct}% illuminated, day {day} of the cycle", { pct: Math.round(moon.fraction * 100), day: moon.age.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}
           </p>
-          <p className="note mt-1.5 flex items-center gap-2">
+          <p className="note mt-1.5 flex items-center gap-2 max-[17rem]:flex-wrap">
             <span className="flex gap-0.5" aria-hidden>
               {Array.from({ length: 4 }, (_, k) => (
                 <span key={k} className={cn("size-2 rounded-[1px]", k < solunar.dayRating ? "bg-ink-2" : "bg-surface-3")} />
@@ -320,7 +320,7 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
         </div>
         <Figure label={t("3 h change")} value={tend ? fmt.pressureDelta(tend.delta3h) : "—"} sub={tend ? sentence(t(tend.term)) : undefined} className="shrink-0 text-right" />
       </div>
-      <div className="mt-3">
+      {idx.filter((i) => f.hourly.pressureMsl[i] != null).length > 1 && <div className="mt-3">
         <TimeSeriesChart
           ariaLabel={t("Sea-level pressure, past and next 24 hours")}
           times={idx.map((i) => f.hourly.time[i]! * 1000)}
@@ -340,7 +340,7 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
             },
           ]}
         />
-      </div>
+      </div>}
       <p className="note mt-2">
         {t("Falling pressure ahead of a front often triggers feeding. A sharp rise after the front passes usually shuts it down.")}
       </p>
