@@ -54,6 +54,8 @@ export const PUSH: Readonly<Record<string, string>> = {
     "Este no es un sistema oficial de avisos, y que no llegue ninguna notificación no significa que estés a salvo. Deja activadas las Alertas de Emergencia Inalámbricas y ten una radio meteorológica.",
   "On for {places}.": "Activado para {places}.",
   "For {places}.": "Para {places}.",
+  "Not for {places}: our server only has U.S. warnings.": "No para {places}: nuestro servidor solo tiene avisos de EE. UU.",
+  "Paused: no place in the U.S. is being watched.": "En pausa: no se vigila ningún lugar de EE. UU.",
   "Save a place first, below.": "Primero guarda un lugar, más abajo.",
   "Paused, because Notify me is off.": "En pausa, porque Notificarme está desactivado.",
   "Paused: no place is being watched.": "En pausa: no se vigila ningún lugar.",
