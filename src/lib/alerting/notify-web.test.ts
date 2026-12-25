@@ -99,6 +99,15 @@ describe("replaceWebNotification", () => {
     expect(made[0]!.closed).toBe(true);
   });
 
+  it("doesn't change one by a list from before it was shown: there an emergency is still the warning it was", async () => {
+    const made = browser("granted", true);
+    await showWebNotification({ ...n, title: "Tornado Emergency: Home" });
+    await replaceWebNotification(7, { ...n, title: "Tornado Warning: Home" }, Date.now() - 60_000);
+    expect(made).toHaveLength(1);
+    await replaceWebNotification(7, later, Date.now() + 1);
+    expect(made[1]).toMatchObject({ body: later.body, options: { silent: true } });
+  });
+
   it("leaves one alone that was closed or never shown", async () => {
     const made = browser("granted", true);
     await showWebNotification(n);
