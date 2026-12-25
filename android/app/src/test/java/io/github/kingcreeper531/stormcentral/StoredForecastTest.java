@@ -203,7 +203,7 @@ public class StoredForecastTest {
             JSONObject put = new JSONObject(c[0]);
             for (String key : new String[] {"pop", "wet", "what"}) if (put.has(key)) day.put(key, put.get(key));
             for (int i = 0; i < f.getJSONArray("hours").length(); i++) f.getJSONArray("hours").getJSONObject(i).remove("rest");
-            String text = AlertsWorker.briefingText(cfg, StoredForecast.briefing(f, NOW), false, false);
+            String text = BriefingText.of(cfg, StoredForecast.briefing(f, NOW), false, false);
             assertTrue(text, text.contains(c[1]));
         }
         // Elsewhere a figure from 10 % on.

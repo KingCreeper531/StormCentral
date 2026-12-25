@@ -113,7 +113,7 @@ public final class PushReceiver extends BroadcastReceiver {
 
     /** Never in the channel of the warnings, never with the name of one, and noted nowhere as told. */
     private static boolean showTest(Context ctx, long took) {
-        boolean es = Lang.spanish(ctx);
+        boolean es = Lang.spanish(AlertsWorker.readConfig(ctx));
         return Notifier.show(ctx, AlertsWorker.id("push-test"), Notifier.TEST, Lang.pick(es, "TEST, not a warning", "PRUEBA, no es un aviso"),
                 Lang.fill(Lang.pick(es, "This message from our server took {n} s. Warnings can come the same way.", "Este mensaje de nuestro servidor tardó {n} s. Los avisos pueden llegar del mismo modo."), "n", Math.round(took / 1000.0)));
     }
