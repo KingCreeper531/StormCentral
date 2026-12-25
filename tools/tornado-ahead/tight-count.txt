@@ -1,0 +1,27 @@
+1790 marks, 1701 with a fitted rotation in time; without A's score 6
+right 389 of 1701, kinds {'wrong': 1312, 'to come': 227, 'on ground': 131, 'over': 31}; three biggest ['2021-12-15', '2022-03-30', '2022-04-05']
+weights in each fold, size: [-0.13 -0.1  -0.22 -0.2  -0.26]  change of size: [-0.05 -0.02 -0.03  0.    0.03]
+  THE NUMBER                                 +1.0   90% -1.9 to 3.9   99.5% -4.3 to 6.0   (54751 pairs)
+  without the three biggest days             +1.2   90% -1.8 to 4.4   99.5% -4.2 to 6.7   (40777 pairs)
+  right only if a tornado is still to come   +1.4   90% -1.6 to 4.6   99.5% -3.8 to 6.7   (32979 pairs)
+  MISSED 99.5% range above 0
+  met    without the three biggest days above 0
+  met    to come above 0
+  met    smaller is more dangerous in every fold
+GATE NOT PASSED
+
+--- shown beside it, decides nothing
+  size alone, smaller, same base             +53.5   90% 50.2 to 57.0   99.5% 47.8 to 59.5   (54751 pairs)
+  size alone, smaller, all pairs             +54.5   90% 51.6 to 57.6   99.5% 49.2 to 60.0   (510368 pairs)
+  getting smaller, same base                 +52.1   90% 48.7 to 55.7   99.5% 46.1 to 58.7   (54751 pairs)
+  radar 0 to 50 km                           +1.5   90% -5.3 to 8.4   99.5% -10.5 to 12.7   (2894 pairs)
+  radar 50 to 100 km                         +1.9   90% -2.0 to 6.0   99.5% -5.2 to 8.9   (14912 pairs)
+  radar 100 to 150 km                        -2.5   90% -9.2 to 5.0   99.5% -14.5 to 11.3   (3420 pairs)
+  right only if on ground                    +2.9   90% -2.2 to 8.3   99.5% -6.3 to 12.3   (16842 pairs)
+  right only if over                         -8.6   90% -16.8 to 0.0   99.5% -23.3 to 8.2   (4930 pairs)
+  only pairs at a similar distance (25 km)   +0.3   90% -3.0 to 3.6   99.5% -5.8 to 5.6   (21881 pairs)
+  won in all, not as a difference:
+  same base, stand-in                        +52.1   90% 51.5 to 52.7   99.5% 50.9 to 53.1   (54751 pairs)
+  same base, with the size                   +53.1   90% 50.1 to 56.1   99.5% 47.6 to 58.3   (54751 pairs)
+  all pairs, stand-in                        +72.6   90% 70.3 to 74.9   99.5% 68.4 to 76.5   (510368 pairs)
+  all pairs, with the size                   +72.6   90% 70.2 to 74.9   99.5% 68.1 to 76.6   (510368 pairs)

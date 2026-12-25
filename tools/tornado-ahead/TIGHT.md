@@ -43,3 +43,21 @@ Shown beside it, deciding nothing: `wide` alone, by distance to the radar, the k
 | 0.5 | +11.1 | 99 |
 
 A useless size comes out a little below zero, because a useless number harms a learned line; so the test is slightly strict. The hint (59 of 100) was about 0.3 standard deviations strong. **So something as strong as the hint, all of it new, passes in about 6 of 10 cases; from 0.4 on it is found almost surely; 0.2 mostly isn't.** The range reaches about 5 to 6 below the middle.
+
+# COUNTED, once (2026-12-25 03:42 UTC, try 9 of ten): **NOT SHOWN**
+`tight-count.txt`. Difference in pairs won, new line minus stand-in, same pairs:
+
+| | difference | 90% | 99.5% |
+|---|---|---|---|
+| **the number** | **+1.0** | -1.9 to 3.9 | **-4.3 to 6.0** |
+| without the three biggest days | +1.2 | -1.8 to 4.4 | -4.2 to 6.7 |
+| only a tornado still to come | +1.4 | -1.6 to 4.6 | -3.8 to 6.7 |
+| only pairs at a similar distance (25 km) | +0.3 | -3.0 to 3.6 | -5.8 to 5.6 |
+
+Point 1 is missed; 2, 3 and 4 hold (smaller is the more dangerous direction in all five folds). It isn't a lead either: the 90% range holds zero.
+
+- **The hint was mostly luck or something already known.** Size alone, smaller is right in 54.5 of all pairs (99.5% 49.2 to 60.0) instead of 59 on the choosing days, and in 53.5 (47.8 to 59.5) at the same stand-in chance. At a similar radar distance nothing is left.
+- **Its change over the last scans says nothing** (weights between -0.05 and 0.03; getting smaller 52.1, 46.1 to 58.7).
+- **What the "no" excludes:** the range still allows up to +6, about 0.3 standard deviations, an effect as strong as the hint. Anything clearly stronger is excluded. A small one may exist; over all pairs the line with the size wins exactly as many as the one without (72.6 and 72.6), so it wouldn't move marks.
+
+Not tested: idea 6 itself as opponent (its chance doesn't exist on these days), size at other tilts, other ways to measure it.
