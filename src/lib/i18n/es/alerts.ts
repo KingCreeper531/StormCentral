@@ -238,7 +238,7 @@ export const ALERTS: Record<string, string> = {
   "Look here again before a night with storms: this only shows how the phone is set right now. Leave it on the charger, as Battery Saver can turn on by itself.":
     "Vuelve a mirar aquí antes de una noche con tormentas: esto solo muestra cómo está configurado el teléfono ahora. Déjalo cargando, porque el Ahorro de batería puede activarse solo.",
   "Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.":
-    "Deja activadas las alertas de emergencia inalámbricas en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
+    "Deja activadas las Alertas Inalámbricas de Emergencia en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
   "Rings for: {places}": "Suena por: {places}",
   "This alarm needs Android 8 or newer.": "Esta alarma necesita Android 8 o posterior.",
   "In the way right now: {n}": "Impedimentos ahora mismo: {n}",
