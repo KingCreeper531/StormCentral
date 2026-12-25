@@ -49,8 +49,21 @@ describe("the list of storms", () => {
     expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).not.toContain("Show the list");
     expect(say([near, far], false)).not.toContain("Show the list");
     // Guam: a weak storm nearby isn't in the list, which began with one over Hawaii.
-    const weak = { ...far, ...destination(bermuda, 270, 60), id: "GUA-A1", tvs: null, meso: null, severeHailProb: 0, maxHailIn: null } as StormCell;
+    const weak = { ...far, ...destination(bermuda, 270, 60), id: "GUA-A1", tvs: null, meso: null, severeHailProb: 0, maxHailIn: null, maxDbz: 45 } as StormCell;
     expect(say([near, weak], true)).toBe("Only weak storms near Bermuda; they are on the map. The list covers US radars. Show the list (1)");
+    // A strong one that has no row: not "only weak", and not "none".
+    expect(say([near, { ...weak, maxDbz: 57, motion: null }], true)).toBe("Of one storm near enough to reach you it isn't known where it goes. The storms are on the map. The list covers US radars. Show the list (1)");
+  });
+  it("says that a storm is over the place, or on its way, also with no row in the list", () => {
+    const say = (o: Partial<StormCell>, more: object = {}) => words(renderToString(createElement(StormCellList, { warned: null, cells: [{ ...near, tvs: null, meso: null, severeHailProb: 0, maxHailIn: null, hailProb: 0, maxDbz: 57, ...o }], now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago", ...more })));
+    const over = { ...destination(CULBERTSON, 0, 2), motion: null };
+    expect(say(over)).toBe("A storm is over you or right beside you now.");
+    expect(say(over, { waits: "Loading" })).toBe("A storm is over you or right beside you now. Loading");
+    // Under a warning nothing calms, and nothing says none.
+    expect(say(over, { warned: "here" })).toBe("The storms are on the map.");
+    expect(say({ ...destination(CULBERTSON, 45, 400) })).toBe("No radar cells with rotation or severe hail right now.");
+    // An ordinary storm with a row and an arrival.
+    expect(say({ maxDbz: 47 })).toMatch(/^A storm is coming toward you, in about \d+ min\./);
   });
   it("answers first whether one comes, says in each row where it goes, and folds away what's far off", () => {
     const say = (cells: StormCell[], more: object = {}) => words(renderToString(createElement(StormCellList, { warned: null, cells, now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago", ...more })));

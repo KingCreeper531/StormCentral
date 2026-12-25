@@ -4,6 +4,7 @@
  */
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellSeverity } from "./feeds/cell-track";
+import { cellDanger } from "./feeds/hail-unseen";
 import { haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { oneEach } from "./one-each";
@@ -24,7 +25,9 @@ export type StormsNear =
   | { is: "unsure"; n: number };
 
 export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number): StormsNear {
-  const storms = oneEach(cells.filter((c) => (isNotableCell(c) || cellSeverity(c) >= 1) && Math.abs(c.lat - at.lat) < 3), now);
+  // Every storm the list has a row for (lib/storm-list), also an ordinary one on its way here, and the strong ones it leaves out.
+  const counts = (c: StormCell) => isNotableCell(c) || cellSeverity(c) >= 1 || cellDanger(c) >= 2 || cellEta(c, at, { now }) != null;
+  const storms = oneEach(cells.filter((c) => Math.abs(c.lat - at.lat) < 3 && counts(c)), now);
   const etas: number[] = [];
   let [over, later, close, near] = [false, false, false, false];
   let unsure = 0;
