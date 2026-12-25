@@ -11,7 +11,7 @@ import type { Source } from "./source";
 import type { Put, Store } from "./store";
 
 /** The most the world may weigh. More would cost more than was agreed to. */
-export const MOST_WORLD_BYTES = 110e9;
+export const MOST_WORLD_BYTES = 85e9;
 /** An open app looks for a new world every six hours, and when a file is gone. */
 export const KEEP_WORLD_MS = 86_400_000;
 /** Land and coast have tiles of their own; what so many squares share is open sea or ice. */
