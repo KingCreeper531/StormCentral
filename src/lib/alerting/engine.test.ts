@@ -10,6 +10,7 @@ import type { Told } from "./told";
 import type { AppNotification, WatchConfig } from "./types";
 import stories from "./warning-checks.json";
 import { translator } from "../i18n/core";
+import { warningName } from "../opening";
 
 const NOW = Date.parse("2026-05-20T21:00:00Z");
 
@@ -715,7 +716,14 @@ describe("widget snapshot", () => {
     const top = (a: WeatherAlert) => widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", null, [flood, a], NOW).alert!.event;
     expect(top(tor)).toBe("Tornado Warning");
     // Only seen by radar: the emergency.
-    expect(top({ ...tor, tags: [] })).toBe("Flash Flood Warning");
+    expect(top({ ...tor, tags: [] })).toBe("Flash Flood Emergency");
+  });
+
+  it("names a warning as the page does, in the app's language", () => {
+    const named = (lang: "en" | "es", a: WeatherAlert) => widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", null, [a], NOW, null, lang).alert!.event;
+    for (const a of [alert("t", "Tornado Warning"), alert("s", "Severe Thunderstorm Warning"), alert("w", "Winter Storm Watch"), alert("f", "Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] })])
+      for (const lang of ["en", "es"] as const) expect(named(lang, a)).toBe(warningName(a, translator(lang)));
+    expect(named("es", alert("t", "Tornado Warning"))).toBe("Aviso de tornado");
   });
 
   it("carries the top unexpired alert without a forecast", () => {

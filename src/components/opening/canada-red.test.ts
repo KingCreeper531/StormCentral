@@ -68,6 +68,20 @@ describe.each(["en", "es"] as const)("a red warning of Canada's, in %s", (lang) 
     for (const color of ["red", "orange"]) for (const sea of ["coastal flooding", "storm surge"]) expect(open(list(["wind", color], [sea, color])).warning!.action).toBe(t("Leave now if you are told to"));
   });
 
+  it("for a tornado sends nobody to a basement beside an orange or red one for rain, and does beside a yellow one", () => {
+    // What's left when the warnings against a basement are taken out.
+    const advised = (s: string) => s.replace(/not in a basement that can flood|stay out of a basement|no en un sótano que pueda inundarse|no entres a (un|ningún) sótano/gi, "");
+    const said = (color: string) => {
+      const o = open(list(["tornado", "red"], ["rainfall", color]));
+      expect(o.warning!.alert.event).toBe("Tornado Warning");
+      const slabs = (["full", "bar"] as const).map((size) => renderToStaticMarkup(createElement(WarningSlab, { warning: o.warning!, place, size })));
+      return advised([...slabs, o.warning!.both?.text ?? o.warning!.instruction.text, ...whatToDo(o.warning!.alert, o.alerts, say).steps.map((s) => s.text), announceNew(o.alerts, { ends: {}, levels: {} }, place, say)].join(" "));
+    };
+    for (const color of ["orange", "red"]) expect(said(color)).not.toMatch(/basement|sótano/i);
+    expect(said("orange")).toContain(t("Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.").split(",")[0]);
+    expect(said("yellow")).toMatch(/basement|sótano/i);
+  });
+
   it("under another red one is a red row", () => {
     const o = open(list(["blizzard", "red"], ["wind", "red"]));
     expect(renderToStaticMarkup(createElement(OtherAlerts, { opening: o, say }))).toContain("bg-warn-2");

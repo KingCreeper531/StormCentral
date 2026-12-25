@@ -20,7 +20,12 @@
 import { ADVICE, type Advice, type AdviceStep, type SlabLevel } from "./warning-advice";
 
 /** `level`: null for a row, which then has `meaning` under its name. In a list one that leads has what to do there, never the milder words for yellow. */
-export type CanadaAdvice = Advice & { level: SlabLevel | null; meaning: string };
+export type CanadaAdvice = Advice & {
+  level: SlabLevel | null;
+  meaning: string;
+  /** Orange or red rain counts as the flood it brings, which Canada has no warning of its own for: beside a tornado's, nobody is sent to a basement. In yellow it would weaken the tornado's advice for a little water. */
+  kind?: "flashFlood";
+};
 
 // https://www.weather.gov/safety/winter-ww, https://www.weather.gov/safety/winter-during and https://www.weather.gov/safety/winter-before
 const STUCK: AdviceStep = { id: "trapped", title: "If you get stuck in your car", text: "Stay with it, where you'll be found. Run the engine about 10 minutes an hour for heat, with a window open a little and the exhaust pipe clear of snow." };
@@ -113,7 +118,7 @@ export function canadaAdvice(event: string, type: string | null | undefined, sev
   const kind = KINDS.find(({ is }) => is.test(event))!;
   const level = !warns ? null : color !== "yellow" ? color : kind.orange === ADVICE.hurricane ? "orange" : null;
   const says = level ? kind[level] : ADVICE.other;
-  return { ...says, level, meaning: level ? says.action : kind.meaning };
+  return { ...says, level, meaning: level ? says.action : kind.meaning, ...(level && /rainfall/i.test(event) && { kind: "flashFlood" as const }) };
 }
 
 /**
