@@ -167,11 +167,11 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const extra = hours.reduce((sum, j) => sum + (f.hourly.time[j]! * 1000 > now ? Math.max(0, (quartersOf(f, f.hourly.time[j]! * 1000 - HOUR)?.sum ?? 0) - (f.hourly.precip[j] ?? 0)) : 0), 0);
   const left = ahead === 0 ? rainToCome(f, now) : null;
   const mm = ahead === 0 ? left == null ? null : left + extra : whole ? d.precipSum[i] : null;
-  if (finite(mm) && !warned && (pop ?? 100) >= some && !snows && kind !== "snow") {
+  // No amount with thunder or ice: a storm brings more than its forecast, and of ice little is enough.
+  if (finite(mm) && !warned && !harm && (pop ?? 100) >= some && !snows && kind !== "snow") {
     const amount = rough(mm, units.precip);
-    // What it mostly stays under wasn't counted for thunderstorms, and little ice is enough.
-    if (f.mixed && !harm && amount) lines.push(t("The forecast has about {amount}.", { amount }));
-    if (f.mixed && !harm) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
+    if (f.mixed && amount) lines.push(t("The forecast has about {amount}.", { amount }));
+    if (f.mixed) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
     else if (amount) lines.push(t("The forecast has about {amount} in all.", { amount }));
   }
   if (finite(d.tMax[i]) && finite(d.tMin[i])) lines.push(t("High {hi}, low {lo}.", { hi: fmt.temp(d.tMax[i]), lo: fmt.temp(d.tMin[i]) }));
