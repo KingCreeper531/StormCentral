@@ -54,6 +54,7 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   has("broadcast/one-window.tsx", "@container absolute z-40");
   // "More" on Radar's time bar brings rows that lie under the sheet: the page moves up to show them.
   has("modes/severe-mode.tsx", 'pressed.current.button.scrollIntoView({ block: "nearest" })');
+  has("modes/severe-mode.tsx", "if (barMore && barCovered && !openedNow.current) setRadar({ barMore: false })");
   // The menu of the tools slides down over the sheet: standing on the bar, its first ones were above the screen.
   has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-3 bottom-[calc(var(--tabbar-h)+8px)]");
   // The title has its own line, or "Cancel" and "Post" lie over it.

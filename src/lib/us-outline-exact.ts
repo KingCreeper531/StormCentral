@@ -46,11 +46,57 @@ export const BORDERS = [
   [44.7, -71.5, 48.95, -66], // Maine
 ] as const;
 
-/** Towns the outline leaves out: [lat, lon, how far around in km]. The only three of 31,553. */
+/**
+ * Towns, settlements and airfields the outline leaves out: [lat, lon, how far around in km]. All of them in the list
+ * places are searched in (us-towns.test.ts); the National Weather Service said on December 25, 2026 that it warns there.
+ */
 export const ALSO = [
   [37.827, -75.992, 4], // Tangier, an island in the Chesapeake Bay
   [42.445, -82.874, 1.5], // Grosse Pointe Shores, on Lake St. Clair
   [45.189, -67.279, 0.4], // Calais, across the river from St. Stephen, New Brunswick
+  // Islands far from the shore, or beyond the outline's rough one
+  [43.764, -69.316, 4], // Monhegan, Maine
+  [44.118, -68.361, 2], // Frenchboro, Maine
+  [48.146, -88.482, 4], // Rock Harbor, Isle Royale
+  [45.877, -84.644, 2], // British Landing, Mackinac Island
+  [41.678, -82.847, 1.5], // Rattlesnake Island, Ohio
+  [41.74, -83.106, 2], // Jerusalem Township, Ohio
+  // Along the Rio Grande and Arizona's line
+  [26.244, -98.562, 0.5], // Los Ebanos
+  [26.061, -97.892, 0.7], // Rio Rico
+  [29.122, -103.523, 0.5], // Santa Elena Crossing
+  [29.399, -102.819, 0.5], // Stillwell Crossing
+  [29.449, -102.829, 0.5], // Heath Canyon
+  [29.824, -104.606, 0.5], // Chinati
+  [30.827, -105.316, 0.5], // Indian Hot Springs
+  [31.941, -113.017, 0.3], // Quitobaquito
+  // Along the rivers and lakes between Michigan, New York and Ontario
+  [42.051, -83.188, 0.7], // Maple Beach and Milleville Beach
+  [42.551, -82.604, 0.5], // Clays Landing
+  [42.66, -82.762, 1], // Lottivue
+  [42.656, -82.779, 1], // Point Lakeview
+  [42.996, -79.016, 0.4], // Sheenwater
+  [46.437, -84.584, 1], // Bay Mills
+  [46.338, -84.124, 0.7], // Homestead
+  // Along the rest of the line with Canada
+  [44.957, -67.043, 0.7], // Pleasant Point, Maine
+  [44.978, -67.052, 0.5], // the road north of it
+  [45.267, -67.477, 0.4], // Kelleyland
+  [47.188, -67.959, 0.4], // Keegan and Kennedy Terrace
+  [45.005, -72.141, 0.3], // Beebe Plain, Vermont
+  [45.005, -72.171, 0.3], // North Derby
+  [45.01, -71.794, 0.3], // Norton
+  [45.004, -72.222, 0.3], // the shore of Lake Memphremagog, up to the line
+  [48.009, -89.71, 0.4], // Pigeon River, Minnesota
+  [48.051, -91.44, 0.4], // Prairie Portage
+  [48.626, -93.837, 0.4], // Indus
+  [48.837, -94.698, 0.5], // Wheelers Point
+] as const;
+
+/** The same for the neighbours' towns it takes in, the only two of the list. */
+export const NOT = [
+  [47.254, -68.606, 0.6], // Clair, New Brunswick, across from Fort Kent
+  [32.7, -114.733, 0.6], // Los Algodones, Baja California
 ] as const;
 
 /** Whether the outline comes within `COAST_KM` of a place. */
@@ -84,7 +130,8 @@ export function insideOutline(lat: number, lon: number): boolean {
     }
   }
   if (!inside && !BORDERS.some(([south, west, north, east]) => lat >= south && lat <= north && lon >= west && lon <= east)) inside = nearLand(lat, lon);
-  inside ||= ALSO.some(([y, x, km]) => haversineKm({ lat, lon }, { lat: y, lon: x }) <= km);
+  const near = (list: typeof ALSO | typeof NOT) => list.some(([y, x, km]) => haversineKm({ lat, lon }, { lat: y, lon: x }) <= km);
+  inside = (inside && !near(NOT)) || near(ALSO);
   last = { lat, lon, inside };
   return inside;
 }

@@ -42,6 +42,7 @@ export const BROADCAST: Record<string, string> = {
   "**Warnings unavailable,** check weather.gc.ca": "**Avisos no disponibles,** consulta weather.gc.ca",
   "No storm warnings in view": "Sin avisos de tormenta en esta vista",
   "{color}: {event}": "{color}: {event}",
+  "Across the border: **{event},** {place}": "Al otro lado de la frontera: **{event},** {place}",
   Red: "Rojo",
   Yellow: "Amarillo",
   "No U.S. storm warnings in view": "Sin avisos de tormenta de EE. UU. en esta vista",
