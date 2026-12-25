@@ -25,8 +25,10 @@ const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 /** What picking a new place talks to besides our own server: its forecast. Not with URL, which Android's background runner lacks. */
 export const PLACE_HOSTS = [FORECAST_URL].map((u) => u.split("/", 3).join("/"));
 
+/** Shorter than the wait before another source is asked (forecast-load, `OTHER_MS`): the forecast is here by then. */
+const DAY_CODE_MS = 1_500;
 /** Works the days out from their hours. Only Daily shows them, and does it anew itself: Radar opens without waiting for that code. */
-const dayCode = inTime(() => import("../day-chance"));
+const dayCode = inTime(() => import("../day-chance"), DAY_CODE_MS);
 
 /** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
