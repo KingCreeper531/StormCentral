@@ -15,7 +15,8 @@
   .short { left: 8px; right: 8px; bottom: 34px; width: fit-content; max-width: calc(100% - 16px); padding: 6px 10px; margin: 0; }
   button { min-height: 44px; padding: 0 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: .5rem; font: inherit; font-weight: 600; cursor: pointer; }
   button[aria-pressed="true"] { background: var(--ink); color: var(--card); } button:focus-visible, a:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
-  #view { top: 8px; left: 8px; } main.words { display: block; max-width: 46rem; margin: auto; } [hidden] { display: none !important; }
+  .tops { position: absolute; z-index: 2; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; } .tops button { position: static; pointer-events: auto; }
+  .tag { position: absolute; z-index: 1; left: 0; top: 0; margin: 0; padding: 1px 6px; max-width: 42%; background: var(--card); color: var(--ink); border-radius: .3rem; font-weight: 600; font-size: min(.8rem, 16px); line-height: 1.25; pointer-events: none; } main.words { display: block; max-width: 46rem; margin: auto; } [hidden] { display: none !important; }
   .text { padding: 1rem; } h1 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 .75rem; } h2 { font-size: 1rem; margin: 1.25rem 0 .4rem; } p { margin: 0 0 .6rem; } .care { font-weight: 600; } .small { color: var(--ink2); font-size: .9rem; }
   blockquote { margin: 0 0 .5rem; padding: .1rem 0 .1rem .8rem; border-left: 3px solid var(--line); } a { color: inherit; }
   .marks { list-style: none; margin: 0; padding: 0; } .marks li { display: flex; flex-wrap: wrap; gap: 0 .6rem; align-items: center; padding: .15rem 0; } .marks b { margin-left: auto; white-space: nowrap; } .marks i { height: .7rem; border: 1px solid var(--ink); }
@@ -24,7 +25,7 @@
 </head>
 <body>
 <main>
-  <section class="map"><div id="map"></div><button id="view" class="over" type="button" aria-pressed="false"></button><p id="short" class="over short"></p></section>
+  <section class="map"><div id="map"></div><div class="tops"><button id="view" class="over" type="button" aria-pressed="false" hidden></button><button id="north" class="over" type="button" hidden></button></div><p id="at-stage" class="tag" aria-hidden="true" hidden></p><p id="at-crest" class="tag" aria-hidden="true" hidden></p><p id="short" class="over short" hidden></p></section>
   <section class="text" id="text"></section>
 </main>
 <p id="told" class="sr" role="status"></p>

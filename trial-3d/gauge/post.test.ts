@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { es } from "./es";
 import { gaugePost, postHeight, stageAt, type RawFlow, type RawGauge } from "./post";
-import { say, t, type How } from "./say";
+import { labels, say, t, type How } from "./say";
 
 const NOW = Date.parse("2027-03-01T12:00:00Z");
 const iso = (h: number) => new Date(NOW + h * 3_600_000).toISOString();
@@ -59,6 +59,21 @@ describe("a river gauge as a post", () => {
     expect(all(flow([[0, 8]]), {}, { ...g, flood: undefined })).toContain("doesn't say whether it floods");
     const onlyFlow = { observed: { ...series(0, [0, 500]), primaryUnits: "cfs", secondaryUnits: "" } };
     expect(gaugePost(g, onlyFlow, NOW)!.now).toBeNull();
+  });
+  it("says flooding first in the one line over the map, now before what's coming", () => {
+    const short = (f: RawFlow, lang: How["lang"] = "en") => say(gaugePost(g, f, NOW)!, how({ lang })).short;
+    expect(short(flow([[0, 18]], [[6, 24]]))).toBe("Minor flooding now: 18.0\u00a0ft on the gauge");
+    expect(short(flow([[0, 18]]), "es")).toBe("Inundación menor ahora: 18.0\u00a0ft en el medidor");
+    expect(short(flow([[-5, 24]]))).toBe("Major flooding, but the level is old: 24.0\u00a0ft on the gauge");
+    expect(short(flow([[0, 12]], [[6, 21]]))).toBe("Moderate flooding in the forecast: 21.0\u00a0ft on the gauge");
+    expect(short(flow([], [[6, 21]]))).toBe("Moderate flooding in the forecast: 21.0\u00a0ft on the gauge");
+    expect(short(flow([[0, 12]], [[6, 13]]))).toBe("12.0\u00a0ft on the gauge, not on the street");
+  });
+  it("labels the next flood stage above the water, never one that's reached", () => {
+    const l = (f: RawFlow) => labels(gaugePost(g, f, NOW)!, how());
+    expect(l(flow([[0, 8]], [[6, 11.2]]))).toEqual({ stage: { feet: 17, text: "Minor flooding 17.0\u00a0ft" }, crest: { feet: 11.2, text: "Forecast 11.2\u00a0ft" } });
+    expect(l(flow([[0, 17]])).stage?.feet).toBe(20);
+    expect(l(flow([[0, 25]]))).toEqual({ stage: null, crest: null });
   });
   it("makes no post for a gauge that counts from the sea, and one for a deep river", () => {
     const stage = (minor: number) => ({ ...g, flood: { categories: { minor: { stage: minor } } } });

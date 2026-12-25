@@ -36,6 +36,17 @@ export function ago(time: number, h: How): string {
   return min < 90 ? f.format(-min, "minute") : f.format(-Math.round(min / 60), "hour");
 }
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The two words in the picture: the next flood stage above the water, and the forecast's highest. */
+export function labels(p: GaugePost, h: How): { stage: { feet: number; text: string } | null; crest: { feet: number; text: string } | null } {
+  const next = p.stages.find((s) => s.level !== "action" && s.feet > (p.now?.feet ?? 0));
+  return {
+    stage: next ? { feet: next.feet, text: `${capital(t(h.lang, LEVEL_WORDS[next.level]))} ${height(next.feet, h)}` } : null,
+    crest: p.crest ? { feet: p.crest.feet, text: `${t(h.lang, "Forecast")} ${height(p.crest.feet, h)}` } : null,
+  };
+}
+
 export interface Said {
   /** The one short line over the map. */
   short: string;
@@ -72,8 +83,25 @@ export function say(p: GaugePost, h: How): Said {
     if (p.crest.stillRising) forecast.push(w("The river is still rising where the forecast ends. It can go higher."));
   }
 
+  const flood = (feet: number | undefined) => {
+    const s = feet === undefined ? null : stageAt(p, feet);
+    return s && s !== "action" ? capital(w(LEVEL_WORDS[s])) : null;
+  };
+  // Flooding comes first: this line may be all that somebody sees.
+  const nowFlood = flood(p.now?.feet);
+  const nextFlood = flood(p.crest?.feet);
+  const short = !p.now
+    ? nextFlood
+      ? w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood, level: height(p.crest!.feet, h) })
+      : w("No level on this gauge now")
+    : nowFlood
+      ? w(p.now.old ? "{stage}, but the level is old: {level} on the gauge" : "{stage} now: {level} on the gauge", { stage: nowFlood, level: height(p.now.feet, h) })
+      : nextFlood
+        ? w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood, level: height(p.crest!.feet, h) })
+        : w("{level} on the gauge, not on the street", { level: height(p.now.feet, h) });
+
   return {
-    short: p.now ? w("{level} on the gauge, not on the street", { level: height(p.now.feet, h) }) : w("No level on this gauge now"),
+    short,
     level,
     forecast,
     care: [w("This is the height on the gauge, not how deep water is at a street or a house."), w("Flash floods don't show on river gauges. Follow official warnings.")],

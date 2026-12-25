@@ -1,9 +1,9 @@
 /** Trial: a river gauge as a post among the 3D buildings. ?gauge=harp1&lang=es&unit=m&look=light&three=1 */
-import { addProtocol, Map as Ml, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { addProtocol, Map as Ml, MercatorCoordinate, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import { ownStyle, type OwnLook } from "../src/lib/own-map/style";
 import { startOwnMap } from "../src/components/map/own-map-protocol";
 import { gaugePost, postHeight, type GaugePost, type RawFlow, type RawGauge } from "./gauge/post";
-import { height, LEVEL_WORDS, say, t, type How, type Lang } from "./gauge/say";
+import { height, labels, LEVEL_WORDS, say, t, type How, type Lang } from "./gauge/say";
 
 const q = new URLSearchParams(location.search);
 const lid = (q.get("gauge") ?? "harp1").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -38,10 +38,10 @@ function pieces(p: GaugePost): GeoJSON.FeatureCollection {
     add(Math.max(f, level), f + 1, 2, f % 2 ? "#f7f9fc" : "#7d879a");
   }
   for (const s of p.stages) add(s.feet - 0.2, s.feet + 0.2, WIDE[s.level], COLOR[s.level]);
-  // The forecast's highest: a plate wider than all others, white over black.
+  // The forecast's highest: a ring around all plates, white over black, so that it hides none of them.
   if (p.crest) {
-    add(p.crest.feet - 0.25, p.crest.feet, 6.6, "#10151f");
-    add(p.crest.feet, p.crest.feet + 0.25, 6.6, "#ffffff");
+    const ring: GeoJSON.Polygon = { type: "Polygon", coordinates: [...square(p, 7.4).coordinates, ...square(p, 6).coordinates.map((r) => [...r].reverse())] };
+    for (const [from, to, color] of [[p.crest.feet - 0.25, p.crest.feet, "#10151f"], [p.crest.feet, p.crest.feet + 0.25, "#ffffff"]] as const) out.push({ type: "Feature", properties: { from: from * FT, to: to * FT, color }, geometry: ring });
   }
   return { type: "FeatureCollection", features: out };
 }
@@ -59,7 +59,7 @@ function text(p: GaugePost, h: How) {
   };
   box.replaceChildren();
   put("h1", `${word("River gauge")}: ${p.name}`);
-  put("p", s.level.join(" "));
+  put("p", s.level.join(" ")).id = "level";
   put("p", s.forecast.join(" "));
   for (const c of s.care) put("p", c, { cls: "care" });
   if (s.words) {
@@ -82,17 +82,15 @@ function text(p: GaugePost, h: How) {
   const legend = put("p", word("The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the level now."), { cls: "small" });
   legend.id = "legend";
   legend.hidden = true;
-  const north = put("button", word("North up, from above")) as HTMLButtonElement;
-  north.type = "button";
-  north.id = "north";
   const src = put("p", "", { cls: "small" });
   src.style.marginTop = "1rem";
   const a = put("a", word("Source: NOAA, National Water Prediction Service"), {}, src) as HTMLAnchorElement;
   a.href = `https://water.noaa.gov/gauges/${lid}`;
   $("short").textContent = s.short;
+  $("short").hidden = false;
 }
 
-function show(p: GaugePost) {
+function show(p: GaugePost, h: How) {
   startOwnMap();
   setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
   addProtocol("tall", async ({ url }, stop) => {
@@ -101,12 +99,16 @@ function show(p: GaugePost) {
   });
   const style = ownStyle({ look, lang, origin: location.origin }) as StyleSpecification;
   style.layers = style.layers.filter((l) => l.id !== "building_3d");
-  const map = new Ml({ container: "map", style, center: [p.lon, p.lat], zoom: 14.5, maxPitch: 75, attributionControl: { compact: true }, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true } });
+  const map = new Ml({ container: "map", style, center: [p.lon, p.lat], zoom: 14.5, maxPitch: 75, locale: { "Map.Title": word("Map: river gauge, {name}", { name: p.name }) }, attributionControl: { compact: true }, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true } });
   (window as unknown as { map: Ml }).map = map;
   map.on("error", (e) => console.log("maperr", String(e.error).slice(0, 160)));
   // On a narrow map the credits wait behind their "i", as everywhere: the line about the gauge needs the room.
   const narrow = () => map.getContainer().clientWidth < 640 && map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
   map.once("idle", narrow);
+  map.getCanvas().setAttribute("aria-describedby", "level");
+  const north = $("north") as HTMLButtonElement;
+  north.textContent = word("North");
+  north.setAttribute("aria-label", word("North up, from above"));
   const button = $("view") as HTMLButtonElement;
   button.textContent = word("3D view");
   button.hidden = p.farZero;
@@ -122,9 +124,39 @@ function show(p: GaugePost) {
     const colors = look === "dark" ? ["#33415c", "#43557a", "#5f779f"] : ["#e3e6ec", "#cfd6e2", "#b1bfd4"];
     map.addLayer({ id: "tall", type: "fill-extrusion", source: "tall", "source-layer": "buildings", minzoom: 13, paint: { "fill-extrusion-height": H, "fill-extrusion-base": ["coalesce", ["get", "m"], 0], "fill-extrusion-color": ["interpolate", ["linear"], H, 0, colors[0]!, 30, colors[1]!, 120, colors[2]!] as never } }, above);
     map.addLayer({ id: "post", type: "fill-extrusion", source: "post", paint: { "fill-extrusion-height": ["get", "to"], "fill-extrusion-base": ["get", "from"], "fill-extrusion-color": ["get", "color"], "fill-extrusion-vertical-gradient": false } });
+    map.addLayer({
+      id: "labels",
+      type: "custom",
+      render: (_gl, args) => {
+        hang("at-stage", tags.stage, 1, args.defaultProjectionData.mainMatrix as ArrayLike<number>);
+        hang("at-crest", tags.crest, -1, args.defaultProjectionData.mainMatrix as ArrayLike<number>);
+      },
+    });
   };
-  // So near that the post is about a third of the map high.
-  const near = () => Math.min(20, Math.max(17.5, Math.log2((78_271.5 * Math.cos((p.lat * Math.PI) / 180) * map.getContainer().clientHeight * 0.33) / (postHeight(p) * FT))));
+  /** What the buttons above and the line below take of the map. */
+  const room = () => ({ top: document.querySelector<HTMLElement>(".tops")!.offsetHeight + 12, bottom: $("short").offsetHeight + 38 });
+  // The two labels hang at their heights: worked out with each picture the map draws, from the map's own matrix.
+  const tags = labels(p, h);
+  const hang = (id: string, tag: { feet: number; text: string } | null, side: -1 | 1, m: ArrayLike<number>) => {
+    const e = $(id);
+    e.hidden = !on || !tag;
+    if (e.hidden) return;
+    e.textContent = tag!.text;
+    const c = MercatorCoordinate.fromLngLat([p.lon, p.lat], tag!.feet * FT);
+    const at = (r: number) => m[r]! * c.x + m[4 + r]! * c.y + m[8 + r]! * c.z + m[12 + r]!;
+    const { clientWidth: W, clientHeight: H } = map.getContainer();
+    const x = ((at(0) / at(3) + 1) / 2) * W;
+    const y = ((1 - at(1) / at(3)) / 2) * H;
+    // Beside the ring's edge, which is 7.4 m wide, seen from its corner.
+    const away = Math.min(W * 0.3, (7.4 / 2) * 1.42 * (2 ** map.getZoom() / (78_271.5 * Math.cos((p.lat * Math.PI) / 180)))) + 6;
+    const left = side > 0 ? x + away : x - away - e.offsetWidth;
+    // Where it would lie over a button, the line below or the map's edge it goes: the list has the same words.
+    const free = room();
+    e.hidden = at(3) <= 0 || left < 4 || left + e.offsetWidth > W - 4 || y - e.offsetHeight / 2 < free.top || y + e.offsetHeight / 2 > H - free.bottom;
+    e.style.transform = `translate(${Math.round(left)}px, ${Math.round(y - e.offsetHeight / 2)}px)`;
+  };
+  // So near that the post fills about half of what is free between the buttons and the line.
+  const near = () => Math.min(20, Math.max(17.5, Math.log2((78_271.5 * Math.cos((p.lat * Math.PI) / 180) * Math.max(80, map.getContainer().clientHeight - room().top - room().bottom) * 0.5) / (postHeight(p) * FT))));
   // Nothing flies: the camera is at its place at once, for everybody.
   const turn = (to: boolean, told = true) => {
     on = to;
@@ -133,16 +165,17 @@ function show(p: GaugePost) {
     if (map.getLayer("building")) map.setLayoutProperty("building", "visibility", on ? "none" : "visible");
     map.setPaintProperty("spot", "circle-opacity", on ? 0 : 1);
     map.setPaintProperty("spot", "circle-stroke-opacity", on ? 0 : 1);
-    map.jumpTo(on ? { center: [p.lon, p.lat], zoom: Number(q.get("z") ?? near()), pitch: Number(q.get("p") ?? 74), bearing: Number(q.get("b") ?? 60) } : { center: [p.lon, p.lat], zoom: 14.5, pitch: 0, bearing: 0 });
+    $("legend").hidden = north.hidden = !on;
+    map.jumpTo(on ? { padding: { ...room(), left: 0, right: 0 }, center: [p.lon, p.lat], zoom: Number(q.get("z") ?? near()), pitch: Number(q.get("p") ?? 74), bearing: Number(q.get("b") ?? 60) } : { padding: { top: 0, bottom: 0, left: 0, right: 0 }, center: [p.lon, p.lat], zoom: 14.5, pitch: 0, bearing: 0 });
     button.setAttribute("aria-pressed", String(on));
-    $("legend").hidden = !on;
+    if (!on) $("at-stage").hidden = $("at-crest").hidden = true;
     if (told) $("told").textContent = word(on ? "3D is on" : "The flat map is on");
   };
   map.once("load", () => {
     map.addSource("spot", { type: "geojson", data: { type: "Point", coordinates: [p.lon, p.lat] } });
     map.addLayer({ id: "spot", type: "circle", source: "spot", paint: { "circle-radius": 9, "circle-color": "#ffffff", "circle-stroke-color": "#10151f", "circle-stroke-width": 3 } });
     button.onclick = () => turn(!on);
-    $("north").onclick = () => map.jumpTo({ pitch: 0, bearing: 0 });
+    north.onclick = () => map.jumpTo({ pitch: 0, bearing: 0 });
     turn(q.get("three") === "1" && !p.farZero, false);
     map.once("idle", () => (document.title = "ready"));
   });
@@ -152,7 +185,7 @@ function show(p: GaugePost) {
 /** Without a 3D picture the words stay: they say all of it. */
 function flat() {
   document.querySelector("main")!.className = "words";
-  document.querySelector<HTMLElement>(".map")!.hidden = $("legend").hidden = $("north").hidden = true;
+  document.querySelector<HTMLElement>(".map")!.hidden = $("legend").hidden = true;
   const note = document.createElement("p");
   note.className = "small";
   note.textContent = word("The 3D picture can't be shown here. Everything it shows is in the text.");
@@ -166,9 +199,10 @@ async function start() {
   // The trial shows a saved answer, so "now" is when it was saved.
   const p = gaugePost(raw, flow, made.time);
   if (!p) throw new Error("no gauge");
-  text(p, { lang, unit: q.get("unit") === "m" ? "m" : "ft", now: made.time });
+  const h: How = { lang, unit: q.get("unit") === "m" ? "m" : "ft", now: made.time };
+  text(p, h);
   try {
-    show(p);
+    show(p, h);
   } catch (e) {
     console.log("no 3D", String(e).slice(0, 120));
     flat();
