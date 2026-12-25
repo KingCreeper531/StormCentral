@@ -1,0 +1,61 @@
+== all tilts
+169029 rows, 29.0 of 100 with the three; 98.6 of 100 where the kept chance is 0.1 or more
+old.parquet loss 109.93 weights {'first': (0.38, 0.03), '_ptor10': (0.17, 0.07), 'n_here': (0.06, 0.02), 'n_wide': (0.23, 0.06), 'n_chip': (0.18, 0.06), 'n_max30': (0.36, 0.03), 'n_mean30': (-0.01, 0.02)}
+new.parquet loss 109.39 weights {'first': (0.34, 0.02), '_ptor10': (0.16, 0.07), 'n_here': (0.08, 0.02), 'n_wide': (0.21, 0.06), 'n_chip': (0.18, 0.06), 'n_max30': (0.34, 0.03), 'n_mean30': (0.0, 0.02), 'depth': (-0.09, 0.03), 'mid': (0.13, 0.04), 'column': (0.11, 0.02)}
+old: level 0.3235, 2.70 marks a day, right 177 (46.8 of 100): to come 79, on ground 82, over 16; before a warning or without one 11; tornadoes found 182 of 768
+new: level 0.3324, 2.70 marks a day, right 185 (48.9 of 100): to come 83, on ground 88, over 14; before a warning or without one 10; tornadoes found 197 of 768
+
+140 days, 768 tornadoes; the three biggest: 2023-03-31, 2024-05-08, 2024-05-06
+new minus old, in all [99.5%] [99%] [90%]; without the three biggest days [90%]
+  right         +8 [-5 to +23] [-4 to +21] [+0 to +16];    +6 [-1 to +13]
+  to come       +4 [-3 to +12] [-3 to +11] [+0 to +9];    +4 [+0 to +9]
+  on ground     +6 [-5 to +18] [-4 to +17] [-1 to +13];    +4 [-2 to +11]
+  over          -2 [-11 to +6] [-10 to +5] [-7 to +3];    -2 [-6 to +2]
+  early         -1 [-7 to +4] [-6 to +3] [-4 to +2];    -2 [-5 to +0]
+  found        +15 [-1 to +35] [+0 to +34] [+5 to +27];   +14 [+4 to +25]
+
+== only the tilts every pattern has
+169029 rows, 28.8 of 100 with the three; 98.4 of 100 where the kept chance is 0.1 or more
+old_f.parquet loss 109.93 weights {'first': (0.38, 0.03), '_ptor10': (0.17, 0.07), 'n_here': (0.06, 0.02), 'n_wide': (0.23, 0.06), 'n_chip': (0.18, 0.06), 'n_max30': (0.36, 0.03), 'n_mean30': (-0.01, 0.02)}
+new_f.parquet loss 109.46 weights {'first': (0.35, 0.02), '_ptor10': (0.16, 0.07), 'n_here': (0.07, 0.02), 'n_wide': (0.21, 0.06), 'n_chip': (0.18, 0.06), 'n_max30': (0.35, 0.03), 'n_mean30': (0.0, 0.02), 'depth': (-0.07, 0.02), 'mid': (0.09, 0.04), 'column': (0.12, 0.02)}
+old: level 0.3235, 2.70 marks a day, right 177 (46.8 of 100): to come 79, on ground 82, over 16; before a warning or without one 11; tornadoes found 182 of 768
+new: level 0.3288, 2.70 marks a day, right 180 (47.6 of 100): to come 79, on ground 85, over 16; before a warning or without one 9; tornadoes found 187 of 768
+
+140 days, 768 tornadoes; the three biggest: 2023-03-31, 2024-05-08, 2024-05-06
+new minus old, in all [99.5%] [99%] [90%]; without the three biggest days [90%]
+  right         +3 [-10 to +18] [-9 to +16] [-5 to +11];    +1 [-6 to +8]
+  to come       +0 [-11 to +10] [-10 to +9] [-6 to +6];    +1 [-5 to +7]
+  on ground     +3 [-7 to +14] [-6 to +13] [-3 to +9];    +1 [-5 to +7]
+  over          +0 [-9 to +10] [-8 to +9] [-5 to +5];    -1 [-5 to +3]
+  early         -2 [-7 to +0] [-6 to +0] [-5 to +0];    -2 [-5 to +0]
+  found         +5 [-11 to +25] [-11 to +23] [-5 to +16];    +5 [-5 to +16]
+
+== same day
+
+all tilts, tornado still to come: 238 tornado storms, 206 of them matched by distance too, 1269 quiet partners
+depth                               54.3  90% 49.1 to 58.5  99% 44.9 to 60.9  sets 235  without the 3 biggest days 54.2
+mid                                 55.7  90% 50.1 to 60.3  99% 45.6 to 63.2  sets 230  without the 3 biggest days 54.9
+column                              60.9  90% 55.7 to 64.6  99% 51.9 to 66.5  sets 232  without the 3 biggest days 60.7
+z                                   57.4  90% 55.1 to 60.8  99% 54.0 to 63.5  sets 238  without the 3 biggest days 60.2
+km                                  50.2  90% 45.0 to 54.6  99% 42.2 to 56.8  sets 238  without the 3 biggest days 46.3
+
+all tilts, tornado already down: 290 tornado storms, 217 of them matched by distance too, 1358 quiet partners
+depth                               55.3  90% 51.6 to 59.6  99% 49.6 to 62.7  sets 287  without the 3 biggest days 57.2
+mid                                 55.5  90% 51.1 to 61.8  99% 48.8 to 65.9  sets 285  without the 3 biggest days 60.4
+column                              54.1  90% 51.2 to 57.8  99% 49.1 to 60.9  sets 284  without the 3 biggest days 56.1
+z                                   57.7  90% 54.4 to 61.5  99% 52.4 to 63.8  sets 290  without the 3 biggest days 56.4
+km                                  52.4  90% 47.6 to 56.7  99% 44.5 to 59.3  sets 290  without the 3 biggest days 48.2
+
+only the tilts every pattern has, tornado still to come: 238 tornado storms, 206 of them matched by distance too, 1269 quiet partners
+depth                               50.4  90% 43.7 to 56.0  99% 39.6 to 58.8  sets 234  without the 3 biggest days 50.6
+mid                                 51.7  90% 46.2 to 56.9  99% 42.6 to 60.4  sets 229  without the 3 biggest days 50.7
+column                              60.0  90% 55.0 to 63.7  99% 51.4 to 65.9  sets 220  without the 3 biggest days 59.9
+z                                   57.4  90% 55.1 to 60.8  99% 54.0 to 63.5  sets 238  without the 3 biggest days 60.2
+km                                  50.2  90% 45.0 to 54.6  99% 42.2 to 56.8  sets 238  without the 3 biggest days 46.3
+
+only the tilts every pattern has, tornado already down: 290 tornado storms, 217 of them matched by distance too, 1358 quiet partners
+depth                               50.1  90% 47.3 to 53.2  99% 45.4 to 55.6  sets 286  without the 3 biggest days 50.5
+mid                                 51.0  90% 46.7 to 56.4  99% 44.8 to 59.9  sets 275  without the 3 biggest days 53.1
+column                              55.1  90% 52.1 to 59.1  99% 50.1 to 62.5  sets 262  without the 3 biggest days 58.1
+z                                   57.7  90% 54.4 to 61.5  99% 52.4 to 63.8  sets 290  without the 3 biggest days 56.4
+km                                  52.4  90% 47.6 to 56.7  99% 44.5 to 59.3  sets 290  without the 3 biggest days 48.2

@@ -90,3 +90,36 @@ The reading of the 140 days was stopped after two minutes and begun again; none 
 - Net-line in step 1 has all five of the network's values, from `storms/whole`. Learned again here it gives the same 177 right marks at 2.7 a day as the kept one. For step 2 they are in `newer-days-extra.parquet`.
 - If step 1 passes, its number goes to the keeper before the 280 days are read.
 - **Added 22:53 UTC, before any value was looked at** (asked for by the parent session, decides nothing): the same-day comparison also matches the distance to the radar where it can, and shows tornadoes still to come apart from those already down.
+
+## Step 1's answer (2026-12-25, 00:35 UTC): no. It stops here
+91 of the 140 days have storms with a kept chance of 0.03 or more: 21,044 values, 141 GB, 102 minutes, no broken volume. 98.6 of 100 rows with a kept chance of 0.1 or more have the three numbers. Everything is in `results/step1.txt`.
+
+**The rule asked for 5 of 100 more right marks than net-line's 177, so 9. There were 8 (4.5 of 100).** One mark short is short: no counting day was read, and the 280 days are untouched by this.
+
+At 2.7 marks a day on the 140 choosing days, learned in folds, at `at_tornado`:
+
+| | net-line | and three | difference [99%] [90%] | without the 3 biggest days [90%] |
+|---|---|---|---|---|
+| right | 177 | 185 | +8 [-4 to +21] [0 to +16] | +6 [-1 to +13] |
+| to come | 79 | 83 | +4 [-3 to +11] [0 to +9] | +4 [0 to +9] |
+| on the ground | 82 | 88 | +6 [-4 to +17] [-1 to +13] | +4 [-2 to +11] |
+| just over | 16 | 14 | -2 [-10 to +5] [-7 to +3] | -2 [-6 to +2] |
+| before a warning or without one | 11 | 10 | -1 [-6 to +3] [-4 to +2] | -2 [-5 to 0] |
+| tornadoes found, of 768 | 182 | 197 | +15 [0 to +34] [+5 to +27] | +14 [+4 to +25] |
+
+Tornadoes found wasn't the number named, so its better range decides nothing.
+
+**Shown beside it, deciding nothing:**
+- **With only the tilts every storm pattern has:** 180 right, +3 [99% -9 to +16], +1 without the three biggest days. More than half of the small gain goes.
+- **Against quiet storms of the same day,** pairs of 100 won [99% range]:
+
+| | to come, all tilts | to come, fixed tilts | already down, all tilts | already down, fixed tilts |
+|---|---|---|---|---|
+| column | 60.9 [51.9 to 66.5] | 60.0 [51.4 to 65.9] | 54.1 [49.1 to 60.9] | 55.1 [50.1 to 62.5] |
+| mid | 55.7 [45.6 to 63.2] | 51.7 [42.6 to 60.4] | 55.5 [48.8 to 65.9] | 51.0 [44.8 to 59.9] |
+| depth | 54.3 [44.9 to 60.9] | 50.4 [39.6 to 58.8] | 55.3 [49.6 to 62.7] | 50.1 [45.4 to 55.6] |
+
+- **`depth` and `mid`** show nothing clear against storms of the same day, and close to nothing with fixed tilts. So part of what the gate saw in them may be the kind of day and the storm pattern people chose, not the storm. In the regression `depth` even gets a small negative weight.
+- **`column`** holds in both readings, most for tornadoes still to come. But the pairs aren't perfectly even: the tornado storms' net-line chance is itself the higher one in 57 of 100, so a part of its 61 is that.
+
+**Not tested:** `column` alone, or with a different regression. That would be a new version chosen after this look, so a new try with its own rule, written down first. Nothing was tested on days that chose nothing.
