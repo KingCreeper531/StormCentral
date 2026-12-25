@@ -184,7 +184,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   const checkedAt = trueTime(knownAt(local));
   const old = useListOld(local, now);
-  const canadaAt = trueTime(canadaList.dataUpdatedAt);
+  // While our server can't load it, its answers keep coming with what we had.
+  const canadaAt = trueTime(canadaList.data?.kept?.eccc ?? canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
@@ -216,10 +217,12 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
       : null;
 
   const refetchLocal = local.refetch;
+  const refetchCanada = canadaList.refetch;
   const retry = useCallback(() => {
     void refetchLocal();
+    if (inCanada) void refetchCanada();
     retryTracks();
-  }, [refetchLocal, retryTracks]);
+  }, [refetchLocal, inCanada, refetchCanada, retryTracks]);
 
   return {
     opening,
@@ -236,7 +239,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     place,
     say,
     retry,
-    retrying: local.isFetching,
+    retrying: local.isFetching || (inCanada && canadaList.isFetching),
     forecastFresh: online && !!forecast.data && !forecast.isError && now - trueTime(forecast.dataUpdatedAt) <= 30 * 60_000,
   };
 }
