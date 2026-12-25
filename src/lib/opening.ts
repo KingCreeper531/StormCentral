@@ -24,7 +24,7 @@ import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
-import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { dayUnlessToday, endIn, issuedIn, untilIn } from "./weather/view";
@@ -308,7 +308,7 @@ export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: 
   const { t } = say;
   const alerts = [a, ...others.filter((o) => o.id !== a.id)].sort(byUrgency);
   const both = bothAdvice(a, alerts, t);
-  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t, isFlashFlooding(alerts));
+  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t, isFlooding(alerts));
   const words = (x: WeatherAlert) => officialText(x.instruction).map((p) => p.join(" "));
   return {
     alert: a,

@@ -108,9 +108,9 @@ final class NightRules {
         return WarningRules.dangerousSituation(props) ? 2 : WarningRules.is(props, "tornadoDetection", "OBSERVED") ? 1 : 0;
     }
 
-    /** Whether one of these is a flash flood warning that's on: nobody should be sent to a basement then. */
+    /** Whether one of these is a flash flood or storm surge warning that's on: nobody should be sent to a basement then. */
     static boolean flood(Collection<JSONObject> alerts, long now) {
-        for (JSONObject props : alerts) if (WarningRules.danger(props).equals("flood") && WarningRules.inEffect(props, now)) return true;
+        for (JSONObject props : alerts) if ((WarningRules.danger(props).equals("flood") || WarningRules.surge(props)) && WarningRules.inEffect(props, now)) return true;
         return false;
     }
 
