@@ -3,6 +3,7 @@ NOAA's list of storm cells of every radar (hail index, NCEI): one file per wante
 
   python cells.py open|closed
 """
+import glob
 import os
 import sys
 from multiprocessing import Pool
@@ -17,16 +18,24 @@ from where import HERE, RAW, WORK
 NAMES = ["time", "lon", "lat", "radar", "id", "nm", "azimuth", "sevprob", "prob", "mesh"]
 
 
+
+def spells(part, flat=False):
+    """The spells of a part; the closed ones with those of 2026."""
+    L = [l.split() for f in ([f"{part}-spells.txt"] + (["closed-2026-spells.txt"] if part == "closed" else [])) for l in open(f"{HERE}/{f}")]
+    return [d for s in L for d in s] if flat else L
+
+
 def year(a):
     y, days = a
-    p = csv.open_csv(f"{RAW}/swdi/hail-{y}.csv.gz", csv.ReadOptions(column_names=NAMES, skip_rows=3, block_size=1 << 24), csv.ParseOptions(invalid_row_handler=lambda r: "skip"), csv.ConvertOptions(column_types={"time": pa.string(), "id": pa.string()}))
+    files = [f for f in (f"{RAW}/swdi/hail-{y}.csv.gz",) if os.path.exists(f)] or sorted(glob.glob(f"{RAW}/swdi/hail-{y}??.csv.gz"))
+    read = lambda f: csv.open_csv(f, csv.ReadOptions(column_names=NAMES, skip_rows=3, block_size=1 << 24), csv.ParseOptions(invalid_row_handler=lambda r: "skip"), csv.ConvertOptions(column_types={"time": pa.string(), "id": pa.string()}))
     # A day runs from 12 to 12 UTC, with three hours before for the tracks.
     hours = {}
     for d in days:
         for h in range(9, 37):
             hours.setdefault((pd.Timestamp(d) + pd.Timedelta(hours=h)).strftime("%Y%m%d%H"), []).append(d)
     want, got = pa.array(sorted(hours)), []
-    for b in p:
+    for b in (b for f in files for b in read(f)):
         k = pc.utf8_slice_codeunits(b["time"], 0, 10)
         got.append(b.filter(pc.is_in(k, value_set=want)))
     t = pa.Table.from_batches(got).to_pandas()
@@ -41,7 +50,7 @@ def year(a):
 
 if __name__ == "__main__":
     os.makedirs(f"{WORK}/cells", exist_ok=True)
-    days = [d for d in open(f"{HERE}/{sys.argv[1]}-spells.txt").read().split() if not os.path.exists(f"{WORK}/cells/{d}.parquet")]
+    days = [d for d in spells(sys.argv[1], True) if not os.path.exists(f"{WORK}/cells/{d}.parquet")]
     ys = {}
     for d in days:
         ys.setdefault(int(d[:4]), []).append(d)

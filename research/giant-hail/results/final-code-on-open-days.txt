@@ -46,6 +46,7 @@ Beside it, decides nothing
   right              1.06 (0.78 to 1.45), p 0.7, 186 sets, 82 spells
   with earlier hail  1.72 (1.30 to 2.26), p 0.00012, 331 sets, 111 spells
   days nobody used   3.15 (1.78 to 5.58), p 8.5e-05, 57 sets, 34 spells
+  without 2026       1.76 (1.25 to 2.47), p 0.0011, 188 sets, 83 spells
   2.5 in or more     2.25 (1.34 to 3.79), p 0.0022, 106 sets, 57 spells
   2 places or more   1.68 (1.02 to 2.78), p 0.042, 99 sets, 58 spells
   45 to 90 km        1.51 (0.84 to 2.72), p 0.17, 90 sets, 55 spells

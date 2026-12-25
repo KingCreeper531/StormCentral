@@ -15,3 +15,10 @@ done; done) &
  done
  [ -s people.txt ] || curl -s -o people.txt https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/CenPop2020_Mean_BG.txt) &
 wait
+# 2026, only with: bash get.sh 2026
+[ "${1:-}" = 2026 ] || exit 0
+for m in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  f=lsr/2026$m.csv; n=$(date -u -d "2026-$m-01 +1 month" +%Y-%m-01); [ $m = 12 ] && n=2026-12-17
+  [ -s $f ] || { curl -s --retry 3 -m 300 "https://mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py?wfo=ALL&sts=2026-$m-01T00:00Z&ets=${n}T00:00Z&fmt=csv" -o $f; sleep 1.5; }
+  [ -s swdi/hail-2026$m.ok ] || { curl -s --retry 5 -C - -o swdi/hail-2026$m.csv.gz https://www.ncei.noaa.gov/pub/data/swdi/database-csv/v2/hail-2026$m.csv.gz && echo ok > swdi/hail-2026$m.ok; sleep 1; }
+done

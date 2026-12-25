@@ -4,9 +4,12 @@ Draws the closed days before anything else is looked at.
 A day runs from 12 to 12 UTC. A candidate day has a report of 2 inches or more and at least two of 1 to 1.5 (Storm Prediction
 Center, August 2014 to 2025: before that there's no HRRR). A spell is candidate days in a row; runs over 7 days are cut
 at the inner day with the fewest hail reports. Half of the spells of each year are closed.
+
+  python split.py            python split.py 2026   (all closed, January 1 to December 15)
 """
 import hashlib
 import json
+import sys
 
 import numpy as np
 import pandas as pd
@@ -33,8 +36,18 @@ def cut(run, n):
     return cut(run[:k], n) + cut(run[k:], n)  # the quiet day opens the second part
 
 
-if __name__ == "__main__":
-    n = days()
+def days26():
+    """2026, all closed: the same rule, from Iowa State's reports, because the yearly file isn't out."""
+    from storms import reports
+
+    r = reports()
+    r = r[(r.t >= pd.Timestamp("2026-01-01 12:00").timestamp()) & (r.t < pd.Timestamp("2026-12-16 12:00").timestamp())]
+    r = r.assign(day=pd.to_datetime(r.t - 43200, unit="s").dt.strftime("%Y-%m-%d"))
+    g = r.assign(big=r.mag >= 2, small=(r.mag >= 1) & (r.mag <= 1.5)).groupby("day")[["big", "small"]].sum().join(r.groupby("day").size().rename("n"))
+    return g[(g.big >= 1) & (g.small >= 2)].n
+
+
+def runs_of(n):
     d = list(n.index)
     runs = [[d[0]]]
     for a, b in zip(d, d[1:]):
@@ -42,7 +55,16 @@ if __name__ == "__main__":
             runs[-1].append(b)
         else:
             runs.append([b])
-    spells = [c for r in runs for c in cut(r, n)]
+    return [c for r in runs for c in cut(r, n)]
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["2026"]:
+        new = runs_of(days26())
+        open(f"{HERE}/closed-2026-spells.txt", "w").write("\n".join(" ".join(s) for s in new) + "\n")
+        print("2026:", len(new), "spells", sum(map(len, new)), "days")
+        sys.exit()
+    spells = runs_of(days())
     rnd = np.random.default_rng(SEED)
     closed = []
     for y in sorted({s[0][:4] for s in spells}):

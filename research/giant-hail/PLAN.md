@@ -110,3 +110,10 @@ Rules 1 to 3, on the open days' own sets redrawn by spell. In 100 rounds:
 - A report can be minutes late, so part of the last 10 to 25 minutes may be hail already falling.
 - Small-hail storms may have dropped giant hail nobody found. That makes the pair look weaker, not stronger.
 - The closest study (Homeyer, Murillo and Kumjian 2023) hasn't been read in full. It has to be, before publishing.
+
+## Added after the first reader's answer, still before any closed day
+- **2026 is in,** as closed days, January 1 to December 15. Nobody looked at a storm of 2026 for this question. Other tests here used it (`looked-at-days-2026.txt`): the radar map's hail test (`research/radar-map/stick`, `stick-reach`, `stick-proof`, reported hail sizes against radar maps), the tornado tests, the tornado strength estimate, and a comparison of weather models on nearly every day.
+- **Was it already falling? Two side numbers (`falling.py`), which decide nothing:**
+  - **a.** The pair without storms, giant or small, whose MESH was 2 inches or more 45 to 35 minutes before T. Open days: 1.69 (1.11 to 2.57); without those of unknown MESH as well 1.47 (0.93 to 2.30).
+  - **b.** From the first scan with MESH of 1.5 inches near the reported place to the giant report, open days, middle value: **7.6 minutes within 5 km, 10.2 within 8 km** (129 and 164 of 189 storms). The storm's nearest point to the place came 3.6 minutes before. The line was 10 minutes and the answer depends on the radius, so the cautious side counts: **the page has to say that the sign may come with the hail and not before it.** Small-hail reports are as late (6.6 and 10.3), so lateness alone doesn't make the difference between the groups.
+- **The page's headline, whatever comes out,** says "in the last 25 to 10 minutes before the first report", and the page says that two of the first conditions weren't met on the open days and were changed before the closed days were opened. Undecided goes on the page as undecided.

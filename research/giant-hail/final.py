@@ -69,6 +69,8 @@ if __name__ == "__main__":
     for k in ("rot", "mincc", "wide", "right"):
         print(f"  {k:18s}", A.line(f(S, k)))
     look = set(l.split()[0] for l in open(f"{A.HERE}/looked-at-days.txt"))
-    for k, s in (("with earlier hail", d["with earlier hail"]), ("days nobody used", S[~S.day.isin(look)]), ("2.5 in or more", S[S.set.isin(S.name[S.tor & (S["size"] >= 2.5)])]), ("2 places or more", S[S.places >= 2]), ("45 to 90 km", S[S.cell_km.between(45, 90)])):
+    # 2026: without the days on which only weather models were compared.
+    look |= {l.split()[0] for l in open(f"{A.HERE}/looked-at-days-2026.txt") if l.split()[1] != "research/radar-map/models"}
+    for k, s in (("with earlier hail", d["with earlier hail"]), ("days nobody used", S[~S.day.isin(look)]), ("without 2026", S[S.day < "2026"]), ("2.5 in or more", S[S.set.isin(S.name[S.tor & (S["size"] >= 2.5)])]), ("2 places or more", S[S.places >= 2]), ("45 to 90 km", S[S.cell_km.between(45, 90)])):
         print(f"  {k:18s}", A.line(f(s)))
     print("  without the tools ", A.line(f(S, b=A.BASE, c=())))

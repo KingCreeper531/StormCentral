@@ -15,6 +15,7 @@ from multiprocessing import Pool
 import numpy as np
 import pandas as pd
 
+from cells import spells
 from where import HERE, RAW, WORK
 
 NEXRAD = set(json.load(open(f"{HERE}/radars.json")))  # airport radars are in the list too, but have no dual polarization
@@ -194,7 +195,7 @@ def people(o):
 
 if __name__ == "__main__":
     part = sys.argv[1]
-    sp = [l.split() for l in open(f"{HERE}/{part}-spells.txt")]
+    sp = spells(part)
     days = [d for s in sp for d in s]
     r = reports()
     b = (pd.to_datetime(days) - pd.Timestamp(0)).total_seconds() + 43200
