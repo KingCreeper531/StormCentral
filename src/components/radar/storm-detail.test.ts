@@ -183,3 +183,23 @@ describe("where a tornado would be, seen from the triangle", () => {
     expect(detail({ ...near, tvs: null })).not.toContain("If there is a tornado");
   });
 });
+
+describe("what the radar found, in plain words", () => {
+  it("says it first, with the radar's own word after it", () => {
+    const text = detail({ ...near, tvs: null, meso: 8, maxDbz: 61, topKft: 41, vil: 45 });
+    expect(text).toContain("Rain Heavy 61 dBZ at its strongest");
+    expect(text).toContain("Rotation Yes Meso, rank 8");
+    expect(text).toContain("Height of the storm 41,000 ft Echo top");
+    expect(text).toMatch(/Rain and ice inside the storm Very much VIL 45 kg\/m²/);
+    expect(text).toContain("Hail Up to 2.25 in 100% chance of hail, 80% of severe hail");
+    expect(text).toContain("Automated, unverified signals.");
+  });
+  it("says that there's no hail, and nothing where the radar doesn't tell", () => {
+    expect(detail({ ...near, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })).toContain("Hail None 0% chance of hail");
+    expect(detail({ ...near, maxHailIn: null, hailProb: null, severeHailProb: null })).toMatch(/Hail — (?!\d)/);
+  });
+  it("calls a weak rotation weak, and none none", () => {
+    expect(detail({ ...near, tvs: null, meso: 3 })).toContain("Rotation Weak Meso, rank 3");
+    expect(detail({ ...near, tvs: null, meso: null })).toMatch(/Rotation None (?!Meso)/);
+  });
+});

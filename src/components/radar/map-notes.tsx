@@ -127,6 +127,12 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} />
+      {d.cellsOld != null && (
+        <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+          <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
+          <span>{t("The list of storms is from {time}, too old to show where they are now.", { time: untilIn(timeZone, d.cellsOld, d.now, t) })}</span>
+        </p>
+      )}
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />

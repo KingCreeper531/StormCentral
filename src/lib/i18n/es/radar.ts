@@ -329,6 +329,21 @@ export const RADAR: Record<string, string> = {
   "Your place is right at the edge of this warning": "Tu lugar está justo en el borde de este aviso",
   "You are outside this warning, {distance} from its edge": "Estás fuera de este aviso, a {distance} de su borde",
   "The outline is the area warned, not the storm itself.": "El contorno es la zona del aviso, no la tormenta misma.",
+  // storm-detail.tsx, the facts in plain words
+  "Heavy, hail likely": "Fuerte, probable granizo",
+  "{n} dBZ at its strongest": "{n} dBZ en lo más fuerte",
+  "Tight and fast": "Estrecha y rápida",
+  Weak: "Débil",
+  "Height of the storm": "Altura de la tormenta",
+  "Rain and ice inside the storm": "Lluvia y hielo dentro de la tormenta",
+  "Very much": "Muchísimo",
+  "A lot": "Mucho",
+  Some: "Algo",
+  "A little": "Poco",
+  // map-notes.tsx
+  "The list of storms is from {time}, too old to show where they are now.": "La lista de tormentas es de {time}, demasiado antigua para mostrar dónde están ahora.",
+  "Up to {size}": "Hasta {size}",
+  "{n}% chance of hail, {m}% of severe hail": "{n}% de probabilidad de granizo, {m}% de granizo grande",
   // color-hint.tsx
   "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
   "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",
