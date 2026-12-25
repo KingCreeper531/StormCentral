@@ -2,6 +2,34 @@
 
 What a run on a server has to write down from January 2027 on, so that spring 2027 is a proof nobody can fool, us included. Nothing here is switched on yet; that needs the owner's yes. It adds to RULES.md: same marks, same truth, same limits.
 
+## In plain words, to decide by (2026-12-25)
+**What runs.** A small program on one computer that is always on. Every two minutes it reads the weather services' public files, lets the frozen model judge each storm, and puts the answer into a locked store at once. It shows nothing to anybody and warns nobody. Months later its answers are compared with the tornadoes that really came.
+
+**What it costs.** The cheapest rented server that is enough has 2 GB of memory or more: **about 6 to 8 euros or dollars a month,** so roughly 30 to 45 from February to June. *(From price trackers, around 5.50 euros plus 0.50 for an address, without tax. The provider's own page can't be opened from here, so check it before ordering.)* The store costs nothing at Cloudflare: about 22,000 small files and under half a gigabyte a month, where [a million files and 10 gigabytes a month are free](https://developers.cloudflare.com/r2/pricing/). The time stamps are free too, but haven't been tried.
+
+**What is stored.** Time, place and chance of every storm it looked at, which source files it used, and when. No personal data, nothing about users of the app.
+
+**Who can see it.** Only the owner of the account and the one who keeps the proof, and neither looks at outcomes before the end. In public there is one checksum a day; it shows that nothing was changed later, and tells nothing about the marks.
+
+**What it proves, and when.** That the marks really were there in time, before anybody could know the outcome, on a whole spring. A provisional number comes in July 2027, the final one about October, when NOAA's records for June are complete. It doesn't prove that people are helped by the marks.
+
+**What we get without it, for nothing.** The days themselves. Every day since December 24, 2026 is closed to all who build a model, and NOAA's archives keep its data. So a later version can be tested on them from the archives, once at least 150 days are together (late May 2027), without any server. **What only the live run adds:** that the files truly came as early as we assume, that the program copes with a real storm day, and that nobody has to take our word for it. Two things speak for the assumed times already: a six-hour try, and a recount with the real delays of 560 days.
+
+**So it isn't needed to go on.** It is the strongest proof for others, not the only fair test for us.
+
+**Could it run for nothing?** Perhaps, with less certainty:
+| | cost | what would be missed |
+|---|---|---|
+| **A small computer at home that is always on,** such as a Raspberry Pi with 4 GB | 1 to 2 euros of power a month | Hours without power or internet: tornadoes in that time count as missed, for us alone. On the biggest days 7 GB of download, and maybe too slow: a rented core needs 2 seconds for a scan, there it was never tried. A day on an old storm day would show it |
+| **Oracle's free server** | nothing | It can be taken away: free machines that have little to do are reclaimed, and ours has little to do on most days. Getting one is said to be hard, and the free size was halved in 2026 *(from reports, Oracle's own page can't be opened from here)*. A gap in April would hurt the whole proof |
+| **GitHub's free runs** | nothing | Don't fit: they stop after six hours, start late, and aren't meant for this |
+
+The proof itself is as good on a home computer as on a rented one, because the clock is the store's, not the computer's. Only the gaps are the risk. **If it is worth doing, 6 to 8 a month is the honest price;** a home computer is worth one trial day first.
+
+**When to decide.** By the middle of February, to begin by the end of it. Of the tornadoes from January to June, 9 of 10 come from March on (open days of 2020 to 2025). Later is possible, but each week of April or May that is missing costs a lot. It only makes sense for a version that has passed its block, or together with one.
+
+---
+
 **The idea in one line:** every word of the model is stored the moment it is said, in a place whose clock isn't ours, and nothing said later counts.
 
 ## 1. Before the first day
