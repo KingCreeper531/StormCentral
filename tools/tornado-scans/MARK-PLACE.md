@@ -47,7 +47,7 @@ ProbTor's marks get the same rule beside it. **Whatever comes out is a gain of t
 6. The level is set anew for 2.7 marks a day on both sides.
 7. Today's rebuild of TORP stays out of this.
 
-## The ceiling on the learning days (03:42 UTC; it knows the future, and no measured rotation has met an outcome yet)
+## The ceiling on the learning days (03:39 UTC; it knows the future, and no measured rotation has met an outcome yet)
 Today's place has 1,790 marks and 426 right ones there (the same number of marks as `tornado-ahead` counted). If every mark stood where it meets a tornado (`place_ceiling.py`):
 
 | moved if the tornado lies within | more right marks | on 100 marks | of 100 of today's right ones |
