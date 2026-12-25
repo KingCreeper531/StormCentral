@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { checkWarnings, type EngineIO } from "../alerting/engine";
 import "../i18n/all";
 import { normalizeAlert } from "../alerts";
-import { dangerLevel, eventOf } from "../alerting/told";
+import { dangerLevel, eventOf, NAMED_ONLY } from "../alerting/told";
 import type { WatchConfig } from "../alerting/types";
 import type { WeatherAlert } from "../api/types";
 import { inForce, noteChanges, noteNews, packNews, readMessage, type NwsMessage, type StillOn, type ToldAreas } from "../server/push/news";
@@ -32,7 +32,9 @@ describe("messages from our server", () => {
     if (m.kind !== "warn") throw new Error(m.kind);
     const real = normalizeAlert({ ...(from as unknown as Parameters<typeof normalizeAlert>[0]), geometry: null });
     expect(m.alert.event).toBe(real.event);
-    expect(dangerLevel(m.alert)).toBe(JSON.parse(text).d);
+    expect(dangerLevel(m.alert)).toBe(dangerLevel(real));
+    // An emergency that's only named goes out as 3, which older versions of the Android app check.
+    expect(JSON.parse(text).d).toBe(dangerLevel(real) === NAMED_ONLY ? 3 : dangerLevel(real));
     expect(eventOf(m.alert, () => undefined).slice(5)).toBe(m.event.slice(5));
     expect(Date.parse(m.alert.sent)).toBe(Math.round(Date.parse(real.sent) / 1000) * 1000);
     const is = (p: unknown) => (Array.isArray(p) ? covers(m, { lat: p[0] as number, lon: p[1] as number }, []) : covers(m, HOME, [p as string]));
@@ -218,6 +220,28 @@ describe("what a browser shows", () => {
     const [worse] = d.from([warning("CON", 5, 45, AROUND, "Tornado Warning", "TO.W.0051", { description: "THIS IS A TORNADO EMERGENCY FOR NORMAN." })]);
     expect((await d.push(worse))[0]).toMatch(/^!Tornado Emergency: Home \| Until 4:45 PM/);
     expect(d.screen()).toHaveLength(1);
+  });
+
+  it("an emergency by its words only with a sound, as an update two hours later", async () => {
+    const d = device();
+    const flood = (action: string, minute: number, description: string) => d.from([warning(action, minute, 300, AROUND, "Flash Flood Warning", "FF.W.0066", { description, parameters: { flashFloodDamageThreat: ["CONSIDERABLE"] } })]);
+    expect(await d.push(flood("NEW", 0, "Flash flooding is ongoing.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Warning: Home/)]);
+    d.at(120);
+    expect(await d.push(flood("CON", 120, "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Emergency: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("the real emergency with a sound after one that was only named, and once", async () => {
+    const d = device();
+    const flood = (action: string, minute: number, description: string, parameters = {}) => d.from([warning(action, minute, 300, AROUND, "Flash Flood Warning", "FF.W.0066", { description, parameters })]);
+    expect(await d.push(flood("NEW", 0, "Note that a flash flood emergency remains in place for Mitchell County.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Emergency: Home/)]);
+    d.at(30);
+    // By its tag alone: whatever the words were, or will be.
+    expect(await d.push(flood("CON", 30, "Catastrophic flooding is under way.", { flashFloodDamageThreat: ["CATASTROPHIC"] })[0])).toEqual([expect.stringMatching(/^!Flash Flood Emergency: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+    d.at(60);
+    expect(flood("CON", 60, "The flash flood emergency goes on.")).toEqual([]);
+    expect(flood("CON", 61, "This is a FLASH FLOOD EMERGENCY for Norman.", { flashFloodDamageThreat: ["CATASTROPHIC"] })).toEqual([]);
   });
 
   it("another end silently in its place, and never that it's over", async () => {
