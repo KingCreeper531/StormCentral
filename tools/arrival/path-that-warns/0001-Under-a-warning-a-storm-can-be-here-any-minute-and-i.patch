@@ -1,0 +1,879 @@
+From e5639387c21b56c4cf3a684b96772216df0bcc27 Mon Sep 17 00:00:00 2001
+From: KingCreeper531 <156556651+KingCreeper531@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 09:06:28 +0000
+Subject: [PATCH] Under a warning a storm can be here any minute, and its path
+ names more of the towns it reaches
+
+---
+ ARCHITECTURE.md                               |  2 +
+ scripts/first-load.test.ts                    |  1 +
+ src/components/broadcast/air-marks.tsx        |  2 +-
+ .../map/layers/storm-path-layer.tsx           | 17 +++--
+ src/components/radar/alert-detail.test.ts     | 47 +++++++++++++-
+ src/components/radar/alert-detail.tsx         | 65 +++++++++++--------
+ src/components/radar/radar-map.tsx            | 13 +++-
+ src/components/radar/radar-phone.test.ts      |  2 +-
+ src/hooks/use-opening.ts                      |  4 +-
+ src/lib/i18n/es/broadcast.ts                  |  1 +
+ src/lib/i18n/es/opening.ts                    | 12 ++--
+ src/lib/i18n/es/radar.ts                      |  8 ++-
+ src/lib/opening.test.ts                       | 34 +++++-----
+ src/lib/opening.ts                            | 25 +++----
+ src/lib/path-list-words.ts                    |  8 +++
+ src/lib/path-words.test.ts                    | 32 +++++++++
+ src/lib/path-words.ts                         | 17 +++++
+ src/lib/storm-path-rules.ts                   |  4 ++
+ src/lib/storm-path.test.ts                    | 45 ++++++++++---
+ src/lib/storm-path.ts                         | 40 ++++++++----
+ 20 files changed, 281 insertions(+), 98 deletions(-)
+ create mode 100644 src/lib/path-list-words.ts
+ create mode 100644 src/lib/path-words.test.ts
+ create mode 100644 src/lib/path-words.ts
+
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index ac86322b..601dee3d 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -158,6 +158,8 @@ Each route's logic is a **feed** (`src/lib/feeds/`): fetch, parse, cache, with n
+ 
+ **Does it come to me** (`lib/storm-course.ts`). A storm's card on the radar begins with one line: coming toward you, moving away from you, passes about 12 mi south of you. It's worked out from the same motion, place and moment as the minutes of its arrival (`cellEta`), so the two can't contradict each other. The words were fixed on 12 storm days and then counted once on 12 others (the numbers are in the file); where the motion is new or slow, it says that instead. It is about one storm: where one was moving away, another strong one came near within the hour 1 time in 3, so a note says that. Under a tornado warning for the place there is no such line, and under a severe thunderstorm warning none that calms: the warning speaks. A warning's card says whether the place is inside it, and a press a little beside a storm's warning opens that one, not the edge of an old report (`use-layer-click.ts`).
+ 
++**When a warned storm is here** (`lib/storm-path.ts`, its rules in `lib/storm-path-rules.ts`, the words in `lib/path-words.ts`). A warning's motion line gives the moment when the storm's middle is level with a place, and its strong rain is often there before. Counted on 316 warnings at 77 random moments of 2021 and 2022 (strong rain, 45 dBZ in NOAA's mosaic, within 5 km of a town; branch `tornado-together`, `tools/arrival/RESULT-PATH.md`): of 100 towns that the storm reached it was there already at 19 when the time was told, and 5 minutes or more before it at 32. No fixed number of minutes earlier held on both halves of the count. So no time from a warning is told as an arrival: "It can be here any minute. The middle of the storm about 2:28 AM.", on the page, on the warning's card and to a screen reader, and on the map "middle about". A motion line older than 15 minutes gives no clock time at all. The path is 8 km wide on each side at the storm and begins 8 km behind it: with 1.5 km it named 23 of 100 towns in the warned area that were reached, now 59, and no more that weren't. Towns the storm is over or right beside are told as "now". The biggest come first, and beside the list stands that everywhere in the warned area can be hit, since even a wider path left out 3 of 10. All of it stands below what the warning says and what to do. A place in the warned area that neither the path nor the radar's track has a time for reads "It can be here any minute. The radar track isn't clear enough for a time.": the second sentence alone would read as "it won't come". On air a time from the warning is only "any minute, our estimate". Snow squalls (3 warnings) weren't enough to say anything about.
++
+ **What came of a warning** (`lib/what-came.ts`, `/api/what-came`). Somebody who opens a tornado, severe thunderstorm or flash flood warning that's over, in the storm history, a replay or the last week of a saved place (`/api/recent-warnings`), reads in a few sentences what was reported inside it. It counts the NWS storm reports in IEM's archive inside the outline the warning began with, or up to 1 km outside, from its start to its end. For a tornado warning it says when the first tornado report came, and tells one up to 15 minutes before or after apart, with whether another tornado warning held that spot. A rating, a path or deaths are only said when a report's own remark has them plainly: the Weather Service marks deaths at its front ("*** 9 FATAL ***"), and a remark with two different ratings gives none. A strong or deadly tornado reported within 15 km, up to 45 minutes before or during the warning, is told too, with its dead, since its one report often stands where it began; and no weaker rating is given beside it. A few of the worst days link to the Weather Service's own page (`PAGES`). It judges nobody: no scores, no "false alarm", and "there's no report from inside it" never stands alone. A long tornado is usually filed once, where it began: of the tornado warnings of April 27, 2011 that a tornado crossed, 65 of 222 have no tornado report inside, so a tornado warning without one says that. For a day it says "so far". When a part of the archive can't be read there's no answer, since a missing part would read as nothing.
+ 
+ **The automatic storm outlook** (`outlook/`, `src/lib/auto-outlook/`, `/api/auto-outlook`, [outlook/README.md](outlook/README.md)). An hourly GitHub Action reads single fields of the newest HRRR run and the radar mosaic, applies a tested weighted sum to every 18 km square and publishes areas with their numbers as one JSON file on the outlook-data branch. The app makes the sentences (`words.ts`), so both languages say the same numbers. It's off by default and shown only on the radar page, not on air. Its edge and label lie over the radar and under every warning, watch and discussion; the panel names the official products about the same place first (`official.ts`). A file whose run is over 3.5 hours old isn't shown, by the server's clock; the app then says it's not available, which is something else than having no area. `check.ts` reads every field before anything is drawn, and boundaries keep a failure of ours away from the map and the warnings. The formula is only valid with the fields as they were in the test: `fields.ts` says so. Every published outlook is kept on the outlook-record-data branch; once a day `outlook/judge.ts` holds them against the reported severe weather by rules written down before the first day (`outlook/RECORD.md`), and `/outlook-record` (`/api/outlook-record`) shows the counts, misses first.
+diff --git a/scripts/first-load.test.ts b/scripts/first-load.test.ts
+index d24f74a4..685f14c8 100644
+--- a/scripts/first-load.test.ts
++++ b/scripts/first-load.test.ts
+@@ -98,6 +98,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
+     /places\/(credits|answer|squares|load|format|gaps)/,
+     /radar\/(archive-|chaser-streams|flood-key)/,
+     /radar\/alert-detail/,
++    /layers\/storm-path-layer/,
+     /radar\/storms-tab/,
+     /signs-(layer|style)/,
+     /lib\/pro\/scales/,
+diff --git a/src/components/broadcast/air-marks.tsx b/src/components/broadcast/air-marks.tsx
+index d1227137..28480201 100644
+--- a/src/components/broadcast/air-marks.tsx
++++ b/src/components/broadcast/air-marks.tsx
+@@ -40,7 +40,7 @@ export function AirMarks({ others, rotations }: { /** "Warnings" is on in Layers
+   const cells = archived ? NO_CELLS : (storms ?? NO_CELLS);
+   const e = useMemo(() => (wanted && lead ? airEstimate({ lead, motion, cells, place, towns, now }) : null), [wanted, lead, motion, cells, place, towns, now]);
+   const at = e ? timeWords(airTime(e.at, timeZone, t), t) : "";
+-  const estimate = useMemo(() => e && { from: e.from, to: e.to, cell: e.cell, texts: [t("Storm near {place}", { place: e.name }), t("about {time}, our estimate", { time: at })] as const }, [e, at, t]);
++  const estimate = useMemo(() => e && { from: e.from, to: e.to, cell: e.cell, texts: [t("Storm near {place}", { place: e.name }), e.cell ? t("about {time}, our estimate", { time: at }) : t("any minute, our estimate")] as const }, [e, at, t]);
+ 
+   const found = useMemo(
+     () => (rotations ? tvsCells(cells).map((c) => ({ ...c, headingDeg: c.motion && cellHeading(c.motion), scan: airTime(Date.parse(c.time), timeZone, t) })) : NO_ROTATIONS),
+diff --git a/src/components/map/layers/storm-path-layer.tsx b/src/components/map/layers/storm-path-layer.tsx
+index d50e235d..7d200788 100644
+--- a/src/components/map/layers/storm-path-layer.tsx
++++ b/src/components/map/layers/storm-path-layer.tsx
+@@ -7,8 +7,10 @@ import type { WeatherAlert } from "@/lib/api/types";
+ import type { PlaceZone } from "@/lib/clock";
+ import { useT } from "@/lib/i18n/use-t";
+ import { mapLook, wordColors } from "@/lib/map-mark-colors";
++import { biggestFirst, townTime } from "@/lib/path-words";
+ import { samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
+-import { PATH_EVENTS } from "@/lib/storm-path-rules";
++import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
++import { withArticle } from "@/lib/weather/say-time";
+ import { clockIn } from "@/lib/weather/view";
+ import { useStormPathStore } from "@/store/storm-path-store";
+ import { basemapPlaces } from "../basemap-places";
+@@ -18,14 +20,14 @@ import { PATH_SRC, pathCalloutId, stormPathLayers, stormPathPaint } from "./stor
+ import { useGeoJsonLayers } from "./use-geojson-source";
+ import { useMarkColors } from "./use-mark-colors";
+ 
+-/** Callouts per path: the soonest towns, so the map stays readable. */
++/** Callouts per path: the biggest towns, so the map stays readable. */
+ const MAX_CALLOUTS = 8;
+ 
+ /**
+  * Storm tracking for every warned storm that's moving: its path an hour ahead
+  * in the warning's colour, a cone for the uncertainty, its position now, the
+- * clock time every 15 minutes, and a callout on each town in the path with the
+- * time the storm gets there. The selected warning and tornadoes stand out; the
++ * clock time of its middle every 15 minutes, and a callout on each town in the
++ * path (words: lib/path-words). No clock times from an old motion line. The selected warning and tornadoes stand out; the
+  * towns also go to the warning's details (store/storm-path-store).
+  */
+ export function StormPathLayer({
+@@ -87,6 +89,7 @@ export function StormPathLayer({
+       if (a.id === except) continue;
+       const focus = a.id === selectedId || a.event === "Tornado Warning";
+       const props = { color: a.color, focus };
++      const timed = pathTimed(a.motion!, now);
+       for (const path of stormPaths(a.motion!, now, Date.parse(a.ends ?? a.expires))) {
+         features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [path.cone] }, properties: { ...props, kind: "cone" } });
+         features.push({ type: "Feature", geometry: { type: "LineString", coordinates: path.line }, properties: { ...props, kind: "line" } });
+@@ -94,15 +97,15 @@ export function StormPathLayer({
+           features.push({
+             type: "Feature",
+             geometry: { type: "Point", coordinates: [m.lon, m.lat] },
+-            properties: { ...props, kind: m.minutes === 0 ? "now" : "mark", label: clockIn(timeZone, m.at, t.locale) },
++            properties: { ...props, kind: m.minutes === 0 ? "now" : "mark", label: timed ? clockIn(timeZone, m.at, t.locale) : "" },
+           });
+       }
+       if (!focus) continue;
+-      for (const town of (towns[a.id] ?? []).slice(0, MAX_CALLOUTS))
++      for (const town of biggestFirst(towns[a.id] ?? []).slice(0, MAX_CALLOUTS))
+         features.push({
+           type: "Feature",
+           geometry: { type: "Point", coordinates: [town.lon, town.lat] },
+-          properties: { ...props, kind: "town", name: town.name, time: clockIn(timeZone, town.at, t.locale), icon: pathCalloutId(a.color), rank: town.size * 1000 + town.minutes },
++          properties: { ...props, kind: "town", name: town.name, time: townTime(town, timed ? withArticle(clockIn(timeZone, town.at, t.locale), t) : null, t), icon: pathCalloutId(a.color), rank: town.size * 1000 + town.minutes },
+         });
+     }
+     return { type: "FeatureCollection", features };
+diff --git a/src/components/radar/alert-detail.test.ts b/src/components/radar/alert-detail.test.ts
+index cdf202e0..ecdb12f8 100644
+--- a/src/components/radar/alert-detail.test.ts
++++ b/src/components/radar/alert-detail.test.ts
+@@ -6,7 +6,9 @@ import type { WeatherAlert } from "@/lib/api/types";
+ import type { AlertTextResponse } from "@/lib/feeds/alerts";
+ import "@/lib/i18n/all";
+ import { translator } from "@/lib/i18n/core";
++import type { PathTown } from "@/lib/storm-path";
+ import { DEFAULT_LOCATION } from "@/store/app-store";
++import { useStormPathStore } from "@/store/storm-path-store";
+ import { AlertDetail } from "./alert-detail";
+ 
+ const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
+@@ -37,8 +39,49 @@ describe("a warning's full text", () => {
+   it("gives no arrival of a storm whose warning may be over", () => {
+     // Twenty kilometers west of the place, coming at it.
+     const storm: WeatherAlert = { ...FREEZE, event: "Severe Thunderstorm Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.22, DEFAULT_LOCATION.lat]], time: new Date(NOW).toISOString() } };
+-    expect(detail({ replaced: false }, storm)).toContain("Projected arrival");
+-    expect(detail({ replaced: true }, storm)).not.toContain("Projected arrival");
++    expect(detail({ replaced: false }, storm)).toContain("It can be here any minute.");
++    expect(detail({ replaced: true }, storm)).not.toContain("It can be here any minute.");
++  });
++
++  describe("with towns on the storm's path", () => {
++    const at = (min: number) => NOW + min * 60_000;
++    const storm = (age: number): WeatherAlert => ({ ...FREEZE, event: "Severe Thunderstorm Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.5, DEFAULT_LOCATION.lat]], time: new Date(at(-age)).toISOString() } });
++    const town = (name: string, size: number, minutes: number, here = false): PathTown => ({ name, size, minutes, here, at: at(minutes), lat: 10 + minutes, lon: 10 });
++    const html = (age: number, towns: PathTown[]) => {
++      // What the server's drawing of a page reads of the store.
++      useStormPathStore.getInitialState().towns = { [FREEZE.id]: towns };
++      const out = detail({ replaced: false }, storm(age)).replace(/<!-- -->/g, "").replace(/\u202f/g, " ");
++      useStormPathStore.getInitialState().towns = {};
++      return out;
++    };
++
++    it("names the biggest first, those the storm is over as now, and says that they aren't all", () => {
++      const out = html(5, [town("Hamlet", 2, 0, true), town("Bigtown", 0, 30), ...Array.from({ length: 9 }, (_, i) => town(`Middleton ${i}`, 1, 10 + i))]);
++      expect(out).toContain("It can be there any minute. The times are for the middle of the storm.");
++      expect(out.indexOf("Bigtown")).toBeLessThan(out.indexOf("Middleton 0"));
++      expect(out).toContain("middle about 5:08 PM");
++      expect(out).toContain("and 3 more");
++      expect(out).not.toContain("Hamlet");
++      expect(out).toContain("Everywhere in the warned area can be hit, not only these places.");
++      expect(out).not.toMatch(/in \d+ min/);
++      expect(html(5, [town("Hamlet", 2, 0, true)])).toMatch(/Hamlet<\/span><span[^>]*>now</);
++    });
++    it("doesn't list the place itself again, whose line stands above", () => {
++      const out = html(5, [town("Norman", 1, 20), town("Bigtown", 0, 30)]);
++      expect(out).toContain("It can be here any minute.");
++      expect(out).toContain(">Bigtown<");
++      expect(out).not.toContain(">Norman<");
++    });
++    it("gives no clock time from an old motion line", () => {
++      const out = html(16, [town("Bigtown", 0, 30)]);
++      expect(out).toMatch(/Bigtown<\/span><span[^>]*>any minute</);
++      expect(out).not.toContain("middle");
++    });
++    it("comes after what the warning says and what to do", () => {
++      const out = html(5, [town("Bigtown", 0, 30)]);
++      expect(out.indexOf("Sub-freezing")).toBeLessThan(out.indexOf("It can be here any minute."));
++      expect(out.indexOf("Full text")).toBeLessThan(out.indexOf("It can be there any minute."));
++    });
+   });
+ 
+   it("stays, without a word about loading, when asking again fails", async () => {
+diff --git a/src/components/radar/alert-detail.tsx b/src/components/radar/alert-detail.tsx
+index 7bb85e82..ce2b6804 100644
+--- a/src/components/radar/alert-detail.tsx
++++ b/src/components/radar/alert-detail.tsx
+@@ -16,10 +16,13 @@ import { stormEta } from "@/lib/science/storm-motion";
+ import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/lib/geo";
+ import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
+ import { EDGE_KM } from "@/lib/storm-course";
++import { everywhere, townsIntro } from "@/lib/path-list-words";
++import { anyMinute, biggestFirst, townTime } from "@/lib/path-words";
+ import { type PathTown } from "@/lib/storm-path";
+-import { PATH_EVENTS, PATH_MINUTES } from "@/lib/storm-path-rules";
++import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
+ import { cn } from "@/lib/utils";
+ import { KT_TO_MS } from "@/lib/weather/units";
++import { withArticle } from "@/lib/weather/say-time";
+ import { clockIn, issuedIn } from "@/lib/weather/view";
+ import { useAlertsStore } from "@/store/alerts-store";
+ import { useAppStore } from "@/store/app-store";
+@@ -60,6 +63,9 @@ function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Pl
+   );
+ }
+ 
++/** As many towns as fit without a long scroll: the biggest. */
++const MAX_TOWNS = 8;
++
+ /** The selected place among the towns in the path: by its name, or right beside it. */
+ const isPlace = (town: PathTown, place: Place) => town.name === place.name.split(",")[0]!.trim() || haversineKm(town, place) < 3;
+ 
+@@ -143,7 +149,10 @@ export function AlertDetail({
+   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
+   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
+   const towns = useStormPathStore((s) => s.towns[a.id]);
+-  const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
++  // The place itself has its time above, or in the page's storm tracking.
++  const path = biggestFirst((tracked || eta != null ? towns?.filter((town) => !isPlace(town, loc)) : towns) ?? []);
++  const timed = a.motion != null && pathTimed(a.motion, now);
++  const clock = (at: number) => (timed ? withArticle(clockIn(timeZone, at, t.locale), t) : null);
+   // A replay's warning is over by now, whatever its own moment says.
+   const today = useNow();
+   const over = Date.parse(a.ends ?? a.expires) < today;
+@@ -193,32 +202,6 @@ export function AlertDetail({
+         </div>
+       )}
+ 
+-      {eta != null && (
+-        <div className="mt-3 border-t border-line pt-3">
+-          <div className="flex items-baseline justify-between gap-3">
+-            <span className="label min-w-0">{t("Projected arrival at {place}", { place: loc.name })}</span>
+-            <span className="shrink-0 text-lg leading-6 font-semibold text-ink tabular">~{Math.round(eta)} min</span>
+-          </div>
+-          <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
+-        </div>
+-      )}
+-
+-      {path && path.length > 0 && (
+-        <div className="mt-3 border-t border-line pt-3">
+-          <p className="label">{t("In the path")}</p>
+-          <ul className="mt-1.5 space-y-1">
+-            {path.slice(0, 8).map((town) => (
+-              <li key={`${town.name}|${town.lat}|${town.lon}`} className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+-                <span className="min-w-0 truncate font-medium text-ink">{town.name}</span>
+-                <span className="shrink-0 text-ink-2 tabular">
+-                  {clockIn(timeZone, town.at, t.locale)} · {t("in {min} min", { min: Math.max(1, Math.round(town.minutes)) })}
+-                </span>
+-              </li>
+-            ))}
+-          </ul>
+-        </div>
+-      )}
+-
+       {hasFacts && (
+         <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line pt-3">
+           {a.hazards.maxHail && <Fact label={t("Max hail")}>{fmt.precip(Number(a.hazards.maxHail) * 25.4)}</Fact>}
+@@ -285,6 +268,32 @@ export function AlertDetail({
+         )}
+       </div>
+ 
++      {/* After what the warning says and what to do: an estimate never pushes that down. */}
++      {eta != null && (
++        <div className="mt-3 border-t border-line pt-3">
++          <h4 className="label">{loc.name}</h4>
++          <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(clock(now + eta * 60_000), t)}</p>
++          <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
++        </div>
++      )}
++
++      {path.length > 0 && (
++        <div className="mt-3 border-t border-line pt-3">
++          <h4 className="label">{t("In the path")}</h4>
++          <p className="mt-0.5 text-[0.8125rem] text-ink">{townsIntro(timed, t)}</p>
++          <ul className="mt-1.5 space-y-1">
++            {path.slice(0, MAX_TOWNS).map((town) => (
++              <li key={`${town.name}|${town.lat}|${town.lon}`} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.8125rem]">
++                <span className="min-w-0 font-medium break-words text-ink">{town.name}</span>
++                <span className={cn("tabular", town.here ? "font-semibold text-ink" : "text-ink-2")}>{townTime(town, clock(town.at), t)}</span>
++              </li>
++            ))}
++          </ul>
++          {path.length > MAX_TOWNS && <p className="mt-1 text-[0.8125rem] text-ink-2">{t("and {n} more", { n: path.length - MAX_TOWNS })}</p>}
++          <p className="mt-1.5 text-[0.8125rem] font-medium text-ink">{everywhere(t)}</p>
++        </div>
++      )}
++
+       <InThisWarning alert={a} />
+     </div>
+   );
+diff --git a/src/components/radar/radar-map.tsx b/src/components/radar/radar-map.tsx
+index c4bdf9bc..50276b69 100644
+--- a/src/components/radar/radar-map.tsx
++++ b/src/components/radar/radar-map.tsx
+@@ -10,6 +10,7 @@ import { usePart } from "@/hooks/use-part";
+ import type { OpeningModel } from "@/hooks/use-opening";
+ import { useSafeColors } from "@/hooks/use-safe-colors";
+ import { useSafeLoop } from "@/hooks/use-safe-loop";
++import type { WeatherAlert } from "@/lib/api/types";
+ import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
+ import { airMapStyle } from "@/lib/broadcast/map-style";
+ import { cellSeverity } from "@/lib/feeds/cell-track";
+@@ -53,7 +54,6 @@ import { SitesLayer } from "../map/layers/sites-layer";
+ import { SnowLayer } from "../map/layers/snow-layer";
+ import { StormCellsLayer } from "../map/layers/storm-cells-layer";
+ import { StormMarksLayer } from "../map/layers/storm-marks-layer";
+-import { StormPathLayer } from "../map/layers/storm-path-layer";
+ import { StormReportsLayer } from "../map/layers/storm-reports-layer";
+ import { StreetLinesLayer, useStreetKinds } from "../map/layers/street-lines-layer";
+ import { TropicalLayer } from "../map/layers/tropical-layer";
+@@ -75,6 +75,7 @@ import type { Selection, SelectionKind } from "./radar-selection";
+ import { trueTime } from "@/lib/feeds/true-time";
+ import { useT } from "@/lib/i18n/use-t";
+ import { noRadarSees } from "@/lib/radar/unseen";
++import { PATH_EVENTS } from "@/lib/storm-path-rules";
+ import type { RadarData } from "./use-radar-data";
+ 
+ const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
+@@ -89,6 +90,10 @@ function LoopSatellite({ data }: { data: RadarData }) {
+   return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
+ }
+ 
++/** The way of warned storms: only where one is moving somewhere, which on most days is nowhere. */
++const stormPathLayer = () => import("../map/layers/storm-path-layer").then((m) => m.StormPathLayer);
++const hasPath = (alerts: readonly WeatherAlert[]) => alerts.some((a) => a.motion && PATH_EVENTS.has(a.event));
++
+ const nextHourMap = () => import("./next-hour-map").then((m) => m.NextHourMap);
+ 
+ /** The chance for the next hour (Experiment): what it says and its edges on the map. All of its code comes with the switch. */
+@@ -343,7 +348,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
+       )}
+       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
+       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (
+-        <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
++        <LayerPart
++          load={stormPathLayer}
++          on={hasPath(d.alerts.national.data?.alerts ?? [])}
++          props={{ alerts: d.alerts.national.data?.alerts ?? [], selectedId: picked("alert"), now, timeZone: warningZone, except: marks.length ? opening?.lead?.id : undefined }}
++        />
+       )}
+       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
+       {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
+diff --git a/src/components/radar/radar-phone.test.ts b/src/components/radar/radar-phone.test.ts
+index 5207e020..c68787f1 100644
+--- a/src/components/radar/radar-phone.test.ts
++++ b/src/components/radar/radar-phone.test.ts
+@@ -17,7 +17,7 @@ vi.mock("./radar-panel", () => ({ DetailBox: () => null, DetailHeader: () => nul
+ const LARGE = "(max-width: 13.5rem), (max-height: 13.5rem)";
+ const LOW = "(max-height: 24rem)";
+ const quiet = { opening: { kind: "quiet", warning: null, notice: null }, tracks: [], trackNote: null, marks: [], unshown: [] } as unknown as OpeningModel;
+-const NOTE = "No arrival time right now. The radar track is not clear enough.";
++const NOTE = "It can be here any minute. The radar track isn’t clear enough for a time.";
+ const warned = { ...quiet, opening: { ...quiet.opening, kind: "warning", warning: { alert: {} } }, trackNote: NOTE } as unknown as OpeningModel;
+ const data = { now: 0, placeName: "Norman", radiusKm: 160, archived: false, liveCells: [], alerts: { ranked: [], allAsked: true, warningsFailed: false, warningsOld: false, national: { data: {} } } } as unknown as RadarData;
+ 
+diff --git a/src/hooks/use-opening.ts b/src/hooks/use-opening.ts
+index cd267707..e7920b8c 100644
+--- a/src/hooks/use-opening.ts
++++ b/src/hooks/use-opening.ts
+@@ -15,7 +15,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
+ import { stormWarned, withCanada } from "@/lib/rotation-rule";
+ import type { IncomingStorm, PassingStorm } from "@/lib/storm-eta";
+ import { stormPosition } from "@/lib/storm-position";
+-import { PATH_EVENTS } from "@/lib/storm-path-rules";
++import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
+ import { slabLevel, toCover } from "@/lib/warning-advice";
+ import { knownAt } from "@/lib/warnings-age";
+ import { useAppStore } from "@/store/app-store";
+@@ -228,7 +228,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
+   const came = useCame(place, now);
+   const trackNote =
+     aboutStorm && !tracks.length && (status === "ready" || status === "failed")
+-      ? noArrivalLine(say, { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now) })
++      ? noArrivalLine(say, { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now), timed: !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now) })
+       : null;
+ 
+   const refetchLocal = local.refetch;
+diff --git a/src/lib/i18n/es/broadcast.ts b/src/lib/i18n/es/broadcast.ts
+index 11fa2860..33b634bd 100644
+--- a/src/lib/i18n/es/broadcast.ts
++++ b/src/lib/i18n/es/broadcast.ts
+@@ -68,6 +68,7 @@ export const BROADCAST: Record<string, string> = {
+   "warnings from the Iowa State University archive": "avisos del archivo de la Universidad Estatal de Iowa",
+   "Storm near {place}": "Tormenta cerca de {place}",
+   "about {time}, our estimate": "hacia {time}, según nuestro cálculo",
++  "any minute, our estimate": "en cualquier momento, según nuestro cálculo",
+   "{name} County": "Condado de {name}",
+   "{list} and {n} more counties": "{list} y {n} condados más",
+   "{list} and {n} more parishes": "{list} y {n} parroquias más",
+diff --git a/src/lib/i18n/es/opening.ts b/src/lib/i18n/es/opening.ts
+index b52cec7c..969b9744 100644
+--- a/src/lib/i18n/es/opening.ts
++++ b/src/lib/i18n/es/opening.ts
+@@ -93,8 +93,10 @@ export const OPENING: Record<string, string> = {
+   "Rotating storm passes {distance} {side} about {time}": "Tormenta con rotación pasa a {distance} {side} a eso de {time}",
+   "{distance} {side} now, closest in {n} min. Our estimate from radar.":
+     "Está a {distance} {side} y pasa más cerca en {n} min. Estimación nuestra según el radar.",
+-  "Arrival in about {n} min. Our estimate from the storm's motion in the warning.": "Llegada en unos {n} min. Estimación nuestra según el movimiento de la tormenta que da el aviso.",
+-  "The storm arrives about {time}, by its motion in the warning.": "La tormenta llega cerca de {time}, según su movimiento en el aviso.",
++  // lib/path-words.ts: a warned storm's times, here and on Radar. {time} comes with its article: "las 2:28 a.m.".
++  "It can be here any minute. The middle of the storm about {time}.": "Puede llegar en cualquier momento. El centro de la tormenta, a eso de {time}.",
++  "It can be here any minute.": "Puede llegar en cualquier momento.",
++  "Our estimate from the storm's motion in the warning.": "Estimación nuestra según el movimiento de la tormenta que da el aviso.",
+   "The storm is arriving now, by its motion in the warning.": "La tormenta está llegando, según su movimiento en el aviso.",
+   "Closest now. Our estimate from radar.": "Ahora está en su punto más cercano. Estimación nuestra según el radar.",
+   "Follow official warnings.": "Sigue los avisos oficiales.",
+@@ -106,13 +108,13 @@ export const OPENING: Record<string, string> = {
+   "Hail up to {size}.": "Granizo de hasta {size}.",
+   "Rotation passes {side}": "La rotación pasa {side} de aquí",
+   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",
+-  "No arrival time right now. Storm tracking couldn't be updated.": "Sin hora de llegada por ahora. No se pudo actualizar el seguimiento de tormentas.",
++  "There's no time: storm tracking couldn't be updated.": "Sin hora: no se pudo actualizar el seguimiento de tormentas.",
+   "A storm is over you or right beside you now.": "Hay una tormenta sobre ti o justo a tu lado ahora.",
+   "A storm may be over you now.": "Puede que ahora haya una tormenta sobre ti.",
+   "Another storm is over you now.": "Otra tormenta está ahora sobre ti.",
+   "Another storm may be over you now.": "Puede que ahora haya otra tormenta sobre ti.",
+   "A storm was due here about {time}. It may be over you now.": "Una tormenta debía llegar a eso de {time}. Puede que ahora esté sobre ti.",
+-  "No arrival time right now. The radar track is not clear enough.": "Sin hora de llegada por ahora. La trayectoria en el radar no es lo bastante clara.",
++  "The radar track isn't clear enough for a time.": "La trayectoria en el radar no es lo bastante clara para dar una hora.",
+ 
+   // ─── components/opening: the slab, the rows and the storm list ─────────────
+   "Official warning: {name}": "Aviso oficial: {name}",
+@@ -147,7 +149,7 @@ export const OPENING: Record<string, string> = {
+   "Our estimate from radar": "Estimación nuestra según el radar",
+   "Our estimate. Follow official warnings.": "Estimación nuestra. Sigue los avisos oficiales.",
+   "Dashed on the map. Follow official warnings.": "Línea punteada en el mapa. Sigue los avisos oficiales.",
+-  "No arrival time right now. Storm tracking couldn't be loaded.": "Sin hora de llegada por ahora. No se pudo cargar el seguimiento de tormentas.",
++  "There's no time: storm tracking couldn't be loaded.": "Sin hora: no se pudo cargar el seguimiento de tormentas.",
+   now: "ahora",
+   "in {n} minute": "en {n} minuto",
+   "in {n} minutes": "en {n} minutos",
+diff --git a/src/lib/i18n/es/radar.ts b/src/lib/i18n/es/radar.ts
+index ff00d677..9b033871 100644
+--- a/src/lib/i18n/es/radar.ts
++++ b/src/lib/i18n/es/radar.ts
+@@ -280,10 +280,12 @@ export const RADAR: Record<string, string> = {
+   // ─── alert-detail.tsx ──────────────────────────────────────────────────────
+   "Issued {issued}, {when}": "Emitido {issued}, {when}",
+   "Close alert": "Cerrar alerta",
+-  "Projected arrival at {place}": "Llegada estimada a {place}",
+-  "Our estimate from the storm's motion in the warning.": "Estimación nuestra según el movimiento de la tormenta que da el aviso.",
++  "It can be there any minute. The times are for the middle of the storm.": "Puede llegar allí en cualquier momento. Las horas son las del centro de la tormenta.",
++  "It can be there any minute.": "Puede llegar allí en cualquier momento.",
++  "middle about {time}": "centro a eso de {time}",
++  "any minute": "en cualquier momento",
++  "Everywhere in the warned area can be hit, not only these places.": "Puede afectar a cualquier lugar de la zona del aviso, no solo a estos.",
+   "In the path": "En la trayectoria",
+-  "in {min} min": "en {min} min",
+   "Max hail": "Granizo máximo",
+   "Max wind": "Viento máximo",
+   "Storm motion": "Movimiento de la tormenta",
+diff --git a/src/lib/opening.test.ts b/src/lib/opening.test.ts
+index 174cb04a..a23d5348 100644
+--- a/src/lib/opening.test.ts
++++ b/src/lib/opening.test.ts
+@@ -333,12 +333,14 @@ describe("storms in words", () => {
+     expect(trackingRows([], passing, NORMAN, { ...say, now: passing[0]!.passesAt + 2 * MIN })).toEqual([]);
+   });
+   it("gives the real reason when there's no arrival time", () => {
+-    const why = (tracksAt: number, failing = false) => noArrivalLine(say, { tracksAt, failing }).replace("No arrival time right now. ", "");
+-    expect(why(NOW - MIN)).toBe("The radar track is not clear enough.");
++    // Never the reason alone: under a warning, "no arrival time" would read as "it won't come".
++    const why = (tracksAt: number, failing = false, t = en) => /^(?:It can be here any minute|Puede llegar en cualquier momento)\. (.*)$/.exec(noArrivalLine({ ...say, t }, { tracksAt, failing }))?.[1];
++    expect(why(NOW - MIN)).toBe("The radar track isn't clear enough for a time.");
+     // Offline, or not refreshed for a while: the time of the last answer went by, the radar has nothing to do with it.
+-    expect(why(NOW - MIN, true)).toBe("Storm tracking couldn't be updated.");
+-    expect(why(NOW - 14 * MIN)).toBe("Storm tracking couldn't be updated.");
+-    expect(why(0, true)).toBe("Storm tracking couldn't be loaded.");
++    expect(why(NOW - MIN, true)).toBe("There's no time: storm tracking couldn't be updated.");
++    expect(why(NOW - 14 * MIN)).toBe("There's no time: storm tracking couldn't be updated.");
++    expect(why(0, true)).toBe("There's no time: storm tracking couldn't be loaded.");
++    expect(why(NOW - MIN, false, es)).toBe("La trayectoria en el radar no es lo bastante clara para dar una hora.");
+   });
+   it("says that a storm is here, not that its track is unclear, while one is", () => {
+     const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>, s = say) => plain(noArrivalLine(s, { tracksAt: NOW - MIN, failing: false, ...o }));
+@@ -350,29 +352,31 @@ describe("storms in words", () => {
+     expect(line({ over: long })).toBe("A storm may be over you now.");
+     // The warning's own storm: its spot is some kilometers back, and it isn't "another".
+     for (const warned of [1, 3, 10]) expect(line({ over: seen, warned })).toBe(OVER);
+-    expect(line({ over: long, warned: 3 })).toBe("The storm arrives about 7:38 PM, by its motion in the warning.");
+-    expect(line({ over: seen, warned: 10.5 })).toMatch(/^The storm arrives about .* Another storm is over you now\.$/);
++    expect(line({ over: long, warned: 3 })).toBe("It can be here any minute. The middle of the storm about 7:38 PM.");
++    expect(line({ over: seen, warned: 10.5 })).toMatch(/^It can be here any minute\. The middle of the storm about .* Another storm is over you now\.$/);
++    // An old motion line has no clock time.
++    expect(line({ over: long, warned: 3, timed: false })).toBe("It can be here any minute.");
+     expect(line({ over: long, warned: 0.4 })).toBe("The storm is arriving now, by its motion in the warning.");
+     // By an old answer nobody knows that any more: at 60 knots it's 9 km further after five minutes.
+-    expect(line({ over: seen, tracksAt: NOW - 4 * MIN })).toContain("not clear enough");
++    expect(line({ over: seen, tracksAt: NOW - 4 * MIN })).toContain("isn't clear enough");
+     expect(line({ over: seen, failing: true })).toContain("couldn't be updated");
+     expect(line({ over: seen, tracksAt: NOW - 14 * MIN })).toContain("couldn't be updated");
+     expect(line({ came: NOW - 12 * MIN })).toBe("A storm was due here about 7:23 PM. It may be over you now.");
+     expect(line({ came: NOW - 12 * MIN, failing: true })).toContain("was due here about");
+     expect(line({ came: NOW - 12 * MIN, warned: 0.4 })).toBe("The storm is arriving now, by its motion in the warning.");
+-    expect(line({ came: NOW - 31 * MIN })).toContain("not clear enough");
++    expect(line({ came: NOW - 31 * MIN })).toContain("isn't clear enough");
+     expect(line({ came: NOW - 12 * MIN }, { ...say, t: es })).toMatch(/^Una tormenta debía llegar a eso de las 7:23 p\.\s?m\. Puede que ahora esté sobre ti\.$/);
+   });
+   it("never lets another storm overhead take the warned storm's time away", () => {
+-    const warned = /^The storm arrives about 7:57 PM, by its motion in the warning\./;
++    const warned = /^It can be here any minute\. The middle of the storm about 7:57 PM\./;
+     const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>, s = say) => plain(noArrivalLine(s, { tracksAt: NOW - MIN, failing: false, warned: 22, ...o }));
+     for (const over of [undefined, NOW - MIN, NOW - 11 * MIN])
+       for (const came of [undefined, NOW - 12 * MIN])
+         for (const failing of [false, true])
+           for (const tracksAt of [0, NOW - MIN, NOW - 14 * MIN]) expect(line({ over, came, failing, tracksAt }), JSON.stringify({ over, came, failing, tracksAt })).toMatch(warned);
+-    expect(line({ over: NOW - MIN })).toBe("The storm arrives about 7:57 PM, by its motion in the warning. Another storm is over you now.");
+-    expect(line({ over: NOW - 11 * MIN })).toBe("The storm arrives about 7:57 PM, by its motion in the warning. Another storm may be over you now.");
+-    expect(line({ over: NOW - MIN }, { ...say, t: es })).toMatch(/según su movimiento en el aviso\. Otra tormenta está ahora sobre ti\.$/);
++    expect(line({ over: NOW - MIN })).toBe("It can be here any minute. The middle of the storm about 7:57 PM. Another storm is over you now.");
++    expect(line({ over: NOW - 11 * MIN })).toBe("It can be here any minute. The middle of the storm about 7:57 PM. Another storm may be over you now.");
++    expect(line({ over: NOW - MIN }, { ...say, t: es })).toMatch(/^Puede llegar en cualquier momento\. El centro de la tormenta, a eso de las 7:57 p\.\s?m\. Otra tormenta está ahora sobre ti\.$/);
+   });
+   it("has the warning's own time for its storm when the radar has none", () => {
+     // 20 km west, moving east at 40 km/h: half an hour.
+@@ -508,7 +512,7 @@ describe("openingState", () => {
+     const coming = alert("Tornado Warning", { geometry: ELSEWHERE, motion });
+     const o = open({ national: [coming], storms: core });
+     expect(o.kind).toBe("storm");
+-    expect(o.storm).toMatchObject({ from: "warning", title: "Tornado Warning approaching", detail: "Arrival in about 29 min. Our estimate from the storm's motion in the warning.", alert: coming });
++    expect({ ...o.storm, detail: plain(o.storm!.detail) }).toMatchObject({ from: "warning", title: "Tornado Warning approaching", detail: "It can be here any minute. The middle of the storm about 8:04 PM. Our estimate from the storm's motion in the warning.", alert: coming });
+     // Not one that's over, replaced, a test, unofficial or going elsewhere.
+     for (const bad of [{ ends: at(-1) }, { headline: "The Tornado Warning has been cancelled." }, { description: "THIS IS A TEST" }, { source: "spotter" as const }, { motion: { ...motion, headingDeg: 270 } }, { event: "Flash Flood Warning" }])
+       expect(open({ national: [{ ...coming, ...bad }] }).kind).toBe("quiet");
+@@ -528,7 +532,7 @@ describe("openingState", () => {
+     // Going by, as the list says then.
+     expect(plain(open({ national: [{ ...coming, geometry: around(-98, -97.5) }], passing }).storm!.detail)).toMatch(/^12 mi southwest now, closest in \d+ min\./);
+     // Another storm's time isn't this one's.
+-    expect(open({ national: [{ ...coming, geometry: ELSEWHERE }], storms: core }).storm!.detail).toMatch(/^Arrival in about \d+ min\. Our estimate from the storm's motion/);
++    expect(plain(open({ national: [{ ...coming, geometry: ELSEWHERE }], storms: core }).storm!.detail)).toMatch(/^It can be here any minute\. The middle of the storm about [\d:]+ PM\. Our estimate from the storm's motion/);
+   });
+ 
+   it("doesn't call the last warning of a storm approaching to those under its next one", () => {
+diff --git a/src/lib/opening.ts b/src/lib/opening.ts
+index 7d394e60..35c65d60 100644
+--- a/src/lib/opening.ts
++++ b/src/lib/opening.ts
+@@ -19,7 +19,8 @@ import { isOfficialWarning, noneOut, type NoneOut } from "./none-out";
+ import { stormEta } from "./science/storm-motion";
+ import type { IncomingStorm, PassingStorm } from "./storm-eta";
+ import { stormPosition } from "./storm-position";
+-import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES } from "./storm-path-rules";
++import { anyMinute } from "./path-words";
++import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
+ import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+ import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
+ import { formatters, type UnitPrefs } from "./weather/units";
+@@ -402,11 +403,10 @@ export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): Sto
+  */
+ function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords | null, say: Speaking): StormWords {
+   const { t, now } = say;
+-  const n = Math.max(1, Math.round(etaMin));
+   return {
+     from: "warning",
+     title: t("{event} approaching", { event: warningName(a, t) }),
+-    detail: tracked?.detail ?? t("Arrival in about {n} min. Our estimate from the storm's motion in the warning.", { n }),
++    detail: tracked?.detail ?? `${anyMinute(a.motion && pathTimed(a.motion, now) ? aboutTime(now + etaMin * MIN, say) : null, t)} ${t("Our estimate from the storm's motion in the warning.")}`,
+     note: t("Follow official warnings."),
+     at: tracked?.at ?? now + etaMin * MIN,
+     passes: tracked?.passes,
+@@ -483,21 +483,24 @@ export const STAYS_MS = 30 * MIN;
+  * What a page under a storm warning says of the storm when the tracking has no arrival for it, from the last answer:
+  * `tracksAt` (0 for never) and whether asking again fails. All of it is decided here. `warned`: minutes until the warned
+  * storm is here, by the warning (`warningArrival`): that is what the warning is about, so nothing else ever takes its
+- * place, only a sentence beside it; unless it's due so soon that it is the storm overhead itself (`SAME_MIN`). `over`: when the radar saw a storm that is overhead by that answer. `came`: when one
++ * place, only a sentence beside it; unless it's due so soon that it is the storm overhead itself (`SAME_MIN`). `timed`: its
++ * motion line is new enough for a clock time (`pathTimed`). `over`: when the radar saw a storm that is overhead by that answer. `came`: when one
+  * was due here that has left the tracking since (0 for none): nobody saw it arrive, it may have turned.
+  */
+-export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, warned }: { tracksAt: number; failing: boolean; over?: number; came?: number; warned?: number | null }): string {
++export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, warned, timed = true }: { tracksAt: number; failing: boolean; over?: number; came?: number; warned?: number | null; timed?: boolean }): string {
+   const { t, now } = say;
+   const late = failing || now - tracksAt > TRACKS_DUE_MS;
+   const here = !over || failing || now - tracksAt > OVER_MS ? null : now - over <= SEEN_MS ? "surely" : "maybe";
+   if (warned != null) {
+-    if (warned > SAME_MIN) return [warningArrivalLine(warned, say), here && (here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now."))].filter(Boolean).join(" ");
+-    if (here !== "surely") return warningArrivalLine(warned, say);
++    if (warned > SAME_MIN) return [warningArrivalLine(warned, timed, say), here && (here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now."))].filter(Boolean).join(" ");
++    if (here !== "surely") return warningArrivalLine(warned, timed, say);
+   }
+   if (here) return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
+   if (came && now - came <= STAYS_MS) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
+-  if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
+-  return late ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
++  // The warning covers the place, and that nobody has a time doesn't mean that it won't come: half of the towns in warned
++  // areas that no path named were reached (lib/storm-path). So that comes first, then why there's no time.
++  const why = !tracksAt ? t("There's no time: storm tracking couldn't be loaded.") : late ? t("There's no time: storm tracking couldn't be updated.") : t("The radar track isn't clear enough for a time.");
++  return `${anyMinute(null, t)} ${why}`;
+ }
+ 
+ /**
+@@ -511,8 +514,8 @@ export function warningArrival(a: Pick<WeatherAlert, "event" | "motion" | "ends"
+   return eta == null || eta > PATH_MINUTES || now + eta * MIN > until ? null : eta;
+ }
+ 
+-const warningArrivalLine = (eta: number, say: Speaking) =>
+-  eta < 1 ? say.t("The storm is arriving now, by its motion in the warning.") : say.t("The storm arrives about {time}, by its motion in the warning.", { time: aboutTime(say.now + eta * MIN, say) });
++const warningArrivalLine = (eta: number, timed: boolean, say: Speaking) =>
++  eta < 1 ? say.t("The storm is arriving now, by its motion in the warning.") : anyMinute(timed ? aboutTime(say.now + eta * MIN, say) : null, say.t);
+ 
+ /** The answer is minutes old between refreshes: drop what should be here (or gone by) already. */
+ const stillComing = (now: number) => (s: IncomingStorm) => s.arrivesAt > now - MIN;
+diff --git a/src/lib/path-list-words.ts b/src/lib/path-list-words.ts
+new file mode 100644
+index 00000000..2668f30f
+--- /dev/null
++++ b/src/lib/path-list-words.ts
+@@ -0,0 +1,8 @@
++/** The words around a list of the towns on a warned storm's path. Apart from path-words: only the warning's card needs them, which loads when it's opened. */
++import type { Translator } from "./i18n/core";
++
++/** Above a list of towns. */
++export const townsIntro = (timed: boolean, t: Translator): string => (timed ? t("It can be there any minute. The times are for the middle of the storm.") : t("It can be there any minute."));
++
++/** Beside every list of towns: even a much wider cone left out 3 of 10 that the storm reached. */
++export const everywhere = (t: Translator): string => t("Everywhere in the warned area can be hit, not only these places.");
+diff --git a/src/lib/path-words.test.ts b/src/lib/path-words.test.ts
+new file mode 100644
+index 00000000..f9f25eb9
+--- /dev/null
++++ b/src/lib/path-words.test.ts
+@@ -0,0 +1,32 @@
++import { describe, expect, it } from "vitest";
++import "./i18n/all";
++import { translator } from "./i18n/core";
++import { everywhere, townsIntro } from "./path-list-words";
++import { anyMinute, townTime } from "./path-words";
++
++const en = translator("en");
++const es = translator("es");
++
++describe("a warned storm's times in words", () => {
++  it("never tells when the storm gets there, only that it can be any minute and when its middle is due", () => {
++    expect(anyMinute("2:28 AM", en)).toBe("It can be here any minute. The middle of the storm about 2:28 AM.");
++    expect(anyMinute("las 2:28 a.m.", es)).toBe("Puede llegar en cualquier momento. El centro de la tormenta, a eso de las 2:28 a.m.");
++    expect(townTime({ here: false }, "2:28 AM", en)).toBe("middle about 2:28 AM");
++    expect(townTime({ here: false }, "las 2:28", es)).toBe("centro a eso de las 2:28");
++  });
++  it("has no clock time without one, and none for a town the storm is over or beside", () => {
++    expect(anyMinute(null, en)).toBe("It can be here any minute.");
++    expect(townTime({ here: false }, null, en)).toBe("any minute");
++    expect(townTime({ here: true }, "2:28 AM", en)).toBe("now");
++    expect(townTime({ here: true }, "las 2:28", es)).toBe("ahora");
++    expect(townsIntro(false, en)).not.toContain("times");
++  });
++  it("says beside a list that the towns in it aren't all", () => {
++    expect(everywhere(en)).toBe("Everywhere in the warned area can be hit, not only these places.");
++    expect(everywhere(es)).not.toBe(everywhere(en));
++  });
++});
++
++it("has every one of these words in Spanish too, also on air", () => {
++  for (const en of ["any minute, our estimate", "any minute", "middle about {time}", "It can be there any minute.", "It can be there any minute. The times are for the middle of the storm.", "It can be here any minute.", "Our estimate from the storm's motion in the warning."]) expect(es(en, { time: "x" }), en).not.toBe(en.replace("{time}", "x"));
++});
+diff --git a/src/lib/path-words.ts b/src/lib/path-words.ts
+new file mode 100644
+index 00000000..2f8253a0
+--- /dev/null
++++ b/src/lib/path-words.ts
+@@ -0,0 +1,17 @@
++/**
++ * How a warned storm's times are told, everywhere the same: on the page, on the warning's card, on the map and to a
++ * screen reader. The time in the warning is for the middle of the storm, and its strong rain is often there before
++ * (counted: lib/storm-path). So the earliest is always "any minute", and a time says what it is.
++ */
++import type { Translator } from "./i18n/core";
++import type { PathTown } from "./storm-path";
++import { oneStop } from "./weather/say-time";
++
++/** For the place itself. `time`: when the storm's middle is level with it, in words ("2:28 AM"); null when the motion line is too old for one. */
++export const anyMinute = (time: string | null, t: Translator): string => (time ? oneStop(t("It can be here any minute. The middle of the storm about {time}.", { time })) : t("It can be here any minute."));
++
++/** Beside each town. `time`: as above. */
++export const townTime = (town: Pick<PathTown, "here">, time: string | null, t: Translator): string => (town.here ? t("now") : time ? t("middle about {time}", { time }) : t("any minute"));
++
++/** For a list or a map that can't name them all: the biggest places first, then the soonest. */
++export const biggestFirst = (towns: readonly PathTown[]): PathTown[] => [...towns].sort((a, b) => a.size - b.size || a.minutes - b.minutes);
+diff --git a/src/lib/storm-path-rules.ts b/src/lib/storm-path-rules.ts
+index ecbd8d81..01b67bc7 100644
+--- a/src/lib/storm-path-rules.ts
++++ b/src/lib/storm-path-rules.ts
+@@ -6,3 +6,7 @@ export const PATH_EVENTS: ReadonlySet<string> = new Set(["Tornado Warning", "Sev
+ export const PATH_MINUTES = 60;
+ /** Slower than this, a storm has no meaningful path. */
+ export const MIN_PATH_KT = 3;
++/** With a motion line older than this no clock time is told: 9 of 10 storms came up to 20 minutes before it, by newer lines up to 14 (counted: storm-path.ts). */
++const TIMED_MIN = 15;
++/** Whether the warning's motion line is new enough for clock times. */
++export const pathTimed = (m: { time: string }, now: number) => now - Date.parse(m.time) <= TIMED_MIN * 60_000;
+diff --git a/src/lib/storm-path.test.ts b/src/lib/storm-path.test.ts
+index d9f5564a..f11f9013 100644
+--- a/src/lib/storm-path.test.ts
++++ b/src/lib/storm-path.test.ts
+@@ -1,7 +1,9 @@
+ import { describe, expect, it } from "vitest";
+ import type { StormMotion } from "./api/types";
+ import { destination, haversineKm } from "./geo";
+-import { coneHalfKm, samePlaces, stormNow, stormPaths, townsInPath, type PathPlace } from "./storm-path";
++import { biggestFirst } from "./path-words";
++import { BEHIND_KM, coneHalfKm, samePlaces, stormNow, stormPaths, townsInPath, type PathPlace } from "./storm-path";
++import { pathTimed } from "./storm-path-rules";
+ 
+ const NOW = Date.parse("2026-05-20T22:00:00Z");
+ // Moving due east at 30 kt (55.56 km/h) from near Norman, OK, as of now.
+@@ -27,10 +29,11 @@ describe("stormPaths", () => {
+     const [path] = stormPaths(EAST, NOW);
+     const ring = path!.cone;
+     expect(ring[0]).toEqual(ring.at(-1));
+-    // Left side first (north of an eastbound storm): 1.5 km wide at the storm, 1.5 + 0.2 × 55.6 at the end.
+-    expect(haversineKm({ lon: ring[0]![0], lat: ring[0]![1] }, start)).toBeCloseTo(coneHalfKm(0), 1);
+-    const end = path!.marks[4]!;
+-    expect(haversineKm({ lon: ring[12]![0], lat: ring[12]![1] }, end)).toBeCloseTo(coneHalfKm(55.56), 0);
++    // Left side first (north of an eastbound storm): from 8 km behind it, 8 km wide there and at the storm, 8 + 0.2 × 55.6 at the end.
++    const at = (i: number) => ({ lon: ring[i]![0], lat: ring[i]![1] });
++    expect(haversineKm(at(0), destination(start, 270, BEHIND_KM))).toBeCloseTo(8, 1);
++    expect(haversineKm(at(1), start)).toBeCloseTo(8, 1);
++    expect(haversineKm(at(13), path!.marks[4]!)).toBeCloseTo(coneHalfKm(55.56), 0);
+   });
+ 
+   it("moves the storm on from the warning's time, and stops at the warning's end", () => {
+@@ -66,7 +69,7 @@ describe("townsInPath", () => {
+   });
+ 
+   it("finds the towns inside the cone, soonest first, with arrival times", () => {
+-    const towns = townsInPath(EAST, [ahead(40, 0, "Later"), ahead(20, 2, "Sooner"), ahead(30, 15, "Off to the side"), ahead(-10, 0, "Behind"), ahead(80, 0, "Too far")], NOW);
++    const towns = townsInPath(EAST, [ahead(40, 0, "Later"), ahead(20, 2, "Sooner"), ahead(30, 15, "Off to the side"), ahead(-10, 0, "Left behind"), ahead(80, 0, "Too far")], NOW);
+     expect(towns.map((t) => t.name)).toEqual(["Sooner", "Later"]);
+     // 20 km at 55.56 km/h: 21.6 minutes.
+     expect(towns[0]!.minutes).toBeCloseTo(21.6, 0);
+@@ -74,9 +77,33 @@ describe("townsInPath", () => {
+   });
+ 
+   it("allows more room to the side the farther out a town is", () => {
+-    // 3 km off the line: outside the cone 5 km out (2.5 km wide), inside 40 km out (9.5 km wide).
+-    expect(townsInPath(EAST, [ahead(5, 3)], NOW)).toEqual([]);
+-    expect(townsInPath(EAST, [ahead(40, 3)], NOW)).toHaveLength(1);
++    // 12 km off the line: outside the cone 5 km out (9 km wide), inside 40 km out (16 km wide).
++    expect(townsInPath(EAST, [ahead(5, 12)], NOW)).toEqual([]);
++    expect(townsInPath(EAST, [ahead(40, 12)], NOW)).toHaveLength(1);
++  });
++
++  it("has the towns beside the storm and right behind it as there now, and no others", () => {
++    const towns = townsInPath(EAST, [ahead(-6, 0, "Behind"), ahead(1, 7, "Beside"), ahead(-6, 7, "Behind and beside"), ahead(5, 0, "Next"), ahead(12, 0, "Ahead"), ahead(3, 11, "Off")], NOW);
++    expect(towns.filter((t) => t.here).map((t) => t.name).sort()).toEqual(["Behind", "Behind and beside", "Beside", "Next"]);
++    expect(towns.filter((t) => !t.here).map((t) => t.name)).toEqual(["Ahead"]);
++    expect(towns.find((t) => t.name === "Behind")!.minutes).toBe(0);
++  });
++
++  it("has a town as there now when one end of a line of storms is over it, though another end is still coming", () => {
++    const back = destination(start, 270, 20);
++    const line = { ...EAST, positions: [[start.lon, start.lat], [back.lon, back.lat]] as [number, number][] };
++    expect(townsInPath(line, [ahead(-7)], NOW).map((t) => [t.here, Math.round(t.minutes)])).toEqual([[true, 0]]);
++  });
++
++  it("puts the biggest towns first where not all can be named, then the soonest", () => {
++    const towns = townsInPath(EAST, [{ ...ahead(10), name: "Village", size: 2 }, { ...ahead(40), name: "City", size: 0 }, { ...ahead(30), name: "Late town" }, { ...ahead(20), name: "Early town" }], NOW);
++    expect(biggestFirst(towns).map((t) => t.name)).toEqual(["City", "Early town", "Late town", "Village"]);
++  });
++
++  it("gives clock times only from a motion line of the last quarter of an hour", () => {
++    expect(pathTimed(EAST, NOW + 15 * 60_000)).toBe(true);
++    expect(pathTimed(EAST, NOW + 16 * 60_000)).toBe(false);
++    expect(pathTimed({ time: "" }, NOW)).toBe(false);
+   });
+ 
+   it("stops at the warning's end and counts a town on two tracks once", () => {
+diff --git a/src/lib/storm-path.ts b/src/lib/storm-path.ts
+index ee0c1742..72c3d2b3 100644
+--- a/src/lib/storm-path.ts
++++ b/src/lib/storm-path.ts
+@@ -1,9 +1,15 @@
+ /**
+  * A warned storm's path, the way storm-tracking apps draw it: where it is now,
+  * a centre line an hour ahead with clock times every 15 minutes, a cone that
+- * widens with the uncertainty, and the towns inside the cone with the time it
+- * reaches each. Everything comes from the warning's own motion line
++ * widens with the uncertainty, and the towns inside the cone with the time its
++ * middle is level with each. Everything comes from the warning's own motion line
+  * (science/storm-motion), moved on from its issue time to now.
++ *
++ * Counted on 316 warnings at 77 random moments of 2021 and 2022, against NOAA's radar mosaic (strong rain, 45 dBZ,
++ * within 5 km of a town): branch tornado-together, tools/arrival/RESULT-PATH.md. The times are right for the storm's
++ * middle, but of 100 towns that it reached it was there already at 19 when the time was told, and 5 minutes or more
++ * before it at 32. No fixed number of minutes earlier was early enough on both halves of the count. So a time is never
++ * told as when the storm gets there: the words are in lib/path-words.
+  */
+ import type { StormMotion } from "./api/types";
+ import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
+@@ -12,9 +18,15 @@ import { MIN_PATH_KT, PATH_MINUTES } from "./storm-path-rules";
+ 
+ /** Marks along the centre line. */
+ export const PATH_MARK_MINUTES = [15, 30, 45, 60];
+-/** The cone: this wide either side at the storm, plus this share of the distance travelled (about ±11°). */
+-const START_HALF_KM = 1.5;
++/**
++ * The cone: this wide either side at the storm, plus this share of the distance travelled (about ±11°). With 1.5 km it
++ * named 23 of 100 towns in the warned area that the storm reached, with 8 km, and as far behind, 59, and no more that it
++ * never reached. Even 10 km and twice the spread left out 3 of 10, so no list of towns may stand for the warned area.
++ */
++const START_HALF_KM = 8;
+ const SPREAD = 0.2;
++/** The warning's spot is one point in a storm that is often 20 km across: this far behind it, it's there still. */
++export const BEHIND_KM = 8;
+ 
+ const RAD = Math.PI / 180;
+ const kmPerMin = (m: StormMotion) => (m.speedKt * 1.852) / 60;
+@@ -29,7 +41,7 @@ export function stormNow(m: StormMotion, now: number, from: LatLon[] = m.positio
+ export interface StormPath {
+   /** Centre line from now to the end, [lon, lat]. */
+   line: [number, number][];
+-  /** The cone around it, a closed ring. */
++  /** The cone around it and behind the storm, a closed ring. */
+   cone: [number, number][];
+   /** The storm now (minutes 0) and every 15 minutes along the line, with the time it gets there. */
+   marks: { minutes: number; at: number; lat: number; lon: number }[];
+@@ -52,7 +64,8 @@ export function stormPaths(m: StormMotion, now: number, until = Infinity): Storm
+   return stormNow(m, now).map((start) => {
+     const at = (min: number) => destination(start, m.headingDeg, v * min);
+     const centre = steps.map(at);
+-    const side = (deg: number) => centre.map((p, i) => destination(p, deg, coneHalfKm(v * steps[i]!)));
++    const behind = destination(start, (m.headingDeg + 180) % 360, BEHIND_KM);
++    const side = (deg: number) => [destination(behind, deg, coneHalfKm(0)), ...centre.map((p, i) => destination(p, deg, coneHalfKm(v * steps[i]!)))];
+     const ring = [...side(left), ...side(right).reverse()].map((p): [number, number] => [p.lon, p.lat]);
+     ring.push(ring[0]!);
+     const marks = [0, ...PATH_MARK_MINUTES.filter((x) => x <= minutes + 0.5)].map((min) => ({ minutes: min, at: now + min * 60_000, ...at(min) }));
+@@ -75,14 +88,16 @@ export function samePlaces(a: readonly PathPlace[], b: readonly PathPlace[]): bo
+ }
+ 
+ export interface PathTown extends PathPlace {
+-  /** Minutes until the storm gets there (from now). */
++  /** Minutes until the storm's middle is level with it (from now). Its strong rain is often there before. */
+   minutes: number;
+-  /** Epoch ms of arrival. */
++  /** That moment, epoch ms. */
+   at: number;
++  /** The storm is over it or right beside it: it has no time any more. */
++  here: boolean;
+ }
+ 
+ /**
+- * Towns inside the cone within the path's hour, soonest first. Between a
++ * Towns inside the cone, or right behind the storm, within the path's hour, soonest first. Between a
+  * line's reference points the line itself counts, and a town reached from
+  * more than one place along it counts once, at the first.
+  */
+@@ -99,12 +114,13 @@ export function townsInPath(m: StormMotion, places: readonly PathPlace[], now: n
+       const off = ((bearingDeg(s, p) - m.headingDeg + 540) % 360) - 180;
+       const along = d * Math.cos(off * RAD);
+       const cross = Math.abs(d * Math.sin(off * RAD));
+-      if (along < 0 || cross > coneHalfKm(along)) continue;
+-      const min = along / v;
++      if (along < -BEHIND_KM || cross > coneHalfKm(along)) continue;
++      const min = Math.max(0, along) / v;
+       if (min > minutes) continue;
++      const here = along < 0 || d <= START_HALF_KM;
+       const key = `${p.name}|${p.lat.toFixed(2)}|${p.lon.toFixed(2)}`;
+       const prev = best.get(key);
+-      if (!prev || min < prev.minutes) best.set(key, { ...p, minutes: min, at: now + min * 60_000 });
++      if (!prev || Number(here) > Number(prev.here) || (here === prev.here && min < prev.minutes)) best.set(key, { ...p, minutes: min, at: now + min * 60_000, here });
+     }
+   }
+   return [...best.values()].sort((a, b) => a.minutes - b.minutes || a.size - b.size);
+-- 
+2.43.0
+
