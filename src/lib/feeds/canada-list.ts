@@ -22,6 +22,8 @@ export interface EcccProps {
   feature_name_fr?: string;
   province?: string;
   publication_datetime?: string;
+  /** Its own time of publication, "" without one: `publication_datetime` is the list's then, another each minute. */
+  published?: string;
   expiration_datetime?: string;
   /** When what it warns of begins. */
   validity_datetime?: string | null;
@@ -77,7 +79,8 @@ function careful(f: unknown, asOf: string): EcccFeature | null {
   if (!geometry) return null;
   const p = fields(fields(f).properties);
   const words = Object.fromEntries(Object.entries(p).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : []))) as Record<string, string | undefined>;
-  const type = words.alert_type?.trim().toLowerCase() || "alert";
+  // Without its type the name says it, or a red tornado warning would be a quiet row.
+  const type = words.alert_type?.trim().toLowerCase() || /(?:warning|watch|advisory|statement)$/i.exec(words.alert_name_en?.trim() ?? "")?.[0].toLowerCase() || "alert";
   const name = [words.alert_name_en, words.alert_name_fr, words.alert_short_name_en && `${words.alert_short_name_en} ${type}`].find((n) => n?.trim()) ?? `weather ${type}`;
   const [sent, end] = [zoned(p.publication_datetime) ?? asOf, zoned(p.event_end_datetime)];
   const area = words.feature_name_en || words.feature_name_fr;
@@ -87,10 +90,11 @@ function careful(f: unknown, asOf: string): EcccFeature | null {
     geometry,
     properties: {
       ...words,
-      alert_type: words.alert_type && type,
+      alert_type: type === "alert" ? undefined : type,
       alert_name_en: name,
       feature_name_en: area,
       publication_datetime: sent,
+      published: zoned(p.publication_datetime) ?? "",
       validity_datetime: zoned(p.validity_datetime),
       event_end_datetime: end,
       expiration_datetime: zoned(p.expiration_datetime) ?? end,
