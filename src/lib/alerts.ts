@@ -859,7 +859,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
  * Whether an alert given for `asked` is one for `place` as well. A drawn area holds it or doesn't. One for a whole
  * county or zone comes without, and the county line may run between the two: only on the same spot.
  */
-const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
+export const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
 export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged" | "othersAt"> {

@@ -275,8 +275,9 @@ export function useLocalAlerts() {
  * while it has no list yet (app/providers waits for one).
  */
 export function showKeptWarnings(client: QueryClient) {
-  const key = qk.localAlerts(useAppStore.getState().location);
-  const kept = !client.getQueryData(key) && readKeptWarnings(key, Date.now());
+  const { location } = useAppStore.getState();
+  const key = qk.localAlerts(location);
+  const kept = !client.getQueryData(key) && readKeptWarnings(key, location, Date.now());
   if (kept) client.setQueryData<AlertsResponse>(key, kept.data, { updatedAt: kept.at });
 }
 
