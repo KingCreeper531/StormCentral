@@ -348,7 +348,7 @@ describe("Cloudflare's storage", () => {
     const { createServer } = await import("node:http");
     const got: string[] = [];
     const server = createServer((req, res) => {
-      got.push(`${req.method} ${req.url} ${req.headers["content-encoding"] ?? ""}`);
+      got.push(`${req.method} ${req.url} ${req.headers["content-type"] ?? ""} ${req.headers["content-encoding"] ?? "as it is"}`);
       const second = req.url!.includes("continuation-token=a%2Bb");
       if (req.url!.includes("list-type")) res.end(second ? "<R><IsTruncated>false</IsTruncated><Contents><Key>m/2&amp;</Key><Size>7</Size></Contents></R>" : "<R><IsTruncated>true</IsTruncated><Contents><Key>m/1</Key><Size>5</Size></Contents><NextContinuationToken>a+b</NextContinuationToken></R>");
       else res.writeHead(req.method === "GET" ? 404 : 200).end();
@@ -358,7 +358,7 @@ describe("Cloudflare's storage", () => {
     expect(await store.list("m/")).toEqual([{ path: "m/1", size: 5 }, { path: "m/2&", size: 7 }]);
     expect(await store.get("nothing.json")).toBeNull();
     await store.put({ path: "m/t/1.mvt", data: Uint8Array.of(1), type: "tile" });
-    expect(got.at(-1)).toBe("PUT /maps/m/t/1.mvt gzip");
+    expect(got.at(-1)).toBe("PUT /maps/m/t/1.mvt application/vnd.mapbox-vector-tile as it is");
     server.close();
   });
   it("gives the check a tile it can read, though the network has unpacked it", async () => {
