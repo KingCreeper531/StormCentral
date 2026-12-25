@@ -1,6 +1,7 @@
 "use client";
 
 import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
 import {
   basemapOps,
@@ -20,8 +21,10 @@ import {
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { elevationSource } from "./elevation-protocol";
-import { Buildings3dLayer } from "./layers/buildings-3d-layer";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
+
+// Its code comes with the switch.
+const Buildings3dLayer = dynamic(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer), { ssr: false });
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];

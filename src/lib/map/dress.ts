@@ -25,7 +25,8 @@ import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAbove
  *   warnings, then names                                         SLOTS.warnings
  *   what falls in front of it all (rain, snow)                   SLOTS.tracks: over the names, under every sign one can tap
  * Each is a component of its own (components/map/layers) that is only mounted while its setting is on and takes its
- * layers and sources with it when it goes, so that who has it off loads nothing. A big one comes through next/dynamic.
+ * layers and sources with it when it goes. Its code comes through next/dynamic, so that who has it off loads nothing:
+ * components/map/layers/buildings-3d-layer.tsx, mounted by basemap-style.tsx, is the example.
  * All of them share one budget of drawing time (./frame-budget). The map tilts while `tilts` (./style) says so.
  */
 export const SLOTS = {
