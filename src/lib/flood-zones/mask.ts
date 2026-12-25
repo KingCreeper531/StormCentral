@@ -1,4 +1,4 @@
-import { type Zone, ZONE } from "./shown";
+import { ZONE } from "./shown";
 
 const ZONES = 5;
 
