@@ -85,3 +85,8 @@ That scans hold nothing more: only that this small network with these days doesn
 - **The control's thirds:** the noise of velocity and spectrum width, and what is folded in range, change with the scan pattern and can't be hidden. So the network's number is also shown among pairs in the same third of the control, and in each third. If its lead sits only where the control differs, that is said.
 - **What the gate sees with this rule** (30 made-up scores each): the 99% range against the line reaches about 6 below. A useless score passes in 0 of 100, a true number of 52 in 13, of 55 in 60. The line itself wins 47.5 [43 to 52] in these pairs, among the unwarned 44.6 [38 to 50].
 - **The simple opponent's own bar** (keeper, 10:00 UTC): the same rule without point 2. A pass makes it a lead for a version 3, measured just this way; a no closes it, and no other tilt, distance or time is tried. It belongs to try 10. **From here on the network's design, days, rows and rule don't change; this is pushed before the opponent's number is seen.**
+
+### A fifth condition for the network (keeper, 10:47 UTC; written before any number of the network exists)
+**Its own 99% range lies above 50 as well.** The line wins only 47.4 in these pairs, so a score of pure chance would lead it by 2.6. The other conditions stay. It can only make a pass harder.
+
+**Before the count the keeper sees,** from left-out learning days: how well network and control guess the warning, before and after it was issued and in each third of the control; how alike the two are; the checksums of the networks and of the gate's scripts. **If the network guesses warnings no better than the control, it stops there** and the 232 days aren't looked at again.

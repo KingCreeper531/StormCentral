@@ -38,3 +38,4 @@ shorts/out/
 stories/out/
 shorts/.posted/
 shorts/.state/
+__pycache__/

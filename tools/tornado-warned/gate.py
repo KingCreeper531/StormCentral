@@ -101,7 +101,7 @@ def power(folder):
             low = np.percentile(g[0][1] - L[0][1], 0.5)
             others = max(P[0](v)[0] for v in z[1:])
             x.append((g[0][0], g[0][0] - L[0][0] - low))
-            ok.append(low > 0 and g[1][0] > L[1][0] and g[0][0] > others and all(g[k][0] > max(50, L[k][0]) for k in (2, 3)))
+            ok.append(low > 0 and np.percentile(g[0][1], 0.5) > 50 and g[1][0] > L[1][0] and g[0][0] > others and all(g[k][0] > max(50, L[k][0]) for k in (2, 3)))
         x = np.array(x)
         print(f"  lead {lead}: number {np.median(x[:, 0]):.1f}, the 99% range against the line reaches {np.median(x[:, 1]):.1f} below; passes {np.mean(ok) * 100:.0f} of 100", flush=True)
 
@@ -116,6 +116,7 @@ def judge(q, name, others):
     war, free = say("warned places alone", cut(q.warned), names), say("unwarned places alone", cut(~q.warned), names)
     met = {"above the line, 99% range": np.percentile(one[name, "line"][1], 0.5) > 0, "above the line without the three biggest days": two[name, "line"][0] > 0}
     if name == "W":
+        met["its own 99% range above 50"] = np.percentile(one[name][1], 0.5) > 50
         met |= {f"above {o} in the middle": one["W", o][0] > 0 for o in ("A", "growth")}
     for t, r in (("warned", war), ("unwarned", free)):
         met[f"{t} places: above 50 and above the line"] = r[name][0] > 50 and r[name, "line"][0] > 0
