@@ -229,6 +229,12 @@ final class AlertReader {
         String headline = text(p.opt("headline"));
         boolean cancels = type.isEmpty() ? LINE_OVER.matcher(line).find() || CANCELLED.matcher(headline).find() : type.toLowerCase(Locale.US).startsWith("cancel");
 
+        if (StatementHeadline.isStatement(event)) {
+            List<String> own = texts(params.opt("NWSheadline"));
+            String about = own.isEmpty() ? "" : StatementHeadline.of(own.get(0), text(p.opt("description")), text(p.opt("areaDesc")));
+            if (!about.isEmpty()) headline = about;
+        }
+
         JSONObject out = new JSONObject();
         out.put("id", first(text(p.opt("id")), lastPart(raw.opt("id")), lastPart(p.opt("@id")), event + "-" + sent + "-" + first(line, text(p.opt("areaDesc")))));
         out.put("event", event).put("sent", sent).put("onset", zoned(p.opt("onset"))).put("ends", ends);
