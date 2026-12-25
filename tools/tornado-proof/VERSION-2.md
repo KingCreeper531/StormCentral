@@ -32,7 +32,7 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 - If neither idea passes, the count above is made as written, on all 307 days.
 - If one passes, the joined list with it takes the place of the one named here. Its rule is written before the reserve is read: the same number, bar, conditions and days, and the opponent stays idea 6 alone. The version named here is then not counted at all.
 
-**The line may be replaced by "one path may speak alone when it is sure"** (`tools/tornado-together/ALONE.md`). Decided with the parent session and written 10:06 UTC, before that rule was counted on any day. It is counted on the 232 used days, where the idea was found.
+*Counted 2026-12-25 10:10 UTC: not a lead, so **the line stays** and what follows here about its place is void.* **The line may be replaced by "one path may speak alone when it is sure"** (`tools/tornado-together/ALONE.md`). Decided with the parent session and written 10:06 UTC, before that rule was counted on any day. It is counted on the 232 used days, where the idea was found.
 
 *It becomes a lead only if all of this holds,* rule minus the join's line, both at 2.7 marks a day, both left-out halves together:
 1. more **tornadoes with a right mark before touchdown:** the 90% range above zero;
