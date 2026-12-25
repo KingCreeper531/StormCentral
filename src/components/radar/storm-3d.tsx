@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
-import { Storm3dLayer } from "../map/layers/storm-3d-layer";
+import { Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { endsBy, inPicture, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
@@ -97,6 +97,26 @@ function withoutWarningsOver(map: MlMap) {
   for (const l of map.getStyle().layers) if (l.id.endsWith(OVER)) map.removeLayer(l.id);
 }
 
+/** About how far a name of so many letters reaches from its middle, in pixels: what it hides under may be a little more. */
+const reach = (name: string) => ({ wide: 6 + name.length * 3.6, tall: 11 });
+const NAMES_MS = 1_500;
+/** At rest a name that the storm would cut through is gone as a whole. `gone`: which ones were before. Gives back which are now. */
+function hideNames(map: MlMap, layers: readonly string[], storm: Storm3dLayer, gone: string): string {
+  const hides = storm.hides();
+  const behind = new Set<string>();
+  if (hides)
+    for (const f of map.queryRenderedFeatures({ layers: [...layers] })) {
+      const name: unknown = f.properties.name;
+      if (f.geometry.type !== "Point" || typeof name !== "string") continue;
+      const { x, y } = map.project(f.geometry.coordinates as [number, number]);
+      const { wide, tall } = reach(name);
+      if (hides([x - wide, y - tall, x + wide, y + tall])) behind.add(name);
+    }
+  const now = JSON.stringify([...behind].sort());
+  if (now !== gone) for (const id of layers) for (const what of ["text-opacity", "icon-opacity"] as const) map.setPaintProperty(id, what, behind.size ? ["case", ["in", ["get", "name"], ["literal", [...behind]]], 0, 1] : undefined);
+  return now;
+}
+
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
 const toNewest = (loop: RadarLoop) => loop.setIndex(Math.max(0, loop.liveCount - 1));
@@ -108,7 +128,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const t = useT();
   const { place } = now;
   const client = useQueryClient();
-  const { map, dark } = useMapContext();
+  const { map, dark, basemap } = useMapContext();
   const safe = useSafeColors();
   const wanted = useStorm3d((s) => s.wanted);
   const broken = useStorm3d((s) => s.broken);
@@ -212,14 +232,26 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   useEffect(() => {
     if (!map || !storm || !mapAlive(map)) return;
     const over = () => warningsOver(map);
+    const signs = map.getLayersOrder().filter((id, i, all) => i > all.indexOf(SLOTS.warnings) && map.getLayer(id)?.type === "symbol");
+    const names = signs.filter((id) => basemap.has(id));
+    let gone = "[]";
+    let looked = 0;
+    // Not on "idle": a map with something moving on it is hardly ever that.
+    const look = () => {
+      if (map.isMoving() || performance.now() - looked < NAMES_MS || !layer.current) return;
+      looked = performance.now();
+      gone = hideNames(map, names, layer.current, gone);
+    };
     const made = new Storm3dLayer(storm, storm.groundKm * 1000, dark ? [0.078, 0.106, 0.161] : [0.894, 0.929, 0.969], LAYER);
     made.setFilled(useStorm3d.getState().filled);
     if (groundNow.current != null) made.setGround(groundNow.current * 1000);
     try {
       map.addLayer(made, map.getLayer(SLOTS.tracks) ? SLOTS.tracks : undefined);
+      if (signs[0]) map.addLayer(made.under, signs[0]);
       layer.current = made;
       warningsOver(map);
       map.on("idle", over);
+      map.on("render", look);
     } catch {
       // Graphics that can't: the flat map stays, and the card says so.
       useStorm3d.setState({ broken: true });
@@ -227,10 +259,14 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     return () => {
       layer.current = null;
       map.off("idle", over);
-      if (mapAlive(map)) withoutWarningsOver(map);
-      if (mapAlive(map) && map.getLayer(LAYER)) map.removeLayer(LAYER);
+      map.off("render", look);
+      if (mapAlive(map)) {
+        withoutWarningsOver(map);
+        for (const id of names) for (const what of ["text-opacity", "icon-opacity"] as const) if (gone !== "[]" && map.getLayer(id)) map.setPaintProperty(id, what, undefined);
+      }
+      for (const id of [UNDER_NAMES, LAYER]) if (mapAlive(map) && map.getLayer(id)) map.removeLayer(id);
     };
-  }, [map, storm, dark]);
+  }, [map, storm, dark, basemap]);
   useEffect(() => layer.current?.setFilled(filled), [filled]);
   const inView = useStorm3d((s) => s.inView);
   useEffect(() => layer.current?.setShown(inView), [inView, storm, map, dark]);

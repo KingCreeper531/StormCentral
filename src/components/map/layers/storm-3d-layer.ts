@@ -10,6 +10,11 @@ const THICK = { from: 18, to: 55, least: 0.035, most: 1.5 };
 /** Somebody who goes this near (meters) to look at streets isn't to stand in a wall of rain: echo between the eye and the place looked at is left clear. */
 const CLOSE_M = 15_000;
 
+export const UNDER_NAMES = "storm-3d-under-names";
+
+/** Up to here the storm is a haze: names are read through it. */
+const HAZE_ALPHA = 0.08;
+
 const CORNERS = `#version 300 es
 out vec2 v_at;
 void main() { v_at = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(v_at, 0.0, 1.0); }`;
@@ -67,28 +72,30 @@ void main() {
 /** Lays that over the map. "solid": only its distance, where it's thick, for what is drawn after it. */
 const LAY = `#version 300 es
 precision highp float;
-in vec2 v_at; uniform sampler2D color; uniform highp sampler2D depth; uniform vec2 room; uniform float solid; out vec4 fragColor;
+in vec2 v_at; uniform sampler2D color; uniform highp sampler2D depth; uniform sampler2D bare; uniform vec2 room; uniform float solid; uniform float named; out vec4 fragColor;
 void main() {
   vec2 p = v_at * 0.5 + 0.5; vec4 c = texture(color, p);
   if (c.a < 0.004) discard;
   vec4 d = texture(depth, p);
   if (solid > 0.5 && d.a < 0.5) discard;
   gl_FragDepth = mix(room.x, room.y, dot(d.rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)));
-  fragColor = c;
+  // A name behind it is gone, not half there: where it's more than a haze, what was there before the names shows through.
+  float gone = named * smoothstep(${HAZE_ALPHA}, ${HAZE_ALPHA + 0.2}, c.a);
+  fragColor = vec4(c.rgb + (1.0 - c.a) * gone * texture(bare, p).rgb, c.a + (1.0 - c.a) * gone);
 }`;
 
 /** The far ground fades into the air, up to the line where the sky begins: the map's own ground ends short of it. */
 const AIR = `#version 300 es
 precision highp float;
-in vec2 v_at; uniform float line; uniform vec3 air; out vec4 fragColor;
+in vec2 v_at; uniform float line; uniform float whole; uniform vec3 air; out vec4 fragColor;
 void main() {
   float down = (line - v_at.y) * 0.5;
-  if (down < 0.0) discard;
-  float a = 1.0 - smoothstep(0.05, 0.26, down);
+  if (down < 0.0 && whole < 0.5) discard;
+  float a = whole > 0.5 ? 1.0 : 1.0 - smoothstep(0.05, 0.26, down);
   fragColor = vec4(air * a, a);
 }`;
 
-const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "line", "air"] as const;
+const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "bare", "named", "line", "whole", "air"] as const;
 interface Program {
   program: WebGLProgram;
   at: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
@@ -133,12 +140,15 @@ export class Storm3dLayer implements CustomLayerInterface {
   readonly type = "custom" as const;
   readonly renderingMode = "3d" as const;
   private map: MlMap | null = null;
+  private gl: WebGL2RenderingContext | null = null;
   private march: Program | null = null;
   private lay: Program | null = null;
   private sky: Program | null = null;
   private vao: WebGLVertexArrayObject | null = null;
   private textures: WebGLTexture[] = [];
   private target: { frame: WebGLFramebuffer; color: WebGLTexture; depth: WebGLTexture; wide: number; tall: number } | null = null;
+  /** The map as it was before its names were drawn. */
+  private bare: { texture: WebGLTexture; wide: number; tall: number } | null = null;
   private fine = FINE.full;
   private leave = () => {};
   private filled = true;
@@ -177,6 +187,7 @@ export class Storm3dLayer implements CustomLayerInterface {
   onAdd(map: MlMap, context: WebGLRenderingContext | WebGL2RenderingContext) {
     const gl = context as WebGL2RenderingContext;
     this.map = map;
+    this.gl = gl;
     this.march = build(gl, MARCH);
     this.lay = build(gl, LAY);
     this.sky = build(gl, AIR);
@@ -300,32 +311,85 @@ export class Storm3dLayer implements CustomLayerInterface {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  render(context: WebGLRenderingContext | WebGL2RenderingContext, input: CustomRenderMethodInput) {
-    const gl = context as WebGL2RenderingContext;
-    const { lay, sky, target } = this;
-    if (!lay || !sky || !target || !this.shown) return;
+  /** Goes right under the map's names (`before`): puts the air over the far ground, and keeps the picture for `render`. */
+  readonly under: CustomLayerInterface = {
+    id: UNDER_NAMES,
+    type: "custom",
+    renderingMode: "2d",
+    render: (context, input) => this.beforeNames(context as WebGL2RenderingContext, input),
+  };
+
+  private beforeNames(gl: WebGL2RenderingContext, input: CustomRenderMethodInput) {
+    const { sky } = this;
+    if (!sky || !this.shown) return;
     const m = this.matrix(input);
     gl.bindVertexArray(this.vao);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.CULL_FACE);
+    // First what the map has left open: its sky can end a little over the ground's end.
+    gl.useProgram(sky.program);
+    gl.disable(gl.DEPTH_TEST);
+    gl.uniform3f(sky.at.air, ...this.air);
+    gl.uniform1f(sky.at.whole, 1);
+    gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(sky.at.whole, 0);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     // Where the flat ground would end, however far it went: straight ahead.
     const [x, y] = [m[3]!, m[7]!];
     const far = m[3]! * x + m[7]! * y;
     if (far > 0) {
-      gl.useProgram(sky.program);
-      gl.disable(gl.DEPTH_TEST);
       gl.uniform1f(sky.at.line, (m[1]! * x + m[5]! * y) / far);
-      gl.uniform3f(sky.at.air, ...this.air);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
+    gl.bindVertexArray(null);
+    const [wide, tall] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+    gl.activeTexture(gl.TEXTURE0);
+    if (this.bare?.wide !== wide || this.bare.tall !== tall) {
+      if (this.bare) gl.deleteTexture(this.bare.texture);
+      this.bare = { texture: this.flat(gl, wide, tall, gl.NEAREST), wide, tall };
+    }
+    gl.bindTexture(gl.TEXTURE_2D, this.bare.texture);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, wide, tall);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+
+  /** Whether the storm is more than a haze anywhere in a box on the map (its pixels, from the upper left corner). For a map at rest: it asks the graphics chip. */
+  hides(): ((box: readonly [left: number, top: number, right: number, bottom: number]) => boolean) | null {
+    const { target, map, gl } = this;
+    if (!target || !map || !gl || !this.shown) return null;
+    const { wide, tall } = target;
+    const seen = new Uint8Array(4 * wide * tall);
+    const before = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
+    gl.readPixels(0, 0, wide, tall, gl.RGBA, gl.UNSIGNED_BYTE, seen);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, before);
+    const { clientWidth, clientHeight } = map.getCanvas();
+    const [kx, ky] = [wide / clientWidth, tall / clientHeight];
+    return ([left, top, right, bottom]) => {
+      for (let y = Math.max(0, Math.floor(tall - bottom * ky)); y < Math.min(tall, tall - top * ky); y++)
+        for (let x = Math.max(0, Math.floor(left * kx)); x < Math.min(wide, right * kx); x++) if (seen[4 * (y * wide + x) + 3]! > HAZE_ALPHA * 255) return true;
+      return false;
+    };
+  }
+
+  render(context: WebGLRenderingContext | WebGL2RenderingContext) {
+    const gl = context as WebGL2RenderingContext;
+    const { lay, target, bare } = this;
+    if (!lay || !target || !this.shown) return;
+    gl.bindVertexArray(this.vao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.CULL_FACE);
     gl.useProgram(lay.program);
-    [target.color, target.depth].forEach((texture, i) => {
+    [target.color, target.depth, bare?.texture ?? target.color].forEach((texture, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, texture);
     });
     gl.uniform1i(lay.at.color, 0);
     gl.uniform1i(lay.at.depth, 1);
+    gl.uniform1i(lay.at.bare, 2);
+    gl.uniform1f(lay.at.named, bare ? 1 : 0);
     gl.uniform2fv(lay.at.room, gl.getParameter(gl.DEPTH_RANGE) as Float32Array);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -354,9 +418,11 @@ export class Storm3dLayer implements CustomLayerInterface {
     this.leave();
     this.drop(gl);
     this.textures.forEach((t) => gl.deleteTexture(t));
+    if (this.bare) gl.deleteTexture(this.bare.texture);
+    this.bare = null;
     gl.deleteVertexArray(this.vao);
     for (const p of [this.march, this.lay, this.sky]) if (p) gl.deleteProgram(p.program);
     this.textures = [];
-    this.vao = this.march = this.lay = this.sky = this.map = null;
+    this.vao = this.march = this.lay = this.sky = this.map = this.gl = null;
   }
 }
