@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanGaugePicks, flowText, pickedGauge, pickGauge, stageText, waterTempGauge } from "./river-gauges";
+import { cleanGaugePicks, pickedGauge, pickGauge } from "./river-gauges";
+import { flowText, stageText, waterTempGauge } from "./river-water";
 import type { RiverSite } from "./api/types";
 
 const norman = { lat: 35.2226, lon: -97.4395 };

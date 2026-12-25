@@ -75,7 +75,7 @@ export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, NAMED_ONLY, 3];
 /** Hurricane, tropical storm and storm surge warnings never have an end: they're taken back. */
 export const NEVER_ENDS = /^(?:Hurricane|Typhoon|Tropical Storm|Storm Surge) (?:Warning|Watch)$/i;
 /** An event line that says "no end". Those of storms always have one, so there it's a mistake, and the message's own time counts. */
-const NO_END = /^\/O\.[A-Z]{3}\.[A-Z]{4}\.(?!(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.)[A-Z]{2}\.[A-Z]\.\d{4}\.\d{6}T\d{4}Z-000000T0000Z\//;
+export const NO_END = /-0{6}T0000Z/;
 const OPEN_ENDED = /until\s+further\s+notice/i;
 
 /**
@@ -87,7 +87,7 @@ export function openEnded(a: Partial<Pick<WeatherAlert, "ends" | "headline" | "d
   if (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description ?? "")) return true;
   if ((a.source ?? "nws") !== "nws") return false;
   // The hazard map's list has neither text nor event line. A flood there has no end only if it really has none.
-  return NEVER_ENDS.test(a.event ?? "") || NO_END.test(a.vtec ?? "") || (!!a.lean && /^Flood (?:Warning|Advisory)$/.test(a.event ?? ""));
+  return NEVER_ENDS.test(a.event ?? "") || (NO_END.test(a.vtec ?? "") && !LISTED_TO_THE_END.test(a.vtec!)) || (!!a.lean && /^Flood (?:Warning|Advisory)$/.test(a.event ?? ""));
 }
 
 /** When it's over, in epoch ms: never by itself (Infinity) until further notice; NaN without a time that can be read. */
@@ -150,10 +150,10 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
 }
 
 /** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-export const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
+export const LISTED_TO_THE_END = /^eccc:|\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
 
 /** Never with an end of their own (NEVER_ENDS). Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
-const TAKEN_BACK = /^\d+\.\w{4}\.(?:HU|TY|TR|SS)\.[WA]\./;
+const TAKEN_BACK = /\.(?:HU|TY|TR|SS)\.[WA]\./;
 const listedStill = (event: string, ends: number, now: number) => LISTED_TO_THE_END.test(event) || (TAKEN_BACK.test(event) && !isPast(ends - HOLD_MS, now));
 
 /**

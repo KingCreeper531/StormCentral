@@ -10,6 +10,7 @@ import { usePart } from "@/hooks/use-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useSafeLoop } from "@/hooks/use-safe-loop";
+import type { WeatherAlert } from "@/lib/api/types";
 import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
 import { airMapStyle } from "@/lib/broadcast/map-style";
 import { cellSeverity } from "@/lib/feeds/cell-track";
@@ -52,7 +53,6 @@ import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
-import { StormPathLayer } from "../map/layers/storm-path-layer";
 import { StormReportsLayer } from "../map/layers/storm-reports-layer";
 import { StreetLinesLayer, useStreetKinds } from "../map/layers/street-lines-layer";
 import { TropicalLayer } from "../map/layers/tropical-layer";
@@ -73,6 +73,7 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
+import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 
 const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
@@ -86,6 +87,10 @@ function LoopSatellite({ data }: { data: RadarData }) {
   const sat = satelliteTimes(loop.drawn.frames, loop.drawn.index, data.now);
   return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
 }
+
+/** The way of warned storms: only where one is moving somewhere, which on most days is nowhere. */
+const stormPathLayer = () => import("../map/layers/storm-path-layer").then((m) => m.StormPathLayer);
+const hasPath = (alerts: readonly WeatherAlert[]) => alerts.some((a) => a.motion && PATH_EVENTS.has(a.event));
 
 const nextHourMap = () => import("./next-hour-map").then((m) => m.NextHourMap);
 
@@ -343,7 +348,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (
-        <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
+        <LayerPart
+          load={stormPathLayer}
+          on={hasPath(d.alerts.national.data?.alerts ?? [])}
+          props={{ alerts: d.alerts.national.data?.alerts ?? [], selectedId: picked("alert"), now, timeZone: warningZone, except: marks.length ? opening?.lead?.id : undefined }}
+        />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
       {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
