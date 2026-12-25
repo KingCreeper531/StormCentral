@@ -33,6 +33,13 @@ final class WarningText {
         String lead = (Rivers.says(props) ? river : says(props, es) + " " + river).trim();
         // On a locked phone some forty letters are read: what to do, then when.
         String act = !example && on(props, now) ? whatToDo(props, es) : "";
+        String also = also(props, all, now, es);
+        // Never up a hill and into a tornado: under both warnings the flood's says where to shelter in place of that.
+        String inside = es ? "Refúgiate en el piso más bajo que siga seco." : "Shelter on the lowest floor that stays dry.";
+        if (!act.isEmpty() && also.contains(inside)) {
+            act = inside;
+            also = also.replace(inside + " ", "");
+        }
         StringBuilder body = new StringBuilder(act.isEmpty() ? lead : act);
         String near = !act.isEmpty() && WarningRules.danger(props).equals("tornado") ? Said.near(props, place, now, es, h24) : "";
         if (!near.isEmpty()) body.append(' ').append(near);
@@ -54,7 +61,6 @@ final class WarningText {
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
         if (!act.isEmpty() && !lead.isEmpty()) body.append(lead).append(' ');
-        String also = also(props, all, now, es);
         if (example && also.isEmpty() && on(props, now)) {
             String danger = WarningRules.danger(props);
             if (danger.equals("tornado")) body.append(es ? "Si estás ahí: refúgiate ahora. " : "If you're there: take cover now. ");

@@ -27,7 +27,7 @@ final class Said {
         return s.replaceAll("\\s+", " ").trim();
     }
 
-    private static final Pattern TIMES = Pattern.compile("^(?:[^a-z]|(?:in|effect|remains?|is|now|issued|until|from|to|through|at|on|and|has|been|extended|this|today|tonight|tomorrow|early|late|evening|morning|afternoon|night|midnight|noon|am|pm|[aecmph][sd]t|ak[sd]t|chst|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december)\\b)*+$");
+    private static final Pattern TIMES = Pattern.compile("^(?:[^a-z]|(?:in|effect|remains?|is|now|issued|until|from|to|through|at|on|and|has|been|extended|this|today|tonight|tomorrow|early|late|evening|morning|afternoon|night|midnight|noon|further|notice|am|pm|[aecmph][sd]t|ak[sd]t|chst|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december)\\b)*+$");
 
     /** Whether a headline only repeats the name and the times ("all"), or says where too ("place"); "" when it says more. */
     static String repeats(String headline, JSONObject props) {
@@ -116,7 +116,7 @@ final class Said {
         return whole.find() && whole.group().length() >= 25 && whole.group().length() <= max ? whole.group() : text.substring(0, max - 3) + "…";
     }
 
-    private static final Pattern NEAR = Pattern.compile("(?i)\\b(TORNADO|STORM) WILL BE NEAR\\.{3}\\s*([\\s\\S]*?)(?:\\n\\s*\\n|$)");
+    private static final Pattern NEAR = Pattern.compile("(?i)\\b(TORNADO|STORM)(?:E?S)? WILL BE NEAR\\.{3}\\s*([\\s\\S]*?)(?:\\n\\s*\\n|$)");
     private static final Pattern STOP = Pattern.compile("(?i)(.+?) (?:around|by|at) (\\d{1,2}?)(\\d\\d)? ([AP]M) ([A-Z]{2,4})\\b\\.?");
     private static final Map<String, Integer> OFFSETS = new HashMap<>();
     static {
@@ -126,7 +126,7 @@ final class Said {
     }
 
     /**
-     * "Tornado near Mayfield around 9:30 PM.": when the weather service says it is near this very town, "" when it
+     * "Tornado around 9:30 PM near Mayfield.": when the weather service says it is near this very town, "" when it
      * doesn't or that's past. Never worked out by us. The town has to stand in the list by its own name.
      */
     static String near(JSONObject props, String place, long now, boolean es, boolean h24) {
@@ -148,8 +148,7 @@ final class Said {
             if (at <= now || at - sent >= 3 * 3_600_000L) return "";
             boolean tornado = list.group(1).equalsIgnoreCase("TORNADO");
             String time = WarningText.until(at, at, TimeZone.getTimeZone(String.format(Locale.US, "GMT%s%02d:00", off < 0 ? "-" : "+", Math.abs(off))), es, h24);
-            String says = es ? (tornado ? "Tornado" : "Tormenta") + " cerca de " + name + " hacia " + time : (tornado ? "Tornado" : "Storm") + " near " + name + " around " + time;
-            return says.endsWith(".") ? says : says + ".";
+            return es ? (tornado ? "Tornado" : "Tormenta") + " hacia " + time + " cerca de " + name + "." : (tornado ? "Tornado" : "Storm") + " around " + time + " near " + name + ".";
         }
         return "";
     }

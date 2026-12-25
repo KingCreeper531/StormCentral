@@ -276,6 +276,9 @@ describe("warnings for the example's place (Android says the same: WarningRulesT
   });
 });
 
+/** Where minutes count, a flood's notification begins with where to shelter, in place of "Move to higher ground now." */
+const shelterLast = (body: string) => body.replace(/^(Shelter on the lowest floor that stays dry\.) (.* also in effect\.)/, "$2 $1");
+
 describe("which warnings are news (Android runs the same list: WarningRulesTest.java)", () => {
   const places = [
     { id: "home", name: "Home", lat: 40.1, lon: -96.1 },
@@ -304,7 +307,7 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
         await checkWarnings({ ...cfg({ level }), places }, io);
         told.push(...sent.slice(before).map(({ title, body }) => ({ now, title, body })));
         for (const p of places) {
-          const says = [...screen.values()].filter((n) => n.title.endsWith(`: ${p.name}`)).flatMap((n) => /(?:Until|From) .*? [AP]M(?: UTC)?\..*? ((?:Flash Flood|Tornado) (?:Warning|Emergency) also in effect\. .*?\.) /.exec(n.body)?.[1] ?? []);
+          const says = [...screen.values()].filter((n) => n.title.endsWith(`: ${p.name}`)).flatMap((n) => /(?:Until|From) .*? [AP]M(?: UTC)?\..*? ((?:Flash Flood|Tornado) (?:Warning|Emergency) also in effect\. .*?\.) /.exec(shelterLast(n.body))?.[1] ?? []);
           expect(says.sort(), `${at}, ${p.name}`).toEqual(Object.values(adds[p.id] ?? {}).sort());
         }
       }
@@ -351,7 +354,7 @@ describe("a tornado warning and a flash flood warning for the same place", () =>
     const { sent } = await checkWarnings({ ...cfg(), places: one, lang: "es" }, fakeIO(both("FLASH FLOOD EMERGENCY")).io);
     expect(sent.map((n) => n.body)).toEqual([
       expect.stringMatching(/ También vigente: Emergencia de inundaciones repentinas\. Piso más bajo que siga seco, lejos de ventanas\. /),
-      expect.stringMatching(/ También vigente: Aviso de tornado\. Refúgiate en el piso más bajo que siga seco\. /),
+      expect.stringMatching(/^Refúgiate en el piso más bajo que siga seco\. Hasta .* También vigente: Aviso de tornado\. Flash /),
     ]);
   });
 

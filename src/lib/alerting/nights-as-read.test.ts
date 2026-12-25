@@ -164,7 +164,7 @@ describe("the phone's list, the next morning", () => {
   // The bulletin of 9:05 PM says "Mayfield around 930 PM CST", that of 9:26 PM "observed over Mayfield".
   it("Mayfield, December 10, 2021: in the dark", async () => {
     expect(await read("Mayfield")).toEqual([
-      "Fri 9:06 PM  SOUND  Tornado Warning | Take cover now. Tornado near Mayfield around 9:30 PM. Until 9:45 PM. Particularly dangerous situation. Tornado observed. Damaging tornado.",
+      "Fri 9:06 PM  SOUND  Tornado Warning | Take cover now. Tornado around 9:30 PM near Mayfield. Until 9:45 PM. Particularly dangerous situation. Tornado observed. Damaging tornado.",
       "Fri 9:26 PM  SOUND  Tornado Emergency | Take cover now. Until 10:15 PM. Tornado observed. TORNADO EMERGENCY FOR Mayfield",
       "Fri 9:30 PM  now  Tornado Warning | Take cover now. Until 9:45 PM. Particularly dangerous situation. Tornado observed. Damaging tornado.",
       "Fri 9:38 PM  gone  Tornado Emergency",

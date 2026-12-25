@@ -10,9 +10,10 @@ import type { WatchConfig } from "./types";
 const read = (properties: object) => normalizeAlert({ geometry: null, properties } as unknown as RawAlertFeature);
 
 describe("what a warning's notification says first", () => {
-  it.each(checks.says)("$name", ({ place, at, properties, en, es }) => {
+  it.each(checks.says)("$name", ({ place, at, properties, en, es, ...more }) => {
     const a = read(properties);
-    const says = (lang: "en" | "es") => warningNotification({ a, event: "e", level: 1 }, [a], { id: "home", name: place, lat: 1, lon: 1 }, "home", Date.parse(at), { lang, settings: {} } as unknown as WatchConfig).body;
+    const listed = "beside" in more ? [a, read(more.beside as object)] : [a];
+    const says = (lang: "en" | "es") => warningNotification({ a, event: "e", level: 1 }, listed, { id: "home", name: place, lat: 1, lon: 1 }, "home", Date.parse(at), { lang, settings: {} } as unknown as WatchConfig).body;
     expect([says("en"), says("es")]).toEqual([en, es]);
   });
 });

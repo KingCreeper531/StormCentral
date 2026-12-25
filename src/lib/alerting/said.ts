@@ -10,7 +10,7 @@ import { headlineOf } from "../statement-headline";
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** All that may follow the name in a headline that says no more than the title and the end do. */
-const TIMES = /^(?:[^a-z]|(?:in|effect|remains?|is|now|issued|until|from|to|through|at|on|and|has|been|extended|this|today|tonight|tomorrow|early|late|evening|morning|afternoon|night|midnight|noon|am|pm|[aecmph][sd]t|ak[sd]t|chst|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december)\b)*$/;
+const TIMES = /^(?:[^a-z]|(?:in|effect|remains?|is|now|issued|until|from|to|through|at|on|and|has|been|extended|this|today|tonight|tomorrow|early|late|evening|morning|afternoon|night|midnight|noon|further|notice|am|pm|[aecmph][sd]t|ak[sd]t|chst|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december)\b)*$/;
 
 /** Whether a headline only repeats the name and the times: "TROPICAL STORM WARNING IN EFFECT", "Tornado Warning issued May 20 at 3:00PM CDT until 3:45PM CDT by NWS Norman OK". "place": it also says where. */
 export function repeats(headline: string, a: Pick<WeatherAlert, "event" | "tags">): "all" | "place" | null {
@@ -80,7 +80,7 @@ export function cutTo(text: string, max: number): string {
   return whole && whole.length >= 25 && whole.length <= max ? whole : `${text.slice(0, max - 3)}…`;
 }
 
-const NEAR = /\b(TORNADO|STORM) WILL BE NEAR\.{3}\s*([\s\S]*?)(?:\n\s*\n|$)/i;
+const NEAR = /\b(TORNADO|STORM)(?:E?S)? WILL BE NEAR\.{3}\s*([\s\S]*?)(?:\n\s*\n|$)/i;
 const OFFSETS: Record<string, number> = { AST: -4, EST: -5, EDT: -4, CST: -6, CDT: -5, MST: -7, MDT: -6, PST: -8, PDT: -7, AKST: -9, AKDT: -8, HST: -10, CHST: 10, SST: -11 };
 
 /** The bulletin's list of where the tornado will be when, as sent; "" without one. */

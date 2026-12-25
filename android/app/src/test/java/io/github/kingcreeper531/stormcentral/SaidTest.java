@@ -6,7 +6,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 /** What to do comes first, then when. The page answers to the same list: src/lib/alerting/said.test.ts. */
 public class SaidTest {
@@ -15,8 +17,9 @@ public class SaidTest {
         JSONArray all = WarningRulesTest.checks("told-what-to-do-checks.json").getJSONArray("says");
         for (int i = 0; i < all.length(); i++) {
             JSONObject c = all.getJSONObject(i), props = c.getJSONObject("properties");
+            List<JSONObject> listed = c.has("beside") ? Arrays.asList(props, c.getJSONObject("beside")) : Collections.singletonList(props);
             for (String lang : new String[] {"en", "es"}) {
-                assertEquals(c.getString("name"), c.getString(lang), WarningText.body(props, Collections.singletonList(props), IsoTime.parse(c.getString("at")), lang.equals("es"), false, false, c.getString("place")));
+                assertEquals(c.getString("name"), c.getString(lang), WarningText.body(props, listed, IsoTime.parse(c.getString("at")), lang.equals("es"), false, false, c.getString("place")));
             }
         }
     }

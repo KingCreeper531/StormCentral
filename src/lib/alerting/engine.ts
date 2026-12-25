@@ -165,13 +165,15 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const detail = (flood ? translate(lang, NOT_THROUGH) : detailOf(a)).replace(/\s+/g, " ").trim();
   const both = alsoOn(a, listed, now, lang);
   // On a locked phone some forty letters are read: what to do, then when.
-  const act = place.example || from ? "" : whatToDo(a, lang);
+  // Never up a hill and into a tornado: under both warnings the flood's says where to shelter in place of that.
+  const inside = both && warningKind(a) === "flashFlood" ? translate(lang, BOTH_ADVICE.floodShort) : "";
+  const act = place.example || from ? "" : whatToDo(a, lang) && (inside || whatToDo(a, lang));
   const near = act && warningKind(a) === "tornado" ? nearAt(a, place.name, now) : null;
-  const first = near && oneStop(translate(lang, near.tornado ? "Tornado near {place} around {time}." : "Storm near {place} around {time}.", { place: place.name.split(",")[0]!.trim(), time: untilFromIso(near.iso, Date.parse(near.iso), lang, h24) }));
+  const first = near && translate(lang, near.tornado ? "Tornado around {time} near {place}." : "Storm around {time} near {place}.", { place: place.name.split(",")[0]!.trim(), time: untilFromIso(near.iso, Date.parse(near.iso), lang, h24) });
   return {
     id: hashId(idOf(news, spot)),
     title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),
-    body: [...(act ? [act, first, oneStop(when), lead] : [lead, oneStop(when)]), place.example && !from ? namedAction(a, !!both, lang) : "", both, place.example && detail.length <= 140 && /\w$/.test(detail) ? `${detail}.` : cutTo(detail, 140), place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
+    body: [...(act ? [act, first, oneStop(when), lead] : [lead, oneStop(when)]), place.example && !from ? namedAction(a, !!both, lang) : "", act && act === inside ? both.replace(` ${inside}`, "") : both, place.example && detail.length <= 140 && /\w$/.test(detail) ? `${detail}.` : cutTo(detail, 140), place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
     kind: "warning",
   };
 }

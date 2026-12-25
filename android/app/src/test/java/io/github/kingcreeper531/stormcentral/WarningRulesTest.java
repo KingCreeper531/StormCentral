@@ -107,7 +107,7 @@ public class WarningRulesTest {
                         List<JSONObject> all = new ArrayList<>();
                         for (int i = 0; listed != null && i < listed.length(); i++) all.add(story.getJSONObject("messages").getJSONObject(listed.getString(i)));
                         for (int i = 0; listed != null && i < listed.length(); i++) {
-                            String body = WarningText.body(all.get(i), all, at, false, false);
+                            String body = WarningText.body(all.get(i), all, at, false, false).replaceFirst("^(Shelter on the lowest floor that stays dry\\.) (.* also in effect\\.)", "$2 $1");
                             String says = adds == null ? "" : adds.optString(listed.getString(i), "");
                             if (says.isEmpty()) assertFalse(when + ": " + body, body.contains("also in effect"));
                             else assertTrue(when + ": " + body, body.matches("(?s).*Until [0-9:]+ [AP]M\\..* " + Pattern.quote(says) + "( .*)?"));
@@ -438,7 +438,7 @@ public class WarningRulesTest {
         both.add(tornado);
         both.add(flood);
         assertEquals("Refúgiate ahora. Hasta las 4:45 p. m. También vigente: Emergencia de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
-        assertEquals("Ve a un terreno más alto ahora. Hasta las 6:45 p. m. También vigente: Aviso de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
+        assertEquals("Refúgiate en el piso más bajo que siga seco. Hasta las 6:45 p. m. También vigente: Aviso de tornado.", WarningText.body(flood, both, now, true, false));
         tornado.put("description", "This is a TORNADO EMERGENCY for Norman.");
         flood.put("description", "");
         assertEquals("Refúgiate ahora. Hasta las 4:45 p. m. También vigente: Aviso de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
