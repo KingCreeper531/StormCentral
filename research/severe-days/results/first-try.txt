@@ -1,0 +1,62 @@
+DAY 3: learned on 457 runs, scored on 181; 102 inputs; 1.48 % of the points had a report
+  weights {'climate': 1.5099999904632568, 'near sqrt cape': 0.7599999904632568, 'near cin': 0.03999999910593033, 'near shear500': 0.49000000953674316, 'near srh': -0.12999999523162842, 'near pwat': 0.7900000214576721, 'near q2': -1.149999976158142, 'near lapse': 0.30000001192092896, 'near sqrt rain': 0.44999998807907104, 'near sqrt capeshear': 0.1899999976158142}
+  trees go by ['wide sqrt capeshear', 'wide members strong with rain', 'near members strong with rain', 'near sqrt capeshear', 'rain 06', 'climate', 'wide cin', 'wide sqrt rain', 'lon', 'sin']
+  any         one number      skill against the climate +3.8 % (+1.8 to +5.7) | 15 % or more: said 24 came true 18 (15 to 22), 19 % of the reports, on 58 days
+  any         A weighted sum  skill against the climate +4.4 % (+1.7 to +6.9) | 15 % or more: said 27 came true 19 (16 to 22), 30 % of the reports, on 78 days
+  any         B trees         skill against the climate +10.7 % (+8.0 to +13.4) | 15 % or more: said 26 came true 23 (20 to 25), 44 % of the reports, on 100 days
+  significant one number      skill against the climate +1.6 % (+0.1 to +3.1) | 15 % or more: said 18 came true 16 (3 to 44), 3 % of the reports, on 4 days
+  significant A weighted sum  skill against the climate +2.3 % (-0.0 to +4.3) | 15 % or more: said 21 came true 18 (10 to 24), 11 % of the reports, on 13 days
+  significant B trees         skill against the climate -3.9 % (-12.5 to +1.0) | 15 % or more: said 29 came true 5 (3 to 8), 4 % of the reports, on 34 days
+  B against A +6.6 % (+4.6 to +8.7); A against one number +0.7 % (-1.2 to +2.4)
+  steps A weighted sum 0->0 (181 d) 3->3 (149 d) 7->7 (115 d) 12->11 (100 d) 20->16 (78 d) 37->24 (42 d) 55->30 (25 d)
+  steps B trees 0->0 (181 d) 3->3 (142 d) 7->7 (129 d) 12->11 (113 d) 21->19 (100 d) 36->30 (66 d) 53->45 (34 d)
+  winter: A +2.3 (-5.6 to +4.8)  B +21.5 (+4.6 to +27.8)
+  spring: A +7.6 (+0.8 to +14.1)  B +12.3 (+6.6 to +17.7)
+  summer: A +2.5 (-1.1 to +5.7)  B +7.4 (+4.4 to +10.2)
+  fall: A +6.9 (+3.1 to +10.9)  B +15.0 (+5.8 to +22.2)
+  West: A +2.0 (+0.9 to +3.4)  B +4.0 (+2.1 to +6.1)
+  Central: A +6.2 (+1.6 to +10.4)  B +11.1 (+7.5 to +14.4)
+  East: A +3.2 (+0.1 to +6.0)  B +11.5 (+7.0 to +15.7)
+DAY 5: learned on 457 runs, scored on 181; 102 inputs; 1.36 % of the points had a report
+  weights {'climate': 1.7699999809265137, 'near sqrt cape': 0.6800000071525574, 'near cin': 0.07999999821186066, 'near shear500': 0.5199999809265137, 'near srh': -0.05999999865889549, 'near pwat': 0.6600000262260437, 'near q2': -0.8700000047683716, 'near lapse': 0.23999999463558197, 'near sqrt rain': 0.3499999940395355, 'near sqrt capeshear': 0.10000000149011612}
+  trees go by ['wide sqrt capeshear', 'wide members strong with rain', 'climate', 'wide shear850', 'capeshear 18', 'rain 06', 'sin', 'cos', 'lon', 'wide sqrt rain']
+  any         one number      skill against the climate +3.1 % (+1.7 to +4.4) | 15 % or more: said 20 came true 16 (12 to 20), 14 % of the reports, on 45 days
+  any         A weighted sum  skill against the climate +5.7 % (+3.4 to +7.9) | 15 % or more: said 24 came true 19 (15 to 23), 24 % of the reports, on 67 days
+  any         B trees         skill against the climate +7.5 % (+5.3 to +9.7) | 15 % or more: said 23 came true 22 (18 to 25), 29 % of the reports, on 75 days
+  significant one number      skill against the climate +0.9 % (+0.0 to +1.7)
+  significant A weighted sum  skill against the climate +0.9 % (-0.7 to +2.2) | 15 % or more: said 21 came true 8 (2 to 13), 2 % of the reports, on 10 days
+  significant B trees         skill against the climate -2.2 % (-4.5 to -0.3) | 15 % or more: said 27 came true 6 (3 to 10), 3 % of the reports, on 29 days
+  B against A +1.9 % (+0.5 to +3.6); A against one number +2.6 % (+1.1 to +4.1)
+  steps A weighted sum 0->0 (181 d) 3->3 (142 d) 7->7 (114 d) 12->12 (90 d) 20->16 (67 d) 36->30 (29 d) 52->41 (11 d)
+  steps B trees 0->0 (181 d) 3->3 (148 d) 7->8 (117 d) 12->11 (92 d) 20->20 (75 d) 36->34 (39 d) 48->34 (15 d)
+  winter: A +5.4 (-13.3 to +8.4)  B +20.0 (-3.4 to +25.2)
+  spring: A +9.9 (+4.3 to +14.7)  B +11.9 (+7.6 to +15.3)
+  summer: A +3.7 (+0.8 to +6.2)  B +4.6 (+2.4 to +6.7)
+  fall: A +4.6 (+3.2 to +6.0)  B +4.8 (+3.7 to +5.7)
+  West: A +1.8 (+0.7 to +3.3)  B +3.4 (+1.8 to +5.2)
+  Central: A +5.1 (+1.1 to +8.7)  B +6.8 (+4.0 to +9.5)
+  East: A +7.0 (+4.5 to +9.3)  B +9.0 (+5.6 to +12.1)
+DAY 7: learned on 457 runs, scored on 181; 102 inputs; 1.48 % of the points had a report
+  weights {'climate': 1.850000023841858, 'near sqrt cape': 0.3499999940395355, 'near cin': 0.05000000074505806, 'near shear500': 0.4699999988079071, 'near srh': -0.03999999910593033, 'near pwat': 0.3799999952316284, 'near q2': -0.27000001072883606, 'near lapse': 0.3199999928474426, 'near sqrt rain': 0.27000001072883606, 'near sqrt capeshear': 0.029999999329447746}
+  trees go by ['wide sqrt capeshear', 'wide members strong with rain', 'climate', 'wide cin', 'capeshear 18', 'sin', 'cos', 'wide sqrt rain', 'q2 18', 'lon']
+  any         one number      skill against the climate +1.1 % (+0.1 to +2.0) | 15 % or more: said 20 came true 16 (11 to 20), 10 % of the reports, on 37 days
+  any         A weighted sum  skill against the climate +1.9 % (+0.6 to +3.1) | 15 % or more: said 20 came true 15 (12 to 19), 15 % of the reports, on 60 days
+  any         B trees         skill against the climate +3.0 % (+1.5 to +4.4) | 15 % or more: said 21 came true 16 (12 to 20), 17 % of the reports, on 82 days
+  significant one number      skill against the climate +0.4 % (-0.2 to +1.0)
+  significant A weighted sum  skill against the climate +0.8 % (-0.1 to +1.7) | 15 % or more: said 17 came true 0 (0 to 0), 0 % of the reports, on 2 days
+  significant B trees         skill against the climate -3.1 % (-7.8 to -0.3) | 15 % or more: said 27 came true 2 (0 to 5), 1 % of the reports, on 25 days
+  B against A +1.1 % (+0.2 to +1.9); A against one number +0.8 % (+0.1 to +1.5)
+  steps A weighted sum 0->0 (181 d) 3->3 (137 d) 7->6 (109 d) 12->9 (75 d) 19->15 (60 d) 35->30 (14 d) 48->23 (2 d)
+  steps B trees 0->0 (181 d) 3->4 (147 d) 7->7 (116 d) 12->11 (99 d) 19->16 (82 d) 34->17 (31 d) 47->30 (6 d)
+  winter: A +1.3 (-1.3 to +2.8)  B +4.0 (-4.1 to +7.3)
+  spring: A +3.9 (+1.1 to +6.4)  B +6.3 (+3.7 to +8.8)
+  summer: A +1.0 (-1.0 to +2.8)  B +1.3 (-0.7 to +3.3)
+  fall: A +2.2 (+1.0 to +3.4)  B +2.6 (-2.1 to +5.5)
+  West: A +0.8 (+0.3 to +1.3)  B +0.8 (-0.5 to +2.0)
+  Central: A +2.4 (+0.3 to +4.3)  B +3.8 (+1.7 to +5.7)
+  East: A +1.7 (+0.0 to +3.2)  B +2.6 (+0.4 to +4.4)
+
+Control, version B: the same forecasts against the reports of other days (0 = the right ones)
+day 3 truth shifted by +0 d: +10.7 (+8.0 to +13.4) | +365 d: -13.7 (-17.9 to -10.3) | -365 d: -15.3 (-19.7 to -11.9) | +14 d: -13.5 (-18.1 to -9.7) | -14 d: -15.1 (-19.8 to -11.2) | +1 d: -8.4 (-11.9 to -5.3) | -1 d: -7.8 (-11.6 to -4.5)
+day 5 truth shifted by +0 d: +7.5 (+5.3 to +9.7) | +365 d: -6.7 (-9.1 to -4.7) | -365 d: -6.0 (-7.4 to -4.7) | +14 d: -7.2 (-9.5 to -5.3) | -14 d: -4.9 (-7.3 to -2.9) | +1 d: -1.9 (-3.9 to -0.2) | -1 d: -1.1 (-2.8 to +0.5)
+day 7 truth shifted by +0 d: +3.0 (+1.5 to +4.4) | +365 d: -4.7 (-6.3 to -3.4) | -365 d: -5.0 (-6.9 to -3.6) | +14 d: -3.6 (-5.7 to -2.1) | -14 d: -4.3 (-6.4 to -2.6) | +1 d: -1.0 (-2.5 to +0.1) | -1 d: -1.0 (-2.9 to +0.7)
