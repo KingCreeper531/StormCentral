@@ -99,15 +99,22 @@ def main():
     feed = feeds.Live("2020-01-01")  # passes the lock on dates, allowed for this one try (TRY.md)
     L = Tried(feed, model, None, folder)
     sys.stderr = Quiet()
-    seen, last, told = set(), None, 0
+    seen, last, told, rows, asked = set(), None, 0, [], []
 
     def lists(now):
+        before = feed.asked
         q = type(feed).lists(feed, now)
+        if feed.asked != before:
+            asked.append((before, feed.asked))
         if q is not None:
             for k in set(zip(q.NEXRAD, q.t)) - seen:
                 seen.add(k)
                 if k[1] > t0:
                     L.m["list minute to read"].append(feed.asked - k[1])
+                    # It wasn't there at the request before, so it came somewhere in between: at most so much is our own waiting.
+                    rows.append((round(feed.asked - k[1]), round(min(feed.asked - asked[-1][0], feed.asked - k[1]))))
+        with open(out + ".lists.csv", "w") as f:  # sorted, so that nothing tells when or where
+            f.write("seconds_from_listed_minute_to_read,of_it_at_most_waiting\n" + "".join(f"{a},{b}\n" for a, b in sorted(rows)))
         return q
 
     feed.lists = lists

@@ -14,3 +14,5 @@ It runs with stand-in models (random numbers in a network of the real shape), so
 **What would count as trouble:** more than 1 in 10 lists later than 7.5 minutes; looks later than the tests assume in more than 1 of 10; a gap of over 5 minutes; memory above 1.5 GB; or errors in more than 1 of 50 scans.
 
 **Changed while it ran (2026-12-25, 01:24 UTC):** path 1's session needs the share of lists later than 8, 10 and 15 minutes, and the first program kept only 7.5. So it was stopped, what it had written stays as part one, and part two runs for the rest of the same 6 hours with more shares. Nothing else is different.
+
+**Changed again (01:26 UTC, a few minutes into part two):** path 1 counts its days once more with lists as late as they really are, and needs the delays one by one. Part two was started again and also writes, for each list, its delay and how much of that is at most our own waiting between two requests. Sorted by size, without radar or time of day.

@@ -338,7 +338,11 @@ def main():
             warm = lo * 3600
             L.catch_up(b + warm - 1)
             print("caught up in", round(time.time() - t0), "s", flush=True)
+        pace = None
         for now in feed.ticks(b + warm, b + hi * 3600):
+            if os.environ.get("PACE"):  # at real speed
+                pace = pace or (time.time() - now)
+                time.sleep(max(0, now + pace - time.time()))
             a = time.time()
             for t, up, raw in feed.probsevere(now):
                 L.now_.ps[t] = (up, W.probsevere(raw, t, up))
