@@ -274,6 +274,7 @@ const BASE_RANK: Record<string, number> = {
   "Flash Flood Warning": 70,
   "Severe Thunderstorm Warning": 65,
   "Hurricane Warning": 80,
+  "Typhoon Warning": 80, // the same storm at Guam, Saipan and west of 180°
   "Storm Surge Warning": 78,
   "Snow Squall Warning": 60,
   "Blizzard Warning": 58,
@@ -343,7 +344,7 @@ interface RawAlertFeature {
  * that of the event line too ("TO.W"), and by the older one of weather radios.
  */
 const CODES: Record<string, string> = Object.fromEntries(
-  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
+  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;TYW:Typhoon Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
     .split(";")
     .flatMap((x) => x.split(":")[0]!.split(",").map((code) => [code, x.split(":")[1]!])),
 );
