@@ -60,7 +60,9 @@ if __name__ == "__main__":
     s = real(fit(o))
     s.to_parquet(f"{WORK}/sets-{part}.parquet")
     f = [fakes(fit(o), by) for by in FAKE]
-    q = o[o.name.isin([n for g in (s, *f) for n in g.name])].reset_index(drop=True)
+    e = fit(o[o["first"] >= o.t - 600])  # the same without storms with earlier hail (final.py)
+    need = (s, *f, real(e), *(fakes(e, by) for by in FAKE))
+    q = o[o.name.isin([n for g in need for n in g.name])].reset_index(drop=True)
     q.to_parquet(f"{WORK}/used-{part}.parquet")
     print(f"giant storms {s.tor.sum()}, small {s[~s.tor].name.nunique()}, all storms to measure {len(q)}, per set {(~s.tor).sum() / s.tor.sum():.1f}, days {s.day.nunique()}, spells {s.spell.nunique()}")
     print("sets on the biggest days", s[s.tor].groupby("day").size().nlargest(5).to_dict())

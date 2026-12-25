@@ -27,6 +27,13 @@ def load(part):
     return t, d
 
 
+def fresh(s):
+    """Only storms with no hail report at all until 10 minutes before T, giant and small alike; sets that still have both."""
+    s = s[s["first"] >= s.t - 600]
+    n = s.groupby("set").tor.agg(["sum", "size"])
+    return s[s.set.isin(n.index[(n["sum"] == 1) & (n["size"] > 1)])]
+
+
 def holm(p):
     o, m, out = np.argsort(p), 0, np.zeros(len(p))
     for i, k in enumerate(o):
