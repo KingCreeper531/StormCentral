@@ -590,7 +590,7 @@ describe("openingState", () => {
 
   it("says what Environment Canada says in Canada, and 'no warnings' only when its list is here", () => {
     const place = { name: "Edmonton", lat: 53.55, lon: -113.49 };
-    const none = open({ place, covered: false, canada: "none", canadaAt: NOW - 4 * MIN });
+    const none = open({ place, covered: false, canada: "none", theirAt: NOW - 4 * MIN });
     expect(none).toMatchObject({ kind: "uncovered", calm: false, noWarnings: null });
     expect(none.notice).toEqual({ about: "uncovered", title: "Environment Canada lists no warnings for Edmonton", detail: "Environment Canada, checked 4 min ago. Its own page is weather.gc.ca." });
     const unknown = open({ place, covered: false, canada: "unknown" });
@@ -599,13 +599,13 @@ describe("openingState", () => {
     expect(loading.notice).toMatchObject({ about: "uncovered", title: "Checking warnings" });
     for (const o of [none, unknown, loading]) expect(o.calm).toBe(false);
     // Our own check of the NWS isn't in, or failed: that comes first.
-    expect(open({ place, covered: false, canada: "none", canadaAt: NOW, unknown: true }).kind).toBe("unknown");
+    expect(open({ place, covered: false, canada: "none", theirAt: NOW, unknown: true }).kind).toBe("unknown");
   });
 
   it("says how old Environment Canada's list is once it's old, though the NWS has just answered, beside a warning that leads and one that doesn't", () => {
     const place = { name: "Toronto", lat: 43.65, lon: -79.38 };
     const box = { type: "Polygon" as const, coordinates: [[[-80, 43], [-80, 44], [-79, 44], [-79, 43], [-80, 43]]] };
-    const at = (event: string, min: number) => open({ place, covered: false, canada: min > 10 ? "unknown" : "none", canadaAt: NOW - min * MIN, national: [alert(event, { source: "eccc", category: "warning", geometry: box })] });
+    const at = (event: string, min: number) => open({ place, covered: false, canada: min > 10 ? "unknown" : "none", theirAt: NOW - min * MIN, national: [alert(event, { source: "eccc", category: "warning", geometry: box })] });
     expect(at("Tornado Warning", 9).stale).toBeNull();
     expect(at("Tornado Warning", 12).stale).toMatch(/^Last checked .*, 12 min ago\. There may be a newer warning we can't see\.$/);
     expect(at("Tornado Warning", 12).kind).toBe("red");
@@ -613,8 +613,11 @@ describe("openingState", () => {
     const rain = at("Rainfall Warning", 12);
     expect(rain.rows[0]!.name).toBe("Rainfall Warning");
     expect(rain.notice).toMatchObject({ title: "Check Environment Canada", detail: expect.stringMatching(/12 min ago\. There may be a newer warning we can't see\.$/) as string });
+    // The same of Germany's.
+    const berlin = open({ place: { name: "Berlin", lat: 52.52, lon: 13.4 }, covered: false, theirAt: NOW - 40 * MIN, national: [alert("Extreme hurricane-force gusts warning (DWD)", { source: "dwd", category: "warning", geometry: { type: "Polygon", coordinates: [[[13, 52], [14, 52], [14, 53], [13, 53], [13, 52]]] } })] });
+    expect(JSON.stringify([berlin.stale, berlin.notice])).toMatch(/40 min ago\. There may be a newer warning we can't see/);
     // A US warning's age is its own list's.
-    expect(open({ local: [alert("Tornado Warning")], canadaAt: NOW - 60 * MIN }).stale).toBeNull();
+    expect(open({ local: [alert("Tornado Warning")], theirAt: NOW - 60 * MIN }).stale).toBeNull();
   });
 
   it("never reads as an all-clear where the NWS doesn't answer", () => {

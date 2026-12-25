@@ -42,7 +42,7 @@ const NOWHERE_AT_FIRST = [
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   news: [
     ...NOWHERE_AT_FIRST,
-    /lib\/map\/(style|presets)/,
+    /lib\/map\/(style|preset)/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
     /place-results/,
@@ -62,7 +62,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     ...NOWHERE_AT_FIRST,
     /layers\/sign-key/,
     /lib\/map-labels/,
-    /lib\/map\/(style|presets)/,
+    /lib\/map\/(style|preset)/,
     /lib\/report-changes/,
     /lib\/warngen\/on-map/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,

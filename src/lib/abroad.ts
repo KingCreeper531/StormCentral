@@ -20,10 +20,11 @@ const ISLANDS = [
   [20.8, -79.5, 27.3, -72.6],
   [19.7, -85, 23.3, -74],
   [17.5, -72, 20, -68.3],
-  [18.3, -64.68, 18.8, -62.9],
+  [18.36, -64.68, 18.8, -62.9], // Tortola, across from the eastern end of Saint John
+  [18.3, -64.64, 18.36, -62.9],
   [10, -64.3, 18.3, -59],
 ] as const;
-const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);
+export const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);
 /** Neighbours whose warnings nobody reads here. */
 const silent = (p: LatLon) => inMexico(p) || inIslands(p);
 /** Alaska's panhandle with its water, roughly along the border: Juneau, Sitka and Ketchikan are in, Whitehorse, Atlin and Prince Rupert aren't. */
@@ -31,7 +32,7 @@ const PANHANDLE = {
   type: "Polygon" as const,
   coordinates: [[[-141.1, 60.3], [-139.1, 60.3], [-137.5, 59], [-136.5, 59.5], [-135.5, 59.8], [-135, 59.7], [-134.95, 59.3], [-133.8, 58.8], [-133.4, 58.4], [-132, 57], [-131.8, 56.6], [-130.1, 56.1], [-130.01, 55.93], [-130, 55.3], [-130.6, 54.7], [-134, 54.6], [-139, 58], [-141.1, 59.4], [-141.1, 60.3]]],
 };
-const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PANHANDLE, p) && maybeAbroad(p);
+export const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PANHANDLE, p) && maybeAbroad(p);
 
 /**
  * Whether a place is where a neighbour warns, not the NWS. One at a border whose outline doesn't come isn't: a tornado
@@ -78,7 +79,7 @@ export function usListTells(at: LatLon, radiusKm: number, covered: boolean | und
 }
 
 /** [south, west, north, east] of the US outside the 48 states: Alaska, Hawaii, Puerto Rico with the Virgin Islands, Guam with the Marianas, and Samoa. Roughly, for this one question. */
-const ELSEWHERE_US = [
+export const ELSEWHERE_US = [
   [51, -180, 72, -129.9],
   [51, 172, 54, 180],
   [18, -179, 29, -154],

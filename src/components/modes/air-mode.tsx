@@ -12,7 +12,10 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { useAirGrid, useAirQuality } from "@/hooks/queries";
+import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
+import { nobodyWarns } from "@/lib/abroad";
+import { isCanadianZone } from "@/lib/canada";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { rich } from "../daily/rich";
@@ -160,6 +163,8 @@ function AirMode() {
   const air = useAirQuality(true);
   const failed = useNeverLoaded(air);
   const loc = useAppStore((s) => s.location);
+  // (Worked out again once the outline is here.)
+  useIn48(loc);
   const layer = useAppStore((s) => s.airLayer);
   const setLayer = useAppStore((s) => s.setAirLayer);
   const now = useNow(60_000);
@@ -193,6 +198,10 @@ function AirMode() {
 
   const aqi = view && a ? a.hourly.usAqi[view.i] : null;
   const cat = usAqiCategory(aqi);
+  // Whoever knows another scale has to be told which this is.
+  const scale = isCanadianZone(a?.timezone)
+    ? t("US scale: up to 50 is good, over 100 is unhealthy for some. Canada's own index goes from 1 to 10+.")
+    : nobodyWarns(loc) ? t("US scale: up to 50 is good, over 100 is unhealthy for some.") : null;
   const timeFmt = fmtIn(a?.timezone, { weekday: "short", hour: "numeric" }, t.locale);
   const hourFmt = fmtIn(a?.timezone, { hour: "numeric" }, t.locale);
   const pollenAvailable = a && view ? POLLEN.some((p) => a.hourly[p.key][view.i] != null) : false;
@@ -233,6 +242,7 @@ function AirMode() {
                 )}
               </div>
               {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
+              {scale && cat && <p className="note mt-2">{scale}</p>}
               {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(cat.advice)}</p>}
 
               {(view.best || view.peak) && (

@@ -43,6 +43,8 @@ export interface HazardsResponse extends AlertsResponse {
   missing?: string[];
   /** When the US list is from, if the server hasn't been able to load it anew for longer than usual. */
   asOf?: number;
+  /** The same of every source, each on its own: what the page goes by for how old a list is. */
+  read?: Partial<Record<AlertSource, number>>;
   /** Canada's list may lack some, or has one that nobody can tell where it is for: it never says that there are none. */
   unsure?: true;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
@@ -616,7 +618,12 @@ const LATE_FOR_MS = 90_000;
 /** A list may stand in for this long after it was loaded: longer than the phone app's 5 minutes between answers. */
 const STAND_IN_MS = 6 * 60_000;
 const late = new Map<AlertSource, number>();
-const latest = new Map<AlertSource, { list: SourceAlerts; at: number }>();
+const latest = new Map<AlertSource, { list: SourceAlerts; at: number; /** The same by the right time. */ read: number }>();
+/** When a source's list was loaded, once that is longer ago than usual: it stands in then, and whoever shows it has to know its age. */
+const readAt = (id: AlertSource): number | undefined => {
+  const [last, usual] = [latest.get(id), SOURCES.find((s) => s.id === id)?.ttl];
+  return last && usual && Date.now() - last.at > usual ? last.read : undefined;
+};
 
 function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
   const load = async () => {
@@ -627,7 +634,7 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
       // Asked anew, and nothing has changed: the same list, or every browser gets it again (a new answer has another time in it).
       const list: SourceAlerts = before && before.unsure === unsure && JSON.stringify(before.alerts) === JSON.stringify(alerts) ? before : { alerts, missing: [], ...(unsure && { unsure }) };
       late.delete(s.id);
-      latest.set(s.id, { list, at: Date.now() });
+      latest.set(s.id, { list, at: Date.now(), read: trueNow() });
       return list;
     } catch (err) {
       late.set(s.id, Date.now());
@@ -683,27 +690,32 @@ export const hazardsFeed: Feed<HazardsResponse> = {
     const parts: SourceAlerts[] = [];
     let missing: string[] = [];
     let asOf: number | undefined;
+    const read: NonNullable<HazardsResponse["read"]> = {};
     results.forEach((r, i) => {
       if (r.status === "fulfilled") {
         parts.push(r.value);
         if (r.value.missing) missing = [...missing, ...r.value.missing];
         asOf ??= r.value.asOf;
+        const at = readAt(picked[i]!.id);
+        if (at) read[picked[i]!.id] = at;
       }
       if (r.status === "rejected" || r.value.missing?.length !== 0) failed.push(picked[i]!.id);
     });
+    if (asOf) read.nws = asOf;
     const now = trueNow();
     const current = (a: WeatherAlert) => !hasEnded(a, now);
     // Nothing new from any source and nothing ended: the very same answer, so the route doesn't write out 2 MB again
     // and a browser that has it gets an empty 304 (a new `updated` each time would make every answer look changed).
     const key = picked.map((s) => s.id).join(",");
     const last = answers.get(key);
-    if (last && last.parts.length === parts.length && last.parts.every((p, i) => p === parts[i]) && last.data.alerts.every(current)) return last.data;
+    if (last && last.parts.length === parts.length && last.parts.every((p, i) => p === parts[i]) && JSON.stringify(last.data.read ?? {}) === JSON.stringify(read) && last.data.alerts.every(current)) return last.data;
     const data: HazardsResponse = {
       alerts: parts.flatMap((p) => p.alerts).filter(current).sort((a, b) => b.rank - a.rank),
       updated: new Date(now).toISOString(),
       failed,
       ...(missing.length ? { missing } : {}),
       ...(asOf ? { asOf } : {}),
+      ...(Object.keys(read).length && { read }),
       ...(parts.some((p) => p.unsure) && { unsure: true as const }),
       ...(RUN && { made: { run: RUN, n: ++made } }),
     };
