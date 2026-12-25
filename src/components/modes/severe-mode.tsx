@@ -265,8 +265,10 @@ export function SevereMode() {
 
   // ── The time bar ──────────────────────────────────────────────────────────
   const pressed = useRef<{ button: HTMLElement; at: number } | null>(null);
+  const openedNow = useRef(false);
   const onMore = useCallback(
     (barMore: boolean, button?: HTMLElement) => {
+      openedNow.current = barMore;
       pressed.current = barMore && button ? { button, at: performance.now() } : null;
       setRadar({ barMore });
     },
@@ -278,6 +280,10 @@ export function SevereMode() {
     if (!barMore || !barCovered || !pressed.current || performance.now() - pressed.current.at > 1000) return;
     pressed.current.button.scrollIntoView({ block: "nearest" });
   }, [barMore, barCovered, barH, sheet?.peek]);
+  // Left open on an earlier visit it would now begin under the sheet, "Less" with it: then it begins closed.
+  useEffect(() => {
+    if (barMore && barCovered && !openedNow.current) setRadar({ barMore: false });
+  }, [barMore, barCovered, setRadar]);
   // Whoever turns the forecast on in Layers wants to see it on a phone's bar too.
   const { future } = radar;
   const hadFuture = useRef(future);
@@ -404,7 +410,7 @@ export function SevereMode() {
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {!sheetOver && <ColorHint data={data} />}
+                {!sheetOver && !(large && barCovered) && <ColorHint data={data} />}
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (
