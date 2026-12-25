@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,8 +6,9 @@ import { Reading } from "@/components/radar/radar-reading";
 import { useDoubt } from "@/components/daily/stage";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
 import { useAppStore } from "@/store/app-store";
+import { qk } from "./queries";
 import { barePage } from "./test-page";
-import type { OpeningModel } from "./use-opening";
+import { useOpening, type OpeningModel } from "./use-opening";
 import { lookAtStorms, setOverhead } from "./use-overhead";
 
 const said = vi.hoisted(() => ({ now: null as ReadingSaid | null }));
@@ -36,7 +38,7 @@ function daily() {
   const Page = ({ m }: { m: OpeningModel }) => ((until = useDoubt(m)), null);
   const at = async (minutes: number, storms: { at: number; from?: string }[], place = HERE, trackStatus = "ready") => {
     const tracks = storms.map((s) => ({ from: "arriving", ...s, at: NOW + s.at * MIN }));
-    const m = { place, trackStatus, say: { now: NOW + minutes * MIN }, tracks, unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+    const m = { place, trackStatus, tracksAsOf: trackStatus === "ready" ? NOW + minutes * MIN : 0, say: { now: NOW + minutes * MIN }, tracks, unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
     await act(async () => root.render(createElement(Page, { m })));
     return until === null ? null : (until - NOW) / MIN;
   };
@@ -101,13 +103,55 @@ it("a look without an answer doesn't say that the storm has turned away, nor doe
   await again.close();
 });
 
-it("customizing the page, which leaves the tracking out, doesn't say that the storm has turned away", async () => {
-  const { at, close } = daily();
-  await at(0, [{ at: 16 }]);
-  expect(await at(5, [], HERE, "off")).toBe(76);
-  expect(await at(25, [], HERE, "off")).toBe(76);
-  expect(await at(77, [], HERE, "off")).toBeNull();
+/** Daily with the storm tracking's own answers: until when nothing dry is said with this one, made then, or null. */
+function dailyAsked() {
+  const page = barePage();
+  Object.assign(document, { visibilityState: "visible" });
+  const client = new QueryClient();
+  const root = createRoot(page);
+  const { lat, lon } = HERE;
+  let seen: { m: OpeningModel; until: number | null } | undefined;
+  const Page = ({ estimate }: { estimate: boolean }) => {
+    const m = useOpening({ estimate });
+    seen = { m, until: useDoubt(m) };
+    return null;
+  };
+  const at = async (minutes: number, { storms, made, estimate = true }: { storms?: number[]; made?: number; estimate?: boolean } = {}) => {
+    await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + minutes * MIN - Date.now())));
+    await act(async () => {
+      client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: "" });
+      if (storms) client.setQueryData(["stormEta", Math.round(lat * 100) / 100, Math.round(lon * 100) / 100], { storms: storms.map((x) => ({ id: "a", arrivesAt: NOW + x * MIN, level: 2, lat, lon: lon - 0.3, headingDeg: 90, speedKt: 30, tvs: null })), updated: new Date(NOW + (made ?? minutes) * MIN).toISOString() });
+      root.render(createElement(QueryClientProvider, { client }, createElement(Page, { estimate })));
+    });
+    return [seen!.m.trackStatus, seen!.until && Math.floor((seen!.until - NOW) / MIN)];
+  };
+  return { at, close: () => act(async () => (root.unmount(), client.clear())) };
+}
+
+it("an old list without the storm, which the server gives out while its source fails, doesn't say that it has turned away; a new one does", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked();
+  expect(await at(13, { storms: [31], made: 13 })).toEqual(["ready", 91]);
+  expect(await at(25, { storms: [], made: 14 })).toEqual(["ready", 91]);
+  expect(await at(36, { storms: [], made: 14 })).toEqual(["ready", 91]);
   await close();
+  const again = dailyAsked();
+  expect(await again.at(50, { storms: [70] })).toEqual(["ready", 130]);
+  expect(await again.at(52, { storms: [], made: 50 })).toEqual(["ready", 91]);
+  expect(await again.at(92, { storms: [] })).toEqual(["ready", null]);
+  await again.close();
+  useAppStore.setState({ location: HERE });
+});
+
+it("customizing the page, which leaves the tracking out, doesn't say that the storm has turned away", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked();
+  expect(await at(0, { storms: [16] })).toEqual(["ready", 76]);
+  expect(await at(5, { estimate: false })).toEqual(["off", 76]);
+  expect(await at(25, { estimate: false })).toEqual(["off", 76]);
+  expect(await at(77, { estimate: false })).toEqual(["off", null]);
+  await close();
+  useAppStore.setState({ location: HERE });
 });
 
 it("a rain reading doesn't shorten the hour; one that nothing falls ends it", async () => {
