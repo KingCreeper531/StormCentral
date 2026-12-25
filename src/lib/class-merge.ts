@@ -97,6 +97,7 @@ function groups(): Groups {
     "text-transform": words("uppercase lowercase capitalize normal-case"),
     "text-decoration": words("underline overline line-through no-underline"),
     "text-decoration-thickness": [{ decoration: ["auto", "from-font", number, length] }],
+    "text-decoration-color": [{ decoration: [any] }],
     "font-style": words("italic not-italic"),
     "font-family": words("font-sans font-serif font-mono"),
     "font-weight": [{ font: [any] }],
