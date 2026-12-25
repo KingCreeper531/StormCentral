@@ -55,17 +55,17 @@ describe("how hard it will rain, and how much more", () => {
   it("nothing without rain, for snow, or with an hour missing", () => {
     expect([said(forecast(night(0))), said(forecast(night(1), { snow: 1 })), said(forecast([1, null, 1, 1, 1, 1, 1, 1]))]).toEqual([null, null, null]);
   });
-  it("no small word and no limit with thunder, ice or warm air in the hours", () => {
-    const storm = said(forecast(night(1), { code: { 3: 95 } }));
-    expect(storm).toEqual([null, "About 0.3 in more by 6 AM.", null]);
-    expect(said(forecast(night(1), { code: { 5: 66 } }))).toEqual([null, "About 0.3 in more by 6 AM.", null]);
-    expect(said(forecast(night(1), { temp: -2 }))).toEqual([null, "About 0.3 in more by 6 AM.", null]);
+  it("no small word and no amount with thunder or ice in the hours, no limit in warm air", () => {
+    for (const o of [{ code: { 3: 95 } as Record<number, number> }, { code: { 5: 66 } as Record<number, number> }, { temp: -2 }]) expect(said(forecast(night(1), o))).toEqual([null, null, null]);
+    expect(said(forecast(night(8), { code: { 3: 95 } }))).toEqual(["Heavy at times.", null, null]);
+    // Nor when a storm is near or the alerts aren't known in full, however much it is.
+    expect(said(forecast(night(8)), { flood: null, wary: true })).toEqual(["Heavy at times.", null, null]);
     expect(said(forecast(night(3), { temp: 22 }))).toEqual(["Light to moderate, by the forecast.", "About 0.8 in more by 6 AM.", null]);
   });
   it("says when it goes on after the time it names, and nothing when its hours end sooner", () => {
     const on = (after: number[]) => said(forecast([...Array<number>(7).fill(0.5), ...after]));
     expect(on([0.5, 0.5])).toEqual(["Mostly light.", "About 0.1 in more by 6 AM, usually no more than 0.3 in. It goes on after that.", null]);
-    expect(on([0.5, 12, 12])).toEqual([null, "About 0.1 in more by 6 AM. It goes on after that, and may be heavy.", null]);
+    expect(on([0.5, 12, 12])).toEqual([null, null, null]);
     expect(on([0, 12])).toEqual(["Mostly light.", "About 0.1 in more by 6 AM, usually no more than 0.3 in.", null]);
     expect(said(forecast([3, 3, 3, 3]))).toBeNull();
   });

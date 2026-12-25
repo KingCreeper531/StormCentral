@@ -2,7 +2,7 @@
  * How hard it will rain and how much more, under the heading of the next hours. Said as it's known: the forecast's own
  * amount with "about", what it mostly stays under, and "light to moderate" where an hour's word would be wrong too often
  * (hour-word.ts). Nothing makes it small beside a flood alert or a storm, with thunder or ice in the hours themselves, or
- * when it rains on after them.
+ * before heavy rain right after them: there the amount goes unsaid too, but for an inch and more beside a flood alert.
  *
  * "Usually no more than" is `dayLimit`, counted anew for the hours left (40 airports, 2024 and 2025, the Blend's own
  * amounts, the next 12 hours): below 68 °F 90 of 100 stayed under it, from there on 80, and with less than 0.1 in forecast
@@ -76,9 +76,10 @@ export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wa
   const warmest = Math.max(...list.map((i) => temp[i] ?? 99));
   const most = Math.max(...hours.map((h) => h.rate));
   const force = forceWords(most >= HEAVY || !hours.some((h) => h.heavy) ? most : MAY_BE_HEAVY, careful || harm || pours, warmest);
-  const amount = careful && mm < MUCH ? null : rough(mm, units.precip, careful);
+  // An amount only where it can't calm anybody wrongly: none with thunder or ice, before heavy rain, in a storm, or when the alerts aren't known.
+  const amount = harm || pours || (flood ? mm < MUCH : wary) ? null : rough(mm, units.precip, careful);
   const by = atHour(f.timezone, end, t);
-  const total = !amount ? null : f.mixed && !careful && !harm && !pours && warmest < WARM ? t("About {amount} more by {time}, usually no more than {most}.", { amount, time: by, most: under(dayLimit(mm, 0), units.precip) }) : t("About {amount} more by {time}.", { amount, time: by });
-  const on = !after.length || !total ? null : t(pours ? "It goes on after that, and may be heavy." : "It goes on after that.");
+  const total = !amount ? null : f.mixed && !careful && warmest < WARM ? t("About {amount} more by {time}, usually no more than {most}.", { amount, time: by, most: under(dayLimit(mm, 0), units.precip) }) : t("About {amount} more by {time}.", { amount, time: by });
+  const on = !after.length || !total ? null : t("It goes on after that.");
   return { force: force && t(force), total: total && [oneStop(total), on].filter(Boolean).join(" "), flood: beside };
 }
