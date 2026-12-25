@@ -207,7 +207,7 @@ function CanadaPart({ watched, native }: { watched: readonly SavedPlace[]; nativ
           { value: "fr", label: "Français" },
         ]}
       />
-      <p className="note mt-1.5">{t("For notifications. The app's pages have Canada's text in English.")}</p>
+      <p className="note mt-1.5">{t("For notifications and a warning's full text. The rest of the app stays as it is.")}</p>
       {!native && enabled && check && (
         <p role="status" className={cn("note mt-2", late && "font-medium text-ink")}>
           {late

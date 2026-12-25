@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { flowing } from "@/lib/alert-flowing";
@@ -8,8 +9,9 @@ import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
+import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
-import { canadaLangOf, canadaPage } from "@/lib/canada-details";
+import { canadaLangOf, canadaPage, canadaVersion, type CanadaFrench } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -83,15 +85,33 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Environment Canada's text is in English on every page: said to whoever reads the app, or its warnings, in another language. */
-function CanadasLanguage({ at }: { at: LatLon }) {
+/** An alert of Canada's in French, for whoever reads its warnings in French. `english`: why there's a word about the language beside the English text, which stays until the French one is here. */
+function useCanadasFrench(a: WeatherAlert): { french: CanadaFrench | null; english: "only" | "late" | null } {
   const t = useT();
-  const french = canadaLangOf(useAlertsStore((s) => s.settings.canadaLang), deviceLangs()) === "fr";
-  if (!french && t.lang === "en") return null;
+  const wanted = canadaLangOf(useAlertsStore((s) => s.settings.canadaLang), deviceLangs()) === "fr" && a.source === "eccc";
+  const version = wanted ? canadaVersion(a) : "";
+  const q = useQuery({
+    queryKey: ["canada-french", a.id, version] as const,
+    queryFn: ({ signal }) => getJson<CanadaFrench>(`/api/canada-french?id=${encodeURIComponent(a.id)}&version=${version}`, { signal }),
+    enabled: wanted,
+    // A version's words don't change.
+    staleTime: Infinity,
+    retry: 1,
+    retryDelay: 3000,
+    // Our server may have it a minute later.
+    refetchInterval: ({ state }) => state.status === "error" && 60_000,
+  });
+  if (!wanted) return { french: null, english: a.source === "eccc" && t.lang !== "en" ? "only" : null };
+  return { french: q.data ?? null, english: q.isError ? "late" : null };
+}
+
+/** Said to whoever reads the app, or Canada's warnings, in another language than the text that's shown. */
+function CanadasLanguage({ why, at }: { why: "only" | "late"; at: LatLon }) {
+  const t = useT();
   return (
     <p className="mt-2 mb-1 text-xs text-ink-2">
-      {t("Environment Canada's text is in English here.")}{" "}
-      {french && (
+      {why === "only" ? t("Environment Canada's text is in English here.") : t("The French text of this version can't be had right now. This is the English one.")}{" "}
+      {why === "late" && (
         <a href={canadaPage("fr", at)} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
           {t("In French on {site}", { site: "meteo.gc.ca" })}
         </a>
@@ -145,7 +165,16 @@ export function AlertDetail({
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
   // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
-  const words = useMemo(() => (a.source === "spotter" ? a.description : flowing((expanded ? withoutCodes : firstWords)(a.description))), [a.source, a.description, expanded]);
+  const { french, english } = useCanadasFrench(a);
+  const text = french?.text ?? a.description;
+  const words = useMemo(() => {
+    if (a.source === "spotter") return text;
+    const some = (expanded ? withoutCodes : firstWords)(text);
+    // Canada breaks no line in the middle of a sentence: each of its lines is meant.
+    return a.source === "eccc" ? some : flowing(some);
+  }, [a.source, text, expanded]);
+  /** So that a screen reader says it as French. */
+  const lang = french ? "fr" : undefined;
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
@@ -230,19 +259,29 @@ export function AlertDetail({
             {t("Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.")}
           </p>
         )}
-        {inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
+        {!french && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
         {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
-        {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
+        {french && (
+          <p lang="fr" className="text-sm font-medium text-ink">
+            {french.name}
+          </p>
+        )}
+        {a.areaDesc && (whole || (a.source && a.source !== "nws")) && (
+          <p lang={lang} className="mt-1 text-xs text-ink-3">
+            {french?.areaDesc ?? a.areaDesc}
+          </p>
+        )}
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}
         {a.noText === "gone" && <p className="mt-2 text-[0.8125rem] text-caution">{t("There's a new version of Storm Central. Reload the page to go on.")}</p>}
-        {a.source === "eccc" && <CanadasLanguage at={loc} />}
+        {english && <CanadasLanguage why={english} at={loc} />}
         <div id={textId}>
           <p
+            lang={lang}
             className={cn(
               "break-words whitespace-pre-line text-ink-2",
               a.source === "spotter" ? "font-mono text-[0.75rem] leading-snug" : "text-[0.8125rem] leading-relaxed",
-              a.headline && a.source !== "spotter" && "mt-2",
+              ((a.headline && a.source !== "spotter") || (a.source === "eccc" && !english)) && "mt-2",
               !expanded && "line-clamp-6",
             )}
           >

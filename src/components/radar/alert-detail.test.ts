@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
+import { canadaVersion } from "@/lib/canada-details";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import "@/lib/i18n/all";
 import { translator } from "@/lib/i18n/core";
@@ -170,4 +171,52 @@ it("says that Environment Canada's text is in English to whoever reads the app i
   expect(html("en")).not.toContain("is in English here");
   expect(html("es")).toContain("está aquí en inglés");
   shown.lang = "en";
+});
+
+describe("one of Canada's alerts, for somebody who reads French", () => {
+  const RAIN = {
+    ...FREEZE, id: "eccc-QC-RFW-abc", event: "Rainfall Warning", sender: "Environment and Climate Change Canada", areaDesc: "Quebec", description: "Rain, at times heavy.", source: "eccc", lean: false,
+  } as WeatherAlert;
+  const show = async (french: object | "fails" | null, langs = ["fr-CA", "en"], lang: "en" | "es" = "en") => {
+    shown.lang = lang;
+    vi.stubGlobal("navigator", { language: langs[0], languages: langs });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } });
+    const queryKey = ["canada-french", RAIN.id, canadaVersion(RAIN)];
+    if (french === "fails") await client.fetchQuery({ queryKey, queryFn: () => Promise.reject(new Error("404")) }).catch(() => {});
+    else if (french) client.setQueryData(queryKey, french);
+    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert: RAIN, own: false, now: NOW, timeZone: "America/Toronto" })));
+    shown.lang = "en";
+    vi.unstubAllGlobals();
+    return html;
+  };
+  const FRENCH = { name: "Avertissement de pluie", areaDesc: "Québec", text: "Pluie parfois forte." };
+  const MISSING = "The French text of this version can&#x27;t be had right now";
+
+  it("shows Environment Canada's own name, regions and text, marked as French", async () => {
+    const html = await show(FRENCH);
+    for (const words of Object.values(FRENCH)) expect(html).toMatch(new RegExp(`lang="fr"[^>]*>${words}<`));
+    expect(html).not.toContain("Rain, at times heavy.");
+    expect(html).not.toContain(MISSING);
+    expect(await show(FRENCH, ["fr"], "es")).not.toContain("En inglés:");
+  });
+  it("keeps the English text until then, and says so when the French one can't be had", async () => {
+    const waiting = await show(null);
+    expect(waiting).toContain("Rain, at times heavy.");
+    expect(waiting).not.toContain(MISSING);
+    const without = await show("fails");
+    expect(without).toContain("Rain, at times heavy.");
+    expect(without).toContain(MISSING);
+    expect(without).toContain("https://meteo.gc.ca/fr/");
+    expect(without).not.toContain('lang="fr"');
+  });
+  it("keeps each of Canada's lines a line: it breaks none in the middle of a sentence", async () => {
+    const lines = "Quoi :\nQuantité totale de 20 à 40 cm de neige. Accumulations plus élevées possibles par endroits.\nVisibilité considérablement réduite en raison de la neige forte et de la poudrerie.\nDes fermetures de routes sont probables.";
+    expect(await show({ ...FRENCH, text: lines })).toContain(lines);
+  });
+  it("stays English for everybody else", async () => {
+    const english = await show(FRENCH, ["en-CA", "fr"]);
+    expect(english).toContain("Rain, at times heavy.");
+    expect(english).not.toMatch(/lang="fr"|meteo\.gc\.ca/);
+    expect(await show(FRENCH, ["es-MX"], "es")).toContain("El texto de Environment Canada está aquí en inglés.");
+  });
 });
