@@ -130,6 +130,10 @@ export const ALERTS: Record<string, string> = {
   "Nothing is checked while Notify me is off.": "No se comprueba nada mientras Notificarme está desactivado.",
   "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).":
     "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (instalada en una computadora, la app puede seguir revisando desde la bandeja).",
+  "Keep the window open: this desktop shows no tray icons, so closing it quits Storm Central, and no warnings are checked.":
+    "Deja la ventana abierta: este escritorio no muestra íconos en la bandeja, así que al cerrarla se cierra Storm Central y no se comprueba ningún aviso.",
+  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5.":
+    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5.",
   "No place is being watched now.": "Ahora no se vigila ningún lugar.",
   "Save {name}": "Guardar {name}",
   "Notify me about (used once Notify me is on)": "Notificarme sobre (se usa cuando Notificarme está activado)",

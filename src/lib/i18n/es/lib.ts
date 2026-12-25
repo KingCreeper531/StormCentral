@@ -489,6 +489,8 @@ export const LIB: Record<string, string> = {
   "My location": "Mi ubicación",
   "Couldn't get a current location fix. Try again with a clear view of the sky.":
     "No se pudo obtener tu ubicación actual. Intenta de nuevo con vista despejada al cielo.",
+  "The Linux app can't find out where you are.": "La app para Linux no puede saber dónde estás.",
+  "The Linux app can't find out where you are. Type your town instead.": "La app para Linux no puede saber dónde estás. Escribe tu ciudad.",
   "Location permission denied": "Permiso de ubicación denegado",
   "Couldn't get your location": "No se pudo obtener tu ubicación",
   "Geolocation isn't available in this browser": "La ubicación no está disponible en este navegador",
