@@ -11,9 +11,9 @@ THE RULE, written 2026-12-25 before anything was loaded. Nothing about tornadoes
 - Radar: the one nearest to the place, up to 160 km. Farther away: not looked.
 - Scan: every lowest scan counts, extra ones in the middle of a volume too. One is there 45 seconds after its last ray (15 for the delivery of the live pieces, 30 for
   the calculation: RULES.md, "Raw radar data"). The newest that is there by t, its last ray at most 10 minutes before t. None: not looked.
-- Place: moved back along its motion from t to the middle of the scan.
+- Place: moved back along its motion from t to the middle of the scan (the same as moving the object on to t).
 - Chance: the highest of all objects within 10 km of that place, from the forest of the one test (all points, mask 0), as it comes, without calibration.
-  No object there: empty, but looked.
+  No object there: 0. No scan: empty, with the reason in `why`. Beside it, only to be shown: the nearest object's chance and distance.
 - Only the forest, code and settings of the test on 2017 and 2018. Learned from 2011 to 2016; no setting was chosen on a day after 2016, but for the
   unfolding, which was compared on 36 days of July to December 2022, without tornadoes.
 """
@@ -85,7 +85,7 @@ def say(places, run, forest, out):
     none = log[(log.scans > 0) & ~log.key.isin(set(o.key))].key
     begin = pd.to_datetime(none.str.extract(r"(\d{8}_\d{6})")[0], format="%Y%m%d_%H%M%S").astype("datetime64[s]").astype("int64")
     empty = pd.DataFrame({"radar": none.str[11:15], "t0": begin + 20.0, "t1": begin + 40.0})
-    res = pd.DataFrame({"row": d["row"], "chance": np.nan, "looked": False, "away": np.nan, "shear": np.nan, "age": np.nan, "radar": d.radar, "far": d.far})
+    res = pd.DataFrame({"row": d["row"], "chance": np.nan, "why": np.where(d.far > FAR, "beyond 160 km", "no scan"), "away": np.nan, "shear": np.nan, "nearest": np.nan, "nearest_km": np.nan, "age": np.nan, "radar": d.radar, "far": d.far})
     res.index = d.index
     for r, q in d[d.far <= FAR].groupby("radar"):
         x = o[o.radar == r].sort_values(["t1", "t0"])
@@ -96,15 +96,16 @@ def say(places, run, forest, out):
                 continue
             back = t - (s[k, 0] + s[k, 1]) / 2
             la0, lo0 = la - n * back / 111195, lo - e * back / (111195 * np.cos(np.radians(la)))
-            res.loc[i, ["looked", "age"]] = [True, float(t - s[k, 1])]
+            res.loc[i, ["chance", "why", "age"]] = [0.0, "", float(t - s[k, 1])]
             c = x[x.t1 == s[k, 1]]
             a = km(la0, lo0, c.lat.to_numpy(), c.lon.to_numpy())
             c = c.assign(a=a)[a <= NEAR]
             if len(c):
                 b = c.loc[c.p.idxmax()]
-                res.loc[i, ["chance", "away", "shear"]] = [b.p, b.a, b.shear]
+                near = c.loc[c.a.idxmin()]
+                res.loc[i, ["chance", "away", "shear", "nearest", "nearest_km"]] = [b.p, b.a, b.shear, near.p, near.a]
     res.to_parquet(out, index=False)
-    print(len(res), "places; looked", int(res.looked.sum()), "with an object", int(res.chance.notna().sum()), "| age of the scan, middle", round(float(res.age.median())), "s")
+    print(len(res), "places; looked", int(res.chance.notna().sum()), "with an object", int(res.away.notna().sum()), "| age of the scan, middle", round(float(res.age.median())), "s")
 
 
 if __name__ == "__main__":
