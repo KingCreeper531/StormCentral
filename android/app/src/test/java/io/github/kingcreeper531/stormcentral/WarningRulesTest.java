@@ -355,6 +355,10 @@ public class WarningRulesTest {
         assertEquals("", WarningText.says(flood, false));
         flood.put("event", "Hurricane Local Statement");
         assertEquals("Hurricane Local Statement", WarningText.event(flood));
+        // Its words speak of another warning's. The weather service's own tag counts in any.
+        assertEquals("", WarningText.says(flood, false));
+        flood.put("parameters", new JSONObject().put("flashFloodDamageThreat", new JSONArray("[\"CATASTROPHIC\"]")));
+        assertEquals("Hurricane Local Statement", WarningText.event(flood));
         assertEquals("Flash flood emergency.", WarningText.says(flood, false));
         // A tornado warning can carry this tag too, where it says nothing.
         JSONObject radar = new JSONObject().put("event", "Tornado Warning").put("parameters", new JSONObject().put("tornadoDetection", new JSONArray("[\"POSSIBLE\"]")));
@@ -390,8 +394,8 @@ public class WarningRulesTest {
         flood.put("description", "");
         assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Emergencia de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
-        // An emergency inside another kind of alert counts, a watch never does (as slabLevel and warningKind on the page).
-        flood.put("event", "Hurricane Local Statement").put("description", "A FLASH FLOOD EMERGENCY is in effect.");
+        // Tagged as one, another kind of alert counts, a watch never does (as slabLevel and warningKind on the page).
+        flood.put("event", "Hurricane Local Statement").put("parameters", new JSONObject().put("flashFloodDamageThreat", new JSONArray("[\"CATASTROPHIC\"]")));
         assertTrue(WarningText.body(tornado, both, now, false, false).contains("Flash Flood Emergency also in effect. "));
         flood.put("event", "Flash Flood Watch");
         assertFalse(WarningText.body(tornado, both, now, false, false).contains("also in effect"));

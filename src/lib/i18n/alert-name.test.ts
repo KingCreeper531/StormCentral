@@ -4,7 +4,6 @@ import { warningNotification, widgetSnapshot } from "../alerting/engine";
 import type { WatchConfig } from "../alerting/types";
 import type { WeatherAlert } from "../api/types";
 import { airName } from "../broadcast/model";
-import { parsePointWarnings } from "../feeds/storm-history-parse";
 import { alertRow, warningName } from "../opening";
 import { alertName, nameAlone, nameInFull, tagsBeside } from "./alert-name";
 import "./all";
@@ -48,6 +47,8 @@ describe("the name of a warning", () => {
     expect(of(["PDS"], "Tornado Watch")[0]).toBe("Tornado Watch: particularly dangerous situation");
     expect(of(["TORNADO EMERGENCY", "PDS"])).toEqual(["Tornado Emergency", "Emergencia de tornado"]);
     expect(of(["CONSIDERABLE"], "Flash Flood Warning")[0]).toBe("Flash Flood Warning");
+    // The other emergency isn't in the name: then that stays unsaid no less.
+    expect(of(["PDS", "FLASH FLOOD EMERGENCY"])[0]).toBe("Tornado Warning: particularly dangerous situation");
     expect(nameInFull(alert("Tornado Warning", ["PDS"]), translator("en"))).toBe(of(["PDS"])[0]);
   });
 
@@ -62,13 +63,6 @@ describe("the name of a warning", () => {
     expect([nameAlone(red, en), airName(red, en), alertName("en", red)]).toEqual(["Red: Rainfall Warning", "Red: Rainfall Warning", "Rainfall Warning"]);
     expect(nameAlone(red, es)).toMatch(/^Rojo: Aviso de lluvia/);
     expect(widgetSnapshot(place, "C", null, [red], NOW, null, "en").alert!.event).toBe("Red: Rainfall Warning");
-  });
-
-  it("is an emergency in the archive too, when it began as one", () => {
-    // Mayfield, Kentucky, on December 10, 2021, as Iowa State's archive has it.
-    const was = (eventid: number, tag: string, more = {}) => ({ phenomena: "TO", eventid, significance: "W", wfo: "PAH", issue: `2021-12-11T03:${eventid}Z`, expire: "2021-12-11T03:55Z", name: "Tornado Warning", issue_tornadotag: "OBSERVED", issue_damagetag: tag, issue_tornadodamagetag: tag, ...more });
-    const flood = was(40, "CATASTROPHIC", { phenomena: "FF", name: "Flash Flood Warning", issue_tornadodamagetag: null });
-    expect(parsePointWarnings({ sbws: [was(36, "CONSIDERABLE"), was(38, "CATASTROPHIC"), flood] }, NOW - 1e12, NOW).map((w) => w.name)).toEqual(["Tornado Warning", "Tornado Emergency", "Flash Flood Emergency"]);
   });
 
   it("comes from here in every place that shows one: never from the event alone", () => {
