@@ -430,11 +430,12 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
 
     // Too little disk, or a disk that fills up under it: the update goes through to its end all the same.
     version("three");
-    writeFileSync(path.join(bin, "df"), "#!/bin/bash\necho Avail; echo 120M\n", { mode: 0o755 });
+    writeFileSync(path.join(bin, "df"), `#!/bin/bash\necho Avail; if [ -f ${dir}/asked-df ]; then echo 120M; else : >${dir}/asked-df; echo 5000M; fi\n`, { mode: 0o755 });
     const small = deploy();
-    expect([small.status, current()]).toEqual([0, "two"]);
+    expect([small.status, current()], small.stdout + small.stderr).toEqual([0, "two"]);
     expect(small.stdout).toContain("Less than 1 GB of disk is free");
     rmSync(path.join(bin, "df"));
+    rmSync(path.join(dir, "asked-df"));
     const cp = readFileSync(path.join(bin, "cp"), "utf8");
     writeFileSync(path.join(bin, "cp"), cp.replace("\nexec", `\ncase "$*" in *next-hour*) echo "cp: No space left on device" >&2; exit 1 ;; esac\nexec`));
     mkdirSync(path.join(app, "releases/half-built"));
@@ -509,5 +510,31 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy("--force")).toMatchObject({ status: 0, stdout: expect.stringMatching(/already; waiting[^]*Now running/) as string });
     expect(running()).toBe(next);
     other.kill();
+  });
+
+  it("doesn't build on a disk that's nearly full, and pauses nothing for it; the oldest version makes room first", () => {
+    const releases = () => readdirSync(path.join(app, "releases"));
+    for (const v of ["room 1", "room 2", "room 3"]) {
+      commit(v);
+      expect(deploy().status).toBe(0);
+    }
+    expect(releases()).toHaveLength(3);
+    const before = running();
+    writeFileSync(path.join(dir, "map-installed"), "");
+    rmSync(path.join(dir, "map-off"), { force: true });
+    rmSync(path.join(dir, "paused"), { force: true });
+    const sha = commit("room 4");
+    // Each version takes 1000 MB of the 4500 there are.
+    writeFileSync(path.join(bin, "df"), `#!/bin/bash\necho Avail; echo $((SIZE - 1000 * $(ls ${app}/releases | wc -l)))M\n`, { mode: 0o755 });
+    const sized = (mb: number) => spawnSync("bash", [path.join(dir, "deploy.sh")], { env: { ...env, SIZE: String(mb) }, encoding: "utf8" });
+    const full = sized(3500);
+    expect([full.status, running(), releases().length]).toEqual([1, before, 2]);
+    expect(full.stdout).toContain("Less than 2 GB of disk is free, too little to build");
+    expect(existsSync(path.join(dir, "paused"))).toBe(false);
+    // Not a version that failed: it's built as soon as there's room, here by the version that went.
+    expect(existsSync(path.join(app, "failed"))).toBe(false);
+    expect([sized(4500).status, running()]).toEqual([0, sha]);
+    rmSync(path.join(bin, "df"));
+    rmSync(path.join(dir, "map-installed"), { force: true });
   });
 });
