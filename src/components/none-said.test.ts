@@ -192,6 +192,14 @@ describe("the same of storms, reports and the rest", () => {
     const page = () => createElement(RainfallPanel, { f, now: NOW });
     expect(draw("daily", page, seed, 1)).toContain("No rain so far today");
     expect(draw("daily", page, seed, 121)).not.toContain("No rain so far today");
+    // The folded row, over the totals that an old answer has: "unavailable" only while no new one is on its way, and never "Loading" without a connection.
+    const row = () => createElement(RainfallPanel, { f, now: NOW, fold: true });
+    const [gone, loads] = ["Rain totals are unavailable right now.", "Loading…"];
+    const says = (min: number | null) => [gone, loads].filter((s) => draw("daily", row, seed, min).includes(s));
+    expect([says(1), says(121), says(null)]).toEqual([[], [gone], [gone]]);
+    onlineManager.setOnline(true);
+    expect([says(1), says(121), says(null)]).toEqual([[], [loads], [loads]]);
+    expect(draw("daily", row, seed, 121)).toContain("Today so far");
   });
 
   it("spotters' posts and warnings, the moderators' list, live chasers and cameras: not before there's an answer", () => {

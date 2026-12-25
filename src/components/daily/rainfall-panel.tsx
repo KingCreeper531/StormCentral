@@ -134,7 +134,10 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const [day, days] = [rainAhead(f, now, 24), rainAhead(f, now, 72)];
   const unsaid = noDry && isLittle(toCome);
   // Of an old answer the hours since are only what was forecast then.
-  const fell = totals && tellsNone(recent, now, NONE_MS.rain) ? totals.today : null;
+  const lately = tellsNone(recent, now, NONE_MS.rain);
+  const fell = totals && lately ? totals.today : null;
+  // Without a connection the question only waits, for as long as that lasts.
+  const failed = recent.isError || recent.fetchStatus === "paused";
   const none = fell != null && fmt.precip(fell) === fmt.precip(0);
   const judged = g ? (g.judged ?? g.total) : 0;
   // The water rises in an hour or two: an old reading doesn't say that nothing floods.
@@ -163,7 +166,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
             ? flooding
             : fell != null
               ? [t("{amount} so far today", { amount: fmt.precip(fell) }), still].filter(Boolean).join(", ")
-              : recent.isError || totals
+              : failed || (totals && (lately || recent.fetchStatus !== "fetching"))
                 ? t("Rain totals are unavailable right now.")
                 : t("Loading…")
       }
@@ -177,7 +180,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
       )}
 
       {!totals ? (
-        recent.isError ? (
+        failed ? (
           <p className="note">{t("Rain totals are unavailable right now.")}</p>
         ) : (
           <div className="grid grid-cols-4 gap-4" aria-busy="true">
