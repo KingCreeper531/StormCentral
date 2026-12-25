@@ -134,6 +134,17 @@ describe("tiles of our own map", () => {
     expect(asked.some((u) => u.includes("carto"))).toBe(false);
   });
 
+  it("asks for the world's note again a minute after it didn't come, not with every tile and not hours later", async () => {
+    let t = 1_000_000;
+    const { asked, setup } = world();
+    const tiles = new OwnTiles({ ...setup, now: () => t });
+    const notes = () => asked.filter((u) => u.endsWith("world.json")).length;
+    for (const x of [2200, 2201, 2202]) await tiles.get("map", 12, x, 1400);
+    expect(notes()).toBe(1);
+    t += 61_000;
+    await tiles.get("map", 12, 2203, 1400);
+    expect(notes()).toBe(2);
+  });
   it("uses CARTO's outside the US while we have no world of our own", async () => {
     const { asked, setup } = world();
     expect((await new OwnTiles(setup).get("map", 12, 2200, 1400)).from).toBe("carto");

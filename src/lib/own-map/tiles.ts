@@ -256,7 +256,12 @@ export class OwnTiles {
 
   /** Outside the US. Null: neither there nor here, so it's CARTO's. */
   private async abroad(what: What, z: number, x: number, y: number, signal: AbortSignal): Promise<Tile | null> {
-    if (!this.world || this.now() - this.world.at >= CURRENT_MS) this.world = { at: this.now(), value: this.askWorld() };
+    if (!this.world || this.now() - this.world.at >= CURRENT_MS) {
+      const asked = { at: this.now(), value: this.askWorld() };
+      this.world = asked;
+      // Without an answer it's asked for again in a minute.
+      void asked.value.then((w) => w ?? (asked.at -= CURRENT_MS - REST_MS));
+    }
     const world = await this.world.value;
     if (!world) return null;
     const far = z <= FAR_ZOOMS.at(-1)!;

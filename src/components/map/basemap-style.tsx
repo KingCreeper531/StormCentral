@@ -194,6 +194,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   // has the button that lays it flat again (hooks/use-map-tilt).
   const tilting = allow3d && tilts(style);
   const begun = useRef<MlMap | null>(null);
+  /** The map that is on its way back to flat. */
+  const flattening = useRef<MlMap | null>(null);
   useEffect(() => {
     // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
     const fresh = begun.current !== map;
@@ -206,7 +208,10 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     map.keyboard.enableRotation();
     map.touchZoomRotate.enableRotation();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (map.getPitch() < 5 && !(fresh && tiltable)) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    // Switched on again before it was flat: up again too.
+    const again = flattening.current === map;
+    flattening.current = null;
+    if ((map.getPitch() < 5 && !(fresh && tiltable)) || again) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
     return () => {
       if (!mapAlive(map)) return;
       map.dragRotate.disable();
@@ -214,13 +219,18 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
       map.keyboard.disableRotation();
       map.touchZoomRotate.disableRotation();
       // Back to flat and north up; tilting stays locked once it's there.
+      flattening.current = map;
       map.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 600 });
-      map.once("moveend", () => {
+      const flat = () => {
+        if (flattening.current === map) flattening.current = null;
         if (!mapAlive(map) || map.dragRotate.isEnabled()) return;
         // Another move can cut this one short: then the rest at once, as nothing else would turn a flat map back.
         if (map.getBearing()) map.setBearing(0);
         map.setMaxPitch(0);
-      });
+      };
+      // Without a movement it's there already, and nothing would say so.
+      if (map.isMoving()) map.once("moveend", flat);
+      else flat();
     };
   }, [map, tilting]);
   useEffect(() => {
@@ -231,5 +241,5 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     if (mapAlive(map) && map.getTerrain()) map.setTerrain({ source: DEM_3D, exaggeration });
   }, [map, exaggeration]);
 
-  return allow3d && style.buildings3d ? <Buildings3dLayer /> : null;
+  return allow3d && style.buildings3d ? <Buildings3dLayer terrain={terrain} /> : null;
 }

@@ -4,6 +4,7 @@
  * `height` and `min_height`, other basemaps `render_height` and `render_min_height`. Most houses have none anywhere, and get GUESSED_HEIGHT.
  * Pure; components/map/layers/buildings-3d-layer.tsx puts it on the map.
  */
+import { SLOTS } from "./dress";
 import type { FrameLevel } from "./frame-budget";
 import type { BaseLayer } from "./style";
 
@@ -19,6 +20,12 @@ const TALL = 10;
 const ALL_FROM = 16;
 /** The radar under them has to be seen: they're a view of a place, never what hides a storm. */
 const OPACITY = 0.6;
+/**
+ * On 3D terrain MapLibre lays warnings onto the ground, and a building drawn before them hides them: more than half of a
+ * warning's color was gone. There the buildings come after the warnings and are thinner, so that color and border show
+ * through every one of them.
+ */
+const OPACITY_ON_TERRAIN = 0.35;
 
 type Json = unknown;
 const num = (...names: string[]): Json[] => names.map((n) => ["get", n]);
@@ -34,17 +41,26 @@ export interface Buildings3dLook {
   dark: boolean;
   /** On the satellite map: a photo is neither dark nor light. */
   satellite: boolean;
+  /** The ground is in 3D too. */
+  terrain: boolean;
   level: FrameLevel;
 }
 
-export function buildings3dPaint({ dark, satellite }: Pick<Buildings3dLook, "dark" | "satellite">): Record<string, Json> {
+/** The layer they go under, of all the map has. */
+export function buildings3dBefore(order: readonly string[], terrain: boolean): string | undefined {
+  if (!terrain) return order.includes(SLOTS.buildings) ? SLOTS.buildings : undefined;
+  const over = order.slice(order.indexOf(SLOTS.warnings) + 1);
+  return over.find((id) => id !== BUILDINGS_3D_ID);
+}
+
+export function buildings3dPaint({ dark, satellite, terrain }: Omit<Buildings3dLook, "level">): Record<string, Json> {
   const [low, high] = COLORS[satellite ? "photo" : dark ? "dark" : "light"];
   const grow = (height: Json): Json => ["interpolate", ["linear"], ["zoom"], BUILDINGS_FROM, 0, GROWN, height];
   return {
     "fill-extrusion-color": ["interpolate", ["linear"], buildingTop, GUESSED_HEIGHT, low, 120, high],
     "fill-extrusion-height": grow(buildingTop),
     "fill-extrusion-base": grow(buildingFoot),
-    "fill-extrusion-opacity": OPACITY,
+    "fill-extrusion-opacity": terrain ? OPACITY_ON_TERRAIN : OPACITY,
     "fill-extrusion-vertical-gradient": true,
   };
 }

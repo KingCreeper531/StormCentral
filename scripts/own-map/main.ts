@@ -80,6 +80,17 @@ export const isTimeToTell = (days: number) => days >= PATIENCE_DAYS && Math.floo
  */
 export const monthOfRun = (now: number, byHand: boolean, waiting: boolean): string => (byHand && !waiting ? new Date(now).toISOString().slice(0, 7) : monthFor(now));
 
+/**
+ * Why a month can't be built, or null. One far ahead would be in use from then on, and every run until then would find
+ * nothing to do and say so in green.
+ */
+export function notAMonth(month: string, now: number): string | null {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return `Not a month: ${month}`;
+  const d = new Date(now);
+  const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 7);
+  return month > next ? `${month} is too far ahead: ${next} is the last that can be built now` : null;
+}
+
 /** Whether a month was begun, and is neither in use nor turned down nor older than the one in use. */
 export async function isWaiting(store: Pick<Store, "get">, month: string): Promise<boolean> {
   const current = readCurrent(await readJson(store, "current.json"));
@@ -125,7 +136,8 @@ async function main(): Promise<number> {
   const now = Date.now();
   if (values.world) return world(values.world, values.folder ?? `world-${new Date(now).toISOString().slice(0, 7)}`, store, log, values.area, values.trial);
   const month = values.month ?? monthOfRun(now, !!process.env.OWN_MAP_BY_HAND, await isWaiting(store, monthFor(now)));
-  if (!/^\d{4}-\d{2}$/.test(month)) throw new Error(`Not a month: ${month}`);
+  const wrong = notAMonth(month, now);
+  if (wrong) throw new Error(wrong);
   if (values.use) {
     await goBack(values.use, { store, log, now: Date.now });
     return 0;
@@ -158,7 +170,7 @@ async function main(): Promise<number> {
   // Without a start (the big files can't be had at all) it counts from the month's first day of trying.
   const days = (now - (progress?.started ?? Date.parse(`${month}-${FIRST_DAY}T00:00:00Z`))) / DAY;
   if (!isTimeToTell(days) && !values.out) {
-    log(`::notice::${month} isn't finished${progress?.trouble ? ` (${progress.trouble})` : ""}. The next run goes on from here.`);
+    log(`::notice::${month} isn't finished${progress?.trouble ? ` (${progress.trouble})` : ""}. ${month > monthFor(now) ? `Start it by hand again with this month: the daily runs only go on with it from ${month}-${FIRST_DAY}` : "The next run goes on from here"}.`);
     return 0;
   }
   console.error(`::error::${month} isn't finished after ${Math.floor(days)} days: ${progress?.trouble ?? String(trouble)}`);

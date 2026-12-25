@@ -1,8 +1,9 @@
 import { createExpression, featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import { ownStyle } from "../own-map/style";
-import { buildingFoot, buildings3dFilter, buildings3dLayer, buildingTop, GUESSED_HEIGHT } from "./buildings-3d";
-import type { BaseLayer } from "./style";
+import { buildingFoot, buildings3dBefore, buildings3dFilter, buildings3dLayer, buildings3dPaint, buildingTop, GUESSED_HEIGHT } from "./buildings-3d";
+import { dressStyle, SLOTS } from "./dress";
+import { DEFAULT_MAP_STYLE, type BaseLayer } from "./style";
 
 const value = (e: unknown, properties: Record<string, unknown>) => {
   const made = createExpression(e as never, "layers[0].paint.fill-extrusion-height");
@@ -39,9 +40,24 @@ describe("buildings in 3D", () => {
   it("make a valid layer on the source our own basemap has its houses in", () => {
     const style = ownStyle({ look: "dark", lang: "en", origin: "https://example.com" });
     const base = style.layers as unknown as BaseLayer[];
-    const layer = buildings3dLayer(base, { dark: true, satellite: false, level: "full" })!;
+    const layer = buildings3dLayer(base, { dark: true, satellite: false, terrain: false, level: "full" })!;
     expect(layer.source).toBe("houses");
     expect(validateStyleMin({ ...style, layers: [layer] } as never).map((e) => e.message)).toEqual([]);
-    expect(buildings3dLayer(base.filter((l) => l["source-layer"] !== "buildings"), { dark: true, satellite: false, level: "full" })).toBeNull();
+    expect(buildings3dLayer(base.filter((l) => l["source-layer"] !== "buildings"), { dark: true, satellite: false, terrain: false, level: "full" })).toBeNull();
+  });
+  it("hide no warning: under it, and on 3D terrain, where they would cover it, over it and thinner", () => {
+    const look = { ...DEFAULT_MAP_STYLE, buildings3d: true, terrain3d: true };
+    const order = dressStyle(ownStyle({ look: "dark", lang: "en", origin: "https://example.com" }), { style: look, dark: true }).style.layers.map((l) => l.id);
+    const at = (terrain: boolean) => order.indexOf(buildings3dBefore(order, terrain)!);
+    expect(at(false)).toBeLessThan(order.indexOf(SLOTS.warnings));
+    expect(at(true)).toBe(order.indexOf(SLOTS.warnings) + 1);
+    // Names stay over them either way.
+    expect(at(true)).toBeLessThan(order.indexOf("place_city"));
+    const opacity = (terrain: boolean) => buildings3dPaint({ dark: true, satellite: false, terrain })["fill-extrusion-opacity"] as number;
+    expect(opacity(true)).toBeLessThanOrEqual(0.35);
+    expect(opacity(false)).toBeGreaterThan(opacity(true));
+  });
+  it("find the same place again once they are there", () => {
+    expect(buildings3dBefore([SLOTS.warnings, "buildings-3d", "name"], true)).toBe("name");
   });
 });

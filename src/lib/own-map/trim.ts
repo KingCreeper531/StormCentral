@@ -120,10 +120,6 @@ export function isFree(sources: unknown): boolean {
   }
 }
 
-/**
- * Overture's houses and addresses of one tile, in one: outlines without anything else, and house numbers, each only if
- * its license is public domain. `left` counts the numbers that aren't.
- */
 /** A floor's height where only their number is known, m. */
 const FLOOR_M = 3.3;
 /** Whole meters, half ones for houses; none where it isn't known or can't be. */
@@ -138,7 +134,8 @@ function heights(p: Props): Props {
 /**
  * A square's houses with what is known of their heights, and its house numbers. One that is mapped in parts is there
  * twice: whole for the flat map (`p`: it has parts), and its parts, which only the map in 3D draws. The style before that
- * leaves them out by their `kind`, as it does CARTO's.
+ * leaves them out by their `kind`, as it does CARTO's. A number is only taken if its license is public domain; `left`
+ * counts those that aren't.
  */
 export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null): { tile: Uint8Array; houses: number; numbers: number; left: number } {
   const houses: Layer = { name: "buildings", extent: 4096, features: [] };
