@@ -35,6 +35,8 @@ Hard days: frost nights score 0.82 against 0.74 for tomorrow (hits divided by hi
 
 ## The other seasons: 20 February to 6 October 2026
 
+**Corrected on 25 December 2026:** for days 3 and 5 these figures are up to about 5 points too high, as the stand-in for best match lay on sea squares at some coasts. The corrected ones, and a first look at the live service's own past forecasts, are in `APP-VERSION.md`.
+
 Best match could not be rebuilt for these months. ICON-EU stands in where best match is ICON-EU (all of the first 5 days in the south and east, days 2 to 4 in the middle), ECMWF where it is ECMWF. Four models in the mix: ECMWF 0.25°, its AI model, ICON-EU, GFS. Every other day, 114 runs, same locked recipe. Elsewhere:
 
 | | High, day 1 | day 3 | day 5 | Low, day 1 | day 3 | day 5 |

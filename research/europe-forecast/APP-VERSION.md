@@ -24,6 +24,38 @@ About as good as the version with a server and airport corrections. The app's ow
 
 A look back at 26 November to 23 December with the version that still had the UK in it: highs 12 / 17 / 21 %, lows 11 / 14 / 15 %. Those days had been opened before, so this is no second proof. The next real one is the days from 24 December 2026 on.
 
+### Corrected on 25 December 2026: the stand-in was too weak at some coasts
+
+Where ECMWF stood in for best match (days 3 to 7 in the Nordic and Baltic countries, Poland to Serbia, the Netherlands), 39 of 85 places lay on one of its coarse squares that is open sea, or more than 100 m off in height. The stand-in was poor there, Copenhagen's highs on average by 3.5 °C, and the mix looked better than it was. ICON-EU's squares had been checked for that, ECMWF's hadn't. Without those places (runs from 20 February on, every other day):
+
+| | High, day 3 | day 5 | Low, day 3 | day 5 |
+|---|---|---|---|---|
+| late winter, March | 16 % (11–21), was 18 | 19 % (11–26), was 21 | 13 % (10–16) | 6 % (-1–14), was 9 |
+| April, May | 15 % (12–18), was 19 | 19 % (14–28), was 23 | 10 % (7–13) | 13 % (10–17) |
+| June to August | 12 % (9–13), was 13 | 16 % (12–19) | 12 % (10–14) | 22 % (18–26) |
+| September | 17 % (12–20), was 18 | 17 % (11–21), was 14 | 15 % (11–18), was 16 | 20 % (10–27) |
+
+Only at places where ICON-EU stood in, highs on day 3 are 11 % better (9 to 13). Tomorrow isn't touched, nor are autumn and the closed December days: there best match was rebuilt with the live service's own squares. `RESULTS.md` has the same fault in its table of the seasons, for days 3 and 5.
+
+### Against the live service's own past forecasts: a first look, and it is harder
+
+`previous-runs-api` gave the true past best match for only 8 of the 60 airports asked for (Catania, Bari, Toulouse, Lyon, Angers, Brussels, Copenhagen, Aalborg; February to October), then refused. Too few to conclude from, but it points one way. Its forecasts for the afternoon come from runs half a day newer than those the mix had.
+
+Seven of them (without Copenhagen, where the stand-in was wrong), the same cases on each line, the mix with the live forecast as its best-match part:
+
+| | Error, live | Error, stand-in | Mix better than the stand-in by | Mix better than live by | Cases |
+|---|---|---|---|---|---|
+| High, day 2 | 0.99 °C | 1.13 °C | 8 % (1–13) | 0 % (-9–8) | 341 |
+| day 3 | 1.13 | 1.24 | 15 % (9–21) | 8 % (3–14) | 574 |
+| day 4 | 1.46 | 1.71 | 22 % (17–27) | 10 % (2–18) | 568 |
+| day 5 | 1.54 | 1.82 | 21 % (12–30) | 7 % (-6–17) | 230 |
+| Low, day 2 | 1.60 | 1.63 | 1 % (-3–6) | -1 % (-6–4) | 341 |
+| day 3 | 1.47 | 1.46 | 2 % (-3–8) | 2 % (-3–8) | 574 |
+| day 4 | 1.65 | 1.61 | 3 % (-3–10) | 5 % (-2–12) | 568 |
+| day 5 | 1.63 | 1.59 | 3 % (-8–13) | 5 % (-5–16) | 230 |
+
+So for highs, half or more of the gain over the stand-in may be gone against what people see, unless the mix gets runs as fresh, as it would in the app. The second count of the next test (`NEXT-TEST.md`) decides that. Its rules stay as they are.
+
 ## Weak spots
 
 - **High up.** From 1,000 m, highs for today to day 2 were 2 to 7 % better, for today and tomorrow within chance. They fade back to best match's between 750 and 1,250 m. Between 500 and 1,000 m there is no fade, because on these days the mix was better there (above 500 m 10 %, 8 to 13, for tomorrow). In the closed December days it was not shown to be (1 %, -8 to 6).
