@@ -19,7 +19,7 @@ import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
 import { everywhere, townsIntro } from "@/lib/path-list-words";
-import { anyMinute, biggestFirst, townTime } from "@/lib/path-words";
+import { anyMinute, isSoon, nearestFirst, townTime } from "@/lib/path-words";
 import { type PathTown } from "@/lib/storm-path";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
@@ -66,7 +66,7 @@ function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Pl
   );
 }
 
-/** As many towns as fit without a long scroll: the biggest. */
+/** As many towns as fit without a long scroll: the nearest, then the biggest. */
 const MAX_TOWNS = 8;
 
 /** The selected place among the towns in the path: by its name, or right beside it. */
@@ -122,7 +122,7 @@ export function AlertDetail({
   own,
 }: {
   alert: WeatherAlert;
-  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here. */
+  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here, only that it can be any minute. */
   tracked?: boolean;
   /** One of the place's own alerts, whatever its drawn outline says. */
   own: boolean;
@@ -150,10 +150,12 @@ export function AlertDetail({
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
+  // The page's tracking has the time, but that alone would let somebody in the warned area wait for it.
+  const soon = tracked && own && !replaced && PATH_EVENTS.has(a.event);
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const towns = useStormPathStore((s) => s.towns[a.id]);
   // The place itself has its time above, or in the page's storm tracking.
-  const path = biggestFirst((tracked || eta != null ? towns?.filter((town) => !isPlace(town, loc)) : towns) ?? []);
+  const path = nearestFirst((tracked || eta != null ? towns?.filter((town) => !isPlace(town, loc)) : towns) ?? []);
   const timed = a.motion != null && pathTimed(a.motion, now);
   const clock = (at: number) => (timed ? withArticle(clockIn(timeZone, at, t.locale), t) : null);
   // A replay's warning is over by now, whatever its own moment says.
@@ -273,11 +275,11 @@ export function AlertDetail({
       </div>
 
       {/* After what the warning says and what to do: an estimate never pushes that down. */}
-      {eta != null && (
+      {(eta != null || soon) && (
         <div className="mt-3 border-t border-line pt-3">
           <h4 className="label">{loc.name}</h4>
-          <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(clock(now + eta * 60_000), t)}</p>
-          <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
+          <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(eta != null ? clock(now + eta * 60_000) : null, t, eta == null || isSoon(coverageOf(a, loc, own) !== "outside", eta))}</p>
+          {eta != null && <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>}
         </div>
       )}
 

@@ -43,6 +43,19 @@ describe("a warning's full text", () => {
     expect(detail({ replaced: true }, storm)).not.toContain("It can be here any minute.");
   });
 
+  it("leaves the time to the page's tracking, but never without saying that it can be any minute in the warned area", () => {
+    const storm: WeatherAlert = { ...FREEZE, event: "Tornado Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.22, DEFAULT_LOCATION.lat]], time: new Date(NOW).toISOString() } };
+    const card = (props: { own: boolean; tracked: boolean }, alert = storm) => {
+      const client = new QueryClient();
+      client.setQueryData(["alertText", FREEZE.id], { alert: { ...alert, lean: false, description: "x" }, text: null, replaced: false });
+      return renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert, now: NOW, timeZone: "America/Los_Angeles", ...props })));
+    };
+    expect(card({ own: true, tracked: true })).toContain("It can be here any minute.<");
+    expect(card({ own: true, tracked: true })).not.toContain("The middle of the storm");
+    expect(card({ own: false, tracked: true })).not.toContain("any minute");
+    expect(card({ own: true, tracked: true }, { ...storm, event: "Flash Flood Warning" })).not.toContain("any minute");
+  });
+
   describe("with towns on the storm's path", () => {
     const at = (min: number) => NOW + min * 60_000;
     const storm = (age: number): WeatherAlert => ({ ...FREEZE, event: "Severe Thunderstorm Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.5, DEFAULT_LOCATION.lat]], time: new Date(at(-age)).toISOString() } });
@@ -55,14 +68,16 @@ describe("a warning's full text", () => {
       return out;
     };
 
-    it("names the biggest first, those the storm is over as now, and says that they aren't all", () => {
+    it("names those the storm is over first, as now, then the nearest and the biggest, and says that they aren't all", () => {
       const out = html(5, [town("Hamlet", 2, 0, true), town("Bigtown", 0, 30), ...Array.from({ length: 9 }, (_, i) => town(`Middleton ${i}`, 1, 10 + i))]);
       expect(out).toContain("It can be there any minute. The times are for the middle of the storm.");
-      expect(out.indexOf("Bigtown")).toBeLessThan(out.indexOf("Middleton 0"));
+      expect(out.indexOf("Middleton 0")).toBeLessThan(out.indexOf("Bigtown"));
+      expect(out.indexOf("Bigtown")).toBeLessThan(out.indexOf("Middleton 1"));
       expect(out).toContain("middle about 5:08 PM");
       expect(out).toContain("and 3 more");
-      expect(out).not.toContain("Hamlet");
-      expect(out).toContain("Everywhere in the warned area can be hit, not only these places.");
+      // A hamlet the storm is over isn't pushed out by a town half an hour away.
+      expect(out.indexOf("Hamlet")).toBeLessThan(out.indexOf("Middleton 0"));
+      expect(out).toContain("Everywhere in the warned area can be hit, not only in these places.");
       expect(out).not.toMatch(/in \d+ min/);
       expect(html(5, [town("Hamlet", 2, 0, true)])).toMatch(/Hamlet<\/span><span[^>]*>now</);
     });

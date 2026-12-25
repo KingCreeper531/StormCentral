@@ -67,7 +67,7 @@ export interface AirTick {
 
 export interface AirModel {
   dark: boolean;
-  sign: { kind: Exclude<AirSign, "live" | null>; word: string; detail: string } | null;
+  sign: { kind: Exclude<AirSign, "live" | null>; word: string; detail: string; /** What's on the map is still to come: that has to be read on a phone too. */ large?: boolean } | null;
   /** "LIVE", beside the station's tag line. */
   live: { word: string; /** Off for a moment: the loop is showing a forecast. */ on: boolean } | null;
   station: { name: string; tag: string; plate: Plate; /** Null: the app's own icon. */ logo: string | null } | null;
@@ -239,8 +239,9 @@ export interface AirFrame {
 /** The clock says which time zone the picture's times are in. While it's off, one other time does: the radar's, or without one the warnings' (`before`: nobody said it yet). */
 const zoneBeside = (i: AirInput, before: boolean) => (i.parts.clock || !before ? "" : ` ${airClock(i.now, i.timeZone, i.t).zone}`.trimEnd());
 
+const frameTime = (f: AirFrame, i: AirInput) => `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
 const frameLabel = (f: AirFrame, i: AirInput) => {
-  const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
+  const time = frameTime(f, i);
   return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t(f.striped ? "Extrapolated {time}. Striped: unknown" : "Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
 };
 
@@ -486,12 +487,15 @@ export function airModel(i: AirInput): AirModel {
   const frame = i.radar?.frame ?? null;
   const words = { replay: t("REPLAY"), paused: t("PAUSED"), held: t("PICTURE HELD") };
   const kind = i.sign === "live" ? null : i.sign;
+  /** The loop was stopped on an hour that's still to come. */
+  const ahead = !!frame && frame.kind !== "radar" && (kind === "paused" || kind === "held");
   return {
     dark: i.dark,
     sign: kind && {
       kind,
-      word: words[kind],
-      detail: kind === "replay" ? airDate(frame?.time ?? i.now, i.timeZone, t) : kind === "paused" && frame ? frameLabel(frame, i).replace(/^./, (c) => c.toLowerCase()) : "",
+      ...(ahead && { large: true }),
+      word: ahead && kind === "paused" ? t("FORECAST") : words[kind],
+      detail: ahead ? `${kind === "held" ? `${t("forecast")} ` : ""}${frameTime(frame, i)}` : kind === "replay" ? airDate(frame?.time ?? i.now, i.timeZone, t) : kind === "paused" && frame ? frameLabel(frame, i).replace(/^./, (c) => c.toLowerCase()) : "",
     },
     live: i.sign === "live" ? { word: t("LIVE"), on: !frame || frame.kind === "radar" } : null,
     station: parts.bug ? { name: i.station.name || "Storm Central", tag: i.station.tagline === DEFAULT_TAGLINE ? t(DEFAULT_TAGLINE) : i.station.tagline, plate: stationPlate(i.station.accent, look.plate), logo: i.station.logo ?? null } : null,

@@ -158,6 +158,16 @@ describe("what the picture says", () => {
     expect(airModel(input({ sign: "paused" })).sign).toMatchObject({ word: "PAUSED", detail: "radar 5:35 PM" });
   });
 
+  it("says FORECAST over an hour that's still to come, and that it is one while the picture is held", () => {
+    for (const kind of ["forecast", "extrapolated"] as const) {
+      const radar = { ...input().radar!, frame: { time: Date.parse("2019-05-18T01:00:00Z"), kind } };
+      expect(airModel(input({ sign: "paused", radar })).sign).toMatchObject({ word: "FORECAST", detail: "8:00 PM", large: true });
+      expect(airModel(input({ sign: "held", radar })).sign).toMatchObject({ word: "PICTURE HELD", detail: "forecast 8:00 PM", large: true });
+      expect(airModel(input({ t: es, sign: "paused", radar })).sign).toMatchObject({ word: "PRONÓSTICO", detail: "8:00 p.m." });
+    }
+    expect(airModel(input({ sign: "paused" })).sign!.large).toBeUndefined();
+  });
+
   it("says once which time zone it means, also when the clock is off", () => {
     const parts = { bug: true, clock: false, counts: true, lower: true, ticker: true };
     const frames = [{ time: Date.parse("2019-05-17T22:30:00Z"), kind: "radar" as const }];
