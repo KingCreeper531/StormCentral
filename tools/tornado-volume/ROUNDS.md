@@ -123,3 +123,26 @@ Tornadoes found wasn't the number named, so its better range decides nothing.
 - **`column`** holds in both readings, most for tornadoes still to come. But the pairs aren't perfectly even: the tornado storms' net-line chance is itself the higher one in 57 of 100, so a part of its 61 is that.
 
 **Not tested:** `column` alone, or with a different regression. That would be a new version chosen after this look, so a new try with its own rule, written down first. Nothing was tested on days that chose nothing.
+
+## Try 2, the last: net-line and the updraft's column (rule written 2026-12-25, 00:40 UTC, before any of its days is known here)
+The parent session offers this one try on open days that another session is adding tonight and that no path has looked at. Nothing of them has been seen here, not even the list. **They are read only if that session and the keeper of the proof both agree.** If they are meant for something else, this doesn't happen.
+
+**Why only this number, honestly:** `column` was picked out of three after looking at the 140 days. That is why the 140 don't count here, and neither does anything they said about it.
+
+**The two versions**
+- *net-line:* its seven inputs in the same regression as now, learned on the 420 open days of `newer-days.txt`.
+- *net-line and column:* a second regression (`Line`, c=1.0) of just two numbers, the logit of net-line's chance and `column`, learned on the 140 days, where the column has been read. Nothing else, no other shape, no other setting.
+- Usual folds. A new day is judged only by models that learned from days of other folds, 3 days clear, in both steps. No version learns from any new day.
+
+**The column:** as in the gate: area within 10 km with ZDR 1 dB above the storm's own middle at that height, in the tilt nearest to 1 km above the melting level (0.3 to 2 km above). **Only from tilts that every storm pattern has, each the volume's first** (`column_f`), so the pattern people choose is out of it and no second reading is needed. Kept chance 0.03 or more, nearest radar within 150 km. It counts from the end of the last ray of the tilt it uses plus 45 seconds and holds until 12 minutes after that. A missing one counts as the middle one. On the 140 days it was timed by the volume's highest tilt used, which is later; that touches only the learning.
+- To load less, only the part of each file with that tilt is fetched where possible. The shorter reader first has to give the same values as the full one on some of the 140 days, before a new day is read.
+
+**The days:** all days the other session calls ready and the keeper agrees to, none closed, secret, off-limits, compare or beside the exam unless the keeper says so, none from 2026 on. The list is pushed before the first file is read. No count in between.
+
+**The one number: right marks at 2.7 a day, "net-line and column" minus net-line,** both at `at_tornado`, counted once with `gain.py --listed`.
+- **Yes:** the 99.5% range (10,000 draws of 5-day blocks) is above zero, **and** the middle value without the three biggest days is above zero.
+- **A lead, not a gain:** the 90% range is above zero and so is the middle value without the three biggest days. It goes to the joining session as that, and isn't tried again here.
+- **No:** everything else. Then the whole storm is finished as an idea.
+- Shown beside it, deciding nothing: to come, on the ground, just over, early, tornadoes found.
+
+**What the count can see:** on the 140 days the 99% range of a similar difference was about 12 marks to each side, with 177 right. On 342 days, if they are alike, that is about 20 to each side with some 430 right: a gain must be near 5 of 100 to have an even chance of passing. Step 1 had 4.5 of 100 with all three numbers, on days that had chosen them. So a no is the likelier answer, and a no here doesn't show that the column is worth nothing.
