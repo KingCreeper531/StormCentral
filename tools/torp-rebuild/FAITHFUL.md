@@ -20,7 +20,7 @@ And the area under the ROC curve 0.87 or more, and the highest shear the most im
 - The higher levels matter most, because at a few marks a day only the highest probabilities make marks.
 - One repair is allowed. If it still falls short after that, there is no contest under TORP's name.
 
-(Changed at 03:40 UTC on 2026-12-25, before anything had been learned: the levels above 50% and the upper ends, after the keeper's notes and the second reader. The first version is in this file's history.)
+(Changed before 03:31 UTC on 2026-12-25, before anything had been learned: the levels above 50% and the upper ends, after the keeper's notes and the second reader. The first version is in this file's history.)
 
 **Signs that it is the same kind of model** (looked at, not decisive): the highest shear is the most important predictor by far; the Weather Service's Western Region is much weaker (paper: 17 found, 85 false of 100); tornadoes of EF2 and more get higher probabilities.
 

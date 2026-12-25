@@ -100,36 +100,49 @@ def test_set(d):
     return d[d.y >= 0]
 
 
-def measures(y, p, w, rate=0.074):
-    """At 50%, as the mix is and with the ones without a tornado weighted to the paper's share."""
-    from sklearn.metrics import roc_auc_score
+LEVELS, RATE = (0.3, 0.5, 0.7, 0.8, 0.9), 0.074
 
+
+def counts(k, n, y, p, w):
+    """Per group k: hits and false ones at every level, all with and all without a tornado."""
+    c = [np.bincount(k, w * y, n), np.bincount(k, w * (1 - y), n)]
+    for l in LEVELS:
+        c += [np.bincount(k, w * y * (p >= l), n), np.bincount(k, w * (1 - y) * (p >= l), n)]
+    return np.stack(c, 1)
+
+
+def rates(c, mix=True):
+    """Found, right (both of 100) and CSI at every level, from rows of counts. mix: the ones without a tornado weighted to the paper's share."""
+    P, N = c[:, 0], c[:, 1]
+    f = P * (1 - RATE) / RATE / N if mix else 1.0
     out = {}
-    P, N = (w * y).sum(), (w * (1 - y)).sum()
-    for name, f in (("as it is", 1.0), ("paper's mix", P * (1 - rate) / rate / N)):
-        tp, fp = (w * y * (p >= 0.5)).sum(), f * (w * (1 - y) * (p >= 0.5)).sum()
-        out[name] = {"found": 100 * tp / P, "false": 100 * fp / (tp + fp) if tp + fp else np.nan, "csi": tp / (P + fp)}
-    out["auc"] = roc_auc_score(y, p, sample_weight=w)
-    out["share"] = 100 * P / (P + N)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        for i, l in enumerate(LEVELS):
+            tp, fp = c[:, 2 + 2 * i], c[:, 3 + 2 * i] * f
+            out[f"{100 * l:.0f}%"] = {"found": 100 * tp / P, "right": 100 * tp / (tp + fp), "csi": tp / (P + fp)}
     return out
 
 
+def auc(y, p, w):
+    from sklearn.metrics import roc_auc_score
+
+    return float(roc_auc_score(y, p, sample_weight=w))
+
+
 def ranged(t, p, n=2000):
-    """The measures with 95% ranges, days drawn again."""
+    """Everything with 95% ranges, days drawn again."""
     y, w = t.y.to_numpy(float), t.w.to_numpy(float)
-    mid = measures(y, p, w)
     days, k = np.unique(t.day, return_inverse=True)
-    s = np.stack([np.bincount(k, v, len(days)) for v in (w * y * (p >= 0.5), w * (1 - y) * (p >= 0.5), w * y, w * (1 - y))], 1)
+    c = counts(k, len(days), y, p, w)
     rng = np.random.default_rng(1)
-    b = np.stack([s[rng.integers(len(days), size=len(days))].sum(0) for _ in range(n)])
-    f = b[:, 2] * (1 - 0.074) / 0.074 / b[:, 3]
-    for name, q in (("as it is", 1), ("paper's mix", f)):
-        fp = b[:, 1] * q
-        with np.errstate(invalid="ignore", divide="ignore"):
-            r = {"found": 100 * b[:, 0] / b[:, 2], "false": 100 * fp / (b[:, 0] + fp), "csi": b[:, 0] / (b[:, 2] + fp)}
-        for m, v in r.items():
-            mid[name][m] = [round(float(x), 3) for x in (mid[name][m], *np.nanpercentile(v, [2.5, 97.5]))]
-    return {**mid, "points": len(t), "tornadic": int(y.sum()), "days": len(days)}
+    draw = [rng.integers(len(days), size=len(days)) for _ in range(n)]
+    b = np.stack([c[i].sum(0) for i in draw])
+    out = {"objects": len(t), "tornadic": int(y.sum()), "days": len(days), "tornadic of 100, weighted": round(100 * float((w * y).sum() / w.sum()), 2)}
+    out["auc"] = round(auc(y, p, w), 4)
+    for name, mix in (("weighted to the paper's share", True), ("as drawn", False)):
+        mid, all_ = rates(c.sum(0)[None], mix), rates(b, mix)
+        out[name] = {l: {m: [round(float(x), 3) for x in (v[0], *np.nanpercentile(all_[l][m], [2.5, 97.5]))] for m, v in q.items()} for l, q in mid.items()}
+    return out
 
 
 if __name__ == "__main__":
@@ -142,6 +155,7 @@ if __name__ == "__main__":
         # Weeks stay together.
         week = {x: pd.Timestamp(x).toordinal() // 7 for x in days}
         fold = d.day.map(week).map(lambda w: hash((w * 2654435761) % 2**32) % 5).to_numpy()
+        print("share, area, then at 50%: CSI, found, right; at 80%: found, right; points, tornadic ones")
         for share in (0.1, 0.25, 0.5, 1.0):
             rows = []
             for f in (0, 1):
@@ -150,8 +164,10 @@ if __name__ == "__main__":
                 tr = tr[tr.day.isin(set(keep[: int(len(keep) * share)]))].reset_index(drop=True)
                 te = test_set(d[fold == f]).reset_index(drop=True)
                 m, use = published(tr, trees=60, first=40)
-                r = measures(te.y.to_numpy(float), m(te), te.w.to_numpy(float))
-                rows.append((r["auc"], r["paper's mix"]["csi"], r["paper's mix"]["found"], r["paper's mix"]["false"], int(use.sum())))
+                y, w, p = te.y.to_numpy(float), te.w.to_numpy(float), m(te)
+                p[te.shear.to_numpy() < 0.006] = 0
+                r = rates(counts(np.zeros(len(te), int), 1, y, p, w))
+                rows.append((auc(y, p, w), r["50%"]["csi"][0], r["50%"]["found"][0], r["50%"]["right"][0], r["80%"]["found"][0], r["80%"]["right"][0], int(use.sum()), int(tr.y[use].sum())))
             print(share, np.round(np.mean(rows, 0), 3), flush=True)
     elif what == "fit":
         d = pd.read_parquet(a[0])
