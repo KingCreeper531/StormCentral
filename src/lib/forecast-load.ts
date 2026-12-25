@@ -4,7 +4,7 @@ import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/o
 import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { translator, type Translator } from "./i18n/core";
-import { fetchNwsForecast } from "./nws-forecast";
+import { fetchNwsForecast, nwsGrid } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
 import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
@@ -107,7 +107,10 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
       notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
     }),
   };
-  return firstAnswer([...askOpenMeteo(lat, lon, null), ...own, nws], signal);
+  const [first, again] = askOpenMeteo(lat, lon, null) as [Try<Forecast>, Try<Forecast>];
+  // A slow answer may be none: the code that reads the other forecast comes in meanwhile.
+  const slow = { ...again, run: (s: AbortSignal) => (void nwsGrid(), again.run(s)) };
+  return firstAnswer([first, slow, ...own, nws], signal);
 }
 
 /** Whether this came because Open-Meteo has nothing. It says so itself, and that matters more than any other notice. */
