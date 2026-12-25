@@ -11,9 +11,13 @@ export const choseTheirPlace = (l: Pick<AppLocation, "source"> | undefined) => l
 /** Nobody chose it: the weather of an example, never to be taken for the reader's own. A link's place is what somebody was sent to see. */
 export const isExample = (l: Pick<AppLocation, "source">) => l.source === "default";
 
-/** The place the app starts with is somebody's own after all: they saved it, or have its warnings sent. They never had to look for it. */
-export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon">, { places, settings }: { places: readonly { lat: number; lon: number }[]; settings: { enabled: boolean; watchCurrent: boolean } }) =>
-  isExample(l) && ((settings.enabled && settings.watchCurrent) || places.some((p) => Math.abs(p.lat - l.lat) < 0.01 && Math.abs(p.lon - l.lon) < 0.01));
+/**
+ * The place the app starts with is somebody's own after all: they saved it, or have its warnings sent. They never had to
+ * look for it. `asked`: the question was answered or closed. Until then it's to stay: whoever switches notifications on
+ * before it hasn't said where they live, and may be waiting for the warnings of another place.
+ */
+export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon">, { places, settings }: { places: readonly { lat: number; lon: number }[]; settings: { enabled: boolean; watchCurrent: boolean } }, asked: boolean) =>
+  isExample(l) && ((asked && settings.enabled && settings.watchCurrent) || places.some((p) => Math.abs(p.lat - l.lat) < 0.01 && Math.abs(p.lon - l.lon) < 0.01));
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 
