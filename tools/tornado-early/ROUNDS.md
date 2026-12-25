@@ -161,7 +161,7 @@ Written down before the results are known:
 
 **Three of those days changed, still before any result** (2026-12-25 00:40 UTC): since 22:11 the test path keeps 140 open days beside the exam as a reserve for the joined version, and nobody else counts there. Three of the 49 are among them (2024-05-19, 2024-05-24, 2024-08-18). They are left out, and days 102 to 104 of `to-read/first.txt` take their place. The rest of the rule stays: right of 100 at 4 marks a day, once, 90%.
 
-**What was already done with the reserve before it was one:** 21 of its 140 days are in my 285. The kept recipe has learned from them, and 18 of them are among the 120 days that rounds 1 to 12 were counted on. So for my part these 21 are not fresh days, and the joined version should be shown without them as well. From now on I neither learn from nor count on any reserve day. 30 of the 342 days to be read are reserve days too: they are left out, 312 remain.
+**What was already done with the reserve before it was one:** 21 of its 140 days are in my 285. The kept recipe has learned from them, and 18 of them are among the 120 days that rounds 1 to 12 were counted on. So for my part these 21 are not fresh days, and the joined version should be shown without them as well. The test path agrees: there the joined version is decided on the other 119 days, and all 140 are shown beside it. For the 119 it gets my chances and places only, scored by the kept recipe without outcomes, after the days still to be read, and only if the joined version passes on the open days. From now on I neither learn from nor count on any reserve day. 30 of the 342 days to be read are reserve days too: they are left out, 312 remain.
 
 ## Round 12: more days (try 1 of 10)
 
