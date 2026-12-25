@@ -65,10 +65,11 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
   const [current, setCurrent] = useState<MosaicAreaId | null>(null);
   const area = areaForLoop(current, inView);
   if (area !== current) setCurrent(area);
-  const intl = (over?.intl && at?.intl) || "";
+  const { lat, lon } = over?.place ?? { lat: 0, lon: 0 };
+  // Before the map says what it shows, the place does: "no radar here" would be wrong in Tokyo.
+  const intl = !over?.intl ? "" : at ? at.intl : intlRadarsInView([lon, lat, lon, lat]).map((r) => r.id).join(",");
   const abroad = useMemo(() => (intl ? (intl.split(",") as IntlRadarId[]) : NO_COUNTRY), [intl]);
   const foreign = !area && abroad.length > 0;
-  const { lat, lon } = over?.place ?? { lat: 0, lon: 0 };
   const lower48 = at ? at.lower48 : lower48InView([lon, lat, lon, lat]);
   const canada = at ? at.canada : canadaInView([lon, lat, lon, lat]);
   const found = useMemo<MosaicAreas>(() => ({ area: area ?? (foreign ? "conus" : null), seen: !!area, others: inView.filter((a) => a !== area), lower48: area === "conus" ? lower48 : foreign, canada: area === "conus" && canada, abroad }), [area, foreign, inView, lower48, canada, abroad]);

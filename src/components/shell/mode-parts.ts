@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { readEarlyStorms } from "@/hooks/queries";
-import { preloadPart } from "@/hooks/use-part";
+import { isLoaded, preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
 import type { Connection } from "@/lib/connection";
 import { askRest } from "@/lib/early";
@@ -12,7 +12,7 @@ import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 import { loadOwnMap } from "../map/own-map-code";
-import { radarMap } from "../radar/radar-map-code";
+import { radarMap, radarMapCame } from "../radar/radar-map-code";
 
 /** The page's own code took longer than this to come in, ms: a slow line, or a slow phone. */
 const SLOW_START_MS = 1_500;
@@ -39,9 +39,6 @@ export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   air: () => import("../modes/air-mode").then((m) => m.AirModePage),
   professional: () => import("../pro/professional-page").then((m) => m.ProfessionalPage),
 };
-
-/** All of a mode's code: the radar's map is a part of its own. */
-const wholeMode = (id: ModeId) => preloadPart(MODE_CODE[id]).then(() => (id === "severe" ? preloadPart(radarMap) : undefined));
 
 /** The typeface of the figures on the radar, the rivers and the like. Daily starts without it (app/layout), so it comes with the other modes' code. */
 function loadFiguresFont() {
@@ -86,7 +83,11 @@ export const useLinkAhead = () => (useQuiet((s) => s.quiet) ? null : false);
 /** Calls `begin` once the open mode's code is in, or can't be had; what's returned calls it off. On a slow line the others' code would share the line with it. */
 export function onceOpen(open: ModeId, begin: () => void): () => void {
   let on = true;
-  void wholeMode(open).then(() => on && begin());
+  // The radar's map is a part of its own, and the page asks for it in its own time (radar/map-stage).
+  void preloadPart(MODE_CODE[open]).then(async () => {
+    if (open === "severe" && isLoaded(MODE_CODE.severe)) await radarMapCame;
+    if (on) begin();
+  });
   return () => void (on = false);
 }
 
@@ -105,7 +106,8 @@ export function useModesAhead(mode: ModeId, ready: boolean) {
       const id = left.shift();
       if (!id) return;
       loadFiguresFont();
-      await wholeMode(id);
+      await preloadPart(MODE_CODE[id]);
+      if (id === "severe") await preloadPart(radarMap);
       wait(0);
     };
     // One at a time, each in a quiet moment (Safari has no idle callback).

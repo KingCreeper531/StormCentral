@@ -3,12 +3,13 @@
 import { Marker } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { nameRule, nameSpot, placeLabel, type StormMark } from "@/lib/map-marks";
-import { mapLook, wordColors } from "@/lib/map-mark-colors";
+import { nameRule, placeLabel, type StormMark } from "@/lib/map-marks";
+import { mapLook } from "@/lib/map-mark-colors";
 import { townFilters } from "@/lib/map/dress";
 import { useAppStore } from "@/store/app-store";
 import { mapAlive, useMapContext } from "../map-view";
-import { halo, isSmallMap, nameBlockers } from "./mark-dom";
+import { isSmallMap, nameBlockers } from "./mark-dom";
+import { placeMark } from "./place-mark";
 import { useMarkColors } from "./use-mark-colors";
 
 const NO_STORMS: readonly Pick<StormMark, "now">[] = [];
@@ -49,21 +50,7 @@ export function UserMarker({
 
   useEffect(() => {
     if (!map) return;
-    const small = isSmallMap(map);
-    const size = small ? 18.5 : 20.5;
-    const el = document.createElement("div");
-    el.className = "pointer-events-none";
-    el.style.cssText = `width:${size}px;height:${size}px`;
-    const disc = document.createElement("div");
-    disc.className = "grid size-full place-items-center rounded-full";
-    disc.style.cssText = `background:${colors.ink};border:2.5px solid ${colors.frame};box-sizing:border-box`;
-    disc.setAttribute("role", "img");
-    disc.setAttribute("aria-label", t("Selected location"));
-    const dot = document.createElement("span");
-    dot.className = "block rounded-full";
-    dot.style.cssText = `width:${size * 0.42}px;height:${size * 0.42}px;background:${colors.dot}`;
-    disc.append(dot);
-    el.append(disc);
+    const { el, put } = placeMark({ small: isSmallMap(map), colors, label, look: storm ? "light" : look, says: t("Selected location") });
     const marker = new Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
     if (!label) {
       return () => {
@@ -72,24 +59,11 @@ export function UserMarker({
       };
     }
 
-    // Over a storm's colours dark on light reads best on every map; on a quiet map the words follow the map.
-    const words = wordColors(storm ? "light" : look, colors);
-    const text = document.createElement("span");
-    text.textContent = label;
-    text.dataset.mapName = "";
-    text.style.cssText = `position:absolute;white-space:nowrap;font-family:var(--font-sans);font-weight:700;font-size:${small ? 15 : 16}px;line-height:20px;color:${words.text};text-shadow:${halo(words.halo, 2.2)}`;
-    el.append(text);
     const blockers = nameBlockers(map, "place-name-room");
-    const r = size / 2;
     const place = () => {
       if (!mapAlive(map)) return;
-      const box = map.getContainer();
-      const [w, h] = [text.offsetWidth, text.offsetHeight];
-      const { x, y } = nameSpot({ at: map.project([lon, lat]), map: { w: box.clientWidth, h: box.clientHeight }, size: { w, h }, r }, { side, flip, over });
-      text.style.left = `${r + x}px`;
-      text.style.top = `${r + y}px`;
+      const { x0, x1, y0, y1 } = put(map.project([lon, lat]), map.getContainer(), { side, flip, over });
       // The disc and the name as one box.
-      const [x0, x1, y0, y1] = [Math.min(-r, x), Math.max(r, x + w), Math.min(-r, y), Math.max(r, y + h)];
       blockers.set([{ at: { lat, lon }, dx: (x0 + x1) / 2, dy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }]);
     };
     place();

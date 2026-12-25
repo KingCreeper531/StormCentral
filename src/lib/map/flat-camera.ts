@@ -49,18 +49,12 @@ export class FlatCamera {
   /** Where all of it stands: what the map opens with. */
   state = (): FlatCameraState => this.at;
 
-  /** The middle of what isn't covered, where the centre lies. */
-  private middle(): { x: number; y: number } {
-    const { top, right, bottom, left } = this.at.padding;
-    return { x: (left + this.box.clientWidth - right) / 2, y: (top + this.box.clientHeight - bottom) / 2 };
-  }
-
   project = (at: { lng: number; lat: number } | [number, number]): { x: number; y: number } => {
     const [lng, lat] = Array.isArray(at) ? at : [at.lng, at.lat];
     const scale = 512 * 2 ** this.at.zoom;
     const [x, y] = inWorld(lng, lat);
     const [cx, cy] = inWorld(...this.at.center);
-    const m = this.middle();
+    const m = middle(this);
     return { x: m.x + (x - cx) * scale, y: m.y + (y - cy) * scale };
   };
 
@@ -72,6 +66,9 @@ export class FlatCamera {
     this.say("moveend", e);
   };
   easeTo = (to: Partial<FlatCameraState>) => this.jumpTo(to);
+  // As the zoom buttons ask the map.
+  zoomIn = (_?: object, e?: Moved) => this.jumpTo({ zoom: bounded(this.at.zoom + 1) }, e);
+  zoomOut = (_?: object, e?: Moved) => this.jumpTo({ zoom: bounded(this.at.zoom - 1) }, e);
 
   // ── A finger or the mouse ─────────────────────────────────────────────────
 
@@ -81,9 +78,9 @@ export class FlatCamera {
     this.held = true;
     this.say("movestart", { originalEvent: e });
   }
-  /** The map follows by so many px. */
-  drag(dx: number, dy: number, e: unknown) {
-    this.at = { ...this.at, center: panned(this.at, dx, dy) };
+  /** What was under a finger at `from` is at `to` now, and `closer` zooms nearer. */
+  drag(from: Spot, to: Spot, closer: number, e: unknown) {
+    this.at = { ...this.at, ...moved(this, from, to, closer) };
     this.say("move", { originalEvent: e });
   }
   letGo(e: unknown) {
@@ -97,11 +94,41 @@ export class FlatCamera {
   }
 }
 
-/** The centre once the map has followed a finger by so many px. */
-export function panned({ center, zoom }: Pick<FlatCameraState, "center" | "zoom">, dx: number, dy: number): [number, number] {
-  const scale = 512 * 2 ** zoom;
-  const [x, y] = inWorld(...center);
-  const to = x - dx / scale;
+/** What a gesture has to know of a camera: this one, or the map. */
+export interface Seen {
+  getContainer(): Box;
+  getCenter(): { lng: number; lat: number };
+  getZoom(): number;
+  getPadding(): Partial<Padding>;
+}
+export interface Spot {
+  x: number;
+  y: number;
+}
+interface Box {
+  clientWidth: number;
+  clientHeight: number;
+}
+
+/** The map has more on both ends; a picture of the whole world, or of a street, isn't what it's for. */
+const bounded = (zoom: number) => Math.max(3, Math.min(14, zoom));
+
+/** The middle of what isn't covered, where the centre lies. */
+function middle(c: Seen): Spot {
+  const { top = 0, right = 0, bottom = 0, left = 0 } = c.getPadding();
+  const { clientWidth, clientHeight } = c.getContainer();
+  return { x: (left + clientWidth - right) / 2, y: (top + clientHeight - bottom) / 2 };
+}
+
+/** The centre and zoom once what was at `from` is at `to`, with the zoom changed by `closer` around it. */
+export function moved(c: Seen, from: Spot, to: Spot, closer = 0): Pick<FlatCameraState, "center" | "zoom"> {
+  const m = middle(c);
+  const zoom = closer ? bounded(c.getZoom() + closer) : c.getZoom();
+  const [before, after] = [512 * 2 ** c.getZoom(), 512 * 2 ** zoom];
+  const { lng, lat } = c.getCenter();
+  const [cx, cy] = inWorld(lng, lat);
+  const x = cx + (from.x - m.x) / before - (to.x - m.x) / after;
+  const y = cy + (from.y - m.y) / before - (to.y - m.y) / after;
   // Past the date line it's the other side's longitude, as on the map.
-  return fromWorld(to - Math.floor(to), Math.max(0, Math.min(1, y - dy / scale)));
+  return { center: fromWorld(x - Math.floor(x), Math.max(0, Math.min(1, y))), zoom };
 }

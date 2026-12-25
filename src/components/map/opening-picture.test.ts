@@ -457,7 +457,7 @@ describe("before there's a map", () => {
   it("goes along with a finger, and has the new view's tiles once that lets go", async () => {
     const { camera } = await early();
     camera.grab({});
-    camera.drag(-600, 20, {});
+    camera.drag({ x: 0, y: 0 }, { x: -600, y: 20 }, 0, {});
     expect(canvases.land!.style.transform).toMatch(/^translate\(-(600|599\.9+\d*)(\.0+\d*)?px,\s?(20|19\.9+\d*)(\.0+\d*)?px\)/);
     await settle();
     expect(asked).toEqual([]);

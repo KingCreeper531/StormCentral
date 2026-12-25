@@ -30,7 +30,7 @@ import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
-import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair, type Zooms } from "../radar/tools";
 import { keepView } from "@/lib/keep-view";
 import { takeView } from "@/lib/take-view";
 import type { Padding } from "@/lib/map/padding";
@@ -201,8 +201,11 @@ export function SevereMode() {
   const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning, desktop ? 0 : slabH);
   const { touched, opens } = frame;
   const given = useRef(back?.map);
+  /** What there is before the map is ready: its zoom buttons work from the first moment on. */
+  const [early, setEarly] = useState<Zooms | null>(null);
   const onMapMade = useCallback(
-    (map: FramedMap, goesOn: boolean) => {
+    (map: FramedMap & Zooms, goesOn: boolean) => {
+      setEarly(map);
       opens(map, goesOn);
       const view = given.current;
       if (!view) return;
@@ -368,6 +371,7 @@ export function SevereMode() {
               onReady={setMap}
               onMap={onMapMade}
               framed={frame.view != null}
+              reframe={frame.view === "wide" ? frame.showWide : frame.showWarning}
               tilted={!!(back?.map?.pitch || back?.map?.bearing)}
               padding={padding}
               calm={wanted ? null : calm}
@@ -395,7 +399,7 @@ export function SevereMode() {
                 </div>
                 {!short && (
                   <div ref={stripRef} className="absolute right-[16px] bottom-[16px] z-[35]">
-                    <ToolStrip map={map} tools={tools} onTouch={touched} />
+                    <ToolStrip map={map} early={early} tools={tools} onTouch={touched} />
                   </div>
                 )}
               </>
@@ -418,7 +422,7 @@ export function SevereMode() {
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (
-                <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
+                <ZoomPair map={map} early={early} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
             </div>
 

@@ -60,12 +60,20 @@ function useToolList(tools: RadarTools, map: MlMap | null) {
 }
 
 /** Zooms like the map's own buttons, and tells the page the person has the map now. */
-function useZoom(map: MlMap | null, onTouch: () => void) {
+/** What the zoom buttons move: the map, or the camera before there's one (./map-stage). */
+export interface Zooms {
+  zoomIn(o?: object, e?: { originalEvent?: unknown }): unknown;
+  zoomOut(o?: object, e?: { originalEvent?: unknown }): unknown;
+}
+
+function useZoom(map: Zooms | null, onTouch: () => void) {
   return useCallback(
     (by: 1 | -1) => (e: React.MouseEvent) => {
+      // Nothing to move: then it isn't the person's map yet either, and still goes to a warning.
+      if (!map) return;
       onTouch();
-      if (by > 0) map?.zoomIn({}, { originalEvent: e.nativeEvent });
-      else map?.zoomOut({}, { originalEvent: e.nativeEvent });
+      if (by > 0) map.zoomIn({}, { originalEvent: e.nativeEvent });
+      else map.zoomOut({}, { originalEvent: e.nativeEvent });
     },
     [map, onTouch],
   );
@@ -96,9 +104,9 @@ const STRIP_BUTTON =
   "flex min-h-[50px] w-full flex-col items-center justify-center gap-[3px] px-1 text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 aria-pressed:bg-surface-3 aria-pressed:text-accent [--focus-offset:-3px]";
 
 /** Desktop: zoom, the way back to flat in 3D, and tools down the right edge of the map, each with its name. */
-export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, className }: { map: MlMap | null; tools: RadarTools; onTouch: () => void; className?: string }) {
+export const ToolStrip = memo(function ToolStrip({ map, early, tools, onTouch, className }: { map: MlMap | null; /** Zoomed until the map is there. */ early: Zooms | null; tools: RadarTools; onTouch: () => void; className?: string }) {
   const t = useT();
-  const zoom = useZoom(map, onTouch);
+  const zoom = useZoom(map ?? early, onTouch);
   const list = useToolList(tools, map);
   const tilt = useMapTilt(map);
   return (
@@ -132,9 +140,9 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
 export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 [--focus-offset:-3px]";
 
 /** Phones: the two zoom buttons (and the way back to flat in 3D), after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
-export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, hidden = false, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
+export const ZoomPair = memo(function ZoomPair({ map, early, onTouch, before, hidden = false, className }: { map: MlMap | null; /** Zoomed until the map is there. */ early: Zooms | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
   const t = useT();
-  const zoom = useZoom(map, onTouch);
+  const zoom = useZoom(map ?? early, onTouch);
   return (
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", hidden && "min-[20rem]:not-focus-within:sr-only", className)}>
       {before}
