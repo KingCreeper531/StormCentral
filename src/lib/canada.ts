@@ -13,6 +13,9 @@ export const isCanadianZone = (zone: string | null | undefined): boolean => !!zo
 const MEXICO = new Set("Mexico_City Cancun Merida Monterrey Matamoros Chihuahua Ciudad_Juarez Ojinaga Mazatlan Bahia_Banderas Hermosillo Tijuana".split(" ").map((z) => `America/${z}`));
 export const isMexicanZone = (zone: string | null | undefined): boolean => !!zone && MEXICO.has(zone);
 
+/** Environment Canada's own page for a place, as its city forecasts link to it. */
+export const canadaPage = (lang: CanadaLang, { lat, lon }: LatLon): string => `https://${lang === "fr" ? "meteo.gc.ca/fr" : "weather.gc.ca/en"}/location/index.html?coords=${lat.toFixed(2)},${lon.toFixed(2)}`;
+
 /** The terms Environment Canada's data comes with. */
 export const CANADA_LICENCE = "https://eccc-msc.github.io/open-data/en/licence/";
 

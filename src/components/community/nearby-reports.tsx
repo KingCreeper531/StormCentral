@@ -128,6 +128,8 @@ const Entry = ({ item, now }: { item: NearbyReport; now: number }) => (item.kind
 const FEW = 3;
 const MANY = 15;
 const NONE: PostDto[] = [];
+/** "The nearest one right now" from further away than 250 miles is of no use to anybody. */
+const NEAREST_KM = 402;
 
 /**
  * What people saw around the place in the last day: the National Weather Service's official storm reports with our
@@ -159,7 +161,9 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const nearest = official.data?.nearest;
   const last: NearbyReport | undefined = posts[0]
     ? { kind: "post", id: posts[0].id, at: posts[0].createdAt, km: posts[0].distanceKm ?? 0, post: posts[0] }
-    : nearest && { kind: "lsr", id: nearest.id, at: Date.parse(nearest.time), km: haversineKm(loc, nearest), report: nearest };
+    : nearest && haversineKm(loc, nearest) <= NEAREST_KM
+      ? { kind: "lsr", id: nearest.id, at: Date.parse(nearest.time), km: haversineKm(loc, nearest), report: nearest }
+      : undefined;
 
   return (
     <Chapter

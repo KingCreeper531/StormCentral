@@ -182,6 +182,7 @@ function CanadaPart({ watched }: { watched: readonly SavedPlace[] }) {
           { value: "fr", label: "Français" },
         ]}
       />
+      <p className="note mt-1.5">{t("For notifications. The app's pages have Canada's text in English.")}</p>
       {enabled && check && (
         <p role="status" className={cn("note mt-2", late && "font-medium text-ink")}>
           {late

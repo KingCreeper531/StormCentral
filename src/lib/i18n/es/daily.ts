@@ -236,6 +236,9 @@ export const DAILY: Record<string, string> = {
   "Record low": "Mínima récord",
   "{pct}% of normal": "{pct}% de lo normal",
   "Last 30 days": "Últimos 30 días",
+  "Records since {since} for {station}, from NOAA ACIS. It has no normals.": "Récords desde {since} de {station}, de NOAA ACIS. No tiene valores normales.",
+  "Records since {since} for {station} ({distance} away), from NOAA ACIS. It has no normals.":
+    "Récords desde {since} de {station} (a {distance}), de NOAA ACIS. No tiene valores normales.",
   "Official {from}–{to} normals and records since {since} for {station}, from NOAA ACIS.":
     "Normales oficiales {from}–{to} y récords desde {since} para {station}, de NOAA ACIS.",
   "Official {from}–{to} normals and records since {since} for {station} ({distance} away), from NOAA ACIS.":
