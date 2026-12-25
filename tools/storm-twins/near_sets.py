@@ -68,12 +68,12 @@ def main(listed, span, tors, folder, out):
         i = int(np.argmin(d)) if d else -1
         if i < 0 or d[i] > 10:
             why["no rotation found at zero" + (" (no radar at 25 to 100 km)" if not ((far >= 25) & (far <= 110)).any() else "")] += 1
-            continue
-        early = [p for p in near if p["t0"] < T and p["id"] != q["id"] and truth.km(*moved(R[i], p["t0"]), p["lat"], p["lon"]) <= 25]
-        if early:
+            i = -1  # its quiet storms can still be looked at as pictures
+        elif any(p["t0"] < T and p["id"] != q["id"] and truth.km(*moved(R[i], p["t0"]), p["lat"], p["lon"]) <= 25 for p in near):
             why["another tornado of the storm before"] += 1
-            continue
-        why["in a line" if R[i]["line"] else "a storm of its own"] += 1
+            i = -1
+        if i >= 0:
+            why["in a line" if R[i]["line"] else "a storm of its own"] += 1
         for j, r in enumerate(R):
             if j != i:
                 if not r["alive"] or any(truth.km(*moved(r, p["t0"]), p["lat"], p["lon"]) <= 25 for p in near):
