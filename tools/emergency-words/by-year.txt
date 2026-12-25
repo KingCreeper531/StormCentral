@@ -1,0 +1,28 @@
+year          2007  2008  2009  2010  2011  2012  2013  2014  2015  2016  2017  2018  2019  2020  2021  2022  2023  2024  2025  2026
+real            16    25    23    48   165   101   134    95   124   165   123   135   134    95   145    48   106   219   138   130
+page missed      4    23    22    37    98    47    81    24    14     8     5     7    13     2     0     0     0     1     0     0
+night missed    13     5    19    19    61    41    57    23    14     5     3     6     1     1     0     2     2     8     2     0
+page false       0     0     0     0     1     0     4     1     0     1     4     1     2     0     0     0     1     5     1     0
+office  BMX  SGF  EWX  JKL  CHS  LMK  MEG  OHX  LZK  CTP  LWX  DLH  FGF  GSP  IWX  HUN  SHV  RAH  PUB  TOP  LIX  ILX  ABQ  CRP  ALY
+real    120   50   75   39   25   22   79   37   52   30   41   13    5   58   11   54   52   51   15   12   96    9   65   13   13
+page     64   15   14    8   10   11   18    7    6    7    6    6    4    2    7   21    6    3    0    0    4    5    4    4    3
+night    71   21   17   12    9    9    9    8    8    7    6    6    5    5    5    5    5    4    4    4    4    4    4    3    3
+offices with a real one 93 night missed at 50 page 50
+
+SINCE 2020 missed by page or night: 16
+2621 FFSRNK 2020 O.CON.KRNK.FF.W.0003.000 P N HEADLINE ONLY None | 0T0000Z.OO/ Tazewell VA- 136 PM EST Thu Feb 6 2020 ...FLASH FLOOD EMERGENCY REMAINS IN EFFECT FOR TAZEWELL COUNTY. SIGNIFICANT FLOODING ONGOING, SHELTERS O
+2622 FFSRNK 2020 O.CON.KRNK.FF.W.0003.000 P - HEADLINE ONLY None | 0T0000Z.OO/ Tazewell VA- 345 PM EST Thu Feb 6 2020 ...FLASH FLOOD EMERGENCY FOR TAZEWELL COUNTY CONTINUES. SIGNIFICANT FLOODING ONGOING, SHELTERS OPENING, 
+4417 FFSTSA 2022 O.CON.KTSA.FF.W.0009.000 - N own ['CONSIDERABLE'] | tions of Okfuskee, Okmulgee, and Muskogee counties. A Flash Flood Emergency is in effect for Okfuskee county. Between 3 and 7 inches of rain have fallen ac
+4418 FFSTSA 2022 O.COR.KTSA.FF.W.0009.000 - N own ['CONSIDERABLE'] | tions of Okfuskee, Okmulgee, and Muskogee counties. A Flash Flood Emergency is in effect for Okmulgee county. Between 3 and 7 inches of rain have fallen ac
+5752 FFSGSP 2024 O.CON.KGSP.FF.W.0091.000 - N own ['CONSIDERABLE'] | ather Mountain State Park and Ramseytown. Note that a flash flood emergency remains in place for Mitchell and Avery Counties for extensive catastrophic flo
+12638 FFWOKX 2023 O.EXT.KOKX.FF.W.0009.000 - N own ['CONSIDERABLE'] | s the Rockland county portion of the warning, where a Flash Flood Emergency remains in effect. PRECAUTIONARY/PREPAREDNESS ACTIONS... Turn around, don't dro
+12640 FFWOKX 2023 O.EXT.KOKX.FF.W.0009.000 - N own None |  and Airmont. Portions of Rockland county remain in a Flash Flood Emergency. PRECAUTIONARY/PREPAREDNESS ACTIONS... Turn around, don't drown when encounteri
+13112 FFWHGX 2024 O.EXT.KHGX.FF.W.0010.000 - N own ['CONSIDERABLE'] | e warned area. Flash flooding is already occurring. A Flash Flood Emergency remains in effect for portions of the warned area. HAZARD...Life threatening fl
+13515 FFWBTV 2024 O.EXT.KBTV.FF.W.0009.000 - N own ['CONSIDERABLE'] | h flooding is ongoing or expected to begin shortly. A Flash Flood Emergency is also embedded within this region east of Danville and towards St. Johnsbury.
+13516 FFWBTV 2024 O.EXT.KBTV.FF.W.0010.000 - N own ['CONSIDERABLE'] | h flooding is ongoing or expected to begin shortly. A Flash Flood Emergency is embedded focused near Morgan Center, Vermont. HAZARD...Life threatening flas
+13517 FFWBTV 2024 O.EXT.KBTV.FF.W.0010.000 - N own ['CONSIDERABLE'] | ams, creeks, and rivers. Flash flooding is ongoing. A Flash Flood Emergency is embedded focused near Morgan Center, Vermont. HAZARD...Life threatening flas
+13745 FFWGSP 2024 O.EXT.KGSP.FF.W.0091.000 - N own ['CONSIDERABLE'] | ather Mountain State Park and Ramseytown. Note that a flash flood emergency remains in place for Mitchell and Avery Counties for extensive catastrophic flo
+13747 FFWGSP 2024 O.EXT.KGSP.FF.W.0083.000 - N own ['CONSIDERABLE'] | Cullasaja, Savannah, Cowee and Tuckasegee. Notably, a flash flood emergency remains in effect for Jackson County, where emergency management has reported c
+13756 FFWGSP 2024 O.NEW.KGSP.FF.W.0115.240 P N own ['CONSIDERABLE'] | h Carolina... * Until 400 PM EDT Saturday. * At 810 AM EDT, Emergency management reported emergency conditions due to flooding across McDowell County
+14318 FFWEWX 2025 O.NEW.KEWX.FF.W.0044.250 - N own ['CONSIDERABLE'] |  Verde, Kerrville-Schreiner Park and Cypress Creek. A Flash Flood Emergency remains in effect for areas along the Guadalupe River. PRECAUTIONARY/PREPAREDNE
+14319 FFWEWX 2025 O.NEW.KEWX.FF.W.0047.250 - N own ['CONSIDERABLE'] | ankersmith, Kronkosky State Natural Area and Crown. A Flash Flood Emergency remains in effect for areas along the Guadalupe River. PRECAUTIONARY/PREPAREDNE

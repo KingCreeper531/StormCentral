@@ -1,0 +1,22 @@
+in force 18452 really 2169 not 16283 (over 10 only mentioned 16273 ) ; warnings with a real one 1144
+WAY A
+  page and web push            missed  386 of 2169 (17.8); whole warnings never named 146 of 1144; falsely named 21 (over 7, mentioned 14) ; ended messages named 63, tests 14
+  push: called its own         missed  455 of 2169 (21.0); whole warnings never named 190 of 1144; falsely named 0 (over 0, mentioned 0) ; ended messages named 0, tests 3
+  Android night alarm          missed  282 of 2169 (13.0); whole warnings never named 117 of 1144; falsely named 0 (over 0, mentioned 0) ; ended messages named 0, tests 3
+  Android in the background    missed  386 of 2169 (17.8); whole warnings never named 146 of 1144; falsely named 21 (over 7, mentioned 14) ; ended messages named 63, tests 14
+WAY B
+  page and web push            missed   28 of 2169 (1.3); whole warnings never named 20 of 1144; falsely named 24 (over 10, mentioned 14) ; ended messages named 71, tests 14
+  push: called its own         missed  256 of 2169 (11.8); whole warnings never named 94 of 1144; falsely named 0 (over 0, mentioned 0) ; ended messages named 1, tests 3
+  Android night alarm          missed  256 of 2169 (11.8); whole warnings never named 94 of 1144; falsely named 0 (over 0, mentioned 0) ; ended messages named 1, tests 3
+  Android in the background    missed   28 of 2169 (1.3); whole warnings never named 20 of 1144; falsely named 24 (over 10, mentioned 14) ; ended messages named 71, tests 14
+in force 18452 really 2169 not 16283 (over 10 only mentioned 16273 ) ; warnings with a real one 1144
+WAY A
+  page and web push            missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 3 (over 2, mentioned 1) ; ended messages named 62, tests 14
+  push: called its own         missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 3 (over 2, mentioned 1) ; ended messages named 62, tests 14
+  Android night alarm          missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 2 (over 2, mentioned 0) ; ended messages named 62, tests 14
+  Android in the background    missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 3 (over 2, mentioned 1) ; ended messages named 62, tests 14
+WAY B
+  page and web push            missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 3 (over 2, mentioned 1) ; ended messages named 62, tests 14
+  push: called its own         missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 3 (over 2, mentioned 1) ; ended messages named 62, tests 14
+  Android night alarm          missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 2 (over 2, mentioned 0) ; ended messages named 62, tests 14
+  Android in the background    missed    5 of 2169 (0.2); whole warnings never named 4 of 1144; falsely named 3 (over 2, mentioned 1) ; ended messages named 62, tests 14
