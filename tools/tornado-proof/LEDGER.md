@@ -60,6 +60,26 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 
 **In all: about 19 looks, about 30 versions.** So these days are for comparing, not for proving (GAIN.md).
 
+## Will version 1 pass its block?
+Written 2026-12-25 09:53 UTC, before any block is open. **Read the number and the doubt together.**
+
+**The number:** in made-up blocks of 170 days, drawn from open days, version 1 meets all four limits in **87 to 93 of 100**. With the exam's 55 days among them it is 85 (475 days) and 91 (615 days).
+
+**The doubt:**
+- **It hangs on how stormy the block's days are.** Of the made-up blocks from the 475 days:
+
+| tornadoes a day in the block | under 2.5 | 2.5 to 2.8 | 2.8 to 3.2 | 3.2 to 3.7 | 3.7 to 4.2 | over 4.2 |
+|---|---|---|---|---|---|---|
+| all four limits met, of 100 | 59 | 72 | 81 | 90 | 95 | 99 |
+
+  The three blocks have 2.8 to 4.2 a day.
+- **On calm weather alone it would fail.** From the 140 days beside the exam and the exam's 55, only 1 of 100 made-up blocks passes: 20 of 100 marks right, 15 of 100 tornadoes found.
+- **The days of the pool aren't quite fresh.** Idea 6 was preferred on them and its level set there. The exam, on fresh days, was weaker (24.7 of 100 right) and would have missed two of the limits.
+- **2026 is unknown.** 104 of the 170 days lie there, all with ProbSevere's version 3. On the 75 open days since that version came, version 1 had 8 of 40 marks right. That shows nothing, neither good nor bad.
+- By years, made-up blocks from 2023, 2024 and 2025 alone pass in 79, 94 and 87 of 100.
+
+**The keeper's feeling, not a count: about four in five.** The lead over ProbTor isn't the weak point (it holds in 98 of 100 even on the calm days); "25 of 100 right" and "20 of 100 found" are.
+
 ## Open days that nobody has used
 As of 2026-12-25 07:52 UTC. Since 2023 there are 560 open days besides the compare days. 232 are used up by both paths and the join. 21 of the reserve were read early by path 2. The other **307 are kept for the one count of a version 2** (`VERSION-2.md`); path 2 hasn't scored them yet. Version 1 has been counted on all 560, and the contest with TORP uses 420 of them; neither chooses anything for a later version. **After version 2's count none is left.** A version 3 can be tested on a block of its own, or on **the days from December 24, 2026 on** (RULES.md, "the unseen block"): they are closed to everybody who builds, their data stay in the public archives, and from late May 2027 there are 150 of them. That needs no live run. What a live run adds stands in `LIVE.md`.
 

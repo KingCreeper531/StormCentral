@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "3b4798e96f44d5d6ea524ffe990b7a33ab78c14cb83af488a7a138520a303c94",
+  "RULES.md": "ad4d947dcf08dee9366671d80476a4e90d6f0bf0dc9815628a3c6a2b89c26cf0",
   "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
@@ -34,6 +34,7 @@
   "Still version 4, 2026-12-24 22:45 UTC: RULES.md allows a candidate six hours instead of four for 170 days.",
   "Version 5, 2026-12-25 03:26 UTC, before any candidate was handed over frozen, before the exam and before any block: a second opponent, a rebuild of the published recipe of NOAA's TORP (TORP.md, contest.py). judge.py, prepare.py, the four limits, all days and the three blocks are the same as in version 4, so nothing has to be counted again. gain.py only prints one more range (95%).",
   "Still version 5, 2026-12-25 04:41 UTC, before any test of the rebuild: TORP.md allows it one departure from the paper (learning from all objects), says how \"faithful\" is read then, and that the sentence has to name it (contest.py --change). Nothing that counts marks changed.",
-  "Still version 5, 2026-12-25 05:06 UTC, before the join is counted: TORP.md, if a joined version goes to the contest, its count days are named anew."
+  "Still version 5, 2026-12-25 05:06 UTC, before the join is counted: TORP.md, if a joined version goes to the contest, its count days are named anew.",
+  "Still version 5, 2026-12-25 09:53 UTC, before any block is open: RULES.md says that the blocks are used in the order of their numbers, so that the keeper can't pick one. Nothing that counts marks changed."
  ]
 }
