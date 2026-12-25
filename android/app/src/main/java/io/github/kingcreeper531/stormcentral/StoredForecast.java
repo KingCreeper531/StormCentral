@@ -338,7 +338,7 @@ final class StoredForecast {
         t.runHours = new int[runs.size()];
         t.runHeavy = new int[runs.size()];
         t.runFaint = new boolean[runs.size()];
-        t.runLater = !runs.isEmpty() && runs.get(0).get(0).at - now > HOUR;
+        t.runLater = new boolean[runs.size()];
         String falls = falls(t.code, t.hiC);
         boolean rain = falls.startsWith("rain");
         boolean snow = falls.endsWith("snow");
@@ -346,6 +346,7 @@ final class StoredForecast {
         for (int i = 0; i < t.runs.length; i++) {
             String kind = runs.get(i).get(0).kind;
             t.runs[i] = kind;
+            t.runLater[i] = runs.get(i).get(0).at - now > HOUR;
             t.runHours[i] = clockHour(runs.get(i).get(0).at, offsetSeconds);
             t.runHeavy[i] = -1;
             for (Hour h : runs.get(i)) if (t.runHeavy[i] < 0 && isWorst(h.code)) t.runHeavy[i] = clockHour(h.at, offsetSeconds);
@@ -405,8 +406,8 @@ final class StoredForecast {
         int[] runHeavy = {};
         /** Heavy snow with so small a chance that it's only "a chance of". */
         boolean[] runFaint = {};
-        /** The first begins more than an hour from now. */
-        boolean runLater;
+        /** Begins more than an hour from now. */
+        boolean[] runLater = {};
     }
 
     /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
@@ -441,11 +442,12 @@ final class StoredForecast {
             t.runHours = new int[runs.length()];
             t.runHeavy = new int[runs.length()];
             t.runFaint = new boolean[runs.length()];
+            t.runLater = new boolean[runs.length()];
             for (int i = 0; i < t.runs.length; i++) {
                 JSONObject r = runs.optJSONObject(i);
                 t.runs[i] = r == null ? "" : r.optString("kind");
                 t.runFaint[i] = r != null && r.optBoolean("faint");
-                if (i == 0) t.runLater = r != null && r.optLong("at") - now > HOUR;
+                t.runLater[i] = r != null && r.optLong("at") - now > HOUR;
                 t.runHeavy[i] = r == null || !r.has("heavy") ? -1 : clockHour(r.optLong("heavy"), f.optLong("utcOffsetSeconds", 0));
                 t.runHours[i] = r == null ? 0 : clockHour(r.optLong("at"), f.optLong("utcOffsetSeconds", 0));
             }

@@ -71,20 +71,22 @@ export function dayWords(code: number | null, course: DayCourse | null, name: st
   if (runs.length < 2 && (one.heavy == null || (one.heavy === one.at && one.kind !== "snow")) && (!more || one.kind === "rain")) return name;
   const from = (text: string, first: string, r: DayRun) => t(text, { first, then: t(words(r)), time: clock(r.at) });
   const heavier = (first: string, r: DayRun) => (!r.faint && r.heavy != null && r.heavy > r.at ? t(r.kind === "storm" ? "{first}, with hail from {time}" : "{first}, heavy from {time}", { first, time: clock(r.heavy) }) : first);
-  const begins = (first: string) => (one.at - since > SOON_MS ? t("{first} from {time}", { first, time: clock(one.at) }) : first);
+  const begins = (first: string, r: DayRun) => (r.at - since > SOON_MS ? t("{first} from {time}", { first, time: clock(r.at) }) : first);
   let said: string;
-  if (runs.length <= MOST_RUNS && new Set(runs.map((r) => r.kind)).size === runs.length) said = runs.slice(1).reduce((text, r) => heavier(from("{first}, then {then} from {time}", text, r), r), heavier(begins(t(title(one))), one));
+  if (runs.length <= MOST_RUNS && new Set(runs.map((r) => r.kind)).size === runs.length) said = runs.slice(1).reduce((text, r) => heavier(from("{first}, then {then} from {time}", text, r), r), heavier(begins(t(title(one)), one), one));
   else {
     // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin, what's lighter before them by itself.
     const parts = runs.flatMap((r): DayRun[] =>
       r.kind === "mix" ? [{ kind: "rain", at: r.at }, { kind: "snow", at: r.at }] : !r.faint && r.heavy != null && r.heavy > r.at ? [{ kind: r.kind, at: r.at }, { ...r, at: r.heavy }] : [r],
     );
-    const each = parts.filter((r, i) => !parts.slice(0, i).some((x) => x.kind === r.kind && (x.heavy != null || r.heavy == null)));
-    const [plain, danger] = [false, true].map((d) => each.slice(1).filter((r) => isDanger(r) === d)) as [DayRun[], DayRun[]];
-    said = t(title(each[0]!));
+    const each = parts.filter((r, i) => !parts.slice(0, i).some((x) => x.kind === r.kind && x.faint === r.faint && (x.heavy != null || r.heavy == null)));
+    // What's only "a chance of" doesn't stand before what is likely.
+    const lead = each.find((r) => !r.faint) ?? each[0]!;
+    const [plain, danger] = [false, true].map((d) => each.filter((r) => r !== lead && isDanger(r) === d)) as [DayRun[], DayRun[]];
+    said = t(title(lead));
     if (plain.length > 1) said = t("{first}, {then}", { first: said, then: t(words(plain.shift()!)) });
     if (plain.length) said = t("{first} and {then}", { first: said, then: t(words(plain[0]!)) });
-    said = danger.reduce((text, r) => from("{first}, {then} from {time}", text, r), begins(said));
+    said = danger.reduce((text, r) => from("{first}, {then} from {time}", text, r), begins(said, lead));
   }
   return more ? t("{first}, {then} possible", { first: said, then: t(NAME[own]) }) : said;
 }
