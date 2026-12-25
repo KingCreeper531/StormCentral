@@ -3,6 +3,7 @@ package io.github.kingcreeper531.stormcentral;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
 import org.junit.Before;
@@ -184,6 +185,35 @@ public class StoredForecastTest {
         late = StoredForecast.briefing(f, NOW + 4 * HOUR);
         assertEquals(95, late.pop);
         assertEquals(65, late.code);
+    }
+
+    /** "None", "little" or a figure where the page says so, and snow for snow (briefingText in lib/alerting/extras.ts). */
+    @Test
+    public void theBriefingSpeaksOfRainAsThePageDoes() throws Exception {
+        JSONObject cfg = new JSONObject().put("units", new JSONObject().put("temp", "F").put("wind", "mph"));
+        String[][] cases = {
+            {"{\"pop\":4}", "No rain expected."},
+            {"{\"pop\":4,\"wet\":true}", "Little chance of rain."},
+            {"{\"pop\":12}", "Little chance of rain."},
+            {"{\"pop\":30,\"what\":\"snow\"}", "30% chance of snow."},
+        };
+        for (String[] c : cases) {
+            JSONObject f = new JSONObject(raw).put("nws", true);
+            JSONObject day = f.getJSONArray("days").getJSONObject(0);
+            JSONObject put = new JSONObject(c[0]);
+            for (String key : new String[] {"pop", "wet", "what"}) if (put.has(key)) day.put(key, put.get(key));
+            for (int i = 0; i < f.getJSONArray("hours").length(); i++) f.getJSONArray("hours").getJSONObject(i).remove("rest");
+            String text = AlertsWorker.briefingText(cfg, StoredForecast.briefing(f, NOW), false, false);
+            assertTrue(text, text.contains(c[1]));
+        }
+        // Elsewhere a figure from 10 % on.
+        JSONObject f = new JSONObject(raw).put("some", 10);
+        assertEquals(10, StoredForecast.briefing(f, NOW).some);
+        assertEquals("snow", StoredForecast.falls(3, -1));
+        assertEquals("rain or snow", StoredForecast.falls(3, 1));
+        assertEquals("freezing rain", StoredForecast.falls(66, 1));
+        assertEquals("rain", StoredForecast.falls(95, 20));
+        assertEquals("snow", StoredForecast.falls(73, 4));
     }
 
     @Test

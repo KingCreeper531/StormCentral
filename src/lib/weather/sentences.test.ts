@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
-import { chanceIn, withDayChances } from "../day-chance";
+import { chanceIn, someChance, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
@@ -171,16 +171,16 @@ describe("quietHeading", () => {
   });
   it("thunder keeps its name at a small chance, in every sentence", () => {
     const stormy = (p: number, code = 95) => ({ lat: 48.9, lon: 2.4, hourly: { precipProb: (h: number) => (h === 16 ? p : 1), code: (h: number) => (h === 16 ? code : 2) } });
-    expect(q(9, stormy(12))).toBe("Thunderstorms possible, little chance of rain today. 72° by 3 PM.");
+    expect(q(9, stormy(9))).toBe("Thunderstorms possible, little chance of rain today. 72° by 3 PM.");
     expect(q(13, stormy(2, 96))).toMatch(/^Thunderstorms possible, little chance of rain for the rest of the day\./);
-    expect(q(9, stormy(12), { t: es })).toMatch(/^Posibles tormentas eléctricas, poca probabilidad de lluvia hoy\./);
+    expect(q(9, stormy(9), { t: es })).toMatch(/^Posibles tormentas eléctricas, poca probabilidad de lluvia hoy\./);
     expect(q(9, stormy(25))).toMatch(/^25% chance of thunderstorms today\./);
     // Over at 4 PM; and the same in the US.
-    expect(q(17, stormy(12))).toMatch(/^(Dry|Partly)/);
-    expect(q(9, { ...stormy(12), lat: 35.22, lon: -97.44 })).toMatch(/^Thunderstorms possible, little chance of rain today\./);
+    expect(q(17, stormy(9))).toMatch(/^(Dry|Partly)/);
+    expect(q(9, { ...stormy(9), lat: 35.22, lon: -97.44 })).toMatch(/^Thunderstorms possible, little chance of rain today\./);
     const heading = (p: number) => plain(rainHeading(forecast({ now: MIDNIGHT + 14 * HOUR, ...stormy(p), quarters: [MIDNIGHT + 14 * HOUR, Array(12).fill(0)] }), say(14))!.title);
-    expect([heading(2), heading(12)]).toEqual(["Little chance of rain until 5 PM", "Little chance of rain until 5 PM"]);
-    const days = { lat: 48.9, lon: 2.4, daily: { precipProbMax: [0, 0, 0, 12, 0, 0, 0], code: [0, 0, 0, 95, 0, 0, 0] } };
+    expect([heading(2), heading(9)]).toEqual(["Little chance of rain until 5 PM", "Little chance of rain until 5 PM"]);
+    const days = { lat: 48.9, lon: 2.4, daily: { precipProbMax: [0, 0, 0, 9, 0, 0, 0], code: [0, 0, 0, 95, 0, 0, 0] } };
     expect(plain(nextRain(forecast(days), say(9))!.line)).toBe("No rain today. Next chance of thunderstorms Sunday");
   });
   it("says little chance where dry would be too much: from 5% on, and where the figures disagree", () => {
@@ -386,11 +386,17 @@ describe("nextRain", () => {
     expect(n(9, { ...sunday, hourly: { precip: (h: number) => (h === 3 ? null : 0) } })!.line).toMatch(/^No rain for the rest of today\./);
   });
   it("says none only for days it knows", () => {
-    expect(n(9)!.title).toBe("No rain in the next 6 days");
+    expect(n(9)!.title).toBe("No rain in the next 4 days");
+    // Small chances add up: only as far as all days together stay under 5%, and under 20%.
+    const chances = (...p: number[]) => n(9, days({ precipProbMax: [0, ...p] }))?.title;
+    expect(chances(1, 1, 2, 2, 0, 0)).toBe("No rain in the next 3 days");
+    expect(chances(4, 3, 0, 0, 0, 0)).toBe("Little chance of rain in the next 6 days");
+    expect(chances(8, 6, 5, 4, 3, 2)).toBe("Little chance of rain in the next 3 days");
+    expect(chances(12, 12, 0, 0, 0, 0)).toBeUndefined();
     expect(n(9, days({ precipSum: [0, 0, 0, 0, null, null, null], precipProbMax: [0, 0, 0, 0, null, null, null] }))!.title).toBe("No rain in the next 3 days");
     expect(n(9, days({ precipSum: [0, null, 9, 0, 0, 0, 0], precipProbMax: [0, null, 90, 0, 0, 0, 0] }))).toBeNull();
     // A trace on Friday, or a small chance today or later: not "no rain".
-    for (const f of [days({ precipSum: [0, 0.3, 0, 0, 0, 0, 0] }), days({ precipProbMax: [0, 0, 0, 0, 0, 0, 11] }), { hourly: { precipProb: (h: number) => (h === 15 ? 14 : 0) } }]) expect(n(9, f)!.title).toBe("Little chance of rain in the next 6 days");
+    for (const f of [days({ precipSum: [0, 0.3, 0, 0, 0, 0, 0] }), { hourly: { precipProb: (h: number) => (h === 15 ? 14 : 0) } }]) expect(n(9, f)!.title).toBe("Little chance of rain in the next 6 days");
     // 2% isn't worth naming, whatever the amount beside it.
     expect(n(9, days({ precipProbMax: [0, 0, 2, 0, 0, 0, 0], precipSum: [0, 0, 3, 0, 0, 0, 0] }))!.line).toBe("Little chance of rain in the next 6 days");
     expect(n(9, { ...days({ precipProbMax: [14, 53, 0, 0, 0, 0, 0] }), hourly: { precipProb: (h: number) => (h === 15 ? 14 : 0) } })!.line).toBe("Little chance of rain today. Next chance tomorrow, 53%");
@@ -715,7 +721,7 @@ describe("a few hundred odd forecasts", () => {
           if (google) expect(said, where).toBe(most);
           else expect(said, where).toBeGreaterThanOrEqual(most);
           if (!google && !night) expect(said, `${where}: the day says something else`).toBe(ofToday);
-          expect(said).toBeGreaterThanOrEqual(20);
+          expect(said).toBeGreaterThanOrEqual(someChance(f));
         } else {
           expect(head, where).toMatch(/ now(\.|, over by )/);
           count("rain now");
@@ -834,6 +840,10 @@ describe("a few hundred odd forecasts", () => {
         const n = /in the next (\d+) days/.exec(next.title)?.[1];
         if (n) {
           count("none in days");
+          // Together, not only each alone.
+          const together = 100 * (1 - D.precipProbMax.slice(i0 + 1, i0 + 1 + Number(n)).reduce<number>((p, x) => p * (1 - (x ?? 0) / 100), 1));
+          expect(together, `${where}: ${next.title}`).toBeLessThan(/^No/.test(next.title) ? 5 : 20);
+          if (/^No/.test(next.title)) expect(Number(n)).toBeLessThanOrEqual(4);
           for (let i = i0 + 1; i <= i0 + Number(n); i++) {
             if (/^No/.test(next.title)) expect(D.precipSum[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(0.1);
             expect(D.precipProbMax[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(/^No/.test(next.title) ? 5 : 20);
@@ -841,13 +851,13 @@ describe("a few hundred odd forecasts", () => {
         }
         // Never a figure not worth one: "Next chance Jan 1, 2%".
         const named = /(\d+)%/.exec(next.line)?.[1];
-        if (named) expect(Number(named), `${where}: ${next.line}`).toBeGreaterThanOrEqual(20);
+        if (named) expect(Number(named), `${where}: ${next.line}`).toBeGreaterThanOrEqual(someChance(f));
         const p = /(\d+)%/.exec(next.detail ?? next.title)?.[1];
         // Rain that's given a time has the chance of its own hours; everything else a day's.
         const timed = / about /.test(next.title);
         if (p && (google || !timed)) expect([...H.precipProb, ...D.precipProbMax].some((x) => x === Number(p)), `${where}: ${next.title}`).toBe(true);
         if (p && !google && / later today/.test(next.title)) expect(Number(p), `${where}: ${next.title}`).toBe(ofToday);
-        if (/tomorrow/.test(next.title)) expect((D.precipProbMax[i0 + 1] ?? 0) >= 20 || (D.precipSum[i0 + 1] ?? 0) >= 0.1 || spans.some((x) => x.i >= 24 * (i0 + 1) - 2 && ((x.mm ?? 0) >= 0.1 || (x.p ?? 0) >= 20)), `${where}: ${next.title}`).toBe(true);
+        if (/tomorrow/.test(next.title)) expect((D.precipProbMax[i0 + 1] ?? 0) >= someChance(f) || [56, 57, 66, 67, 95, 96, 99].includes(D.code[i0 + 1]!) || (D.precipSum[i0 + 1] ?? 0) >= 0.1 || spans.some((x) => x.i >= 24 * (i0 + 1) - 2 && ((x.mm ?? 0) >= 0.1 || (x.p ?? 0) >= someChance(f))), `${where}: ${next.title}`).toBe(true);
       }
 
       /* windLine, sunLine */

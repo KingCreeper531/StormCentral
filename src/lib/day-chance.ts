@@ -41,6 +41,8 @@ export const SOME_CHANCE = 20;
  * at 849 US airports on 240 random days: a chance of 2 to 4% was followed by rain or snow on 2 of 100 days, 5 to 9% on 6.
  */
 export const NO_CHANCE = 5;
+/** The same where a day's chance is its largest hour's: there 5 to 19% was followed by rain on 26 of 100 days for the rest of today, 19 tomorrow. */
+const SOME_ELSEWHERE = 10;
 /** Weather codes from here on are rain, snow or a storm (lib/weather/wmo). */
 const WET_CODE = 51;
 /** Freezing drizzle and rain: said whatever the chance. */
@@ -112,6 +114,9 @@ const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm",
 /** Whether this forecast's day chances were worked out here (`withDayChances`). */
 export const worksOutDays = (f: Pick<Chances, "lat" | "lon" | "us" | "source">) => FROM_BLEND.has(f.source) && (f.us ?? in48(f.lat, f.lon) ?? true);
 
+/** From which chance on a word or a figure is due in this forecast (`SOME_CHANCE`). */
+export const someChance = (f: Pick<Chances, "lat" | "lon" | "us" | "source">): number => (worksOutDays(f) ? SOME_CHANCE : SOME_ELSEWHERE);
+
 /**
  * The chance that it's wet at some time in these hours (indexes into `f.hourly`), by the same rule as today's, so
  * what the page says of tonight fits the day's figure. Elsewhere in the world, and from other sources: the largest.
@@ -134,13 +139,14 @@ function hoursOf(f: Chances, k: number, now: number): number[] {
 const todayOf = (f: Chances, now: number) => f.daily.time.reduce((k, t, i) => (t * 1000 <= now ? i : k), 0);
 
 /**
- * An hour or a day with a small chance (`SOME_CHANCE`) has the sky's icon and name: not "drizzle" beside "little chance of
+ * An hour or a day with a small chance (`someChance`) has the sky's icon and name: not "drizzle" beside "little chance of
  * rain", which come from different models. In the mix (lib/us-mix) it's the same. Ice and thunder keep their name, today's
  * thunder while it's still to come.
  */
 function skyWhereUnlikely<F extends Chances>(f: F, now: number): F {
   const { time, precipProb, cloud } = f.hourly;
-  const unlikely = (code: number | null, chance: number | null | undefined) => code != null && code >= WET_CODE && !isIce(code) && !isStorm(code) && chance != null && chance < SOME_CHANCE;
+  const some = someChance(f);
+  const unlikely = (code: number | null, chance: number | null | undefined) => code != null && code >= WET_CODE && !isIce(code) && !isStorm(code) && chance != null && chance < some;
   const code: (number | null)[] = f.hourly.code.map((was, i) => {
     if (!unlikely(was, precipProb[i])) return was;
     const over = cloud?.[i];
