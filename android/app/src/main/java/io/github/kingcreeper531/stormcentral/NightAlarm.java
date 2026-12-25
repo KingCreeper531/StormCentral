@@ -125,7 +125,7 @@ final class NightAlarm {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
-        boolean es = Lang.spanish(ctx);
+        boolean es = Lang.spanish(AlertsWorker.readConfig(ctx));
         NotificationChannel c = new NotificationChannel(CHANNEL, NightRules.name(es), NotificationManager.IMPORTANCE_HIGH);
         c.setDescription(Lang.pick(es, "Rings at the alarm volume, also on silent", "Suena al volumen de las alarmas, también en silencio"));
         c.setSound(sound(ctx), asAlarm());
@@ -374,7 +374,7 @@ final class NightAlarm {
 
     private static void post(Context ctx) {
         ensureChannel(ctx);
-        boolean es = Lang.spanish(ctx);
+        boolean es = Lang.spanish(AlertsWorker.readConfig(ctx));
         boolean test = testing(ctx);
         List<NightRules.Part> parts = test ? new ArrayList<>() : parts(ctx, es);
         String title = test ? NightRules.testTitle(es) : NightRules.title(parts, es);

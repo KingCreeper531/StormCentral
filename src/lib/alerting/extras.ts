@@ -9,12 +9,14 @@
 import type { Forecast } from "../api/open-meteo";
 import type { WeatherAlert } from "../api/types";
 import type { ActivityItem, PostDto } from "../community";
+import { NO_CHANCE, someChance } from "../day-chance";
 import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
+import { dayFalls, maybeWet } from "../weather/day-rain";
 import { fallsIn } from "../weather/hour-row";
 import { isStormWatch, slabLevel } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
@@ -197,7 +199,8 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   for (let k = 0; k < d.time.length; k++) if (d.time[k]! * 1000 <= now) i = k;
   const parts: string[] = [];
   const pop = d.precipProbMax[i];
-  const unsaid = warned && pop != null && pop < 20;
+  const some = someChance(f);
+  const unsaid = warned && pop != null && pop < some;
   const code = d.code[i];
   if (code != null && !unsaid) parts.push(`${tr(cfg, describeCode(code).label)}.`);
   const hi = d.tMax[i];
@@ -206,8 +209,9 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   if (hi != null && lo != null) parts.push(tr(cfg, "High {hi}, low {lo}.", { hi: t(hi), lo: t(lo) }));
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
+  const what = tr(cfg, dayFalls(f, i).kind);
   if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
-  else if (pop >= 20) {
+  else if (pop >= some) {
     // The likeliest hour still ahead today.
     const end = (d.time[i + 1] ?? d.time[i]! + 86_400) * 1000;
     let best = -1;
@@ -223,11 +227,12 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
     parts.push(
       // The Weather Service gives one chance for a block of hours: its first hour is no likelier than the rest.
       pop >= 40 && best > 0 && f.source !== "nws"
-        ? tr(cfg, "{pop}% chance of rain, most likely around {time}.", { pop, time: clock(cfg, best, off) })
-        : tr(cfg, "{pop}% chance of rain.", { pop }),
+        ? tr(cfg, "{pop}% chance of {what}, most likely around {time}.", { pop, what, time: clock(cfg, best, off) })
+        : tr(cfg, "{pop}% chance of {what}.", { pop, what }),
     );
   } else if (!unsaid) {
-    parts.push(tr(cfg, "Little chance of rain."));
+    // The same line as on the page (`NO_CHANCE`).
+    parts.push(tr(cfg, pop < NO_CHANCE && !maybeWet(f, i, now) ? "No {what} expected." : "Little chance of {what}.", { what }));
   }
   const gust = d.gustMax[i];
   if (gust != null && gust >= 11) parts.push(tr(cfg, "Gusts to {wind}.", { wind: formatWind(gust, cfg.units.wind) }));
@@ -316,10 +321,9 @@ export async function checkRainSoon(cfg: WatchConfig, io: ExtrasIO): Promise<App
 
 /* ---------- Storms heading your way ---------- */
 
-/** Title by what the radar sees; body with arrival time, hail and motion. */
-export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm): AppNotification {
-  const time = clock(cfg, s.arrivesAt, deviceOffsetSec(s.arrivesAt));
-  const n = Math.max(1, s.etaMin);
+/** Title by what the radar sees; body with arrival time, hail and motion. `first`: one that gets here before it and wasn't told yet. */
+export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm, first?: IncomingStorm): AppNotification {
+  const when = (x: IncomingStorm) => ({ time: clock(cfg, x.arrivesAt, deviceOffsetSec(x.arrivesAt)), n: roundMinutes(Math.max(1, x.etaMin)) });
   const vars = { place: place.name };
   const title = s.tvs
     ? tr(cfg, "Storm with rotation heading for {place}", vars)
@@ -328,16 +332,30 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
       : (s.maxHailIn ?? 0) >= 1 || s.level === 2
         ? tr(cfg, "Hailstorm heading for {place}", vars)
         : tr(cfg, "Strong storm heading for {place}", vars);
-  const parts = [tr(cfg, "Arriving around {time} (in about {n} min).", { time, n: roundMinutes(n) }).replace(/\.\.$/, ".")];
-  if (s.maxHailIn && s.maxHailIn >= 0.5) {
-    const size = inches(cfg) ? `${Math.round(s.maxHailIn * 100) / 100} in` : `${Math.round(s.maxHailIn * 25.4)} mm`;
+  const parts = [tr(cfg, "Arriving around {time} (in about {n} min).", when(s)).replace(/\.\.$/, ".")];
+  const hail = (x: IncomingStorm) => {
+    if (!x.maxHailIn || x.maxHailIn < 0.5) return;
+    const size = inches(cfg) ? `${Math.round(x.maxHailIn * 100) / 100} in` : `${Math.round(x.maxHailIn * 25.4)} mm`;
     parts.push(tr(cfg, "Hail up to {size} possible.", { size }));
-  }
+  };
+  hail(s);
   if (s.speedKt >= 3) {
     parts.push(tr(cfg, "Moving {dir} at {speed}.", { dir: tr(cfg, compassWord(s.headingDeg)), speed: formatWind(s.speedKt / 1.943844, cfg.units.wind) }));
   }
   if (s.turns) parts.push(tr(cfg, "The radar sees it spinning."));
   if (s.tvs) parts.push(tr(cfg, "Watch for a tornado warning and be ready to take shelter."));
+  // Last, with what it brings: it counts as told from here on. In between, its hail read as the other's.
+  if (first) {
+    const { tvs, meso, level, maxHailIn } = first;
+    const line = tvs || ((meso ?? 0) > 0 && level >= 3)
+      ? "A rotating storm gets here first, around {time} (in about {n} min)."
+      : (maxHailIn ?? 0) >= 1 || level === 2
+        ? "A hailstorm gets here first, around {time} (in about {n} min)."
+        : "A strong storm gets here first, around {time} (in about {n} min).";
+    parts.push(tr(cfg, line, when(first)));
+    hail(first);
+    if (first.turns) parts.push(tr(cfg, "The radar sees it spinning."));
+  }
   return { id: hashId(`storm:${spotOf(place)}:${s.id}`), title, body: parts.join(" "), kind: "storm" };
 }
 
@@ -377,14 +395,17 @@ export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNo
   const sent: AppNotification[] = [];
   for (const place of watchedPlaces(cfg)) {
     const storms: IncomingStorm[] = await fetchStorms(place.lat, place.lon).catch(() => []);
-    const s = stormToAnnounce(storms, (x) => {
-      const v = seen[`${place.id}:${x.id}`];
-      if (now - seenAt(v) >= STORM_REPEAT_MS) return null;
-      return Array.isArray(v) ? v[1] : stormDanger(x);
-    });
+    const told = (x: IncomingStorm) => {
+      // Also under the name another radar gives it: which one stands for the storm can change from look to look.
+      const before = [x.id, ...(x.also ?? [])].map((id) => seen[`${place.id}:${id}`]).filter((v) => now - seenAt(v) < STORM_REPEAT_MS);
+      return before.length ? Math.max(...before.map((v) => (Array.isArray(v) ? v[1] : stormDanger(x)))) : null;
+    };
+    const s = stormToAnnounce(storms, told);
     if (!s) continue;
-    seen[`${place.id}:${s.id}`] = [now, stormDanger(s)];
-    const n = stormNotification(cfg, place, s);
+    // The soonest may be here before the next check: one notification names both.
+    const first = storms[0] !== s && told(storms[0]!) == null ? storms[0] : undefined;
+    for (const x of first ? [s, first] : [s]) for (const id of [x.id, ...(x.also ?? [])]) seen[`${place.id}:${id}`] = [now, stormDanger(x)];
+    const n = stormNotification(cfg, place, s, first);
     await io.notify(n);
     sent.push(n);
   }

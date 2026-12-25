@@ -49,7 +49,19 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
   has("daily/radar-bar.tsx", "size-[0.9375rem] max-[12rem]:hidden");
   has("daily/chapter.tsx", "break-words hyphens-auto");
-  has("broadcast/one-window.tsx", "max-[17rem]:text-[17px] max-[17rem]:leading-[21px]");
+  has("broadcast/one-window.tsx", "@max-[16rem]:text-[17px] @max-[16rem]:leading-[21px]");
+  // By the panel's width: on a phone held sideways, or a tablet, the window is wide and the panel isn't.
+  has("broadcast/one-window.tsx", "@container absolute z-40");
   has("daily/severe-risk-panel.tsx", "max-[12rem]:text-[min(1.4375rem,11vw)]");
-  has("modes/drone-mode.tsx", "bg-surface-3 max-[12rem]:order-last max-[12rem]:col-span-3");
+  has("modes/drone-mode.tsx", "bg-surface-3 max-[14rem]:order-last max-[14rem]:col-span-3");
+});
+
+it("asks for the window's width in rem everywhere, as the classes do", () => {
+  // `md:` is 48rem. Where the scripts and the frame's sizes said 768 px, a tablet or a laptop with twice the text size got
+  // neither the rail (hidden below 48rem) nor the tab bar (0 px high from 768 px): no menu at all.
+  const src = path.resolve(root, "..");
+  const inPixels = (readdirSync(src, { recursive: true }) as string[])
+    .filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f))
+    .flatMap((f) => (readFileSync(path.join(src, f), "utf8").match(/\((?:min|max)-width: ?(?:640|76[78]|102[34]|1279|1280)(?:\.\d+)?px\)(?! 640px)/g) ?? []).map((c) => `${f}: ${c}`));
+  expect(inPixels).toEqual([]);
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { AnimatePresence, motion } from "motion/react";
 import { Info } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCalmMap } from "@/hooks/use-calm-map";
@@ -17,12 +16,12 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
-import { OpeningLead } from "../opening";
+import { PhoneLead, VERY_LARGE } from "../opening/brief-lead";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
-import { Archive, ColorHint, Drawing, LoopExport } from "../radar/on-demand";
+import { Archive, ColorHint, Drawing, FloatingDetail, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
@@ -39,17 +38,10 @@ import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
 import type { Detent } from "../ui/sheet";
 
 /** An upright tablet: beside the column the map is narrow and has height to spare. */
-const TALL_QUERY = "(max-width: 1023px) and (min-height: 900px)";
+const TALL_QUERY = "(width < 64rem) and (min-height: 900px)";
 /** Where a detail fits on the map between the legend and the tools. Elsewhere it takes the list's place in the panel. */
 const FLOAT_QUERY = "(min-width: 1420px) and (min-height: 600px)";
 const DETAIL_W = 380;
-
-const appear = {
-  initial: { opacity: 0, y: -4 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -4 },
-  transition: { duration: 0.18, ease: "easeOut" },
-} as const;
 
 /** 15 km to every side of a place: what a map opens on for storms on their way there, beside their arrows. */
 function around({ lat, lon }: LatLon): PolygonalGeometry {
@@ -74,7 +66,8 @@ function LoopKeys() {
 }
 
 /** The least of the map that stays free on a phone, where the page scrolls instead (`barCovered` counts with the same). */
-const MAP_MIN = "min(200px, 32vh)";
+const mapMin = (large: boolean) => (large ? "34vh" : "min(200px, 32vh)");
+const mapMinPx = (large: boolean) => (large ? window.innerHeight * 0.34 : Math.min(200, window.innerHeight * 0.32));
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
 
@@ -170,21 +163,25 @@ export function SevereMode() {
 
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
+  const large = useMediaQuery(VERY_LARGE);
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
-  const over = !desktop && !!sheet && pageH > 0 ? slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek - pageH : 0;
-  const mapGives = over > 1 && over <= MAP_GIVES;
-  const barCovered = over > MAP_GIVES;
+  const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
+  // With very large text the map keeps its third, and the time bar goes under the sheet, which has the play button.
+  const gives = large ? 1 : MAP_GIVES;
+  const mapGives = over > 1 && over <= gives;
+  const barCovered = over > gives;
   const padding = useMemo<Padding>(() => {
-    if (!desktop) return { top: 8 + slabH, left: 8, right: 8, bottom: 8 + sheetOver };
+    // On the low map of very large text the place would lie under "Show all".
+    if (!desktop) return { top: 8 + slabH + (large && toggleAll ? 56 : 0), left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH, large, toggleAll]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
@@ -317,10 +314,10 @@ export function SevereMode() {
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
           <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame opacity-[0.999]">
-            <OpeningLead model={opening} size="bar" mapped={mapped} />
+            <PhoneLead model={opening} mapped={mapped} />
           </div>
         )}
-        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${MAP_MIN} + ${slabH}px)` } : undefined}>
+        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${mapMin(large)} + ${slabH}px)` } : undefined}>
           {desktop && panelOpen && (
             <RadarColumn
               data={data}
@@ -425,15 +422,13 @@ export function SevereMode() {
             {/* Details, where the map has room for them beside the storm. */}
             {floating && (
               <div className="pointer-events-none absolute top-4 right-[106px] bottom-4 z-[36]" style={{ width: DETAIL_W }}>
-                <AnimatePresence mode="wait">
+                <FloatingDetail id={active && `${active.kind}-${active.id}`}>
                   {active && (
-                    <motion.div key={`${active.kind}-${active.id}`} {...appear} {...MAP_OVERLAY} className="on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain">
-                      <DetailBox active={active}>
-                        <SelectionDetail active={active} data={data} opening={opening} onFocus={actions.focusPoint} onClose={clearSelection} />
-                      </DetailBox>
-                    </motion.div>
+                    <DetailBox active={active}>
+                      <SelectionDetail active={active} data={data} opening={opening} onFocus={actions.focusPoint} onClose={clearSelection} />
+                    </DetailBox>
                   )}
-                </AnimatePresence>
+                </FloatingDetail>
               </div>
             )}
           </div>

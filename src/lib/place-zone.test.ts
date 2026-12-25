@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { zoneOfAlerts } from "./place-zone";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
@@ -47,5 +47,53 @@ describe("the zone in an alert's own times", () => {
     expect(zoneOfAlerts([], NORMAN)).toBeUndefined();
     // The first that says.
     expect(zoneOfAlerts([{ sent: "2026-12-22T21:45:00Z" }, { sent: "2026-12-22T21:45:00-06:00" }], NORMAN)).toBe("America/Chicago");
+  });
+});
+
+describe("the zone the forecast named the last time", () => {
+  const OTTAWA = { lat: 45.42, lon: -75.7 };
+  const disk = new Map<string, string>();
+  /** The app, opened anew. */
+  const opened = () => {
+    vi.resetModules();
+    return import("./place-zone");
+  };
+  beforeEach(() => {
+    disk.clear();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => void disk.set(k, v) });
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it("is known when the app opens again, there and a little way off, not at another place", async () => {
+    const first = await opened();
+    expect(first.keptZone(OTTAWA)).toBeUndefined();
+    first.keepZone(OTTAWA, "America/Toronto");
+    const { keptZone } = await opened();
+    expect(keptZone(OTTAWA)).toBe("America/Toronto");
+    expect(keptZone({ lat: 45.43, lon: -75.71 })).toBe("America/Toronto");
+    expect(keptZone(NORMAN)).toBeUndefined();
+  });
+
+  it("follows the place, and what the forecast says of it", async () => {
+    const { keepZone, keptZone } = await opened();
+    keepZone(OTTAWA, "America/Toronto");
+    keepZone(NORMAN, "America/Chicago");
+    expect(keptZone(OTTAWA)).toBeUndefined();
+    keepZone(NORMAN, "America/Denver");
+    expect(keptZone(NORMAN)).toBe("America/Denver");
+  });
+
+  it("does without storage, and with something else in it", async () => {
+    for (const saved of ["{", "3", '{"zone":7}', '{"zone":"America/Chicago"}']) {
+      disk.set("stormcentral:place-zone", saved);
+      expect((await opened()).keptZone(NORMAN)).toBeUndefined();
+    }
+    const blocked = () => {
+      throw new Error("blocked");
+    };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
+    const { keepZone, keptZone } = await opened();
+    expect(() => keepZone(NORMAN, "America/Chicago")).not.toThrow();
+    expect(keptZone(NORMAN)).toBe("America/Chicago");
   });
 });

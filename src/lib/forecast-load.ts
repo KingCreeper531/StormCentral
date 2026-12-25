@@ -4,17 +4,21 @@ import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/o
 import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { translator, type Translator } from "./i18n/core";
-import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
 import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
-import { mixUs, runTooOld, type Blend } from "./us-mix";
+import type { Blend } from "./us-mix";
 import { in48, knownIn48 } from "./us-outline";
 import { inTime } from "./in-time";
 
 /** Few people have a key of their own: this code only loads for them. */
 const googleCode = inTime(() => import("./google-weather"));
-/** Comes with the first forecast, not with the page. */
+/** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
+const nwsCode = inTime(() => import("./nws-forecast"));
+/** That code with what reads the answer: asked for ahead, so an outage of ours too finds both here. */
+export const nwsReady = async (): Promise<boolean> => !!(await (await nwsCode())?.nwsGrid());
+/** These two come with the first forecast, not with the page. */
+const mixCode = inTime(() => import("./us-mix"));
 const valleyCode = inTime(() => import("./valley"));
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
@@ -95,6 +99,7 @@ const OWN_HEAD_START_MS = 1_000;
  * up, no connection), and elsewhere it's the only source.
  */
 export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
+  void nwsCode();
   const askOurs = async (s: AbortSignal): Promise<Forecast> => {
     const f = await askOwn(lat, lon, s, STAND_IN_OLDEST_MS);
     const time = dataFrom(f, trueNow(), t);
@@ -106,10 +111,14 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   const own: Try<Forecast>[] = ownStandsIn(lat, lon) ? [{ after: OTHER_MS, run: askOurs }] : [];
   const nws: Try<Forecast> = {
     after: OTHER_MS + (own.length ? OWN_HEAD_START_MS : 0),
-    run: async (s) => ({
-      ...(await fetchNwsForecast(lat, lon, s, { point: nwsPoint })),
-      notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
-    }),
+    run: async (s) => {
+      const code = await nwsCode();
+      if (!code) throw new Error("no connection");
+      return {
+        ...(await code.fetchNwsForecast(lat, lon, s, { point: nwsPoint })),
+        notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
+      };
+    },
   };
   // Only once the National Weather Service has said no: Alaska's southeast lies among Canada's cities.
   const canada: Try<Forecast> = {
@@ -122,7 +131,10 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   };
   // Roughly Canada: its own lines come with the rest, only when it's asked, and so may the outline that knows a border town.
   const near = lat > 41 && lon > -142 && lon < -52 && in48(lat, lon) !== true;
-  return firstAnswer([...askOpenMeteo(lat, lon, null), ...own, nws, ...(near ? [canada] : [])], signal);
+  const [first, again] = askOpenMeteo(lat, lon, null) as [Try<Forecast>, Try<Forecast>];
+  // A slow answer may be none: the code that reads the other forecast comes in meanwhile.
+  const slow = { ...again, run: (s: AbortSignal) => (void nwsReady(), again.run(s)) };
+  return firstAnswer([first, slow, ...own, nws, ...(near ? [canada] : [])], signal);
 }
 
 /** How long the page waits for the National Blend once the best match is there. */
@@ -165,6 +177,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   if (in48(lat, lon) === false) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const began = soon(blendRun(), RUN_WAIT_MS);
+  const mix = mixCode();
   const depth = valleyCode()
     .then(async (v) => {
       const around = v && (await v.heightAround(lat, lon));
@@ -185,7 +198,8 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
     // Once it's there: a slow best match, which says how high the place is, is no reason to ask for it again.
     .then(async (raw): Promise<Blend | null> => {
       const blend = parseBlend(raw, undefined, unlikePlace(raw, await height) ? await ask(true) : undefined);
-      if (runTooOld(await began, trueNow())) return null;
+      const code = await mix;
+      if (!code || code.runTooOld(await began, trueNow())) return null;
       blends.delete(place);
       blends.set(place, { at: Date.now(), blend });
       if (blends.size > 20) blends.delete(blends.keys().next().value!);
@@ -197,7 +211,9 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
-  return blend ? mixUs(base, blend, undefined, (await soon(depth, HEIGHT_WAIT_MS))?.(base.elevation) ?? 0) : base;
+  // There with any Blend: none is kept without it.
+  const code = blend && (await mix);
+  return code ? code.mixUs(base, blend, undefined, (await soon(depth, HEIGHT_WAIT_MS))?.(base.elevation) ?? 0) : base;
 }
 
 /** Our own forecast, or `other` when it fails or takes too long: whichever is there first then. */

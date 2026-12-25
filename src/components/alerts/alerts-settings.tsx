@@ -17,6 +17,7 @@ import { isExample } from "@/lib/first-visit";
 import type { Translator } from "@/lib/i18n/core";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { useT } from "@/lib/i18n/use-t";
+import { desktopBridge } from "@/lib/native/desktop";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
@@ -163,6 +164,19 @@ export function NativeStatus({ status }: { status: NativeAlertsStatus & { say?: 
   );
 }
 
+/** The Linux app on a desktop that shows no tray icons (plain GNOME): closing the window quits it, and nothing is checked any more. */
+function useClosingQuits() {
+  const [quits, setQuits] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void desktopBridge()?.getSettings().then((s) => live && setQuits(s.closeToTraySupported === false), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return quits;
+}
+
 /** For places in Canada: the language to read its warnings in, and whether its list is coming. */
 function CanadaPart({ watched }: { watched: readonly SavedPlace[] }) {
   const t = useT();
@@ -223,6 +237,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   // A custom alert brings its own place.
   const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled && !(example && r.placeId === CURRENT_PLACE_ID)));
   const nativeChecks = useNativeStatus();
+  const closingQuits = useClosingQuits();
   const [tested, setTested] = useState<"no" | "sent" | "failed">("no");
   const t = useT();
 
@@ -265,9 +280,11 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       ? null
       : native
         ? t("Checked about every 15 minutes, even when the app is closed.")
-        : t(
-            "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).",
-          );
+        : closingQuits
+          ? t("While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5.")
+          : t(
+              "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).",
+            );
 
   return (
     <Section title={t("Notifications")} subtitle={t("Warnings for your places, and your custom alerts")}>
@@ -278,6 +295,10 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
             <NeedsPlace className="text-sm" />
             <LiveHere className="mt-1.5 text-left" />
           </div>
+        )}
+        {/* First a place, then how it stays watched. */}
+        {settings.enabled && closingQuits && !nowhere && (
+          <p className="note py-2.5">{t("Keep the window open: this desktop shows no tray icons, so closing it quits Storm Central, and no warnings are checked.")}</p>
         )}
         <div>
           <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} waiting={example && !nowhere ? t("Waiting for a place to watch") : null} />

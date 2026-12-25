@@ -216,6 +216,7 @@ export const RADAR: Record<string, string> = {
     "Los satélites de rayos no ven tu lugar. Que no haya rayos en el mapa no quiere decir que no los haya.",
   "The radar archive has the lower 48 states only.": "El archivo de radar solo tiene los 48 estados contiguos.",
   "The radar for {places} couldn't be loaded.": "No se pudo cargar el radar de {places}.",
+  "Striped: unknown. It may rain.": "A rayas: no se sabe. Puede llover.",
   "Striped: what moves in there comes from beyond what the radar shows. It may rain.": "A rayas: lo que llega ahí viene de más allá de lo que muestra el radar. Puede llover.",
   "The forecast on the map leaves out {places}.": "El pronóstico del mapa no incluye {places}.",
   "the lower 48": "los 48 estados contiguos",
@@ -658,6 +659,8 @@ export const RADAR: Record<string, string> = {
   "Updating…": "Actualizando…",
   "The model map couldn't load. Open-Meteo may be busy.": "No se pudo cargar el mapa del modelo. Puede que Open-Meteo esté saturado.",
   "The wave forecast couldn't load. Trying again.": "No se pudo cargar el pronóstico de oleaje. Se reintentará.",
+  "Loading the map key": "Cargando la leyenda del mapa",
+  "The map key couldn't load. Trying again.": "No se pudo cargar la leyenda del mapa. Se reintentará.",
   "The model map couldn't load. Trying again.": "No se pudo cargar el mapa del modelo. Se reintentará.",
 
   // ─── the radar page: legend, tools, time bar, reports (components/radar) ───

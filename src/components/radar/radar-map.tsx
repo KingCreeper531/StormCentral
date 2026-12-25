@@ -89,6 +89,15 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
+const nextHourMap = () => import("./next-hour-map").then((m) => m.NextHourMap);
+
+/** The chance for the next hour (Experiment): what it says and its edges on the map. All of its code comes with the switch. */
+function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nextHourMap>>>, "loop">) {
+  const { Part } = usePart(nextHourMap);
+  const { loop } = useLoop();
+  return Part ? <Part {...props} loop={loop} /> : null;
+}
+
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -213,7 +222,7 @@ const NO_MARKS: readonly StormMark[] = [];
 const NO_ROTATIONS: readonly TvsDetection[] = [];
 const NO_REPORTS: StormReport[] = [];
 /** What a red warning puts away until "Show all" (RadarMapProps.calm). */
-const PUT_AWAY = { showFlood: false, satellite: "off", modelField: "off", showOutlook: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
+const PUT_AWAY = { showFlood: false, satellite: "off", modelField: "off", showOutlook: false, showNextHour: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
 
 export interface RadarMapProps {
   data: RadarData;
@@ -249,9 +258,16 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
-  const reports = useMemo(() => (!radar.showStormReports ? NO_REPORTS : calm ? calmReports(d.lsrList, calm) : d.lsrList), [radar.showStormReports, calm, d.lsrList]);
   const posts = useMemo(() => (!COMMUNITY_ENABLED || !layers.showReports ? null : calm ? calmPosts(d.posts, calm) : d.posts), [layers.showReports, calm, d.posts]);
-  const cells = layers.showCells ? d.cellList : null;
+  // Small marks step back from the chance for the next hour (next-hour-map says which).
+  const keep = layers.showNextHour ? d.nextHour.keep : null;
+  const cellList = useMemo(() => (keep ? d.cellList.filter(keep.cell) : d.cellList), [keep, d.cellList]);
+  const cells = layers.showCells ? cellList : null;
+  const reports = useMemo(() => {
+    if (!radar.showStormReports) return NO_REPORTS;
+    if (calm) return calmReports(d.lsrList, calm);
+    return keep ? d.lsrList.filter(keep.report) : d.lsrList;
+  }, [radar.showStormReports, calm, keep, d.lsrList]);
   // On air they're part of the picture's own marks (AirMarks), in the picture's own size.
   const rotations = useMemo(() => {
     if (!layers.showTvs || broadcasting) return NO_ROTATIONS;
@@ -305,6 +321,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />
         </PanelBoundary>
       )}
+      {chosen.showNextHour && !broadcasting && (
+        <PanelBoundary name="next-hour-layer" resetKey={`${d.nextHour.map?.time}`}>
+          <NextHour data={d} alerts={opening?.opening.alerts} avoid={cellList} />
+        </PanelBoundary>
+      )}
       {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
@@ -325,7 +346,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
-      {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
+      {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       {radar.showStormReports && <StormReportsLayer reports={reports} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} rotations={rotations} />}
       {posts && (
         <ReportsLayer posts={posts} now={now} official={reports} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} rotations={rotations} />

@@ -21,7 +21,7 @@ import { themeVars } from "@/lib/addons/manifest";
 import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, sunTheme } from "@/lib/theme";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
-import { useChaserStore } from "@/store/chaser-store";
+import { restore } from "@/store/late-store";
 import { savedLang } from "@/lib/i18n/lang";
 import { useLang } from "@/lib/i18n/use-t";
 import { loadWords } from "@/lib/i18n/words";
@@ -45,30 +45,14 @@ const savedSettings = () => browserStorage()?.getItem(APP_STORE_KEY) ?? null;
 // A page in another language than English needs its words: they come in while React goes over the server's markup.
 if (typeof window !== "undefined") void loadWords(savedLang(savedSettings()));
 
-interface RestorableStore {
-  persist?: { rehydrate: () => unknown };
-  setState: (partial: { hydrated: boolean }) => unknown;
-}
-
 /**
- * Restores the stores' saved settings. With no storage, zustand gives a store
- * no persist API: it keeps its defaults and counts as restored, so the app
- * still renders.
- */
-export function restoreStores(stores: readonly RestorableStore[] = [useAppStore, useAlertsStore, useAddonsStore, useChaserStore]) {
-  for (const store of stores) {
-    if (store.persist) void store.persist.rehydrate();
-    else store.setState({ hydrated: true });
-  }
-}
-
-/**
- * All of them. The first time that these settings are read by a version that knows of it, it's written down whether the
- * example's place has its warnings sent: ones switched on later don't pass for that.
+ * Restores the saved settings, alerts and add-ons; other stores do that as they arrive (store/late-store). The first
+ * time that these settings are read by a version that knows of it, it's written down whether the example's place has its
+ * warnings sent: ones switched on later don't pass for that.
  */
 export function restoreAll() {
   const saved = savedSettings();
-  restoreStores();
+  for (const store of [useAppStore, useAlertsStore, useAddonsStore]) restore(store);
   if (saved && !saved.includes('"exampleWatched"')) useAppStore.setState((s) => ({ exampleWatched: wasWatched(s.location, useAlertsStore.getState()) }));
 }
 

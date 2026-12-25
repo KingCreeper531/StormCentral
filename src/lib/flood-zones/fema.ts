@@ -1,4 +1,5 @@
-import { femaMaps, latOf, lonOf, MASK_SIZE, unmapped, ZONE, type Mask, type Zone } from "./mask";
+import { femaMaps, latOf, lonOf, type Mask, MASK_SIZE, unmapped } from "./mask";
+import { type Zone, ZONE } from "./shown";
 
 /**
  * FEMA's National Flood Hazard Layer asked for one square at a time, as a flat picture with one color for each zone.
