@@ -1,0 +1,950 @@
+{
+ "answers": {
+  "A": {
+   "rows": 12216,
+   "stronger": 1237,
+   "days": 101,
+   "rival": 28.3,
+   "column": 31.5,
+   "more": 3.2,
+   "range": [
+    -0.4,
+    5.1
+   ],
+   "p": 0.088,
+   "fake": 0.3,
+   "fake range": [
+    -1.6,
+    1.7
+   ],
+   "more than the fake": [
+    -0.9,
+    5.1
+   ],
+   "without the biggest day": 3.2,
+   "parts": {
+    "December to February": {
+     "rows": 1813,
+     "stronger": 34,
+     "days": 15,
+     "rival": 17.6,
+     "column": 20.6,
+     "more": 2.9,
+     "range": [
+      0.0,
+      11.1
+     ],
+     "p": 0.684
+    },
+    "March to May": {
+     "rows": 6670,
+     "stronger": 744,
+     "days": 30,
+     "rival": 20.8,
+     "column": 25.0,
+     "more": 4.2,
+     "range": [
+      -1.4,
+      5.4
+     ],
+     "p": 0.186
+    },
+    "June to August": {
+     "rows": 2849,
+     "stronger": 420,
+     "days": 38,
+     "rival": 26.0,
+     "column": 27.6,
+     "more": 1.7,
+     "range": [
+      -3.4,
+      6.7
+     ],
+     "p": 0.572
+    },
+    "September to November": {
+     "rows": 884,
+     "stronger": 39,
+     "days": 18,
+     "rival": 28.2,
+     "column": 30.8,
+     "more": 2.6,
+     "range": [
+      -5.3,
+      10.4
+     ],
+     "p": 1.156
+    },
+    "under 60 km": {
+     "rows": 4426,
+     "stronger": 375,
+     "days": 97,
+     "rival": 29.6,
+     "column": 33.1,
+     "more": 3.5,
+     "range": [
+      -4.0,
+      5.8
+     ],
+     "p": 0.5705
+    },
+    "60 to 120 km": {
+     "rows": 5798,
+     "stronger": 567,
+     "days": 98,
+     "rival": 25.7,
+     "column": 29.3,
+     "more": 3.5,
+     "range": [
+      -1.3,
+      6.2
+     ],
+     "p": 0.163
+    },
+    "over 120 km": {
+     "rows": 1992,
+     "stronger": 295,
+     "days": 87,
+     "rival": 26.1,
+     "column": 29.8,
+     "more": 3.7,
+     "range": [
+      -1.8,
+      8.8
+     ],
+     "p": 0.223
+    },
+    "since August 5, 2025": {
+     "rows": 226,
+     "stronger": 31,
+     "days": 4,
+     "rival": 35.5,
+     "column": 35.5,
+     "more": 0.0,
+     "range": [
+      -7.1,
+      16.7
+     ],
+     "p": 1.0225
+    },
+    "before": {
+     "rows": 11990,
+     "stronger": 1206,
+     "days": 97,
+     "rival": 28.7,
+     "column": 32.2,
+     "more": 3.5,
+     "range": [
+      -0.6,
+      5.1
+     ],
+     "p": 0.102
+    },
+    "no hail index yet": {
+     "rows": 817,
+     "stronger": 7,
+     "too few": true
+    },
+    "not growing before": {
+     "rows": 4365,
+     "stronger": 455,
+     "days": 101,
+     "rival": 32.7,
+     "column": 34.5,
+     "more": 1.8,
+     "range": [
+      -1.2,
+      6.7
+     ],
+     "p": 0.1595
+    }
+   },
+   "column now alone": {
+    "rows": 12216,
+    "stronger": 1237,
+    "days": 101,
+    "rival": 28.3,
+    "column": 31.5,
+    "more": 3.2,
+    "range": [
+     -0.4,
+     4.7
+    ],
+    "p": 0.0915
+   },
+   "its change alone": {
+    "rows": 12216,
+    "stronger": 1237,
+    "days": 101,
+    "rival": 28.3,
+    "column": 29.3,
+    "more": 1.1,
+    "range": [
+     -0.7,
+     2.7
+    ],
+    "p": 0.311
+   },
+   "at 5 false alarms": {
+    "rows": 12216,
+    "stronger": 1237,
+    "days": 101,
+    "rival": 16.4,
+    "column": 17.9,
+    "more": 1.5,
+    "range": [
+     -0.3,
+     3.7
+    ],
+    "p": 0.086
+   },
+   "at 20": {
+    "rows": 12216,
+    "stronger": 1237,
+    "days": 101,
+    "rival": 49.0,
+    "column": 50.7,
+    "more": 1.7,
+    "range": [
+     -1.1,
+     4.8
+    ],
+    "p": 0.21
+   },
+   "p after Holm": 0.176,
+   "answer": "undecided"
+  },
+  "B": {
+   "rows": 12214,
+   "stronger": 1236,
+   "days": 101,
+   "rival": 23.7,
+   "column": 25.8,
+   "more": 2.1,
+   "range": [
+    -1.5,
+    4.9
+   ],
+   "p": 0.2405,
+   "fake": 0.7,
+   "fake range": [
+    -0.8,
+    2.1
+   ],
+   "more than the fake": [
+    -1.8,
+    4.1
+   ],
+   "without the biggest day": 2.1,
+   "parts": {
+    "December to February": {
+     "rows": 1813,
+     "stronger": 42,
+     "days": 15,
+     "rival": 14.3,
+     "column": 28.6,
+     "more": 14.3,
+     "range": [
+      1.4,
+      26.7
+     ],
+     "p": 0.0435
+    },
+    "March to May": {
+     "rows": 6668,
+     "stronger": 760,
+     "days": 30,
+     "rival": 18.7,
+     "column": 21.8,
+     "more": 3.2,
+     "range": [
+      -3.0,
+      5.9
+     ],
+     "p": 0.3155
+    },
+    "June to August": {
+     "rows": 2849,
+     "stronger": 386,
+     "days": 38,
+     "rival": 22.0,
+     "column": 22.8,
+     "more": 0.8,
+     "range": [
+      -3.8,
+      5.9
+     ],
+     "p": 0.8895
+    },
+    "September to November": {
+     "rows": 884,
+     "stronger": 48,
+     "days": 18,
+     "rival": 14.6,
+     "column": 20.8,
+     "more": 6.2,
+     "range": [
+      -4.7,
+      14.3
+     ],
+     "p": 0.2575
+    },
+    "under 60 km": {
+     "rows": 4425,
+     "stronger": 386,
+     "days": 97,
+     "rival": 22.8,
+     "column": 23.3,
+     "more": 0.5,
+     "range": [
+      -2.7,
+      4.3
+     ],
+     "p": 0.667
+    },
+    "60 to 120 km": {
+     "rows": 5797,
+     "stronger": 575,
+     "days": 98,
+     "rival": 22.8,
+     "column": 25.2,
+     "more": 2.4,
+     "range": [
+      -4.8,
+      5.6
+     ],
+     "p": 0.733
+    },
+    "over 120 km": {
+     "rows": 1992,
+     "stronger": 275,
+     "days": 87,
+     "rival": 19.3,
+     "column": 19.6,
+     "more": 0.4,
+     "range": [
+      -3.8,
+      8.3
+     ],
+     "p": 0.763
+    },
+    "since August 5, 2025": {
+     "rows": 226,
+     "stronger": 28,
+     "days": 4,
+     "rival": 17.9,
+     "column": 25.0,
+     "more": 7.1,
+     "range": [
+      -16.7,
+      16.7
+     ],
+     "p": 1.101
+    },
+    "before": {
+     "rows": 11988,
+     "stronger": 1208,
+     "days": 97,
+     "rival": 23.9,
+     "column": 26.3,
+     "more": 2.4,
+     "range": [
+      -1.6,
+      5.0
+     ],
+     "p": 0.257
+    },
+    "no hail index yet": {
+     "rows": 817,
+     "stronger": 14,
+     "too few": true
+    },
+    "not growing before": {
+     "rows": 4365,
+     "stronger": 482,
+     "days": 101,
+     "rival": 25.5,
+     "column": 26.8,
+     "more": 1.2,
+     "range": [
+      -3.1,
+      4.6
+     ],
+     "p": 0.5495
+    }
+   },
+   "column now alone": {
+    "rows": 12214,
+    "stronger": 1236,
+    "days": 101,
+    "rival": 23.7,
+    "column": 26.1,
+    "more": 2.3,
+    "range": [
+     -1.3,
+     4.8
+    ],
+    "p": 0.2305
+   },
+   "its change alone": {
+    "rows": 12214,
+    "stronger": 1236,
+    "days": 101,
+    "rival": 23.7,
+    "column": 24.3,
+    "more": 0.6,
+    "range": [
+     -1.4,
+     2.8
+    ],
+    "p": 0.717
+   },
+   "at 5 false alarms": {
+    "rows": 12214,
+    "stronger": 1236,
+    "days": 101,
+    "rival": 12.7,
+    "column": 13.3,
+    "more": 0.6,
+    "range": [
+     -1.6,
+     2.6
+    ],
+    "p": 0.5345
+   },
+   "at 20": {
+    "rows": 12214,
+    "stronger": 1236,
+    "days": 101,
+    "rival": 41.0,
+    "column": 42.7,
+    "more": 1.7,
+    "range": [
+     -0.4,
+     4.4
+    ],
+    "p": 0.1205
+   },
+   "p after Holm": 0.2405,
+   "answer": "no"
+  },
+  "C": {
+   "rows": 11990,
+   "stronger": 976,
+   "days": 97,
+   "rival": 25.9,
+   "column": 32.4,
+   "more": 6.5,
+   "range": [
+    2.5,
+    9.1
+   ],
+   "p": 0.0055,
+   "fake": -0.5,
+   "fake range": [
+    -1.5,
+    1.6
+   ],
+   "more than the fake": [
+    3.1,
+    8.7
+   ],
+   "without the biggest day": 5.3,
+   "parts": {
+    "December to February": {
+     "rows": 1813,
+     "stronger": 89,
+     "days": 15,
+     "rival": 12.4,
+     "column": 13.5,
+     "more": 1.1,
+     "range": [
+      -7.2,
+      6.7
+     ],
+     "p": 1.0065
+    },
+    "March to May": {
+     "rows": 6670,
+     "stronger": 635,
+     "days": 30,
+     "rival": 23.1,
+     "column": 28.5,
+     "more": 5.4,
+     "range": [
+      1.4,
+      8.2
+     ],
+     "p": 0.02
+    },
+    "June to August": {
+     "rows": 2781,
+     "stronger": 222,
+     "days": 37,
+     "rival": 27.5,
+     "column": 36.9,
+     "more": 9.5,
+     "range": [
+      1.9,
+      15.2
+     ],
+     "p": 0.022
+    },
+    "September to November": {
+     "rows": 726,
+     "stronger": 30,
+     "days": 15,
+     "rival": 40.0,
+     "column": 43.3,
+     "more": 3.3,
+     "range": [
+      -6.2,
+      33.3
+     ],
+     "p": 0.256
+    },
+    "under 60 km": {
+     "rows": 4347,
+     "stronger": 320,
+     "days": 93,
+     "rival": 28.8,
+     "column": 32.8,
+     "more": 4.1,
+     "range": [
+      0.3,
+      9.1
+     ],
+     "p": 0.047
+    },
+    "60 to 120 km": {
+     "rows": 5693,
+     "stronger": 487,
+     "days": 94,
+     "rival": 26.1,
+     "column": 34.1,
+     "more": 8.0,
+     "range": [
+      1.7,
+      10.9
+     ],
+     "p": 0.0135
+    },
+    "over 120 km": {
+     "rows": 1950,
+     "stronger": 169,
+     "days": 83,
+     "rival": 24.9,
+     "column": 24.9,
+     "more": 0.0,
+     "range": [
+      -6.0,
+      8.9
+     ],
+     "p": 0.7995
+    },
+    "since August 5, 2025": {
+     "rows": 0,
+     "stronger": 0,
+     "too few": true
+    },
+    "before": {
+     "rows": 11990,
+     "stronger": 976,
+     "days": 97,
+     "rival": 25.9,
+     "column": 32.4,
+     "more": 6.5,
+     "range": [
+      2.5,
+      9.1
+     ],
+     "p": 0.0055
+    },
+    "no hail index yet": {
+     "rows": 809,
+     "stronger": 20,
+     "days": 58,
+     "rival": 10.0,
+     "column": 20.0,
+     "more": 10.0,
+     "range": [
+      0.0,
+      23.8
+     ],
+     "p": 0.408
+    },
+    "not growing before": {
+     "rows": 4253,
+     "stronger": 359,
+     "days": 97,
+     "rival": 24.0,
+     "column": 27.9,
+     "more": 3.9,
+     "range": [
+      -0.6,
+      9.4
+     ],
+     "p": 0.0875
+    }
+   },
+   "column now alone": {
+    "rows": 11990,
+    "stronger": 976,
+    "days": 97,
+    "rival": 25.9,
+    "column": 32.6,
+    "more": 6.7,
+    "range": [
+     2.6,
+     9.0
+    ],
+    "p": 0.0035
+   },
+   "its change alone": {
+    "rows": 11990,
+    "stronger": 976,
+    "days": 97,
+    "rival": 25.9,
+    "column": 27.5,
+    "more": 1.5,
+    "range": [
+     -0.2,
+     3.8
+    ],
+    "p": 0.0855
+   },
+   "at 5 false alarms": {
+    "rows": 11990,
+    "stronger": 976,
+    "days": 97,
+    "rival": 15.3,
+    "column": 17.9,
+    "more": 2.7,
+    "range": [
+     0.5,
+     4.9
+    ],
+    "p": 0.0265
+   },
+   "at 20": {
+    "rows": 11990,
+    "stronger": 976,
+    "days": 97,
+    "rival": 45.0,
+    "column": 50.9,
+    "more": 5.9,
+    "range": [
+     1.5,
+     7.5
+    ],
+    "p": 0.003
+   },
+   "p after Holm": 0.022,
+   "answer": "yes"
+  },
+  "D": {
+   "rows": 11988,
+   "stronger": 980,
+   "days": 97,
+   "rival": 24.4,
+   "column": 28.1,
+   "more": 3.7,
+   "range": [
+    1.0,
+    6.2
+   ],
+   "p": 0.0185,
+   "fake": 0.2,
+   "fake range": [
+    -1.3,
+    1.5
+   ],
+   "more than the fake": [
+    1.0,
+    6.3
+   ],
+   "without the biggest day": 3.9,
+   "parts": {
+    "December to February": {
+     "rows": 1813,
+     "stronger": 82,
+     "days": 15,
+     "rival": 11.0,
+     "column": 14.6,
+     "more": 3.7,
+     "range": [
+      0.0,
+      11.1
+     ],
+     "p": 0.1245
+    },
+    "March to May": {
+     "rows": 6668,
+     "stronger": 646,
+     "days": 30,
+     "rival": 21.2,
+     "column": 24.6,
+     "more": 3.4,
+     "range": [
+      0.6,
+      6.9
+     ],
+     "p": 0.0305
+    },
+    "June to August": {
+     "rows": 2781,
+     "stronger": 213,
+     "days": 37,
+     "rival": 26.8,
+     "column": 32.9,
+     "more": 6.1,
+     "range": [
+      -1.8,
+      12.3
+     ],
+     "p": 0.146
+    },
+    "September to November": {
+     "rows": 726,
+     "stronger": 39,
+     "days": 15,
+     "rival": 15.4,
+     "column": 17.9,
+     "more": 2.6,
+     "range": [
+      -8.3,
+      12.5
+     ],
+     "p": 0.7765
+    },
+    "under 60 km": {
+     "rows": 4346,
+     "stronger": 327,
+     "days": 93,
+     "rival": 23.2,
+     "column": 25.7,
+     "more": 2.4,
+     "range": [
+      -1.9,
+      6.1
+     ],
+     "p": 0.2785
+    },
+    "60 to 120 km": {
+     "rows": 5692,
+     "stronger": 474,
+     "days": 94,
+     "rival": 22.8,
+     "column": 27.6,
+     "more": 4.9,
+     "range": [
+      1.1,
+      7.8
+     ],
+     "p": 0.013
+    },
+    "over 120 km": {
+     "rows": 1950,
+     "stronger": 179,
+     "days": 83,
+     "rival": 20.7,
+     "column": 29.1,
+     "more": 8.4,
+     "range": [
+      1.4,
+      14.7
+     ],
+     "p": 0.033
+    },
+    "since August 5, 2025": {
+     "rows": 0,
+     "stronger": 0,
+     "too few": true
+    },
+    "before": {
+     "rows": 11988,
+     "stronger": 980,
+     "days": 97,
+     "rival": 24.4,
+     "column": 28.1,
+     "more": 3.7,
+     "range": [
+      1.0,
+      6.2
+     ],
+     "p": 0.0185
+    },
+    "no hail index yet": {
+     "rows": 809,
+     "stronger": 30,
+     "days": 58,
+     "rival": 6.7,
+     "column": 16.7,
+     "more": 10.0,
+     "range": [
+      0.0,
+      26.1
+     ],
+     "p": 0.1565
+    },
+    "not growing before": {
+     "rows": 4253,
+     "stronger": 375,
+     "days": 97,
+     "rival": 24.5,
+     "column": 27.7,
+     "more": 3.2,
+     "range": [
+      -0.8,
+      8.0
+     ],
+     "p": 0.1055
+    }
+   },
+   "column now alone": {
+    "rows": 11988,
+    "stronger": 980,
+    "days": 97,
+    "rival": 24.4,
+    "column": 28.5,
+    "more": 4.1,
+    "range": [
+     1.0,
+     6.3
+    ],
+    "p": 0.0185
+   },
+   "its change alone": {
+    "rows": 11988,
+    "stronger": 980,
+    "days": 97,
+    "rival": 24.4,
+    "column": 25.0,
+    "more": 0.6,
+    "range": [
+     -1.0,
+     2.6
+    ],
+    "p": 0.438
+   },
+   "at 5 false alarms": {
+    "rows": 11988,
+    "stronger": 980,
+    "days": 97,
+    "rival": 13.5,
+    "column": 17.1,
+    "more": 3.7,
+    "range": [
+     1.7,
+     5.6
+    ],
+    "p": 0.001
+   },
+   "at 20": {
+    "rows": 11988,
+    "stronger": 980,
+    "days": 97,
+    "rival": 41.4,
+    "column": 46.2,
+    "more": 4.8,
+    "range": [
+     -0.9,
+     6.3
+    ],
+    "p": 0.129
+   },
+   "p after Holm": 0.0555,
+   "answer": "undecided"
+  }
+ },
+ "shares": {
+  "A": {
+   "none": {
+    "storms": 3453,
+    "stronger of 100": 3.8,
+    "at the same strength": 7.4
+   },
+   "middling": {
+    "storms": 5842,
+    "stronger of 100": 9.5,
+    "at the same strength": 9.2
+   },
+   "large": {
+    "storms": 2921,
+    "stronger of 100": 19.0,
+    "at the same strength": 14.6
+   },
+   "can't be seen": {
+    "storms": 403,
+    "stronger of 100": 7.2
+   },
+   "large from, km\u00b2": 22.4
+  },
+  "B": {
+   "none": {
+    "storms": 3453,
+    "stronger of 100": 4.3,
+    "at the same strength": 8.0
+   },
+   "middling": {
+    "storms": 5841,
+    "stronger of 100": 9.8,
+    "at the same strength": 9.6
+   },
+   "large": {
+    "storms": 2920,
+    "stronger of 100": 17.6,
+    "at the same strength": 15.2
+   },
+   "can't be seen": {
+    "storms": 403,
+    "stronger of 100": 6.7
+   },
+   "large from, km\u00b2": 22.4
+  },
+  "C": {
+   "none": {
+    "storms": 3401,
+    "stronger of 100": 3.9,
+    "at the same strength": 4.4
+   },
+   "middling": {
+    "storms": 5726,
+    "stronger of 100": 7.9,
+    "at the same strength": 7.5
+   },
+   "large": {
+    "storms": 2863,
+    "stronger of 100": 13.7,
+    "at the same strength": 14.4
+   },
+   "can't be seen": {
+    "storms": 395,
+    "stronger of 100": 6.3
+   },
+   "large from, km\u00b2": 22.3
+  },
+  "D": {
+   "none": {
+    "storms": 3401,
+    "stronger of 100": 4.2,
+    "at the same strength": 4.2
+   },
+   "middling": {
+    "storms": 5725,
+    "stronger of 100": 7.8,
+    "at the same strength": 7.7
+   },
+   "large": {
+    "storms": 2862,
+    "stronger of 100": 13.5,
+    "at the same strength": 13.8
+   },
+   "can't be seen": {
+    "storms": 395,
+    "stronger of 100": 5.6
+   },
+   "large from, km\u00b2": 22.3
+  }
+ }
+}

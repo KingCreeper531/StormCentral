@@ -1,0 +1,28 @@
+A
+  1. a same-day storm's column (fake): 28.7 → 28.7, more 0.0 [-1.2, 1.1]
+     the real one on the same rows: 28.7 → 31.6, more 2.9 [-0.8, 4.8]; more than the fake [-1.1, 5.2]
+  2. the rival knows the height too: 27.6 → 31.3, more 3.7 [0.3, 4.8]
+     small trees: 26.8 → 29.2, more 2.4 [0.4, 4.9]
+  3. rival: 1447 calls, 350 right = 24 of 100; without any choice 10 of 100 get stronger
+  3. with the column: 1487 calls, 390 right = 26 of 100; without any choice 10 of 100 get stronger
+B
+  1. a same-day storm's column (fake): 23.9 → 24.4, more 0.5 [-0.9, 1.4]
+     the real one on the same rows: 23.9 → 26.0, more 2.1 [-1.4, 5.1]; more than the fake [-1.8, 4.9]
+  2. the rival knows the height too: 23.2 → 24.8, more 1.5 [-1.3, 3.4]
+     small trees: 22.5 → 24.5, more 2.0 [-0.8, 4.8]
+  3. rival: 1390 calls, 293 right = 21 of 100; without any choice 10 of 100 get stronger
+  3. with the column: 1416 calls, 319 right = 23 of 100; without any choice 10 of 100 get stronger
+C
+  1. a same-day storm's column (fake): 25.9 → 25.3, more -0.6 [-1.5, 1.1]
+     the real one on the same rows: 25.9 → 32.4, more 6.5 [2.6, 9.0]; more than the fake [3.0, 9.0]
+  2. the rival knows the height too: 27.6 → 32.0, more 4.4 [2.0, 7.3]
+     small trees: 29.0 → 32.8, more 3.8 [-0.6, 6.4]
+  3. rival: 1354 calls, 253 right = 19 of 100; without any choice 8 of 100 get stronger
+  3. with the column: 1417 calls, 316 right = 22 of 100; without any choice 8 of 100 get stronger
+D
+  1. a same-day storm's column (fake): 24.3 → 23.3, more -1.0 [-1.8, 1.7]
+     the real one on the same rows: 24.3 → 28.0, more 3.7 [0.7, 6.2]; more than the fake [1.0, 6.1]
+  2. the rival knows the height too: 24.5 → 28.6, more 4.1 [0.5, 5.9]
+     small trees: 26.4 → 27.2, more 0.8 [-2.2, 4.3]
+  3. rival: 1339 calls, 239 right = 18 of 100; without any choice 8 of 100 get stronger
+  3. with the column: 1375 calls, 275 right = 20 of 100; without any choice 8 of 100 get stronger
