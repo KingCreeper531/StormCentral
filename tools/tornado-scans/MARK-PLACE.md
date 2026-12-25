@@ -69,3 +69,27 @@ Today's place has 1,790 marks and 426 right ones there (the same number of marks
 
 ## c) is dropped (03:42 UTC, before any count)
 `tornado-ahead`'s gate on the size of the rotation failed (its TIGHT.md, ec17f0c8: +1.0 pairs of 100, 99.5% -4.3 to 6.0; getting smaller alone 52.1). By point 5 above c) goes, uncounted. What is left: a), b) and both together. With c) gone, the reach is 15 km and the ceiling 53 more right marks. **The one version is fixed now:** both together if each has more right marks on left-out folds, also without the three biggest days; otherwise the one that has.
+
+## The result (04:02 UTC): no, stopped on the learning days
+**The 140 days stay unopened for this idea.** 9,123 scans of the 663 learning days, 1 not usable. The early check passed: 469 of 509 marks with a tornado within 15 km have a rotation in the newest scan (92 of 100).
+
+Right marks at 2.7 a day against today's place (1,790 marks, 426 right, 248 of them with a tornado still to come), on left-out folds:
+
+| | more right | 95% range | without the three biggest days | to come |
+|---|---|---|---|---|
+| **a) at the measured rotation** | **+17** (4.0 of 100) | 1 to 34 | +15 | +23 |
+| b) moving with the rotation's track | 0 | -9 to 10 | +2 | +2 |
+| both | +14 | -3 to 31 | +12 | +21 |
+
+- **22 were needed, a) has 17.** By the rule the one version would have been a) alone, because b) has no more right marks. So it stops here.
+- **a) isn't nothing:** its 95% range is just above zero, and its two or three neighboring settings do as well (reach 15 km: 445 to 449 of the same marks, picked with the outcome known). It got a third of the ceiling of 53. Said as it is: a small gain of the place, smaller than what was asked for.
+- **b) is closed.** The list's motion is as good as the rotation's own over a few scans.
+- Tries 3, 4 and 5 of ten are a), b) and both; c) was dropped uncounted.
+
+**Added after the count, decides nothing** (`place_near.py`): for 400 tornadoes on the ground with a rotation in the scan, each counted once, today's place is 5.6 km off in the middle, the measured rotation 3.0 km. Within 2 km: 10 and 31 of 100; within 5 km: 44 and 76; within 10 km: 88 and 94. Only tornadoes within 15 km of today's place are in it, which is kind to both.
+- **So the rotation is a better place to draw a mark, but hardly more marks are right by it,** because the judge's 10 km already hold most of them.
+- It needs no step to the side: a tornado on the ground lies 0.0 km ahead and 0.6 km to the right of the measured rotation, in the middle.
+
+**Not tested:** idea 6's own marks, the 140 days, other numbers of marks, a smaller circle, the mark moved again with each new scan.
+
+Files: `place_read.py`, `place_count.py`, `place_ceiling.py`, `place_seen.py`, `place_near.py`, `test_place.py`; what they printed: `place-count.txt`, `place-ceiling.txt`, `place-seen.txt`, `place-near.txt`.

@@ -1,0 +1,4 @@
+400 tornadoes on the ground with a rotation in the scan, each once: middle distance from today's place 5.6 km, from the rotation 3.0 km
+  within 2 km: today's place 10 of 100, the rotation 31
+  within 5 km: today's place 44 of 100, the rotation 76
+  within 10 km: today's place 88 of 100, the rotation 94

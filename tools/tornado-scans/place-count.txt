@@ -1,0 +1,6 @@
+663 days; 14606 rows; with a rotation of 10 m/s within 10 km 12620 ; with a track 11783 
+today: {'marks': 1790, 'right': 426, 'to come': 248} ; from the rotation to a tornado on the ground, km ahead and right: {'(10, 5)': [-0.1, 0.8, 1543], '(10, 10)': [0.1, 0.5, 2149], '(10, 15)': [0.0, 0.6, 2236], '(15, 5)': [0.0, 0.8, 1217], '(15, 10)': [0.1, 0.6, 1856], '(15, 15)': [0.0, 0.6, 1966], '(20, 5)': [-0.1, 0.8, 651], '(20, 10)': [-0.0, 0.6, 1145], '(20, 15)': [-0.0, 0.7, 1242]}
+settings picked by fold: [[{'a': (10, 15)}, {'b': (0.5, 3)}], [{'a': (15, 15)}, {'b': (1.0, 3)}], [{'a': (15, 15)}, {'b': (0.5, 3)}], [{'a': (10, 15)}, {'b': (1.0, 3)}], [{'a': (10, 15)}, {'b': (1.0, 3)}]]
+a      {'more right': 17, '95': [1.0, 34.0], 'without the 3 biggest days': 15, 'to come': 23, 'marks': 1786, 'on 100 marks': np.float64(0.95), 'of 100 right': np.float64(4.0)}
+b      {'more right': 0, '95': [-9.0, 10.0], 'without the 3 biggest days': 2, 'to come': 2, 'marks': 1790, 'on 100 marks': np.float64(0.0), 'of 100 right': np.float64(0.0)}
+a+b    {'more right': 14, '95': [-3.0, 31.0], 'without the 3 biggest days': 12, 'to come': 21, 'marks': 1789, 'on 100 marks': np.float64(0.78), 'of 100 right': np.float64(3.3)}
