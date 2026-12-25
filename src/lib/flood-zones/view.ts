@@ -1,5 +1,6 @@
 import type { BBox } from "../geo";
-import { FLOOD_MIN_ZOOM, xOf, yOf, ZONE, zonesIn, type Look } from "./mask";
+import { xOf, yOf, ZONE, zonesIn, type Look } from "./mask";
+import { FLOOD_MIN_ZOOM } from "./zoom";
 import type { Square } from "./squares";
 
 /** What the key says about the flood zones on the map now. */

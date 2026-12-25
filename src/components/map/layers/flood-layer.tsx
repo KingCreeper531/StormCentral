@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FLOOD_MIN_ZOOM } from "@/lib/flood-zones/mask";
+import { FLOOD_MIN_ZOOM } from "@/lib/flood-zones/zoom";
 import { emptyView, getFloodView, setFloodView } from "@/lib/flood-zones/view";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
