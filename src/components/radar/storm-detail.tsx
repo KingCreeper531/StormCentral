@@ -9,9 +9,9 @@ import { useMagnitude } from "@/hooks/use-magnitude";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/geo";
-import { hailReported } from "@/lib/hail-reported";
+import { hailGrows, hailReported } from "@/lib/hail-reported";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import { cellEta, cellHeading, cellSeverity, MESO_RANK } from "@/lib/feeds/cell-track";
+import { CELL_OLD_MS, cellEta, cellHeading, cellSeverity, MESO_RANK } from "@/lib/feeds/cell-track";
 import { HAIL_RANGE_KM, hailUnseen } from "@/lib/feeds/hail-unseen";
 import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
@@ -260,8 +260,9 @@ export function StormCellDetail({
   const course = courseUnder(going, warned);
   const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
-  // What people reported is mostly smaller than the radar's size, so it's said only where no warning holds, or may.
-  const reported = at === "calm" && !warned ? hailReported(c.maxHailIn, t, fmt.units) : null;
+  // Most hail reported is smaller than the radar's size, and most small hail stays small: said only where no warning holds, or may.
+  const calm = at === "calm" && !warned;
+  const hailNote = calm ? (hailReported(c.maxHailIn, t, fmt.units) ?? (now - Date.parse(c.time) <= CELL_OLD_MS ? hailGrows(c.maxHailIn, t, fmt.units) : null)) : null;
   // The weather service gives VIL out to there, and calls it too high for some storms before that already.
   const tooFar = (c.rangeKm ?? 0) > HAIL_RANGE_KM;
   // The minutes are bold: split the sentence around them.
@@ -307,7 +308,7 @@ export function StormCellDetail({
         <Fact label={t("Rain")} tech={c.maxDbz != null && t("{n} dBZ at its strongest", { n: Math.round(c.maxDbz) })}>{c.maxDbz != null ? t(rainWord(c.maxDbz, c.hailProb)) : "—"}</Fact>
         <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? t("Toward the {dir}, {speed}", { dir: t(compassWord(cellHeading(c.motion))), speed: fmt.wind(c.motion.speedKt * KT_TO_MS) }) : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <div className="col-span-2">
-          <Fact label={t("Hail")} note={reported} tech={hailUnseen(c) ? t("Too far from the radar to tell hail.") : c.hailProb != null && (c.severeHailProb != null ? t("{n}% chance of hail in this storm, {m}% of large hail", { n: c.hailProb, m: c.severeHailProb }) : t("{n}% chance of hail in this storm", { n: c.hailProb }))}>
+          <Fact label={t("Hail")} note={hailNote} tech={hailUnseen(c) ? t("Too far from the radar to tell hail.") : c.hailProb != null && (c.severeHailProb != null ? t("{n}% chance of hail in this storm, {m}% of large hail", { n: c.hailProb, m: c.severeHailProb }) : t("{n}% chance of hail in this storm", { n: c.hailProb }))}>
             {hailUnseen(c) ? t("Not known") : c.maxHailIn != null && c.maxHailIn > 0 ? hailSize(c.maxHailIn, fmt.precip, t) : c.hailProb === 0 ? sentence(t("none")) : "—"}
           </Fact>
         </div>

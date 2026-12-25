@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hailReported } from "./hail-reported";
+import { hailGrows, hailReported } from "./hail-reported";
 import "./i18n/all";
 import { translator } from "./i18n/core";
 import { UNIT_PRESETS } from "./weather/units";
@@ -16,5 +16,18 @@ describe("what people reported by the radar's hail size", () => {
     const sizes = [1.25, 1.5, 1.75, 2, 2.25, 2.75, 3, 4].map((x) => [...say(x, "en", "imperial")!.matchAll(/([\d.]+) in/g)].map((m) => Number(m[1])));
     for (let i = 1; i < sizes.length; i++) for (const k of [0, 1]) expect(sizes[i]![k]).toBeGreaterThanOrEqual(sizes[i - 1]![k]!);
     for (const none of [1, 0.5, 0, null]) expect(say(none, "en", "imperial")).toBeNull();
+  });
+});
+
+describe("small hail that grows", () => {
+  const grows = (inches: number | null, lang: "en" | "es", units: keyof typeof UNIT_PRESETS) => hailGrows(inches, translator(lang), UNIT_PRESETS[units])?.replace(/[\u202f\u00a0]/g, " ") ?? null;
+  it("has a number of its own at 1 and at 0.75 inch", () => {
+    expect(grows(1, "en", "imperial")).toBe("Hail can grow fast: about one storm in seven with this size on radar had 1.50 in or more within half an hour.");
+    expect(grows(0.75, "en", "metric")).toBe("Hail can grow fast: about one storm in sixteen with this size on radar had 38 mm or more within half an hour.");
+    expect(grows(1, "es", "metric")).toContain("una de cada siete tormentas con este tamaño en el radar tuvo 38 mm o más");
+  });
+  it("says nothing of smaller hail, which would sound like good news, nor beside the other line", () => {
+    for (const none of [null, 0, 0.01, 0.5]) expect(grows(none, "en", "imperial")).toBeNull();
+    for (const x of [0.75, 1, 1.25, 1.5, 4]) expect([grows(x, "en", "imperial"), say(x, "en", "imperial")].filter(Boolean)).toHaveLength(1);
   });
 });

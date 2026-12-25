@@ -261,6 +261,21 @@ describe("the hail people reported under storms like this", () => {
   });
 });
 
+describe("small hail that can grow", () => {
+  const LINE = /Hail can grow fast/;
+  const small = { ...near, maxHailIn: 1 };
+  it("is told under the size", () => {
+    expect(detail(small)).toMatch(/Hail About 1(\.00)? in 100% chance of hail in this storm, 80% of large hail Hail can grow fast: about one storm in seven/);
+    expect(detail({ ...near, maxHailIn: 0.75 })).toContain("about one storm in sixteen");
+    for (const maxHailIn of [0.5, 0.01, 0, null, 1.25]) expect(detail({ ...near, maxHailIn })).not.toMatch(LINE);
+  });
+  it("isn't under a warning, where one may hold, or with an old scan", () => {
+    for (const at of ["warned", null] as const) expect(detail(small, { at })).not.toMatch(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(small, { warned })).not.toMatch(LINE);
+    expect(detail(small, { now: Date.parse(near.time) + 60 * 60_000 })).not.toMatch(LINE);
+  });
+});
+
 describe("what the radar found, in plain words", () => {
   it("says it first, with the radar's own word after it", () => {
     const text = detail({ ...near, tvs: null, meso: 8, maxDbz: 61, topKft: 41, vil: 45 });
