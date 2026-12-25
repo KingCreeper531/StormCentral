@@ -81,11 +81,12 @@ export const TRANSLATED_EVENTS: Readonly<Record<string, string>> = ES;
 /** What Environment Canada warns of, by its own names for it (feeds/canada-list.ts): each can be a warning, a watch, an advisory or a statement. */
 const ES_OF: Record<string, string> = {
   "Air Quality": "calidad del aire",
-  "Arctic Outflow": "viento ártico",
+  "Arctic Outflow": "aire ártico",
   Blizzard: "ventisca",
   "Blowing Snow": "nieve impulsada por el viento",
   "Coastal Flooding": "inundación costera",
   Cold: "frío",
+  "Cold-Air Waterspout": "trombas marinas de aire frío",
   "Dust Storm": "tormenta de polvo",
   "Extreme Cold": "frío extremo",
   "Flash Freeze": "congelación repentina",
@@ -113,6 +114,7 @@ const ES_OF: Record<string, string> = {
   "Tropical Storm": "tormenta tropical",
   Tsunami: "tsunami",
   Waterspout: "tromba marina",
+  Weather: "condiciones meteorológicas",
   Wind: "viento",
   "Winter Storm": "tormenta invernal",
   "Winter Weather": "tiempo invernal",
