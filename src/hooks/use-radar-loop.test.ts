@@ -1,8 +1,9 @@
 import { act, createElement, useEffect } from "react";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { scansOf } from "@/components/radar/on-demand";
+import { loopTo } from "@/components/radar/export-loop-dialog";
 import type { RadarFrame } from "@/lib/radar/frames";
+import type { PlaysTo } from "@/lib/radar/playback";
 import type { NowcastMap } from "./use-nowcast";
 import { useRadarLoop, type RadarLoop } from "./use-radar-loop";
 import { barePage } from "./test-page";
@@ -32,8 +33,8 @@ const MAP = { on: () => {}, off: () => {}, getBounds: () => ({}), getZoom: () =>
 let root: Root;
 let loop: RadarLoop;
 const on = (l: RadarLoop) => void (loop = l);
-function Loop({ saves = false, untilNow = false }: { saves?: boolean; untilNow?: boolean }) {
-  const l = useRadarLoop({ saves, untilNow, site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
+function Loop({ saves = false, playsTo = null }: { saves?: boolean; playsTo?: PlaysTo | null }) {
+  const l = useRadarLoop({ saves, playsTo, site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
   useEffect(() => on(l));
   return null;
 }
@@ -109,7 +110,7 @@ it("starts over while our estimate is worked out for where the map has gone, and
 });
 
 it("goes from the past to now while it's told to, and what's ahead only shows when it's picked", async () => {
-  const drawn = (untilNow: boolean) => act(async () => root.render(createElement(Loop, { untilNow })));
+  const drawn = (to: PlaysTo | null) => act(async () => root.render(createElement(Loop, { playsTo: to })));
   const seen = async () => {
     const all: RadarFrame[] = [];
     for (let i = 0; i < 80; i++) {
@@ -119,11 +120,11 @@ it("goes from the past to now while it's told to, and what's ahead only shows wh
     return all;
   };
   world.estimate = { ...world.estimate, frames: estimate(), coming: false };
-  await drawn(false);
+  await drawn(null);
   await status(() => true);
   while (!at().forecast) await pass(50);
   // A warning comes while an hour ahead is on the map: back to the scans at once, all of them, round and round.
-  await drawn(true);
+  await drawn("now");
   await pass(500);
   const during = await seen();
   expect(during.some((f) => f.forecast)).toBe(false);
@@ -135,17 +136,48 @@ it("goes from the past to now while it's told to, and what's ahead only shows wh
   await pass(500);
   expect((await seen()).some((f) => f.forecast)).toBe(false);
   // The warning is over.
-  await drawn(false);
+  await drawn(null);
   expect((await seen()).some((f) => f.forecast)).toBe(true);
+});
+
+it("plays through our own next hour, and the model's only when it's picked, where it's told to stay with the storm", async () => {
+  const kinds = async () => {
+    const all = new Set<string>();
+    for (let i = 0; i < 120; i++) {
+      await pass(100);
+      all.add(at().nowcast ? "ours" : at().forecast ? "model" : "scan");
+    }
+    return [...all].sort();
+  };
+  const hour = () => act(async () => root.render(createElement(Loop, { playsTo: "hour" })));
+  // Not here yet: the scans alone, without a leap to the model.
+  await hour();
+  await status(() => true);
+  expect(await kinds()).toEqual(["scan"]);
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await hour();
+  await status(() => true);
+  expect(await kinds()).toEqual(["ours", "scan"]);
+  const model = loop.drawn.frames.findIndex((f) => f.forecast && !f.nowcast);
+  await act(async () => (loop.pause(), loop.setIndex(model + 1)));
+  expect(await kinds()).toEqual(["model"]);
+  await act(async () => loop.play());
+  await pass(500);
+  expect(await kinds()).toEqual(["ours", "scan"]);
 });
 
 it("makes a clip of the scans alone while it goes to now", async () => {
   world.estimate = { ...world.estimate, frames: estimate(), coming: false };
   await draw();
   await status((_, i) => i !== 1);
-  const clip = scansOf(loop);
+  const clip = loopTo(loop, "now");
   expect([clip.frames.length, clip.ready.length, clip.buffered]).toEqual([6, 6, 5]);
   expect(clip.frames).toEqual(loop.frames.slice(0, 6));
+  // With our own next hour, and whole.
+  const hour = loopTo(loop, "hour").frames;
+  expect([hour.length, hour.at(-1)!.nowcast]).toEqual([12, true]);
+  expect(loop.frames.length).toBeGreaterThan(12);
+  expect(loopTo(loop, null)).toBe(loop);
 });
 
 it("shows the newest scan when it's paused on an estimate that is taken away", async () => {

@@ -316,8 +316,10 @@ export function SevereMode() {
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
   const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
+  // Under a warning to act on, the loop stays with this storm: the model's hours only come when somebody picks one.
+  const playsTo = !archived && opening.opening.warning ? "hour" : null;
   return (
-    <LoopProvider options={data.loopOptions}>
+    <LoopProvider options={{ ...data.loopOptions, playsTo }}>
       <LoopKeys />
       <RadarReading archived={archived} model={opening} />
       <div
@@ -489,7 +491,7 @@ export function SevereMode() {
           </>
         )}
 
-        <LoopExport data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} noteClass={!desktop ? "bottom-[250px]" : short ? "bottom-[72px]" : "bottom-[124px]"} />
+        <LoopExport playsTo={playsTo} data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} noteClass={!desktop ? "bottom-[250px]" : short ? "bottom-[72px]" : "bottom-[124px]"} />
       </div>
     </LoopProvider>
   );

@@ -26,6 +26,11 @@ export function LoopProvider({ options, children }: { options: RadarLoopOptions;
 
 /** Null where there's no loop: Broadcast mode's controls while they show the Pro panels. */
 export const useLoopMaybe = () => useContext(Ctx);
+/** What's on the map is still to come. */
+export function useLater(): boolean {
+  const { frames, index } = useLoop().loop.drawn;
+  return !!frames[index]?.forecast;
+}
 export function useLoop(): LoopState {
   const v = useLoopMaybe();
   if (!v) throw new Error("useLoop needs a LoopProvider");

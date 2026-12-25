@@ -9,6 +9,7 @@ import { TVS_PINK } from "@/lib/tvs-marks";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { useLayersShown } from "./use-layers-shown";
 
 const SRC = "storm-cells";
 
@@ -22,6 +23,7 @@ export const CELL_COLORS: Record<CellLevel, string> = { 4: TVS_PINK, 3: "#ff9f0a
 export const CELL_LEVEL_LABEL: Record<CellLevel, string> = { 4: "Radar-detected rotation", 3: "Mesocyclone", 2: "Severe hail likely", 1: "Hail or weak rotation", 0: "Storm cell" };
 
 const LEVEL = ["get", "level"] as unknown as ExpressionSpecification;
+const TRACK_LAYERS = ["cell-track", "cell-tick"];
 const IS_TRACK: ExpressionSpecification = ["==", ["get", "kind"], "track"];
 const IS_CELL: ExpressionSpecification = ["==", ["get", "kind"], "cell"];
 /** Ordinary cells only appear once zoomed in; anything with a signal shows at all zooms. */
@@ -43,7 +45,7 @@ function cellLabel(c: StormCell, level: CellLevel): string {
  * while it's selected, and can still be pressed. `triangles`: the ones with a radar-detected rotation have their
  * triangle (TvsLayer) in place of the dot, and keep only their track here.
  */
-export function StormCellsLayer({ cells, selectedId, onSelect, arrows, triangles = false }: { cells: StormCell[]; selectedId: string | null; onSelect: (id: string) => void; arrows?: ReadonlySet<string>; triangles?: boolean }) {
+export function StormCellsLayer({ cells, selectedId, onSelect, arrows, triangles = false, tracks = true }: { cells: StormCell[]; selectedId: string | null; onSelect: (id: string) => void; arrows?: ReadonlySet<string>; triangles?: boolean; /** Off: the forecast tracks are put away for a moment. */ tracks?: boolean }) {
   const data = useMemo<FeatureCollection>(() => {
     const features: Feature[] = [];
     for (const c of cells) {
@@ -123,6 +125,7 @@ export function StormCellsLayer({ cells, selectedId, onSelect, arrows, triangles
     ],
     SLOTS.cells,
   );
+  useLayersShown(TRACK_LAYERS, tracks);
 
   const { map } = useMapContext();
   useEffect(() => {
