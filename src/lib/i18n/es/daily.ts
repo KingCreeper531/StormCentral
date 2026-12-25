@@ -316,9 +316,14 @@ export const DAILY: Record<string, string> = {
   "It may be heavy at times.": "Puede ser fuerte por momentos.",
   "Mostly light.": "Mayormente ligera.",
   "Light to moderate, by the forecast.": "De ligera a moderada, según el pronóstico.",
-  "About {amount} more by {time}.": "Unas {amount} más para {time}.",
-  "About {amount} more by {time}, usually no more than {most}.": "Unas {amount} más para {time}, normalmente no más de {most}.",
+  "About {amount} more by {time}.": "Alrededor de {amount} más para {time}.",
+  "About {amount} more by {time}, usually no more than {most}.": "Alrededor de {amount} más para {time}, normalmente no más de {most}.",
+  "It goes on after that.": "Después sigue.",
+  "It goes on after that, and may be heavy.": "Después sigue, y puede ser fuerte.",
   "The heaviest rain can be missing from the forecast. Go by the {event}.": "Al pronóstico le puede faltar la lluvia más fuerte. Guíate por: {event}.",
+  // ─── icy-roads.ts ──────────────────────────────────────────────────────────
+  "Roads may still be icy.": "Las calles pueden seguir con hielo.",
+  "Freezing rain fell until about {time}, and it's still near freezing.": "Cayó lluvia helada hasta cerca de {time}, y la temperatura sigue cerca del punto de congelación.",
   // ─── risk-line.tsx ─────────────────────────────────────────────────────────
   "They could be severe.": "Podrían ser severas.",
   // ─── outside-line.tsx ──────────────────────────────────────────────────────

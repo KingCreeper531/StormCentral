@@ -1,6 +1,6 @@
 "use client";
 
-import { ThermometerSnowflake, ThermometerSun, Wind } from "lucide-react";
+import { Snowflake, ThermometerSnowflake, ThermometerSun, Wind } from "lucide-react";
 import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import type { Forecast } from "@/lib/api/open-meteo";
@@ -10,6 +10,7 @@ import { HEAT_ALERT, heatSpell } from "@/lib/heat";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { icyUntil } from "@/lib/weather/icy-roads";
 import { atHour, hourSpan, oneStop } from "@/lib/weather/say-time";
 import { formatters, type UnitPrefs, WIND_LABEL } from "@/lib/weather/units";
 import { dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
@@ -54,14 +55,14 @@ export function coldWhen(f: Forecast, now: number, { from, to }: { from: number;
 }
 
 export interface OutsideText {
-  kind: "cold" | "heat" | "wind";
+  kind: "cold" | "heat" | "wind" | "ice";
   title: string;
   detail: string;
   /** The figures, for those who know them. */
   more?: string;
 }
 
-const ICON = { cold: ThermometerSnowflake, heat: ThermometerSun, wind: Wind };
+const ICON = { cold: ThermometerSnowflake, heat: ThermometerSun, wind: Wind, ice: Snowflake };
 
 /** What there is to say about the cold or the heat of the coming hours, or null, also where an official alert says it. */
 function coldOrHeat(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText | null {
@@ -89,9 +90,16 @@ function coldOrHeat(f: Forecast, now: number, alerts: readonly WeatherAlert[], t
 
 /**
  * Everything there is to say, the most dangerous first: the cold or the heat leads the wind, unless that is the stronger
- * of its two steps (gusts of 60 mph in the forecast) and skin doesn't freeze within ten minutes. The other follows.
+ * of its two steps (gusts of 60 mph in the forecast) and skin doesn't freeze within ten minutes. The other follows, and
+ * ice on the roads leads them all.
  */
 export function outsideTexts(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText[] {
+  const until = icyUntil(f, now);
+  const ice: OutsideText[] = until == null ? [] : [{ kind: "ice", title: t("Roads may still be icy."), detail: t("Freezing rain fell until about {time}, and it's still near freezing.", { time: atHour(f.timezone, until, t) }) }];
+  return [...ice, ...weatherTexts(f, now, alerts, t, units)];
+}
+
+function weatherTexts(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText[] {
   const first = coldOrHeat(f, now, alerts, t, units);
   const wind = windToday(f, now, units.wind);
   if (!wind || officially(alerts, WIND_ALERT, wind)) return first ? [first] : [];
@@ -111,7 +119,7 @@ export function OutsideLine({ f, now, className }: OutsideProps) {
   const { units } = useFormat();
   const local = useLocalAlerts();
   const { here } = useKnownAlerts(local);
-  const [text, other] = local.data ? outsideTexts(f, now, here, t, units) : [];
+  const [text, ...others] = local.data ? outsideTexts(f, now, here, t, units) : [];
   if (!text) return null;
   const Icon = ICON[text.kind];
   return (
@@ -121,7 +129,11 @@ export function OutsideLine({ f, now, className }: OutsideProps) {
         <b className="block text-base leading-[1.3125rem] font-semibold">{text.title}</b>
         <span className="block text-[0.84375rem] leading-[1.1875rem] text-ink-2">{text.detail}</span>
         {text.more && <span className="mt-0.5 block text-xs text-ink-2">{text.more}</span>}
-        {other && <span className="mt-1 block text-[0.9375rem] leading-5 font-medium">{other.title}</span>}
+        {others.map((o) => (
+          <span key={o.kind} className="mt-1 block text-[0.9375rem] leading-5 font-medium">
+            {o.title}
+          </span>
+        ))}
       </p>
     </div>
   );
