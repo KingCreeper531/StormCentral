@@ -100,8 +100,7 @@ describe("when Open-Meteo doesn't answer", () => {
   it("fetched in a quiet moment, it's there when Open-Meteo and our own server are both gone", async () => {
     let served = true;
     const { asked, loadForecast: load, nwsReady } = await withCode(() => (served ? real() : Promise.reject(new Error("no server"))));
-    await nwsReady();
-    expect(asked).toHaveBeenCalledTimes(1);
+    expect(await nwsReady()).toBe(true);
     served = false;
     mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: {} }));
     expect(await load(35.2, -97.4, "auto", "")).toMatchObject({ source: "nws", notice: stands });

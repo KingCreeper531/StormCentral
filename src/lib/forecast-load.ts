@@ -16,7 +16,7 @@ const googleCode = inTime(() => import("./google-weather"));
 /** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
 const nwsCode = inTime(() => import("./nws-forecast"));
 /** That code with what reads the answer: asked for ahead, so an outage of ours too finds both here. */
-export const nwsReady = async () => void (await nwsCode())?.nwsGrid();
+export const nwsReady = async (): Promise<boolean> => !!(await (await nwsCode())?.nwsGrid());
 /** These two come with the first forecast, not with the page. */
 const mixCode = inTime(() => import("./us-mix"));
 const valleyCode = inTime(() => import("./valley"));
