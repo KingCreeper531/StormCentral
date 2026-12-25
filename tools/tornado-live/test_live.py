@@ -93,6 +93,36 @@ def J_begin():
     return dt.datetime(2025, 4, 2, 12, tzinfo=UTC).timestamp()
 
 
+def linked():
+    """Cells linked bit by bit, with only the last four hours kept, belong to the same storms as when the whole day is linked at once."""
+    import numpy as np
+    import pandas as pd
+
+    import loop
+
+    V, rng, rows = loop.W.chains.storms, np.random.default_rng(5), []
+    whole = V.link
+    for s in range(400):
+        t0, la, lo, u, v = rng.uniform(0, 36000), rng.uniform(34, 37), rng.uniform(-92, -88), rng.uniform(0, 0.02), rng.uniform(0, 0.02)
+        for i in range(rng.integers(1, 25)):
+            d = 300 * i
+            x = {"t": int((t0 + d) // 60 * 60), "radar": "AB"[s % 2], "AZIMUTH": float(s), "RANGE": 50.0, "lat": la + v * d / 111.2 + rng.normal(0, 0.02), "lon": lo + u * d / 90 + rng.normal(0, 0.02), "u": u, "v": v}
+            rows += [x] * (1 + (rng.random() < 0.02))
+    e = pd.DataFrame(rows).sort_values(["t", "radar"], kind="stable").reset_index(drop=True)
+    e["row"] = range(len(e))
+    want = whole(e.copy()).set_index("row").storm
+    S, n = loop.Storms(), 0
+    S.today("a")
+    for now in range(0, 50000, 480):
+        q = e[(e.t <= now) & (e.t > now - 4 * 3600)].reset_index(drop=True)
+        if len(q):
+            got = S.link(q).set_index("row").storm
+            assert (got == want[got.index]).all(), now
+            n = max(n, got.max())
+    V.link = whole
+    print("storms linked bit by bit: fine;", n + 1, "storms,", len(e), "cells")
+
+
 class Reply:
     def __init__(self, content):
         self.content, self.text = content, content.decode("latin1") if len(content) < 10**6 else ""
@@ -189,6 +219,7 @@ def quiet():
 if __name__ == "__main__":
     book()
     said()
+    linked()
     released()
     pieces()
     quiet()

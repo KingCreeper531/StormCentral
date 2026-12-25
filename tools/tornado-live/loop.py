@@ -107,27 +107,64 @@ class Model:
 
 
 class Storms:
-    """Gives a storm the same number from file to file, though the window links them anew each time."""
+    """Links the radars' cells to storms as the whole-day version does, though only the last hours are kept: a cell keeps the storm it was given.
+    (Linking the last hours anew each time chains them differently in a crowd: 4 of 100 chances on 2025-04-02.) And gives each storm a number
+    that is never used again and outlives the change of the day at 12 UTC, where the whole-day version begins anew."""
 
     def __init__(self, first=0):
         self.cell, self.n, self.birth = {}, first, {}
-        real = W.chains.storms.link
+        self.day, self.given, self.next = None, {}, 0
+        W.chains.storms.link = self.link
 
-        def link(e):
-            self.linked = real(e)
-            return self.linked
+    def today(self, day):
+        if day != self.day:
+            self.day, self.given, self.next = day, {}, 0
 
-        W.chains.storms.link = link
+    def link(self, e):
+        """tornado-look/storms.py's link, for the cells that have no storm yet."""
+        V = W.chains.storms
+        where = ["t", "radar", "AZIMUTH", "RANGE", "lat"]
+        keys = list(zip(*(e[c] for c in where), e.groupby(where).cumcount()))  # a list can have two cells at one place
+        storm = np.array([self.given.get(k, -1) for k in keys], int)
+        last = {}
+        t, lat, lon, u, v = (e[c].to_numpy() for c in ("t", "lat", "lon", "u", "v"))
+        radar_ = e.radar.to_numpy()
+        for _, idx in e.groupby(["t", "radar"], sort=True).indices.items():
+            now = t[idx[0]]
+            last = {s: i for s, i in last.items() if now - t[i] <= V.LINK_S}
+            if (storm[idx] < 0).any():
+                pairs, used = [], set(storm[idx].tolist())
+                for s, i in last.items():
+                    d = now - t[i]
+                    if s in used or d <= 0 and radar_[i] == radar_[idx[0]]:
+                        continue
+                    la, lo = V.moved(lat[i], lon[i], u[i] * d, v[i] * d)
+                    pairs += [(x, s, j) for j, x in zip(idx, np.atleast_1d(km(la, lo, lat[idx], lon[idx]))) if x <= V.LINK_KM]
+                for x, s, j in sorted(pairs):
+                    if s in used or storm[j] >= 0:
+                        continue
+                    storm[j] = s
+                    used.add(s)
+                for j in idx:
+                    if storm[j] < 0:
+                        storm[j] = self.next
+                        self.next += 1
+            for j in idx:
+                last[storm[j]] = j
+        self.given = dict(zip(keys, storm.tolist()))
+        e["storm"] = storm
+        self.linked = e.assign(key=keys)
+        return e
 
     def names(self, tracks, now):
         out, taken = {}, set()
         for s, g in self.linked[self.linked.storm.isin(set(tracks))].groupby("storm"):
-            keys = list(zip(g.t, g.radar, g.AZIMUTH, g.RANGE, g.lat))
+            keys = list(g.key)
             known = next((self.cell[k] for k in reversed(keys) if k in self.cell and self.cell[k] not in taken), None)
             if known is None:
                 self.n += 1
                 known = self.n
-                self.birth[known] = (int(g.t.iloc[0]), str(g.radar.iloc[0]), int(g.index[0]))  # the whole-day version numbers them in this order
+            self.birth[known] = int(s)  # the whole-day version takes them in this order
             taken.add(known)
             for k in keys:
                 self.cell[k] = known
@@ -203,7 +240,7 @@ class Loop:
 
     def look(self, site, i, q, want, kdp, vel, up):
         cells = []
-        for s in sorted(want, key=lambda s: self.storms.birth.get(s, (0, "", s))):
+        for s in sorted(want, key=lambda s: self.storms.birth.get(s, -1)):
             y, x, r = scan.known(self.was[s], q)
             az, far = scan.bearing(scan.SLAT[i], scan.SLON[i], y, x)
             if not any(np.hypot(c[2] / 1000 - far, np.radians((c[1] - az + 180) % 360 - 180) * far) < 8 for c in cells):
@@ -257,6 +294,9 @@ class Loop:
         a = time.time()
         self.now_.lists = self.feed.lists(now)
         self.now_.forget(now)
+        have = [v[0] for v in self.now_.ps.values() if v[0] <= now]
+        if have:
+            self.storms.today(W.O.day_of(max(have)))
         q = self.now_.rows(now)
         self.took("storms a file", a)
         self.count["files"] += 1
@@ -348,7 +388,7 @@ class Loop:
     def save(self, file, now):
         """After each calculation, so that a start in the middle of a storm day loses only the minutes it was off."""
         s = self.storms
-        q = {"version": self.model.version, "at": now, "storms": (s.cell, s.n, s.birth), "covered": self.said and self.said.covered} | {k: getattr(self, k) for k in self.KEEP}
+        q = {"version": self.model.version, "at": now, "storms": (s.cell, s.n, s.birth, s.day, s.given, s.next), "covered": self.said and self.said.covered} | {k: getattr(self, k) for k in self.KEEP}
         with open(file + ".part", "wb") as f:
             pickle.dump(q, f)
             f.flush()
@@ -364,7 +404,8 @@ class Loop:
             q = None
         good = bool(q) and q["version"] == self.model.version and 0 <= now - q["at"] <= 3000
         if good:
-            self.storms.cell, self.storms.n, self.storms.birth = q["storms"]
+            s = self.storms
+            s.cell, s.n, s.birth, s.day, s.given, s.next = q["storms"]
             for k in self.KEEP:
                 setattr(self, k, q[k])
         if self.said:
