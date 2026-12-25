@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 URL = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com"
-WANT = {("HGT", "0C isotherm"): "h0", ("HGT", "surface"): "hs", ("HGT", "500 mb"): "h500", ("TMP", "500 mb"): "t500", ("CAPE", "90-0 mb above ground"): "cape", ("CAPE", "surface"): "sbcape", ("CIN", "90-0 mb above ground"): "cin", ("VUCSH", "0-6000 m above ground"): "su", ("VVCSH", "0-6000 m above ground"): "sv", ("USTM", "0-6000 m above ground"): "bu", ("VSTM", "0-6000 m above ground"): "bv", ("HLCY", "3000-0 m above ground"): "srh3", ("DPT", "2 m above ground"): "td", ("TMP", "2 m above ground"): "t2"}
+WANT = {("HGT", "0C isotherm"): "h0", ("HGT", "surface"): "hs", ("HGT", "500 mb"): "h500", ("TMP", "500 mb"): "t500", ("HGT", "700 mb"): "h700", ("TMP", "700 mb"): "t700", ("CAPE", "90-0 mb above ground"): "cape", ("CAPE", "surface"): "sbcape", ("CIN", "90-0 mb above ground"): "cin", ("VUCSH", "0-6000 m above ground"): "su", ("VVCSH", "0-6000 m above ground"): "sv", ("USTM", "0-6000 m above ground"): "bu", ("VSTM", "0-6000 m above ground"): "bv", ("HLCY", "3000-0 m above ground"): "srh3", ("DPT", "2 m above ground"): "td", ("TMP", "2 m above ground"): "t2"}
 
 
 def get(url, rng=None, tries=4):
@@ -82,6 +82,9 @@ if __name__ == "__main__":
     o["shear"] = np.hypot(o.su, o.sv)
     # The mean wind: the forecast motion of right-moving storms less its 7.5 m/s to the right of the shear.
     o["mu"], o["mv"] = o.bu - 7.5 * o.sv / o.shear, o.bv + 7.5 * o.su / o.shear
+    # Files up to August 2016 have no freezing level: there it's on the line between 700 and 500 mb (h0_line: its check).
+    o["h0_line"] = o.h700 + (o.t700 - 273.15) * (o.h500 - o.h700) / (o.t700 - o.t500)
+    o["h0"] = o["h0"].fillna(o.h0_line) if "h0" in o else o.h0_line
     # Heights above ground of 0, -10 and -20 degrees, along a straight line to 500 mb and on with its slope.
     rate = np.clip((273.15 - o.t500) / ((o.h500 - o.h0) / 1000), 5.5, 9)
     o["z0"] = (o.h0 - o.hs) / 1000
