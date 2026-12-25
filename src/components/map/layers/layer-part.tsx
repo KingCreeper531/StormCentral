@@ -6,24 +6,24 @@ import { useLasting } from "@/hooks/use-lasting";
 import { usePart } from "@/hooks/use-part";
 import { useT } from "@/lib/i18n/use-t";
 import { WORDS_AFTER_MS } from "@/lib/loading-words";
+import { askAgain } from "@/lib/until-there";
 import { cn } from "@/lib/utils";
-
-const AGAIN_MS = 5_000;
 
 type Load<P> = () => Promise<React.ComponentType<P>>;
 
 /**
  * The code of a layer few people have on (`on`): nobody else loads it. A load that fails is tried again until it's
- * there, unless the server no longer has the file (`gone`). `failed` stays until then, not taken back for each new try.
+ * there (at once when the layer is switched on anew), unless the server no longer has the file (`gone`). `failed` stays until then, not taken back for each new try.
  */
 function useLayerPart<P>(load: Load<P>, on: boolean) {
   const { Part, failed, gone, retry } = usePart(load, on);
   const [missing, setMissing] = useState(false);
   if (missing !== (on && !Part && (missing || failed))) setMissing(!missing);
   useEffect(() => {
-    if (!failed || gone) return;
-    const timer = setTimeout(retry, AGAIN_MS);
-    return () => clearTimeout(timer);
+    if (on) retry();
+  }, [on, retry]);
+  useEffect(() => {
+    if (failed && !gone) return askAgain(retry);
   }, [failed, gone, retry]);
   return { Part, failed: missing || failed, gone };
 }

@@ -5,7 +5,7 @@ import { useQuiet } from "@/hooks/use-soon";
 import { PUSH_OFFERED } from "@/lib/platform";
 import { untilThere } from "@/lib/until-there";
 
-const loadKeeping = untilThere(() => import("./push-keeping").then((m) => m.PushKeeping));
+const loadKeeping = untilThere(() => import("./push-keeping").then((m) => m.PushKeeping), true);
 
 /** Switched on here before (lib/push/web-push.ts notes it). */
 function switchedOn(): boolean {

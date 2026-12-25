@@ -1,49 +1,109 @@
-/** The waits between tries: soon again at first (a dropped connection), then every four seconds for as long as it takes. */
-const WAITS_MS = [500, 1000, 2000, 4000];
-
-/** Without a connection: seldom, in case the device is wrong about having none. */
-const OFFLINE_MS = 60_000;
-
-/** When to ask again for a file that didn't come: after `ms`, without a connection as soon as it's back, or somebody comes back to the page. What's returned calls it off. */
-export function askAgain(ask: () => void, ms: number): () => void {
-  // The server and workers have no window.
-  const offline = globalThis.navigator?.onLine === false;
-  const off = () => {
-    clearTimeout(timer);
-    if (!offline) return;
-    globalThis.removeEventListener("online", go);
-    globalThis.document?.removeEventListener("visibilitychange", seen);
-  };
-  const go = () => {
-    off();
-    ask();
-  };
-  // Out of sleep the device may still say it has none.
-  const seen = () => {
-    if (!document.hidden) go();
-  };
-  const timer = setTimeout(go, offline ? OFFLINE_MS : ms);
-  if (offline) {
-    globalThis.addEventListener("online", go);
-    globalThis.document?.addEventListener("visibilitychange", seen);
-  }
-  return off;
-}
+import { IS_STATIC_BUNDLE } from "./platform";
 
 /**
- * A `load` that doesn't give up, for code the app can't do without (the notification checks): a file that didn't come is
- * asked for again until it's there.
+ * Files of the app that didn't come, and when they're asked for again. While our server is away every open page misses
+ * some, and thousands of pages asking for each of theirs every few seconds would fall on it just as it starts. So a page
+ * waits longer each time, asks one small question for all of them, and gets the files once that is answered.
+ */
+const WAITS_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
+/** The longest wait while the code that tells of a warning is among them (`urgent`). */
+const URGENT_MS = 20_000;
+/** Without a connection: seldom, in case the device is wrong about having none. */
+const OFFLINE_MS = 60_000;
+/** So long after the last question it's another outage, which begins with the short waits. */
+const ANEW_MS = 150_000;
+/** Every so many turns the files are asked for all the same: the small question may be what fails. */
+const ANYWAY = 6;
+const PATIENCE_MS = 10_000;
+
+/** What to do once there's hope, and whether it's urgent. */
+const waiting = new Map<() => void, boolean>();
+let turn = 0;
+let last = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let asking = false;
+
+const offline = () => globalThis.navigator?.onLine === false;
+
+/** Whether our server is there. The Android app has its files with it. */
+const answers = async () => IS_STATIC_BUNDLE || turn % ANYWAY === 0 || (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) }).then((r) => r.ok, () => false));
+
+function plan() {
+  if (timer || asking || !waiting.size) return;
+  if (Date.now() - last > ANEW_MS) turn = 0;
+  last = Date.now();
+  const longest = [...waiting.values()].includes(true) ? URGENT_MS : Infinity;
+  const wait = offline() ? OFFLINE_MS : Math.min(longest, WAITS_MS[Math.min(turn, WAITS_MS.length - 1)]!) * (0.75 + Math.random() * 0.5);
+  timer = setTimeout(() => void look(), wait);
+}
+
+async function look() {
+  stop();
+  if (asking) return;
+  turn++;
+  asking = true;
+  const there = await answers();
+  asking = false;
+  if (there) all();
+  else plan();
+}
+
+function all() {
+  stop();
+  const asks = [...waiting.keys()];
+  waiting.clear();
+  for (const ask of asks) ask();
+}
+
+function stop() {
+  clearTimeout(timer);
+  timer = undefined;
+}
+
+const online = () => {
+  turn = 0;
+  all();
+};
+/** Out of sleep the device may still say it has no connection. */
+const seen = () => {
+  if (waiting.size && !document.hidden) void look();
+};
+
+/**
+ * Calls `ask` once when it's worth asking again for a file that didn't come: with the page's other missing ones, at once
+ * when the connection is back, and sooner when somebody comes back to the page. What's returned calls it off.
+ */
+export function askAgain(ask: () => void, urgent = false): () => void {
+  // The server and workers have no window. (The same listener twice is one.)
+  globalThis.addEventListener?.("online", online);
+  globalThis.document?.addEventListener("visibilitychange", seen);
+  const sooner = urgent && ![...waiting.values()].includes(true);
+  waiting.set(ask, urgent);
+  if (sooner) stop();
+  plan();
+  return () => {
+    waiting.delete(ask);
+    if (!waiting.size) stop();
+  };
+}
+
+/** A connection that dropped for a moment: these first tries are each file's own. */
+const SOON_MS = [500, 1000, 2000];
+
+/**
+ * A `load` that doesn't give up, for code the app can't do without (the notification checks: `urgent`): a file that
+ * didn't come is asked for again until it's there.
  */
 export const untilThere =
-  <T>(load: () => Promise<T>, wait: (ms: number) => Promise<unknown> = (ms) => new Promise<void>((r) => void askAgain(r, ms))) =>
+  <T>(load: () => Promise<T>, urgent = false) =>
   async (): Promise<T> => {
     for (let tries = 0; ; tries++) {
       try {
         return await load();
       } catch {
         // The first tries after the connection is back come quickly again.
-        if (globalThis.navigator?.onLine === false) tries = 0;
-        await wait(WAITS_MS[Math.min(tries, WAITS_MS.length - 1)]!);
+        if (offline()) tries = -1;
+        await new Promise<void>((r) => void (SOON_MS[tries] ? setTimeout(r, SOON_MS[tries]) : askAgain(r, urgent)));
       }
     }
   };
