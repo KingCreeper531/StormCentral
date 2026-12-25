@@ -16,3 +16,5 @@ It runs with stand-in models (random numbers in a network of the real shape), so
 **Changed while it ran (2026-12-25, 01:24 UTC):** path 1's session needs the share of lists later than 8, 10 and 15 minutes, and the first program kept only 7.5. So it was stopped, what it had written stays as part one, and part two runs for the rest of the same 6 hours with more shares. Nothing else is different.
 
 **Changed again (01:26 UTC, a few minutes into part two):** path 1 counts its days once more with lists as late as they really are, and needs the delays one by one. Part two was started again and also writes, for each list, its delay and how much of that is at most our own waiting between two requests. Sorted by size, without radar or time of day.
+
+**Changed a last time (02:01 UTC):** the keeper needs to know how much of the delay is Iowa State's own. So beside each list now stands the upload time of the radar's own file with the storm table (NCR) of the same scan, again as seconds after the listed minute and without radar or time. What the half hour before had measured is kept as part two, this is part three. The end stays 05:00 UTC.

@@ -3,6 +3,7 @@ The live stores tried on real weather, as TRY.md says: only times, sizes, delays
 
   python try_live.py <config.json> <out.json> [hours, at most 6]
 """
+import calendar
 import collections
 import json
 import os
@@ -10,11 +11,13 @@ import resource
 import shutil
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
 import feeds
 import loop
+import radar
 import scan
 import window as W
 
@@ -112,10 +115,21 @@ def main():
                 if k[1] > t0:
                     L.m["list minute to read"].append(feed.asked - k[1])
                     # It wasn't there at the request before, so it came somewhere in between: at most so much is our own waiting.
-                    rows.append((round(feed.asked - k[1]), round(min(feed.asked - asked[-1][0], feed.asked - k[1]))))
-        with open(out + ".lists.csv", "w") as f:  # sorted, so that nothing tells when or where
-            f.write("seconds_from_listed_minute_to_read,of_it_at_most_waiting\n" + "".join(f"{a},{b}\n" for a, b in sorted(rows)))
+                    rows.append((round(feed.asked - k[1]), round(min(feed.asked - asked[-1][0], feed.asked - k[1])), *k))
         return q
+
+    def write():
+        """Each list's delay beside that of the radar's own file with the storm table (NCR) of the same scan. Sorted, without radar or time."""
+        need = sorted({(r[2], time.strftime("%Y_%m_%d", time.gmtime(r[3]))) for r in rows})
+        with ThreadPoolExecutor(12) as ex:
+            got = dict(zip(need, ex.map(lambda k: feed._keys(radar.L3, f"{k[0]}_NCR_{k[1]}_"), need)))
+        files = {k: [(calendar.timegm(time.strptime(n[-19:], "%Y_%m_%d_%H_%M_%S")), up) for n, up in v] for k, v in got.items()}
+        lines = []
+        for read, wait, site, t in rows:
+            own = [up - t for s, up in files[(site, time.strftime("%Y_%m_%d", time.gmtime(t)))] if t - 1 <= s < t + 60]
+            lines.append((read, wait, round(own[0]) if own else ""))
+        with open(out + ".lists.csv", "w") as f:
+            f.write("seconds_from_listed_minute_to_read,of_it_at_most_waiting,seconds_from_listed_minute_to_the_radars_own_file\n" + "".join(f"{a},{b},{c}\n" for a, b, c in sorted(lines, key=str)))
 
     feed.lists = lists
     try:
@@ -144,10 +158,15 @@ def main():
             except Exception as e:
                 L.errors["loop: " + type(e).__name__] += 1
             feed.traffic.used.clear()
-            if time.time() - told > 300:
+            if time.time() - told > 900:
                 told = time.time()
                 report(L, feed, out, t0)
+                try:
+                    write()
+                except Exception as e:
+                    L.errors["lists: " + type(e).__name__] += 1
             time.sleep(max(5, 20 - (time.time() - now)))
+        write()
         report(L, feed, out, t0)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
