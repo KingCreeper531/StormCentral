@@ -3,6 +3,7 @@
  * lists that are here, recent and whole, the place's own (it alone has what is out for a whole county or zone) and the
  * country's (it alone has a warning whose edge is right beside). What isn't known is never the same as none.
  */
+import { endsAt } from "./alerting/told";
 import { alertCategory, hasEnded, withoutCopies } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
@@ -44,8 +45,6 @@ export function isOfficialWarning(a: Pick<WeatherAlert, "event" | "category">): 
   return (a.category ?? alertCategory(a.event)) === "warning";
 }
 
-const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires);
-
 /**
  * `own`: the place's list, as its answer had it. `country`: the whole country's, with every other warning the page
  * knows of. `here`: those in effect at the place, from any list. `counts` leaves out tests, cancelled and unofficial ones.
@@ -65,17 +64,17 @@ export function noneOut({ own, country, here = [] }: { own: WarningList; country
 
   // What had ended by the time of the answer was over then already.
   const updated = new Set(own.alerts.flatMap((a) => a.references ?? []));
-  const had = own.alerts.filter((a) => holds(a) && !updated.has(a.id) && !(endOf(a) <= own.at));
+  const had = own.alerts.filter((a) => holds(a) && !updated.has(a.id) && !(endsAt(a) <= own.at));
   if (here.some(holds)) return { is: "unknown", own: false };
   if (!own.whole || now - own.at > LAST_MS) return { is: "unknown", own: false };
   if (had.length) {
     const over = had.filter((a) => isLast(a) && hasEnded(a, now)).sort(byDanger)[0];
     // The country's list may have been asked since: then "we couldn't check" isn't so.
-    const asked = !!over && country.whole && country.at > endOf(over);
-    return over && !asked && now - own.at >= NOW_MS ? { is: "ran", alert: over, until: endOf(over), at: own.at } : { is: "unknown", own: false };
+    const asked = !!over && country.whole && country.at > endsAt(over);
+    return over && !asked && now - own.at >= NOW_MS ? { is: "ran", alert: over, until: endsAt(over), at: own.at } : { is: "unknown", own: false };
   }
   const older = Math.min(own.at, country.at);
   // One beside the place that ended since may have a next one.
-  if (!country.whole || now - country.at > LAST_MS || close.some((a) => !(endOf(a) <= country.at))) return { is: "unknown", own: true };
+  if (!country.whole || now - country.at > LAST_MS || close.some((a) => !(endsAt(a) <= country.at))) return { is: "unknown", own: true };
   return { is: now - older >= NOW_MS ? "was" : "none", at: older };
 }

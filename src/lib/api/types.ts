@@ -38,6 +38,8 @@ export interface WeatherAlert {
   };
   /** e.g. "TORNADO EMERGENCY", "PDS", "OBSERVED", "DESTRUCTIVE". */
   tags: string[];
+  /** The emergencies among the tags that it is by its words only: without the NWS's tag, and not announced (lib/alerts `emergencyIn`). */
+  onlyNamed?: string[];
   color: string;
   rank: number;
   motion: StormMotion | null;

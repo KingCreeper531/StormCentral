@@ -73,7 +73,7 @@ export interface AirModel {
   station: { name: string; tag: string; plate: Plate; /** Null: the app's own icon. */ logo: string | null } | null;
   lead: AirLead | null;
   /** The place, and whether it has warnings, when none leads. */
-  place: { title: string; status: Run[]; alarm: boolean } | null;
+  place: { title: string; status: Run[]; /** A warning of Canada's across the border, after the place's own words. */ across?: Run[]; alarm: boolean } | null;
   /** A box of the person's own: their words or the place in the colours they chose. */
   own: { title: string; line: string; bar: string; fill: string; opacity: number; ink: string; halo: string | null; size: number; square: boolean; compact: boolean } | null;
   counts: { label: string; items: { color: string; runs: Run[] }[]; note: Run[] | null } | null;
@@ -190,6 +190,8 @@ export interface Nearby {
   covered: boolean | "loading" | "failed";
   /** It is in Canada: whether its weather service's list is here, which says it then. */
   canada?: WarningsState;
+  /** One of Canada's across the border from it, which the map shows (lead.ts `acrossBorder`). */
+  across?: WeatherAlert | null;
 }
 
 export interface AirInput {
@@ -318,13 +320,14 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
   const end = Date.parse(a.ends ?? a.expires);
   const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
   // Without an end that can be read there's only where it is.
-  const ends = Number.isFinite(end);
-  const time = ends ? airTime(end, timeZone, t) + beside : "";
-  const day = !ends || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
+  const open = openEnded(a);
+  const ends = open || Number.isFinite(end);
+  const time = ends && !open ? airTime(end, timeZone, t) + beside : "";
+  const day = !time || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
   const midnight = midnightOf(end, i.now, timeZone, t);
-  const when = midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const when = open ? t("until further notice").replace(/^(?:until|hasta) /, "") : midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES && a.source !== "eccc" ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {
@@ -361,13 +364,26 @@ function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "n
   if (!nearby.canada && (nearby.covered === "loading" || nearby.covered === "failed")) return nearby.covered;
   if (!nearby.canada && !nearby.covered) return "abroad";
   if (!nearby.canada && (nearby.standsIn || nearby.old) && !nearby.other && !nearby.all) return "failed";
+  if (!scene && nearby.other) return "other";
   // A view may reach over the border, where we know of no warnings.
-  return scene ? "view" : nearby.other ? "other" : nearby.all ? "none" : "noStorm";
+  return scene ? "view" : nearby.all ? "none" : "noStorm";
 }
 
 /** Canada's own list is what's missing: then its page, not weather.gov. */
 const lacksCanada = (i: Pick<AirInput, "nearby">) => i.nearby.canada === "failed";
 const unavailable = (i: AirInput) => runs(lacksCanada(i) ? i.t("**Warnings unavailable,** check weather.gc.ca") : i.t("**Warnings unavailable,** check weather.gov"));
+
+/** "Across the border: red, Tornado Warning, Windsor, Ontario", by the first name of a region like "Windsor - Essex - Chatham-Kent". Never alone: beside "Detroit" it would pass for Detroit's. Null while it isn't known whether the place has one of its own. */
+function acrossWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">): string | null {
+  const { t, nearby } = i;
+  const a = nearby.across;
+  if (!a || ["failed", "loading", "abroad"].includes(quietOf(i))) return null;
+  const color = canadaColor(a);
+  const event = eventName(t.lang, a.event);
+  const area = a.areaDesc.split(/;| - /)[0]!.trim();
+  const place = placeLines({ ...warnedPlaces(a), areas: area ? [area] : [] }, t, { max: 1 })[0] || "Canada";
+  return t("Across the border: **{event},** {place}", { event: color ? `${t(color).toLowerCase()}, ${event}` : event, place });
+}
 
 function statusRuns(i: AirInput): Run[] {
   const { t, nearby } = i;
@@ -386,6 +402,13 @@ function statusRuns(i: AirInput): Run[] {
 
 /** The same for the controls, with what happens next: title and line. `place`: the place's or the scene's short name. */
 export function quietWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">, place: string): [title: string, line: string] {
+  const { t } = i;
+  const across = acrossWords(i)?.replaceAll("**", "");
+  const [title, line] = ownWords(i, place);
+  return [title, across ? `${across}. ${t("To have it lead, click it on the map.")}` : line];
+}
+
+function ownWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">, place: string): [title: string, line: string] {
   const { t, nearby } = i;
   const next = t("A storm warning that starts comes on by itself.");
   switch (quietOf(i)) {
@@ -404,6 +427,8 @@ export function airModel(i: AirInput): AirModel {
   const { t, parts, look, state } = i;
   const lead = parts.lower && i.lead ? leadModel(i.lead, i) : null;
   const status = statusRuns(i);
+  const beyond = acrossWords(i);
+  const across = beyond ? runs(beyond) : undefined;
 
   // The person's own box: their words, or the place in colours, a size or a shape they chose.
   const title = i.scene ? "" : look.lowerTitle.trim();
@@ -413,7 +438,7 @@ export function airModel(i: AirInput): AirModel {
   const own = boxed
     ? {
         title: title || fullPlaceName(i.place),
-        line: line || (title ? "" : status.map((r) => r.text).join(" ")),
+        line: line || (title || across ? "" : status.map((r) => r.text).join(" ")),
         bar: look.lowerColor ?? i.station.accent,
         fill: look.lowerBg,
         opacity: look.lowerOpacity,
@@ -425,8 +450,8 @@ export function airModel(i: AirInput): AirModel {
         compact: look.lowerCompact,
       }
     : null;
-  // The strip keeps saying where this is and whether there are warnings, unless the box says both.
-  const place = parts.lower && !lead && !(own && !title && !line) ? { title: own && !title ? "" : fullPlaceName(i.place), status, alarm: quietOf(i) === "failed" } : null;
+  // The strip keeps saying where this is and whether there are warnings, unless the box says both. What's across the border has no room in the box.
+  const place = parts.lower && !lead && !(own && !title && !line && !across) ? { title: own && !title ? "" : fullPlaceName(i.place), status, ...(across && { across }), alarm: quietOf(i) === "failed" } : null;
 
   const known = state === "ready";
   const items = BROADCAST_EVENTS.map((e) => ({ color: KINDS[airKind({ event: e, tags: [] })!].line, n: i.warnings.filter((w) => w.event === e && w.source !== "eccc").length, words: COUNT_WORDS[e] }))
@@ -493,7 +518,7 @@ export function airModel(i: AirInput): AirModel {
       key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: creditLine(i.credits ?? [], !!i.radar?.canada || i.warnings.some((w) => w.source === "eccc") || !!i.nearby.canada, !!i.nearby.standsIn, t),
+    credit: creditLine(i.credits ?? [], !!i.radar?.canada || !!i.nearby.across || i.warnings.some((w) => w.source === "eccc") || !!i.nearby.canada, !!i.nearby.standsIn, t),
     boxAt: look.boxAt,
   };
 }

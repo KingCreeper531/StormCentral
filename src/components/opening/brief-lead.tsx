@@ -20,15 +20,18 @@ export const VERY_LARGE = "(max-width: 15rem), (max-height: 15rem)";
  * What leads over Radar's map on a phone. With very large text the whole slab left nothing of the map: then a warning
  * is what to do, its name and until when, a storm that leads is its title and whose estimate that is, never cut, and a
  * press opens the rest in its place. A second tornado warning and anything called an emergency keep their row.
+ * Without either, a watch or an advisory is one line: on a phone held sideways its rows alone hid the map.
  */
 export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: Mapped }) {
   const t = useT();
   const large = useMediaQuery(VERY_LARGE);
   // Open for this one only: another warning starts with its first words again.
   const [openFor, setOpenFor] = useState<string | null>(null);
-  const { warning: w, alerts, stale, kind } = m.opening;
+  const { warning: w, alerts, stale, kind, notice, example } = m.opening;
   const storm = kind === "storm" ? m.opening.storm : null;
-  const id = w ? w.alert.id : storm && storm.from;
+  // Not where it isn't known whether there's a warning, nor beside a warned storm on its way: that stays in full.
+  const calm = !w && !storm && !notice && !example && !m.opening.storm && alerts.length > 0 && !alerts.some((alert) => ownRow({ alert }));
+  const id = w ? w.alert.id : storm ? storm.from : calm && alerts.map((a) => a.id).join();
   if (!large || !id) return <OpeningLead model={m} size="bar" mapped={mapped} />;
   const open = openFor === id;
   const surface = !w ? "on-frame" : w.level === "red" ? "on-warn" : "on-urgent";
@@ -45,6 +48,17 @@ export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: M
     );
   }
   const others = (w ? alerts.slice(1) : alerts).map((a) => alertRow(a, m.say, m.opening.example));
+  if (calm) {
+    const [first] = others;
+    return (
+      <section {...WARNING_LINE} className="on-frame relative flex min-h-[44px] items-center gap-[8px] px-[16px] py-[6px]">
+        <button {...press} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125] break-words [--focus-offset:-3px]", COVER)}>
+          <span className="font-[650]">{first!.name}</span> {first!.until} {others.length > 1 && <span className="font-[650]">{t.plural(others.length - 1, "and {n} more", "and {n} more")}</span>}
+        </button>
+        {sign}
+      </section>
+    );
+  }
   const own = others.filter(ownRow);
   const rest = others.filter((r) => !ownRow(r));
   // Under a storm the first alert goes by its name: "and 1 more" would be another storm.

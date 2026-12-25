@@ -15,10 +15,12 @@ const tornado = (id: string, sent: number, lon: number) =>
 let country: { alerts: WeatherAlert[]; listChanged: string };
 let here: WeatherAlert[];
 let map: { alerts: WeatherAlert[]; failed: string[]; kept?: object } | undefined;
+/** When the place's list was asked for, in minutes from now; the country's was asked for now. */
+let asked: number | null = null;
 const nothing = { data: undefined, isError: false, dataUpdatedAt: 0, waiting: false };
 vi.mock("./queries", () => ({
   useNationalAlerts: () => ({ ...nothing, data: country, dataUpdatedAt: NOW }),
-  useKnownAlerts: () => ({ here, latest: null }),
+  useKnownAlerts: () => ({ here, latest: asked == null ? undefined : { at: NOW + asked * 60_000 } }),
   useLocalAlerts: () => nothing,
   useArchivedAlerts: () => nothing,
   useHazards: () => ({ ...nothing, sources: [], data: map }),
@@ -38,7 +40,10 @@ function drawn(): string[] {
 
 describe("the warnings on the map, when the place's own list has one the country's list doesn't", () => {
   beforeEach(() => void vi.useFakeTimers({ now: NOW, toFake: ["Date"] }));
-  afterEach(() => void vi.useRealTimers());
+  afterEach(() => {
+    asked = null;
+    vi.useRealTimers();
+  });
 
   it("has a warning once that both lists have, the archive's under an id of its own", () => {
     country = { alerts: [tornado("iem-1", -10, -98)], listChanged: at(-5) };
@@ -68,5 +73,46 @@ describe("the warnings on the map, when the place's own list has one the country
     expect(drawn()).toContain("urn:2");
     map = undefined;
     Object.assign(useAppStore.getInitialState(), { radar: was });
+  });
+
+  const extended = (id: string, sent: number, replaces: string) => ({ ...tornado(id, sent, -98), references: [replaces] });
+
+  it("draws one that has just arrived, also when the country's list was made after it, or asked for a moment later, and lacks it", () => {
+    country = { alerts: [], listChanged: at(0) };
+    here = [tornado("urn:1", -1, -98)];
+    for (asked of [0, -0.7, -1.5]) expect(drawn(), String(asked)).toEqual(["urn:1"]);
+  });
+
+  it("draws the later of two versions, whichever list has it", () => {
+    asked = 0;
+    country = { alerts: [tornado("urn:1", -20, -98)], listChanged: at(0) };
+    here = [extended("urn:2", -1, "urn:1")];
+    expect(drawn()).toEqual(["urn:2"]);
+    asked = -0.7;
+    country = { alerts: [extended("urn:2", -1, "urn:1")], listChanged: at(0) };
+    here = [tornado("urn:1", -20, -98)];
+    expect(drawn()).toEqual(["urn:2"]);
+  });
+
+  it("takes a cancelled one away with the place's next answer, or when the place's is much older than the country's", () => {
+    country = { alerts: [], listChanged: at(0) };
+    asked = 0;
+    here = [];
+    expect(drawn()).toEqual([]);
+    asked = -10;
+    here = [tornado("urn:1", -20, -98)];
+    expect(drawn()).toEqual([]);
+  });
+
+  it("keeps to each place: another's stays the country's to tell", () => {
+    asked = 0;
+    const [norman, tulsa] = [tornado("urn:1", -1, -98), { ...tornado("urn:2", -1, -96), vtec: "/O.NEW.KTSA.TO.W.0001.000000T0000Z-000000T0000Z/" }];
+    country = { alerts: [tulsa], listChanged: at(0) };
+    here = [norman];
+    expect(drawn()).toEqual(["urn:2", "urn:1"]);
+    // On to the other place: the country's list has been asked again by then.
+    country = { alerts: [tulsa, norman], listChanged: at(1) };
+    here = [tulsa];
+    expect(drawn()).toEqual(["urn:2", "urn:1"]);
   });
 });

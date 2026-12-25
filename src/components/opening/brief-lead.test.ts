@@ -64,6 +64,26 @@ describe("a warning over Radar's map, on a phone with very large text", () => {
     expect(said).toMatch(/9:13 PM( C[SD]T)? Our estimate\. Follow official warnings\. Flood Watch$/);
     expect(said).not.toMatch(/more|arrives in/);
   });
+  it("is one short line for what needn't be acted on at once, and a press opens the rest", () => {
+    const advisory = alert("Wind Advisory", [], 10);
+    const h = html(watch, advisory);
+    expect(words(h)).toMatch(/^Flood Watch until 9:30 PM( C[SD]T)? and 1 more$/);
+    expect(h.match(/<button/g)).toHaveLength(1);
+    expect(h).toMatch(/aria-expanded="false"/);
+    expect(words(html(advisory))).toMatch(/^Wind Advisory until 9:30 PM( C[SD]T)?$/);
+    // Called an emergency, but nothing that leads: never behind "and 1 more".
+    expect(words(html(watch, alert("Civil Emergency Message", [], 5)))).not.toMatch(/and 1 more/);
+    page.large = false;
+    expect(html(watch, advisory)).not.toMatch(/and 1 more/);
+  });
+  it("keeps every word where the warnings can't be checked", () => {
+    const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now, timeZone: "America/Chicago" };
+    const opening = openingState({ place, local: [watch], unknown: true, checkedAt: now - 3_600_000, storms: [] }, say);
+    const drawn = (C: typeof PhoneLead) => renderToStaticMarkup(createElement(C, { model: { opening, place, say, tracks: [], marks: [], retry: () => {}, retrying: false } as unknown as OpeningModel, mapped: true }));
+    const large = drawn(PhoneLead);
+    page.large = false;
+    expect(large).toBe(drawn(PhoneLead));
+  });
   it("is the usual bar at an ordinary text size, and a watch is a row", () => {
     page.large = false;
     expect(html(tornado)).toContain("What to do");

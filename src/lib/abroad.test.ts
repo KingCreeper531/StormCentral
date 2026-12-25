@@ -46,7 +46,7 @@ it("outsideUs: Canada and everywhere else, but nowhere the NWS warns, nor while 
   const abroad = { windsor: [42.3, -83.02], toronto: [43.65, -79.38], whitehorse: [60.72, -135.05], vancouver: [49.28, -123.12], berlin: [52.52, 13.4], nassau: [25.05, -77.35], mexico: [19.43, -99.13], bimini: [25.73, -79.3], tortola: [18.42, -64.62], victoria: [48.42, -123.37], grandManan: [44.7, -66.81], beaverCreek: [62.38, -140.87] };
   const ours = { detroit: [42.33, -83.05], norman: [35.22, -97.44], juneau: [58.3, -134.42], anchorage: [61.2, -149.9], honolulu: [21.3, -157.86], sanJuan: [18.4, -66.1], guam: [13.47, 144.75],
     monhegan: [43.7645, -69.315], rockHarbor: [48.145, -88.482], blockIsland: [41.17, -71.58], nantucket: [41.28, -70.1], keyWest: [24.555, -81.78], dryTortugas: [24.63, -82.87], avalon: [33.34, -118.33], beaverIsland: [45.75, -85.52], dutchHarbor: [53.89, -166.54], adak: [51.88, -176.65], attu: [52.9, 172.9], saintCroix: [17.73, -64.73], eastEnd: [18.339, -64.674],
-    islesOfShoals: [42.98, -70.61], farallones: [37.7, -123], smithIsland: [48.319, -122.842], eagleAlaska: [64.79, -141.2] };
+    islesOfShoals: [42.98, -70.61], farallones: [37.7, -123], smithIsland: [48.319, -122.842], eagleAlaska: [64.79, -141.2], memphremagog: [45.0044, -72.2221], northOfPleasantPoint: [44.9782, -67.0521] };
   for (const [k, [lat, lon]] of Object.entries(abroad)) expect([k, outsideUs({ lat: lat!, lon: lon! })]).toEqual([k, true]);
   for (const [k, [lat, lon]] of Object.entries(ours)) expect([k, outsideUs({ lat: lat!, lon: lon! })]).toEqual([k, false]);
 });

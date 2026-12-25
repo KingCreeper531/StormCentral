@@ -34,7 +34,7 @@ import java.util.TimeZone;
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
  *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },   (and "from" while it's still ahead,
- *            "fast" with how many ms the phone's clock was ahead)
+ *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice)
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
  *   "updated": "2026-10-07T19:05:00Z" }

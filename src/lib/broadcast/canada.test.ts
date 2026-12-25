@@ -3,8 +3,8 @@ import type { WeatherAlert } from "../api/types";
 import { translator } from "../i18n";
 import "../i18n/all";
 import { airColors } from "./kinds";
-import { pickLead } from "./lead";
-import { DEFAULT_LOOK } from "./look";
+import { acrossBorder, pickLead } from "./lead";
+import { cleanLook, DEFAULT_LOOK } from "./look";
 import { airModel, quietWords, type AirInput, type Nearby } from "./model";
 import { canadaWarnings, placeAlerts, together } from "./warnings";
 
@@ -72,5 +72,34 @@ describe("Canada's warnings on air", () => {
     expect(quietWords({ t: translator("es"), state: "ready", scene: false, nearby: { warnings: 0, other: "Snow Squall Warning", color: "Orange", all: false, covered: false, canada: "ready" } }, "Toronto")[0]).toMatch(/^Naranja: .*: Toronto$/);
     // One that leads goes on while the list can't be had, and the picture says so.
     expect(words(airModel(input(tornado, "en", { canada: "failed" })).counts!.note)).toBe("Warnings unavailable, check weather.gc.ca");
+  });
+
+  it("a red one or a tornado across the border is named beside a place in the U.S., and doesn't lead there", () => {
+    const DETROIT = { lat: 42.33, lon: -83.05 };
+    const windsor = canada("Tornado Warning", "Extreme", { areaDesc: "Windsor - Essex - Chatham-Kent", geometry: box(42.15, -82.9) });
+    expect(acrossBorder([storm, squall, tornado, windsor], { place: DETROIT })).toBe(windsor);
+    expect(acrossBorder([{ ...windsor, event: "Severe Thunderstorm Warning", severity: "Severe" }, tornado], { place: DETROIT })).toBeNull();
+    expect(acrossBorder([tornado, windsor], { place: DETROIT, view: { west: -84, east: -82, south: 41.5, north: 43 } })).toBe(windsor);
+    // All of the view lies in it.
+    expect(acrossBorder([windsor], { place: DETROIT, view: { west: -82.95, east: -82.85, south: 42.1, north: 42.2 } })).toBe(windsor);
+    const model = (more: Partial<Nearby>, p: Partial<AirInput> = {}, lang: "en" | "es" = "en") => airModel(input(null, lang, { all: true, covered: true, canada: undefined, across: windsor, ...more }, { warnings: [], place: "Detroit, MI", ...p })).place!;
+    /** The place's own words, and what's across the border. */
+    const near = (...a: Parameters<typeof model>) => [words(model(...a).status), words(model(...a).across ?? [])];
+    const red = "Across the border: red, Tornado Warning, Windsor, Ontario";
+    expect(near({})).toEqual(["No warnings for Detroit", red]);
+    expect(near({}, { scene: true })).toEqual(["No U.S. storm warnings in view", red]);
+    expect(near({}, {}, "es")).toEqual(["Sin avisos para Detroit", "Al otro lado de la frontera: rojo, Aviso de tornado, Windsor, Ontario"]);
+    expect(near({ other: "Flood Warning", all: false })).toEqual(["Flood Warning", red]);
+    expect(near({ across: null })).toEqual(["No warnings for Detroit", ""]);
+    // What isn't known of the place stays unknown.
+    expect(near({}, { state: "failed" })).toEqual(["Warnings unavailable, check weather.gov", ""]);
+    expect(near({ all: false, old: true })).toEqual(["Warnings unavailable, check weather.gov", ""]);
+    expect(near({}, { state: "loading" })).toEqual(["Loading warnings", ""]);
+    // A box of the person's own says the place's name; the strip keeps the rest.
+    const own = airModel(input(null, "en", { all: true, covered: true, canada: undefined, across: windsor }, { warnings: [], place: "Detroit, MI", look: cleanLook({ lowerSize: "l" }) }));
+    expect([own.own!.line, own.place!.title, words(own.place!.status), words(own.place!.across!)]).toEqual(["", "", "No warnings for Detroit", red]);
+    const card = (state: "ready" | "failed") => quietWords({ t: translator("en"), state, scene: false, nearby: { warnings: 0, other: null, all: true, covered: true, across: windsor } }, "Detroit");
+    expect(card("ready")).toEqual(["No warnings for Detroit", `${red}. To have it lead, click it on the map.`]);
+    expect(card("failed")[0]).toBe("Warnings couldn't be loaded");
   });
 });

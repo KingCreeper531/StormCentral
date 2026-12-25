@@ -322,6 +322,24 @@ export function useArchivedAlerts(at: number | null) {
   });
 }
 
+/** An answer for the whole country, as the newest that is known of it. */
+const takeNational = (client: QueryClient) => (answer: AlertsResponse) => {
+  hearAnswer(answer);
+  return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+};
+
+const askingCountry = new WeakSet<QueryClient>();
+/** Asks for the country's list without waiting for its turn, nor for one kept from a moment ago. One that fails changes nothing: the next turn asks again. */
+export async function askNationalNow(client: QueryClient): Promise<void> {
+  if (askingCountry.has(client)) return;
+  askingCountry.add(client);
+  const take = takeNational(client);
+  const put = (answer: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(answer));
+  await getJson<AlertsResponse>("/api/alerts?scope=national&now=1", { timeoutMs: 25_000, helpings: { part: put } })
+    .then(put, () => {})
+    .finally(() => askingCountry.delete(client));
+}
+
 export function useNationalAlerts(force = false) {
   const hydrated = useAppStore((s) => s.hydrated);
   const { enabled, refetchInterval } = usePoll("nationalAlerts");
@@ -329,10 +347,7 @@ export function useNationalAlerts(force = false) {
   return useQuery({
     queryKey: qk.nationalAlerts,
     queryFn: async ({ signal }) => {
-      const take = (answer: AlertsResponse) => {
-        hearAnswer(answer);
-        return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
-      };
+      const take = takeNational(client);
       const part = (late: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(late));
       return take(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000, helpings: { part } }));
     },

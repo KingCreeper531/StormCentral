@@ -132,6 +132,7 @@ public final class PushReceiver extends BroadcastReceiver {
         boolean ask = m.late(now) || !WarningRules.inEffect(m.warning, System.currentTimeMillis());
         // Only an outline says that a place is in it. By its zones, a warning is for more than its area.
         m.warning.put(NightRules.AREA, m.area());
+        AlertsWorker.takeOver(ctx, cfg, now);
         int shown = 0;
         boolean unsure = false;
         Map<AlertsWorker.Place, Future<Integer>> late = new LinkedHashMap<>();

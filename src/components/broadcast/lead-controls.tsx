@@ -98,10 +98,10 @@ export function LeadCard({ className, compact = false, count }: { className?: st
     <div className={cn(box, "border border-line-strong bg-surface-2 text-ink", state === "failed" && shown && "border-caution")} role="status">
       <div className="min-w-0">
         <p className={cn("truncate font-[650]", compact ? "text-[15px] leading-5" : "text-base leading-6")}>{title}</p>
-        <p className="truncate text-[13.5px] leading-[18px] text-ink-2">{line}</p>
+        <p className={cn("text-[13.5px] leading-[18px] text-ink-2", nearby?.across ? "line-clamp-3" : "truncate")}>{line}</p>
       </div>
       {/* On a phone's narrow card, words that aren't about a number come first. */}
-      {count && (!shown || pick === "none" || (state === "ready" && nearby?.all)) && <p className="shrink-0 text-[13.5px] font-semibold text-ink-2">{count}</p>}
+      {count && (!shown || pick === "none" || (state === "ready" && nearby?.all && !nearby.across)) && <p className="shrink-0 text-[13.5px] font-semibold text-ink-2">{count}</p>}
     </div>
   );
 }

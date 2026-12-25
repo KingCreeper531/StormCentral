@@ -33,5 +33,5 @@ export function usePlaceWarned({ warnings, warningsFailed, warningsOld, national
 }
 
 /** The warnings at a storm itself, for its card (lib/storm-course). */
-export const useAtStorm = ({ warnings, warningsFailed, warningsOld, national }: Pick<ReturnType<typeof useMapAlerts>, "warnings" | "warningsFailed" | "warningsOld" | "national">, cell: StormCell | undefined, now: number) =>
-  useMemo(() => (cell ? atStorm(cell, warnings, now, !warningsFailed && !warningsOld && !!national.data) : null), [cell, warnings, warningsFailed, warningsOld, national.data, now]);
+export const useAtStorm = ({ drawn, warningsFailed, warningsOld, national }: Pick<ReturnType<typeof useMapAlerts>, "drawn" | "warningsFailed" | "warningsOld" | "national">, cell: StormCell | undefined, now: number) =>
+  useMemo(() => (cell ? atStorm(cell, drawn, now, !warningsFailed && !warningsOld && !!national.data) : null), [cell, drawn, warningsFailed, warningsOld, national.data, now]);

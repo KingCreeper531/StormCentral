@@ -81,7 +81,7 @@ export function ApproachingRow({ storm: { title, detail, note, alert } }: { stor
 }
 
 /** Never behind a "+1": another tornado warning, or anything called an emergency. */
-export const ownRow = ({ alert: a }: Row) => a.event === "Tornado Warning" || [a.event, ...a.tags].some((x) => /emergency/i.test(x));
+export const ownRow = ({ alert: a }: Pick<Row, "alert">) => a.event === "Tornado Warning" || [a.event, ...a.tags].some((x) => /emergency/i.test(x));
 
 /**
  * The place's alerts under the one that leads: `show` rows, then "2 more",

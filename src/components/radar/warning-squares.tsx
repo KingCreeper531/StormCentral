@@ -2,7 +2,7 @@
 
 import { Radio } from "lucide-react";
 import { canadaColor } from "@/lib/canada";
-import { startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { openEnded, startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { firstPlace, lacksOutline, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
@@ -21,6 +21,7 @@ function timeLeft(a: WeatherAlert, now: number, t: Translator, timeZone: PlaceZo
     const wait = Math.max(1, Math.round((start - now) / 60_000));
     return wait < 60 ? t("Starts in {n} min", { n: wait }) : wait < 48 * 60 ? t("Starts in {n} h", { n: Math.round(wait / 60) }) : t("Starts in {n} d", { n: Math.round(wait / 1440) });
   }
+  if (openEnded(a)) return whenLine(a, timeZone, now, t);
   const min = Math.round((Date.parse(a.ends ?? a.expires) - now) / 60_000);
   // Without an end that can be read.
   if (Number.isNaN(min)) return "";
