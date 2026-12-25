@@ -30,7 +30,7 @@ It ran in three parts (2.4, 0.5 and 3.0 hours), stopped by itself, and nothing o
 | memory above 1.5 GB | loop at most 641 MB, decoder 377 MB | fine |
 | errors in more than 1 of 50 scans | none in 145 scans; one was asked for too early | fine |
 
-The gap goes with a late ProbSevere file: such a file came at most 291 seconds after the time in its name (middle 110), was read here within 20 seconds, and a calculation took at most 9.
+The likely cause of the gap is a late ProbSevere file (not checked for that very gap): such a file came at most 291 seconds after the time in its name (middle 110), was read here within 20 seconds, and a calculation took at most 9.
 
 **The storm lists,** seconds after the listed minute (part three, 1,645 lists; all delays of parts two and three one by one in `try-lists.csv`):
 
@@ -43,7 +43,7 @@ The gap goes with a late ProbSevere file: such a file came at most 291 seconds a
 | Later than so many minutes, of 100 | 7.5 | 8 | 9 | 10 | 12 | 15 |
 |---|---|---|---|---|---|---|
 | Read here, part three | 23 | 15 | 3 | 0.3 | 0 | 0 |
-| Read here, part two (288 lists) | 27 | 11 | 3 | 0.4 | 0 | 0 |
+| Read here, part two (288 lists) | 27 | 10 | 2 | 0.3 | 0 | 0 |
 | The radar's own file, part three | 5 | 1.5 | 0.3 | 0 | 0 | 0 |
 
 - **The difference is our own waiting.** The lists were asked for every 2 minutes, and the difference is spread evenly between 0 and 2 minutes, as waiting alone would make it. So Iowa State itself adds next to nothing, at most some seconds.
