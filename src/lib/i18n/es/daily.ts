@@ -16,6 +16,7 @@ export const DAILY: Record<string, string> = {
   "{first}, then {then} from {time}": "{first}, luego {then} desde {time}",
   "{first}, {then} from {time}": "{first}, {then} desde {time}",
   "{first} and {then}": "{first} y {then}",
+  "{first}, heavy from {time}": "{first}, fuerte desde {time}",
   "{first}, {then} possible": "{first}, con posibilidad de {then}",
   "heavy snow": "nieve fuerte",
   "rain or freezing rain": "lluvia o lluvia helada",
