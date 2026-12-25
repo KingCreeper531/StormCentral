@@ -74,6 +74,14 @@ describe("the numbers of one's own gauge", () => {
     // Evening before, as a bulletin of the night has it.
     expect(gaugeOf({ ...a, description: a.description.replace("4:30 AM EST Friday", "11 PM EST Thursday") }, NOW, en)?.stage?.at).toBe(Date.parse("2026-12-24T23:00:00-05:00"));
   });
+  it("go by the zone the line names, not the one the bulletin was sent by", () => {
+    const west = { ...a, sent: "2026-07-15T22:10:00-05:00", description: a.description.replace("4:30 AM EST Friday", "8:45 PM MDT Wednesday") };
+    expect(gaugeOf(west, Date.parse("2026-07-16T04:00:00Z"), en)?.stage?.at).toBe(Date.parse("2026-07-15T20:45:00-06:00"));
+    expect(gaugeOf({ ...a, description: a.description.replace("EST", "XYZ") }, NOW, en)?.stage).toBeNull();
+  });
+  it("never call a crest the highest that's lower than the water is now", () => {
+    expect(gaugeOf({ ...a, description: a.description.replace("was 20.0", "was 23.5") }, NOW, en)).toMatchObject({ stage: { feet: "23.5" }, crest: null });
+  });
   it("stay unsaid where they can't be told for sure", () => {
     // Once the crest is over; two gauges in one text; a stage days old; a crest that isn't the last.
     expect(gaugeOf(a, Date.parse("2026-12-27T12:00:00Z"), en)?.crest).toBeNull();

@@ -225,6 +225,24 @@
    "now": "2026-07-15T16:00:00Z",
    "en": "Major flooding forecast: Trinity River near Moss Bluff. It's flooding already. Many buildings and roads can be under water.",
    "es": "Pronóstico de inundación mayor: Trinity River cerca de Moss Bluff. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "a crest lower than the water is now (as on January 10, 2024): the river falls first",
+   "event": "Flood Warning",
+   "sent": "2024-01-10T08:00:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and moderate flooding is forecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* ADDITIONAL DETAILS...\n- At 6:30 AM EST Wednesday the stage was 17.5 feet.\n- Forecast...The river is expected to rise to a crest of 13.5 feet\nearly Saturday afternoon.",
+   "now": "2024-01-10T14:00:00Z",
+   "en": "Moderate flooding now: Passaic River at Pine Brook. Some buildings and roads near the river can be under water.",
+   "es": "Inundación moderada ahora: Passaic River en Pine Brook. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "the same with a crest above the water now",
+   "event": "Flood Warning",
+   "sent": "2024-01-10T08:00:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and moderate flooding is forecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* ADDITIONAL DETAILS...\n- At 6:30 AM EST Wednesday the stage was 17.5 feet.\n- Forecast...The river is expected to rise to a crest of 18.5 feet\nearly Saturday afternoon.",
+   "now": "2024-01-10T14:00:00Z",
+   "en": "Moderate flooding now: Passaic River at Pine Brook. Highest early Saturday afternoon. Some buildings and roads near the river can be under water.",
+   "es": "Inundación moderada ahora: Passaic River en Pine Brook. Nivel más alto: el sábado a primera hora de la tarde. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
   }
  ]
 }
