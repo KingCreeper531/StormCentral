@@ -1,6 +1,96 @@
 {
- "updated": "2026-12-24T22:27:14.777Z",
+ "updated": "2026-12-25T11:27:09.017Z",
  "stories": [
+  {
+   "headline": "Freeze warnings and watches spread across the Southeast and Gulf Coast",
+   "dek": "Subfreezing overnight lows are expected after a cold front pushes through, with some Florida highs as much as 20 to 25 degrees below normal.",
+   "topic": "winter",
+   "region": "the Southeast and Gulf Coast",
+   "importance": 4,
+   "paragraphs": [
+    "Five Freeze Warnings were in effect Friday in Texas, California and Louisiana, and four Freeze Watches were in effect in Florida, Texas, Alabama and Georgia, with two more Freeze Watches set to start later, according to National Weather Service active alerts.",
+    "The Weather Prediction Center said a potent cold front behind an anomalously deep cyclone over Hudson Bay is bringing a cold air mass across the eastern U.S. Temperatures across the Mid-Atlantic and especially the Southeast will turn well below normal, and some high temperatures across central and northern Florida will be as much as 20 to 25 degrees below normal.",
+    "The center said subfreezing overnight lows are expected across areas of the Southeast and Gulf Coast region. The same front is ending showers and thunderstorms in Florida as temperatures fall."
+   ],
+   "id": "2026-12-25-freeze-warnings-and-watches-spread-across-the-southeast-and-gulf-coast",
+   "published": "2026-12-25T11:25:37.767Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "warnings-5f0dcc5aa292",
+     "width": 800,
+     "height": 500,
+     "caption": "The watches, warnings and advisories out on {time}. Each kind has its own color.",
+     "alt": "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.",
+     "credit": "National Weather Service",
+     "creditUrl": "https://www.weather.gov/",
+     "vars": {
+      "time": "2026-12-25T11:25:37.767Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Wind gusts reach 76 mph in Colorado as cold front sweeps the East",
+   "dek": "The strongest preliminary gust in the past day was measured at White Ranch Open S, Colorado, while the Weather Prediction Center expects gusty winds across the eastern U.S. today.",
+   "topic": "wind",
+   "region": "Colorado and the eastern U.S.",
+   "importance": 3,
+   "paragraphs": [
+    "Local storm reports for the 24 hours ending Friday morning included a strongest gust of 76 mph at White Ranch Open S, Colorado. Those reports are preliminary. There were 13 wind reports in all, with the most in Wyoming, New York and Colorado.",
+    "The Weather Prediction Center said very strong and gusty southerly winds are ahead of a potent cold front in New England, and an expansive cold air mass will bring gusty winds to the entire eastern U.S. today.",
+    "The National Weather Service listed one High Wind Warning in effect in California on Friday."
+   ],
+   "id": "2026-12-25-wind-gusts-reach-76-mph-in-colorado-as-cold-front-sweeps-the-east",
+   "published": "2026-12-25T11:25:37.767Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Snowfall reports reach 23 inches in northern Wisconsin",
+   "dek": "Preliminary reports from the past day show 28 places with a foot of snow or more, led by Brule and Oulu, Wisconsin, at 23 inches each.",
+   "topic": "winter",
+   "region": "Wisconsin, Minnesota and western New York",
+   "importance": 3,
+   "paragraphs": [
+    "Preliminary local storm reports for the 24 hours ending Friday morning show 585 places with at least an inch of snow, 321 places with six inches or more, and 28 places with a foot or more.",
+    "The largest totals were 23 inches at Brule, Wisconsin, and 23 inches at Oulu, Wisconsin. Cornucopia, Wisconsin, reported 17 inches, Ely, Minnesota, 16.9 inches, and Maple, Wisconsin, 16 inches.",
+    "The Weather Prediction Center said lake-effect snowbands forming off Lake Erie and Ontario should bring at least several inches of snow to western New York, and some areas may see 6+ inches of new snowfall by tonight."
+   ],
+   "id": "2026-12-25-snowfall-reports-reach-23-inches-in-northern-wisconsin",
+   "published": "2026-12-25T11:25:37.767Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
   {
    "headline": "Moderate flood risk over New England as heavy rain continues through tonight",
    "dek": "The Weather Prediction Center has issued a Moderate Risk for excessive rainfall, with flooding and flash flooding concerns.",
@@ -1461,53 +1551,128 @@
      "url": "https://www.nifc.gov/fire-information"
     }
    ]
-  },
-  {
-   "headline": "Snowfall of up to 14 inches reported in Maine",
-   "dek": "Seven places reported at least a foot of snow, with Rangeley reporting the most at 14 inches.",
-   "topic": "winter",
-   "region": "Maine",
-   "importance": 2,
-   "paragraphs": [
-    "Preliminary National Weather Service storm reports show 556 places received at least an inch of snow and 61 places received at least six inches in the 24-hour window ending Thursday, with seven places reaching a foot.",
-    "The heaviest reports came from Maine. Rangeley reported 14 inches, Mount Katahdin and North East Carry each reported 13 inches, Perham reported 12.5 inches and Moosehead reported 12 inches.",
-    "Storm reports are preliminary and may be revised."
-   ],
-   "id": "2026-12-18-snowfall-of-up-to-14-inches-reported-in-maine",
-   "published": "2026-12-18T01:33:33.299Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Hard freeze expected across the South and Southeast as Florida river flooding continues",
-   "dek": "Tonight could be the coldest night of the season so far for parts of the Carolinas.",
-   "topic": "winter",
-   "region": "the Carolinas, Georgia and Florida",
-   "importance": 2,
-   "paragraphs": [
-    "The Weather Prediction Center said high pressure behind a reinforcing cold front will keep much of the South and East chilly and dry. Tonight should be the coldest night of the season so far for parts of the Carolinas.",
-    "Frost and freezing temperatures are expected across the interior Gulf Coast states, Georgia and north Florida on Friday and Saturday mornings.",
-    "River flooding will continue along several rivers in north and east-central Florida, and showers will linger along Florida's east coast into Friday night. National Weather Service alerts include a Flood Warning in Georgia."
-   ],
-   "id": "2026-12-18-hard-freeze-expected-across-the-south-and-southeast-as-florida-river-f",
-   "published": "2026-12-18T01:33:33.299Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-tbw-d656d6c65d08",
+   "office": "TBW",
+   "publisher": "NWS Tampa Bay Area, FL",
+   "title": "Tampa Bay Area, FL: Saturday Morning Cold Temperatures",
+   "paragraphs": [
+    "Cold air is filling in across west central and southwest Florida today, with temperatures not expected to rise above the low to mid 50s this afternoon. The cold weather will continue tonight into Saturday morning, with a chance for freezing temperatures and frost, mainly over the Nature Coast."
+   ],
+   "published": "2026-12-25T09:38:26.000Z",
+   "ends": "2026-12-26T11:00:00.000Z",
+   "url": "https://www.weather.gov/tbw",
+   "picture": {
+    "file": "nws-tbw-d656d6c65d08",
+    "width": 1200,
+    "height": 675,
+    "alt": "Cold air is filling in across west central and southwest Florida today, with temperatures not expected to rise above the low to mid 50s this afternoon. The cold weather will continue tonight into Saturday morning, with a chance for freezing temperatures and frost, mainly over the Nature Coast.",
+    "caption": null,
+    "credit": "National Weather Service, Tampa Bay Area, FL",
+    "creditUrl": "https://www.weather.gov/tbw"
+   }
+  },
+  {
+   "id": "nws-car-e7886ba6b94b",
+   "office": "CAR",
+   "publisher": "NWS Caribou, ME",
+   "title": "Caribou, ME: Some Snow Showers Possible Today",
+   "paragraphs": [
+    "As a strong cold front sweeps across Maine today, rain will transition to brief snow showers across Northern and Central Maine, while temperatures tumble from the 40s and 50s this morning into the 20s and 30s by tonight. Snow showers are expected to arrive late this morning and move out by early to mid afternoon, bringing minor accumulations of a few tenths of an inch, with up to an inch possible in the North Woods. Although temperatures will drop below freezing Friday night, confidence in a flash freeze has decreased because gusty west winds will help dry up most standing water before it has a chance to freeze."
+   ],
+   "published": "2026-12-25T09:25:57.000Z",
+   "ends": "2026-12-26T01:00:00.000Z",
+   "url": "https://www.weather.gov/car",
+   "picture": {
+    "file": "nws-car-e7886ba6b94b",
+    "width": 1200,
+    "height": 675,
+    "alt": "NWS Caribou graphic (Dec. 25, 2026, 4:23 AM) titled 'Some Snow Showers Possible Today.' Left text notes snow arrives late morning in Northern and Central Maine, ending early to mid afternoon, with a few tenths of an inch possible and up to an inch in the north woods. Center table shows Friday 6 AM to Saturday 6 AM rain-to-snow icons and temps falling from the 40s-50s into the 20s-30s. Right text says a flash freeze is unlikely Friday night as gusty winds dry standing water. weather.gov/car",
+    "caption": null,
+    "credit": "National Weather Service, Caribou, ME",
+    "creditUrl": "https://www.weather.gov/car"
+   }
+  },
+  {
+   "id": "nws-phi-0d8810b1edce",
+   "office": "PHI",
+   "publisher": "NWS Philadelphia/Mt Holly",
+   "title": "Philadelphia/Mt Holly: Coastal Storm Sunday Night into Monday",
+   "paragraphs": [
+    "A coastal storm is likely to impact the region Sunday night into Monday. Rainfall of 1-2” with locally heavier amounts will be possible. This may lead to another round of fresh water flooding impacts. Accumulating snow is possible, mainly for higher elevations north of I-78. Strong northerly winds with gusts of 30-50 mph are possible, which may lead to minor tree damage and isolated power outages. Coastal flooding is possible along the Atlantic coast."
+   ],
+   "published": "2026-12-25T09:05:21.000Z",
+   "ends": "2026-12-26T12:00:00.000Z",
+   "url": "https://www.weather.gov/phi",
+   "picture": {
+    "file": "nws-phi-0d8810b1edce",
+    "width": 1200,
+    "height": 675,
+    "alt": "Key messages regarding potential impacts from the coastal storm likely to impact the region Sunday night night Monday.",
+    "caption": null,
+    "credit": "National Weather Service, Philadelphia/Mt Holly",
+    "creditUrl": "https://www.weather.gov/phi"
+   }
+  },
+  {
+   "id": "nws-hgx-aaaa7fa4409d",
+   "office": "HGX",
+   "publisher": "NWS Houston/Galveston, TX",
+   "title": "Houston/Galveston, TX: Christmas Night",
+   "paragraphs": [
+    "Temperatures will be above freezing areawide on Christmas Night, but still cold with lows mostly in the 40s. Cloud cover will gradually increase overnight."
+   ],
+   "published": "2026-12-25T07:18:48.000Z",
+   "ends": "2026-12-26T11:00:00.000Z",
+   "url": "https://www.weather.gov/hgx",
+   "picture": {
+    "file": "nws-hgx-aaaa7fa4409d",
+    "width": 1200,
+    "height": 675,
+    "alt": "Temperatures will be above freezing areawide on Christmas Night, but still cold with lows mostly in the 40s. Cloud cover will gradually increase overnight.",
+    "caption": null,
+    "credit": "National Weather Service, Houston/Galveston, TX",
+    "creditUrl": "https://www.weather.gov/hgx"
+   }
+  },
+  {
+   "id": "nws-eka-f7578ab31f21",
+   "office": "EKA",
+   "publisher": "NWS Eureka, CA",
+   "title": "Eureka, CA: Strong Weekend Winds",
+   "paragraphs": [
+    "Strong wind gusts are forecasted for Saturday morning. Many areas of Northwest California are likely to see gusts over 45 mph. The probability of wind gusts exceeding 45 mph is shown on this map. Coastal Del Norte, Coastal Humboldt, and coastal ridges could have gusts above 50 mph.",
+    "The strongest winds in Del Norte and Humboldt countries will be out of the south at night."
+   ],
+   "published": "2026-12-25T03:20:41.000Z",
+   "ends": "2026-12-26T19:00:00.000Z",
+   "url": "https://www.weather.gov/eka",
+   "picture": null
+  },
+  {
+   "id": "nws-okx-45e1ce0de63b",
+   "office": "OKX",
+   "publisher": "NWS New York, NY",
+   "title": "New York, NY: What to Expect on Christmas Day",
+   "paragraphs": [
+    "Rain from the strong frontal system pushes east in the morning perhaps with a few flakes mixing in as the precipitation ends. Dry conditions expected for the afternoon but with a gusty West wind. Temperatures will also be dropping through the day so that by the afternoon temperatures will be in the upper 30s."
+   ],
+   "published": "2026-12-25T01:37:08.000Z",
+   "ends": "2026-12-27T01:37:08.000Z",
+   "url": "https://www.weather.gov/okx",
+   "picture": {
+    "file": "nws-okx-45e1ce0de63b",
+    "width": 1200,
+    "height": 675,
+    "alt": "What to Expect on Christmas Day",
+    "caption": null,
+    "credit": "National Weather Service, New York, NY",
+    "creditUrl": "https://www.weather.gov/okx"
+   }
+  },
   {
    "id": "nws-tae-5b954bec955d",
    "office": "TAE",
@@ -1530,21 +1695,21 @@
    }
   },
   {
-   "id": "nws-gyx-6fd7d57dbd9c",
+   "id": "nws-gyx-0b69d1fe4b8a",
    "office": "GYX",
    "publisher": "NWS Gray - Portland, ME",
-   "title": "Gray - Portland, ME: Damaging Winds Likely Over Christmas",
+   "title": "Gray - Portland, ME: Minor Coastal Flooding Expected",
    "paragraphs": [
-    "A significant storm will bring strong to damaging southeast winds across NH and Maine. Winds will increase through this evening and peak along the coast of Maine tonight. Winds of 40-60mph are expected, with an elevated to significant power outage threat."
+    "A significant storm will bring coastal flooding to the area. Minor coastal flooding is expected during the late morning high tide Christmas Day from Portland northward. Dangerous marine conditions are also expected, with seas of 15-25 feet expected and storm force winds."
    ],
-   "published": "2026-12-24T20:45:06.000Z",
-   "ends": "2026-12-26T04:22:00.000Z",
+   "published": "2026-12-24T20:45:44.000Z",
+   "ends": "2026-12-26T04:30:00.000Z",
    "url": "https://www.weather.gov/gyx",
    "picture": {
-    "file": "nws-gyx-6fd7d57dbd9c",
+    "file": "nws-gyx-0b69d1fe4b8a",
     "width": 1200,
     "height": 675,
-    "alt": "Christmas Storm Winds",
+    "alt": "Marine and Coastal Flooding Christmas Storm",
     "caption": null,
     "credit": "National Weather Service, Gray - Portland, ME",
     "creditUrl": "https://www.weather.gov/gyx"
@@ -1572,27 +1737,6 @@
    }
   },
   {
-   "id": "nws-mfr-055b47ed486a",
-   "office": "MFR",
-   "publisher": "NWS Medford, OR",
-   "title": "Medford, OR: Christmas Eve Snowfall",
-   "paragraphs": [
-    "A winter storm will bring impactful snow above 3500’ today. Heaviest snowfall will be centered around the Crater Lake and Mount Shasta. Expect significant travel impacts for along I-5 from Dunsmuir to Weed, Cascades mountain passes, and east of the cascades along highways 140 and 97."
-   ],
-   "published": "2026-12-24T15:55:37.000Z",
-   "ends": "2026-12-25T07:59:00.000Z",
-   "url": "https://www.weather.gov/mfr",
-   "picture": {
-    "file": "nws-mfr-055b47ed486a",
-    "width": 1200,
-    "height": 675,
-    "alt": "Graphic showing snowfall totals for Northern California and Southern Oregon. Largest snowfall will be for the Mount Shasta City and Crater Lake area with over 8 inches expected. Light to moderate snowfall (1-4\") is also expected across areas east of the cascades.",
-    "caption": null,
-    "credit": "National Weather Service, Medford, OR",
-    "creditUrl": "https://www.weather.gov/mfr"
-   }
-  },
-  {
    "id": "nws-rev-e7e031b75b71",
    "office": "REV",
    "publisher": "NWS Reno, NV",
@@ -1605,19 +1749,6 @@
    "published": "2026-12-24T14:16:10.000Z",
    "ends": "2026-12-25T18:00:00.000Z",
    "url": "https://www.weather.gov/rev",
-   "picture": null
-  },
-  {
-   "id": "nws-mpx-bc45d720ebad",
-   "office": "MPX",
-   "publisher": "NWS Twin Cities, MN",
-   "title": "Twin Cities, MN: Snow Slowly Ends Today, Blowing Snow Continues",
-   "paragraphs": [
-    "Widespread light snow and flurries will continue this morning, then will end from west to in the late morning and afternoon. Some light additional accumulation can be expected across eastern MN and WI. Gusty northwest winds will continue to produce blowing snow into the evening. Much quieter weather returns Christmas Day into next week."
-   ],
-   "published": "2026-12-24T10:40:07.000Z",
-   "ends": "2026-12-25T00:09:00.000Z",
-   "url": "https://www.weather.gov/mpx",
    "picture": null
   },
   {
@@ -1655,27 +1786,6 @@
    }
   },
   {
-   "id": "nws-okx-a815971a7a4e",
-   "office": "OKX",
-   "publisher": "NWS New York, NY",
-   "title": "New York, NY: High Impact Storm Tonight Into Christmas Day",
-   "paragraphs": [
-    "Here are the latest key messages for the upcoming storm system to impact the area starting tonight. See the latest briefing towards the top of our homepage for more details."
-   ],
-   "published": "2026-12-23T23:32:25.000Z",
-   "ends": "2026-12-25T23:32:25.000Z",
-   "url": "https://www.weather.gov/okx",
-   "picture": {
-    "file": "nws-okx-a815971a7a4e",
-    "width": 1200,
-    "height": 675,
-    "alt": "High Impact Storm Tonight Into Christmas Day",
-    "caption": null,
-    "credit": "National Weather Service, New York, NY",
-    "creditUrl": "https://www.weather.gov/okx"
-   }
-  },
-  {
    "id": "nws-dmx-75e918bad56a",
    "office": "DMX",
    "publisher": "NWS Des Moines, IA",
@@ -1697,27 +1807,6 @@
    }
   },
   {
-   "id": "nws-box-84c865da2ac7",
-   "office": "BOX",
-   "publisher": "NWS Boston / Norton, MA",
-   "title": "Boston / Norton, MA: High Wind Warning And Advisories Continue",
-   "paragraphs": [
-    "A High Wind Warning continues for Rhode Island, southeast Massachusetts, and the Islands. Winds may gust here between 55 and 60 mph and result in power outages and tree damage. Wind Advisories for the rest of southern New England early Thursday morning into Thursday evening."
-   ],
-   "published": "2026-12-23T20:56:40.000Z",
-   "ends": "2026-12-25T06:00:00.000Z",
-   "url": "https://www.weather.gov/box",
-   "picture": {
-    "file": "nws-box-84c865da2ac7",
-    "width": 1200,
-    "height": 675,
-    "alt": "Map of the Wind Advisories and High Wind Warning, valid from 7 AM Thursday to 1 AM Friday.",
-    "caption": null,
-    "credit": "National Weather Service, Boston / Norton, MA",
-    "creditUrl": "https://www.weather.gov/box"
-   }
-  },
-  {
    "id": "nws-sto-45fe133e3c56",
    "office": "STO",
    "publisher": "NWS Sacramento, CA",
@@ -1736,52 +1825,6 @@
     "caption": null,
     "credit": "National Weather Service, Sacramento, CA",
     "creditUrl": "https://www.weather.gov/sto"
-   }
-  },
-  {
-   "id": "nws-car-c7016f4efcde",
-   "office": "CAR",
-   "publisher": "NWS Caribou, ME",
-   "title": "Caribou, ME: Significant Christmas Storm Thursday - Friday",
-   "paragraphs": [
-    "Light freezing rain is expected across the north woods, northeast Aroostook, and St. John Valley tonight and through the overnight hours. Up to a light glaze is possible before the precipitation rapidly turns to rain ahead of much warmer temperatures tomorrow. Temperatures on tomorrow and tomorrow evening are expected to be near record breaking.",
-    "Greater impacts are expected with the storm Christmas Eve through Christmas Day. Strong wind gusts are expected Thursday night into Friday, the strongest gusts are expected Downeast and into the Bangor region, with gusts up to 60 mph. Sustained winds up to 30mph are expected during this time. Additionally, heavy rainfall, around 3-4 inches across the Downeast and Bangor and 2-3 inches across the Central Highlands, will result in in widespread minor flooding, specifically on smaller rivers, creaks, and streams. A Flood Watch has been issued for most of the area. The heavy rainfall will saturate the ground and allow for gusty winds to topple trees leading to numerous power outages.",
-    "Persistent South-Southeast winds and long period swell will combine with Friday morning's high tide and result in wave runup and over wash on coasts facing this direction. Thankfully, storm surge will peak several hours earlier limiting the potential coastal flooding risk, although the high seas have resulted in Coastal Flood Statements and Watches being issued Thursday night into Friday. Finally, colder air returns to the region late Christmas Day where a brief changeover to snow is possible with up to one inch of accumulation. Any water remaining on roads will freeze late in the day potentially impacting holiday travel."
-   ],
-   "published": "2026-12-23T20:18:46.000Z",
-   "ends": "2026-12-25T07:46:00.000Z",
-   "url": "https://www.weather.gov/car",
-   "picture": {
-    "file": "nws-car-c7016f4efcde",
-    "width": 1200,
-    "height": 675,
-    "alt": "A weather forecast graphic from the National Weather Service in Caribou, Maine, dated December 23, 2026, details a Significant Christmas Storm for Thursday and Friday. A map of northern and eastern Maine showing Precipitation Onset Time, indicating the storm begins early Thursday morning (4 AM) in the west and progresses eastward throughout the day. Icons on the left indicate difficult travel, power outages, and minor flooding. Text highlights details about Light Freezing Rain tonight across the North Woods and St. John Valley and the Christmas Eve/Day Storm with strong wind, flooding, and flash freeze Thursday-Friday morning across Southern Aroostook County, Central Highlands, Bangor region, and Downeast. A wind gust map displaying expected maximum wind gusts in miles per hour, alongside a color-coded legend ranging from 25 to 80+ mph. Most of the region is under a Wind Advisory or High Wind Warning with gusts generally ranging from 30-60mph.",
-    "caption": null,
-    "credit": "National Weather Service, Caribou, ME",
-    "creditUrl": "https://www.weather.gov/car"
-   }
-  },
-  {
-   "id": "nws-mob-bb3d758d6370",
-   "office": "MOB",
-   "publisher": "NWS Mobile/Pensacola",
-   "title": "Mobile/Pensacola: One More Round of Storms - Later Today",
-   "paragraphs": [
-    "What to Expect:",
-    "Areas of moderate to heavy rain will persist across southern areas this morning, with an ongoing concern for flash flooding.",
-    "One more round will swing through late morning into the afternoon, with a few severe storms possible."
-   ],
-   "published": "2026-12-23T12:41:26.000Z",
-   "ends": "2026-12-25T12:41:26.000Z",
-   "url": "https://www.weather.gov/mob",
-   "picture": {
-    "file": "nws-mob-bb3d758d6370",
-    "width": 1200,
-    "height": 675,
-    "alt": "What to Expect: Areas of moderate to heavy rain will persist across southern areas this morning, with an ongoing concern for flash flooding. One more round will swing through late morning into the afternoon, with a few severe storms possible.",
-    "caption": null,
-    "credit": "National Weather Service, Mobile/Pensacola",
-    "creditUrl": "https://www.weather.gov/mob"
    }
   }
  ]
