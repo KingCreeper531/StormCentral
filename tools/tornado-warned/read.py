@@ -69,10 +69,12 @@ def couplet(L, x0, y0):
     The simple opponent (storm-eyes-b, draw.py): the largest cyclonic difference between two beams at the same range, at most
     2.5 km apart, both within 5 km of the place, after a median over 3 gates along the beam. m/s; 0 if there is none.
     """
+    import level2 as L2
+
     az, r, v = L[1]
     a = np.radians(az[0] + np.r_[0, np.cumsum((np.diff(az) + 180) % 360 - 180)])
     pad = np.pad(v, ((0, 0), (1, 1)), constant_values=np.nan)
-    m = np.nanmedian(np.stack([pad[:, :-2], v, pad[:, 2:]]), 0)
+    m = L2.middle(np.stack([pad[:, :-2], v, pad[:, 2:]]).astype(np.float32))
     m[~np.isfinite(v)] = np.nan
     m[np.hypot(np.sin(a)[:, None] * r - x0, np.cos(a)[:, None] * r - y0) >= 5] = np.nan
     best = 0.0
@@ -153,7 +155,8 @@ def one(job, buf, more):
             x0, y0 = where(job["site"], c[3] + c[6] * b / 1000 / KM, c[4] + c[5] * b / 1000 / KM / np.cos(np.radians(c[3])))
             ls = layers(cut["v"], cut["s"], dist, c[5], c[6])
             p, beam = picture(ls, x0, y0, c[5], c[6])
-            dv.append(round(couplet(ls, x0, y0), 1))
+            if not dv:
+                dv.append(round(couplet(ls, x0, y0), 1))
             pics.append(p)
         out.append((np.concatenate(pics), beam, dv[0]))
     return info, out
