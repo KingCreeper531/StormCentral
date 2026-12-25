@@ -14,8 +14,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -320,7 +322,7 @@ final class WeatherWidgetData {
                         + "&current=temperature_2m,weather_code,is_day&timezone=auto",
                 lat, lon)
                 + (nowOnly ? "" : String.format(Locale.US,
-                        "&hourly=temperature_2m,weather_code"
+                        "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,snowfall"
                                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
                                 + "&forecast_days=%d&forecast_hours=%d",
                         STORED_DAYS, STORED_HOURS))
@@ -524,15 +526,13 @@ final class WeatherWidgetData {
         JSONObject hourly = body.optJSONObject("hourly");
         JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
         if (times == null) return own;
-        int[] codes = new int[times.length()];
-        int[] chances = new int[times.length()];
-        for (int i = 0; i < codes.length; i++) {
-            // The first hour's code is for what fell up to now.
-            double code = i > 0 && times.optString(i, "").startsWith(date) ? at(hourly, "weather_code", i) : Double.NaN;
-            codes[i] = Double.isNaN(code) ? -1 : (int) code;
-            chances[i] = 1;
+        List<StoredForecast.Hour> left = new ArrayList<>();
+        // The first hour's code is for what fell up to now.
+        for (int i = 1; i < times.length() && times.optString(i, "").startsWith(date); i++) {
+            double code = at(hourly, "weather_code", i);
+            left.add(new StoredForecast.Hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i)));
         }
-        return StoredForecast.dayCode(own, codes, chances);
+        return StoredForecast.dayCode(own, left);
     }
 
     /** Hourly forecast as snapshot "hours": instants, code and temperature. */
@@ -606,6 +606,7 @@ final class WeatherWidgetData {
             case 66:
             case 67:
                 return "\uD83C\uDF27\uFE0F";
+            case 68:
             case 71:
             case 73:
             case 75:
@@ -657,6 +658,9 @@ final class WeatherWidgetData {
             case 63:
             case 65:
                 res = R.string.widget_cond_rain;
+                break;
+            case 68:
+                res = R.string.widget_cond_rain_and_snow;
                 break;
             case 71:
             case 73:

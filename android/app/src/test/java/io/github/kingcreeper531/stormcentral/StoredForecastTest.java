@@ -13,6 +13,8 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The widgets and the briefing say what the app said. The fixture is written by
@@ -256,12 +258,24 @@ public class StoredForecastTest {
     /** As in lib/day-code.ts, for a forecast of our own. */
     @Test
     public void aDaysCodeIsWhatFallsLongest() {
-        int[] codes = {63, 63, 63, 63, 73, 73, 3};
-        assertEquals(63, StoredForecast.dayCode(73, codes, new int[] {100, 100, 100, 100, 59, 24, 2}));
-        assertEquals(73, StoredForecast.dayCode(73, new int[] {63, 73, 73}, new int[] {60, 60, 60}));
-        assertEquals(66, StoredForecast.dayCode(73, new int[] {63, 66, 73, 73}, new int[] {90, 30, 90, 90}));
-        assertEquals(95, StoredForecast.dayCode(73, new int[] {63, 95, 66}, new int[] {90, 30, 90}));
-        assertEquals(61, StoredForecast.dayCode(61, new int[] {3, 2, -1}, new int[] {5, 5, 5}));
+        assertEquals(63, code(73, new int[] {63, 63, 63, 63, 73, 73, 3}, 100, 100, 100, 100, 59, 24, 2));
+        assertEquals(73, code(73, new int[] {63, 73, 73}, 60, 60, 60));
+        // Freezing rain before thunder, and both before the rest.
+        assertEquals(66, code(73, new int[] {63, 66, 73, 73}, 90, 30, 90, 90));
+        assertEquals(66, code(95, new int[] {63, 95, 66}, 90, 30, 90));
+        assertEquals(95, code(73, new int[] {63, 95, 73}, 90, 30, 90));
+        // Three hours of heavy snow name the day whatever else falls.
+        assertEquals(75, code(75, new int[] {51, 51, 51, 51, 51, 51, 51, 75, 75, 75}, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90));
+        // All of it over: the sky's. An hour that isn't known: the day's own.
+        assertEquals(3, code(73, new int[] {3, 2, 1}, 5, 5, 5));
+        assertEquals(61, code(61, new int[] {3, 2, -1}, 5, 5, 5));
+        assertEquals(61, code(61, new int[] {}));
+    }
+
+    private static int code(int own, int[] codes, double... chances) {
+        List<StoredForecast.Hour> left = new ArrayList<>();
+        for (int i = 0; i < codes.length; i++) left.add(new StoredForecast.Hour(i * HOUR, codes[i], chances[i], Double.NaN, Double.NaN));
+        return StoredForecast.dayCode(own, left);
     }
 
     @Test

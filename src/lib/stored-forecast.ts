@@ -1,6 +1,6 @@
 import type { Forecast } from "./api/forecast-shape";
-import { chanceIn, someChance, SOME_CHANCE } from "./day-chance";
-import { dayCourse, type DayRun } from "./day-course";
+import { chanceIn, isStorm, someChance, SOME_CHANCE, withDayChances } from "./day-chance";
+import { dayCourse, type DayCourse, type DayRun } from "./day-course";
 import { dayFalls, maybeWet, type Falls } from "./weather/day-rain";
 import { fallsIn } from "./weather/hour-row";
 import { currentHourIndex, todayIndex } from "./weather/view";
@@ -58,13 +58,23 @@ function restOfDay(f: Forecast, i: number): number | null {
   return chanceIn(f, time.flatMap((t, j) => (t > time[i]! && t <= end ? [j] : [])));
 }
 
-/** The same for the day's name: only where it changes with the hours that are over. */
+/** Where they say more than the code does. */
+const runsOf = (code: number | null | undefined, course: DayCourse | null): { runs?: DayRun[] } => (course && (course.runs.length > 1 || course.runs[0]!.heavy || (isStorm(code) && course.runs[0]!.kind !== "storm")) ? { runs: course.runs } : {});
+
+/** What day `k` is called at `at`, as the page has it then. */
+function nameAt(f: Forecast, k: number, at: number): DayLeft {
+  const g = withDayChances(f, null, at);
+  const course = dayCourse(g, k, at);
+  return { code: g.daily.code[k] ?? 3, what: dayFalls(g, k, at).kind, ...runsOf(g.daily.code[k], course) };
+}
+
+/** The same for hour `i`: only where it changes with the hours that are over. */
 function leftOfDay(f: Forecast, i: number, now: number): { left?: DayLeft } {
   const at = Math.max(now, f.hourly.time[i]! * 1000);
   const k = f.daily.time.findLastIndex((t) => t * 1000 <= at);
-  const [course, whole] = [dayCourse(f, k, at), dayCourse(f, k, Math.max(now, (f.daily.time[k] ?? 0) * 1000))];
-  if (!course || JSON.stringify(course) === JSON.stringify(whole)) return {};
-  return { left: { code: course.code, what: dayFalls({ ...f, daily: { ...f.daily, code: f.daily.code.map((c, j) => (j === k ? course.code : c)) } }, k, at).kind, ...(course.runs.length > 1 && { runs: course.runs }) } };
+  if (k < 0) return {};
+  const [left, whole] = [nameAt(f, k, at), nameAt(f, k, Math.max(now, f.daily.time[k]! * 1000))];
+  return JSON.stringify(left) === JSON.stringify(whole) ? {} : { left };
 }
 
 export function storedForecast(at: { lat: number; lon: number }, f: Forecast, now: number): StoredForecast {
@@ -75,7 +85,7 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
     const date = new Date((d.time[i]! + utcOffsetSeconds + 43_200) * 1000).toISOString().slice(0, 10);
     const { kind } = dayFalls(f, i, now);
     const course = dayCourse(f, i, now);
-    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }), ...(course && course.runs.length > 1 && { runs: course.runs }) });
+    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }), ...runsOf(d.code[i], course) });
   }
   const hours: StoredForecast["hours"] = [];
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
