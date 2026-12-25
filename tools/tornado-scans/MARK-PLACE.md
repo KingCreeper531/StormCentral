@@ -1,6 +1,6 @@
 # Can a mark stand in a better place?
 
-An experiment, not a warning. **Final, 2026-12-25, 03:37 UTC, agreed with the keeper and pushed before any scan was read for it.** Asked for by the parent session after `tornado-ahead` had sorted idea 6's wrong marks (WRONG-MARKS.md there): 19 of 179 stood at the wrong neighbor, 8 just outside 10 km, 4 were a little early.
+An experiment, not a warning. **Final, 2026-12-25, 03:35 UTC, agreed with the keeper and pushed before any scan was read for it.** Asked for by the parent session after `tornado-ahead` had sorted idea 6's wrong marks (WRONG-MARKS.md there): 19 of 179 stood at the wrong neighbor, 8 just outside 10 km, 4 were a little early.
 
 **Question.** Idea 6's chance stays as it is. Does the rotation measured in the newest scan say better where its mark should stand, and how it should move?
 
@@ -46,3 +46,15 @@ ProbTor's marks get the same rule beside it. **Whatever comes out is a gain of t
 5. **c)** is decided by its own count here. But if `tornado-ahead`'s gate on the size of the rotation (TIGHT.md) fails, c) is dropped.
 6. The level is set anew for 2.7 marks a day on both sides.
 7. Today's rebuild of TORP stays out of this.
+
+## The ceiling on the learning days (03:42 UTC; it knows the future, and no measured rotation has met an outcome yet)
+Today's place has 1,790 marks and 426 right ones there (the same number of marks as `tornado-ahead` counted). If every mark stood where it meets a tornado (`place_ceiling.py`):
+
+| moved if the tornado lies within | more right marks | on 100 marks | of 100 of today's right ones |
+|---|---|---|---|
+| 12 km | 23 | 1.3 | 5.4 |
+| 15 km (the reach of a) | 53 | 3.0 | 12.4 |
+| 20 km | 78 | 4.4 | 18.3 |
+| 25 km (the reach of c) | 95 | 5.3 | 22.3 |
+
+**So the stop limit of 3 on 100 marks asks a) for a perfect place.** On these days far more marks have no tornado near at all than on the 140. The keeper is asked before any result whether the number stays. Until there is an answer it does.
