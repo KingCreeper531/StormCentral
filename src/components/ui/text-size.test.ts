@@ -58,7 +58,7 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   // The menu of the tools slides down over the sheet: standing on the bar, its first ones were above the screen.
   has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-3 bottom-[calc(var(--tabbar-h)+8px)]");
   // A warning's row gives the icon's room to its name: "Advertencia" broke in the middle of the word.
-  has("opening/alert-rows.tsx", 'inline ? "max-[15rem]:hidden" : "max-[11rem]:hidden"');
+  has("opening/alert-rows.tsx", '<AlertIcon event={row.alert.event} className="size-5 shrink-0 max-[15rem]:hidden" />');
   // The title has its own line, or "Cancel" and "Post" lie over it.
   for (const form of ["community/report-form.tsx", "radar/export-loop-dialog.tsx"]) {
     has(form, "max-[17rem]:h-auto max-[17rem]:grid-cols-2");
