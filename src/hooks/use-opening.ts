@@ -50,6 +50,8 @@ export interface OpeningModel {
   opening: Opening;
   /** The place's warnings are known in full: a recent answer, not only the storm-based ones, and in Canada its list too. */
   known: boolean;
+  /** Nobody has answered yet whether a warning is on, or not since the last one ended: nothing here may sound calm (`Calm` in components/daily/now). */
+  asking: boolean;
   /** The page's surface under the opening: "sky" only on a day that is known to be quiet. */
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
@@ -259,6 +261,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   return {
     opening,
     known: isAnswered(opening) && opening.notice?.about !== "beside" && canada !== "loading" && canada !== "unknown",
+    asking: opening.kind === "checking" || (opening.kind === "uncovered" && canada === "loading"),
     tone: opening.calm ? "sky" : "frame",
     tracks,
     unshown,

@@ -212,9 +212,9 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const asked = useAppStore((s) => s.placeAsked);
   const quiet = f ? (
     hero ? (
-      <QuietHero f={f} now={now} className={cn(alone && "max-w-[38rem]")} />
+      <QuietHero f={f} now={now} asking={m.asking} className={cn(alone && "max-w-[38rem]")} />
     ) : (
-      <QuietWords f={f} now={now} />
+      <QuietWords f={f} now={now} asking={m.asking} />
     )
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>

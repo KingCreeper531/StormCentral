@@ -139,8 +139,31 @@ const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.
   </span>
 ));
 
+/**
+ * The day's sentences. `asking`: a tornado warning may come in their place in a moment, so they promise nothing until it's
+ * known: the temperature stays, "Dry and sunny all day" waits, with its room kept.
+ */
+function Calm({ f, say, asking, full }: { f: Forecast; say: Say; asking: boolean | undefined; full: string }) {
+  if (!asking) return <Sentences>{full}</Sentences>;
+  return (
+    <span className="grid *:[grid-area:1/1]">
+      <span className="invisible" aria-hidden>
+        <Sentences>{full}</Sentences>
+      </span>
+      <span>
+        <Sentences>{quietHeading(f, { ...say, noDry: true }) ?? ""}</Sentences>
+      </span>
+    </span>
+  );
+}
+
+/** Of the opening: whether the warnings are still being asked for (`OpeningModel.asking`). */
+interface Opens extends Props {
+  asking?: boolean;
+}
+
 /** A quiet day's opening: the temperature, the day in a sentence, and where between low and high it is now. Stands on the sky (or on the frame while warnings are being checked). */
-export function QuietHero({ f, now, className }: Props) {
+export function QuietHero({ f, now, asking, className }: Opens) {
   const t = useT();
   const fmt = useFormat();
   const say = useSay(now);
@@ -165,17 +188,17 @@ export function QuietHero({ f, now, className }: Props) {
           {temp}
         </p>
         {/* No big sun beside a storm that the forecast has missed. */}
-        {!(say.noDry && (c.code ?? 0) < 50) && <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-[min(2rem,11cqi)] w-[min(8.1875rem,45cqi)] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-[min(6rem,33cqi)] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />}
+        {!((say.noDry || asking) && (c.code ?? 0) < 50) && <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-[min(2rem,11cqi)] w-[min(8.1875rem,45cqi)] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-[min(6rem,33cqi)] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />}
       </div>
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
         {c.feelsLike == null ? (heading || say.noDry) && sky : heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
       {(example || heading || !say.noDry) && <div className="@container">
         <h1 className="mt-0.5 mb-3 text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>
-          {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
+          {example ?? (heading || asking ? <Calm f={f} say={say} asking={asking} full={heading || sky} /> : sky)}
         </h1>
       </div>}
-      {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink"><Calm f={f} say={say} asking={asking} full={heading} /></p>}
       {example && <NeedsPlacePart className="-mt-1.5 mb-3" />}
       {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
       {c.thunder && <p className="mb-3 text-base leading-[1.3125rem] text-ink">{t("Thunder at {town}, {distance} {side}.", { town: c.thunder.town, distance: fmt.distanceKm(c.thunder.km), side: atSide(t(compassWord(c.thunder.deg)), t) })}</p>}
@@ -210,7 +233,7 @@ function SnowLine({ f, now, className }: Props) {
 }
 
 /** The opening's words without the figures, when "Current conditions" is hidden or stands further down. */
-export function QuietWords({ f, now, className }: Props) {
+export function QuietWords({ f, now, asking, className }: Opens) {
   const say = useSay(now);
   const heading = quietHeading(f, say);
   const example = useExampleTitle();
@@ -219,10 +242,10 @@ export function QuietWords({ f, now, className }: Props) {
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
       <div className="@container">
         <h1 className="text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading!)}>
-          {example ?? <Sentences>{heading!}</Sentences>}
+          {example ?? <Calm f={f} say={say} asking={asking} full={heading!} />}
         </h1>
       </div>
-      {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink"><Calm f={f} say={say} asking={asking} full={heading} /></p>}
       {example && <NeedsPlacePart className="mt-1.5" />}
       <RiskLine f={f} at={thunderIn(heading, f, say)} today className="mt-2" />
     </div>

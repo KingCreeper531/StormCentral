@@ -117,3 +117,12 @@ it("on the U.S. side of the border, a warning of Canada's that holds the place t
   await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Page))));
   expect(seen.model!.opening).toMatchObject({ kind: "red", stale: expect.stringMatching(/25 min ago/) as string });
 });
+
+it("while Canada's list is on its way nobody has answered yet, whatever the American one says of the place", async () => {
+  client.setQueryData(qk.localAlerts(TORONTO), { alerts: [], updated: "", covered: false });
+  await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Page))));
+  expect(seen.model!.asking).toBe(true);
+  await act(async () => void client.setQueryData(["hazards", "eccc"], { alerts: [], updated: "", failed: [] }));
+  await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+  expect(seen.model!.asking).toBe(false);
+});
