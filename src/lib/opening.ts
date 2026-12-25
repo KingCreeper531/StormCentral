@@ -470,6 +470,8 @@ const TRACKS_DUE_MS = 5 * MIN;
 const OVER_MS = 3 * MIN;
 /** And where the radar saw the storm longer ago than this, it's moved on by its track alone: it may have turned or died. */
 const SEEN_MS = 10 * MIN;
+/** A warned storm due this soon, in minutes, is most likely the one overhead: the warning's spot lies some kilometers from the radar's, and was set minutes ago. */
+const SAME_MIN = 10;
 /** This long after its time a storm may well still be overhead: its rain and hail go on behind its middle. Our choice, not a counted number, so the words stay careful. */
 export const STAYS_MS = 30 * MIN;
 /** With a recent answer only so long, and while it has a strong storm near: one it shows far off isn't overhead. */
@@ -487,9 +489,9 @@ const isRecent = ({ tracksAt, failing }: Overhead, now: number) => !failing && n
 /** Whether a strong storm is over the place now: surely, maybe, or not that anyone knows. */
 export const overheadNow = (o: Overhead, now: number): "surely" | "maybe" | null => (!o.over || !isRecent(o, now) ? null : now - o.over <= SEEN_MS ? "surely" : "maybe");
 
-/** That in words. `another`: a second one is spoken of beside it, by a warning or in the list below. */
-export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: Speaking): string {
-  if (another) return here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now.");
+/** That in words. `next`: in how many minutes the next storm is due that the page speaks of beside it, by a warning or in the list below; due very soon, it's this one. */
+export function overheadLine(here: "surely" | "maybe", next: number | null, { t }: Speaking): string {
+  if (next != null && next > SAME_MIN) return here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now.");
   return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
 }
 
@@ -497,7 +499,7 @@ export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: 
  * What a page under a storm warning says of the storm when the tracking has no arrival for it, from the last answer:
  * `tracksAt` (0 for never) and whether asking again fails. All of it is decided here. `warned`: minutes until the warned
  * storm is here, by the warning (`warningArrival`): that is what the warning is about, so nothing else ever takes its
- * place, only a sentence beside it. `over`: when the radar saw a storm that is overhead by that answer. `came`: when one
+ * place, only a sentence beside it; unless it's due so soon that it is the storm overhead itself (`SAME_MIN`). `came`: when one
  * was due here that has left the tracking since (0 for none): nobody saw it arrive, it may have turned.
  */
 export function noArrivalLine(say: Speaking, { came, warned, ...answer }: Overhead & { came?: number; warned?: number | null }): string {
@@ -506,10 +508,10 @@ export function noArrivalLine(say: Speaking, { came, warned, ...answer }: Overhe
   const late = failing || now - tracksAt > TRACKS_DUE_MS;
   const here = overheadNow(answer, now);
   if (warned != null) {
-    if (warned >= 1) return [warningArrivalLine(warned, say), here && overheadLine(here, true, say)].filter(Boolean).join(" ");
+    if (warned > SAME_MIN) return [warningArrivalLine(warned, say), here && overheadLine(here, warned, say)].filter(Boolean).join(" ");
     if (here !== "surely") return warningArrivalLine(warned, say);
   }
-  if (here) return overheadLine(here, false, say);
+  if (here) return overheadLine(here, null, say);
   if (came && (isRecent(answer, now) ? !!answer.near && now - came <= STAYS_SEEN_MS : now - came <= STAYS_MS)) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
   if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
   return late ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
@@ -664,13 +666,15 @@ function ranLines({ alert, until, at }: Extract<NoneOut, { is: "ran" }>, name: s
  * Beside a storm that leads: what is known of official warnings for the place, for "Follow official warnings" reads as if
  * one were out. What may be said decides `noneOut` alone. `detail`: whose word it is, where there's room.
  */
-export function officialNow({ official, noWarnings }: Pick<Opening, "official" | "noWarnings">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
+export function officialNow({ official, noWarnings, alerts }: Pick<Opening, "official" | "noWarnings" | "alerts">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
   if (!official) return null;
   const { t, now } = say;
   const name = placeInSentence(place.name);
   const follow = t("Follow official warnings.");
   // In this order, and both alike: with "none" first a hurried reader relaxed, with it in thinner letters one was thought to be out.
   const can = t("An official warning can come any minute.");
+  // With a watch or an advisory right below, "none" read as if that weren't there.
+  const others = alerts.length > 0;
   switch (official.is) {
     case "beside":
       return { now: `${besideLine(official.alerts, name, t)}.`, more: follow };
@@ -679,10 +683,10 @@ export function officialNow({ official, noWarnings }: Pick<Opening, "official" |
       return { now: ran, more: `${since} ${follow}` };
     }
     case "none":
-      return { now: `${can} ${name ? t("None is out for {place} right now.", { place: name }) : t("None is out for your area right now.")}`, more: "", detail: `${noWarnings?.detail ?? checkedLine(official.at, say)}.` };
+      return { now: `${can} ${others ? (name ? t("No warning is out for {place} right now.", { place: name }) : t("No warning is out for your area right now.")) : name ? t("None is out for {place} right now.", { place: name }) : t("None is out for your area right now.")}`, more: "", detail: `${noWarnings?.detail ?? checkedLine(official.at, say)}.` };
     case "was": {
       const n = Math.floor((now - official.at) / MIN);
-      return { now: `${can} ${name ? t("None was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("None was out for your area at the last check, {n} min ago.", { n })}`, more: "" };
+      return { now: `${can} ${others ? (name ? t("No warning was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("No warning was out for your area at the last check, {n} min ago.", { n })) : name ? t("None was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("None was out for your area at the last check, {n} min ago.", { n })}`, more: "" };
     }
     case "unknown":
       return { now: can, more: follow };

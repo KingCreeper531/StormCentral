@@ -230,7 +230,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     aboutStorm && !tracks.length && (status === "ready" || status === "failed")
       ? noArrivalLine(say, { tracksAt, failing, over, near, came, warned })
       : overhead && !example
-        ? overheadLine(overhead, tracks.length > 0, say)
+        ? overheadLine(overhead, tracks.length ? Math.min(...tracks.map((s) => s.minutes)) : null, say)
         : null;
 
   const refetchLocal = local.refetch;

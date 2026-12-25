@@ -510,6 +510,8 @@ it("a strong storm overhead is never a calm day, and is said also while another 
   expect(m.opening.noWarnings).not.toBeNull();
   expect(await look({ over: NOW - 12 * MIN })).toEqual(["frame", "A storm may be over you now.", 0, true]);
   expect(await look({ over: NOW - 4 * MIN, storms: [coming] })).toEqual(["frame", "Another storm is over you now.", 1, true]);
+  // Due in three minutes, it's that one.
+  expect(await look({ over: NOW - 4 * MIN, storms: [{ ...coming, etaMin: 3, arrivesAt: NOW + 3 * MIN }] })).toEqual(["frame", "A storm is over you or right beside you now.", 1, true]);
   // It has moved on: what falls behind it still counts for an hour.
   expect(await look({})).toEqual(["sky", null, 0, true]);
   await act(async () => root.unmount());

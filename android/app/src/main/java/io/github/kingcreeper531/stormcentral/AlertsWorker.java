@@ -887,7 +887,7 @@ public final class AlertsWorker extends Worker {
         return told;
     }
 
-    private static void stormTell(JSONObject seen, String placeId, JSONObject s, long now) throws JSONException {
+    static void stormTell(JSONObject seen, String placeId, JSONObject s, long now) throws JSONException {
         for (String name : stormNames(s)) seen.put(placeId + ":" + name, new JSONArray().put(now).put(stormDanger(s)));
     }
 
@@ -895,7 +895,7 @@ public final class AlertsWorker extends Worker {
      * The storm to tell a place about: of the soonest and those more dangerous than what was announced, the most
      * dangerous, of equal ones the first to come (stormToAnnounce in lib/alerting/extras.ts).
      */
-    private static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
+    static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
         int most = -1;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
@@ -913,7 +913,7 @@ public final class AlertsWorker extends Worker {
     }
 
     /** The soonest storm, when it isn't the one that is told and wasn't told yet: it's named beside it. Null else. */
-    private static JSONObject stormToldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, long now) {
+    static JSONObject stormToldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, long now) {
         JSONObject s = storms.optJSONObject(0);
         return s != null && s != told && stormTold(seen, placeId, s, now) < 0 ? s : null;
     }

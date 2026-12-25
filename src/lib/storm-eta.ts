@@ -133,21 +133,18 @@ const worst = (cells: readonly StormCell[]): StormCell | undefined =>
 const most = (all: readonly (number | null)[]) => all.reduce((x, y) => (x == null || y == null ? (x ?? y) : Math.max(x, y)), null);
 
 /**
- * The storms around a place, each once (lib/one-each). The more dangerous entry stands for it, by the rule for rotation
- * first; of those by which it arrives, where there's one: no radar's track takes an arrival away that another sees. Hail,
- * and how strong the rain is, are the most that any of them gives.
+ * The storms around a place, each once (lib/one-each). The entry by which it's here soonest gives its place and time:
+ * no radar's track takes an arrival away that another sees, or makes it later. Where none arrives, the more dangerous one
+ * does. Its rotation is that of the entry that shows it most; hail, and how strong the rain is, the most that any gives.
  */
 function storms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned): Storm[] {
   const near = cells.filter((c) => (isNotableCell(c) || isRotating(c)) && Math.abs(c.lat - p.lat) * 111 <= REACH_KM && haversineKm(c, p) <= REACH_KM);
   return oneEach(near, now).map((all) => {
-    const arrive = all.filter((c) => cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) != null);
-    const pool = arrive.length ? arrive : all;
-    const telling = (how: Storm["told"]) => {
-      const those = all.filter((c) => rotationTold(c, now, warned) === how);
-      return worst(those.filter((c) => pool.includes(c))) ?? worst(those);
-    };
+    const eta = new Map(all.map((c) => [c, cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) ?? Infinity]));
+    const soonest = Math.min(...eta.values());
+    const telling = (how: Storm["told"]) => worst(all.filter((c) => rotationTold(c, now, warned) === how));
     const turns = telling("leads") ?? telling("line");
-    const one = turns && pool.includes(turns) ? turns : worst(pool)!;
+    const one = soonest < Infinity ? worst(all.filter((c) => eta.get(c) === soonest))! : (turns ?? worst(all)!);
     return {
       ...one,
       // Rotation that isn't told at all counts for nothing here: only the rain and hail do.
