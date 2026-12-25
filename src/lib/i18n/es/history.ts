@@ -7,7 +7,7 @@ export const HISTORY: Record<string, string> = {
   "Warnings here since {year}": "Avisos aquí desde {year}",
   "the past warnings": "los avisos pasados",
   "No tornado, severe thunderstorm or flash flood warning has covered this place since {year}. The archive only has warnings from the US National Weather Service.":
-    "Ningún aviso de tornado, tormenta eléctrica severa o inundación repentina ha cubierto este lugar desde {year}. El archivo solo tiene avisos del Servicio Nacional de Meteorología de EE. UU.",
+    "Ningún aviso de tornado, tormenta eléctrica severa o inundaciones repentinas ha cubierto este lugar desde {year}. El archivo solo tiene avisos del Servicio Nacional de Meteorología de EE. UU.",
   "One storm warning covered this place.": "Un aviso de tormenta cubrió este lugar.",
   "{total} storm warnings covered this place, all on one day.": "{total} avisos de tormenta cubrieron este lugar, todos en un día.",
   "{total} storm warnings covered this place, on {n} days.": "{total} avisos de tormenta cubrieron este lugar, en {n} días.",

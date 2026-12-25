@@ -246,11 +246,11 @@ public class WarningRulesTest {
         List<JSONObject> both = new ArrayList<>();
         both.add(tornado);
         both.add(flood);
-        assertEquals("Hasta las 4:45 p. m. También vigente: Emergencia de inundación repentina. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Hasta las 4:45 p. m. También vigente: Emergencia de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Aviso de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         tornado.put("description", "This is a TORNADO EMERGENCY for Norman.");
         flood.put("description", "");
-        assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundación repentina. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Emergencia de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         // An emergency inside another kind of alert counts, a watch never does (as slabLevel and warningKind on the page).
         flood.put("event", "Hurricane Local Statement").put("description", "A FLASH FLOOD EMERGENCY is in effect.");

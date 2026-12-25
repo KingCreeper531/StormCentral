@@ -259,7 +259,7 @@ describe("a tornado warning and a flash flood warning for the same place", () =>
   it("says it in Spanish, as Android does", async () => {
     const { sent } = await checkWarnings({ ...cfg(), places: one, lang: "es" }, fakeIO(both("FLASH FLOOD EMERGENCY")).io);
     expect(sent.map((n) => n.body)).toEqual([
-      expect.stringMatching(/ También vigente: Emergencia de inundación repentina\. Piso más bajo que siga seco, lejos de ventanas\. /),
+      expect.stringMatching(/ También vigente: Emergencia de inundaciones repentinas\. Piso más bajo que siga seco, lejos de ventanas\. /),
       expect.stringMatching(/ También vigente: Aviso de tornado\. Refúgiate en el piso más bajo que siga seco\. /),
     ]);
   });
