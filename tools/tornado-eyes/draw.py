@@ -21,7 +21,7 @@ import look as K  # noqa: E402
 import radar  # noqa: E402
 from storms import RADARS  # noqa: E402
 
-UTC, KM, HALF, BACK = dt.timezone.utc, 111.195, 20, 32 * 60
+UTC, KM, HALF, BACK = dt.timezone.utc, 111.195, 20, 30 * 60
 READY = 25  # a cut's last ray has to lie so long before the marked time
 
 

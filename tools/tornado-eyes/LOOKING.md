@@ -26,3 +26,6 @@ Speaks against (minus):
 
 ## How it is counted (by path 2, with the key)
 In how many of 100 pairs of one tornado and one ordinary storm is my score higher: against all 36, and apart against the 18 with and the 18 without a warning. With 18 and 36 the 95% range is about 16 wide to both sides, so only from about 66 on is it clearly better than a coin. **Which of the seven points did it** is counted afterwards and is only a hint, because seven are looked at.
+
+## Added 2026-12-25 09:35 UTC, with the list there and before any picture was opened
+The list (tornado-early db0b34b5, `tools/tornado-early/eyes/`) has 48 storms, not 54, and doesn't say how many had a tornado. I keep about a third as what one knows without looking. Only sweeps that began in the 30 minutes up to the marked time are drawn (`draw.py` had 32), and only those finished 25 seconds before it. All 48 have pictures. Path 2's README fixes how it is counted: "something to see" from 65 on with a 90% range above 50. None of the days is closed or a compare day. The answers follow as `answers.csv`: number, chance, main_sign, seen, known.
