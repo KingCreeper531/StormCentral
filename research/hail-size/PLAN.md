@@ -47,3 +47,10 @@ Season, four regions by longitude (west of 105, 105 to 95, 95 to 85, east of 85)
 
 ## What the app may say
 Only for classes that pass question 2, always with the radar's number first and unchanged. **The large size is never hidden or made smaller,** and the 1-in-10 size stands beside the usual one. If question 3 shows more than 1 of 100, the app also has to say that a small number isn't an all-clear. Nothing that lets anybody feel safe.
+
+## Settled while building the table (2026-12-25, before any count)
+- **There is no class "none".** The archive lists only cells for which the radar expects some hail, so the lowest class is **up to 0.75**. Reports without a listed storm nearby are counted apart. (Of those, one can't say whether there was a storm without a size or no storm in the list at all.)
+- **The archive's 0.50 is two things in Iowa State's list:** "under 0.50" (there 0.01) and 0.50. Both are in the lowest class. All sizes from 0.75 up are the same in both lists (`same.py`, 2018-06-19, 18 to 24 UTC: all 1,875 cells found in both).
+- **December 31 is left out** (it runs into the next year's file), and so are days on which the archive has reports beside it but no cells.
+- **Question 3, the first share:** a storm counts in the lowest class if it had a half hour with enough people and up to 0.75 on the radar; it is a hit if one of those half hours had a report of 1.5 inches or more. **The second share** counts half hours with such a report. In the strict count the reports with a larger cell beside them are no hits, but stay in the number they are compared with.
+- **A size in 10:** the smallest size that at most 1 in 10 of the storms exceeded.
