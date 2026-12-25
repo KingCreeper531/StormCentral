@@ -12,7 +12,8 @@ import { setClock } from "@/lib/feeds/true-time";
 import type { IncomingStorm } from "@/lib/storm-eta";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { Doubt } from "./doubt";
-import { QuietFacts, QuietHero } from "./now";
+import { QuietHero, useSay } from "./now";
+import { QuietFacts } from "./quiet-facts";
 import { rainAhead, RainSection } from "./rain-section";
 import { doubt, wary } from "./stage";
 
@@ -137,8 +138,9 @@ describe("a danger on the page that doesn't lead it", () => {
       minutely15: { time: Array.from({ length: 12 }, (_, i) => NOW / 1000 + (i + 1) * 900), precip: Array(12).fill(0) },
     } as unknown as Forecast;
   };
+  const Facts = (props: Omit<React.ComponentProps<typeof QuietFacts>, "say">) => createElement(QuietFacts, { ...props, say: useSay(props.now) });
   const page = (m: OpeningModel, f = forecast()) => {
-    const parts = [createElement(QuietHero, { key: 1, f, now: NOW }), createElement(QuietFacts, { key: 2, f, now: NOW, air: undefined, airFailed: false }), createElement(RainSection, { key: 3, f, now: NOW })];
+    const parts = [createElement(QuietHero, { key: 1, f, now: NOW }), createElement(Facts, { key: 2, f, now: NOW, air: undefined, airFailed: false }), createElement(RainSection, { key: 3, f, now: NOW })];
     return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt(m) }, parts))).replace(/<!-- -->/g, "");
   };
   const DRY = { en: /\bdry\b|no rain|nothing meas|no precip|0\.00|<h1[^>]*>Clear/i, es: /\bsec[oa]\b|sin lluvia|no lloverá|nada medible|0[.,]00|<h1[^>]*>Despejado/i };
