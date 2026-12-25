@@ -22,7 +22,7 @@ const flood = (name: string, { number, where, outline }: Flood, step: string, at
     geometry: outline ? AROUND : null,
     properties: {
       id: `${name}-${at}`, event: "Flood Warning", headline: name, sent: iso(at), effective: iso(at), expires: iso(at + 600), ends: iso(2000), messageType: "Alert", severity: "Severe", areaDesc: "Harris",
-      description: `* WHAT...${step === "" ? "Flooding caused by excessive rainfall is expected" : step === "?" ? "No flooding is currently forecast" : `${step} flooding is forecast`}.\n\n* WHERE...${where || "Portions of Harris County"}.`,
+      description: step === "-" ? "Water is rising." : `* WHAT...${step === "" ? "Flooding caused by excessive rainfall is expected" : step === "?" ? "No flooding is currently forecast" : step.includes(" ") ? step : `${step} flooding is forecast`}.\n\n* WHERE...${where || "Portions of Harris County"}.`,
       parameters: { VTEC: [`/O.${at ? "CON" : "NEW"}.KHGX.${number}.000000T0000Z-261226T2020Z/`] },
     },
   }) as unknown as RawAlertFeature;
