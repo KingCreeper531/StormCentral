@@ -18,3 +18,11 @@ Opened once on December 24, 2026: 91 days, 2,171 places the rule had never seen 
 - Broken reports were told from the bare grid value (more than 25° off), not from hourly readings as first written: the
   mountain stations' weren't downloaded.
 - "As shipped" is rebuilt from NOAA's files the way Open-Meteo does it, not Open-Meteo's own answers.
+
+## The live check, December 25, 2026
+
+`live-check/live.txt`: with `elevation=nan` Open-Meteo gives the National Blend's bare temperature of the nearest grid square, and that square's height as `elevation` (36 of 36 places, within 0.09 °C).
+
+The study had copied Open-Meteo's usual pick instead: a neighbouring square closer to the place's height when the nearest is more than 100 m off. That is another square at 570 of 4,321 places. So the frozen rule was run again with the nearest square on the same test days and held-out places (`nearest-lows.txt`), nothing tuned; the test days had been opened before. Tomorrow's low, average miss: live 2.66 °F, rule with the study's square 2.57, with the nearest 2.54 (better than live by 0.13, 90% range 0.11 to 0.15); at the 263 held-out places on land whose square differs 3.14, 2.97 and 2.74.
+
+Highs (`nearest-highs.txt`, the Blend alone, less its mean lean) change by 0.01 °F over all, for the better. Where the nearest square is sea (11 to 19 places) the lows came closer, and highs were about as close but 1.6 °F cooler.
