@@ -778,7 +778,7 @@ describe("with a warning to act on nearby, as for a county or a large town whose
 
   it('"no warnings" is said of the one point we check', () => {
     expect(title({ national: [beyond(7)] })).toBe("No warnings at the point we check for Norman");
-    expect(title({ national: [beyond(7)], place: { ...NORMAN, name: "My location" } })).toBe("No warnings at the point we check");
+    expect(title({ national: [beyond(7)], place: { ...NORMAN, name: "My location" } })).toBe("No warnings at the point we check for your place");
     expect(title({ national: [beyond(20)] })).toBe("No warnings for Norman");
     expect(title({ national: [{ ...beyond(7), event: "Flood Watch" }] })).toBe("No warnings for Norman");
     // Its list is too old for the rest of the page, but the line about it still stands.
@@ -786,8 +786,6 @@ describe("with a warning to act on nearby, as for a county or a large town whose
   });
 
   it("beside a storm that leads too", () => {
-    const words = officialNow({ official: { is: "none", at: NOW }, noWarnings: null, alerts: [], near: true }, NORMAN, say)!;
-    expect(words.now).toBe("An official warning can come any minute. No warnings at the point we check for Norman.");
-    expect(officialNow({ official: { is: "was", at: NOW - 5 * 60_000 }, noWarnings: null, alerts: [], near: true }, NORMAN, say)!.now).toBe("An official warning can come any minute.");
+    expect(officialNow(open({ national: [beyond(7)], storms: core }), NORMAN, say)).toEqual({ now: "An official warning can come any minute.", more: "Follow official warnings." });
   });
 });
