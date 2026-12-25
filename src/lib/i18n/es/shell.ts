@@ -69,6 +69,7 @@ export const SHELL: Record<string, string> = {
   "Your location couldn't be found. Type your town instead.": "No se pudo encontrar tu ubicación. Escribe tu ciudad.",
   "Use my current location": "Usar mi ubicación actual",
   "Loading map": "Cargando mapa",
+  "This is taking long. The connection may be weak.": "Está tardando mucho. Puede que la conexión sea débil.",
   "Temperature units": "Unidades de temperatura",
   "It took too long to answer. Try again in a moment.": "Tardó demasiado en responder. Inténtalo de nuevo en un momento.",
   "Check your connection and try again.": "Revisa tu conexión e inténtalo de nuevo.",

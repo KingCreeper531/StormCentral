@@ -1,4 +1,5 @@
 import { eventNumber } from "./alerts";
+import { HttpError } from "./api/http-error";
 import type { WeatherAlert } from "./api/types";
 import { trueTime } from "./feeds/true-time";
 
@@ -84,3 +85,10 @@ export function oldestSince(lists: readonly Asked[], now: number): number | null
   const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map((l) => oldSince(l) ?? keptSince(l)).filter((at) => at !== null).map(trueTime).filter((at) => now - at >= OLD_MS);
   return since.length ? Math.min(...since) : null;
 }
+
+/**
+ * Whether somebody has said that the weather service doesn't answer: our server with an old list, or a server with an
+ * error. With no word from anyone it may as well be this phone's own line, and nobody is blamed for it. (A list kept on
+ * the device since the last visit is `old: 1`, lib/kept-warnings.)
+ */
+export const serviceSilent = (lists: readonly Asked[]): boolean => lists.some(({ error, data }) => (error ? error instanceof HttpError : (data?.old ?? 0) > 1));

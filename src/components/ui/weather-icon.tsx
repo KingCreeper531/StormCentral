@@ -9,9 +9,8 @@ import { cn } from "@/lib/utils";
 const AGAIN_MS = 30_000;
 function lost({ currentTarget: img }: React.SyntheticEvent<HTMLImageElement>) {
   img.style.opacity = "0";
-  const { src } = img;
   setTimeout(() => {
-    if (img.isConnected && img.src === src) img.src = src;
+    if (img.isConnected) img.src = `${img.src}`;
   }, AGAIN_MS);
 }
 const found = ({ currentTarget: img }: React.SyntheticEvent<HTMLImageElement>) => void (img.style.opacity = "");

@@ -4,7 +4,7 @@ import type { WeatherAlert } from "./api/types";
 import { dangerAt } from "./danger-here";
 import { US_AQI_CATEGORIES } from "./science/air";
 import { underWarning } from "./science/scores";
-import { forecastIcons } from "./weather/wmo";
+import { forecastIcons } from "./tell-files";
 
 const HOUR = 3_600_000;
 const now = Date.now();

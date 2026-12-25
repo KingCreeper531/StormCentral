@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { HttpError } from "./api/http-error";
 import { addWords, translator } from "./i18n/core";
 import { ES } from "./i18n/es";
-import { knownAt, newest, oldestSince, oldSince } from "./warnings-age";
+import { knownAt, newest, oldestSince, oldSince, serviceSilent } from "./warnings-age";
 
 const HERE = Date.UTC(2026, 11, 24, 2, 45);
 const list = (minutesOld: number) => ({ data: { updated: "whatever", ...(minutesOld && { old: minutesOld * 60 }) }, dataUpdatedAt: HERE });
@@ -53,6 +54,17 @@ describe("how old the warnings are", () => {
     // They refused half a minute after the list came, and nobody has been asked since: that says nothing of now.
     expect(kept(3, { errorUpdatedAt: HERE - 2.5 * 60_000 })).toBeNull();
     expect(kept(3, { errorUpdatedAt: HERE - 0.5 * 60_000 })).toBe(HERE - 3 * 60_000);
+  });
+
+  it("blames the weather service only when somebody said so: with no word from anyone it may be the phone's own line", () => {
+    const old = (o: object) => serviceSilent([{ data: {}, dataUpdatedAt: HERE - 5 * 60_000, fetchStatus: "idle", ...o }]);
+    expect(old({ error: new HttpError("503", 503) })).toBe(true);
+    for (const error of [new TypeError("Failed to fetch"), Object.assign(new Error("late"), { name: "TimeoutError" })]) expect(old({ error })).toBe(false);
+    // Our server's old list; one kept on the device, while the first question hangs; our server's, and now it can't be reached either.
+    expect(serviceSilent([{ data: { old: 300 }, dataUpdatedAt: HERE }])).toBe(true);
+    expect(old({ data: { old: 1 } })).toBe(false);
+    expect(old({ data: { old: 300 }, error: new TypeError("Failed to fetch") })).toBe(false);
+    expect(serviceSilent([list(0)])).toBe(false);
   });
 
   it("is said in both languages", () => {
