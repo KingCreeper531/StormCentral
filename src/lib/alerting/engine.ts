@@ -21,6 +21,7 @@ import { currentHourIndex, todayIndex } from "../weather/view";
 import { canadaNotification } from "./canada-words";
 import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
+import { headlineOf } from "../statement-headline";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
@@ -144,7 +145,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
     a.tags.includes("PDS") ? translate(lang, "Particularly dangerous situation.") : "",
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
   ].filter(Boolean).join(" ");
-  const detail = (a.headline || a.areaDesc || "").replace(/\s+/g, " ").trim();
+  const detail = (headlineOf(a) || a.areaDesc || "").replace(/\s+/g, " ").trim();
   const both = alsoOn(a, listed, now, lang);
   return {
     id: hashId(idOf(news, spot)),
