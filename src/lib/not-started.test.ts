@@ -5,79 +5,146 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NOT_STARTED_SCRIPT } from "./not-started";
 import { VERSION_PARAM } from "./version-param";
 
-/** The page as far as the script needs it. */
-function page(o: { language?: string; server?: () => Promise<{ ok: boolean }> } = {}) {
-  let failed: (e: object) => void = () => {};
-  const shown: { innerHTML: string; lang: string; role: string }[] = [];
-  const location = { search: "?x=1" };
-  const ask = vi.fn(o.server ?? (async () => ({ ok: false })));
-  const element = () => {
-    const el = { innerHTML: "", lang: "", role: "", remove: () => void shown.splice(shown.indexOf(el), 1) };
-    return el;
+type Answer = () => Promise<{ ok: boolean }>;
+/** A browser tab as far as the script needs it: `open` loads the page in it. */
+function tab(o: { language?: string; server?: Answer; storage?: object } = {}) {
+  const sessionStorage = o.storage ?? ({} as Record<string, string>);
+  const loads: string[] = [];
+  const open = (address: string) => {
+    let failed: (e: object) => void = () => {};
+    const shown: { innerHTML: string; lang: string; role: string; style: string; lastChild: { lastChild: { href?: URL } } }[] = [];
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const ask = vi.fn(o.server ?? (async () => ({ ok: false })));
+    const element = () => {
+      const el = { innerHTML: "", lang: "", role: "", style: "", lastChild: { lastChild: {} }, remove: () => void shown.splice(shown.indexOf(el), 1) };
+      return el;
+    };
+    const url = new URL(address, "https://app.test");
+    const location = { pathname: url.pathname, toString: () => url.href, replace: (to: URL) => (timers.forEach(clearTimeout), loads.push(to.pathname + to.search + to.hash)) };
+    const world: Record<string, unknown> = {
+      addEventListener: (type: string, f: typeof failed, capture: boolean) => type === "error" && capture && (failed = f),
+      document: { createElement: element, body: { before: (el: (typeof shown)[0]) => shown.push(el) } },
+      navigator: { language: o.language ?? "en-US" },
+      setTimeout: (f: () => void, ms: number) => (timers.push(setTimeout(f, ms)), timers.at(-1)),
+      setInterval: (f: () => void, ms: number) => (timers.push(setInterval(f, ms)), timers.at(-1)),
+      location, sessionStorage, fetch: ask, clearTimeout, clearInterval, Date, URL,
+    };
+    vm.runInNewContext(NOT_STARTED_SCRIPT, world);
+    return { shown, ask, fails: (src?: string) => failed({ target: { src } }), started: () => (world.__started as () => void)() };
   };
-  const world: Record<string, unknown> = {
-    addEventListener: (type: string, f: typeof failed, capture: boolean) => type === "error" && capture && (failed = f),
-    document: { createElement: element, documentElement: { append: (el: (typeof shown)[0]) => shown.push(el) } },
-    navigator: { language: o.language ?? "en-US" },
-    location, fetch: ask, setTimeout, clearTimeout, setInterval, Date,
-  };
-  vm.runInNewContext(NOT_STARTED_SCRIPT, world);
-  return { shown, location, ask, fails: (src?: string) => failed({ target: { src } }), started: () => (world.__started as () => void)() };
+  return { open, loads };
 }
 const CODE = "https://app.test/_next/static/chunks/a1.js?dpl=x";
+const well: Answer = async () => ({ ok: true });
+const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 describe("a page whose code doesn't come", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
-  it("says so, where warnings are, and that it keeps trying", () => {
-    const p = page();
+  it("says so, where warnings are, with a link to try again", async () => {
+    const p = tab().open("/?mode=severe");
     p.fails(CODE);
     p.fails(CODE);
-    vi.advanceTimersByTime(3_000);
+    await wait(2_900);
+    expect(p.shown).toEqual([]);
+    await wait(100);
     expect(p.shown).toHaveLength(1);
     expect(p.shown[0]).toMatchObject({ role: "alert", lang: "en-US" });
-    expect(p.shown[0]!.innerHTML).toMatch(/keeps trying\. A warning may be out:.*\/\/www\.stormcentralwx\.com\/lifeboat.*\/\/weather\.gov/);
-    const es = page({ language: "es-MX" });
+    expect(p.shown[0]!.innerHTML).toMatch(/can't load right now\. A warning may be out:.*\/\/www\.stormcentralwx\.com\/lifeboat.*\/\/weather\.gov.*Try again$/);
+    expect(String(p.shown[0]!.lastChild.lastChild.href)).toMatch(/^https:\/\/app\.test\/\?mode=severe&version=\d+$/);
+    const es = tab({ language: "es-MX" }).open("/");
     es.fails(CODE);
-    vi.advanceTimersByTime(3_000);
-    expect(es.shown[0]!.innerHTML).toMatch(/Puede haber un aviso vigente:.*Avisos oficiales/);
+    await wait(3_000);
+    expect(es.shown[0]!.innerHTML).toMatch(/Puede haber un aviso vigente:.*Avisos oficiales.*Intentar de nuevo$/);
   });
 
-  it("says nothing however long it takes, nor for a picture, a style or another's script", () => {
-    const p = page();
-    for (const src of [undefined, "https://app.test/_next/static/a.css", "https://app.test/icon.png", "https://other.test/a.js"]) p.fails(src);
-    vi.advanceTimersByTime(600_000);
+  it("does nothing however long it takes, nor for a picture, a style or another's script", async () => {
+    const p = tab({ server: well }).open("/");
+    for (const src of [undefined, "https://app.test/_next/static/a.css", "https://app.test/_next/static/njs", "https://app.test/icon.png", "https://other.test/a.js"]) p.fails(src);
+    await wait(600_000);
     expect(p.shown).toEqual([]);
     expect(p.ask).not.toHaveBeenCalled();
   });
 
   it("goes the moment the app starts, and never comes over it", async () => {
-    const late = page({ server: async () => ({ ok: true }) });
+    const { open, loads } = tab();
+    const late = open("/");
     late.fails(CODE);
-    vi.advanceTimersByTime(3_000);
+    await wait(3_000);
     late.started();
     expect(late.shown).toEqual([]);
-    const p = page({ server: async () => ({ ok: true }) });
-    p.fails(CODE);
+    const p = open("/");
     p.started();
     p.fails(CODE);
-    await vi.advanceTimersByTimeAsync(600_000);
+    await wait(600_000);
     expect(p.shown).toEqual([]);
-    expect([late.location.search, p.location.search]).toEqual(["?x=1", "?x=1"]);
+    expect([late.ask.mock.calls.length, p.ask.mock.calls.length, loads]).toEqual([1, 0, []]);
   });
 
-  it("loads the page again once our server answers, from an address Cloudflare has no copy of", async () => {
-    let up: "gone" | "ill" | "well" = "gone";
-    const p = page({ server: async () => (up === "gone" ? Promise.reject(new Error("no line")) : { ok: up === "well" }) });
+  it("loads the page again at once when our server is well, before it says anything", async () => {
+    const { open, loads } = tab({ server: well });
+    const p = open("/?lat=35&lon=-97#x");
     p.fails(CODE);
-    await vi.advanceTimersByTimeAsync(40_000);
+    await wait(10);
+    expect(loads).toEqual([expect.stringMatching(new RegExp(`^/\\?lat=35&lon=-97&${VERSION_PARAM}=\\d+#x$`))]);
+    expect(p.shown).toEqual([]);
+  });
+
+  it("keeps asking while our server is gone or ill, and loads it once that's over", async () => {
+    let up: "gone" | "ill" | "well" = "gone";
+    const { open, loads } = tab({ server: async () => (up === "gone" ? Promise.reject(new Error("no line")) : { ok: up === "well" }) });
+    open("/").fails(CODE);
+    await wait(40_000);
     up = "ill";
-    await vi.advanceTimersByTimeAsync(40_000);
-    expect(p.location.search).toBe("?x=1");
+    await wait(40_000);
+    expect(loads).toEqual([]);
     up = "well";
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(p.location.search).toMatch(new RegExp(`^\\?x=1&${VERSION_PARAM}=\\d+$`));
+    await wait(30_000);
+    expect(loads).toHaveLength(1);
+  });
+
+  it.each([["twice", {}, 2], ["once where that can't be noted", new Proxy({}, { get: () => { throw new Error("blocked"); }, set: () => { throw new Error("blocked"); } }), 1]])("loads it again %s at most for a file that never comes, then only says so", async (_, storage, most) => {
+    const { open, loads } = tab({ server: well, storage });
+    let p = open("/");
+    p.fails(CODE);
+    await wait(10);
+    p = open(loads[0]!);
+    p.fails(CODE);
+    await wait(29_000);
+    // Not at once again: whatever it was may pass.
+    expect([loads.length, p.shown.length]).toEqual([1, 1]);
+    p = open(loads[0]!);
+    for (let i = 0; i < 5; i++) {
+      const before = loads.length;
+      p.fails(CODE);
+      await wait(120_000);
+      if (loads.length > before) p = open(loads.at(-1)!);
+    }
+    expect(loads).toHaveLength(most);
+    // One number in the address, however often.
+    expect(loads.at(-1)!.match(/version=/g)).toHaveLength(1);
+    expect(p.shown).toHaveLength(1);
+    // Once the app has started, the next outage is counted anew.
+    if (most === 2) {
+      p.started();
+      open("/").fails(CODE);
+      await wait(10);
+      expect(loads).toHaveLength(3);
+    }
+  });
+
+  it("covers only the home page: on others it stands over the text, and loads nothing by itself", async () => {
+    const { open, loads } = tab({ server: well });
+    const p = open("/privacy");
+    p.fails(CODE);
+    await wait(120_000);
+    expect(p.shown[0]!.style).toContain("position:relative");
+    expect([p.ask.mock.calls.length, loads]).toEqual([0, []]);
+    const home = tab().open("/");
+    home.fails(CODE);
+    await wait(3_000);
+    expect(home.shown[0]!.style).toContain("position:fixed");
   });
 
   it("is there before any of the page's code can fail, and the app tells it that it has started", () => {
