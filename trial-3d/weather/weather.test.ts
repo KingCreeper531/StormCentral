@@ -115,6 +115,7 @@ describe("the buildings' shapes", () => {
     const first = (back: boolean) => { const w = new Uint16Array(prisms(tile({ h: 9 }, back), 1).walls); let sum = 0; for (let i = 0; i < 32; i += 8) sum += w[i]! * w[i + 3]! - w[i + 2]! * w[i + 1]!; return Math.sign(sum); };
     expect(first(true)).toBe(first(false));
   });
+  it("leaves out a building whose parts are there instead", () => expect(prisms(tile({ h: 30, p: 1 }), 0.5).nWalls).toBe(0));
   it("takes an empty tile", () => expect(prisms(new ArrayBuffer(0), 1).nWalls).toBe(0));
 });
 

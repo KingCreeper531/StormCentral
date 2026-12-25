@@ -70,7 +70,8 @@ export function prisms(tile: ArrayBuffer, metersPerUnit: number, layer = "buildi
   if (tile.byteLength)
     for (const l of readTile(new Uint8Array(tile), (n) => n === layer))
       for (const f of l.features) {
-        if (f.type !== 3) continue;
+        // `p`: mapped in parts, which are in the tile themselves.
+        if (f.type !== 3 || Number(f.props.p) === 1) continue;
         buildings++;
         const top = Math.min(65_535, Math.round((Number(f.props[height]) || unknown) * 10));
         const bottom = Math.min(top, Math.round((Number(f.props[base]) || 0) * 10));

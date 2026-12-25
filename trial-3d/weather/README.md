@@ -11,7 +11,7 @@ A page of its own, nothing in the app changes. It stands on the trial of the 3D 
 
 ## Where things sit
 
-In the page: the ground, shadows and tint, the buildings, the windows, the names. Planned in the app (to be agreed with who builds the buildings in): the ground, shadows and tint, then the slots of radar and warnings, the buildings, the windows, the names. Drops are on a canvas over the map.
+In the page: the ground, shadows and tint, the buildings, the windows, the names. Agreed for the app: the ground, shadows and tint (under `slot-base`), radar, the buildings (layer `buildings-3d`, source `houses`, source layer `buildings`), the windows, a storm, warnings, drops, names. Its tiles have `h` and `m` in meters, and `p` = 1 for a building that is drawn by its parts. The guess where no height is known will come from one shared place.
 
 ## Measured (25 December 2026)
 
@@ -42,3 +42,4 @@ Drops: 1.8 ms a picture (up to 2.6), 30 a second, with about 100 on the screen. 
 - Clouds: the page takes a number; under rain and snow from the radar it counts as closed.
 - In the app, a server or the browser has to cut the square out of NOAA's two national files (every 2 minutes); the page has it from a file.
 - Shadows and windows appear at once when the map comes to rest. A short fade would be nicer.
+- For the app: a button to pause the drops (they move by themselves), the setting for less motion read live, one short line over the map, and the same said in a sentence for screen readers. If 3D can't be had, the flat map stays.
