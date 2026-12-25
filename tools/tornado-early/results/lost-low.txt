@@ -1,0 +1,49 @@
+1. 735 scored low, beside 327 found before touchdown and all 1743; of 100 [90%]
+  STP (mean around) under 0.5          low   53 [46 to 61]    found   26 [17 to 36]    all   45 [38 to 52]
+    0.5 to 1                           low   24 [19 to 29]    found   20 [15 to 25]    all   21 [18 to 25]
+    1 to 2                             low   16 [12 to 20]    found   28 [22 to 35]    all   18 [14 to 22]
+    2 and more                         low    7 [3 to 10]     found   26 [16 to 35]    all   10 [6 to 14]
+  helicity 0-1 km under 100            low   39 [33 to 47]    found   25 [18 to 32]    all   36 [32 to 42]
+    100 to 200                         low   39 [34 to 44]    found   39 [31 to 47]    all   35 [31 to 39]
+    200 and more                       low   22 [16 to 26]    found   36 [27 to 46]    all   23 [18 to 28]
+  shear 0-6 km under 15 m/s            low   13 [9 to 19]     found    1 [0 to 1]      all   12 [8 to 16]
+    15 to 25                           low   43 [37 to 49]    found   34 [27 to 43]    all   38 [33 to 44]
+    25 and more                        low   44 [36 to 51]    found   65 [57 to 72]    all   45 [38 to 51]
+  in a line                            low   54 [47 to 61]    found   44 [33 to 54]    all   47 [41 to 54]
+  radar under 60 km                    low   39 [36 to 43]    found   34 [29 to 39]    all   35 [33 to 37]
+    60 to 100                          low   35 [31 to 39]    found   39 [31 to 46]    all   35 [32 to 37]
+    over 100                           low   26 [23 to 29]    found   27 [21 to 35]    all   31 [28 to 33]
+  4 to 9 pm by the sun                 low   36 [30 to 41]    found   53 [46 to 59]    all   41 [36 to 45]
+  9 pm to 7 am                         low   33 [26 to 40]    found   27 [21 to 34]    all   29 [23 to 33]
+  October to March                     low   13 [8 to 21]     found   15 [7 to 27]     all   14 [8 to 21]
+  another tornado before, 40 km, 2 h   low   48 [44 to 51]    found   63 [58 to 68]    all   48 [44 to 50]
+  warned: 20 minutes or more before    low   12 [9 to 14]     found   34 [28 to 41]    all   17 [14 to 19]
+    10 to 20                           low   15 [12 to 17]    found   27 [21 to 32]    all   16 [13 to 18]
+    5 to 10                            low   12 [10 to 14]    found   13 [11 to 16]    all   10 [9 to 11]
+    0 to 5                             low   19 [16 to 21]    found   13 [9 to 16]     all   14 [13 to 16]
+    no warning at touchdown            low   43 [39 to 48]    found   13 [9 to 18]     all   43 [39 to 47]
+  low: what the warnings in effect said they were based on: {'radar indicated': 378, 'observed': 40}
+  found: what the warnings in effect said they were based on: {'radar indicated': 232, 'observed': 51}
+  low, EF0, unknown: 352; warned 5 minutes or more before 140, 10 or more 98; of the 5 or more with no tornado before: 58
+  low, EF1: 325; warned 5 minutes or more before 119, 10 or more 80; of the 5 or more with no tornado before: 47
+  low, EF2+: 58; warned 5 minutes or more before 23, 10 or more 18; of the 5 or more with no tornado before: 11
+  tornado warnings on these days: 3729 (16.1 a day), with a tornado in them 1233 (33 of 100)
+
+  path 1 and the join on them, each at its own level for 2.7 marks a day (weighted):
+  path 1           level 0.309, 1210 marks, 538 found in all; of the low ones before 72 (  10 [8 to 12]), late 79 (  11 [9 to 13])
+      warned 10 min or more before   36 of 196 found before
+      no warning at touchdown        15 of 317 found before
+  the join (line)  level 0.340, 1221 marks, 543 found in all; of the low ones before 53 (   7 [5 to 9]), late 58 (   8 [6 to 10])
+      warned 10 min or more before   22 of 196 found before
+      no warning at touchdown        13 of 317 found before
+
+  cases: 282 with 5 minutes or more, 213 after one per storm; the list holds the first 60
+  in the list: {'EF1': 38, 'EF2': 20, 'EF4': 1, 'EF3': 1} ; another tornado before 34 ; said observed 5 ; path 1 found before 16 ; middle lead 17.5 min; radar over 100 km 15
+
+2. The cost of the rules on these days, unweighted
+  as it is                   same level: 1182 marks, 458 right, 724 wrong, found 510, before touchdown 327
+  V1 not covered for good    same level: 1277 marks, 494 right, 783 wrong, found 515, before touchdown 349 | same marks (level 0.362): 1182, 479 right, found 499, before 343
+  V2 holds 5 km              same level: 1313 marks, 521 right, 792 wrong, found 523, before touchdown 348 | same marks (level 0.368): 1181, 499 right, found 499, before 333
+  V3 both                    same level: 1858 marks, 764 right, 1094 wrong, found 538, before touchdown 387 | same marks (level 0.445): 1181, 575 right, found 427, before 282
+  D, level 0.03: 60 marks a day, 9.4 of 100 right, found 1206, before touchdown 948
+  D, level 0.0112: 122 marks a day, 5.4 of 100 right, found 1342, before touchdown 1096

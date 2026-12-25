@@ -1,0 +1,61 @@
+nr,touchdown_utc,state,county,near,lat,lon,ef,path_km,radar,radar_km,second_radar,second_km,warned_min_before,warning_says,tornado_before,line,our_highest_chance,rotation,stp,path_1,join
+1,2024-04-28 04:08,Oklahoma,Love,Marietta,33.915,-97.144,EF4,42.5,FWS,150,TLX,158,11,radar indicated,yes,no,0.104,7.4,3.2,late,no
+2,2024-08-08 06:45,North Carolina,Wilson,Black Creek,35.653,-77.964,EF3,10.4,RAX,48,MHX,139,30,observed,yes,no,0.204,16.5,0.1,late,late
+3,2024-07-08 18:33,Louisiana,Sabine,Belmont,31.742,-93.509,EF2,40.2,POE,83,SHV,85,7,radar indicated,yes,yes,0.1,13.0,0.5,before,late
+4,2024-05-05 02:10,Texas,Crockett,Ozona,30.342,-101.432,EF2,30.4,SJT,145,DFX,163,22,radar indicated,no,no,0.051,8.9,0.8,no,no
+5,2025-04-03 01:57,Indiana,Madison,Moonsville,40.188,-85.594,EF2,23.6,IND,79,IWX,130,8,radar indicated,yes,yes,0.28,10.2,0.9,before,no
+6,2023-04-01 03:36,Indiana,Allen,Maplewood Park,41.109,-85.029,EF2,14.2,IWX,63,IND,188,5,radar indicated,no,yes,0.23,13.3,0.2,before,no
+7,2024-07-08 16:01,Texas,Jasper,Jasper Bell Arpt,30.861,-94.006,EF2,13.9,POE,103,LCH,111,32,radar indicated,no,yes,0.217,13.4,1.3,no,no
+8,2025-04-02 12:29,Missouri,Vernon,Moundville,37.733,-94.509,EF2,10.9,SGF,112,EAX,122,13,radar indicated,no,no,0.066,6.4,0.4,no,no
+9,2023-06-24 21:15,Minnesota,Mahnomen,Waubun,47.25,-95.94,EF2,10.0,MVX,109,ABR,275,17,observed,yes,no,0.059,7.9,0.1,before,no
+10,2023-06-19 02:05,Mississippi,Rankin,Anse,32.123,-90.132,EF2,9.7,DGX,22,HDC,180,5,radar indicated,yes,no,0.045,7.8,3.7,no,no
+11,2023-01-22 22:20,Georgia,Cook,Sparks,31.147,-83.444,EF2,9.5,VAX,51,TLH,119,20,radar indicated,no,yes,0.041,11.1,0.3,no,no
+12,2025-04-30 23:48,Illinois,Fayette,Shobonier,38.845,-89.066,EF2,6.7,VWX,134,LSX,141,18,radar indicated,yes,no,0.113,8.6,0.9,no,no
+13,2023-03-25 03:54,Alabama,Lauderdale,Florence,34.809,-87.655,EF2,6.1,GWX,119,HTX,144,34,radar indicated,no,yes,0.346,19.0,0.5,late,no
+14,2024-11-04 22:53,Arkansas,Benton,Rogers Muni Arpt,36.351,-94.146,EF2,6.0,SGF,119,SRX,120,15,radar indicated,no,yes,0.237,9.9,1.4,no,no
+15,2025-11-24 19:41,Texas,Harris,Orr,30.003,-95.559,EF2,6.0,HGX,75,GRK,192,31,radar indicated,yes,no,0.339,13.4,1.0,before,late
+16,2024-05-13 21:41,Louisiana,Calcasieu,Lockmoor,30.254,-93.347,EF2,5.5,LCH,19,POE,106,18,radar indicated,no,yes,0.308,18.6,0.3,no,no
+17,2025-01-06 02:11,Mississippi,Noxubee,Brooksville,33.245,-88.589,EF2,5.5,GWX,76,DGX,169,29,radar indicated,yes,yes,0.259,14.1,0.0,no,no
+18,2024-07-08 23:59,Louisiana,Union,Bernice,32.815,-92.712,EF2,5.2,SHV,113,POE,186,5,radar indicated,no,yes,0.12,10.3,0.7,late,no
+19,2024-07-10 16:40,New York,Erie,Eden,42.623,-78.874,EF2,5.1,BUF,38,CCX,202,19,observed,yes,no,0.139,11.4,0.3,late,late
+20,2025-04-06 08:35,Mississippi,Kemper,Cleveland,32.75,-88.83,EF2,3.0,DGX,120,GWX,136,36,radar indicated,no,yes,0.071,9.2,1.1,before,no
+21,2023-08-25 04:07,Ohio,Cuyahoga,Bedford Hgts,41.428,-81.514,EF2,2.4,CLE,29,PBZ,148,10,radar indicated,yes,yes,0.062,8.0,0.0,no,no
+22,2024-07-08 20:59,Louisiana,Sabine,Union Spgs,31.818,-93.832,EF2,2.3,SHV,70,POE,110,23,observed,yes,no,0.095,13.8,0.5,before,no
+23,2025-04-06 03:25,Alabama,Colbert,Pride,34.71,-87.778,EF1,44.1,GWX,104,HTX,157,34,observed,yes,no,0.228,17.9,0.7,before,before
+24,2023-04-01 00:44,Illinois,Boone,Caledonia,42.349,-88.903,EF1,27.9,MKX,75,LOT,107,21,radar indicated,yes,yes,0.321,10.3,0.6,before,before
+25,2023-04-01 07:32,Alabama,Marion,Hackleburg,34.238,-87.851,EF1,27.3,GWX,58,BMX,155,37,radar indicated,no,yes,0.274,13.2,0.5,before,before
+26,2025-04-21 01:49,Illinois,Tazewell,Tremont,40.493,-89.495,EF1,23.3,ILX,40,DVN,154,13,radar indicated,no,yes,0.203,13.0,0.1,no,no
+27,2023-03-31 22:32,Iowa,Delaware,Oneida,42.525,-91.372,EF1,17.9,DVN,121,ARX,145,6,radar indicated,yes,no,0.278,12.5,0.2,late,late
+28,2023-06-29 17:38,Illinois,Christian,Sharpsburg,39.599,-89.297,EF1,16.7,ILX,61,LSX,156,19,radar indicated,yes,yes,0.206,14.6,0.2,no,no
+29,2024-04-28 01:30,Missouri,Bates,Altona,38.36,-94.222,EF1,16.3,EAX,50,SGF,144,15,radar indicated,yes,yes,0.088,10.7,2.6,no,no
+30,2024-07-08 19:19,Texas,Panola,Tatum,32.354,-94.459,EF1,15.8,SHV,59,POE,193,37,radar indicated,yes,no,0.322,12.4,0.3,late,late
+31,2024-05-07 05:51,Missouri,Pettis,Lamonte,38.73,-93.3,EF1,15.8,EAX,84,SGF,166,18,radar indicated,no,yes,0.078,9.6,1.4,no,no
+32,2025-04-06 21:45,Georgia,Twiggs,Reids,32.743,-83.586,EF1,14.8,JGX,23,FFC,114,7,radar indicated,no,no,0.029,11.8,0.0,late,late
+33,2024-05-26 22:48,Missouri,St. Louis,Mattese,38.485,-90.376,EF1,14.1,LSX,36,ILX,206,5,radar indicated,yes,yes,0.129,11.3,0.3,no,no
+34,2025-04-03 07:07,Kentucky,Lincoln,Rowland,37.506,-84.654,EF1,14.0,JKL,119,LVX,125,9,radar indicated,no,yes,0.225,7.6,0.3,late,late
+35,2025-04-07 16:23,Florida,Leon,Lake Iamonia,30.61,-84.232,EF1,13.8,TLH,25,VAX,122,8,radar indicated,yes,no,0.051,10.6,0.4,before,no
+36,2025-04-03 00:24,Indiana,Parke,Numa,39.633,-87.354,EF1,13.5,IND,92,VWX,156,15,radar indicated,yes,yes,0.299,10.5,0.3,no,no
+37,2024-04-03 03:28,Alabama,Dallas,Plantersville,32.641,-87.04,EF1,13.3,BMX,64,MXX,118,5,radar indicated,no,yes,0.281,13.3,0.3,before,before
+38,2025-06-07 10:59,Arkansas,Washington,Odell,35.768,-94.364,EF1,12.5,SRX,53,INX,117,30,radar indicated,no,yes,0.291,12.7,0.8,no,no
+39,2024-04-02 09:56,Illinois,Williamson,Creal Spgs,37.623,-88.822,EF1,12.2,PAH,62,VWX,120,7,radar indicated,yes,yes,0.014,12.5,0.0,no,no
+40,2025-04-05 08:35,Tennessee,Lauderdale,Woodville,35.776,-89.453,EF1,12.0,NQA,61,PAH,156,20,radar indicated,yes,yes,0.28,10.0,1.1,before,before
+41,2023-06-14 23:27,Georgia,Effingham,Pineora,32.357,-81.438,EF1,11.3,CLX,50,CAE,179,19,radar indicated,yes,yes,0.144,9.1,0.4,before,late
+42,2025-04-06 07:26,Mississippi,Newton,Roberts,32.27,-89.29,EF1,11.1,DGX,65,GWX,202,8,radar indicated,no,no,0.082,10.2,1.7,late,no
+43,2025-04-03 06:29,Kentucky,Taylor,Burdick,37.251,-85.39,EF1,10.7,LVX,94,OHX,153,27,radar indicated,no,yes,0.075,9.9,0.7,no,no
+44,2025-04-03 02:10,Indiana,Warrick,Boonville,38.06,-87.282,EF1,10.7,VWX,45,LVX,118,16,radar indicated,yes,yes,0.195,11.6,1.3,no,no
+45,2025-01-06 02:52,Mississippi,Smith,Cohay,31.901,-89.641,EF1,9.9,DGX,53,HDC,170,7,radar indicated,yes,yes,0.192,15.7,0.2,no,before
+46,2024-07-08 23:02,Louisiana,Natchitoches,Campti,31.924,-93.115,EF1,9.2,POE,87,SHV,90,12,radar indicated,no,yes,0.114,8.5,0.5,no,no
+47,2025-06-06 11:22,Oklahoma,Mcintosh,Onapa,35.373,-95.533,EF1,9.0,INX,89,SRX,107,14,radar indicated,no,yes,0.257,16.3,1.2,no,no
+48,2023-01-24 22:05,Texas,Jefferson,La Belle,29.833,-94.2,EF1,8.9,HGX,94,LCH,100,11,radar indicated,yes,yes,0.107,8.1,1.6,late,late
+49,2024-04-03 08:49,Georgia,Crisp,Marshall,31.911,-83.922,EF1,8.8,JGX,100,VAX,143,5,radar indicated,no,yes,0.058,10.2,0.7,no,no
+50,2025-06-08 00:05,Missouri,Jefferson,Vineland,38.114,-90.68,EF1,7.8,LSX,65,PAH,204,9,radar indicated,no,no,0.23,9.6,0.4,late,no
+51,2023-04-01 00:49,Wisconsin,Dane,Hanerville,42.874,-89.168,EF1,7.6,MKX,51,LOT,167,14,radar indicated,yes,yes,0.137,8.8,0.2,no,no
+52,2025-04-07 15:02,Georgia,Grady,Akridge,30.953,-84.165,EF1,7.3,TLH,64,VAX,111,18,radar indicated,no,no,0.16,14.2,0.4,late,no
+53,2024-05-09 03:40,Alabama,Madison,Huntsville Mills Arp,34.723,-86.56,EF1,6.9,HTX,49,OHX,169,46,radar indicated,yes,no,0.238,10.0,1.4,no,no
+54,2024-07-08 21:08,Texas,Cass,Patman,32.988,-94.53,EF1,6.7,SHV,88,POE,251,26,radar indicated,no,no,0.046,10.7,0.3,before,no
+55,2024-04-02 14:39,West Virginia,Cabell,Wilson,38.435,-82.348,EF1,6.6,RLX,56,JKL,126,12,radar indicated,yes,yes,0.094,10.4,0.4,no,no
+56,2025-06-06 12:12,Oklahoma,Sequoyah,Sallisaw,35.483,-94.768,EF1,6.4,SRX,43,INX,105,20,radar indicated,yes,yes,0.2,11.5,1.3,no,no
+57,2023-01-22 23:11,Georgia,Coffee,Douglas Muni Arpt,31.417,-82.768,EF1,5.9,VAX,63,JAX,145,19,radar indicated,no,yes,0.156,15.6,0.1,no,no
+58,2024-05-25 22:33,Texas,Clay,Bluegrove,33.632,-98.341,EF1,5.6,FDR,100,DYX,148,18,radar indicated,yes,no,0.258,12.6,1.0,before,before
+59,2024-04-28 04:21,Oklahoma,Murray,Dougherty,34.383,-97.032,EF1,5.5,TLX,108,FDR,179,27,radar indicated,yes,yes,0.061,9.3,2.9,no,no
+60,2023-06-11 22:04,Tennessee,Scott,Black Creek,36.392,-84.603,EF1,5.5,MRX,110,JKL,176,29,radar indicated,yes,no,0.244,11.0,0.4,no,no

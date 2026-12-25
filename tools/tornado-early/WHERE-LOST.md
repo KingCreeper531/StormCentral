@@ -121,3 +121,65 @@ Plan, written 2026-12-25 09:03 UTC before it is calculated. Same 232 days, same 
 - **F, storms held by an earlier mark:** three other ways to hold, fixed now, all three shown: a storm covered once doesn't stay covered (V1); a mark holds 5 km around itself, not 10 (V2); both (V3). Marks, right marks and tornadoes found, at the same level and at the same number of marks a day (level raised). This changes the common judge's rule, so it only shows a cost.
 - **D, a chance under 0.0112:** nothing is thrown away there; "opening" means a lower level. Marks a day at 0.03 and 0.0112.
 - **C:** nine came too late, which no filter mends. For the rest the first filter would have to be opened; how many more places that makes isn't in the stored files.
+
+# What came out, closer (2026-12-25 09:05 UTC)
+
+In full: `results/lost-low.txt`; the cases: `results/low-but-warned-60.csv`; code: `lost_low.py`. **Added to the plan:** what each warning says it is based on (its own tag, "radar indicated" or "observed"), and after the first look the comparison at the same number (below).
+
+## The 735 scored low
+
+| Of 100 | scored low | found before | all |
+|---|---|---|---|
+| Tornado index (STP) under 0.5 | 53 [46 to 61] | 26 [17 to 36] | 45 |
+| 2 and more | 7 [3 to 10] | 26 [16 to 35] | 10 |
+| Helicity 0 to 1 km under 100 | 39 | 25 | 36 |
+| Shear 0 to 6 km under 15 m/s | 13 [9 to 19] | 1 [0 to 1] | 12 |
+| In a line | 54 [47 to 61] | 44 [33 to 54] | 47 |
+| 4 to 9 pm by the sun | 36 [30 to 41] | 53 [46 to 59] | 41 |
+| Another tornado within 40 km in the 2 hours before | 48 [44 to 51] | 63 [58 to 68] | 48 |
+| **Warned 20 minutes or more before touchdown** | 12 | 34 | 17 |
+| 10 to 20 | 15 | 27 | 16 |
+| 5 to 10 | 12 | 13 | 10 |
+| 0 to 5 | 19 | 13 | 14 |
+| **No warning in effect at touchdown** | **43 [39 to 48]** | 13 [9 to 18] | 43 |
+
+- **For 282 of the 735 (38 of 100) a warning was out 5 minutes or more before touchdown, for 196 (27) 10 or more.** For 317 (43) none was in effect when it touched down: nobody had it there.
+- Of the 58 strong ones (EF2 and more) 23 were warned 5 minutes or more before, 11 of them with no other tornado before nearby.
+- The warnings in effect at the low ones say "radar indicated" 378 times and "observed" 40 times.
+- **Path 1** finds 72 of the 735 before touchdown (10 of 100) and 79 late, **the join** 53 and 58. Of the 196 warned 10 minutes or more before, path 1 has 36. So another view of the same radar helps with one in ten.
+
+## Do forecasters know more, or do they just warn more?
+They issued 3,729 tornado warnings on these days, 16.1 a day; 33 of 100 had a tornado in them. This path makes 5.1 marks a day here, 39 of 100 right. **At the same number (level 0.135, 3,729 marks):**
+
+| | Tornadoes with it before touchdown | 10 minutes or more | EF2+ (of 242) |
+|---|---|---|---|
+| Warnings | 993 (57 of 100) | 570 | 178 |
+| This path | 609 (35 of 100) | 359 | 123 |
+
+480 are in both, 513 only in the warnings, 129 only here. Of the 282 cases 98 would then be found before touchdown: for those it was the number of marks, for 184 it wasn't.
+- **So forecasters do seem to know something this path doesn't.** But the comparison leans their way: a warned area is often larger than a mark's circle, a warned storm is surveyed more carefully, so its tornado gets into the record, and they have reports, other radars and the whole day in view.
+
+## The 60 cases
+282 cases, 213 after leaving out storms already in the list, the first 60 by strength, path and lead: 22 of EF2 and more, 38 EF1. Middle lead 17.5 minutes.
+- **In 34 another tornado had already touched down nearby;** there the forecaster may simply have known the storm. **The most telling are the 18 with no tornado before, a "radar indicated" warning and a radar within 100 km:** numbers 6, 11, 16, 25, 26, 31, 32, 37, 38, 42, 43, 46, 47, 49, 50, 52, 54, 57.
+- 45 have a radar within 100 km.
+- A look at the scans shows what was there. Whether a sign seen there also stands in ordinary storms has to be asked of storms without a tornado: whoever looks should see some of those too, without knowing which is which.
+
+## 2. What opening the rules would cost
+
+| On these days | Marks | Right | Wrong | Tornadoes found | before touchdown |
+|---|---|---|---|---|---|
+| As it is | 1,182 | 458 | 724 | 510 | 327 |
+| V1 a storm covered once doesn't stay covered | 1,277 | 494 | 783 | 515 | 349 |
+| V2 a mark holds 5 km, not 10 | 1,313 | 521 | 792 | 523 | 348 |
+| V3 both | 1,858 | 764 | 1,094 | 538 | 387 |
+| V1 at the same number of marks | 1,182 | 479 | 703 | 499 | 343 |
+| V2 at the same number | 1,181 | 499 | 682 | 499 | 333 |
+| V3 at the same number | 1,181 | 575 | 606 | 427 | 282 |
+
+- **F is worth next to nothing:** at the same number of marks each of the three finds fewer tornadoes (499, 499, 427 against 510). They have more "right" marks because one tornado is marked several times. V1 and V2 have a few more before touchdown (343 and 333 against 327), too few to mean anything here.
+- **D:** at a level of 0.03 there are 60 marks a day, 9.4 of 100 right; at 0.0112 122 a day, 5.4 right.
+- **C:** 15 tornadoes, 9 of them too late for any filter.
+- So the 6 of 100 by rules are not there to be had.
+
+**Not tested:** what the forecasters saw; other ways to hold a mark; whether anything here repeats on other days.

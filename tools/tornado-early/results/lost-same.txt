@@ -1,0 +1,4 @@
+level 0.135: 3729 marks, 829 right; before touchdown 609, 10 minutes or more 359, EF2+ 123 of 242
+warnings: before touchdown 993, 10 minutes or more 570, EF2+ 178
+both 480, only warned 513, only here 129
+of the 282 scored low and warned 5 minutes or more before: 98 before touchdown
