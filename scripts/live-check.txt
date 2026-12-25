@@ -1,0 +1,153 @@
+Little Falls, New Jersey|40.869,-74.208
+Boonton, New Jersey|40.9026,-74.4071
+Wayne, New Jersey|40.9254,-74.2765
+Newark, New Jersey|40.7357,-74.1724
+Trenton, New Jersey|40.2171,-74.7429
+Hackensack, New Jersey|40.8859,-74.0435
+Bound Brook, New Jersey|40.5684,-74.5385
+Atlantic City, New Jersey|39.3643,-74.4229
+Hartford, Connecticut|41.7637,-72.6851
+Norwich, Connecticut|41.5243,-72.0759
+New London, Connecticut|41.3557,-72.0995
+Willimantic, Connecticut|41.7106,-72.2081
+Danbury, Connecticut|41.3948,-73.454
+Stamford, Connecticut|41.0534,-73.5387
+Providence, Rhode Island|41.824,-71.4128
+Westerly, Rhode Island|41.3776,-71.8273
+Worcester, Massachusetts|42.2626,-71.8023
+Springfield, Massachusetts|42.1015,-72.5898
+Boston, Massachusetts|42.3584,-71.0598
+Portland, Maine|43.6615,-70.2553
+Augusta, Maine|44.3106,-69.7795
+Bangor, Maine|44.8012,-68.7778
+Rumford, Maine|44.5537,-70.5509
+Concord, New Hampshire|43.2081,-71.5376
+Conway, New Hampshire|43.9792,-71.1203
+Montpelier, Vermont|44.2601,-72.5754
+Buffalo, New York|42.8865,-78.8784
+Watertown, New York|43.9748,-75.9108
+Oswego, New York|43.4553,-76.5105
+Albany, New York|42.6526,-73.7562
+Kingston, New York|41.927,-73.9974
+Long Beach, New York|40.5884,-73.6579
+Pittsburgh, Pennsylvania|40.4406,-79.9959
+Philadelphia, Pennsylvania|39.9524,-75.1636
+Charleston, West Virginia|38.3498,-81.6326
+Elkins, West Virginia|38.9259,-79.8467
+Norfolk, Virginia|36.8468,-76.2852
+Nags Head, North Carolina|35.9574,-75.6241
+Asheville, North Carolina|35.6009,-82.554
+Lumberton, North Carolina|34.6182,-79.0086
+Greenville, South Carolina|34.8526,-82.394
+Columbia, South Carolina|34.0007,-81.0348
+Atlanta, Georgia|33.749,-84.388
+Macon, Georgia|32.8407,-83.6324
+Albany, Georgia|31.5785,-84.1557
+Savannah, Georgia|32.0835,-81.0998
+Tallahassee, Florida|30.4383,-84.2807
+Pensacola, Florida|30.4213,-87.2169
+Marianna, Florida|30.7744,-85.2269
+Live Oak, Florida|30.295,-82.984
+Destin, Florida|30.3935,-86.4958
+Jacksonville Beach, Florida|30.2947,-81.3931
+Mobile, Alabama|30.6944,-88.0431
+Dothan, Alabama|31.2232,-85.3905
+New Orleans, Louisiana|29.9547,-90.0751
+Gulfport, Mississippi|30.3674,-89.0928
+Houston, Texas|29.7604,-95.3698
+Corpus Christi, Texas|27.8006,-97.3964
+McAllen, Texas|26.2034,-98.23
+Del Rio, Texas|29.3627,-100.8968
+El Paso, Texas|31.7587,-106.4869
+Tucson, Arizona|32.2217,-110.9265
+Phoenix, Arizona|33.4484,-112.074
+Casper, Wyoming|42.8666,-106.3131
+Cheyenne, Wyoming|41.14,-104.8202
+Rawlins, Wyoming|41.7911,-107.2387
+Livingston, Montana|45.6624,-110.561
+Kalispell, Montana|48.1958,-114.3129
+Missoula, Montana|46.8721,-113.994
+Browning, Montana|48.5569,-113.0134
+Cut Bank, Montana|48.633,-112.3262
+Boise, Idaho|43.615,-116.2023
+McCall, Idaho|44.911,-116.0987
+Portland, Oregon|45.5152,-122.6784
+Newport, Oregon|44.6368,-124.0535
+Bend, Oregon|44.0582,-121.3153
+Medford, Oregon|42.3265,-122.8756
+Government Camp, Oregon|45.304,-121.7548
+Seattle, Washington|47.6062,-122.3321
+Olympia, Washington|47.0379,-122.9007
+Aberdeen, Washington|46.9754,-123.8157
+Leavenworth, Washington|47.5962,-120.6615
+Eureka, California|40.8021,-124.1637
+Truckee, California|39.328,-120.1833
+South Lake Tahoe, California|38.9399,-119.9772
+Mammoth Lakes, California|37.6485,-118.9721
+Santa Cruz, California|36.9741,-122.0308
+San Francisco, California|37.7749,-122.4194
+Los Angeles, California|34.0522,-118.2437
+Malibu, California|34.0259,-118.7798
+San Bernardino, California|34.1083,-117.2898
+San Diego, California|32.7157,-117.1611
+Bakersfield, California|35.3733,-119.0187
+Marquette, Michigan|46.5436,-87.3954
+Houghton, Michigan|47.1218,-88.569
+Traverse City, Michigan|44.7631,-85.6206
+Cleveland, Ohio|41.4995,-81.6954
+Chicago, Illinois|41.8781,-87.6298
+Minneapolis, Minnesota|44.9778,-93.265
+Denver, Colorado|39.7392,-104.9903
+Santa Fe, New Mexico|35.687,-105.9378
+Oklahoma City, Oklahoma|35.4676,-97.5164
+Kansas City, Missouri|39.0997,-94.5786
+St. Louis, Missouri|38.627,-90.1994
+Omaha, Nebraska|41.2565,-95.9345
+Salt Lake City, Utah|40.7608,-111.891
+Las Vegas, Nevada|36.1699,-115.1398
+Reno, Nevada|39.5296,-119.8138
+Nashville, Tennessee|36.1627,-86.7816
+Indianapolis, Indiana|39.7684,-86.1581
+Des Moines, Iowa|41.5868,-93.625
+Fargo, North Dakota|46.8772,-96.7898
+Rapid City, South Dakota|44.0805,-103.231
+Anchorage, Alaska|61.2181,-149.9003
+Juneau, Alaska|58.3019,-134.4197
+Fairbanks, Alaska|64.8378,-147.7164
+Valdez, Alaska|61.1309,-146.3499
+Kodiak, Alaska|57.79,-152.4072
+Nome, Alaska|64.5011,-165.4064
+Utqiagvik, Alaska|71.2906,-156.7886
+Bethel, Alaska|60.7922,-161.7558
+Skagway, Alaska|59.4583,-135.3139
+Haleiwa, Hawaii|21.5928,-158.1034
+Honolulu, Hawaii|21.3069,-157.8583
+Hilo, Hawaii|19.7297,-155.09
+Kahului, Hawaii|20.8893,-156.4729
+Lihue, Hawaii|21.9811,-159.3711
+Hagatna, Guam|13.4745,144.7504
+Saipan, Northern Mariana Islands|15.1778,145.7509
+San Juan, Puerto Rico|18.4655,-66.1057
+Rincon, Puerto Rico|18.3402,-67.2499
+Ponce, Puerto Rico|18.0111,-66.6141
+Arecibo, Puerto Rico|18.4725,-66.7156
+Charlotte Amalie, U.S. Virgin Islands|18.3419,-64.9307
+Pago Pago, American Samoa|-14.2781,-170.7025
+Kingston, New York|41.927,-73.9974
+Richmond, Virginia|37.5407,-77.436
+Fredericksburg, Virginia|38.3032,-77.4605
+Valdosta, Georgia|30.8327,-83.2785
+Geneva, Alabama|31.0329,-85.8644
+Milton, Florida|30.6324,-87.0397
+Texarkana, Texas|33.4251,-94.0477
+Rutland, Vermont|43.6106,-72.9726
+Harrisburg, Pennsylvania|40.2732,-76.8867
+Middletown, Connecticut|41.5623,-72.6506
+Northampton, Massachusetts|42.3251,-72.6412
+Mackinaw City, Michigan|45.784,-84.7278
+Shishmaref, Alaska|66.2569,-166.0719
+Stateline, Nevada|38.9624,-119.9399
+Bristol, Tennessee|36.5951,-82.1887
+At sea off Kodiak, Alaska|57.3,-151.5
+At sea off San Francisco, California|37.75,-122.75
+Lake Erie off Cleveland, Ohio|41.65,-81.75
