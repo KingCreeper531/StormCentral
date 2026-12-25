@@ -21,6 +21,7 @@ import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { dayFalls, maybeWet, noticeWords } from "../weather/day-rain";
 import { fallsIn } from "../weather/hour-row";
+import { HttpError } from "../api/http";
 import { isStormWatch, slabLevel } from "../warning-advice";
 import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
@@ -278,9 +279,10 @@ export async function checkBriefing(cfg: WatchConfig, io: ExtrasIO): Promise<App
   const place = homePlace(cfg);
   if (!place) return null;
   const f = await io.fetchForecast(place.lat, place.lon);
-  const alerts = (await io.fetchAlerts?.(place.lat, place.lon).catch(() => null)) ?? [];
+  // A list that can't be had isn't "none". Where the weather service doesn't warn at all it says so, and the day is told as on the page.
+  const alerts = io.fetchAlerts ? await io.fetchAlerts(place.lat, place.lon).catch((err: unknown) => (err instanceof HttpError && err.status === 400 ? [] : null)) : [];
   io.kvSet(BRIEFING_KEY, day);
-  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), alerts.some((a) => (slabLevel(a) || isStormWatch(a)) && !isOver(a, io.now()))), kind: "briefing" };
+  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), !alerts || alerts.some((a) => (slabLevel(a) || isStormWatch(a)) && !isOver(a, io.now()))), kind: "briefing" };
   await io.notify(n);
   return n;
 }

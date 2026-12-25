@@ -1,0 +1,30 @@
+/**
+ * Whether the place's warnings speak against an hour outdoors that a forecast calls good: for flying, fishing, and the
+ * notifications people set for either. The forecast doesn't know them. Pure; it also runs in the Android background runner.
+ */
+import { endsAt, isOver } from "./alerting/told";
+import type { WeatherAlert } from "./api/types";
+import { isStormWatch, slabLevel } from "./warning-advice";
+
+/** `stop`: a warning to act on, the kind that leads the page. `care`: storms are likely (a watch). Others, a river's flood that lasts for weeks among them, say nothing of an hour. */
+export type Against = "stop" | "care";
+export const against = (a: WeatherAlert): Against | null => (slabLevel(a) ? "stop" : isStormWatch(a) ? "care" : null);
+
+/** The alert that weighs most on the time between two moments (epoch ms), of those in effect then; null without one. `now`: what is over by then doesn't count. */
+export function warnedBetween(alerts: readonly WeatherAlert[], from: number, to: number, now: number): { alert: WeatherAlert; level: Against } | null {
+  let found: { alert: WeatherAlert; level: Against } | null = null;
+  for (const alert of alerts) {
+    const level = against(alert);
+    if (!level || found?.level === "stop" || (found && level === "care") || isOver(alert, now)) continue;
+    // Without a time that can be read it holds.
+    if (Date.parse(alert.onset ?? "") >= to || endsAt(alert) <= from) continue;
+    found = { alert, level };
+  }
+  return found;
+}
+
+/** What stands against that time on a page: a warning to act on, else that nobody knows of the warnings (`known`), else a watch. */
+export function standsAgainst(alerts: readonly WeatherAlert[], known: boolean, from: number, to: number, now: number): { level: Against; alert: WeatherAlert } | { level: "unknown"; alert: null } | null {
+  const found = warnedBetween(alerts, from, to, now);
+  return found?.level === "stop" || known ? found : { level: "unknown", alert: null };
+}

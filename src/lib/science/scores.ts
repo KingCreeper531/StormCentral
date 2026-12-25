@@ -37,6 +37,9 @@ function summarize(factors: Factor[]): ScoreResult {
   return { score, status, factors };
 }
 
+/** A score with one more factor, first in the list. */
+export const withFactor = (r: ScoreResult, f: Factor): ScoreResult => summarize([f, ...r.factors]);
+
 // ─── UAV ────────────────────────────────────────────────────────────────────
 
 export interface DroneProfile {
@@ -64,6 +67,8 @@ export interface DroneConditions {
   gustMs: number | null;
   precipProbPct: number | null;
   precipMm: number;
+  /** The hour's weather code; null when the forecast has none, left out when it isn't asked about. */
+  weatherCode?: number | null;
   visibilityM: number | null;
   /** Null: no cloud base to speak of. "unknown": the forecast doesn't say, which isn't the same. */
   ceilingM: number | null | "unknown";
@@ -102,6 +107,9 @@ export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translat
     detail: prob == null ? t("No data") : t("{pct}% chance", { pct: Math.round(prob) }),
     ...(prob == null && !wet && { unknown: true as const }),
   });
+  // Never good to fly in, however small the chance.
+  if (c.weatherCode === null) unknown("thunder", "Thunderstorms");
+  else if ((c.weatherCode ?? 0) >= 95) f.push({ key: "thunder", label: t("Thunderstorms"), status: prob == null || prob >= 50 ? "no-go" : "caution", detail: t(prob == null || prob >= 50 ? "Likely this hour" : "Possible this hour") });
   if (c.visibilityM == null) unknown("visibility", "Visibility");
   else {
     f.push({

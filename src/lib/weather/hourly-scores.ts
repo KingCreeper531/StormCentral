@@ -77,6 +77,7 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
       gustMs: gustAtAlt,
       precipProbPct: f.hourly.precipProb[fallsIn(f, i)] ?? null,
       precipMm: f.hourly.precip[fallsIn(f, i)] ?? 0,
+      weatherCode: f.hourly.code[fallsIn(f, i)] ?? null,
       visibilityM: f.hourly.visibility[i] ?? null,
       ceilingM: ceiling ? ceiling.baseM : "unknown",
       flightAltitudeM: o.altitudeM,

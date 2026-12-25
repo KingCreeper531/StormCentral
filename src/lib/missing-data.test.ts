@@ -131,7 +131,7 @@ it("fishing: names what is missing instead of taking it for calm and clear", () 
 describe("own alerts", () => {
   const run = async (metric: "flyability" | "bite", op: "above" | "below", value: number, values: Values) => {
     const sent: string[] = [];
-    const io = { now: () => NOW, kvGet: () => null, kvSet: () => {}, fetchForecast: async () => forecast(values), notify: async (n: { body: string }) => void sent.push(n.body) } as unknown as EngineIO;
+    const io = { now: () => NOW, fetchAlerts: async () => [], kvGet: () => null, kvSet: () => {}, fetchForecast: async () => forecast(values), notify: async (n: { body: string }) => void sent.push(n.body) } as unknown as EngineIO;
     const cfg = {
       settings: { enabled: true }, places: [{ id: "p", name: "Norman, OK", ...PLACE }], units: { temp: "F", wind: "mph" }, drone: { altitudeM: 120, profileId: DRONE_PROFILES[0]!.id },
       rules: [{ id: "r", placeId: "p", metric, op, value, hours: 6, enabled: true }],
