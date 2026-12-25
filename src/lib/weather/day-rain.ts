@@ -43,38 +43,48 @@ export function maybeWet(f: Forecast, i: number, now: number): boolean {
   return (mm ?? 0) >= WET_MM || isStorm(f.daily.code[i]);
 }
 
-const NAME: Record<DayFalls, string> = { rain: "rain", snow: "snow", ice: "freezing rain", storm: "thunderstorms" };
-const TITLE: Record<DayFalls, string> = { rain: "Rain", snow: "Snow", ice: "Freezing rain", storm: "Thunderstorms" };
-const FALLS: Record<DayFalls, Falls> = { rain: "rain", snow: "snow", ice: "freezing rain", storm: "rain" };
+const NAME: Record<DayFalls, string> = { rain: "rain", snow: "snow", mix: "rain and snow", ice: "freezing rain", storm: "thunderstorms" };
+const TITLE: Record<DayFalls, string> = { rain: "Rain", snow: "Snow", mix: "Rain and snow", ice: "Freezing rain", storm: "Thunderstorms" };
+/** The same at its worst (`DayRun.heavy`); only these three have it. */
+const WORST: Partial<Record<DayFalls, readonly [name: string, title: string]>> = { snow: ["heavy snow", "Heavy snow"], ice: ["heavy freezing rain", "Heavy freezing rain"], storm: ["thunderstorms with hail", "Thunderstorms with hail"] };
+const FALLS: Record<DayFalls, Falls> = { rain: "rain", snow: "snow", mix: "rain or snow", ice: "freezing rain", storm: "rain" };
 /** So many changes are told in order; what comes and goes more often is only named. */
 const MOST_RUNS = 3;
-const isDanger = (r: DayRun) => r.kind !== "rain" && (r.kind !== "snow" || r.heavy != null);
-const words = (r: DayRun, names: Record<DayFalls, string>) => (r.heavy === r.at ? (names === TITLE ? "Heavy snow" : "heavy snow") : names[r.kind]);
+/** The first of several things has its time too when it begins later than this from now. */
+const SOON_MS = 3_600_000;
+const isDanger = (r: DayRun) => r.kind === "ice" || r.kind === "storm" || r.heavy != null;
+const words = (r: DayRun) => (r.faint ? "a chance of heavy snow" : r.heavy === r.at ? WORST[r.kind]![0] : NAME[r.kind]);
+const title = (r: DayRun) => (r.faint ? "A chance of heavy snow" : r.heavy === r.at ? WORST[r.kind]![1] : TITLE[r.kind]);
 
 /**
- * "Rain, then snow from 9 AM, heavy from 6 PM": what comes after what, or the day's own `name` when that's all. `clock`: an
- * hour in words, "9 AM". No kind that falls is ever left out: these words read like the whole story. BriefingText.java has the same.
+ * "Rain, then snow from 9 AM, heavy from 6 PM": what comes after what, or the day's own `name` when that's all. `since`: now,
+ * or a later day's beginning. `clock`: an hour in words, "9 AM". No danger is ever left out: these words read like the whole
+ * story. BriefingText.java has the same.
  */
-export function dayWords(code: number | null, course: DayCourse | null, name: string, t: (text: string, vars?: Vars) => string, clock: (ms: number) => string): string {
+export function dayWords(code: number | null, course: DayCourse | null, name: string, t: (text: string, vars?: Vars) => string, clock: (ms: number) => string, since: number): string {
   const runs = course?.runs ?? [];
   if ((code ?? 0) < 51 || !runs.length) return name;
+  const one = runs[0]!;
   // The day may have thunder or ice that none of its hours has.
   const own: DayFalls = isStorm(code) ? "storm" : isIce(code!) ? "ice" : "rain";
   const more = own !== "rain" && !runs.some((r) => r.kind === own);
-  if (runs.length < 2 && runs[0]!.heavy == null && (!more || runs[0]!.kind === "rain")) return name;
-  const from = (text: string, first: string, r: DayRun) => t(text, { first, then: t(words(r, NAME)), time: clock(r.at) });
-  const heavier = (first: string, r: DayRun) => (r.heavy != null && r.heavy > r.at ? t("{first}, heavy from {time}", { first, time: clock(r.heavy) }) : first);
+  if (runs.length < 2 && (one.heavy == null || (one.heavy === one.at && one.kind !== "snow")) && (!more || one.kind === "rain")) return name;
+  const from = (text: string, first: string, r: DayRun) => t(text, { first, then: t(words(r)), time: clock(r.at) });
+  const heavier = (first: string, r: DayRun) => (!r.faint && r.heavy != null && r.heavy > r.at ? t(r.kind === "storm" ? "{first}, with hail from {time}" : "{first}, heavy from {time}", { first, time: clock(r.heavy) }) : first);
+  const begins = (first: string) => (one.at - since > SOON_MS ? t("{first} from {time}", { first, time: clock(one.at) }) : first);
   let said: string;
-  if (runs.length <= MOST_RUNS && new Set(runs.map((r) => r.kind)).size === runs.length) said = runs.slice(1).reduce((text, r) => heavier(from("{first}, then {then} from {time}", text, r), r), heavier(t(words(runs[0]!, TITLE)), runs[0]!));
+  if (runs.length <= MOST_RUNS && new Set(runs.map((r) => r.kind)).size === runs.length) said = runs.slice(1).reduce((text, r) => heavier(from("{first}, then {then} from {time}", text, r), r), heavier(begins(t(title(one))), one));
   else {
-    // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin, light snow before it by itself.
-    const parts = runs.flatMap((r) => (r.heavy != null && r.heavy > r.at ? [{ kind: r.kind, at: r.at }, { ...r, at: r.heavy }] : [r]));
+    // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin, what's lighter before them by itself.
+    const parts = runs.flatMap((r): DayRun[] =>
+      r.kind === "mix" ? [{ kind: "rain", at: r.at }, { kind: "snow", at: r.at }] : !r.faint && r.heavy != null && r.heavy > r.at ? [{ kind: r.kind, at: r.at }, { ...r, at: r.heavy }] : [r],
+    );
     const each = parts.filter((r, i) => !parts.slice(0, i).some((x) => x.kind === r.kind && (x.heavy != null || r.heavy == null)));
     const [plain, danger] = [false, true].map((d) => each.slice(1).filter((r) => isDanger(r) === d)) as [DayRun[], DayRun[]];
-    said = t(words(each[0]!, TITLE));
-    if (plain.length > 1) said = t("{first}, {then}", { first: said, then: t(words(plain.shift()!, NAME)) });
-    if (plain.length) said = t("{first} and {then}", { first: said, then: t(words(plain[0]!, NAME)) });
-    said = danger.reduce((text, r) => from("{first}, {then} from {time}", text, r), said);
+    said = t(title(each[0]!));
+    if (plain.length > 1) said = t("{first}, {then}", { first: said, then: t(words(plain.shift()!)) });
+    if (plain.length) said = t("{first} and {then}", { first: said, then: t(words(plain[0]!)) });
+    said = danger.reduce((text, r) => from("{first}, {then} from {time}", text, r), begins(said));
   }
   return more ? t("{first}, {then} possible", { first: said, then: t(NAME[own]) }) : said;
 }

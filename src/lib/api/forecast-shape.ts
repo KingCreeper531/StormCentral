@@ -110,6 +110,8 @@ export interface Forecast {
   source?: string;
   /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
   run?: number;
+  /** The hours' codes before the sky's took the place of unlikely ones (lib/day-chance): what a day is called goes by them, again and again as it passes. */
+  codes?: Series;
   /** Up to when (epoch seconds) the hours are the source's own, where the days after have hours of another: Google's. */
   hoursTo?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
