@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
@@ -214,6 +215,53 @@ public class StoredForecastTest {
         assertEquals("freezing rain", StoredForecast.falls(66, 1));
         assertEquals("rain", StoredForecast.falls(95, 20));
         assertEquals("snow", StoredForecast.falls(73, 4));
+    }
+
+    /** Rain, and snow after it: the words of the page (dayWords in lib/weather/day-rain.ts), and later in the day what's left. */
+    @Test
+    public void aDayOfRainWithAnHourOfSnowIsRainThenSnow() throws Exception {
+        JSONObject f = new JSONObject(raw);
+        JSONObject day = f.getJSONArray("days").getJSONObject(0);
+        day.put("code", 63).put("what", "rain or snow").put("runs", runs("rain", NOW, "snow", IsoTime.parse("2026-12-24T15:00:00Z")));
+        JSONObject cfg = new JSONObject().put("units", new JSONObject().put("temp", "F")).put("lang", "en");
+        assertStarts("Rain, then snow from 9 AM. High 42°", BriefingText.of(cfg, StoredForecast.briefing(f, NOW), false, false));
+        assertStarts("Rain, then snow from 09:00. High", BriefingText.of(cfg, StoredForecast.briefing(f, NOW), true, false));
+        assertStarts("Lluvia, luego nieve desde las 9 a. m. Máxima", BriefingText.of(new JSONObject(cfg.toString()).put("lang", "es"), StoredForecast.briefing(f, NOW), false, false));
+        day.put("runs", runs("rain", NOW, "ice", IsoTime.parse("2026-12-24T19:00:00Z"), "rain", IsoTime.parse("2026-12-24T20:00:00Z")));
+        assertStarts("Rain, freezing rain from 1 PM. High", BriefingText.of(cfg, StoredForecast.briefing(f, NOW), false, false));
+        // Three hours on the rain is over.
+        f.getJSONArray("hours").getJSONObject(3).put("left", new JSONObject().put("code", 73).put("what", "snow"));
+        StoredForecast.Today late = StoredForecast.briefing(f, NOW + 3 * HOUR);
+        assertEquals(73, late.code);
+        assertEquals("snow", late.what);
+        assertEquals(0, late.runs.length);
+        JSONObject fresh = ownNow();
+        StoredForecast.fill(fresh, f, null, NOW + 3 * HOUR);
+        assertEquals(73, fresh.getJSONArray("days").getJSONObject(0).getInt("code"));
+        fresh = ownNow();
+        StoredForecast.fill(fresh, f, null, NOW);
+        assertEquals(63, fresh.getJSONArray("days").getJSONObject(0).getInt("code"));
+    }
+
+    private static JSONArray runs(Object... of) throws Exception {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < of.length; i += 2) out.put(new JSONObject().put("kind", of[i]).put("at", of[i + 1]));
+        return out;
+    }
+
+    private static void assertStarts(String start, String text) {
+        assertTrue(text, text.startsWith(start));
+    }
+
+    /** As in lib/day-code.ts, for a forecast of our own. */
+    @Test
+    public void aDaysCodeIsWhatFallsLongest() {
+        int[] codes = {63, 63, 63, 63, 73, 73, 3};
+        assertEquals(63, StoredForecast.dayCode(73, codes, new int[] {100, 100, 100, 100, 59, 24, 2}));
+        assertEquals(73, StoredForecast.dayCode(73, new int[] {63, 73, 73}, new int[] {60, 60, 60}));
+        assertEquals(66, StoredForecast.dayCode(73, new int[] {63, 66, 73, 73}, new int[] {90, 30, 90, 90}));
+        assertEquals(95, StoredForecast.dayCode(73, new int[] {63, 95, 66}, new int[] {90, 30, 90}));
+        assertEquals(61, StoredForecast.dayCode(61, new int[] {3, 2, -1}, new int[] {5, 5, 5}));
     }
 
     @Test

@@ -7,14 +7,15 @@
  */
 import type { Forecast } from "../api/open-meteo";
 import { isStorm, NO_CHANCE, someChance } from "../day-chance";
+import { dayCourse } from "../day-course";
 import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
-import { dayFalls, kindAt, maybeWet, type Falls } from "./day-rain";
+import { dayFalls, dayWords, kindAt, maybeWet, type Falls } from "./day-rain";
 import { fallsIn, skyName } from "./hour-row";
 import { hourWord } from "./hour-word";
 import { intensityOf, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { rainToCome } from "./rain-to-come";
-import { hourSpan, oneStop } from "./say-time";
+import { atHour, hourSpan, oneStop } from "./say-time";
 import { convertPrecip, formatters, type PrecipUnit, type UnitPrefs } from "./units";
 import { dayFmtIn, fmtIn, middayOf, todayIndex } from "./view";
 import { describeCode } from "./wmo";
@@ -106,8 +107,8 @@ const said = (lines: readonly (string | null)[]) => lines.filter((x) => x != nul
 
 const DRY = new Set(["clear", "partly", "cloudy", "fog"]);
 /** ": Clear" after a name, unless what the page shows says otherwise. */
-const skyOf = (name: string, code: number | null | undefined, at: number, current: boolean, { t, stern, until = 0 }: DetailSay) =>
-  (stern && current) || (at < until && DRY.has(describeCode(code).scene)) ? name : `${name}: ${t(skyName(code))}`;
+const skyOf = (name: string, code: number | null | undefined, at: number, current: boolean, { t, stern, until = 0 }: DetailSay, words = t(skyName(code))) =>
+  (stern && current) || (at < until && DRY.has(describeCode(code).scene)) ? name : `${name}: ${words}`;
 
 /** The hour that begins at `i`: "4 PM" is from 4 to 5. */
 export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
@@ -166,7 +167,7 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const pop = d.precipProbMax[i];
   const end = d.time[i + 1] ?? d.time[i]! + 86_400;
   const hours = f.hourly.time.flatMap((s, j) => (s > d.time[i]! && s <= end ? [j] : []));
-  const { kind, snows } = dayFalls(f, i);
+  const { kind, snows } = dayFalls(f, i, now);
   const some = someChance(f);
   if (finite(pop)) lines.push(chanceLine(kind, pop, some, ahead === 0 ? t("in the rest of the day") : null, ahead === 0 && fallsNow(f, now), maybeWet(f, i, now) || (ahead === 0 && fallsNow(f, now)), say));
   // Part of a day's hours would make a small amount of a wet day. Snow has its own line in the row, as a depth.
@@ -185,5 +186,6 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const gust = finite(d.gustMax[i]) ? fmt.wind(d.gustMax[i]) : null;
   if (wind) lines.push(t(gust ? "Wind up to {speed}, gusts to {gust}." : "Wind up to {speed}.", { speed: wind, gust: gust ?? "" }));
   const name = dayFmtIn(f.timezone, { weekday: "long", month: "long", day: "numeric" }, t.locale).format(middayOf(d.time[i]!));
-  return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say), lines: said(lines) };
+  const words = dayWords(d.code[i] ?? null, dayCourse(f, i, now), t, (ms) => atHour(f.timezone, ms, t));
+  return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say, words), lines: said(lines) };
 }

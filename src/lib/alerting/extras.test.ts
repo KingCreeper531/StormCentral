@@ -53,7 +53,7 @@ function forecast(): Forecast {
     utcOffsetSeconds: -5 * 3600,
     fetchedAt: 0,
     current: {} as Forecast["current"],
-    hourly: { time: hours, precipProb: hours.map((_, i) => (i === 15 ? 80 : 10)), precip: hours.map(() => 0), snowfall: hours.map(() => 0) } as unknown as Forecast["hourly"],
+    hourly: { time: hours, precipProb: hours.map((_, i) => (i === 15 ? 80 : 10)), precip: hours.map(() => 0), snowfall: hours.map(() => 0), code: hours.map(() => null) } as unknown as Forecast["hourly"],
     daily: { time: [day0, day0 + 86_400], tMax: [26, 20], tMin: [15, 10], code: [95, 3], precipProbMax: [80, 0], gustMax: [16, 5], uvMax: [7, 3] } as unknown as Forecast["daily"],
     minutely15: null,
   };
