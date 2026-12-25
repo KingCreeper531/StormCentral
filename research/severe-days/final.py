@@ -145,7 +145,7 @@ def count(days, F, clim, csig, every, wanted):
         # the days on which SPC draws nothing at all, against what its empty map says: the climate times a factor
         quiet, four = (d["same"] == 0).all(1), False
         if quiet.sum() > 50:
-            z = c * F["spc"][str(l)]["0"]
+            z = c * F["empty"][str(l)]
             q = diff(err(p, y)[quiet], err(z, y)[quiet], err(c, y)[quiet], None, block, 95)
             o = over(p[quiet], y[quiet], w, 0.15, block)
             four = q[1] > 0 and o is not None and o[5] >= 20 and 0.8 <= o[1] / o[0] <= 1.25
@@ -196,7 +196,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "freeze":
         version = str(np.load("chosen.npz")["best"])
         sig_in = [int(v) for v in np.load("chosen.npz")["sig_in"]]
-        F = dict(version=version, correction={}, ours={}, spc={}, significant={}, models={}, code={f: sha(f"{HERE}/{f}") for f in CODE}, truth=sha("truth.npz"))
+        F = dict(version=version, correction={}, ours={}, spc={}, empty={}, significant={}, models={}, code={f: sha(f"{HERE}/{f}") for f in CODE}, truth=sha("truth.npz"))
         e = np.zeros(2)
         for l in LEADS:
             d = data(CHOOSE, l, version, clim, csig)
@@ -208,12 +208,15 @@ if __name__ == "__main__":
             has = (d["same"] != 255).all(1)
             F["ours"][str(l)] = fit_steps(cut(p, l), d["y"], d["c"])
             F["spc"][str(l)] = fit_steps(d["same"][has], d["y"][has], d["c"][has])
+            nothing = (d["same"] == 0).all(1)  # days with a wholly empty map: quieter still than the points outside an area on other days
+            F["empty"][str(l)] = float((d["y"][nothing] @ w).sum() / (d["c"][nothing] @ w).sum())
             if l in sig_in: F["significant"][str(l)] = fit_line([logit(d["cs"]), logit(p), d["cape"], d["srh"]], d["sig"])
             if l in MAIN: e += err(use_steps(F["spc"][str(l)], d["same"][has], d["c"][has]), d["y"][has]).sum(), err(d["c"][has], d["y"][has]).sum()
         spc = 100 * (1 - e[0] / e[1])
         F["spc_skill_3_to_5"], F["margin"] = float(spc), float(np.clip(spc / 4, 0, 2))
         json.dump(F, open(FROZEN, "w"), indent=1)
         print("version", version, "| SPC's skill on days 3 to 5 in 2015 and 2016", round(spc, 2), "| margin", round(F["margin"], 2))
+        print("factor of the climate: outside an area", {l: round(k["0"], 2) for l, k in F["spc"].items()}, "| on days with an empty map", {l: round(k, 2) for l, k in F["empty"].items()})
         both(f"{HERE}/results/rehearsal.txt", count, CHOOSE, F, clim, csig, 2, len(CHOOSE))
     elif sys.argv[1] == "count":
         F = json.load(open(FROZEN))

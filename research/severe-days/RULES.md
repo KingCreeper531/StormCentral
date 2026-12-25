@@ -164,7 +164,7 @@ the check above. The code, the inputs and the choice of years are our own.
       *About as good:* the lower end not below minus a quarter of SPC's own skill on 2015 and 2016 on these days, and at most 2 points below. The number is in `frozen.json` before the years are opened.
       (SPC's part doesn't depend on our forecasts and is known already: 2.30 points on these days, so the lower end may not be below -0.57.)
       *Anything else:* "not shown to be as good". Then ours isn't offered for a day ahead and date for which SPC has drawn an area. Where SPC draws nothing at all, it's only offered
-      if on those days alone it is better, with its whole 95 % range, than what SPC's empty map says (the climate times the factor in `frozen.json`; the plain climate would be too easy, as these days are
+      if on those days alone it is better, with its whole 95 % range, than what SPC's empty map says (the climate times a factor in `frozen.json`, learned only on the wholly empty days of 2015 and 2016; the plain climate would be too easy, as these days are
       quieter than usual), and if "15 % or more" comes true 0.8 to 1.25 times as often as said on those days alone, on at least 20 of them. Said on fewer: not offered.
     - **One day ahead by itself** is only called better or worse than SPC with a 99 % range, as six are tried.
     - **Each day ahead against the climate:** the whole 95 % range above 0, and above 0 in each year.
