@@ -11,7 +11,8 @@ import { isFlashFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
 import { openWarningText, openWhatToDo } from "./sheet-store";
 
-const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
+/** A row's ground by how much it asks for. */
+export const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
 
 /**
  * One alert on one line: a second warning (dark red or orange) or a watch or
