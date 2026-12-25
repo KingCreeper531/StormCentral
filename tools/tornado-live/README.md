@@ -46,6 +46,17 @@ Whole days replayed as if live with path 1's own learned files (tornado-tables, 
 - Path 1's file has 44 rows more, all of them outside the 24 hours.
 - The older shared table (`net`) differs from both for about a third of the looks. Path 1 says that it picked its scans with other tables; not checked here.
 
+## A replay on another machine
+```
+pip install numpy pandas pyarrow lightgbm onnxruntime shapely orjson requests scikit-learn
+mkdir -p run/model run/lists && echo 2023-03-31 > run/day.txt
+cp tools/tornado-ai/both-places/{first,second}-final.txt <folder with decode.cjs and more.onnx>/{decode.cjs,more.onnx} run/model/
+cp tools/tornado-live/both-places.json run/model/config.json
+python tools/tornado-look/v2/lists.py run/lists run/day.txt
+MALLOC_ARENA_MAX=1 PACE=1 python tools/tornado-live/loop.py replay run/model/config.json 2023-03-31 run/lists/2023-03-31.parquet run/said 8 14
+```
+From 20 to 2 UTC (hours after 12 UTC) at real speed, after 90 minutes of the day at full speed to warm up. At the end it prints times, traffic and peak memory. `PACE` left out: as fast as it goes. It needs Node and a folder `/dev/shm`.
+
 ## What it takes
 Whole days, one process with one thread of arithmetic, on this machine:
 

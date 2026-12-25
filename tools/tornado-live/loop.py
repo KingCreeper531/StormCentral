@@ -340,7 +340,7 @@ def main():
             print("caught up in", round(time.time() - t0), "s", flush=True)
         pace = None
         for now in feed.ticks(b + warm, b + hi * 3600):
-            if os.environ.get("PACE"):  # at real speed
+            if os.environ.get("PACE") and now >= b + lo * 3600:  # at real speed, once warmed up
                 pace = pace or (time.time() - now)
                 time.sleep(max(0, now + pace - time.time()))
             a = time.time()
