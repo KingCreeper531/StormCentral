@@ -144,6 +144,12 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} brief={!legends && led} />
+      {d.cellsOld != null && (
+        <p role="status" className={NOTE}>
+          <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
+          <span>{t("The list of storms is from {time}, too old to show where they are now.", { time: untilIn(timeZone, d.cellsOld, d.now, t) })}</span>
+        </p>
+      )}
       {loop.newestOnly && !loop.offline && loop.liveCount > 1 && (
         <p role="status" className="overlay px-2.5 py-1 text-xs text-ink-2">
           {loop.goingFailed ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}

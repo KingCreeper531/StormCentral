@@ -1,6 +1,7 @@
 /** The order of the list of storm cells. Pure; components/radar/storm-detail shows it. */
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellSeverity, type CellLevel } from "./feeds/cell-track";
+import { cellDanger } from "./feeds/hail-unseen";
 import { haversineKm, type LatLon } from "./geo";
 
 export type StormOrder = "nearest" | "strongest";
@@ -30,9 +31,9 @@ export function listedCells(cells: readonly StormCell[], at: LatLon, now: number
   const coming = (a: ListedCell, b: ListedCell) => Number(b.eta != null) - Number(a.eta != null) || (a.eta ?? 0) - (b.eta ?? 0);
   return cells
     .map((c) => ({ c, level: cellSeverity(c), eta: cellEta(c, at, { now }), km: haversineKm(at, c) }))
-    .filter((x) => x.level >= 2 || x.eta != null)
+    .filter((x) => cellDanger(x.c) >= 2 || x.eta != null)
     .sort((a, b) =>
-      order === "nearest" ? near(b) - near(a) || (near(a) ? a.km - b.km : coming(a, b) || a.km - b.km) : Number(b.eta != null) - Number(a.eta != null) || b.level - a.level || (a.eta ?? 0) - (b.eta ?? 0),
+      order === "nearest" ? near(b) - near(a) || (near(a) ? a.km - b.km : coming(a, b) || a.km - b.km) : Number(b.eta != null) - Number(a.eta != null) || cellDanger(b.c) - cellDanger(a.c) || (a.eta ?? 0) - (b.eta ?? 0),
     )
     .filter((x, i) => i < SHOWN || x.c.tvs);
 }

@@ -6,7 +6,8 @@ import { stormCellsFeed } from "@/lib/feeds/storm-cells";
 import type { LatLon } from "@/lib/geo";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
 import { isRotating, stormWarned } from "@/lib/rotation-rule";
-import { incomingStorms, passingStorms, stormOver, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
+import { lostStorm } from "@/lib/silent-radar";
+import { incomingStorms, overhead, passingStorms, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
 import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */
@@ -59,7 +60,7 @@ export async function GET(req: Request) {
     const turning = turningStorms(cells, at, now, warned);
     // The notifications read `storms` alone, and call such a storm by its rain or hail: they say that it turns too.
     const storms = incomingStorms(cells, at, now, warned).map((s) => (turning.some((x) => x.id === s.id) ? { ...s, turns: true as const } : s));
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, over: stormOver(cells, at, now), updated };
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...overhead(cells, at, now), lost: lostStorm(cells, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {

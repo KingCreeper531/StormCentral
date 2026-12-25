@@ -6,7 +6,6 @@ import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useUsListTells } from "@/hooks/use-us-list";
-import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
@@ -16,7 +15,8 @@ import { compassPoint } from "@/lib/geo";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { rainTotals } from "@/lib/rainfall";
-import { pm25ToAqi, usAqiCategory } from "@/lib/science/air";
+import { usAqiCategory } from "@/lib/science/air";
+import { pm25ToAqi } from "@/lib/science/air-more";
 import { cn } from "@/lib/utils";
 import { clockIn, dayFmtIn } from "@/lib/weather/view";
 import { useAddonsStore } from "@/store/addons-store";
@@ -25,17 +25,18 @@ import { Chapter, Fact, HEAD_LINK, type PanelProps } from "./chapter";
 
 const FIRE_EVENT = /red flag|fire|smoke|air quality|air stagnation/i;
 const LEVEL_COLOR = ["var(--color-go)", "var(--color-caution)", "var(--color-nogo)", "#a855f7"] as const;
-const WILDFIRES = FEATURED_PLUGINS.find((p) => p.id.endsWith("/plugins/wildfires/stormcentral.json"));
-
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Turn on the bundled Wildfires plugin (perimeters and fire starts) and open the radar map. */
-function showFiresOnMap() {
-  if (!WILDFIRES) return;
-  const st = useAddonsStore.getState();
-  if (!st.plugins.some((p) => p.id === WILDFIRES.id)) useAddonsStore.getState().install(WILDFIRES);
-  useAddonsStore.getState().setPlugin(WILDFIRES.id, { enabled: true });
-  useAddonsStore.getState().setLayerVisible(WILDFIRES.id, "fire-incidents", true);
+async function showFiresOnMap() {
+  const wildfires = await import("@/lib/addons/featured-plugins").then((m) => m.FEATURED_PLUGINS.find((p) => p.id.endsWith("/plugins/wildfires/stormcentral.json"))).catch(() => undefined);
+  if (wildfires) {
+    const st = useAddonsStore.getState();
+    if (!st.plugins.some((p) => p.id === wildfires.id)) st.install(wildfires);
+    st.setPlugin(wildfires.id, { enabled: true });
+    st.setLayerVisible(wildfires.id, "fire-incidents", true);
+  }
+  // Without a connection the map opens all the same.
   useAppStore.getState().setMode("severe");
 }
 
@@ -164,11 +165,9 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
         <div className="col-span-full mt-4 border-t border-line pt-3">
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="text-[0.90625rem] leading-5 font-semibold text-ink">{t("Active wildfires nearby")}</h3>
-            {WILDFIRES && (
-              <button type="button" onClick={showFiresOnMap} className={HEAD_LINK}>
-                {t("Show on map")}
-              </button>
-            )}
+            <button type="button" onClick={() => void showFiresOnMap()} className={HEAD_LINK}>
+              {t("Show on map")}
+            </button>
           </div>
           <ul className="mt-1.5 grid gap-x-12 @min-[44rem]:grid-cols-2">
             {nearby.slice(0, 4).map((w) => (

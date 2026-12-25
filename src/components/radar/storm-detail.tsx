@@ -6,10 +6,12 @@ import { useMemo, useRef, useState } from "react";
 import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
+import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/geo";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-track";
+import { cellEta, cellHeading, cellSeverity, MESO_RANK } from "@/lib/feeds/cell-track";
+import { HAIL_RANGE_KM, hailUnseen } from "@/lib/feeds/hail-unseen";
 import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
@@ -18,7 +20,8 @@ import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
-import { TVS_CAUTION, TVS_WARNED, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
+import { TVS_FAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
+import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, TVS_NEAR_KM, tvsNear } from "@/lib/tvs-words";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -32,17 +35,18 @@ import { Segmented } from "../ui/segmented";
 import { HazardSwatch } from "./alert-list";
 
 const NO_CELLS: readonly StormCell[] = [];
-const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const compass = (deg: number) => COMPASS[Math.round(((deg % 360) + 360) / 45) % 8]!;
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const GROUP_LABEL: Record<ReportGroup, string> = { tornado: "Tornado", hail: "Hail", wind: "Wind", flood: "Flood", other: "Other" };
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+function Fact({ label, tech, children }: { label: string; /** What the radar calls it, for who knows that. */ tech?: string | false | null; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="label">{label}</dt>
-      <dd className="mt-0.5 text-lg leading-6 font-medium break-words text-ink tabular">{children}</dd>
+      <dd className="mt-0.5 text-lg leading-6 font-medium break-words text-ink tabular">
+        {children}
+        {tech && <span className="block text-xs leading-4 font-normal text-ink-2">{tech}</span>}
+      </dd>
     </div>
   );
 }
@@ -187,11 +191,22 @@ function Rotation({ cell: c, calm, warned, others, timeZone, onSelect }: { cell:
   );
 }
 
+/** The radar's own largest size, in its steps. The list has 0.01 for anything under its first one, half an inch. */
+const hailSize = (inches: number, size: (mm: number) => string, t: Translator) => (inches < 0.5 ? t("Small, under {size}", { size: size(12.7) }) : t("About {size}", { size: size(inches * 25.4) }));
+
+/** How much water (VIL, kg/m²) a storm holds. The steps are our choice, not counted. */
+const waterWord = (vil: number) => (vil >= 45 ? "A huge amount" : vil >= 25 ? "A lot" : vil >= 10 ? "Some" : "A little");
+
+/** The radar scale's own words for its colors (legend-card `WORDS`), so that card and scale say the same. */
+const rainWord = (dbz: number, hail: number | null) => (dbz >= 65 && (hail ?? 0) >= 50 ? "Heavy, hail likely" : dbz >= 50 ? "Heavy" : dbz >= 35 ? "Moderate" : "Light rain");
+
 /**
  * Past this far from the radar (km) no rotation in its list isn't "none": it hardly finds any there, though the storms are
  * as strong (on days of 2022 to 2026 a tornado signature came from farther than 240 km not once). One it does find is told.
  */
 const ROTATION_RANGE_KM = 230;
+/** This near to its radar (km) a storm may well be higher than its highest beam (19.5 degrees: some 35,000 ft at 30 km, less when nearer), which is all the list has then. */
+const OVER_BEAM_KM = 30;
 
 /** One NEXRAD storm cell: where it is, signatures, hail, motion and arrival at the selected location. */
 export function StormCellDetail({
@@ -238,6 +253,8 @@ export function StormCellDetail({
   const course = courseUnder(going, warned);
   const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
+  // The weather service gives VIL out to there, and calls it too high for some storms before that already.
+  const tooFar = (c.rangeKm ?? 0) > HAIL_RANGE_KM;
   // The minutes are bold: split the sentence around them.
   const reach = t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
   return (
@@ -276,14 +293,21 @@ export function StormCellDetail({
         </p>
       )}
       <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
-        <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
-        <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
-        <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : (c.rangeKm ?? 0) > ROTATION_RANGE_KM ? "—" : sentence(t("none")))}</Fact>
-        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
-        <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)}\u00a0dBZ` : "—"}</Fact>
-        <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
-        <Fact label={t("VIL")}>{c.vil != null ? `${Math.round(c.vil)} kg/m²` : "—"}</Fact>
-        <Fact label={t("Hail chance")}>{c.hailProb != null ? `${c.hailProb}%` : "—"}</Fact>
+        <Fact label={t("Rain")} tech={c.maxDbz != null && t("{n} dBZ at its strongest", { n: Math.round(c.maxDbz) })}>{c.maxDbz != null ? t(rainWord(c.maxDbz, c.hailProb)) : "—"}</Fact>
+        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? t("Toward the {dir}, {speed}", { dir: t(compassWord(cellHeading(c.motion))), speed: fmt.wind(c.motion.speedKt * KT_TO_MS) }) : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
+        <div className="col-span-full">
+          <Fact label={t("Hail")} tech={hailUnseen(c) ? t("Too far from the radar to tell hail.") : c.hailProb != null && (c.severeHailProb != null ? t("{n}% chance of hail in this storm, {m}% of large hail", { n: c.hailProb, m: c.severeHailProb }) : t("{n}% chance of hail in this storm", { n: c.hailProb }))}>
+            {hailUnseen(c) ? t("Not known") : c.maxHailIn != null && c.maxHailIn > 0 ? hailSize(c.maxHailIn, fmt.precip, t) : c.hailProb === 0 ? sentence(t("none")) : "—"}
+          </Fact>
+        </div>
+        {c.tvs || c.meso != null || (c.rangeKm ?? 0) <= ROTATION_RANGE_KM ? (
+          <Fact label={t("Rotation")} tech={c.tvs ?? (c.meso != null && t("Meso, rank {n}", { n: c.meso }))}>{c.tvs || c.meso != null ? t(c.tvs ? "Tight and fast" : c.meso! >= MESO_RANK ? "Yes" : "Weak") : sentence(t("none"))}</Fact>
+        ) : (
+          <Fact label={t("Rotation")} tech={t("Too far from the radar to tell.")}>{t("Not known")}</Fact>
+        )}
+        <Fact label={t("Height of the storm")} tech={c.topKft != null && t("Echo top")}>{c.topKft == null ? "—" : (c.rangeKm ?? Infinity) <= OVER_BEAM_KM ? t("At least {height}", { height: fmt.height(c.topKft * 304.8) }) : fmt.height(c.topKft * 304.8)}</Fact>
+        {/* A word, not a depth: "1.77 in" would read as the rain that falls here. */}
+        <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && (tooFar ? t("Too far from the radar to tell.") : `VIL ${Math.round(c.vil)}\u00a0kg/m²`)}>{c.vil == null ? "—" : tooFar ? t("Not known") : t(waterWord(c.vil))}</Fact>
       </dl>
       <p className="label">{t("Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.")}</p>
     </div>
@@ -491,7 +515,7 @@ export function StormCellList({
                 <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">{sentence(where(c))}</span>
                 <span className="block truncate text-xs leading-[1.125rem] text-ink-3 tabular">
                   {c.radar} {c.stormId}
-                  {c.maxHailIn ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : ""}
+                  {c.maxHailIn && c.maxHailIn >= 0.5 ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : hailUnseen(c) ? ` · ${t("too far from the radar to tell hail")}` : ""}
                 </span>
               </span>
               {eta != null && (

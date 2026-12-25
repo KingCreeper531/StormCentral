@@ -55,6 +55,8 @@ interface Props {
   alerts: WeatherAlert[];
   selectedAlert: string | null;
   cells: StormCell[];
+  /** When the list of them was made that is too old to draw (hooks/use-live-cells). */
+  cellsOld?: number | null;
   selectedCell: string | null;
   /** Whether radar-detected rotations get their triangle, with the storm cells: not where Broadcast mode leaves them out. */
   rotations: boolean;
@@ -78,7 +80,7 @@ interface Props {
  * One panel of the workspace: its own MapLibre map, kept in lock-step with
  * the others through the sync bus (camera, loop clock, cursor).
  */
-export const Pane = memo(function Pane({ config, n, site, frameCount, basis, tool, alerts, selectedAlert, cells, selectedCell, rotations, shapes, home, compact, caps, layer, editing = false, srv, onBasisFeed, onBasisStatus, onPopOut }: Props) {
+export const Pane = memo(function Pane({ config, n, site, frameCount, basis, tool, alerts, selectedAlert, cells, cellsOld, selectedCell, rotations, shapes, home, compact, caps, layer, editing = false, srv, onBasisFeed, onBasisStatus, onPopOut }: Props) {
   const t = useT();
   const { probes, tools, sync, openLayers } = usePro();
   const [feed, setFeed] = useState<PaneFeed>(EMPTY_FEED);
@@ -207,7 +209,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
           </div>
         </div>
       )}
-      <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={oneRadar} radar={(layer || oneRadar) && !archived ? (config.site ?? site) : null} alerts={alerts} />
+      <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={oneRadar} radar={(layer || oneRadar) && !archived ? (config.site ?? site) : null} alerts={alerts} cellsOld={config.cells ? cellsOld : null} />
       {!layer && (feed.empty || (feed.loading && !feed.frames.length)) && (
         <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-2")}>
           {feed.note

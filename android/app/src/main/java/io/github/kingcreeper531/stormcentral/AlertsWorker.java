@@ -961,7 +961,8 @@ public final class AlertsWorker extends Worker {
     private static final String[] COMPASS_EN = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
     private static final String[] COMPASS_ES = {"el norte", "el noreste", "el este", "el sureste", "el sur", "el suroeste", "el oeste", "el noroeste"};
 
-    private static void appendHail(StringBuilder body, double in, JSONObject cfg, boolean es) {
+    private static void appendHail(StringBuilder body, JSONObject storm, double in, JSONObject cfg, boolean es) {
+        if (storm.optBoolean("hailUnseen")) body.append(" ").append(Lang.pick(es, "The radar is too far away to tell hail.", "El radar está demasiado lejos para saber si hay granizo."));
         if (in < 0.5) return;
         String size = Units.inches(cfg) ? String.valueOf(Math.round(in * 100) / 100.0).replaceAll("\\.0$", "") + " in" : Math.round(in * 25.4) + " mm";
         body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
@@ -1010,7 +1011,7 @@ public final class AlertsWorker extends Worker {
             int eta = Math.max(1, s.optInt("etaMin", 1));
             StringBuilder body = new StringBuilder(Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
                     "time", WarningText.clock(arrives, TimeZone.getDefault(), es, h24), "n", roundMinutes(eta)));
-            appendHail(body, hail, cfg, es);
+            appendHail(body, s, hail, cfg, es);
             double kt = s.optDouble("speedKt", 0);
             if (kt >= 3) {
                 int i = (int) (Math.round(((s.optDouble("headingDeg", 0) % 360 + 360) % 360) / 45) % 8);
@@ -1028,7 +1029,7 @@ public final class AlertsWorker extends Worker {
                         : firstHail >= 1 || firstLevel == 2 ? Lang.pick(es, "A hailstorm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta con granizo, cerca de las {time} (en unos {n} min).")
                         : Lang.pick(es, "A strong storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta fuerte, cerca de las {time} (en unos {n} min).");
                 body.append(" ").append(Lang.fill(line, "time", WarningText.clock(first.optLong("arrivesAt", now), TimeZone.getDefault(), es, h24), "n", roundMinutes(Math.max(1, first.optInt("etaMin", 1)))));
-                appendHail(body, firstHail, cfg, es);
+                appendHail(body, first, firstHail, cfg, es);
                 if (first.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
             }
             if (!Notifier.show(ctx, id("storm:" + spot(p) + ":" + str(s, "id")), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) continue;

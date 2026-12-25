@@ -29,6 +29,8 @@ export interface TrackLine extends TrackingRow {
   label: readonly string[];
 }
 
+const TORNADO_ACT = "If a tornado warning covers you, take cover at once.";
+
 /**
  * How far a storm may be off its track, for every minute until then. The radar network's own tracking is off by
  * about 5 km after 15 minutes and 10 km after 30 on average (J. T. Johnson and others, Weather and Forecasting 13,
@@ -48,7 +50,7 @@ function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: str
   // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
   const turns = row.storm.level >= 3;
   const risk = !turns ? null : calm ? t("The radar sees it spinning. Most storms like it don't make a tornado.") : t("The radar sees it spinning.");
-  const act = turns && !covered ? t("If a tornado warning covers you, take cover at once.") : null;
+  const act = turns && !covered ? t(TORNADO_ACT) : null;
   const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
   if (vars && "closestKm" in row.storm) {
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
@@ -111,7 +113,10 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
 }
 
 /** What to do about a storm that spins and leads the page: its heading says it, for all of them. */
-export const actOfLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]): string | null => (o.kind === "storm" && lines.find((l) => l.storm.id === o.storm?.storm?.id)?.plain.act) || null;
+export const actOfLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[], t: Translator): string | null =>
+  // One that is overhead has no line.
+  (o.kind === "storm" && o.storm?.here && o.storm.storm && (o.storm.storm.level >= 3 || "turns" in o.storm.storm) ? t(TORNADO_ACT) : null) ||
+  (o.kind === "storm" && lines.find((l) => l.storm.id === o.storm?.storm?.id)?.plain.act) || null;
 
 /** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
 export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm.id === o.storm?.storm?.id;

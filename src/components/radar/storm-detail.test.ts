@@ -6,7 +6,7 @@ import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { atStorm } from "@/lib/storm-course";
-import { TVS_MEANING } from "@/lib/tvs-marks";
+import { TVS_MEANING } from "@/lib/tvs-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
 
@@ -63,9 +63,9 @@ describe("the list of storms", () => {
 describe("a storm too far from its radar to tell", () => {
   it("isn't said to have no rotation; one that was found is told", () => {
     const at = (rangeKm: number, more: Partial<StormCell> = {}) => detail({ ...near, tvs: null, meso: null, rangeKm, ...more });
-    expect(at(260)).toContain("Rotation —");
+    expect(at(260)).toContain("Rotation Not known Too far from the radar to tell.");
     expect(at(230)).toContain("Rotation None");
-    expect(at(260, { meso: 7 })).toContain("Rotation Meso, rank 7");
+    expect(at(260, { meso: 7 })).toContain("Rotation Yes Meso, rank 7");
   });
 });
 
@@ -210,5 +210,41 @@ describe("where a tornado would be, seen from the triangle", () => {
     // Not counted for the other kind, and nothing of it without a triangle.
     expect(detail({ ...near, tvs: "ETVS" })).not.toContain("If there is a tornado");
     expect(detail({ ...near, tvs: null })).not.toContain("If there is a tornado");
+  });
+});
+
+describe("what the radar found, in plain words", () => {
+  it("says it first, with the radar's own word after it", () => {
+    const text = detail({ ...near, tvs: null, meso: 8, maxDbz: 61, topKft: 41, vil: 45 });
+    expect(text).toContain("Rain Heavy 61 dBZ at its strongest");
+    expect(text).toContain("Rotation Yes Meso, rank 8");
+    expect(text).toContain("Height of the storm 41,000 ft Echo top");
+    expect(text).toMatch(/Rain and ice inside the storm A huge amount VIL 45 kg\/m²/);
+    expect(text).toContain("Hail About 2.25 in 100% chance of hail in this storm, 80% of large hail");
+    expect(text).toContain("Automated, unverified signals.");
+  });
+  it("never says none of what the radar was too far away to look for", () => {
+    const text = detail({ ...near, tvs: null, meso: null, maxHailIn: null, hailProb: null, severeHailProb: null, maxDbz: 66, vil: 79, rangeKm: 280 });
+    expect(text).toContain("Hail Not known Too far from the radar to tell hail.");
+    expect(text).toContain("Rotation Not known Too far from the radar to tell.");
+    expect(text).toContain("Rain Heavy 66 dBZ");
+    expect(text).toContain("Rain and ice inside the storm Not known Too far from the radar to tell.");
+    expect(text).not.toMatch(/None|hail likely|0%/);
+    // Close to the radar its highest beam goes through the storm, not over it.
+    expect(detail({ ...near, topKft: 16, rangeKm: 18 })).toContain("Height of the storm At least 16,000 ft");
+    expect(detail({ ...near, topKft: 41, rangeKm: 31 })).toContain("Height of the storm 41,000 ft");
+  });
+  it("tells small hail without the list's stand-in for it, and no chance that's missing", () => {
+    expect(detail({ ...near, maxHailIn: 0.01, hailProb: 60, severeHailProb: null })).toContain("Hail Small, under 0.50 in 60% chance of hail in this storm Rotation");
+    // The scale's word for its strongest colors, but not over "Hail: None".
+    expect(detail({ ...near, maxDbz: 66, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })).toContain("Rain Heavy 66 dBZ");
+  });
+  it("says that there's no hail, and nothing where the radar doesn't tell", () => {
+    expect(detail({ ...near, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })).toContain("Hail None 0% chance of hail");
+    expect(detail({ ...near, maxHailIn: null, hailProb: null, severeHailProb: null })).toMatch(/Hail — (?!\d)/);
+  });
+  it("calls a weak rotation weak, and none none", () => {
+    expect(detail({ ...near, tvs: null, meso: 3 })).toContain("Rotation Weak Meso, rank 3");
+    expect(detail({ ...near, tvs: null, meso: null })).toMatch(/Rotation None (?!Meso)/);
   });
 });

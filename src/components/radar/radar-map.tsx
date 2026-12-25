@@ -45,7 +45,6 @@ import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
-import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { SatelliteLayer } from "../map/layers/satellite-layer";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
@@ -103,6 +102,7 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
   return Part ? <Part {...props} loop={loop} /> : null;
 }
 
+const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -375,7 +375,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {COMMUNITY_ENABLED && layers.showChasers && (
         <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onSelect={(u) => onSelect("chaser", u)} />
       )}
-      {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
+      <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}

@@ -70,3 +70,7 @@ it("nor with a storm on its way: at the example's place, where its time isn't sh
   expect(await says("search", { cells: [storm] })).toEqual([`p: ${RAIN}`, `div: ${RAIN}`]);
   expect(await says("default", { cells: [storm] })).toEqual([]);
 });
+
+it("nor with a strong storm overhead, whatever the picture has there", async () => {
+  expect(await says("search", { cells: [{ ...storm, ...DEFAULT_LOCATION, motion: null } as StormCell] })).toEqual([]);
+});

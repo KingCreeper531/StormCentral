@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { successor } from "@/lib/auto-outlook/official";
+import { successor } from "@/lib/auto-outlook/shapes";
 import type { AutoArea } from "@/lib/auto-outlook/types";
 import type { AutoOutlookState } from "./use-auto-outlook";
 

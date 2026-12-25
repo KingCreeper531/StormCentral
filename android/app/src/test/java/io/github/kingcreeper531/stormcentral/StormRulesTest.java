@@ -55,6 +55,12 @@ public class StormRulesTest {
     }
 
     @Test
+    public void hailNobodyCouldLookForIsNotNone() throws JSONException {
+        assertEquals("BOX-M9", tell(NOW, "{\"id\":\"TLX-A1\",\"level\":1}", "{\"id\":\"BOX-M9\",\"level\":0,\"hailUnseen\":true,\"maxDbz\":62}").split(" ")[0]);
+        assertEquals(0, StormRules.danger(new JSONObject("{\"level\":0,\"hailUnseen\":true,\"maxDbz\":50}")));
+    }
+
+    @Test
     public void aPlaceJustSavedIsNotToldAgain() throws JSONException {
         assertEquals("TLX-A0", tell("current", 35.22, NOW, RAIN));
         // 200 m off, by the storm's other name, and with My location gone on.

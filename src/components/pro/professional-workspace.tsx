@@ -163,7 +163,7 @@ export function ProfessionalWorkspace({
   const placeWarned = usePlaceWarned(mapped, home, now, archiveAt != null);
   // Storm-relative velocity panels, and layers that need the storm's motion, default to the cells' mean motion.
   const moving = panes.some((p) => (layers.has(p.id) ? /\bstorm_wind\b|_before\b/.test(layers.get(p.id)!.code) : p.product === "vol-srv"));
-  const { query: cellsQ, cells } = useLiveCells(moving || panes.some((p) => p.cells));
+  const { query: cellsQ, cells, known: knownCells, old: cellsOld } = useLiveCells(moving || panes.some((p) => p.cells));
   const timeZone = useForecast().data?.timezone;
 
   // ── Loop clock ────────────────────────────────────────────────────────────
@@ -248,7 +248,7 @@ export function ProfessionalWorkspace({
   const [selectedAlert, setSelectedAlert] = useState<string | null>(null);
   // In front of the warning, which stays picked: its motion may be the one storm-relative velocity takes out.
   const [selectedCell, setSelectedCell] = useState<string | null>(null);
-  const activeCell = selectedCell ? cells.find((c) => c.id === selectedCell) : undefined;
+  const activeCell = selectedCell ? knownCells.find((c) => c.id === selectedCell) : undefined;
   const atCell = useAtStorm(mapped, activeCell, now);
   // Gone from every radar's list: it doesn't open again by itself when it comes back.
   if (selectedCell && !activeCell && !cellsQ.isFetching) setSelectedCell(null);
@@ -603,7 +603,7 @@ export function ProfessionalWorkspace({
       </PanelBoundary>
     </div>
   );
-  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, selectedCell, rotations, shapes, home, srv };
+  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, cellsOld, selectedCell, rotations, shapes, home, srv };
   const layerOf = (id: string) => layers.get(id) ?? null;
 
   // ── A pop-out window: one panel, kept in step with the workspace ──────────

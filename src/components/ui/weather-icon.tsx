@@ -5,9 +5,6 @@ import { usePart } from "@/hooks/use-part";
 import { iconUrl } from "@/lib/weather/wmo";
 import { cn } from "@/lib/utils";
 
-/** Only the Dot Matrix themes need them. The grid they fill is 15 x 11 (DOT_COLS, DOT_ROWS). */
-const loadDots = () => import("./dots").then((m) => m.Dots);
-
 /** Whether the active theme asks for dot-grid icons (<html data-icons="dot">, set by providers and the boot script). */
 function subscribeIcons(onChange: () => void) {
   const mo = new MutationObserver(onChange);
@@ -15,6 +12,9 @@ function subscribeIcons(onChange: () => void) {
   return () => mo.disconnect();
 }
 const dotSnapshot = () => document.documentElement.dataset.icons === "dot";
+
+/** Their code comes with the theme: nobody else loads it. */
+const loadDots = () => import("./dot-weather-icon").then((m) => m.IconDots);
 
 /**
  * Makin-Things weather icon. Rendered through <img> on purpose: each SVG
@@ -40,7 +40,7 @@ export function WeatherIcon({
 }) {
   const dots = useSyncExternalStore(subscribeIcons, dotSnapshot, () => false);
   const { Part: Dots, failed } = usePart(loadDots, dots);
-  // Its room is kept until the dots are here; without a connection the usual picture is better than none.
+  // Without them the usual icon says it: a gap would say nothing.
   if (dots && !failed) {
     return (
       <svg

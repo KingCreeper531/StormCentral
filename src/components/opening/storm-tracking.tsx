@@ -155,11 +155,13 @@ export function StormTracking({
   const shown = all ? m.tracks : mainTracks(m.tracks, max);
   const more = m.tracks.length - shown.length;
   const waiting = m.trackStatus === "loading" && !!m.opening.warning;
-  if (saidByLead(m.opening, m.tracks) || (!m.tracks.length && !m.trackNote && !waiting)) return null;
-  const arrow = m.tracks.length > 0 && mapped;
+  // What leads isn't said again; that another storm is here by now is.
+  const said = saidByLead(m.opening, m.tracks);
+  if (!m.trackNote && (said || (!m.tracks.length && !waiting))) return null;
+  const listed = m.tracks.length > 0 && !said;
+  const arrow = listed && mapped;
 
-  const note = (words: string | null) => words && <p className={cn("text-[0.9375rem] leading-[1.3125rem] font-semibold text-pretty", !compact && "mt-[9px]")}>{words}</p>;
-  const list = m.tracks.length ? (
+  const list = listed ? (
     minutes ? (
       // Side by side where there's width for it: a phone on its side has no height to spare.
       <div className="@container">
@@ -181,21 +183,26 @@ export function StormTracking({
     ) : (
       <ul id={listId}>
         {shown.map((l) => (
-          <Row key={rowKey(l)} line={l} act={!actOfLead(m.opening, m.tracks)} />
+          <Row key={rowKey(l)} line={l} act={!actOfLead(m.opening, m.tracks, t)} />
         ))}
       </ul>
     )
-  ) : (
-    note(m.trackNote) || (
+  ) : m.trackNote ? null : (
     // As tall as one storm, so nothing moves when the first time comes in.
     <div className={cn("space-y-1.5", compact ? "py-1" : "py-3")}>
       <Skeleton className="h-6 w-28" />
       <Skeleton className="h-3.5 w-44" />
     </div>
-    )
   );
-  // First of all under a warning, also in Radar's sheet with very large text: no time may stand alone there.
-  const soon = note(m.soon);
+  const say = (words: string | null, last: boolean) => words && <p className={cn("text-[0.9375rem] leading-[1.3125rem] font-semibold text-pretty", !compact && "mt-[9px]", last && listed && compact && "mb-1.5")}>{words}</p>;
+  // Under a warning first of all that it can be here any minute, also in Radar's sheet with very large text: no time may stand alone there. Then what is, or was, overhead.
+  const soon = !said && m.soon;
+  const notes = (
+    <>
+      {say(soon || null, !m.trackNote)}
+      {say(m.trackNote, true)}
+    </>
+  );
   const moreButton = !brief && (m.tracks.length > max || all) && (
     <button
       type="button"
@@ -212,30 +219,30 @@ export function StormTracking({
   if (compact)
     return (
       <section aria-label={t("Storm tracking, our estimate")} className={cn("px-4 py-[9px]", className)}>
-        {soon}
+        {notes}
         {list}
         {moreButton}
         <p className="mt-1.5 flex items-center gap-2 text-[0.84375rem] leading-[1.0625rem] font-semibold text-ink-2">
           {arrow && <EstimateArrowIcon size={30} className={cn("shrink-0 text-ink", minutes && "max-[379px]:hidden")} />}
-          <span className={cn(minutes && "max-[379px]:text-[0.8125rem]")}>{m.tracks.length ? t("Our estimate. Follow official warnings.") : t("Follow official warnings.")}</span>
+          <span className={cn(minutes && "max-[379px]:text-[0.8125rem]")}>{listed ? t("Our estimate. Follow official warnings.") : t("Follow official warnings.")}</span>
         </p>
-        <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-2 text-[0.84375rem] leading-[1.0625rem] text-ink-2" />
+        {listed && <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-2 text-[0.84375rem] leading-[1.0625rem] text-ink-2" />}
       </section>
     );
   return (
     <section aria-label={t("Storm tracking")} className={cn("flex flex-col pt-3 pb-2.5", PAD, className)}>
       <div className="flex flex-wrap justify-between gap-x-3 text-[0.8125rem] leading-[1.125rem] text-ink-2">
         <PlainHeading className="font-semibold text-ink">{t("Storm tracking")}</PlainHeading>
-        {(m.tracks.length > 0 || waiting) && <span>{t("Our estimate from radar")}</span>}
+        {(listed || (waiting && !m.trackNote)) && <span>{t("Our estimate from radar")}</span>}
       </div>
-      {soon}
+      {notes}
       {list}
       {moreButton}
       <p className="mt-auto flex items-center gap-[9px] pt-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2">
         {arrow && <EstimateArrowIcon className="shrink-0 text-ink" />}
         <span>{arrow ? t("Dashed on the map. Follow official warnings.") : t("Follow official warnings.")}</span>
       </p>
-      <RotationKey marks={m.marks} mapped={mapped} className="gap-[9px] pt-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2" />
+      {listed && <RotationKey marks={m.marks} mapped={mapped} className="gap-[9px] pt-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2" />}
     </section>
   );
 }

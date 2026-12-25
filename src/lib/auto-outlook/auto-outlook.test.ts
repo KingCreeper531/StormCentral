@@ -15,7 +15,8 @@ import { groups, MIN_SQUARES, outline } from "./areas";
 import { gauss, top } from "./fields";
 import { readGrib2 } from "./grib2";
 import { COLS, fromPoint, middleOf, NX, ROWS, squareOf, toPoint } from "./grid";
-import { inForce, officialFor, overlap, spcRisk, successor } from "./official";
+import { inForce, officialFor, overlap, spcRisk } from "./official";
+import { successor } from "./shapes";
 import type { AutoArea, AutoOutlook } from "./types";
 import { mainKinds, outlookWords, shareForSize, tenths } from "./words";
 

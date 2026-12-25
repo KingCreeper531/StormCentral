@@ -15,6 +15,7 @@ import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
+import { dangerWith } from "../feeds/hail-unseen";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { dayFalls, maybeWet, noticeWords } from "../weather/day-rain";
@@ -352,6 +353,7 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
         : tr(cfg, "Strong storm heading for {place}", vars);
   const parts = [tr(cfg, "Arriving around {time} (in about {n} min).", when(s)).replace(/\.\.$/, ".")];
   const hail = (x: IncomingStorm) => {
+    if (x.hailUnseen) return void parts.push(tr(cfg, "The radar is too far away to tell hail."));
     if (!x.maxHailIn || x.maxHailIn < 0.5) return;
     const size = inches(cfg) ? `${Math.round(x.maxHailIn * 100) / 100} in` : `${Math.round(x.maxHailIn * 25.4)} mm`;
     parts.push(tr(cfg, "Hail up to {size} possible.", { size }));
@@ -378,7 +380,7 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
 }
 
 /** How dangerous the radar makes a storm look: a tornado signature over everything, then the tracker's level. */
-const stormDanger = (s: IncomingStorm) => (s.tvs ? TORNADO_SIGNATURE : s.level);
+const stormDanger = (s: IncomingStorm) => (s.tvs ? TORNADO_SIGNATURE : dangerWith(s.level, !!s.hailUnseen, s.maxDbz));
 
 const TORNADO_SIGNATURE = 10;
 

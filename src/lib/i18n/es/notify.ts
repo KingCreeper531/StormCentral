@@ -85,6 +85,7 @@ export const NOTIFY: Record<string, string> = {
   "Hailstorm heading for {place}": "Tormenta con granizo se dirige a {place}",
   "Strong storm heading for {place}": "Tormenta fuerte se dirige a {place}",
   "Arriving around {time} (in about {n} min).": "Llega cerca de las {time} (en unos {n} min).",
+  "The radar is too far away to tell hail.": "El radar está demasiado lejos para saber si hay granizo.",
   "A rotating storm gets here first, around {time} (in about {n} min).": "Antes llega una tormenta rotatoria, cerca de las {time} (en unos {n} min).",
   "A hailstorm gets here first, around {time} (in about {n} min).": "Antes llega una tormenta con granizo, cerca de las {time} (en unos {n} min).",
   "A strong storm gets here first, around {time} (in about {n} min).": "Antes llega una tormenta fuerte, cerca de las {time} (en unos {n} min).",

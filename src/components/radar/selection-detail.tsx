@@ -15,6 +15,7 @@ import { AlertDetail } from "./alert-detail";
 import { AutoOutlookDetail } from "./auto-outlook-detail";
 import { AdvisoryDetail, AirportDetail } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
+import { LoopStands } from "./loop-stands";
 import { PlaceDetail } from "./place-detail";
 import type { SelectionDetailProps } from "./radar-selection";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
@@ -43,7 +44,12 @@ export function SelectionBody({
   switch (a.kind) {
     case "alert": {
       const reports = d.alerts.reportsFor(a.alert);
-      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={reports.reports.length || d.none.lsr ? reports : undefined} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
+      return (
+        <>
+          {!d.archived && <LoopStands />}
+          <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={reports.reports.length || d.none.lsr ? reports : undefined} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />
+        </>
+      );
     }
     case "post":
       return (
@@ -65,9 +71,14 @@ export function SelectionBody({
       return <StormReportDetail report={a.report} {...common} />;
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
-      // Not in the archive: that sky is gone.
-      const look = whereToLook(a.cell, { cells: d.cellList, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
-      return <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      // Not in the archive: that sky is gone. All storms, drawn or not: one may be overhead whose radar has stopped sending.
+      const look = whereToLook(a.cell, { cells: d.allCells, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
+      return (
+        <>
+          <LoopStands />
+          <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />
+        </>
+      );
     }
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;

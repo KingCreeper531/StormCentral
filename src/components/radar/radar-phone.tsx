@@ -159,7 +159,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
 
 /** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
 const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
-  !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
+  !detail && !d.archived && (!!opening.trackNote || (opening.tracks.length > 0 && !saidByLead(opening.opening, opening.tracks)));
 
 /**
  * The storm times in as few words as they go: when the next one is here, or closest where none comes. In the colour of
@@ -170,13 +170,15 @@ function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: Openin
   const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
   const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from && l.storm.id !== lead).sort((a, b) => a.at - b.at)[0];
   const l = soonest("arriving") ?? soonest("passing");
-  if (!l) return { title: soon ?? trackNoteBrief ?? t("Storm tracking"), sub: trackNote ?? undefined };
+  if (!l) return { title: trackNoteBrief ?? soon ?? t("Storm tracking"), sub: trackNote ?? undefined };
   const n = l.minutes;
   const title = l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
   // The number stays with its unit.
   const time = title.replace(/ (?=min$)/, "\u00a0");
   const whose = t("Our estimate. Follow official warnings.");
   // Under a warning the time isn't what the one line says: somebody would wait for it.
+  // One that is, or may be, overhead comes before any time.
+  if (trackNote && trackNoteBrief) return { title: trackNoteBrief, sub: `${trackNote} ${time}. ${whose}` };
   return soon ? { title: soon, sub: `${time}. ${whose}` } : { title: time, sub: whose, estimate: true };
 }
 
