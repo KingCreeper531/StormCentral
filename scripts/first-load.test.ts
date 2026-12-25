@@ -25,7 +25,10 @@ const PAGES = {
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // This limit doesn't go up any more, whatever a new layer needs: its code comes with its switch, or room is made first.
-  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 517.3 },
+  // The page itself, up to its first picture of land, rain and warnings: without the map library.
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 247.5 },
+  // The same with its map, which comes right behind it (radar/radar-stage). Cut in two it packs some KB worse.
+  radarMap: { files: [...HOME, "src/components/modes/severe-mode.tsx", "src/components/radar/radar-map.tsx"], limit: 524.5 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -118,6 +121,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /store\/chaser-store/,
       /lib\/chasers\.ts/,
   ],
+  radarMap: [/lib\/own-map\/(style|tiles|pmtiles)/, /own-map-protocol/, ...NOWHERE_AT_FIRST],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
     ...NOWHERE_AT_FIRST,
@@ -135,7 +139,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /map\/measure-tool/,
     /model-field-(bar|layer)/,
     /lib\/warngen\/on-map/,
-    /node_modules\/(motion|motion-dom|framer-motion|@capacitor)\//,
+    /node_modules\/(motion|motion-dom|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map-protocol/,
     /place-credits-dialog/,
     /places\/(credits|answer|squares|load|format|gaps)/,

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { claimClicks, useLayerClick as layerClick } from "./use-layer-click";
 
 const page = vi.hoisted(() => ({ map: null as unknown }));
-vi.mock("../map-view", () => ({ mapAlive: (m: unknown) => !!m, useMapContext: () => ({ map: page.map }) }));
+vi.mock("../map-context", () => ({ mapAlive: (m: unknown) => !!m, useMapContext: () => ({ map: page.map }) }));
 // The hook as a page runs it: each effect once, right away.
 vi.mock("react", async (real) => ({ ...(await real<object>()), useRef: (current: unknown) => ({ current }), useEffect: (f: () => void) => void f() }));
 
