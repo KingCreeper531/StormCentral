@@ -86,3 +86,8 @@ it("keeps a number and its unit on one line: facts stand under each other, and n
   const plain = files.flatMap((f) => (readFileSync(path.join(root, f), "utf8").match(/\} (?:mph|km\/h|m\/s|kt|kn|mi|km|mm|inHg|hPa|dBZ|µg\/m³)[²`<]/g) ?? []).map((m) => `${f}: ${m}`));
   expect(plain).toEqual([]);
 });
+
+it("has the question where somebody lives wait for an open warning and for the open list of them", () => {
+  expect(readFileSync(path.join(root, "radar/alert-detail.tsx"), "utf8")).toContain("<div {...WARNING_LINE}");
+  expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE');
+});
