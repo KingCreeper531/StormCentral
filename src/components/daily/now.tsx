@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { isLittle } from "@/lib/weather/rain-to-come";
 import { oneStop } from "@/lib/weather/say-time";
-import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
+import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
@@ -182,7 +182,7 @@ export function QuietHero({ f, now, className }: Props) {
       </div>}
       {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
-      <RiskLine f={f} now={now} className="mb-3" />
+      <RiskLine f={f} at={thunderIn(heading, f, say)} now={now} today className="mb-3" />
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
@@ -226,7 +226,7 @@ export function QuietWords({ f, now, className }: Props) {
         </h1>
       </div>
       {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
-      <RiskLine f={f} now={now} className="mt-2" />
+      <RiskLine f={f} at={thunderIn(heading, f, say)} now={now} today className="mt-2" />
     </div>
   );
 }
@@ -277,6 +277,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
             <p>
               <b className="block text-[0.9375rem] leading-5 font-semibold text-ink">{title}</b>
               {detail && <span className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2">{detail}</span>}
+              {Icon === Umbrella && <RiskLine f={f} at={rain?.thunder} now={now} today={false} className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2" />}
             </p>
           </li>
         ))}
@@ -290,7 +291,8 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
 export function RainLine({ f, now, className }: Props) {
   const t = useT();
   const say = useSay(now);
-  const text = nextRain(f, say)?.line ?? rainHeading(f, say)?.title ?? t("No data on rain for the next 3 hours");
+  const next = nextRain(f, say);
+  const text = next?.line ?? rainHeading(f, say)?.title ?? t("No data on rain for the next 3 hours");
   const cut = text.indexOf(". ") + 1;
   return (
     <section aria-label={t("Rain in the next 3 hours")} className={cn("flex min-h-11 items-center gap-2.5 text-[0.90625rem] leading-5", className)}>
@@ -298,6 +300,7 @@ export function RainLine({ f, now, className }: Props) {
       <p className={cut ? "text-ink-2" : "font-semibold text-ink"}>
         {cut > 0 && <b className="font-semibold text-ink">{text.slice(0, cut)}</b>}
         {text.slice(cut)}
+        <RiskLine f={f} at={next?.thunder} now={now} today={false} />
       </p>
     </section>
   );

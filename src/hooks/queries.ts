@@ -607,11 +607,11 @@ export function useGnss() {
   });
 }
 
-export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical") {
+export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical", day: 1 | 2 | 3 = 1) {
   const { enabled: polling, refetchInterval } = usePoll("outlook");
   return useQuery({
-    queryKey: qk.outlook(1, kind),
-    queryFn: ({ signal }) => getJson<OutlookResponse>(`/api/outlook?day=1&kind=${kind}`, { signal }),
+    queryKey: qk.outlook(day, kind),
+    queryFn: ({ signal }) => getJson<OutlookResponse>(`/api/outlook?day=${day}&kind=${kind}`, { signal }),
     enabled: enabled && polling,
     refetchInterval,
     staleTime: 10 * 60_000,
