@@ -72,14 +72,42 @@ export function dangerLevel(a: WeatherAlert): number {
 /** The levels there are, as the notifications' ids have them. */
 export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, NAMED_ONLY, 3];
 
-/** When it ends, or stops being repeated; without a time that can be read, six hours from now. */
+/** Hurricane, tropical storm and storm surge warnings never have an end: they're taken back. */
+export const NEVER_ENDS = /^(?:Hurricane|Typhoon|Tropical Storm|Storm Surge) (?:Warning|Watch)$/i;
+/** An event line that says "no end". Those of storms always have one, so there it's a mistake, and the message's own time counts. */
+const NO_END = /^\/O\.[A-Z]{3}\.[A-Z]{4}\.(?!(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.)[A-Z]{2}\.[A-Z]\.\d{4}\.\d{6}T\d{4}Z-000000T0000Z\//;
+const OPEN_ENDED = /until\s+further\s+notice/i;
+
+/**
+ * Whether it goes on until further notice. Then `expires` is only when the message runs out: the next one comes a few
+ * hours later, and read as the warning's end it would sound like the all-clear. On Android `WarningRules.openEnded`.
+ */
+export function openEnded(a: Partial<Pick<WeatherAlert, "ends" | "headline" | "description" | "event" | "vtec" | "lean" | "source">>): boolean {
+  if (a.ends) return false;
+  if (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description ?? "")) return true;
+  if ((a.source ?? "nws") !== "nws") return false;
+  // The hazard map's list has neither text nor event line. A flood there has no end only if it really has none.
+  return NEVER_ENDS.test(a.event ?? "") || NO_END.test(a.vtec ?? "") || (!!a.lean && /^Flood (?:Warning|Advisory)$/.test(a.event ?? ""));
+}
+
+/** When it's over, in epoch ms: never by itself (Infinity) until further notice; NaN without a time that can be read. */
+export const endsAt = (a: Parameters<typeof openEnded>[0] & Pick<WeatherAlert, "expires">): number => (openEnded(a) ? Infinity : Date.parse(a.ends ?? a.expires));
+
+/** One without an end counts as going on this long after its last message has run out: bulletins can be hours late (four and a half, for a river in Hurricane Ian). */
+export const HOLD_MS = 6 * 3_600_000;
+
+/**
+ * Until when it's remembered as going on: when it ends, or stops being repeated; until further notice, six hours after
+ * its message runs out, or after it was last listed; without a time that can be read, six hours from now.
+ */
 export function endOf(a: WeatherAlert, now: number): number {
   const end = Date.parse(a.ends ?? a.expires);
-  return Number.isFinite(end) ? end : now + 6 * 3_600_000;
+  if (!Number.isFinite(end)) return now + HOLD_MS;
+  return openEnded(a) ? Math.max(end, now) + HOLD_MS : end;
 }
 
 /** Whether it warns of nothing real, or no longer does. */
-export const isOver = (a: WeatherAlert, now: number) => isPast(endOf(a, now), now) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
+export const isOver = (a: WeatherAlert, now: number) => (!openEnded(a) && isPast(endOf(a, now), now)) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
 
 /**
  * What a message's event goes by: year and number ("2026.KTAE.FF.W.0062"), or the message's id where it has no number.
@@ -122,7 +150,11 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
 }
 
 /** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
+export const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
+
+/** Never with an end of their own (NEVER_ENDS). Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
+const TAKEN_BACK = /^\d+\.\w{4}\.(?:HU|TY|TR|SS)\.[WA]\./;
+const listedStill = (event: string, ends: number, now: number) => LISTED_TO_THE_END.test(event) || (TAKEN_BACK.test(event) && !isPast(ends - HOLD_MS, now));
 
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
@@ -138,7 +170,7 @@ export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: st
       const event = k.slice(0, -here.length);
       const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
       const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event)) return [];
+      if (!its.length && !isPast(told.ends[k]!, now) && !listedStill(event, told.ends[k]!, now)) return [];
       return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
     });
 }

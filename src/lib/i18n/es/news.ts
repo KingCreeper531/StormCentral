@@ -43,7 +43,7 @@ export const NEWS: Record<string, string> = {
   "Where too much rain in a short time was forecast for {date}, which can bring flash floods.":
     "Dónde se pronosticó demasiada lluvia en poco tiempo para el {date}, lo que puede causar inundaciones repentinas.",
   "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.":
-    "Mapa de Estados Unidos con el pronóstico de inundaciones repentinas del Centro de Predicción del Tiempo para el {date}. El riesgo más alto: {risk}.",
+    "Mapa de Estados Unidos con el pronóstico de inundaciones repentinas del Centro de Predicción Meteorológica para el {date}. El riesgo más alto: {risk}.",
   "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.":
     "Cuántos problemas se pronosticó que causarían la nieve, el hielo y el viento, desde el {time} hasta el {end}.",
   "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.":
@@ -59,11 +59,11 @@ export const NEWS: Record<string, string> = {
   "Map with the National Hurricane Center's forecast cone for {storm}, as of {time}.": "Mapa con el cono de pronóstico del Centro Nacional de Huracanes para {storm}, del {time}.",
   "Where new tropical storms could form over the next 7 days, as of {time}.": "Dónde podrían formarse tormentas tropicales en los próximos 7 días, según datos del {time}.",
   "Map with the National Hurricane Center's 7-day tropical outlook, as of {time}.": "Mapa con el pronóstico tropical a 7 días del Centro Nacional de Huracanes, del {time}.",
-  "Marginal (1 of 5)": "Marginal (1 de 5)",
-  "Slight (2 of 5)": "Ligero (2 de 5)",
-  "Enhanced (3 of 5)": "Mejorado (3 de 5)",
-  "Moderate (4 of 5)": "Moderado (4 de 5)",
-  "High (5 of 5)": "Alto (5 de 5)",
+  "Marginal (1 of 5)": "Mínimo (1 de 5)",
+  "Slight (2 of 5)": "Bajo (2 de 5)",
+  "Enhanced (3 of 5)": "Moderado (3 de 5)",
+  "Moderate (4 of 5)": "Alto (4 de 5)",
+  "High (5 of 5)": "Extremo (5 de 5)",
   "Marginal (1 of 4)": "Marginal (1 de 4)",
   "Slight (2 of 4)": "Ligero (2 de 4)",
   "Moderate (3 of 4)": "Moderado (3 de 4)",

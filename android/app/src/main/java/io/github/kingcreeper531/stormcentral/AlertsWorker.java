@@ -531,7 +531,7 @@ public final class AlertsWorker extends Worker {
                     }
                 }
                 // Should it cover the place again, that's news.
-                if (n.props == null && down) WarningRules.untell(told, levels, spots, n.event, spot, p.id, n.gone ? null : watched, now);
+                if (n.props == null && down) WarningRules.untell(told, levels, spots, n, spot, p.id, watched, now);
             }
             WarningRules.forget(told, levels, now);
             WarningRules.forgetOthers(spots, told);

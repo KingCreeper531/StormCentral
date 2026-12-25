@@ -94,9 +94,11 @@ export async function showWebNotification(n: AppNotification, silent = false): P
 
 /**
  * A notification that's still showing says this from now on, without a sound, or goes away if it was there before
- * `listAt`, the time of the list it's no longer in. Nothing happens to one that was closed.
+ * `listAt`, the time of the list it's no longer in. Nothing happens to one that was closed. False: one was left up, since
+ * it's newer than that list.
  */
-export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<void> {
+export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<boolean> {
+  let done = true;
   const mine = showing.get(id);
   const reg = mine ? undefined : await navigator.serviceWorker?.getRegistration().catch(() => undefined);
   // Safari has neither tags nor times: ours are in the notification's data.
@@ -107,8 +109,10 @@ export async function replaceWebNotification(id: number, n: AppNotification | nu
   for (const { note, since } of mine ? [mine] : theirs) {
     if (!n) {
       if (since < listAt) note.close();
+      else done = false;
     }
     // The same tag: it takes the place of the one before.
     else if (note.title !== n.title || note.body !== n.body) await showWebNotification({ ...n, id }, true);
   }
+  return done;
 }

@@ -230,7 +230,7 @@ describe("a warning in words", () => {
     expect(w.name).toBe("Tornado Emergency");
     expect(w.tags).toEqual(["Tornado emergency", "Tornado observed"]);
     expect(plain(w.timing)).toBe("Issued 7:05 PM, 25 min left.");
-    expect(warningName(alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] }), es)).toBe("Emergencia de inundación repentina");
+    expect(warningName(alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] }), es)).toBe("Emergencia de inundaciones repentinas");
   });
   it("counts minutes only when they help", () => {
     const timing = (o: Partial<WeatherAlert>) => plain(describeWarning(alert("Flood Warning", o), NORMAN, say).timing);
@@ -732,7 +732,7 @@ describe("a tornado warning and a flash flood warning at once", () => {
   it("says it all in Spanish", () => {
     const s = { ...say, t: es };
     expect(lead([tor("OBSERVED"), flood()], s).both).toEqual({ text: "Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.", short: "Piso más bajo que siga seco, lejos de ventanas." });
-    expect(plain(whatToDo(tor(), [flood()], s).both!.line)).toMatch(/^También vigente: Aviso de inundación repentina hasta las 8:00 p\. m\.$/);
+    expect(plain(whatToDo(tor(), [flood()], s).both!.line)).toMatch(/^También vigente: Aviso de inundaciones repentinas hasta las 8:00 p\. m\.$/);
     expect(whatToDo(tor(), [flood()], s).steps.map((x) => x.title + x.text).join(" ")).not.toMatch(/\b(the|floor|water|shelter)\b/);
   });
 });

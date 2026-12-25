@@ -4,7 +4,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { parseAddon, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
 import { changeWithNeeds, type Need } from "@/lib/needs";
-import { GITHUB_REPO } from "@/lib/platform";
 import { sharedSettings } from "./shared-storage";
 
 export interface InstalledPlugin extends PluginAddon {
@@ -54,6 +53,26 @@ function revalidate<T extends Addon>(list: unknown, type: T["type"]): T[] {
   return out;
 }
 
+/** A plugin with what the person chose for it, as far as its layers still have that. */
+function installed(pl: PluginAddon, stored: Partial<InstalledPlugin>): InstalledPlugin {
+  const ids = new Set(pl.layers.map((l) => l.id));
+  const hidden = Array.isArray(stored.hidden) ? stored.hidden.filter((h): h is string => typeof h === "string" && ids.has(h)) : [];
+  const nothing = pl.layers.every((l) => hidden.includes(l.id));
+  return { ...pl, enabled: stored.enabled !== false && !nothing, opacity: typeof stored.opacity === "number" ? Math.min(1, Math.max(0.1, stored.opacity)) : 1, hidden };
+}
+
+/** Plugins made for Storm Central that the app has in a newer version get that. Their code comes only for whoever has plugins; without it they stay as they are. */
+export async function updateBundled(): Promise<void> {
+  if (!useAddonsStore.getState().plugins.length) return;
+  const { withBundled } = await import("@/lib/addons/featured-plugins");
+  const { plugins } = useAddonsStore.getState();
+  const next = plugins.map((p) => {
+    const pl = withBundled(p);
+    return pl === p ? p : installed(pl, p);
+  });
+  if (next.some((p, k) => p !== plugins[k])) useAddonsStore.setState({ plugins: next });
+}
+
 /** The layers a plugin shows when it's first added: the ones its author chose, or its first. */
 function shownAtFirst(layers: PluginAddon["layers"]): string[] {
   const hidden = layers.filter((l) => !l.visible).map((l) => l.id);
@@ -75,30 +94,6 @@ const changePlugin = (p: InstalledPlugin, patch: Partial<InstalledPlugin>): Inst
   // The last layer taken off takes the plugin off: no switch says on while the maps show nothing of it.
   return next.enabled && nothingChosen(next) ? { ...next, enabled: false } : next;
 };
-
-/** A plugin with what was chosen for it, as far as that still fits its layers. */
-function asInstalled(pl: PluginAddon, stored: Partial<InstalledPlugin>): InstalledPlugin {
-  const ids = new Set(pl.layers.map((l) => l.id));
-  const hidden = Array.isArray(stored.hidden) ? stored.hidden.filter((h): h is string => typeof h === "string" && ids.has(h)) : [];
-  const nothing = pl.layers.every((l) => hidden.includes(l.id));
-  return { ...pl, enabled: stored.enabled !== false && !nothing, opacity: typeof stored.opacity === "number" ? Math.min(1, Math.max(0.1, stored.opacity)) : 1, hidden };
-}
-
-/** Whoever has one of our own plugins gets the newest one of it, a moment after the start: nobody else loads their manifests for that. */
-export async function updateBundled(): Promise<void> {
-  const ours = (p: PluginAddon) => p.id.includes(`/${GITHUB_REPO}/main/examples/addons/`);
-  if (!useAddonsStore.getState().plugins.some(ours)) return;
-  const { withBundled } = await import("@/lib/addons/featured-plugins").catch(() => ({ withBundled: null }));
-  // Without it the plugin stays as it was: that worked until now.
-  if (!withBundled) return;
-  useAddonsStore.setState(({ plugins }) => {
-    const next = plugins.map((p) => {
-      const now = withBundled(p);
-      return now === p ? p : asInstalled(now, p);
-    });
-    return next.some((p, i) => p !== plugins[i]) ? { plugins: next } : {};
-  });
-}
 
 export const useAddonsStore = create<AddonsState>()(
   persist(
@@ -148,13 +143,13 @@ export const useAddonsStore = create<AddonsState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AddonsState>;
         const themes = revalidate<ThemeAddon>(p.themes, "theme");
-        const plugins = revalidate<PluginAddon>(p.plugins, "plugin").map((saved) => asInstalled(saved, saved));
+        const plugins = revalidate<PluginAddon>(p.plugins, "plugin").map((saved) => installed(saved, saved as Partial<InstalledPlugin>));
         const activeTheme = typeof p.activeTheme === "string" && themes.some((t) => t.id === p.activeTheme) ? p.activeTheme : null;
         return { ...current, themes, plugins, activeTheme };
       },
       onRehydrateStorage: () => () => {
         useAddonsStore.setState({ hydrated: true });
-        void updateBundled();
+        void updateBundled().catch(() => {});
       },
     }),
   ),

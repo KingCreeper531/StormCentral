@@ -95,7 +95,7 @@ export const AVIATION: Readonly<Record<string, string>> = {
   "Blowing {wx}": "Ventisca de {wx}",
   "{wx} showers": "Chubascos de {wx}",
   "Thunderstorm with {wx}": "Tormenta eléctrica con {wx}",
-  "Freezing {wx}": "{wx} engelante",
+  "Freezing {wx}": "{wx} helada",
   "Light {wx}": "{wx} débil",
   "Heavy {wx}": "{wx} fuerte",
   "{wx} nearby": "{wx} en las cercanías",
