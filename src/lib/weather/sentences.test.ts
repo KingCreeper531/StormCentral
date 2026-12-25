@@ -342,6 +342,12 @@ describe("quietHeading", () => {
       expect(said([[8, 9, 66, 35], [11, 14, 61, 45], [18, 19, 61, 60]])).toMatch(/^Freezing rain possible from 8 AM, 9\d% chance of rain today\. /);
       expect(said([ICE])).toMatch(/^\d\d% chance of freezing rain today\. /);
     });
+    it("thunder that the 15-minute figures have isn't lost beside likelier snow", () => {
+      const parts: Part[] = [[7, 16, 95, 15], [16, 20, 71, 38, 1, 1]];
+      expect(said(parts, true)).toMatch(/^(Thunderstorms possible|\d\d% chance of thunderstorms) from 7 AM, \d\d% chance of (rain or )?snow today\./);
+      // Without them it's an hour that hardly counts.
+      expect(said(parts)).not.toMatch(/thunder/i);
+    });
     it("no time that's past, and none after the danger's own first hour", () => {
       const at = (h: number, parts: Part[], t = en) => plain(quietHeading(forecast({ now: MIDNIGHT + h * HOUR, ...day(parts), quarters: [MIDNIGHT + Math.floor(h * 4) / 4 * HOUR, Array(4).fill(0)] }), say(h, { t })));
       // The hour of thunder we're in, dry by the 15 minutes; with a likely one to come that one's time.
