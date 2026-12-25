@@ -1,0 +1,36 @@
+faults over 60 degrees left out: 0
+cases 77793 places 104
+mean score    {'region': 27.741, 'one': 28.477, 'old': 28.273} | mean width {'region': 16.92, 'one': 17.05, 'old': 17.75}
+by region minus one: -0.736 (-1.091 to -0.439)
+by region minus old: -0.532 (-0.792 to -0.298)
+what         hi                                 lo                             
+region    coast  east mountains plains  west coast  east mountains plains  west
+in_region  79.1  76.4      80.0   73.3  79.5  77.9  75.2      78.6   74.1  76.8
+in_one     88.4  75.7      78.5   62.3  91.8  82.8  72.4      77.5   68.2  92.7
+in_old     89.2  77.1      80.0   64.2  92.3  83.9  74.0      78.9   69.5  93.1
+what          hi            lo       
+season    spring winter spring winter
+in_region   76.6   78.7   75.7   77.8
+in_one      76.9   78.8   76.2   77.7
+in_old      78.1   80.2   77.1   79.4
+
+1. IT FITS: 75 to 85 of 100 inside, for each region and each season, high and low; of the 14 may miss, up to three of them.
+   hi region coast: 79.1 of 9693
+   hi region east: 76.4 of 8250
+   hi region mountains: 80.0 of 8997
+   hi region plains: 73.3 of 8964
+   hi region west: 79.5 of 2994
+   lo region coast: 77.9 of 9690
+   lo region east: 75.2 of 8250
+   lo region mountains: 78.6 of 8997
+   lo region plains: 74.1 of 8961
+   lo region west: 76.8 of 2997
+   hi season spring: 76.6 of 23079
+   hi season winter: 78.7 of 15819
+   lo season spring: 75.7 of 23076
+   lo season winter: 77.8 of 15819
+   missed: [('hi region plains', np.float64(73.3), 'too narrow'), ('lo region plains', np.float64(74.1), 'too narrow')] -> DOES NOT HOLD
+2. IT IS BETTER than the one width, both the one made the same way and the one that held before; whole 95% range below 0.
+   minus one: -0.736 (-1.091 to -0.439) -> HOLDS
+   minus old: -0.532 (-0.792 to -0.298) -> HOLDS
+ANSWER: the one width stays
