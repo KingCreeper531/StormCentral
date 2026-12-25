@@ -1,0 +1,273 @@
+{
+ "about": "Which notifications still show after each look at the list, on the page (taken-back.test.ts) and on Android (WarningRulesTest.java). The list has only what is in effect, and a message drops off it when it runs out, hours before its warning ends: so one that is missing was taken back, or its next bulletin is late. Event lines and times are from the texts of the National Weather Service in the archive at mesonet.agron.iastate.edu; the texts are left out. Each look is taken twice, a minute apart: what goes, goes with the second.",
+ "stories": [
+  {
+   "name": "Hartford, January 28, 2022: a winter storm warning replaced by a blizzard warning",
+   "messages": {
+    "storm": {
+     "id": "h1",
+     "references": [],
+     "sent": "2022-01-28T08:21:00Z",
+     "effective": "2022-01-28T08:21:00Z",
+     "expires": "2022-01-28T16:30:00Z",
+     "ends": "2022-01-30T00:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KOKX.WS.W.0002.000000T0000Z-220130T0000Z/"
+      ]
+     }
+    },
+    "blizzard": {
+     "id": "h2",
+     "references": [],
+     "sent": "2022-01-28T14:59:00Z",
+     "effective": "2022-01-28T14:59:00Z",
+     "expires": "2022-01-28T22:00:00Z",
+     "ends": "2022-01-30T00:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KOKX.BZ.W.0001.000000T0000Z-220130T0000Z/"
+      ]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2022-01-28T08:23:00Z",
+     "listed": [
+      "storm"
+     ],
+     "showing": [
+      "KOKX.WS.W.0002"
+     ]
+    },
+    {
+     "at": "2022-01-28T15:01:00Z",
+     "listed": [
+      "blizzard"
+     ],
+     "showing": [
+      "KOKX.BZ.W.0001"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Oklahoma, February 15, 2021: a winter storm warning first told to end a day later, then sooner, and cancelled",
+   "messages": {
+    "new": {
+     "id": "o1",
+     "references": [],
+     "sent": "2021-02-12T21:51:00Z",
+     "effective": "2021-02-12T21:51:00Z",
+     "expires": "2021-02-13T12:15:00Z",
+     "ends": "2021-02-16T00:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KOUN.WS.W.0001.000000T0000Z-210216T0000Z/"
+      ]
+     }
+    },
+    "sooner": {
+     "id": "o2",
+     "references": [],
+     "sent": "2021-02-14T16:40:00Z",
+     "effective": "2021-02-14T16:40:00Z",
+     "expires": "2021-02-15T00:00:00Z",
+     "ends": "2021-02-15T12:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.EXT.KOUN.WS.W.0001.000000T0000Z-210215T1200Z/"
+      ]
+     }
+    },
+    "last": {
+     "id": "o3",
+     "references": [],
+     "sent": "2021-02-14T20:53:00Z",
+     "effective": "2021-02-14T20:53:00Z",
+     "expires": "2021-02-15T12:00:00Z",
+     "ends": "2021-02-15T12:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.CON.KOUN.WS.W.0001.000000T0000Z-210215T1200Z/"
+      ]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2021-02-12T21:53:00Z",
+     "listed": [
+      "new"
+     ],
+     "showing": [
+      "KOUN.WS.W.0001"
+     ]
+    },
+    {
+     "at": "2021-02-14T16:42:00Z",
+     "listed": [
+      "sooner"
+     ],
+     "showing": [
+      "KOUN.WS.W.0001"
+     ]
+    },
+    {
+     "at": "2021-02-14T20:55:00Z",
+     "listed": [
+      "last"
+     ],
+     "showing": [
+      "KOUN.WS.W.0001"
+     ]
+    },
+    {
+     "at": "2021-02-15T00:44:00Z",
+     "listed": [],
+     "showing": []
+    }
+   ]
+  },
+  {
+   "name": "the coast of Maine, January 28, 2022: a blizzard warning whose next bulletin comes three hours after the last has run out",
+   "messages": {
+    "new": {
+     "id": "m1",
+     "references": [],
+     "sent": "2022-01-28T09:11:00Z",
+     "effective": "2022-01-28T09:11:00Z",
+     "expires": "2022-01-28T17:15:00Z",
+     "ends": "2022-01-30T11:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KGYX.BZ.W.0001.000000T0000Z-220130T1100Z/"
+      ]
+     }
+    },
+    "next": {
+     "id": "m2",
+     "references": [],
+     "sent": "2022-01-28T20:21:00Z",
+     "effective": "2022-01-28T20:21:00Z",
+     "expires": "2022-01-29T04:30:00Z",
+     "ends": "2022-01-30T11:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.CON.KGYX.BZ.W.0001.000000T0000Z-220130T1100Z/"
+      ]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2022-01-28T09:13:00Z",
+     "listed": [
+      "new"
+     ],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T17:20:00Z",
+     "listed": [],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T19:50:00Z",
+     "listed": [],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T20:23:00Z",
+     "listed": [
+      "next"
+     ],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "made up: a river flood until further notice, cancelled while its message still runs",
+   "messages": {
+    "new": {
+     "id": "r1",
+     "references": [],
+     "sent": "2022-01-28T09:11:00Z",
+     "effective": "2022-01-28T09:11:00Z",
+     "expires": "2022-01-29T01:00:00Z",
+     "ends": null,
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KMLB.FL.W.0008.000000T0000Z-000000T0000Z/"
+      ]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2022-01-28T09:13:00Z",
+     "listed": [
+      "new"
+     ],
+     "showing": [
+      "KMLB.FL.W.0008"
+     ]
+    },
+    {
+     "at": "2022-01-28T15:00:00Z",
+     "listed": [],
+     "showing": []
+    }
+   ]
+  }
+ ]
+}

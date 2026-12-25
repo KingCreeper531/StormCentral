@@ -362,7 +362,7 @@ final class WarningRules {
      * event's message among all that are listed there, or none ({@code props} null) when it's over or has left the place.
      * One that isn't listed and may still go on is left out.
      */
-    static List<News> sinceTold(JSONObject told, JSONObject levels, List<JSONObject> alerts, String place, long now) {
+    static List<News> sinceTold(JSONObject told, JSONObject levels, List<JSONObject> alerts, String place, long now, JSONObject runs) {
         List<News> out = new ArrayList<>();
         for (Iterator<String> it = told.keys(); it.hasNext(); ) {
             String key = it.next();
@@ -375,7 +375,7 @@ final class WarningRules {
                 listed = true;
                 if (inEffect(props, now) && (latest == null || above(props, latest))) latest = props;
             }
-            if (!listed && told.optLong(key, 0) > now && !listedStill(event, told.optLong(key, 0), now)) continue;
+            if (!listed && told.optLong(key, 0) > now && !LISTED_TO_THE_END.matcher(event).find() && runs.optLong(key, 0) <= now) continue;
             News n = new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0));
             n.gone = !listed && n.ends > now;
             out.add(n);
@@ -383,11 +383,20 @@ final class WarningRules {
         return out;
     }
 
-    /** Never with an end of their own. Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
-    private static final Pattern TAKEN_BACK = Pattern.compile("^\\d+\\.\\w{4}\\.(?:HU|TY|TR|SS)\\.[WA]\\.");
+    /** For a message that lasts as long as its warning: nothing has to come after it. */
+    private static final long TO_THE_END = 8_640_000_000_000_000L;
 
-    private static boolean listedStill(String event, long ends, long now) {
-        return LISTED_TO_THE_END.matcher(event).find() || (TAKEN_BACK.matcher(event).find() && ends - HOLD_MS > now);
+    /**
+     * Notes from a place's whole list until when the last message about each event stays there. Missing before that, it was
+     * cancelled, replaced or lowered; after that, the next bulletin may only be late (noteRuns in told.ts).
+     */
+    static void noteRuns(JSONObject runs, JSONObject told, List<JSONObject> alerts, String place, long now) throws JSONException {
+        for (JSONObject props : alerts) {
+            long until = IsoTime.parse(str(props, "expires"));
+            if (!inEffect(props, now) || until == IsoTime.NONE) continue;
+            String key = namesOf(props, told, place).get(0) + "@" + place;
+            if (told.has(key)) runs.put(key, !openEnded(props) && endOf(props) <= until ? TO_THE_END : until);
+        }
     }
 
     /** Notes that this was told. Its earlier end and danger give way to these. */

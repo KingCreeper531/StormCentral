@@ -73,6 +73,8 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_SPOTS = "native-seen-alert-spots";
     /** Since when they are missing from the list ({@link WarningRules#goneForGood}). */
     private static final String SEEN_ALERT_MISSING = "native-seen-alert-missing";
+    /** Until when the last message about them stays on the list ({@link WarningRules#noteRuns}). */
+    private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
     /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
@@ -505,7 +507,9 @@ public final class AlertsWorker extends Worker {
             Map<String, double[]> watched = watchedAt(cfg);
             // The alarm goes by the time since the phone started, which a corrected clock doesn't change. The server's has whole seconds.
             NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
-            List<WarningRules.News> since = WarningRules.sinceTold(told, levels, all, p.id, now);
+            JSONObject runs = readJson(ctx, SEEN_ALERT_RUNS);
+            WarningRules.noteRuns(runs, told, all, p.id, now);
+            List<WarningRules.News> since = WarningRules.sinceTold(told, levels, all, p.id, now, runs);
             for (WarningRules.News n : since) {
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
                 // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
@@ -536,7 +540,9 @@ public final class AlertsWorker extends Worker {
             WarningRules.forget(told, levels, now);
             WarningRules.forgetOthers(spots, told);
             WarningRules.forgetOthers(missing, told);
+            WarningRules.forgetOthers(runs, told);
             writeJson(ctx, SEEN_ALERT_MISSING, missing);
+            writeJson(ctx, SEEN_ALERT_RUNS, runs);
             writeTold(ctx, told, levels, spots);
         }
     }

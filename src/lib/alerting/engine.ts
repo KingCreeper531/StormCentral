@@ -24,7 +24,7 @@ import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from ".
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { LISTED_TO_THE_END, dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, noteRuns, remember, sinceTold, spotTold, type Missing, type News, type Runs, type Spots, type Told } from "./told";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -57,7 +57,7 @@ export interface EngineIO {
 }
 
 /** The warnings told about (told.ts): when they end, how dangerous they were, the spots their notifications go by, and since when they are missing from the list. */
-export const TOLD_KEYS = ["seen-alerts", "seen-alert-levels", "seen-alert-spots", "seen-alert-missing"] as const;
+export const TOLD_KEYS = ["seen-alerts", "seen-alert-levels", "seen-alert-spots", "seen-alert-missing", "seen-alert-runs"] as const;
 const FIRED_KEY = "fired-rules";
 /** At most this many warning notifications per check; one more names the rest. */
 const MAX_PER_CHECK = 5;
@@ -215,11 +215,13 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   const told: Told = { ends: readJson(io, TOLD_KEYS[0], {}), levels: readJson(io, TOLD_KEYS[1], {}) };
   const spots: Spots = readJson(io, TOLD_KEYS[2], {});
   const missing: Missing = readJson(io, TOLD_KEYS[3], {});
+  const runs: Runs = readJson(io, TOLD_KEYS[4], {});
   const save = () => {
     io.kvSet(TOLD_KEYS[0], JSON.stringify(told.ends));
     io.kvSet(TOLD_KEYS[1], JSON.stringify(told.levels));
     io.kvSet(TOLD_KEYS[2], JSON.stringify(spots));
     io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
+    io.kvSet(TOLD_KEYS[4], JSON.stringify(runs));
   };
   const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
   takeOverTold(cfg, told, spots, now);
@@ -244,7 +246,8 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     const listed = alerts.get(place.id);
     // Only by a list that came: a warning isn't over because it couldn't be asked about.
     if (!io.replace || !listed) continue;
-    for (const { event, level, a, gone } of sinceTold(told, listed, place.id, now)) {
+    noteRuns(runs, told, listed, place.id, now);
+    for (const { event, level, a, gone } of sinceTold(told, listed, place.id, now, runs)) {
       const spot = spotTold(spots, event, place.id, spotOf(place));
       // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
       // count as missing: back at the first spot, it would go by the first list, between two messages too. What was counted
@@ -283,7 +286,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     }
     if (down) untell(told, spots, event, spot, id);
   }
-  forget(told, now, spots, missing);
+  forget(told, now, spots, missing, runs);
   save();
 }
 

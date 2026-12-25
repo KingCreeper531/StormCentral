@@ -152,16 +152,30 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
 /** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
 export const LISTED_TO_THE_END = /^eccc:|\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
 
-/** Never with an end of their own (NEVER_ENDS). Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
-const TAKEN_BACK = /\.(?:HU|TY|TR|SS)\.[WA]\./;
-const listedStill = (event: string, ends: number, now: number) => LISTED_TO_THE_END.test(event) || (TAKEN_BACK.test(event) && !isPast(ends - HOLD_MS, now));
+/**
+ * Until when the last message about an event stays on the list, by event and place, as `Told`. Missing before that, it was
+ * cancelled, replaced or lowered; after that, the next bulletin may only be late.
+ */
+export type Runs = Record<string, number>;
+/** For a message that lasts as long as its warning: nothing has to come after it. */
+const TO_THE_END = 8.64e15;
+
+/** Notes that from a place's whole list. */
+export function noteRuns(runs: Runs, told: Told, alerts: readonly WeatherAlert[], place: string, now: number) {
+  for (const a of alerts) {
+    const until = Date.parse(a.expires);
+    if (isOver(a, now) || !Number.isFinite(until)) continue;
+    const key = `${namesOf(a, told, place)[0]}@${place}`;
+    if (told.ends[key] != null) runs[key] = endsAt(a) <= until ? TO_THE_END : until;
+  }
+}
 
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
  * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
- * and may still go on is left out. `gone`: it isn't over, only missing from this list (goneForGood).
+ * and may still go on is left out (`runs`). `gone`: it isn't over, only missing from this list (goneForGood).
  */
-export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
+export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, runs: Runs = {}): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
   const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
   const here = `@${place}`;
   return Object.keys(told.ends)
@@ -170,7 +184,7 @@ export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: st
       const event = k.slice(0, -here.length);
       const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
       const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && !isPast(told.ends[k]!, now) && !listedStill(event, told.ends[k]!, now)) return [];
+      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event) && isPast(runs[k] ?? 0, now)) return [];
       return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
     });
 }
