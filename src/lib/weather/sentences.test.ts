@@ -4,7 +4,7 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { chanceIn, someChance, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
-import { airLine, hoursHeading, mayThunder, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
+import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
 import { atHour, hourSpan } from "./say-time";
 import { convertTemp, UNIT_PRESETS } from "./units";
@@ -186,9 +186,13 @@ describe("quietHeading", () => {
     expect(watch(13, stormy(9), es)).toMatch(/^Posibles tormentas eléctricas el resto del día\. 72°/);
     expect(watch(9, { hourly: { precipProb: () => 1, code: () => 51 } })).toBe("72° by 3 PM.");
     expect(watch(9, { hourly: { precip: (h: number) => (h === 15 ? 1 : 0) } })).toBe("72° by 3 PM.");
-    expect([9, 25].map((p) => mayThunder(forecast({ now: MIDNIGHT + 9 * HOUR, ...stormy(p) }), MIDNIGHT + 9 * HOUR))).toEqual([true, false]);
+    // When they begin, for how severe they could be; nothing for a heading without them.
+    const begins = (h: number, f: object, t = en) => { const x = forecast({ now: MIDNIGHT + h * HOUR, ...f }); const at = thunderIn(quietHeading(x, say(h, { t })), x, say(h, { t })); return at && (at - MIDNIGHT) / HOUR; };
+    expect([begins(9, stormy(9)), begins(9, stormy(25)), begins(9, stormy(25), es), begins(15.5, stormy(9)), begins(17, stormy(9)), begins(9, {})]).toEqual([15, 15, 15, 15.5, null, null]);
     const days = { lat: 48.9, lon: 2.4, daily: { precipProbMax: [0, 0, 0, 9, 0, 0, 0], code: [0, 0, 0, 95, 0, 0, 0] } };
     expect(plain(nextRain(forecast(days), say(9))!.line)).toBe("No rain today. Next chance of thunderstorms Sunday");
+    expect((nextRain(forecast(days), say(9))!.thunder! - MIDNIGHT) / HOUR).toBe(3 * 24 + 15);
+    expect(nextRain(forecast({ daily: { precipProbMax: [0, 0, 60, 0, 0, 0, 0] } }), say(9))).not.toHaveProperty("thunder");
   });
   it("says little chance where dry would be too much: from 5% on, and where the figures disagree", () => {
     const p = (at: number) => ({ hourly: { precipProb: (h: number) => (h === 15 ? at : 0) } });
