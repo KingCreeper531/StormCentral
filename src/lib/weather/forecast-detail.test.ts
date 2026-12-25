@@ -84,7 +84,7 @@ describe("a tapped hour", () => {
   it("gives no amount where none is known by the hour, and no 0%", () => {
     expect(at3({ source: "nws" })).not.toMatch(/ in\b/);
     expect(at3({ source: "ecmwf" })).toContain("The forecast has about 0.04 in for the hour.");
-    expect(at3({ pop: 0, mm: 0, code: 1 })).toBe("3 PM: Mostly clear | Little chance of rain. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
+    expect(at3({ pop: 0, mm: 0, code: 1 })).toBe("3 PM: Mostly clear | No rain expected. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
   });
   it("calls snow by its name, without a depth nobody could check", () => {
     expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 3 to 4 PM\. \| If it snows, most likely light\. \| 27°/);
