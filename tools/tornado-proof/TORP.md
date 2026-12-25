@@ -21,7 +21,7 @@ TORP is NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://rep
 - with idea 6's second step learned **from the 140 choosing days alone** (folds, 3 days clear),
 - with the **storm lists' real delays.**
 
-Each of them at the same number of marks. If the join changes idea 6, the count is on the 399 of these days that path 2 hadn't read.
+Each of them at the same number of marks. If the join changes idea 6, I name the count days anew before the count: the days on which the join itself was decided can't be among the deciding ones.
 
 **2. The block, once,** together with the four limits: the same marks, the same opening, 170 secret days. Only this may say "better than our rebuild". A change to either side after the opening needs a new block. The exam keeps its one condition (ProbTor); the rebuild is shown beside it.
 
