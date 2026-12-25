@@ -24,6 +24,19 @@ def rows(line, days):
     for c in ("lat", "lon", "east", "north"):
         d[c] = d[c].astype(float)
     d = B.labelled(d.drop_duplicates(["day", "t", "lat", "lon"]).sort_values(["day", "id", "t"], kind="stable"))
+    # The 48 storms two people looked at (tornado-early, eyes/list.csv): everything within 60 km and an hour of them stays out,
+    # and every tornado that belongs to one of those rows, wherever else it shows.
+    e = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "eyes-48.csv"))
+    seen = np.zeros(len(d), bool)
+    for x, end in zip(e.itertuples(), (pd.to_datetime(e.scans_to_utc) - pd.Timestamp(0)) / pd.Timedelta("1s")):
+        a = d.t.to_numpy() - end
+        dy = (d.lat - x.lat) * 111.195 - x.moves_north_ms * a / 1000
+        dx = (d.lon - x.lon) * 111.195 * np.cos(np.radians(x.lat)) - x.moves_east_ms * a / 1000
+        seen |= ((np.abs(a) <= 3600) & (np.hypot(dx, dy) <= 60)).to_numpy()
+    gone = set(d.who[seen]) - {""}
+    seen |= d.who.isin(gone).to_numpy()
+    print("left out for the 48 storms:", int(seen.sum()), "rows,", len(gone), "tornadoes")
+    d = d[~seen].reset_index(drop=True)
     # A warning in effect at the place at that moment, tornado or not.
     import glob
 

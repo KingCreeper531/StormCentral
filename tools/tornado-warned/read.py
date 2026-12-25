@@ -4,7 +4,7 @@ Cuts the looks out of the raw volumes: 40 x 40 km around the moved place, motion
   python read.py <folder with jobs.json> [processes]
 
 <folder>/<n>.bin     looks one after another, 10 x 80 x 80 bytes (first tilt's five layers, then the second's; 0: nothing there)
-<folder>/<n>.jsonl   per volume: when its cuts ended, what the control gets, and [moment, look, number in the file, beam ahead, beam right]
+<folder>/<n>.jsonl   per volume: when its cuts ended, what the control gets, and [moment, look, number in the file, beam ahead, beam right, the couplet's difference at the first tilt]
 It picks up where it stopped.
 """
 import glob
@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Process
 
@@ -19,6 +20,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.environ["PATH1"] + "/tools/tornado-look"]
+warnings.filterwarnings("ignore", category=RuntimeWarning)
 KM, N, STEP = 111.195, 80, 0.5
 # Reflectivity, velocity without the storm's motion, spectrum width, correlation, change of velocity across the beam (1/s x 1000).
 RANGES = [(-32.0, 80.0), (-60.0, 60.0), (0.0, 16.0), (0.2, 1.05), (-15.0, 25.0)]
@@ -60,6 +62,28 @@ def layers(c, s, d, east, north):
         v = v - 2 * c["nyq"] * np.round(np.nanmedian(v - own[:, None]) / (2 * c["nyq"]))
     turn = K.shear(v.astype(float), az, r.astype(float)) * 1000
     return [(s["az"], rr, s["REF"]), (c["az"], r, v), (c["az"], c["SW_r"], c["SW"]), (s["az"], s["RHO_r"], s["RHO"]), (c["az"], r, turn)]
+
+
+def couplet(L, x0, y0):
+    """
+    The simple opponent (storm-eyes-b, draw.py): the largest cyclonic difference between two beams at the same range, at most
+    2.5 km apart, both within 5 km of the place, after a median over 3 gates along the beam. m/s; 0 if there is none.
+    """
+    az, r, v = L[1]
+    a = np.radians(az[0] + np.r_[0, np.cumsum((np.diff(az) + 180) % 360 - 180)])
+    pad = np.pad(v, ((0, 0), (1, 1)), constant_values=np.nan)
+    m = np.nanmedian(np.stack([pad[:, :-2], v, pad[:, 2:]]), 0)
+    m[~np.isfinite(v)] = np.nan
+    m[np.hypot(np.sin(a)[:, None] * r - x0, np.cos(a)[:, None] * r - y0) >= 5] = np.nan
+    best = 0.0
+    for n in range(1, min(40, len(a))):
+        apart = (a[n:] - a[:-n])[:, None] * r
+        d = np.where(apart <= 2.5, m[n:] - m[:-n], np.nan)
+        if not (apart <= 2.5).any():
+            break
+        if np.isfinite(d).any():
+            best = max(best, float(np.nanmax(d)))
+    return best
 
 
 def picture(L, x0, y0, east, north):
@@ -117,7 +141,7 @@ def one(job, buf, more):
     info = {"end": [two[0][0]["end"], two[1][0]["end"]], "el": [round(c["el"], 2) for c, _ in two], "nyq": [round(c["nyq"], 1) for c, _ in two], "rays": [len(c["az"]) for c, _ in two], "bytes": len(buf)}
     out = []
     for (c, *_), az, dist, h in zip(cells, a, d, half):
-        pics = []
+        pics, dv = [], []
         for v, s in two:
             cut = {}
             for name, q in (("v", v), ("s", s)):
@@ -127,9 +151,11 @@ def one(job, buf, more):
                 raise ValueError("no rays there")
             b = v["t"] - c[2]
             x0, y0 = where(job["site"], c[3] + c[6] * b / 1000 / KM, c[4] + c[5] * b / 1000 / KM / np.cos(np.radians(c[3])))
-            p, beam = picture(layers(cut["v"], cut["s"], dist, c[5], c[6]), x0, y0, c[5], c[6])
+            ls = layers(cut["v"], cut["s"], dist, c[5], c[6])
+            p, beam = picture(ls, x0, y0, c[5], c[6])
+            dv.append(round(couplet(ls, x0, y0), 1))
             pics.append(p)
-        out.append((np.concatenate(pics), beam))
+        out.append((np.concatenate(pics), beam, dv[0]))
     return info, out
 
 
@@ -174,10 +200,10 @@ def work(js, out, ahead=6):
                 if buf is None:
                     raise ValueError("no file")
                 info, looks = one(j, buf, rest(j["key"]))
-                b.write(b"".join(p.tobytes() for p, _ in looks))
+                b.write(b"".join(p.tobytes() for p, *_ in looks))
                 b.flush()
                 row |= info
-                row["looks"] = [[c[0], c[1], kept + i, round(q[0], 3), round(q[1], 3)] for i, (c, (_, q)) in enumerate(zip(j["cells"], looks))]
+                row["looks"] = [[c[0], c[1], kept + i, round(q[0], 3), round(q[1], 3), dv] for i, (c, (_, q, dv)) in enumerate(zip(j["cells"], looks))]
                 kept += len(looks)
             except Exception as e:  # one broken file mustn't stop the rest
                 row["why"] = f"{type(e).__name__}: {e}"[:120]

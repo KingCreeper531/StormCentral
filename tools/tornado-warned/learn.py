@@ -25,16 +25,16 @@ def read(folder):
     """The moments whose four looks are there, and the newest one in time: rows, looks (memory-mapped), numbers of the looks (moments x 4)."""
     m = pd.read_parquet(f"{folder}/moments.parquet")
     at, beam, end = np.full((len(m), 4), -1), np.zeros((len(m), 2), np.float32), np.full(len(m), np.inf)
-    info = np.full((len(m), 4, 5), np.nan)
+    info = np.full((len(m), 4, 6), np.nan)
     maps, begin = [], 0
     for f in sorted(glob.glob(f"{folder}/?.bin")):
         b = np.memmap(f, np.uint8, "r")
         b = b[: len(b) // (LAYERS * N * N) * LAYERS * N * N].reshape(-1, LAYERS, N, N)
         for l in open(f[:-3] + "jsonl"):
             r = json.loads(l)
-            for n, j, k, ahead, right in r.get("looks", []):
+            for n, j, k, ahead, right, *dv in r.get("looks", []):
                 at[n, j] = begin + k
-                info[n, j] = [r["end"][1], *r["el"], r["nyq"][0], r["rays"][0]]
+                info[n, j] = [r["end"][1], *r["el"], r["nyq"][0], r["rays"][0], *(dv or [np.nan])]
                 if j == 0:
                     beam[n], end[n] = (ahead, right), r["end"][1]
         maps.append(b)

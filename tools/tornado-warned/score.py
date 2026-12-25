@@ -2,6 +2,7 @@
 The control, how well both guess the warning on left-out days, and the gate's scores. No tornado is read here.
 
   python score.py control <learning folder> <networks>      learns the control → control.pkl; prints both on left-out days
+  python score.py growth - <gate folder>                    the simple opponent alone → growth.parquet
   python score.py gate <networks> <gate folder>             → scores.parquet (needs <gate folder>/a/scores-a.parquet from old_a.py)
 """
 import pickle
@@ -18,6 +19,12 @@ def numbers(m, info):
     """What the network doesn't get, because forecasters steer it: times between the looks, volumes in the last hour, tilts, fold speed; and the distance."""
     end = info[:, :, 0]
     return np.c_[end[:, 0:1] - end[:, 1:], m.t.to_numpy()[:, None] - end[:, :1], m.volumes_hour, info[:, 0, 1:4], info[:, 3, 1:4], m.km]
+
+
+def growth(info):
+    """The simple opponent: the couplet's difference in the newest look less the middle of those about 16 and 24 minutes older."""
+    dv = info[:, :, 5]
+    return dv[:, 0] - (dv[:, 2] + dv[:, 3]) / 2
 
 
 def auc(y, s, w):
@@ -63,6 +70,11 @@ if __name__ == "__main__":
         q["third"] = pd.qcut(q.control, 3, labels=False)
         for k in range(3):
             shown(f"network, control's third {k + 1}", q[q.third == k], q[q.third == k].score.to_numpy(), q[q.third == k].w.to_numpy())
+    elif what == "growth":
+        # The opponent alone needs no network: → growth.parquet
+        m, *_, info = L.read(b)
+        m.assign(growth=growth(info), last=info[:, 0, 5])[["day", "id", "t", "growth", "last"]].to_parquet(f"{b}/growth.parquet")
+        print(len(m), "rows")
     else:
         import torch
 
@@ -73,9 +85,10 @@ if __name__ == "__main__":
             net = L.network(4 * L.LAYERS + 3, 1)
             net.load_state_dict(torch.load(f"{a}/{f}.pt"))
             z.append(L.predict(net, x, at, beam, L.scaled(m)))
+        m["growth"] = growth(info)
         m["W"] = np.mean(z, 0)
         m["control"] = np.mean([t.decision_function(numbers(m, info)) for t in pickle.load(open(f"{a}/control.pkl", "rb"))], 0)
         old = pd.read_parquet(f"{b}/a/scores-a.parquet")
-        m = m[["day", "id", "t", "W", "control"]].merge(old, on=["day", "id", "t"], how="outer", validate="1:1")
+        m = m[["day", "id", "t", "W", "control", "growth"]].merge(old, on=["day", "id", "t"], how="outer", validate="1:1")
         m.to_parquet(f"{b}/scores.parquet")
         print(len(m), "rows;", m.notna().mean().round(3).to_dict())

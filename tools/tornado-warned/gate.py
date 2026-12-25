@@ -2,6 +2,7 @@
 The gate's number (PLAN.md): at the same chance of the join's line and the same distance, in how many of 100 pairs is the score higher for the place with a tornado to come?
 
   python gate.py power <gate folder>       made-up scores on the real rows: what the gate can see
+  python gate.py growth <gate folder>      the simple opponent alone, needs growth.parquet
   python gate.py count <gate folder>       needs scores.parquet (day, id, t, warned network "W", old network "A", "control")
 """
 import sys
@@ -69,9 +70,11 @@ def say(title, q, names, same_day=False):
     r = {n: p(q[n]) for n in names}
     for n in names:
         print(f"  {n:8s}", text(r[n]))
-    if "W" in r and "A" in r:
-        r["more"] = r["W"][0] - r["A"][0], r["W"][1] - r["A"][1]
-        print("  W minus A", text(r["more"]))
+    for a in ("line", "A", "growth"):
+        for b in ("W", "growth"):
+            if a in r and b in r and a != b and (b == "W" or a == "line"):
+                r[b, a] = r[b][0] - r[a][0], r[b][1] - r[a][1]
+                print(f"  {b} minus {a}", text(r[b, a]))
     return r
 
 
@@ -96,29 +99,41 @@ def power(folder):
             print(f"  lead {shift}: number {np.median(x[:, 0]):.1f}, 99% reaches {np.median(x[:, 0] - x[:, 1]):.1f} below; more than old {np.median(x[:, 2]):+.1f}, 99% reaches {np.median(x[:, 2] - x[:, 3]):.1f} below; both above {np.mean((x[:, 1] > 50) & (x[:, 3] > 0)) * 100:.0f} of 100")
 
 
-def count(folder):
-    a = load(folder)
-    ok = a.W.notna() & a.A.notna()
-    print(f"{int(ok.sum())} of {len(a)} rows have both numbers; yes {ok[a.y == 1].mean() * 100:.0f} of 100, no {ok[a.y == 0].mean() * 100:.0f} of 100")
-    a = a[ok].reset_index(drop=True)
-    q, names = a[a.line >= HALF].reset_index(drop=True), ["W", "A", "control", "line"]
+def judge(q, name, others):
+    """The rule for one number: the line has to be beaten with the 99% range, the others in the middle; warned and unwarned places each above 50 and above the line."""
+    names = [name, *others]
     cut = lambda k: q[k].reset_index(drop=True)
     days = big(q)
     one = say(f"THE NUMBER, line from {HALF}", q, names)
     two = say("without " + ", ".join(days), cut(~q.day.isin(days)), names)
-    free = say("unwarned places alone", cut(~q.warned), names)
-    met = {
-        "better than A, 99% range": np.percentile(one["more"][1], 0.5) > 0,
-        "better than A without the three biggest days": two["more"][0] > 0,
-        "99% range above 50": np.percentile(one["W"][1], 0.5) > 50,
-        "unwarned places above 50": free["W"][0] > 50,
-    }
+    war, free = say("warned places alone", cut(q.warned), names), say("unwarned places alone", cut(~q.warned), names)
+    met = {"above the line, 99% range": np.percentile(one[name, "line"][1], 0.5) > 0, "above the line without the three biggest days": two[name, "line"][0] > 0}
+    if name == "W":
+        met |= {f"above {o} in the middle": one["W", o][0] > 0 for o in ("A", "growth")}
+    for t, r in (("warned", war), ("unwarned", free)):
+        met[f"{t} places: above 50 and above the line"] = r[name][0] > 50 and r[name, "line"][0] > 0
     print()
     for k, v in met.items():
         print("met   " if v else "MISSED", k)
-    print("GATE", "PASSED" if all(met.values()) else "NOT PASSED")
+    print("GATE", name, "PASSED" if all(met.values()) else "NOT PASSED")
+
+
+def simple(folder):
+    """The opponent alone, before any network is scored."""
+    a = load(folder, False).merge(pd.read_parquet(f"{folder}/growth.parquet"), on=["day", "id", "t"], validate="1:1")
+    judge(a[a.line >= HALF].reset_index(drop=True), "growth", ["line"])
+
+
+def count(folder):
+    a = load(folder)
+    ok = a[["W", "A", "growth"]].notna().all(axis=1)
+    print(f"{int(ok.sum())} of {len(a)} rows have all numbers; yes {ok[a.y == 1].mean() * 100:.0f} of 100, no {ok[a.y == 0].mean() * 100:.0f} of 100")
+    a = a[ok].reset_index(drop=True)
+    q, names = a[a.line >= HALF].reset_index(drop=True), ["W", "A", "growth", "control", "line"]
+    cut = lambda k: q[k].reset_index(drop=True)
+    judge(q, "W", names[1:])
     print("\n--- shown beside it, decides nothing")
-    say("warned places alone", cut(q.warned), names)
+    judge(q, "growth", ["line"])
     say("tornado 10 minutes or more ahead", cut((q.y == 0) | (q.ahead >= 10)), names)
     for k, t in enumerate(("radar under 60 km", "60 to 120 km", "farther")):
         say(t, cut(np.digitize(q.km, KM) == k), names)
@@ -127,4 +142,4 @@ def count(folder):
 
 
 if __name__ == "__main__":
-    power(sys.argv[2]) if sys.argv[1] == "power" else count(sys.argv[2])
+    {"power": power, "growth": simple, "count": count}[sys.argv[1]](sys.argv[2])

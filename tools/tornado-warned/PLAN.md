@@ -68,3 +68,13 @@ That scans hold nothing more: only that this small network with these days doesn
 - **Control:** small trees on the times between looks, volumes in the last hour, tilt angles, fold speed and distance.
 - **What it can see** (made-up scores, 20 each): the 99% range reaches about 4 below its number and 4.5 below the lead over A. With a true number near 60 (about 6 more than an A at 53) it passes the first and third condition in 95 of 100, near 57 in 30, near 55 in 5. For the unwarned alone the 99% range reaches 7 below. **So a result up to about 57 is told as "not shown", not as "there is nothing".**
 - The line itself wins 47 [43 to 52] in these pairs, so the steps are narrow enough.
+
+## Changed after the keeper's and the parent session's additions (2026-12-25 10:01 UTC, before any scan of the gate was read or anything learned). These replace what is said above
+- **The rule for the network now.** From a line of 0.25 on, at the same line and distance, it passes if all hold:
+  1. it wins more often than the line itself in the same pairs: 99% range of the difference above zero; also above zero in the middle without the three biggest days;
+  2. it wins more often, in the middle, than network A and than the simple opponent;
+  3. **among the warned places alone** and 4. **among the unwarned alone**: above 50 and above the line, in the middle.
+  The first plan asked for the 99% range against A; the keeper's rule asks for it against the line. How the network stands to A is shown with its 99% range all the same.
+- **The simple opponent, "growth of the couplet"** (storm-eyes-b), measured in one way only: at every look's **first tilt**, velocities unfolded as for the network, median over 3 gates along the beam, the largest cyclonic difference between two beams at the same range, at most 2.5 km apart, both within 5 km of the moved place; none: 0. **Growth = the newest look less the mean of the two about 16 and 24 minutes before it.** Extra low scans aren't used, unlike in their version. A moment without all four looks isn't counted, for nobody. Same rule for it, without point 2. It needs no learning, so **it is counted first, alone, as soon as the scans are read.**
+- **The 48 storms** of the two blind looks are left out of every pair: all rows within 60 km and an hour of them, and every row of the 34 tornadoes that belong to those: 879 rows of the file.
+- **What is left:** from 0.25 on 303 tornadoes on 65 days (893 yes rows), 3,944 no rows; unwarned 104 tornadoes and 1,561 no rows. What the gate can see stays about as worked out above.
