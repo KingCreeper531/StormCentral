@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { useArchivedAlerts, useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
+import { useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
+import { useArchivedAlerts } from "@/hooks/radar-queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { alertsUnknown } from "@/lib/alerts";

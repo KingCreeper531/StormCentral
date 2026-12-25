@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import { useRecentWarnings } from "@/hooks/queries";
+import { useRecentWarnings } from "@/hooks/later-queries";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";

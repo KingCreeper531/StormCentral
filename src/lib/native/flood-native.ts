@@ -1,7 +1,8 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { USER_AGENT } from "../feeds/upstream";
 import { askFema } from "../flood-zones/fema";
-import { MASK_ZOOM, packZones } from "../flood-zones/mask";
+import { MASK_ZOOM } from "../flood-zones/mask";
+import { packZones } from "../flood-zones/mask-pack";
 
 /** The flood zones in the Android app, which has no server: the phone asks FEMA itself, through the platform's HTTP stack, and reads the picture the same way. */
 const TIMEOUT_MS = 30_000;

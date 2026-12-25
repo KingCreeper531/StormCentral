@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { monotonePath, niceTicks, roundedBar, segments, type Pt } from "@/lib/charts";
+import { monotonePath, segments, type Pt } from "@/lib/charts";
+import { niceTicks, roundedBar } from "@/lib/chart-ticks";
 import { useMeasure } from "@/hooks/use-measure";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";

@@ -5,7 +5,8 @@
  * them, about 125 KB.
  *
  * Over the limit? The message lists what's largest. What a tap opens belongs behind import() (hooks/use-dialog-part,
- * hooks/use-part). When the page really needs it, raise the limit in the same commit and say why. Well under it?
+ * hooks/use-part), and what only such a later part needs of a shared file in a file of its own: a file goes along
+ * whole. When the page really needs it, raise the limit in the same commit and say why. Well under it?
  * Lower it, so the gain stays.
  */
 import path from "node:path";
@@ -17,14 +18,14 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 107 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 127.5 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 173.4 },
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 95.2 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 116.9 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 165.2 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // This limit doesn't go up any more, whatever a new layer needs: its code comes with its switch, or room is made first.
-  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 528.4 },
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 520.3 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -33,15 +34,32 @@ const NAMES = Object.keys(PAGES) as Page[];
 const NOWHERE_AT_FIRST = [
   /(components|lib)\/practice\//,
   /community\/chaser-beacon\.tsx/,
+  /hooks\/later-queries/,
   /lib\/alerting\/(engine|extras)/,
+  /lib\/alerting\/told-more/,
+  /lib\/api\/open-meteo-more/,
+  /lib\/chart-ticks/,
+  /lib\/climate-normals/,
+  /lib\/daily-sections/,
+  /lib\/feeds\/report-words-more/,
+  /lib\/flood-zones\/mask-pack/,
   /lib\/i18n\/es\//,
   /lib\/sync\/client/,
+  /lib\/model-fields\/sample/,
+  /lib\/pro\/nexrad\/sweep-read/,
+  /lib\/radar\/archive-clock/,
+  /lib\/river-words/,
+  /lib\/science\/pollen/,
+  /lib\/tvs-words/,
+  /lib\/webcam-images/,
+  /ui\/figures/,
   /us-outline-(data|exact)/,
 ];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   news: [
     ...NOWHERE_AT_FIRST,
+    /hooks\/radar-queries/,
     /lib\/map\/(style|presets)/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
@@ -52,6 +70,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
   settings: [
     ...NOWHERE_AT_FIRST,
+    /hooks\/radar-queries/,
     /account-panel/,
     /addons-panel/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
@@ -60,6 +79,9 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
   daily: [
     ...NOWHERE_AT_FIRST,
+    /hooks\/radar-queries/,
+    /lib\/fresh-position/,
+    /ui\/toggle/,
     /layers\/sign-key/,
     /lib\/map-labels/,
     /lib\/map\/(style|presets)/,
@@ -81,6 +103,8 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
     ...NOWHERE_AT_FIRST,
+    /lib\/fresh-position/,
+    /ui\/toggle/,
     /auto-outlook\/(check|balloons|words)/,
     /draw\/draw-tools/,
     /layers\/gis-layers/,

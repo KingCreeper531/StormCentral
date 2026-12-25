@@ -1,4 +1,4 @@
-import { groundRange } from "@/lib/pro/nexrad/sweep";
+import { groundRange } from "@/lib/pro/nexrad/sweep-read";
 import type { Piece } from "@/lib/radar/joined";
 
 /** How the echo in a radar's area moves, m/s. */

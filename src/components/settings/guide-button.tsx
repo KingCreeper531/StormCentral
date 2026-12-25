@@ -2,7 +2,7 @@
 
 import { useT } from "@/lib/i18n/use-t";
 import { useProStore } from "@/store/pro-store";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 
 /** With Professional mode on: whether its toolbar shows the Guide button. */
 export function GuideButton() {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n/core";
 import { floodClipNote } from "./clip-note";
 import { ZONE } from "./mask";
-import { emptyView } from "./view";
+import { emptyView } from "./view-state";
 
 const t = translator("en");
 const bits = (...zones: number[]) => zones.reduce((all, z) => all | (1 << z), 0);

@@ -14,7 +14,7 @@ import { newLayer, showLayer, type ShownLayer } from "@/store/layer-draft";
 import { useProStore, type PaneConfig } from "@/store/pro-store";
 import { cn } from "@/lib/utils";
 import type { TiltPrefix } from "@/lib/radar/products";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { RingOptions } from "../radar/ring-options";
 import { ColourTablePicker } from "./colour-table";
 import type { PaneFeed } from "./frame-sources";

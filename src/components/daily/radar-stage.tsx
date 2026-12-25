@@ -5,7 +5,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFeed } from "@/hooks/queries";
+import { useFeed } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import type { OpeningModel } from "@/hooks/use-opening";

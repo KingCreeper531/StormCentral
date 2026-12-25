@@ -11,7 +11,7 @@ import { nativeAlerts, type NativeNight, type NightProblem } from "@/lib/native/
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 
 /** What Android's settings keep it from, and the name of the page to change that on. */
 const PROBLEM: Record<NightProblem, { says: string; button: string }> = {

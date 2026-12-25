@@ -3,7 +3,8 @@
 import { LayoutGrid } from "lucide-react";
 import { useOpening } from "@/hooks/use-opening";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
-import { dailySections, panelInfo, type DailyItem, type DailyPanelId } from "@/lib/daily-layout";
+import { panelInfo, type DailyItem, type DailyPanelId } from "@/lib/daily-layout";
+import { dailySections } from "@/lib/daily-sections";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { todayIndex } from "@/lib/weather/view";
@@ -11,7 +12,7 @@ import { NearbyReports } from "../community/nearby-reports";
 import { StormLead, StormTracking } from "../opening";
 import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 import { ClimatePanel } from "./climate-panel";
 import { ConditionsPanel } from "./conditions-panel";
 import { FireSmokePanel } from "./fire-smoke-panel";

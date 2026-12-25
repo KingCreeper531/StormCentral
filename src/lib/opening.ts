@@ -19,7 +19,7 @@ import { isOfficialWarning, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
-import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES } from "./storm-path";
+import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES } from "./storm-path-values";
 import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";

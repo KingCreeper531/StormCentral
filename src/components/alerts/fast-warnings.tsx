@@ -9,7 +9,7 @@ import { kindsOf, trialRows, trialText } from "@/lib/native/push-trial";
 import { nativeAlerts, type NativePush, type PushTestResult } from "@/lib/native/storm-alerts";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 
 /** How long a test may take before the page stops saying that it's on its way. */
 const LATE_MS = 60_000;

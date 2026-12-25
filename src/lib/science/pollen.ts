@@ -1,0 +1,89 @@
+/** What the air page says beyond the category itself. */
+import type { PollenType, PollenGroup, PollenLevel } from "./air";
+
+/** Piecewise-linear colour for continuous AQI (heatmap rendering). */
+export function aqiColorRgb(aqi: number): [number, number, number] {
+  const stops: [number, [number, number, number]][] = [
+    [0, [0, 228, 0]],
+    [50, [0, 228, 0]],
+    [75, [255, 255, 0]],
+    [100, [255, 255, 0]],
+    [125, [255, 126, 0]],
+    [150, [255, 126, 0]],
+    [175, [255, 0, 0]],
+    [200, [255, 0, 0]],
+    [250, [143, 63, 151]],
+    [300, [143, 63, 151]],
+    [400, [126, 0, 35]],
+  ];
+  if (aqi <= 0) return stops[0]![1];
+  for (let i = 1; i < stops.length; i++) {
+    const [v1, c1] = stops[i]!;
+    const [v0, c0] = stops[i - 1]!;
+    if (aqi <= v1) {
+      const t = (aqi - v0) / (v1 - v0 || 1);
+      return [0, 1, 2].map((k) => Math.round(c0[k]! + (c1[k]! - c0[k]!) * t)) as [number, number, number];
+    }
+  }
+  return stops[stops.length - 1]![1];
+}
+
+/** PM2.5 µg/m³ → colour on the same EPA scale (2024 breakpoints). */
+export function pm25ToAqi(pm: number) {
+  const bp: [number, number, number, number][] = [
+    [0, 9.0, 0, 50],
+    [9.1, 35.4, 51, 100],
+    [35.5, 55.4, 101, 150],
+    [55.5, 125.4, 151, 200],
+    [125.5, 225.4, 201, 300],
+    [225.5, 325.4, 301, 500],
+  ];
+  const c = Math.floor(pm * 10) / 10;
+  for (const [cl, ch, il, ih] of bp) if (c <= ch) return Math.round(((ih - il) / (ch - cl)) * (Math.max(c, cl) - cl) + il);
+  return 500;
+}
+
+export const POLLEN_GROUP: Record<PollenType, PollenGroup> = {
+  alder: "tree",
+  birch: "tree",
+  olive: "tree",
+  grass: "grass",
+  mugwort: "weed",
+  ragweed: "weed",
+};
+
+/** NAB thresholds: [moderate, high, very high] lower bounds, grains/m³. */
+const NAB: Record<PollenGroup, [number, number, number]> = {
+  tree: [15, 90, 1500],
+  grass: [5, 20, 200],
+  weed: [10, 50, 500],
+};
+
+export function pollenLevel(type: PollenType, grains: number | null | undefined): PollenLevel | null {
+  if (grains == null || !Number.isFinite(grains)) return null;
+  if (grains < 1) return "none";
+  const [m, h, vh] = NAB[POLLEN_GROUP[type]];
+  if (grains >= vh) return "very high";
+  if (grains >= h) return "high";
+  if (grains >= m) return "moderate";
+  return "low";
+}
+
+/** Lowest-AQI contiguous window of `hours` in the next 24 h. */
+export function bestOutdoorWindow(
+  times: readonly number[],
+  aqi: ReadonlyArray<number | null>,
+  fromTime: number,
+  hours = 2,
+): { start: number; end: number; meanAqi: number } | null {
+  let best: { start: number; end: number; meanAqi: number } | null = null;
+  for (let i = 0; i + hours <= times.length; i++) {
+    const t = times[i]!;
+    if (t < fromTime - 1800 || t > fromTime + 24 * 3600) continue;
+    const slice = aqi.slice(i, i + hours);
+    if (slice.some((v) => v == null)) continue;
+    const m = (slice as number[]).reduce((s, v) => s + v, 0) / hours;
+    if (!best || m < best.meanAqi) best = { start: t, end: times[i + hours - 1]! + 3600, meanAqi: m };
+  }
+  return best;
+}

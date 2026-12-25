@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FLOOD_MIN_ZOOM } from "@/lib/flood-zones/mask";
-import { emptyView, getFloodView, setFloodView } from "@/lib/flood-zones/view";
+import { emptyView, getFloodView, setFloodView } from "@/lib/flood-zones/view-state";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
 /** Loading the code again after the connection failed. */

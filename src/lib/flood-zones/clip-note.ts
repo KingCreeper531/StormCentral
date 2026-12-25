@@ -1,5 +1,6 @@
 import type { Translator } from "../i18n/core";
-import { hasZone, type FloodView } from "./view";
+import type { FloodView } from "./view";
+import { hasZone } from "./view-state";
 
 const OTHERS = [
   ["levee", "Dashes: reduced risk behind a levee"],

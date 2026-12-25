@@ -15,7 +15,8 @@
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
 import { clockFromIso, hashId } from "../alerting/format";
-import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
+import { eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
+import { forget, isAnothers, spotTold } from "../alerting/told-more";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
 import { spotOf, watchedPlaces } from "../alerting/watch";
 import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";

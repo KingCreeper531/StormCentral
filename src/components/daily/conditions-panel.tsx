@@ -16,7 +16,7 @@ import { currentHourIndex, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/
 import { WindCompass } from "../ui/dials";
 import { Fact, FACTS, Unit } from "./chapter";
 import { Doubt } from "./doubt";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 
 /** WHO / EPA UV index categories with their standard colours (data colouring). */
 const UV_SCALE: { max: number; label: string; color: string }[] = [

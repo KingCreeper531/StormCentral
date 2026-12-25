@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ZONE, xOf, yOf } from "./mask";
 import { Squares, type SquareSource } from "./squares";
-import { floodView, hasZone, noHighRisk, squaresIn } from "./view";
+import { floodView, noHighRisk, squaresIn } from "./view";
+import { hasZone } from "./view-state";
 
 const KEY = "2046/3381";
 const cells = new Uint8Array(1024).fill(1 << ZONE.high);

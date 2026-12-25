@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { reverseGeocode, searchPlaces } from "../api/open-meteo";
+import { reverseGeocode } from "../api/open-meteo";
+import { searchPlaces } from "../api/open-meteo-more";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NORMAN = { id: "own-1", name: "Norman", region: "Oklahoma", country: "United States", countryCode: "US", lat: 35.22, lon: -97.44 };
