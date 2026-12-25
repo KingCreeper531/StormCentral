@@ -15,7 +15,7 @@ import base as B
 J = B.J
 NEAR, KEY = 0.2, ["day", "storm", "t"]
 lab = lambda x: np.log(x / (1 - x))
-BASE = ["first_", "ptor_", "vrot", "shear", "cc", "rise", "km", "A", "none_before"]
+BASE = ["first_", "ptor_", "vrot", "shear", "lvrot", "lshear", "cc", "rise", "km", "A", "none_before"]
 
 
 def rows(folder, size):
@@ -29,7 +29,7 @@ def rows(folder, size):
     m = m[ok].reset_index(drop=True)
     before = np.where(m.wide_2.notna(), 2, np.where(m.wide_1.notna(), 1, 0))
     then = lambda c: np.select([before == 2, before == 1], [m[f"{c}_2"], m[f"{c}_1"]], np.nan)
-    m = m.assign(first_=lab(m["first"]), ptor_=np.log1p(m.probtor10.fillna(0)), vrot=m.vrot_0, shear=m.shear_0, cc=m.cc_0, rise=np.nan_to_num(m.vrot_0 - then("vrot")), none_before=(before == 0) * 1.0)
+    m = m.assign(first_=lab(m["first"]), ptor_=np.log1p(m.probtor10.fillna(0)), vrot=m.vrot_0, shear=m.shear_0, lvrot=np.log(m.vrot_0), lshear=np.log(np.maximum(m.shear_0, 0.5)), cc=m.cc_0, rise=np.nan_to_num(m.vrot_0 - then("vrot")), none_before=(before == 0) * 1.0)
     m = m.assign(cc=m.cc.fillna(m.cc.median()), A=m.A.fillna(m.A.median()))
     if size:
         m = m.assign(wide=m.wide_0, tighter=np.nan_to_num(m.wide_0 - then("wide")))
@@ -67,14 +67,17 @@ def draws(days, n=10000):
     return J.draws(days)
 
 
-def pairs(m, base, score, days, w, yes=None, near=NEAR):
-    """Won pairs of 100 among those with nearly the same base; the draws of days too."""
+def pairs(m, base, score, days, w, yes=None, near=NEAR, less=True, km=None):
+    """Won pairs of 100 among those with nearly the same base, less what the base itself wins in the same pairs; the draws of days too."""
     at = {d: i for i, d in enumerate(days)}
     yes = m.right.to_numpy() if yes is None else yes
     a, b = np.flatnonzero(yes), np.flatnonzero(~m.right.to_numpy())
     use = np.abs(base[a][:, None] - base[b][None]) <= near
+    if km is not None:
+        use &= np.abs(m.km.to_numpy()[a][:, None] - m.km.to_numpy()[b][None]) <= km
     i, j = np.nonzero(use)
-    win = (score[a[i]] > score[b[j]]) + 0.5 * (score[a[i]] == score[b[j]])
+    won = lambda s: (s[a[i]] > s[b[j]]) + 0.5 * (s[a[i]] == s[b[j]])
+    win = won(score) - (won(base) if less else 0)
     d = m.day.map(at).to_numpy()
     used = np.unique(np.r_[d[a], d[b]])
     pos = np.full(len(days), -1)
@@ -89,7 +92,7 @@ def pairs(m, base, score, days, w, yes=None, near=NEAR):
 
 def say(name, r):
     v = np.percentile(r[1], [0.25, 5, 95, 99.75])
-    print(f"  {name:42s} {r[0]:.1f}   90% {v[1]:.1f} to {v[2]:.1f}   99.5% {v[0]:.1f} to {v[3]:.1f}   ({r[2]} pairs)")
+    print(f"  {name:42s} {r[0]:+.1f}   90% {v[1]:.1f} to {v[2]:.1f}   99.5% {v[0]:.1f} to {v[3]:.1f}   ({r[2]} pairs)")
     return r[0], v
 
 
@@ -110,9 +113,9 @@ def power(folder):
             new, c = folds(q, [*BASE, "wide", "tighter"])
             one, many, _ = pairs(m, base, new, days, w)
             got.append(one)
-            low.append(np.percentile(many, 0.25) > 50 and (c[:, -2] < 0).all())
+            low.append(np.percentile(many, 0.25) > 0 and (c[:, -2] < 0).all())
             wide.append(one - np.percentile(many, 0.25))
-        print(f"  tighter by {shift} standard deviations: number {np.mean(got):.1f} (90 of 100 between {np.percentile(got, 5):.1f} and {np.percentile(got, 95):.1f}), range reaches {np.mean(wide):.1f} below, passes points 1 and 4 in {np.sum(low)} of 100", flush=True)
+        print(f"  tighter by {shift} standard deviations: difference {np.mean(got):+.1f} (90 of 100 between {np.percentile(got, 5):.1f} and {np.percentile(got, 95):.1f}), range reaches {np.mean(wide):.1f} below, passes points 1 and 4 in {np.sum(low)} of 100", flush=True)
 
 
 def count(folder):
@@ -126,21 +129,25 @@ def count(folder):
     keep = ~m.day.isin(big).to_numpy()
     rest = say("without the three biggest days", pairs(m[keep].reset_index(drop=True), base[keep], new[keep], days, w))
     come = say("right only if a tornado is still to come", pairs(m, base, new, days, w, (m.kind == "to come").to_numpy()))
-    met = {"99.5% range above 50": one[1][0] > 50, "without the three biggest days above 50": rest[0] > 50, "to come above 50": come[0] > 50, "smaller is more dangerous in every fold": bool((c[:, -2] < 0).all())}
+    met = {"99.5% range above 0": one[1][0] > 0, "without the three biggest days above 0": rest[0] > 0, "to come above 0": come[0] > 0, "smaller is more dangerous in every fold": bool((c[:, -2] < 0).all())}
     for k, v in met.items():
         print("  met   " if v else "  MISSED", k)
     print("GATE", "PASSED" if all(met.values()) else "NOT PASSED")
     print("\n--- shown beside it, decides nothing")
-    say("size alone, smaller, same base", pairs(m, base, -m.wide.to_numpy(), days, w))
-    say("size alone, smaller, all pairs", pairs(m, base, -m.wide.to_numpy(), days, w, near=1e9))
-    say("getting smaller, same base", pairs(m, base, -m.tighter.to_numpy(), days, w))
+    say("size alone, smaller, same base", pairs(m, base, -m.wide.to_numpy(), days, w, less=False))
+    say("size alone, smaller, all pairs", pairs(m, base, -m.wide.to_numpy(), days, w, near=1e9, less=False))
+    say("getting smaller, same base", pairs(m, base, -m.tighter.to_numpy(), days, w, less=False))
     for lo, hi in ((0, 50), (50, 100), (100, 150)):
         k = ((m.km > lo) & (m.km <= hi)).to_numpy()
         say(f"radar {lo} to {hi} km", pairs(m[k].reset_index(drop=True), base[k], new[k], days, w))
     for k in ("on ground", "over"):
         say(f"right only if {k}", pairs(m, base, new, days, w, (m.kind == k).to_numpy()))
-    say("all pairs, stand-in", pairs(m, base, base, days, w, near=1e9))
-    say("all pairs, with the size", pairs(m, base, new, days, w, near=1e9))
+    say("only pairs at a similar distance (25 km)", pairs(m, base, new, days, w, km=25))
+    print("  won in all, not as a difference:")
+    say("same base, stand-in", pairs(m, base, base, days, w, less=False))
+    say("same base, with the size", pairs(m, base, new, days, w, less=False))
+    say("all pairs, stand-in", pairs(m, base, base, days, w, near=1e9, less=False))
+    say("all pairs, with the size", pairs(m, base, new, days, w, near=1e9, less=False))
 
 
 if __name__ == "__main__":

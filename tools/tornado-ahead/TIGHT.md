@@ -23,3 +23,9 @@ Pairs of one right and one wrong mark (common judge) with the stand-in's log odd
 **How small an effect can be seen** is worked out with made-up sizes on the same rows before the real ones meet an outcome, and written here. Between 50 and what can be seen, the answer is "not shown", with the largest effect that the range still allows.
 
 Shown beside it, deciding nothing: `wide` alone, by distance to the radar, the kinds of right marks, and the share of all pairs won by either line. If it passes, nothing is counted on marks now: it is for the version after this one.
+
+## Changed after the keeper's reading (2026-12-25 03:15 UTC, before any size met an outcome). It replaces what differs above
+1. **The number is a difference.** Within a gap of 0.2 the right mark is more often the one the stand-in puts higher, so 50 isn't zero (the keeper: a line that is the stand-in itself wins 52.5). Now: the share of the pairs won by the new line **minus the share the stand-in itself wins in the very same pairs**. Points 1 to 3 ask for that difference: 99.5% range above 0; above 0 without the three biggest days; above 0 when only a tornado still to come counts as right.
+2. **The stand-in knows the ratio.** Shear is about speed difference over distance, so size is about vrot over shear, which idea 6's trees can form and a line can't. So the logarithms of vrot and of shear go into both lines. A pass then means that the measured distance says more than that ratio.
+3. Shown beside it: the same among pairs whose radar distance differs by 25 km at most. Far out a small rotation can't be seen, so size partly means distance.
+4. The made-up sizes run with an effect of zero too; the difference has to come out at 0 there.
