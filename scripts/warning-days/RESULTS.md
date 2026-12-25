@@ -57,3 +57,6 @@ Not looked at: when hurricane warnings and other ones without an end begin, whet
 `ends` is null is taken from a recorded flood message without an end, not from a recorded hurricane warning.
 
     tropical.py read <folder> 2022-09-26 truth.json places.json, tropical.ts, tropical.py compare
+
+**After the cure (branch `no-end`)**, the same run: no end said where there is none (59,939 looks before), all 114
+notifications of storm warnings say "Until further notice.", still 218 notifications in all.
