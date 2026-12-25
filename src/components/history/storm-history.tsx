@@ -28,6 +28,7 @@ import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
 import { Told } from "../ui/told";
+import { PastTornadoes } from "./past-tornadoes";
 import { PastWarnings } from "./past-warnings";
 import { WhatCameOpener } from "./what-came";
 
@@ -115,7 +116,12 @@ export function StormHistoryReport() {
     router.push(address(day));
   };
   // From the list a new page, so that "back" leads to the list again; and up to where the report begins.
-  const past = <PastWarnings place={place} picked={query?.date} onPick={openDay} />;
+  const past = (
+    <>
+      <PastWarnings place={place} picked={query?.date} onPick={openDay} />
+      <PastTornadoes key={`${place.lat},${place.lon}`} place={place} />
+    </>
+  );
 
   return (
     <div ref={box}>

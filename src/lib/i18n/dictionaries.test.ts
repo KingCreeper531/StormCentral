@@ -19,6 +19,7 @@ import { NEWS } from "./es/news";
 import { NOTIFY } from "./es/notify";
 import { OPENING } from "./es/opening";
 import { OUTLOOK_RECORD } from "./es/outlook-record";
+import { PAST_TORNADOES } from "./es/past-tornadoes";
 import { PRACTICE } from "./es/practice";
 import { PRIVACY } from "./es/privacy";
 import { PRO } from "./es/pro";
@@ -28,7 +29,7 @@ import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 import { WHAT_CAME } from "./es/what-came";
 
-const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, OUTLOOK_RECORD, PRACTICE, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, WHAT_CAME };
+const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, OUTLOOK_RECORD, PAST_TORNADOES, PRACTICE, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, WHAT_CAME };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {
