@@ -146,3 +146,20 @@ The parent session offers this one try on open days that another session is addi
 - Shown beside it, deciding nothing: to come, on the ground, just over, early, tornadoes found.
 
 **What the count can see:** on the 140 days the 99% range of a similar difference was about 12 marks to each side, with 177 right. On 342 days, if they are alike, that is about 20 to each side with some 430 right: a gain must be near 5 of 100 to have an even chance of passing. Step 1 had 4.5 of 100 with all three numbers, on days that had chosen them. So a no is the likelier answer, and a no here doesn't show that the column is worth nothing.
+
+## Try 2 isn't counted; the idea is finished (2026-12-25, 01:11 UTC)
+- **The days weren't fresh.** Of the 342 days, those since 2023 are part of path 1's own 420, and by the keeper's count 119 of them are among the 140 days that chose `column`. The older ones were partly learned from.
+- The 280 other days would have been allowed by the keeper, once. The parent session decided against it: a proof is unlikely there, and those days are worth more to the joining session.
+- So nothing was counted for try 2, no file of a new day was read, and **whether `column` alone helps is open, not refuted.** It was the only one of the ten numbers that also held against storms of the same day and with only the tilts every pattern has. The rule above can be used as it is, if days ever come that nobody has seen.
+
+**The shorter reader, `column.py`** (for anyone who needs only one height of the storm). It fetches the end of each file and goes back in steps of a tenth until the tilts just under and just over the height are there. Compared with the full reader on choosing days:
+
+| | full (`days.py`) | end only (`column.py`) |
+|---|---|---|
+| download, five days | 6.7 GB | 3.7 GB (45 of 100 less) |
+| download, eight days | 15.3 GB | 8.8 GB (42 of 100 less) |
+| time, five days, 4 processes | 242 s | 197 s |
+
+- Values: on the five days all 937 were found again, 934 the same; three of one storm near KAMA differ by up to 1.3 km², cause not looked for. There are 52 more, because it also accepts a volume a little earlier.
+- The full reader also works out the rotation, so the time isn't quite like for like. The many small requests cost most of the time that the smaller download saves.
+- Its first version wrongly took an extra low scan in the middle of the file for "the tilt under the height" and lost 242 of 1,971 values on eight days. Whoever copies the idea: check that both neighbouring tilts are there.
