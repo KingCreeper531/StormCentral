@@ -2,6 +2,7 @@ import { baseRank } from "../alerts";
 import { HttpError } from "../api/http";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { warnedByCanada } from "../canada";
+import { canadaAdvice } from "../canada-advice";
 import { canadaZone, type CanadaLang } from "../canada-details";
 import { geometryContains, type LatLon } from "../geo";
 import { knownIn48 } from "../us-outline";
@@ -31,6 +32,8 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
   const time = (t: number) => inZone(new Date(t).toISOString(), zone);
   const event = kindOf(p.alert_name_en);
   const begins = Date.parse(p.validity_datetime ?? "");
+  const severity = SEVERITY[p.risk_colour_en?.toLowerCase() ?? ""] ?? "Minor";
+  const advice = canadaAdvice(event, p.alert_type, severity);
   const fr = lang === "fr";
   const pick = (en: string | null | undefined, french: string | null | undefined) => ((fr && french) || en || "").trim();
   return {
@@ -38,7 +41,8 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     id: `eccc:${id}`,
     event,
     headline: null,
-    severity: SEVERITY[p.risk_colour_en?.toLowerCase() ?? ""] ?? "Minor",
+    severity,
+    ...(advice && { advice }),
     urgency: "Unknown",
     certainty: "Unknown",
     sent: time(sent),

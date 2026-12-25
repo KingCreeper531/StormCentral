@@ -11,6 +11,7 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
+import { canadaAdvice } from "../canada-advice";
 import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
@@ -388,6 +389,7 @@ export function parseWatchOutlines(fc: FeatureCollection<WatchOutlineProps>, now
 
 /* ---------- Canada: Environment and Climate Change Canada ---------- */
 
+const ECCC_SEVERITY: Record<string, string> = { yellow: "Moderate", orange: "Severe", red: "Extreme" };
 const ECCC_RISK: Record<string, string> = { yellow: "#facc15", orange: "#f97316", red: "#dc2626" };
 /** Not by `\b`, for which "ê" is no letter: "Les SuêTes". */
 const titleCase = (s: string) => s.replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, before: string, c: string) => before + c.toUpperCase());
@@ -430,8 +432,9 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
     const geometry = merge(polys);
     if (!geometry) return [];
     const event = titleCase(p.alert_name_en!.trim());
-    const type = p.alert_type ?? "";
-    const category: AlertCategory = type === "warning" ? "warning" : type === "watch" ? "watch" : type === "advisory" ? "advisory" : "statement";
+    const severity = ECCC_SEVERITY[p.risk_colour_en?.toLowerCase() ?? ""] ?? "Minor";
+    const advice = canadaAdvice(event, p.alert_type, severity);
+    const category: AlertCategory = (["warning", "watch", "advisory"] as const).find((c) => c === p.alert_type) ?? "statement";
     return [
       alert({
         source: "eccc",
@@ -443,7 +446,8 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
         areaDesc: [...areas(p).keys()].join("; "),
         sender: "Environment and Climate Change Canada",
         description: ecccText(p),
-        severity: p.risk_colour_en === "red" ? "Extreme" : p.risk_colour_en === "orange" ? "Severe" : p.risk_colour_en === "yellow" ? "Moderate" : "Minor",
+        severity,
+        ...(advice && { advice }),
         color: (p.risk_colour_en && ECCC_RISK[p.risk_colour_en.toLowerCase()]) || hazardColor(event) || CATEGORY_COLORS[category],
         category,
         url: "https://weather.gc.ca/warnings/index_e.html",
