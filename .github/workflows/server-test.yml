@@ -122,6 +122,9 @@ jobs:
           curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
       - name: Settings that Caddy doesn't take leave the app and Caddy as they are
         run: |
+          # Ubuntu's own updates can hold the installer up for minutes, and by then the timer would have built main and
+          # restarted the app: that's not what is looked at here.
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
           before=$(sudo md5sum /etc/caddy/Caddyfile)
           pid=$(systemctl show -p MainPID --value stormcentral-app)
           refused() { # refused "What it says" (what is wrong is in setup.env)
