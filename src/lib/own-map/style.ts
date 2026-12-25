@@ -192,7 +192,8 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     paint: { "text-color": color, "text-halo-color": c.halo, "text-halo-width": 1.2, ...paint },
   });
   const along = { "symbol-placement": "line", "text-max-angle": 35, "text-padding": 4 };
-  // A road that goes on in the next tile gets its first name half of this from the edge: with MapLibre's own 250, short pieces of main roads had none.
+  // A road cut by a tile's edge gets its first name half of this from there. With MapLibre's own 250, many of a downtown's
+  // main roads had none for lack of room; 140 names the most of them, closer together none are won and names get in each other's way.
   const often = { ...along, "symbol-spacing": 140 };
   const water = { "text-font": ITALIC };
   const wet = { "text-halo-color": c.waterHalo, "text-halo-width": 1 };
