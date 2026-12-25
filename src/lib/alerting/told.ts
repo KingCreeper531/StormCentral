@@ -173,9 +173,10 @@ export function noteRuns(runs: Runs, told: Told, alerts: readonly WeatherAlert[]
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
  * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
- * and may still go on is left out (`runs`). `gone`: it isn't over, only missing from this list (goneForGood).
+ * and may still go on is left out (`runs`, by `listNow`, the time where the list comes from: on a slow clock, a late
+ * bulletin would look taken back). `gone`: it isn't over, only missing from this list (goneForGood).
  */
-export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, runs: Runs = {}): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
+export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, runs: Runs = {}, listNow = now): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
   const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
   const here = `@${place}`;
   return Object.keys(told.ends)
@@ -184,7 +185,7 @@ export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: st
       const event = k.slice(0, -here.length);
       const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
       const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event) && isPast(runs[k] ?? 0, now)) return [];
+      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event) && isPast(runs[k] ?? 0, listNow)) return [];
       return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
     });
 }
@@ -206,7 +207,8 @@ export const spotTold = (spots: Spots, event: string, place: string, here: strin
 
 /**
  * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
- * none has yet, and those from before that time don't count, since this device was told of the warning in another way then.
+ * none has yet, and those from before that time don't count: a list of that time had the warning, or this device was told
+ * of it in another way then.
  */
 export type Missing = Record<string, number>;
 const GAP_MS = 60_000;
@@ -222,6 +224,22 @@ export function goneForGood(missing: Missing, event: string, place: string, list
   if (since != null && !(listAt > -since)) return false;
   if (Number.isFinite(listAt)) missing[key] = listAt;
   return false;
+}
+
+/** Notes that the list of `listAt` has the warning. One of the NWS's servers can be minutes behind the others: a list from before that isn't missing it. */
+export function stillListed(missing: Missing, event: string, place: string, listAt: number) {
+  const key = `${event}@${place}`;
+  if (!Number.isFinite(listAt)) delete missing[key];
+  else if (!(Math.abs(missing[key] ?? 0) > listAt)) missing[key] = -listAt;
+}
+
+/** The first list without a warning whose notification was taken down for that, by event and the place's spot: a list from before it still has the warning, and that's no news. */
+export type Down = Record<string, number>;
+export const wasTakenDown = (down: Down, event: string, spot: string, listAt: number) => listAt < (down[`${event}@${spot}`] ?? 0);
+
+/** Drops those no server can be behind by. */
+export function forgetDown(down: Down, now: number) {
+  for (const [k, at] of Object.entries(down)) if (at + KEEP_MS < now) delete down[k];
 }
 
 /** Drops what ended long enough ago. */

@@ -620,7 +620,7 @@ describe("noting what was told", () => {
       await checkWarnings(cfg(), io);
       expect(kv.get(TOLD_KEYS[0])!.includes("KOUN.TO.W.0045")).toBe(left);
     }
-    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}", "{}", "{}"]);
+    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}", "{}", "{}", "{}"]);
   });
 });
 

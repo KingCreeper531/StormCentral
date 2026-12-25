@@ -74,7 +74,7 @@ public class CanadaTextTest {
         }
         assertEquals("[1, 0, 1, 0]", java.util.Arrays.toString(news));
         // Off the list before its end: missing, and gone once a second list lacks it too.
-        List<WarningRules.News> since = WarningRules.sinceTold(told, levels, listed(), "home", now, new JSONObject());
+        List<WarningRules.News> since = WarningRules.sinceTold(told, levels, listed(), "home", now, new JSONObject(), now);
         assertFalse(since.isEmpty());
         for (WarningRules.News n : since) assertTrue(n.gone && n.event.startsWith("eccc:"));
     }

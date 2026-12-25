@@ -1,5 +1,5 @@
 {
- "about": "Which notifications still show after each look at the list, on the page (taken-back.test.ts) and on Android (WarningRulesTest.java). The list has only what is in effect, and a message drops off it when it runs out, hours before its warning ends: so one that is missing was taken back, or its next bulletin is late. Event lines and times are from the texts of the National Weather Service in the archive at mesonet.agron.iastate.edu; the texts are left out. Each look is taken twice, a minute apart: what goes, goes with the second.",
+ "about": "Which notifications still show after each look at the list, on the page (taken-back.test.ts) and on Android (WarningRulesTest.java). The list has only what is in effect, and a message drops off it when it runs out, hours before its warning ends: so one that is missing was taken back, or its next bulletin is late. Event lines and times are from the texts of the National Weather Service in the archive at mesonet.agron.iastate.edu; the texts are left out. Each look is taken twice, a minute apart: what goes, goes with the second. `list`: the list's own time, where the server that answers is behind the others. `slow`: by how many minutes the phone's clock is.",
  "stories": [
   {
    "name": "Hartford, January 28, 2022: a winter storm warning replaced by a blizzard warning",
@@ -227,6 +227,250 @@
      "showing": [
       "KGYX.BZ.W.0001"
      ]
+    }
+   ]
+  },
+  {
+   "name": "made up from that: then a server answers that is a quarter of an hour behind, and has the warning that was replaced but not the new one",
+   "messages": {
+    "storm": {
+     "id": "h1",
+     "references": [],
+     "sent": "2022-01-28T08:21:00Z",
+     "effective": "2022-01-28T08:21:00Z",
+     "expires": "2022-01-28T16:30:00Z",
+     "ends": "2022-01-30T00:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Winter Storm Warning",
+     "headline": "Winter Storm Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KOKX.WS.W.0002.000000T0000Z-220130T0000Z/"
+      ]
+     }
+    },
+    "blizzard": {
+     "id": "h2",
+     "references": [],
+     "sent": "2022-01-28T14:59:00Z",
+     "effective": "2022-01-28T14:59:00Z",
+     "expires": "2022-01-28T22:00:00Z",
+     "ends": "2022-01-30T00:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KOKX.BZ.W.0001.000000T0000Z-220130T0000Z/"
+      ]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2022-01-28T08:23:00Z",
+     "listed": [
+      "storm"
+     ],
+     "showing": [
+      "KOKX.WS.W.0002"
+     ]
+    },
+    {
+     "at": "2022-01-28T15:01:00Z",
+     "listed": [
+      "blizzard"
+     ],
+     "showing": [
+      "KOKX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T15:03:00Z",
+     "list": "2022-01-28T14:48:00Z",
+     "listed": [
+      "storm"
+     ],
+     "showing": [
+      "KOKX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T15:06:00Z",
+     "listed": [
+      "blizzard"
+     ],
+     "showing": [
+      "KOKX.BZ.W.0001"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "made up from that: right after the next bulletin a server answers that doesn't have it yet",
+   "messages": {
+    "new": {
+     "id": "m1",
+     "references": [],
+     "sent": "2022-01-28T09:11:00Z",
+     "effective": "2022-01-28T09:11:00Z",
+     "expires": "2022-01-28T17:15:00Z",
+     "ends": "2022-01-30T11:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KGYX.BZ.W.0001.000000T0000Z-220130T1100Z/"
+      ]
+     }
+    },
+    "next": {
+     "id": "m2",
+     "references": [],
+     "sent": "2022-01-28T20:21:00Z",
+     "effective": "2022-01-28T20:21:00Z",
+     "expires": "2022-01-29T04:30:00Z",
+     "ends": "2022-01-30T11:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.CON.KGYX.BZ.W.0001.000000T0000Z-220130T1100Z/"
+      ]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2022-01-28T09:13:00Z",
+     "listed": [
+      "new"
+     ],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T17:20:00Z",
+     "listed": [],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T20:23:00Z",
+     "listed": [
+      "next"
+     ],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T20:25:00Z",
+     "list": "2022-01-28T20:17:00Z",
+     "listed": [],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    },
+    {
+     "at": "2022-01-28T20:28:00Z",
+     "listed": [
+      "next"
+     ],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the coast of Maine once more, on a phone whose clock is half an hour slow",
+   "messages": {
+    "new": {
+     "id": "m1",
+     "references": [],
+     "sent": "2022-01-28T09:11:00Z",
+     "effective": "2022-01-28T09:11:00Z",
+     "expires": "2022-01-28T17:15:00Z",
+     "ends": "2022-01-30T11:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.NEW.KGYX.BZ.W.0001.000000T0000Z-220130T1100Z/"
+      ]
+     }
+    },
+    "next": {
+     "id": "m2",
+     "references": [],
+     "sent": "2022-01-28T20:21:00Z",
+     "effective": "2022-01-28T20:21:00Z",
+     "expires": "2022-01-29T04:30:00Z",
+     "ends": "2022-01-30T11:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Blizzard Warning",
+     "headline": "Blizzard Warning",
+     "description": "",
+     "parameters": {
+      "VTEC": [
+       "/O.CON.KGYX.BZ.W.0001.000000T0000Z-220130T1100Z/"
+      ]
+     }
+    }
+   },
+   "checks": [
+    {
+     "at": "2022-01-28T09:13:00Z",
+     "listed": [
+      "new"
+     ],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ],
+     "slow": 30
+    },
+    {
+     "at": "2022-01-28T17:20:00Z",
+     "listed": [],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ],
+     "slow": 30
+    },
+    {
+     "at": "2022-01-28T19:50:00Z",
+     "listed": [],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ],
+     "slow": 30
+    },
+    {
+     "at": "2022-01-28T20:23:00Z",
+     "listed": [
+      "next"
+     ],
+     "showing": [
+      "KGYX.BZ.W.0001"
+     ],
+     "slow": 30
     }
    ]
   },

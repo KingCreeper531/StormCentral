@@ -10,6 +10,8 @@ type Props = RawAlertFeature["properties"];
 const HOME = { id: "home", name: "Home", lat: 41.76, lon: -72.67 };
 const CFG = { settings: { enabled: true, level: "warnings", watchCurrent: false, custom: false }, places: [HOME], rules: [], units: UNIT_PRESETS.imperial, drone: { altitudeM: 0, profileId: "" } } as unknown as WatchConfig;
 
+type Check = { at: string; list?: string; slow?: number; listed: string[]; showing: string[] };
+
 // Android: showsNoWarningThatWasTakenBack in WarningRulesTest.java.
 describe("notifications that still show", () => {
   it.each(list.stories)("$name", async ({ messages, checks }) => {
@@ -17,12 +19,13 @@ describe("notifications that still show", () => {
     /** On the screen, by id: the name in its title. */
     const screen = new Map<number, string>();
     let told = 0;
-    for (const { at, listed, showing } of checks) {
-      for (const now of [Date.parse(at), Date.parse(at) + 60_000]) {
+    for (const { at, list: ownTime = at, slow = 0, listed, showing } of checks as Check[]) {
+      for (const later of [0, 60_000]) {
+        const now = Date.parse(at) + later - slow * 60_000;
         const alerts = normalizeAlerts(listed.map((m) => ({ geometry: null, properties: (messages as unknown as Record<string, Props>)[m]! })), now);
         const io = {
           now: () => now,
-          listAt: () => now,
+          listAt: () => Date.parse(ownTime) + later,
           fetchAlerts: async () => alerts,
           kvGet: (k: string) => kv.get(k) ?? null,
           kvSet: (k: string, v: string) => void kv.set(k, v),
