@@ -454,3 +454,20 @@ It isn't a fault: ProbTor falls as much (at 2.7 a day from 19 to 7 of 100 right)
 | 5.0 | 59 | 79 (at 4.8) |
 
 The strong level is too strict: too few tornadoes are found there. About 3.3 to 3.7 marks a day leaves room on both sides. This is a look at the same days that the level would be chosen by, so it is a little too good, and it knows nothing of 2026 or of ProbSevere's new version. The level in `net-line/` isn't changed until the keeper and the parent session have decided.
+
+### The newest months by themselves (2026-12-25, 00:26 UTC)
+Asked by the parent session, at the levels as they are (nothing chosen by it). All 560 open days of 2023 to 2025 outside the compare days, 90% ranges, "net-line" at its strong level:
+
+| days | tornadoes | marks a day | right of 100 | found of 100 | ProbTor found, same number of marks | warnings: right, found |
+|---|---|---|---|---|---|---|
+| **since ProbSevere's new version, 2025-08-06 on (74)** | 72, one EF2+ | 0.26 | 32 (15 to 47), 6 marks | 11 (4 to 15) | 7 | 18, 15 |
+| the same months of 2023 and 2024 (153) | 211 | 0.72 | 37 (24 to 47), 41 marks | 21 (12 to 28) | 14 | 32, 36 |
+| 2025 before it (104) | 532 | 3.73 | 34 (25 to 41) | 24 (16 to 31) | 14 | 21, 47 |
+| January to July 2023 and 2024 (229) | 1,424 | 3.64 | 39 (33 to 44) | 24 (19 to 28) | 13 | 28, 49 |
+
+At the weaker level since the new version: 10 right marks of 59 (17 of 100, 9 to 27), 17 found; idea 6 11 of 46 (24, 12 to 37), 15 found, 8 of the 11 early (net-line 5).
+
+Since the change it finds half as much as in the same months before. But ProbTor (7 for 14) and the warnings (15 for 36) fall by as much, and the warnings don't use ProbSevere, so the autumn of 2025 was hard for everybody. Six right marks can't tell more. **Not shown: that it works as well with the new version. Not shown either: that it works worse.**
+
+### The change over three scans: not started here
+Idea 4 is left to others. tornado-scans asked the finished network's inner layer over the last four scans: 49 of 100 pairs, a coin, so nothing is gained by learning its last layers further. tornado-ahead learns a small network of its own on three scans with the question "will one touch down in 3 to 30 minutes", with rotating storms without a tornado as counter-examples. That is the test this log would have proposed next, so it isn't done twice.
