@@ -138,8 +138,10 @@ def seen(a):
         alive = bool((radar[i:j] == r.index[n0]).any())
         i, j = np.searchsorted(t, [x.t - 900, x.t + 1])
         d = np.hypot((la[i:j] - x.lat) * 111.195, (lo[i:j] - x.lon) * 111.195 * np.cos(np.radians(x.lat))) <= 10
-        rows.append((x.Index, d0, r.index[n0], alive, bool((k[i:j][d] >= 5).any()), bool(v[i:j][d].any())))
-    return pd.DataFrame(rows, columns=["i", "km", "near", "alive", "noticed", "tvs"]).set_index("i")
+        # The same 40 km beside it, in four directions: what lies there anyway.
+        beside = [bool(((np.hypot((la[i:j] - x.lat) * 111.195 - 40 * v, (lo[i:j] - x.lon) * 111.195 * np.cos(np.radians(x.lat)) - 40 * u) <= 10) & (k[i:j] >= 5)).any()) for u, v in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        rows.append((x.Index, d0, r.index[n0], alive, bool((k[i:j][d] >= 5).any()), bool(v[i:j][d].any()), *beside))
+    return pd.DataFrame(rows, columns=["i", "km", "near", "alive", "noticed", "tvs", "e", "w", "n", "s"]).set_index("i")
 
 
 if __name__ == "__main__":

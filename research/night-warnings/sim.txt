@@ -1,0 +1,4 @@
+tornadoes of a day alike: 0.075 in the first half, 0.070 in the made-up sets (spread of days 0.6)
+put in  +0.0: found  +0.2 on average; the range holds the truth 98.0 of 100; half a range is 4.0 points; 'yes' or 'better' 2.0 of 100, 'no difference' 42.0
+put in  -5.0: found  -4.7 on average; the range holds the truth 98.0 of 100; half a range is 4.0 points; 'yes' or 'better' 65.0 of 100, 'no difference' 1.5
+put in  -9.9: found  -9.7 on average; the range holds the truth 98.5 of 100; half a range is 3.9 points; 'yes' or 'better' 100.0 of 100, 'no difference' 0.0

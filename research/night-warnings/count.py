@@ -158,6 +158,9 @@ def run(a):
             if d * out[1]["number"] <= 0:
                 break
         print(f"  1, if all of night's times were written {k} min too {word}: {d:+.1f}")
+    if "e" in s:
+        b = [equal(s, k, W[:200]) for k in "ewns"]
+        print(f"  2, the same 40 km beside the tornado (four directions, mean): night {np.mean([x['night'] for x in b]):.1f}, the same by day {np.mean([x['by_day'] for x in b]):.1f}; differences", [round(float(x["number"]), 1) for x in b])
     r = np.random.default_rng(5)
     g = [i for i in a.groupby(HELD).indices.values()]
     f = []
