@@ -55,6 +55,13 @@ const tagOf = (id: number) => `stormcentral-${id}`;
 /** Those this page has showing itself, by id: in the desktop apps, or while there's no service worker. After the page is loaded again they can't be reached. */
 const showing = new Map<number, { note: Notification; since: number }>();
 
+/** How long the service worker may take. No browser is known that never answers, but every later check would wait for it. */
+const WORKER_MS = 4000;
+const inTime = <T, L>(answer: Promise<T>, late: L): Promise<T | L> => {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([answer, new Promise<L>((r) => (timer = setTimeout(() => r(late), WORKER_MS)))]).finally(() => clearTimeout(timer));
+};
+
 /** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. False when it isn't allowed or nothing can show it. */
 export async function showWebNotification(n: AppNotification, silent = false): Promise<boolean> {
   if (webPermission() !== "granted") return false;
@@ -79,7 +86,8 @@ export async function showWebNotification(n: AppNotification, silent = false): P
   // Through the service worker where there is one: it can only take down and replace what it has shown itself, and after the
   // page is loaded again nobody else knows of one from before. Not in the desktop apps: there a click has to bring back the
   // hidden window. (With our server waking this browser, always.)
-  if ((wasSwitchedOn() || !desktopBridge()) && (await show())) return true;
+  // One that doesn't answer mustn't cost the warning: at worst it's there twice.
+  if ((wasSwitchedOn() || !desktopBridge()) && (await inTime(show(), false))) return true;
   try {
     const note = new Notification(n.title, options);
     showing.set(n.id, { note, since: Date.now() });
@@ -94,7 +102,7 @@ export async function showWebNotification(n: AppNotification, silent = false): P
     return true;
   } catch {
     // Mobile browsers (Chrome on Android) only allow notifications through the service worker.
-    return show();
+    return inTime(show(), false);
   }
 }
 
@@ -106,10 +114,13 @@ export async function showWebNotification(n: AppNotification, silent = false): P
 export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<boolean> {
   let done = true;
   const mine = showing.get(id);
-  const reg = mine ? undefined : await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+  const listed = async () => (await (await navigator.serviceWorker?.getRegistration().catch(() => undefined))?.getNotifications?.()) ?? [];
+  const inWorker = mine ? [] : await inTime(listed(), null);
+  // Nobody can say whether it's still up.
+  if (!inWorker) return false;
   // Safari has neither tags nor times: ours are in the notification's data.
   const about = (note: Notification) => (note.data as { tag?: string; at?: number } | null) ?? {};
-  const theirs = ((await reg?.getNotifications?.()) ?? [])
+  const theirs = inWorker
     .filter((note) => (about(note).tag ?? note.tag) === tagOf(id))
     .map((note) => ({ note, since: about(note).at ?? (note as { timestamp?: number }).timestamp ?? 0 }));
   for (const { note, since } of mine ? [mine] : theirs) {

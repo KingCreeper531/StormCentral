@@ -171,4 +171,25 @@ describe("replaceWebNotification", () => {
     (made[0] as unknown as { onclick: () => void }).onclick();
     expect(showWindow).toHaveBeenCalledTimes(1);
   });
+
+  it("doesn't wait for a service worker that never answers", async () => {
+    vi.useFakeTimers();
+    const never = () => new Promise<never>(() => {});
+    const after = async <T>(p: Promise<T>) => (await vi.advanceTimersByTimeAsync(4000), p);
+    try {
+      let made = browser("granted", true, { showNotification: never });
+      expect(await after(showWebNotification(n))).toBe(true);
+      expect(made).toHaveLength(1);
+      made[0]!.close();
+      made = browser("granted", true);
+      vi.stubGlobal("navigator", { serviceWorker: { getRegistration: never } });
+      expect(await after(showWebNotification(n))).toBe(true);
+      expect(made).toHaveLength(1);
+      made[0]!.close();
+      // Whether it's still up nobody can say: it's tried again.
+      expect(await after(replaceWebNotification(7, null, Date.now() + 1))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
