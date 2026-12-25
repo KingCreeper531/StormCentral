@@ -68,7 +68,7 @@ describe("a storm that turns but leads the page only for its rain or hail", () =
     const text = (html: string) => html.replace(/<!-- -->/g, "").replaceAll("&#x27;", "'").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
     return { opening, tracks, lead: (size: "full" | "bar") => text(renderToString(createElement(StormLead, { model, size }))), list: text(renderToString(createElement(StormTracking, { model }))) };
   };
-  const TURNS = "The radar sees it turning.", CALM = "Most storms like it don't make a tornado.", ACT = "If a tornado warning covers you, take cover at once.";
+  const TURNS = "The radar sees it spinning.", CALM = "Most storms like it don't make a tornado.", ACT = "If a tornado warning covers you, take cover at once.";
 
   it("loses nothing its own line told: the heading's text has it, in the phone's bar over the radar too", () => {
     for (const more of [{}, { maxDbz: 54 }, { maxHailIn: 1, severeHailProb: 40, maxDbz: 48 }, { tvs: "TVS" as const, maxHailIn: 1, severeHailProb: 40, maxDbz: 48 }]) {

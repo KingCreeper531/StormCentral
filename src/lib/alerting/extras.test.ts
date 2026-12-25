@@ -365,7 +365,7 @@ describe("storms heading your way", () => {
     const { io: x } = io({ fetchIncomingStorms: async () => [storm({ level: 1, maxHailIn: 0, turns: true })] });
     const [n] = await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), x);
     expect(n!.title).toBe("Strong storm heading for Norman, OK");
-    expect(n!.body).toMatch(/The radar sees it turning\.$/);
+    expect(n!.body).toMatch(/The radar sees it spinning\.$/);
   });
 
   it("calls out rotation", async () => {

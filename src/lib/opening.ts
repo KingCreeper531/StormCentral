@@ -333,7 +333,7 @@ export interface StormWords {
   from: "warning" | "arriving" | "passing";
   /** "Rain and hail about 7:48 PM". */
   title: string;
-  /** "In 13 min, 7 mi west now. Our estimate from radar." */
+  /** "7 mi west now, arrives in 13 min. Our estimate from radar." */
   detail: string;
   /** "Follow official warnings." Belongs next to every estimate. */
   note: string;
@@ -369,7 +369,7 @@ export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): S
       : t("Strong storm about {time}", { time });
   const n = minutesTo(s.arrivesAt, now);
   const where = whereNow(s, place, say);
-  const detail = n >= 1 ? t("In {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
+  const detail = n >= 1 ? t("{distance} {side} now, arrives in {n} min. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
   return { from: "arriving", title, detail, note: t("Follow official warnings."), at: s.arrivesAt, storm: s };
 }
 
@@ -381,7 +381,7 @@ export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): Sto
   const title = t("Rotating storm passes {distance} {side} about {time}", { distance: closest, side: atSide(t(compassWord(s.sideDeg)), t), time });
   const n = minutesTo(s.passesAt, now);
   const where = whereNow(s, place, say);
-  const detail = n >= 1 ? t("Closest in {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
+  const detail = n >= 1 ? t("{distance} {side} now, closest in {n} min. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
   return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, passes: true, storm: s };
 }
 

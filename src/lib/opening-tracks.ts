@@ -46,7 +46,7 @@ function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: str
   const about = t("About {time}.", { time: withArticle(row.time, t) });
   // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
   const turns = row.storm.level >= 3;
-  const risk = !turns ? null : calm ? t("The radar sees it turning. Most storms like it don't make a tornado.") : t("The radar sees it turning.");
+  const risk = !turns ? null : calm ? t("The radar sees it spinning. Most storms like it don't make a tornado.") : t("The radar sees it spinning.");
   const act = turns ? t("If a tornado warning covers you, take cover at once.") : null;
   const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
   if (vars && "closestKm" in row.storm) {
@@ -83,7 +83,7 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean)
   const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
   const rotating = s.level >= 3 && !row.asRain;
   // Nothing else on the map says it of one that is told for its rain or hail.
-  const named = (what: string) => (row.asRain ? t("{what}, turning", { what }) : what);
+  const named = (what: string) => (row.asRain ? t("{what}, storm spins", { what }) : what);
   const where = noStop(t("{distance} {side} now.", { distance: fmt.distanceKm(p.distanceKm), side: atSide(t(compassWord(p.bearingDeg)), t) }));
   const kind = rotating ? "rotation" : hail ? "hail" : "rain";
   return {

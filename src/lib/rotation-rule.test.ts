@@ -102,8 +102,8 @@ describe("what may be said calmly of a rotating storm", () => {
     const { storms, passing, turning } = three(c, warned);
     return trackLines(trackingRows(storms, passing, PROVIDENCE, say, turning), PROVIDENCE, say)[0]!.plain.risk;
   };
-  const CALM = "The radar sees it turning. Most storms like it don't make a tornado.";
-  const PLAIN = "The radar sees it turning.";
+  const CALM = "The radar sees it spinning. Most storms like it don't make a tornado.";
+  const PLAIN = "The radar sees it spinning.";
   const LINE = { ...TVS, tvs: null, maxDbz: 47 };
   it("nothing, under a warning of its own, whatever the page speaks of", () => {
     for (const event of ["Tornado Warning", "Severe Thunderstorm Warning"]) expect(risk(TVS, stormWarned([alert(event, box(now, 0.05))], NOW, true))).toBe(PLAIN);
@@ -136,10 +136,10 @@ describe("a rotating storm that only gets its line", () => {
   it("has it in the storm tracking, once, in sight, with what it can mean", () => {
     const lines = rows(GREENWOOD);
     expect(lines).toHaveLength(1);
-    expect(lines[0]!.plain).toMatchObject({ head: "Rotating storm heading here", risk: "The radar sees it turning. Most storms like it don't make a tornado.", act: "If a tornado warning covers you, take cover at once." });
+    expect(lines[0]!.plain).toMatchObject({ head: "Rotating storm heading here", risk: "The radar sees it spinning. Most storms like it don't make a tornado.", act: "If a tornado warning covers you, take cover at once." });
     // Beside a storm's warning nothing calms.
     const { turning: t2 } = three(GREENWOOD);
-    expect(trackLines(trackingRows([], [], PROVIDENCE, say, t2), PROVIDENCE, say, () => false)[0]!.plain).toMatchObject({ risk: "The radar sees it turning.", act: "If a tornado warning covers you, take cover at once." });
+    expect(trackLines(trackingRows([], [], PROVIDENCE, say, t2), PROVIDENCE, say, () => false)[0]!.plain).toMatchObject({ risk: "The radar sees it spinning.", act: "If a tornado warning covers you, take cover at once." });
     const { storms, turning } = three(GREENWOOD);
     const o = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
     // Its rain and hail lead, as any storm's would.
@@ -155,12 +155,12 @@ describe("a rotating storm that only gets its line", () => {
     const lead = page([{ ...GREENWOOD, maxHailIn: 0, severeHailProb: 0, maxDbz: 52 }]);
     expect(lead.o.storm!.title).toMatch(/^Strong storm about/);
     expect(saidByLead(lead.o, lead.tracks)).toBe(true);
-    const risk = "The radar sees it turning. Most storms like it don't make a tornado.";
+    const risk = "The radar sees it spinning. Most storms like it don't make a tornado.";
     expect(lead.tracks[0]!.plain).toMatchObject({ head: "Heavy rain here", risk, act: "If a tornado warning covers you, take cover at once." });
     expect(lead.spoken).toMatchObject({ title: lead.o.storm!.title, at: lead.o.storm!.at, turns: risk });
     // Its triangle keeps its key.
     const signed = page([{ ...GREENWOOD, tvs: "TVS", maxDbz: 48 }]);
-    expect(stormMarks(signed.tracks, PROVIDENCE, NOW)[0]).toMatchObject({ kind: "hail", tvs: "TVS", short: "Rain, hail, turning", lines: ["Heaviest rain and hail, turning,", expect.anything()] });
+    expect(stormMarks(signed.tracks, PROVIDENCE, NOW)[0]).toMatchObject({ kind: "hail", tvs: "TVS", short: "Rain, hail, storm spins", lines: ["Heaviest rain and hail, storm spins,", expect.anything()] });
     // With others on their way it's in the list, by the same name; one behind it that turns has its line as before.
     const behind = { ...GREENWOOD, id: "BOX-Y2", stormId: "Y2", ...destination(PROVIDENCE, 225, 50) } as StormCell;
     const two = page([GREENWOOD, behind]);
@@ -193,7 +193,7 @@ describe("a rotating storm that only gets its line", () => {
     const passes = { ...line, id: "BOX-P1", stormId: "P1", ...destination(destination(PROVIDENCE, 135, 13), 225, 40), maxDbz: 52, tvs: "TVS" } as StormCell;
     const only = spoken([line]);
     expect(only.opening.storm).toBeNull();
-    expect(only.said).toMatchObject({ title: expect.stringMatching(/^Rotating storm about/), at: only.tracks[0]!.at, turns: "The radar sees it turning. Most storms like it don't make a tornado." });
+    expect(only.said).toMatchObject({ title: expect.stringMatching(/^Rotating storm about/), at: only.tracks[0]!.at, turns: "The radar sees it spinning. Most storms like it don't make a tornado." });
     const both = spoken([passes, line]);
     expect(both.opening.storm!.passes).toBe(true);
     expect(both.said!.storm!.id).toBe(line.id);

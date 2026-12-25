@@ -330,7 +330,7 @@ export const RADAR: Record<string, string> = {
   // color-hint.tsx
   "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
   "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",
-  "The radar sees this storm turning. That doesn't mean a tornado.": "El radar ve que esta tormenta gira. Eso no significa que haya un tornado.",
+  "The radar sees this storm spinning. That doesn't mean a tornado.": "El radar ve vientos que giran dentro de esta tormenta. Eso no significa que haya un tornado.",
   "When a tornado warning covers your place, take cover at once.": "Cuando un aviso de tornado cubra tu lugar, refúgiate de inmediato.",
   "arrives in about {n} min": "llega en unos {n} min",
   "{distance} {side} of {place} at {time}": "a {distance} {side} de {place} a {time}",
