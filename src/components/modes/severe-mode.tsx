@@ -168,17 +168,20 @@ export function SevereMode() {
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
   const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
-  const mapGives = over > 1 && over <= MAP_GIVES;
-  const barCovered = over > MAP_GIVES;
+  // With very large text the map keeps its third, and the time bar goes under the sheet, which has the play button.
+  const gives = large ? 1 : MAP_GIVES;
+  const mapGives = over > 1 && over <= gives;
+  const barCovered = over > gives;
   const padding = useMemo<Padding>(() => {
-    if (!desktop) return { top: 8 + slabH, left: 8, right: 8, bottom: 8 + sheetOver };
+    // On the low map of very large text the place would lie under "Show all".
+    if (!desktop) return { top: 8 + slabH + (large && toggleAll ? 56 : 0), left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH, large, toggleAll]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
