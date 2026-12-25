@@ -3,7 +3,7 @@
  * the times of the NWS alerts for it ("2026-12-22T19:21:00-06:00").
  */
 import type { WeatherAlert } from "./api/types";
-import type { LatLon } from "./geo";
+import { haversineKm, type LatLon } from "./geo";
 
 /** Where the NWS warns, except the two below. */
 const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "Pacific/Guam", "Pacific/Pago_Pago"];
@@ -55,3 +55,35 @@ export const writtenElsewhere = (alerts: readonly Sent[], zone: string) =>
     const w = written(a);
     return !!w && reads(zone, w.at) !== w.clock;
   });
+
+const KEPT_KEY = "stormcentral:place-zone";
+/** My location is never twice the very same. */
+const SAME_PLACE_KM = 5;
+
+type Kept = LatLon & { zone: string };
+/** undefined: not looked yet. */
+let kept: Kept | null | undefined;
+
+/** For the next time the app opens: the zone the forecast named for this place. */
+export function keepZone({ lat, lon }: LatLon, zone: string): void {
+  if (zone === keptZone({ lat, lon })) return;
+  kept = { lat, lon, zone };
+  try {
+    localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
+  } catch {
+    /* no storage, or it's full: next time the zone is known when the forecast is */
+  }
+}
+
+/** The zone the forecast named for this place the last time. A warning is on the screen before the forecast is, and its time shouldn't change then. */
+export function keptZone(place: LatLon): string | undefined {
+  if (kept === undefined) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEPT_KEY) ?? "null") as Partial<Kept> | null;
+      kept = saved && typeof saved.zone === "string" && Number.isFinite(saved.lat) && Number.isFinite(saved.lon) ? (saved as Kept) : null;
+    } catch {
+      kept = null;
+    }
+  }
+  return kept && haversineKm(kept, place) <= SAME_PLACE_KM ? kept.zone : undefined;
+}

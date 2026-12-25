@@ -1,7 +1,6 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { AnimatePresence, motion } from "motion/react";
 import { Info } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCalmMap } from "@/hooks/use-calm-map";
@@ -22,7 +21,7 @@ import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-car
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
-import { Archive, ColorHint, Drawing, LoopExport } from "../radar/on-demand";
+import { Archive, ColorHint, Drawing, FloatingDetail, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
@@ -43,13 +42,6 @@ const TALL_QUERY = "(width < 64rem) and (min-height: 900px)";
 /** Where a detail fits on the map between the legend and the tools. Elsewhere it takes the list's place in the panel. */
 const FLOAT_QUERY = "(min-width: 1420px) and (min-height: 600px)";
 const DETAIL_W = 380;
-
-const appear = {
-  initial: { opacity: 0, y: -4 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -4 },
-  transition: { duration: 0.18, ease: "easeOut" },
-} as const;
 
 /** 15 km to every side of a place: what a map opens on for storms on their way there, beside their arrows. */
 function around({ lat, lon }: LatLon): PolygonalGeometry {
@@ -425,15 +417,13 @@ export function SevereMode() {
             {/* Details, where the map has room for them beside the storm. */}
             {floating && (
               <div className="pointer-events-none absolute top-4 right-[106px] bottom-4 z-[36]" style={{ width: DETAIL_W }}>
-                <AnimatePresence mode="wait">
+                <FloatingDetail id={active && `${active.kind}-${active.id}`}>
                   {active && (
-                    <motion.div key={`${active.kind}-${active.id}`} {...appear} {...MAP_OVERLAY} className="on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain">
-                      <DetailBox active={active}>
-                        <SelectionDetail active={active} data={data} opening={opening} onFocus={actions.focusPoint} onClose={clearSelection} />
-                      </DetailBox>
-                    </motion.div>
+                    <DetailBox active={active}>
+                      <SelectionDetail active={active} data={data} opening={opening} onFocus={actions.focusPoint} onClose={clearSelection} />
+                    </DetailBox>
                   )}
-                </AnimatePresence>
+                </FloatingDetail>
               </div>
             )}
           </div>
