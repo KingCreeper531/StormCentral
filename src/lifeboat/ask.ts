@@ -3,15 +3,16 @@
  * stands on its own for the hours when our server is down, so everything here goes from the browser straight to
  * api.weather.gov. The alerts are read and sorted by the app's own code.
  */
-import { readAlerts } from "../lib/alerts";
+import { alertCategory, calledEvent, readAlerts } from "../lib/alerts";
 import type { WeatherAlert } from "../lib/api/types";
 import { whenText } from "../lib/alert-when";
 import { pointAlertsUrl, NWS } from "../lib/early";
+import type { Translator } from "../lib/i18n/core";
+import { eventName } from "../lib/i18n/nws-events";
 import { hearList } from "../lib/device-clock";
 import { trueNow } from "../lib/feeds/true-time";
 import { outsideUs } from "../lib/outside-us";
 import { byDanger, slabLevel } from "../lib/warning-advice";
-import { alertCategory } from "../lib/alerts";
 
 /** A spot, or a county as the weather service names it ("OKC109"). */
 export type Where = { lat: number; lon: number } | { county: string; name: string };
@@ -114,6 +115,9 @@ export function wordOf(answer: Answer | null, failed: number, now: number, abroa
   if (answer.alerts.some((a) => slabLevel(a) || alertCategory(a.event) === "warning")) return "warned";
   return answer.unread ? "partly" : "none";
 }
+
+/** An emergency goes by that name, as in the app: never by its warning's. */
+export const nameOf = (a: WeatherAlert, t: Translator) => eventName(t.lang, calledEvent(a));
 
 /** The slabs, the other warnings with a heading of their own (a major flood is no "also"), and the rest. */
 export function groups(alerts: WeatherAlert[]) {

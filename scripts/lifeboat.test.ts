@@ -6,7 +6,7 @@ import checks from "../src/lib/alerting/reader-checks.json";
 import { readAlerts, type RawAlertFeature } from "../src/lib/alerts";
 import { ES } from "../src/lib/i18n/es";
 import { addWords, translator } from "../src/lib/i18n/core";
-import { ask, EVERY_MS, forCounty, groups, isDue, NotCovered, questions, radarPicture, stateNumber, untilOf, wordOf, type Answer } from "../src/lifeboat/ask";
+import { ask, EVERY_MS, forCounty, groups, isDue, nameOf, NotCovered, questions, radarPicture, stateNumber, untilOf, wordOf, type Answer } from "../src/lifeboat/ask";
 import { LIFEBOAT } from "../src/lifeboat/words";
 import { US_STATES } from "../src/lib/us-states";
 import floods from "./lifeboat-floods.json";
@@ -184,6 +184,22 @@ describe("what it says", () => {
     const all = [...alerts, ...readAlerts([alert("Tornado Warning"), alert("Wind Advisory")], NOW).alerts];
     const { slabs, warnings, others } = groups(all);
     expect([slabs, warnings, others].map((g) => g.map((a) => a.event))).toEqual([["Tornado Warning"], Array(3).fill("Flood Warning"), ["Wind Advisory"]]);
+  });
+
+  it("calls an emergency by its name", () => {
+    addWords("es", ES);
+    const said = (event: string, description: string, parameters: object) => {
+      const f = alert(event) as unknown as { properties: Record<string, unknown> };
+      Object.assign(f.properties, { description, parameters });
+      const [a] = readAlerts([f as unknown as RawAlertFeature], NOW).alerts;
+      return [nameOf(a!, translator("en")), nameOf(a!, translator("es"))];
+    };
+    const flood = "This is a FLASH FLOOD EMERGENCY for Norman. This is a PARTICULARLY DANGEROUS SITUATION. SEEK HIGHER GROUND NOW!";
+    expect(said("Flash Flood Warning", flood, { flashFloodDamageThreat: ["CATASTROPHIC"] })).toEqual(["Flash Flood Emergency", "Emergencia de inundaciones repentinas"]);
+    // Without the tag its words say it.
+    expect(said("Flash Flood Warning", flood, {})[0]).toBe("Flash Flood Emergency");
+    expect(said("Tornado Warning", "...TORNADO EMERGENCY for Norman...", { tornadoDamageThreat: ["CATASTROPHIC"] })).toEqual(["Tornado Emergency", "Emergencia de tornado"]);
+    expect(said("Tornado Warning", "A tornado is possible.", {})).toEqual(["Tornado Warning", "Aviso de tornado"]);
   });
 
   it("asks every minute, and also when the clock was put back", () => {
