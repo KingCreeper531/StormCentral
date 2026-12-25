@@ -12,14 +12,13 @@ import type { AppNotification } from "./types";
 const WARNINGS_CHANNEL = "warnings";
 const ALERTS_CHANNEL = "alerts";
 
-async function plugin() {
-  return (await import("@capacitor/local-notifications")).LocalNotifications;
-}
+/** Its module, never the plugin itself: a plugin has an answer to every name, `then` too, and whoever waits for one waits forever. */
+const plugin = () => import("@capacitor/local-notifications");
 
 let channels: Promise<void> | null = null;
 function ensureChannels() {
   channels ??= plugin()
-    .then(async (ln) => {
+    .then(async ({ LocalNotifications: ln }) => {
       await ln.createChannel({ id: WARNINGS_CHANNEL, name: "Weather warnings", description: "NWS warnings for your places", importance: 5, visibility: 1, vibration: true });
       await ln.createChannel({ id: ALERTS_CHANNEL, name: "Custom alerts", description: "Your custom weather alerts", importance: 4, visibility: 1 });
     })
@@ -32,7 +31,7 @@ function ensureChannels() {
 export type NativePermission = "granted" | "denied" | "default";
 
 export async function nativePermission(request: boolean): Promise<NativePermission> {
-  const ln = await plugin();
+  const { LocalNotifications: ln } = await plugin();
   const s = request ? await ln.requestPermissions() : await ln.checkPermissions();
   return s.display === "granted" ? "granted" : s.display === "denied" ? "denied" : "default";
 }
@@ -40,7 +39,7 @@ export async function nativePermission(request: boolean): Promise<NativePermissi
 export async function showNativeNotification(n: AppNotification) {
   if (n.kind === "warning") sayTold();
   await ensureChannels();
-  const ln = await plugin();
+  const { LocalNotifications: ln } = await plugin();
   await ln.schedule({
     notifications: [
       {

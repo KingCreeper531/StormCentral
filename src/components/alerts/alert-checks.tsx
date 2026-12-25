@@ -356,19 +356,20 @@ export function AlertChecks() {
     () => false,
   );
   // Which checks this Android build does natively (older builds: the original four).
-  const [nativeFeatures, setNativeFeatures] = useState<NativeFeature[]>(LEGACY_NATIVE);
+  const [nativeFeatures, setNativeFeatures] = useState<NativeFeature[] | null>(null);
   useEffect(() => {
     if (!nativeChecks) return;
     let live = true;
     void nativeAlerts
       .status()
-      .then((s) => live && Array.isArray(s.features) && setNativeFeatures(s.features as NativeFeature[]))
-      .catch(() => {});
+      .then((s) => live && setNativeFeatures(Array.isArray(s.features) ? (s.features as NativeFeature[]) : LEGACY_NATIVE))
+      .catch(() => live && setNativeFeatures(LEGACY_NATIVE));
     return () => {
       live = false;
     };
   }, [nativeChecks]);
-  const nativeKey = nativeChecks ? nativeFeatures.join(",") : "";
+  // Null until it has said so: the page mustn't tell what Android tells too.
+  const nativeKey = nativeChecks ? (nativeFeatures?.join(",") ?? null) : "";
 
   // A round whose settings changed runs right away: an extra switched on is told within seconds, not on its next turn.
   const rounds = useRef<{ run: Record<Round, () => void>; by: Record<Round, string> | null } | null>(null);
@@ -390,7 +391,7 @@ export function AlertChecks() {
   // Starts as soon as both the setting and the permission are on (the
   // permission prompt usually answers after the switch is flipped).
   useEffect(() => {
-    if (!enabled || !allowed) return;
+    if (!enabled || !allowed || nativeKey == null) return;
     let stopped = false;
     let release: (() => void) | null = null;
     const timers: ReturnType<typeof setInterval>[] = [];
