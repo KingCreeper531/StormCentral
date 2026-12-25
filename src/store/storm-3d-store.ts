@@ -17,7 +17,7 @@ export type Storm3dState =
   | { is: "empty"; mb: number; time: number }
   | { is: "failed" }
   | { is: "none" }
-  | { is: "shown"; time: number; /** Over the ground: its top, and how high its heaviest rain goes (null: none that heavy). */ heightKm: number; heavyKm: number | null; more: boolean; awayKm: number; blindKm: number; /** When a newer one is there. */ newer: number | null };
+  | { is: "shown"; time: number; /** Over the ground under it: its top, and how high its heaviest rain goes (null: none that heavy). */ heightKm: number; heavyKm: number | null; more: boolean; awayKm: number; blindKm: number; /** When a newer one is there. */ newer: number | null };
 
 export const useStorm3d = create<{
   cell: Storm3dCell | null;
@@ -28,7 +28,12 @@ export const useStorm3d = create<{
   filled: boolean;
   /** This device's graphics can't draw it. */
   broken: boolean;
-}>(() => ({ cell: null, state: { is: "looking" }, wanted: null, filled: true, broken: false }));
+  /** The storm is in the picture. Where it isn't, the map is the flat radar's again: without it the place there would look dry. */
+  inView: boolean;
+}>(() => ({ cell: null, state: { is: "looking" }, wanted: null, filled: true, broken: false, inView: false }));
 
-export const showStorm3d = (cell: Storm3dCell) => useStorm3d.setState({ cell, state: { is: "looking" }, wanted: null, broken: false });
-export const closeStorm3d = () => useStorm3d.setState({ cell: null, state: { is: "looking" }, wanted: null });
+/** The storm stands in for the flat radar: that's put away, and the loop waits. */
+export const standsAlone = (s: { state: Storm3dState; inView: boolean }) => s.state.is === "shown" && s.inView;
+
+export const showStorm3d = (cell: Storm3dCell) => useStorm3d.setState({ cell, state: { is: "looking" }, wanted: null, broken: false, inView: false });
+export const closeStorm3d = () => useStorm3d.setState({ cell: null, state: { is: "looking" }, wanted: null, inView: false });

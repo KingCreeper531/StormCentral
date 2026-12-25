@@ -171,7 +171,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
   const own = useOwnMap();
   const f = loop.frames[loop.index];
   // A storm in 3D is one radar's, and hides the flat map.
-  const in3d = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  const in3d = useStorm3d((s) => (s.state.is === "shown" && s.inView ? s.state.time : null));
   const by = useStorm3d((s) => s.cell?.icao);
   const ours = ownMapCaption(own, now, t);
   if (by && in3d != null) return t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: by }), time: clockIn(timeZone, in3d, t.locale) });

@@ -63,13 +63,20 @@ export async function sectorOf(urls: readonly string[], load: Load, moment: Mome
   const wanted = await piecesWanted();
   await bring(wanted ?? urls.map((_, i) => i));
   const pieces = [...have].sort((a, b) => a[0] - b[0]).map(([, b]) => b);
-  const whole = new Uint8Array(pieces.reduce((n, b) => n + b.length, 0));
+  const joined = new Uint8Array(pieces.reduce((n, b) => n + b.length, 0));
   let at = 0;
   for (const b of pieces) {
-    whole.set(b, at);
+    joined.set(b, at);
     at += b.length;
   }
-  return parseLevel2Volume(whole, moment);
+  return parseLevel2Volume(joined, moment);
+
+  /** Which way a piece looks, when it's all of a turn's piece that it should be. */
+  function whole(piece: number, turn: number, pieces: number) {
+    const recs = recordsOf(have.get(piece)!, 0);
+    const way = recs.length === 1 ? wayOf(recs[0]!) : null;
+    return way && way.turn === turn + 1 && Math.abs(((way.till - way.from + 360) % 360) - 360 / pieces) <= 3 ? way : null;
+  }
 
   /** Null when the volume isn't as its pattern says. */
   async function piecesWanted(): Promise<number[] | null> {
@@ -86,12 +93,13 @@ export async function sectorOf(urls: readonly string[], load: Load, moment: Mome
     const out: number[] = [];
     for (const i of needed) {
       const { pieces } = turns[i]!;
-      const recs = recordsOf(have.get(starts[i]!)!, 0);
-      const way = recs.length === 1 ? wayOf(recs[0]!) : null;
-      const width = way && (way.till - way.from + 360) % 360;
-      if (!way || way.turn !== i + 1 || Math.abs(width! - 360 / pieces) > 3) return null;
+      const way = whole(starts[i]!, i, pieces);
+      if (!way) return null;
       out.push(...piecesToward(way.from, pieces, toward).map((k) => starts[i]! + k));
     }
-    return out;
+    await bring(out);
+    // Each of them, or a hole in the storm would pass for clear air.
+    const ok = needed.every((i) => out.every((k) => k < starts[i]! || k >= starts[i]! + turns[i]!.pieces || whole(k, i, turns[i]!.pieces)));
+    return ok ? out : null;
   }
 }

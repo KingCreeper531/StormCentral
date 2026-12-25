@@ -63,6 +63,11 @@ async function afterWarnings(client: QueryClient) {
   for (const until = Date.now() + WARNINGS_FIRST_MS; client.isFetching({ queryKey: ["alerts"] }) && Date.now() < until; ) await new Promise((r) => setTimeout(r, 200));
 }
 
+/** A place further than this from the one before is another one, and no better fix of the same. */
+const MOVED_KM = 10;
+/** The storm counts as in the picture with its middle on the map, this near to the map's, and seen from no higher than this zoom. */
+const SEEN = { km: 80, zoom: 8 };
+
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
 export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon }) {
@@ -93,6 +98,16 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     retry: 1,
   });
   const storm = scan.data;
+  // Another place was picked: the map goes there, and the storm stays behind.
+  const [opened] = useState(place);
+  const moved = haversineKm(opened, place) > MOVED_KM;
+  const leaves = useRef(false);
+  useEffect(() => {
+    leaves.current = moved;
+    if (moved) closeStorm3d();
+  }, [moved]);
+  // The ground under the storm, as soon as the map in 3D knows it; the radar's own until then.
+  const [groundKm, setGroundKm] = useState<number | null>(null);
   const filled = useStorm3d((s) => s.filled);
   const layer = useRef<Storm3dLayer | null>(null);
 
@@ -131,7 +146,12 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
       canvas.style.background = "";
       if (!mapAlive(map)) return;
       map.setMaxPitch(map.getTerrain() ? MAX_PITCH : map.getMaxPitch());
-      map.easeTo({ ...before, pitch: Math.min(before.pitch, MAX_PITCH), duration: reduced ? 0 : 700 });
+      // The map is on its way to the other place already.
+      if (leaves.current) return void map.setPadding(before.padding);
+      // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that.
+      setTimeout(() => {
+        if (mapAlive(map)) map.easeTo({ ...before, pitch: map.getTerrain() ? Math.min(before.pitch, MAX_PITCH) : 0, duration: reduced ? 0 : 700 });
+      }, 60);
     };
     // The place as it was when the storm was opened: a GPS fix shouldn't turn the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,17 +175,40 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
   }, [map, storm, dark]);
   useEffect(() => layer.current?.setFilled(filled), [filled]);
 
+  useEffect(() => {
+    if (!map || !mapAlive(map)) return;
+    const look = () => {
+      const { x, y } = map.project([cell.lon, cell.lat]);
+      const { clientWidth, clientHeight } = map.getContainer();
+      const { lat, lng } = map.getCenter();
+      const inView = x >= 0 && y >= 0 && x <= clientWidth && y <= clientHeight && map.getZoom() >= SEEN.zoom && haversineKm({ lat, lon: lng }, cell) <= SEEN.km;
+      if (useStorm3d.getState().inView !== inView) useStorm3d.setState({ inView });
+    };
+    const measure = () => {
+      const [drawn, terrain] = [map.queryTerrainElevation([cell.lon, cell.lat]), map.getTerrain()];
+      if (terrain && drawn != null) setGroundKm(Math.round(drawn / (terrain.exaggeration ?? 1)) / 1000);
+    };
+    look();
+    map.on("move", look);
+    map.on("idle", measure);
+    return () => {
+      map.off("move", look);
+      map.off("idle", measure);
+    };
+  }, [map, cell]);
+
   const state = useMemo<Storm3dState>(() => {
     if (broken) return { is: "failed" };
     if (scan.data && file) {
-      return { is: "shown", time: file.time, heightKm: scan.data.top.km - scan.data.groundKm, heavyKm: scan.data.heavyKm == null ? null : scan.data.heavyKm - scan.data.groundKm, more: scan.data.top.more, awayKm: scan.data.awayKm, blindKm: scan.data.lowestKm, newer: newest && newest.time > file.time ? newest.time : null };
+      const ground = groundKm ?? scan.data.groundKm;
+      return { is: "shown", time: file.time, heightKm: scan.data.top.km - ground, heavyKm: scan.data.heavyKm == null ? null : scan.data.heavyKm - ground, more: scan.data.top.more, awayKm: scan.data.awayKm, blindKm: scan.data.lowestKm + scan.data.groundKm - ground, newer: newest && newest.time > file.time ? newest.time : null };
     }
     if (list.isError || scan.isError) return { is: "failed" };
     if (list.isLoading) return { is: "looking" };
     if (!newest) return { is: "none" };
     const about = { mb: cost(file ?? newest), time: (file ?? newest).time };
     return { is: scan.data === null ? "empty" : file ? "loading" : "asking", ...about };
-  }, [broken, scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
+  }, [broken, groundKm, scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
   useEffect(() => useStorm3d.setState({ state }), [state]);
   // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
   useEffect(() => () => useStorm3d.setState({ state: { is: "looking" } }), []);
@@ -199,7 +242,7 @@ export function Storm3dCard({ now, timeZone, calm, brief, place }: { now: number
               ? t("Loading the full scan from {time}, {n} MB", { time, n: Math.max(1, Math.round(s.mb)) })
               : s.is === "empty"
                 ? t("The scan from {time} has no storm here anymore.", { time })
-                : t("Radar scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
+                : t("Only this storm: scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
   return (
     <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-3 py-2 text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">

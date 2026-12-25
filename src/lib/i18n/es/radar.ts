@@ -516,7 +516,7 @@ export const RADAR: Record<string, string> = {
   "The 3D storm couldn't be loaded.": "No se pudo cargar la tormenta en 3D.",
   "Loading the full scan from {time}, {n} MB": "Cargando el escaneo completo de las {time}, {n} MB",
   "The scan from {time} has no storm here anymore.": "En el escaneo de las {time} ya no hay tormenta aquí.",
-  "Radar scan from {time}, {n} min ago": "Escaneo del radar de las {time}, hace {n} min",
+  "Only this storm: scan from {time}, {n} min ago": "Solo esta tormenta: escaneo de las {time}, hace {n} min",
   "The radar is {distance} away and its lowest beam passes about {height} over the ground there.": "El radar está a {distance} y su haz más bajo pasa ahí a unos {height} sobre el suelo.",
   "Other countries' radar": "Radar de otros países",
   "National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.":

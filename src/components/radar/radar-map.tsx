@@ -77,7 +77,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
 import type { LatLon } from "@/lib/geo";
 import type { RadarData } from "./use-radar-data";
-import { useStorm3d } from "@/store/storm-3d-store";
+import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
 
 const storm3d = () => import("./storm-3d").then((m) => m.Storm3dOnMap);
 /** A storm in 3D, once somebody asked for it: nobody else loads its code. */
@@ -116,7 +116,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
   // A storm in 3D is one scan. The flat radar from another time under it, or the next hour's estimate, would read as one picture with it.
-  const alone = useStorm3d((s) => s.state.is === "shown") && !broadcasting;
+  const alone = useStorm3d(standsAlone) && !broadcasting;
   // The time bar waits at the newest scan, beside it.
   const rest = useRef(() => {});
   useEffect(() => void (rest.current = () => loop.setIndex(Math.max(0, loop.liveCount - 1))));

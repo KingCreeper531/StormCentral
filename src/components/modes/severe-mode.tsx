@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { clockIn } from "@/lib/weather/view";
 import type { PlaceZone } from "@/lib/clock";
-import { closeStorm3d, useStorm3d } from "@/store/storm-3d-store";
+import { closeStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
@@ -63,12 +63,12 @@ function around({ lat, lon }: LatLon): PolygonalGeometry {
 
 /** The loop's keys: Space plays and pauses, the arrows step. */
 /** A storm stands in 3D over the map: it's one scan, and the loop waits. */
-const still = () => useStorm3d.getState().state.is === "shown";
+const still = () => standsAlone(useStorm3d.getState());
 
 /** The time bar, or in its place what the map shows instead of the loop. It keeps its height, so the map doesn't move. */
 function AtRest({ timeZone, scale, children }: { timeZone: PlaceZone; /** The colour scale of a phone's bar: that stays. */ scale?: React.ReactNode; children: React.ReactNode }) {
   const t = useT();
-  const time = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  const time = useStorm3d((s) => (s.state.is === "shown" && s.inView ? s.state.time : null));
   return (
     <div className="relative z-20 shrink-0">
       <div inert={time != null} className={cn(time != null && "invisible")}>
@@ -198,6 +198,11 @@ export function SevereMode() {
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
   const hasFloat = floating && !!active;
+  // A red warning that comes ends the storm in 3D: an older scan is no picture to take cover by, and the flat radar has the newest. Whoever opens it after that wants it. The archive has none.
+  const red = opening.opening.warning?.level === "red" ? opening.opening.warning.alert.id : null;
+  useEffect(() => {
+    if (red || archived) closeStorm3d();
+  }, [red, archived]);
   // A phone's sheet makes room for the storm in 3D.
   const on3d = useStorm3d((s) => s.cell?.id);
   const [had3d, setHad3d] = useState(on3d);
