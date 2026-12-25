@@ -1,6 +1,6 @@
 # Lightning: the tries on the open days
 
-Counted 2026-12-25 by `PLAN.md` with `learn.py` and `judge.py`: 150 open days, every day scored by models that hadn't learned from it or the 3 days around it. 419,605 first strokes. Ranges are 99%, blocks of 5 days drawn again. All lines are in `open-days.txt`. **The 60 check days are still closed; nothing is frozen.**
+Counted 2026-12-25 by `PLAN.md` with `learn.py` and `judge.py`: 150 open days, every day scored by models that hadn't learned from it or the 3 days around it. 419,605 first strokes. Ranges are 99%, blocks of 5 days drawn again. All lines are in `open-days.txt`. **The 60 check days are still closed; frozen since: `final/`.**
 
 **Over the MRMS chance only.** NOAA's LightningCast, made for storms without lightning yet, isn't in a public archive that was found and wasn't compared. So nothing here is "better than NOAA".
 
@@ -31,7 +31,7 @@ Counted 2026-12-25 by `PLAN.md` with `learn.py` and `judge.py`: 150 open days, e
 
 ## The gain is large, so it was doubted
 Checked after the result (`gain.py`, `there.py`); no new try, nothing changed.
-- **Nothing from the future:** every file counts from its real upload, half a minute before "now"; the strokes to be forecast begin after "now". For the few satellite files whose upload time is lost, 30 seconds after they were made are assumed.
+- **Nothing from the future:** every file counts from its real upload, half a minute before "now"; the strokes to be forecast begin after "now". Where an upload time is lost a usual delay stands in: one of about 610,000 files looked at.
 - **Is it only lightning the satellite sees already?** No. 80 of 100 first strokes come where it had seen no flash within 10 km in the last ten minutes. Of those the MRMS chance sees 14.8 [13.6 to 15.9], try 4 39.5 [37.1 to 41.8].
 - **Is it only the last minutes?** No. Of the 65 of 100 that come 10 to 30 minutes later: 14.6 [13.5 to 15.7] against 38.9 [36.6 to 41.2].
 - **Would the distance to the nearest flash do,** nothing learned? It sees 19.9 [19.0 to 20.8], as many as the MRMS chance. No.
@@ -44,4 +44,4 @@ Checked after the result (`gain.py`, `there.py`); no new try, nothing changed.
 - Whether the numbers hold on days nobody has looked at. That is what the check days and new days are for.
 
 ## No fifth try
-None of the four points to one that the plan would need: try 4 passes both outcomes. **Proposed as the one frozen version: try 4, as it is, with its settings, learned on all 150 open days,** then one count on the 60 check days.
+None of the four points to one that the plan would need: try 4 passes both outcomes. It is frozen in `final/`, learned from the 93 open days more than 3 days away from every check day.
