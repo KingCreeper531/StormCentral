@@ -183,6 +183,19 @@ describe("the National Blend beside the best match", () => {
     expect((await loadForecast(35.5, -97.5, "gfs", "")).mixed).toBeUndefined();
   });
 
+  it("a slow best match is no reason to ask for the Blend twice", async () => {
+    vi.useFakeTimers();
+    for (const [k, slow] of [1500, 2400].entries()) {
+      const after = (ms: number, o: object) => new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify(o))), ms));
+      const fetched = vi.fn((url: string) => (url.includes("/valleys/") ? after(10, {}) : isBlend(url) ? after(100, full(10)) : after(slow, full(20))));
+      vi.stubGlobal("fetch", fetched);
+      const f = loadForecast(37.5 + k, -98.5, "auto", "");
+      await vi.advanceTimersByTimeAsync(slow + 3000);
+      expect((await f).mixed).toBe(true);
+      expect(fetched.mock.calls.filter(([u]) => isBlend(u)), `best match after ${slow} ms`).toHaveLength(1);
+    }
+  });
+
   it("asks again when the first request hangs", async () => {
     vi.useFakeTimers();
     serve([undefined, full(10)]);
