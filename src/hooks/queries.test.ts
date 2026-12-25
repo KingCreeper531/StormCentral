@@ -6,6 +6,7 @@ import { useRadarData, type RadarData } from "@/components/radar/use-radar-data"
 import { getJson, HttpError } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { newestHazards, sameHazards, withOthers } from "@/lib/alerts";
+import { setClock } from "@/lib/feeds/true-time";
 import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
@@ -28,7 +29,7 @@ const alert = (o: Partial<WeatherAlert>): WeatherAlert => ({
 /** For whole counties: it comes without an area of its own. */
 const WATCH = alert({ id: "watch", event: "Tornado Watch", rank: 75, geometry: null });
 
-interface Answer extends Pick<AlertsResponse, "partial" | "othersAt"> {
+interface Answer extends Pick<AlertsResponse, "partial" | "othersAt" | "elsewhere" | "old"> {
   /** Null for the national list. */
   asked: LatLon | null;
   alerts: WeatherAlert[];
@@ -75,6 +76,19 @@ describe("a place whose own list couldn't be had", () => {
     expect(model.opening).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { about: "partial", title: only } });
     expect(radar.alerts).toMatchObject({ partial: true, warningsFailed: false });
     expect(at(EDGE, { asked: null, alerts: [] }, { asked: EDGE, alerts: [] }).model.opening).toMatchObject({ kind: "quiet", notice: null });
+  });
+
+  it("has what was kept for a place nearby only while its warning lasts, and never as if this one had been asked for", () => {
+    setClock(0, true);
+    const kept = (ends: number) => at(EDGE, { asked: EDGE, alerts: [alert({ ends: new Date(NOW + ends * 60_000).toISOString() })], min: 3, partial: true, elsewhere: true, old: 1 });
+    const on = kept(10).model.opening;
+    expect(on.warning).not.toBeNull();
+    expect(on.notice).toMatchObject({ about: "partial", title: "This was asked for a place nearby.", detail: "There may be other warnings here." });
+    const over = kept(-1);
+    setClock(0, false);
+    expect(over.model.opening).toMatchObject({ kind: "unknown", warning: null, noWarnings: null, notice: { title: "We can't check warnings right now" } });
+    expect(over.radar.alerts.warningsFailed).toBe(true);
+    expect(JSON.stringify([on, over.model.opening])).not.toContain(only);
   });
 
   it("still leads with a warning that holds it, and says what may be missing beside it", () => {

@@ -76,7 +76,7 @@ it("goes along with somebody on the road while they're in the warning's outline,
   const [holds, passed, county] = list(20, 20, 20).alerts;
   keepWarnings(NORMAN, NOW, { updated: at(0), alerts: [{ ...holds!, geometry: box(-97.6, -97.3) }, { ...passed!, geometry: box(-97.6, -97.42) }, county!] as WeatherAlert[] });
   const there = (lon: number) => readKeptWarnings(["alerts", "local", 35.223, lon], { lat: 35.223, lon }, NOW + 3 * 60_000);
-  expect(there(-97.415)?.data).toMatchObject({ alerts: [{ id: "0" }], partial: true, old: 1 });
+  expect(there(-97.415)?.data).toMatchObject({ alerts: [{ id: "0" }], partial: true, elsewhere: true, old: 1 });
   // A few steps on, the county is the same.
   expect(there(-97.44)?.data.alerts.map((a) => a.id)).toEqual(["0", "1", "2"]);
   expect(there(-97.2)).toBeNull();

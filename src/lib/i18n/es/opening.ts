@@ -363,6 +363,8 @@ export const OPENING: Record<string, string> = {
   "There may be another alert that we can't show.": "Puede haber otra alerta que no podemos mostrar.",
   "See weather.gov.": "Consulta weather.gov.",
   "Watches may be missing too.": "También pueden faltar vigilancias.",
+  "This was asked for a place nearby.": "Esto se consultó para un lugar cercano.",
+  "There may be other warnings here.": "Puede haber otros avisos aquí.",
   "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
   "Leave right away.": "Sal de inmediato.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":
