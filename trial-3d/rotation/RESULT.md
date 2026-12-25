@@ -84,3 +84,6 @@ Above the radar, at a tilt of 0.5 degrees. Hills and other tilts change it.
 - Years after 2022, other radars than the nearest one, clockwise rotation, wind from two radars.
 - The buildings close up: they are in the data, but were not looked at.
 - Which column a live page should show when there are many.
+
+## On record
+While checking which hosts answer, on 2026-12-25, one file name of closed time was seen in the live radar bucket (KABR, December 24, 2026, 10:51 UTC). Nothing was opened, and the bucket wasn't listed again.
