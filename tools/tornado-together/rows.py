@@ -60,6 +60,7 @@ def load(path, only=None, at_tornado=True):
     q["id"] = q.id.astype(str) if "id" in q else ""
     ok = set(allowed(q.day.unique()))
     q = q[q.day.isin(ok & set(only) if only is not None else ok)]
+    q = q[q.score != 0]  # path 1 writes 0 where that version doesn't score a storm: it says nothing there
     if "stands_for" in q:
         q = q[q.score >= FLOOR]
     return q.reset_index(drop=True)

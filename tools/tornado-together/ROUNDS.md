@@ -203,4 +203,4 @@ Since 00:49 UTC idea 6 is path 1's only candidate, decided by the main session. 
 - `second` is not counted as well. It is the same count with the version that is really sent, not a new try.
 - **Everything else stays** as written on 2026-12-24 at 22:13 and 22:14 UTC: days, path 2's version, the 99% bar with 99.5% beside it, the three kinds of right marks, the reserve.
 - If the join passes, the second count with path 1's own inputs, learned anew in each fold, takes idea 6's inputs.
-
+- **Rows with exactly 0** (27,785 of 414,218: storms whose first chance idea 6 puts under 0.004) are dropped while loading. Path 1 says nothing there, as with the older version, whose table has no such rows. The table was picked by the older first step, so it lacks the storms that only idea 6 scores. On 2023-07-08 that is 251 of 1,196 rows, on 2023-03-31 657 of 10,728. Path 1 is asked for the full rows, and the count waits for them, so that the base isn't weaker than the version really sent.
