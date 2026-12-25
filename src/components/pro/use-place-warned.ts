@@ -7,8 +7,9 @@ import { nearAlerts, neighboursInReach } from "@/lib/abroad";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useListOld } from "@/hooks/use-list-old";
+import type { StormCell } from "@/lib/feeds/storm-cells";
 import type { LatLon } from "@/lib/geo";
-import { EDGE_KM, warnedAt } from "@/lib/storm-course";
+import { atStorm, EDGE_KM, warnedAt } from "@/lib/storm-course";
 
 const NONE: readonly WeatherAlert[] = [];
 
@@ -30,3 +31,7 @@ export function usePlaceWarned({ warnings, warningsFailed, warningsOld, national
     return { warned: warnedAt(near, known), isOwn: (id: string) => near.some((x) => x.inside && x.alert.id === id) };
   }, [archived, here, now, warnings, canada, canadian, place, warningsFailed, warningsOld, national.data, answered, local, localOld]);
 }
+
+/** The warnings at a storm itself, for its card (lib/storm-course). */
+export const useAtStorm = ({ warnings, warningsFailed, warningsOld, national }: Pick<ReturnType<typeof useMapAlerts>, "warnings" | "warningsFailed" | "warningsOld" | "national">, cell: StormCell | undefined, now: number) =>
+  useMemo(() => (cell ? atStorm(cell, warnings, now, !warningsFailed && !warningsOld && !!national.data) : null), [cell, warnings, warningsFailed, warningsOld, national.data, now]);

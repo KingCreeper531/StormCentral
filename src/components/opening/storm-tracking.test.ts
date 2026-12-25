@@ -79,10 +79,11 @@ describe("a storm that turns but leads the page only for its rain or hail", () =
       expect(lead("full")).toContain(ACT);
     }
   });
-  it("has it in the list too when others are on their way", () => {
+  it("says it once, over the list, when others are on their way", () => {
     const { lead, list } = draw([cell("N1", 30, {}), cell("N2", 45, { meso: null, maxDbz: 60 })]);
     expect(lead("bar")).toContain(TURNS);
-    expect(list).toContain(`${TURNS} ${CALM} ${ACT}`);
+    expect(list).not.toContain(TURNS);
+    expect(list).toContain(ACT);
     expect(list).not.toContain("Rotating storm");
   });
   it("is spoken of without the calm half where nobody knows of the warnings", () => {

@@ -10,22 +10,25 @@ export const AskedFrom = createContext<RefObject<Element | null>>({ current: nul
  * panel when it opens, and back to what opened it when it closes, unless something else has it by then. `key`: what
  * the panel shows; another thing in the same panel takes the focus again but keeps the first opener. `scrollBack`:
  * the panel takes the place of the list its opener is in: it starts at its top, and the list is where it was when it
- * comes back. A panel that comes late (`AskedFrom`) leaves the focus to whoever types or has opened a dialog by then.
+ * comes back. An opener that is gone by then (a line of the closed sheet) has a twin with the panel's `key` as its
+ * `data-back`. A panel that comes late (`AskedFrom`) leaves the focus to whoever types or has opened a dialog by then.
  */
 export function usePanelFocus(ref: RefObject<HTMLElement | null>, key: string, { scrollBack = false }: { scrollBack?: boolean } = {}) {
   // Read before the panel is there: a short one takes the list's place, and the way down is lost.
   const [top] = useState(() => (scrollBack ? document.querySelector("[data-sheet-body]")?.scrollTop : undefined));
+  const [first] = useState(key);
   useEffect(() => {
     const opener = document.activeElement;
     const box = ref.current;
     const body = box?.parentElement;
     return () => {
       const at = document.activeElement;
-      if ((!at || at === document.body || !at.isConnected || box?.contains(at)) && opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: !scrollBack });
+      if (!at || at === document.body || !at.isConnected || box?.contains(at))
+        (opener instanceof HTMLElement && opener.isConnected && opener !== document.body ? opener : document.querySelector<HTMLElement>(`[data-back="${CSS.escape(first)}"]`))?.focus({ preventScroll: !scrollBack });
       // Safari gives a pressed button no focus to go back to.
       if (body && top) body.scrollTop = top;
     };
-  }, [ref, scrollBack, top]);
+  }, [ref, scrollBack, top, first]);
   const asked = useContext(AskedFrom);
   useEffect(() => {
     const at = document.activeElement;

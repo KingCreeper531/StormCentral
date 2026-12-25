@@ -15,10 +15,10 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
-import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type Warned } from "@/lib/storm-course";
+import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
-import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
+import { TVS_CAUTION, TVS_WARNED, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -145,14 +145,14 @@ const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but abou
 const TVS_WHERE_KM = 8;
 
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
-function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
+function Rotation({ cell: c, calm, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; calm: boolean; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
   const t = useT();
   const near = tvsNear(c, tvsCells(others));
   return (
     <div className="space-y-2 text-sm leading-[1.375rem] text-ink">
       <p>
-        {t(TVS_MEANING[c.tvs])} {t(TVS_CAUTION)}
+        {t(TVS_MEANING[c.tvs])} {t(calm ? TVS_CAUTION : TVS_WARNED)}
       </p>
       {c.tvs === "TVS" && <p>{t(TVS_WHERE, { distance: fmt.distanceKm(TVS_WHERE_KM).replace(/[.,]0/, "") })}</p>}
       {c.rangeKm != null && (
@@ -194,6 +194,7 @@ export function StormCellDetail({
   location,
   cells = NO_CELLS,
   warned,
+  at,
   onSelect,
   onClose,
   hideTitle = false,
@@ -209,6 +210,8 @@ export function StormCellDetail({
   cells?: readonly StormCell[];
   /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
   warned: Warned;
+  /** The official warnings at the storm's own place (lib/storm-course `atStorm`): whether it may calm about the rotation. */
+  at: AtStorm;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -243,11 +246,12 @@ export function StormCellDetail({
         <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
         {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
       </div>
+      {at === "warned" && <p className="text-sm leading-[1.375rem] font-semibold text-ink">{t("An official warning is in effect where this storm is.")}</p>}
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
-      {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
+      {tvs && <Rotation cell={{ ...c, tvs }} calm={at === "calm"} others={cells} timeZone={timeZone} onSelect={onSelect} />}
       {level >= 3 && (
         <p className="text-sm leading-[1.375rem] text-ink">
-          {!tvs && `${t("The radar sees this storm spinning. That doesn't mean a tornado.")} `}
+          {!tvs && `${at === "calm" ? t("The radar sees this storm spinning. That doesn't mean a tornado.") : t("The radar sees it spinning.")} `}
           {t("When a tornado warning covers your place, take cover at once.")}
         </p>
       )}
