@@ -33,7 +33,7 @@ export interface NoteData {
   at: number;
   /** When what it says is out of date (ms). */
   ends?: number;
-  place?: Pick<SavedPlace, "name" | "lat" | "lon">;
+  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "example">;
 }
 export interface Note {
   title: string;
@@ -74,9 +74,15 @@ type Warn = Extract<PushMessage, { kind: "warn" }>;
 
 const engineConfig = (cfg: PushConfig): WatchConfig => ({ ...cfg, rules: [], drone: { altitudeM: 0, profileId: "" } });
 
+/** The example's name when it's the only place there is: it isn't called theirs (alerting/named-place.ts). */
+function onlyExample(cfg?: PushConfig): string | null {
+  const [place, ...more] = cfg ? watchedPlaces(cfg) : [];
+  return place?.example && !more.length ? place.name : null;
+}
+
 /** For when nothing more can be said. With a sound: it may be for a place here. */
-const unknown = (t: Translator, now: number, a?: WeatherAlert): Note => ({
-  title: a ? t("{event} near one of your places", { event: eventName(t.lang, calledEvent(a)) }) : t("New weather alert near one of your places"),
+const unknown = (t: Translator, now: number, a?: WeatherAlert, cfg?: PushConfig): Note => ({
+  title: onlyExample(cfg) ? (a ? t("{event} near {place}", { event: eventName(t.lang, calledEvent(a)), place: onlyExample(cfg)! }) : t("New weather alert near {place}", { place: onlyExample(cfg)! })) : a ? t("{event} near one of your places", { event: eventName(t.lang, calledEvent(a)) }) : t("New weather alert near one of your places"),
   body: t("Open Storm Central to see whether it's for you."),
   silent: false,
   data: { tag: a ? nearTag(a.id) : tagOf(hashId("unknown")), at: now },
@@ -240,7 +246,7 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
         later: nothing,
       };
     }
-    if (m.kind === "look" || !cfg) return { notes: [unknown(t, now, m.kind === "look" ? undefined : m.alert)], later: nothing };
+    if (m.kind === "look" || !cfg) return { notes: [unknown(t, now, m.kind === "look" ? undefined : m.alert, cfg)], later: nothing };
     const told: Told = (await io.store.get("told")) ?? { ends: {}, levels: {} };
     const spots: Spots = (await io.store.get("spots")) ?? {};
     const heard: Heard = (await io.store.get("heard")) ?? {};
@@ -248,7 +254,7 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
     const notes = await decide(m, cfg, io, right, told, spots, heard);
     return {
       sure: right - m.at > LATE_MS ? right : m.at,
-      notes: notes.length ? notes : [unknown(t, now, m.alert)],
+      notes: notes.length ? notes : [unknown(t, now, m.alert, cfg)],
       later: async () => {
         forget(told, right, spots);
         for (const [event, h] of Object.entries(heard)) if (h.ends < right) delete heard[event];
@@ -258,6 +264,6 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
       },
     };
   } catch {
-    return { notes: [unknown(t, now, m.kind === "warn" ? m.alert : undefined)], later: nothing };
+    return { notes: [unknown(t, now, m.kind === "warn" ? m.alert : undefined, cfg)], later: nothing };
   }
 }

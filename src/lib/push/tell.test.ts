@@ -109,6 +109,15 @@ describe("what a browser shows", () => {
     expect(d.screen()).toHaveLength(1);
   });
 
+  it("one for the example's place by its name, and never as theirs", async () => {
+    const d = device({ ...CONFIG, settings: { ...CONFIG.settings, watchCurrent: true }, places: [{ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44, example: true }] });
+    const texts = d.from([warning("NEW", 0, 45, AROUND)]);
+    expect(await d.push(texts[0])).toEqual(["!Norman, OK: Tornado Warning | Until 4:45 PM. If you're there: take cover now. For Cleveland County. Is this your place? Say where you are."]);
+    // The app opens with it as the example it is.
+    expect(d.screen()[0]!.data.place).toMatchObject({ example: true });
+    expect(await d.push(undefined)).toEqual(["!New weather alert near Norman, OK | Open Storm Central to see whether it's for you."]);
+  });
+
   it("one the page has told already only silently", async () => {
     const d = device();
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);

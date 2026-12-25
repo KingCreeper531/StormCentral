@@ -155,14 +155,28 @@ describe("a danger by a name nobody knows", () => {
 describe("one that can't be read", () => {
   it("is said, and nothing beside it says that there are none", () => {
     const o = opening({ unread: 1 });
-    expect(o).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { title: "A weather alert is out that this app can't read", detail: "See weather.gov.", link: true } });
+    expect(o).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { title: "A weather alert is out that this app can't read", detail: "See weather.gov.", link: { label: "See weather.gov.", href: "https://forecast.weather.gov/MapClick.php?lat=35.250&lon=-97.450" } } });
     expect(opening({ unread: 1 }, "es").notice).toMatchObject({ title: "Hay una alerta meteorológica que esta aplicación no puede leer", detail: "Consulta weather.gov." });
     expect(opening({}).noWarnings).not.toBeNull();
   });
   it("is said beside a warning that leads", () => {
     const o = opening({ unread: 1, local: normalizeAlerts([message()], NOW) });
-    expect(o).toMatchObject({ kind: "red", notice: { link: true } });
+    expect(o).toMatchObject({ kind: "red", notice: { link: { label: "See weather.gov." } } });
   });
+});
+
+it("Detroit and Windsor: each is told of its own country's service, and of no other", () => {
+  const at = (name: string, lat: number, lon: number, more: Partial<OpeningInput>) => openingState({ place: { name, lat, lon }, local: [], unknown: false, checkedAt: NOW, ...more } as OpeningInput, say());
+  const detroit = at("Detroit, MI", 42.331, -83.046, { unread: 1 });
+  const windsor = at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "unknown", canadaAt: NOW });
+  expect([detroit.notice!.title, detroit.noWarnings, detroit.calm]).toEqual(["A weather alert is out that this app can't read", null, false]);
+  expect(detroit.notice!.link!.href).toBe("https://forecast.weather.gov/MapClick.php?lat=42.331&lon=-83.046");
+  expect([windsor.notice!.title, windsor.noWarnings, windsor.calm]).toEqual(["Check Environment Canada", null, false]);
+  expect(JSON.stringify(detroit.notice)).not.toMatch(/Canada|weather\.gc/);
+  expect(JSON.stringify(windsor.notice)).not.toMatch(/weather\.gov/);
+  // With whole lists on both sides neither says a word of it.
+  expect(at("Detroit, MI", 42.331, -83.046, {}).noWarnings!.title).toBe("No warnings for Detroit");
+  expect(at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "none", canadaAt: NOW }).notice!.title).toBe("Environment Canada lists no warnings for Windsor");
 });
 
 describe("the country's list", () => {

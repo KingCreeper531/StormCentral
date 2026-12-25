@@ -1,12 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import "@/lib/i18n/all";
+import { translator } from "@/lib/i18n/core";
 import { DEFAULT_LOCATION } from "@/store/app-store";
 import { AlertDetail } from "./alert-detail";
+
+const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
+vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
 
 const NOW = Date.parse("2026-12-23T16:38:00-08:00");
 /** NWS Hanford's Freeze Warning of 23 December 2026: replaced at 4:36 PM, and still on NOAA's hazard map two minutes later. */
@@ -98,4 +102,14 @@ describe("whether a warning holds for the place", () => {
     expect(say(null)).not.toMatch(/inside|outside/);
     expect(say(box(0.3, 0.6), {}, { whole: true })).not.toContain("You are outside");
   });
+});
+
+it("says that Environment Canada's text is in English to whoever reads the app in Spanish", () => {
+  const html = (lang: "en" | "es") => {
+    shown.lang = lang;
+    return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert: { ...FREEZE, source: "eccc", description: "Heavy rain." }, own: false, now: NOW, timeZone: "America/Toronto" })));
+  };
+  expect(html("en")).not.toContain("is in English here");
+  expect(html("es")).toContain("está aquí en inglés");
+  shown.lang = "en";
 });

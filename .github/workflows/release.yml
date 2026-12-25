@@ -541,8 +541,12 @@ jobs:
           find site -type f -exec ls -la {} \;
       - uses: actions/upload-pages-artifact@v5
         with:
+          # A run whose failed job (a Mac that never came) runs again comes here a second time: two of one name are refused.
+          name: github-pages-${{ github.run_attempt }}
           path: site
           # v4+ leaves out dotfiles unless asked; keep site/.nojekyll as before.
           include-hidden-files: true
       - id: deploy
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

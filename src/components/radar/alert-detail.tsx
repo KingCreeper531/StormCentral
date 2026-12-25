@@ -7,17 +7,20 @@ import { whenLine, whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
+import { canadaLangOf, canadaPage } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
+import { deviceLangs } from "@/lib/i18n/lang";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
-import { compassPoint, distanceToGeometryKm, haversineKm } from "@/lib/geo";
+import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/lib/geo";
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
 import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { clockIn, issuedIn } from "@/lib/weather/view";
+import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
@@ -67,6 +70,23 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
       <dt className="label">{label}</dt>
       <dd className="mt-0.5 text-lg leading-6 font-medium break-words text-ink tabular">{children}</dd>
     </div>
+  );
+}
+
+/** Environment Canada's text is in English on every page: said to whoever reads the app, or its warnings, in another language. */
+function CanadasLanguage({ at }: { at: LatLon }) {
+  const t = useT();
+  const french = canadaLangOf(useAlertsStore((s) => s.settings.canadaLang), deviceLangs()) === "fr";
+  if (!french && t.lang === "en") return null;
+  return (
+    <p className="mt-2 mb-1 text-xs text-ink-2">
+      {t("Environment Canada's text is in English here.")}{" "}
+      {french && (
+        <a href={canadaPage("fr", at)} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
+          {t("In French on {site}", { site: "meteo.gc.ca" })}
+        </a>
+      )}
+    </p>
   );
 }
 
@@ -226,6 +246,7 @@ export function AlertDetail({
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}
         {a.noText === "gone" && <p className="mt-2 text-[0.8125rem] text-caution">{t("There's a new version of Storm Central. Reload the page to go on.")}</p>}
+        {a.source === "eccc" && <CanadasLanguage at={loc} />}
         <div id={textId}>
           <p
             className={cn(

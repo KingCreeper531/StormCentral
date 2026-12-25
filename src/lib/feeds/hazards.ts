@@ -17,14 +17,13 @@ import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
+import { canadaList, type CanadaList, type EcccProps } from "./canada-list";
 import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
-// All of it: there are 500 areas on a winter evening, and "no warnings" is said of a place that isn't in the list.
-const ECCC = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=10000&lang=en";
 const DWD = "https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden_vereinigt&outputFormat=application/json&srsName=EPSG:4326";
 
 type Position = [number, number];
@@ -44,6 +43,8 @@ export interface HazardsResponse extends AlertsResponse {
   missing?: string[];
   /** When the US list is from, if the server hasn't been able to load it anew for longer than usual. */
   asOf?: number;
+  /** Canada's list may lack some, or has one that nobody can tell where it is for: it never says that there are none. */
+  unsure?: true;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
   kept?: Partial<Record<AlertSource, number>>;
   /** From our server: which of its answers this is. A later one has a higher number, and a server that was started anew has another `run`. */
@@ -379,23 +380,6 @@ export function parseWatchOutlines(fc: FeatureCollection<WatchOutlineProps>, now
 
 /* ---------- Canada: Environment and Climate Change Canada ---------- */
 
-interface EcccProps {
-  alert_code?: string;
-  alert_type?: string;
-  alert_name_en?: string;
-  alert_text_en?: string;
-  feature_name_en?: string;
-  province?: string;
-  publication_datetime?: string;
-  expiration_datetime?: string;
-  event_end_datetime?: string | null;
-  risk_colour_en?: string | null;
-  /** "issued", "continued", "changed_from", or "ended": over, though its times may say it goes on. */
-  status_en?: string | null;
-  impact_en?: string | null;
-  confidence_en?: string | null;
-}
-
 /** Short stable hash (FNV-1a) for ids built from text. */
 function hash(s: string): string {
   let h = 0x811c9dc5;
@@ -404,7 +388,8 @@ function hash(s: string): string {
 }
 
 const ECCC_RISK: Record<string, string> = { yellow: "#facc15", orange: "#f97316", red: "#dc2626" };
-const titleCase = (s: string) => s.replace(/\b([a-z])/g, (c) => c.toUpperCase());
+/** Not by `\b`, for which "ê" is no letter: "Les SuêTes". */
+const titleCase = (s: string) => s.replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, before: string, c: string) => before + c.toUpperCase());
 
 export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
@@ -436,7 +421,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
         id: `eccc-${p.province ?? "ca"}-${p.alert_code ?? "x"}-${hash(key(p))}`,
         event,
         sent,
-        expires: iso(p.expiration_datetime) ?? sent,
+        expires: iso(p.expiration_datetime) ?? "",
         ends: iso(p.event_end_datetime),
         areaDesc: areas.join("; "),
         sender: "Environment and Climate Change Canada",
@@ -587,7 +572,18 @@ export const restoreShapes = (alerts: readonly WeatherAlert[]) =>
     }),
   );
 
-const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[]> }[] = [
+/** The list as the map has it, worked out once for each: the same list gives the very same answer. */
+const drawn = new WeakMap<CanadaList, Drawn>();
+type Drawn = { alerts: WeatherAlert[]; unsure?: true };
+function mapOf(list: CanadaList): Drawn {
+  const known = drawn.get(list);
+  if (known) return known;
+  const made: Drawn = { alerts: parseEccc({ features: list.features }), ...((list.partial || list.unread > 0) && { unsure: true }) };
+  drawn.set(list, made);
+  return made;
+}
+
+const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[] | Drawn> }[] = [
   {
     id: "spc",
     ttl: 120_000,
@@ -601,7 +597,8 @@ const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: num
     },
   },
   { id: "wpc", ttl: 120_000, every: 60_000, load: async () => parseDiscussions(checked(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`)), "wpc") },
-  { id: "eccc", ttl: 180_000, every: 60_000, load: async () => parseEccc(checked(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 }))) },
+  // Loaded once for this map and the notifications together (canada-list.ts).
+  { id: "eccc", ttl: 180_000, every: 60_000, load: async () => mapOf(await canadaList()) },
   { id: "dwd", ttl: 200_000, every: 180_000, load: async () => parseDwd(checked(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 }))) },
 ];
 
@@ -624,10 +621,11 @@ const latest = new Map<AlertSource, { list: SourceAlerts; at: number }>();
 function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
   const load = async () => {
     try {
-      const alerts = await s.load();
+      const got = await s.load();
+      const { alerts, unsure }: Drawn = Array.isArray(got) ? { alerts: got } : got;
       const before = latest.get(s.id)?.list;
       // Asked anew, and nothing has changed: the same list, or every browser gets it again (a new answer has another time in it).
-      const list: SourceAlerts = before && JSON.stringify(before.alerts) === JSON.stringify(alerts) ? before : { alerts, missing: [] };
+      const list: SourceAlerts = before && before.unsure === unsure && JSON.stringify(before.alerts) === JSON.stringify(alerts) ? before : { alerts, missing: [], ...(unsure && { unsure }) };
       late.delete(s.id);
       latest.set(s.id, { list, at: Date.now() });
       return list;
@@ -706,6 +704,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
       failed,
       ...(missing.length ? { missing } : {}),
       ...(asOf ? { asOf } : {}),
+      ...(parts.some((p) => p.unsure) && { unsure: true as const }),
       ...(RUN && { made: { run: RUN, n: ++made } }),
     };
     answers.set(key, { parts, data });

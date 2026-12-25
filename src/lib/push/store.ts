@@ -42,7 +42,7 @@ export interface Kept {
   /** When they were asked for: they're redrawn now and then. */
   zonesAt: number;
   /** The place of a warning that was tapped, for the page to open with. */
-  open: { name: string; lat: number; lon: number; at: number };
+  open: { name: string; lat: number; lon: number; example?: true; at: number };
 }
 
 export interface Store {

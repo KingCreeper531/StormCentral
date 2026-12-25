@@ -183,6 +183,7 @@ export const OPENING: Record<string, string> = {
   "Checking warnings": "Comprobando los avisos",
   "This takes a few seconds.": "Tarda unos segundos.",
   "Check your national weather service": "Consulta el servicio meteorológico de tu país",
+  "Check Mexico's weather service": "Consulta el servicio meteorológico de México",
   "The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.":
     "El Servicio Nacional de Meteorología no cubre {place}, así que no podemos decirte que no hay avisos.",
   "The National Weather Service doesn't cover this place, so we can't tell you there are no warnings.":
@@ -221,7 +222,7 @@ export const OPENING: Record<string, string> = {
   "If you are where water can collect, move to high ground right away. Never walk or drive through flood water.":
     "Si estás donde puede acumularse el agua, ve de inmediato a un terreno alto. Nunca camines ni conduzcas por agua de inundación.",
   "Wait to drive until the squall has passed. No place on a highway is safe during a snow squall.":
-    "Espera a que pase el chubasco de nieve antes de conducir. Ningún lugar de la carretera es seguro durante un chubasco de nieve.",
+    "Espera a que pase la turbonada de nieve antes de conducir. Ningún lugar de la carretera es seguro durante una turbonada de nieve.",
   "Don't drive into the dust. If it catches you, pull far off the pavement, stop, turn off your lights and take your foot off the brake.":
     "No conduzcas hacia el polvo. Si te alcanza, sal lo más posible del pavimento, detente, apaga las luces y quita el pie del freno.",
   "Protect yourself and your boat right away. Make for safe harbor, and make sure everyone on board wears a life jacket.":
@@ -305,7 +306,7 @@ export const OPENING: Record<string, string> = {
     "No entres a un sótano ni a ningún cuarto donde el agua cubra los enchufes o haya cables bajo el agua.",
   "Go to the highest point you can and call 911 or your local emergency number.": "Ve al punto más alto que puedas y llama al 911 o al número de emergencias local.",
   "Wait until the squall has passed. No place on a highway is safe during a snow squall.":
-    "Espera a que pase el chubasco. Ningún lugar de la carretera es seguro durante un chubasco de nieve.",
+    "Espera a que pase la turbonada. Ningún lugar de la carretera es seguro durante una turbonada de nieve.",
   "Slow down, turn on your headlights and hazard lights, and leave plenty of distance. Don't slam on the brakes.":
     "Reduce la velocidad, enciende los faros y las luces de emergencia y deja mucha distancia. No frenes de golpe.",
   "Don't enter the dust storm if you can avoid it.": "No entres en la tormenta de polvo si puedes evitarlo.",

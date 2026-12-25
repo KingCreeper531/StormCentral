@@ -62,20 +62,20 @@ it("under a warning no panel says that no rain is to come", () => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   const H = 3600;
   const midnight = Date.parse("2026-12-24T06:00:00Z") / 1000;
-  const forecast = (mm: number, chance: number, next = mm) => {
+  const forecast = (mm: number | null, chance: number, next = mm) => {
     const time = Array.from({ length: 96 }, (_, i) => midnight + i * H);
     const all = (v: number) => time.map(() => v);
     const days = (v: number) => [v, v, v, v];
     return {
       timezone: "America/Chicago", current: { temp: 12 },
       hourly: { time, precip: time.map((_, i) => (i <= 24 ? mm : next)), temp: all(12), dewPoint: all(5), pressureMsl: all(1010), uv: all(1), visibility: all(9000), gust10: all(5), snowfall: all(0), code: all(1) },
-      daily: { time: [0, 1, 2, 3].map((d) => midnight + d * 24 * H), precipSum: [mm, next, next, next].map((x) => x * 24), precipProbMax: days(chance), uvMax: days(3) },
+      daily: { time: [0, 1, 2, 3].map((d) => midnight + d * 24 * H), precipSum: [mm, next, next, next].map((x) => x && x * 24), precipProbMax: days(chance), uvMax: days(3) },
     } as unknown as Forecast;
   };
   const past = Array.from({ length: 48 }, (_, i) => midnight + (i - 24) * H);
   const client = new QueryClient();
   client.setQueryData(qk.recentPrecip(DEFAULT_LOCATION), { timezone: "America/Chicago", fetchedAt: NOW, hourly: { time: past, precip: past.map(() => 0) }, daily: { time: [-1, 0].map((d) => midnight + d * 24 * H), precip: [0, 0], snow: [0, 0] } });
-  const page = (warned: boolean, mm: number, chance: number, next = mm, fold = true) => {
+  const page = (warned: boolean, mm: number | null, chance: number, next = mm, fold = true) => {
     const f = forecast(mm, chance, next);
     const html = renderToString(createElement(QueryClientProvider, { client }, createElement(Doubt, { value: warned ? 0 : null }, createElement(RainfallPanel, { f, now: NOW, fold }), createElement(ConditionsPanel, { f, air: undefined, now: NOW }))));
     return html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -100,6 +100,10 @@ it("under a warning no panel says that no rain is to come", () => {
   expect(later).not.toMatch(/still to come|5% chance/i);
   // Real rain stays, with its amount.
   expect(page(true, 1.27, 60)).toMatch(/0\.60.{0,4}in still to come.*Rain still to come 0\.60.{0,12}60% chance/);
+  // Environment Canada says how likely, not how much: a small chance alone would promise dry weather.
+  expect(page(false, null, 10)).toMatch(/Chance of precipitation today 10%/);
+  expect(page(true, null, 10)).not.toMatch(/10%|precipitation t/i);
+  expect(page(true, null, 70)).toMatch(/Chance of precipitation today 70%/);
   shown.lang = "es";
   expect(page(false, 0, 5, 0, false)).toMatch(/Por venir 0[.,]00/);
   expect(page(true, 0, 5, 0, false)).not.toMatch(/por venir|próxim|mañana|still|next/i);

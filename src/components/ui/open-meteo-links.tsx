@@ -6,11 +6,12 @@ import { OutsideLink } from "../news/outside-link";
 
 /**
  * The links of a credit to Open-Meteo, for a sentence that names it (daily/rich). Its licence, CC BY 4.0, asks for one
- * next to its data and one to the licence. A finger's height to touch without moving lines of small print apart.
+ * next to its data and one to the licence. Taller to touch without moving lines of small print apart, but not so tall
+ * that it lies over the link in the line above: a tap there opened the wrong site.
  */
 export function useOpenMeteoLinks(className?: string) {
   const t = useT();
-  const link = cn("underline underline-offset-2 hover:text-ink pointer-coarse:py-3.5", className);
+  const link = cn("underline underline-offset-2 hover:text-ink pointer-coarse:py-1.5", className);
   const to = (href: string, text: string) => (
     <OutsideLink href={href} className={link}>
       {text}

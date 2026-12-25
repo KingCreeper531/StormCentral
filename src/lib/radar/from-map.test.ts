@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fromMap, sheetOf } from "./from-map";
-import { latToY, lonToX, mapTileZoom, viewGrid } from "./nowcast-view";
+import { fromMap, piecesFor, sheetOf } from "./from-map";
+import { latToY, lonToX, mapTileZoom, tilesFor, viewGrid, wmsTileUrl, wmsUrl } from "./nowcast-view";
 import { readingGrid } from "./reading";
 import { wideGrid } from "./sight";
 
@@ -104,5 +104,65 @@ describe("the sheet the map's tiles are laid on", () => {
       expect(x + (tx / sheet!.width) * w).toBeCloseTo(t.px * k, 6);
       expect(y + (ty / sheet!.height) * h).toBeCloseTo((t.py * wide.height) / plan.cover.height, 6);
     });
+  });
+});
+
+describe("the pictures for an estimate that reaches a little past the map", () => {
+  const RADARS = [{ minzoom: 0, maxzoom: 7, tileSize: 512 }, { minzoom: 0, maxzoom: 10, tileSize: 512 }];
+  const area = (p: { width: number; height: number }) => p.width * p.height;
+
+  it("lie on every pixel once, are the map's own tiles where it has them, and little else", () => {
+    let seed = 5;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let [squares, pieces, cut] = [0, 0, 0];
+    for (let i = 0; i < 300; i++) {
+      const { maxzoom, tileSize } = RADARS[i % 2]!;
+      const zoom = 5 + random() * 5;
+      const view = phone(27 + random() * 20, -122 + random() * 50, zoom, 0, 0, i % 3 ? [390, 620] : [2560, 1305]);
+      const g = viewGrid(view);
+      const z = Math.min(maxzoom, mapTileZoom(zoom));
+      const cover = tilesFor(g, z, tileSize);
+      const got = piecesFor(g, view, z, tileSize);
+      squares += cover.tiles.length * tileSize ** 2;
+      pieces += got.reduce((sum, p) => sum + area(p), 0);
+      if (got.some((p) => "box" in p)) cut++;
+      for (let k = 0; k < 400; k++) {
+        const [x, y] = [random() * cover.width, random() * cover.height];
+        expect(got.filter((p) => x >= p.x && x < p.x + p.width && y >= p.y && y < p.y + p.height)).toHaveLength(1);
+      }
+      for (const p of got) {
+        if (!("box" in p)) continue;
+        // On the tiles' own pixels, or something else would be picked than from the square.
+        for (const v of [p.x - cover.tiles[0]!.px, p.y - cover.tiles[0]!.py]) expect(Math.abs(v - Math.round(v))).toBeLessThan(1e-6);
+        const mx = (g.east - g.west) / cover.width;
+        expect(p.box.west).toBeCloseTo(g.west + p.x * mx, 2);
+        expect(p.box.north).toBeCloseTo(g.north - p.y * mx, 2);
+        expect((p.box.east - p.box.west) / p.width).toBeCloseTo(mx, 6);
+        expect((p.box.north - p.box.south) / p.height).toBeCloseTo(mx, 6);
+      }
+    }
+    expect(cut).toBeGreaterThan(100);
+    expect(pieces / squares).toBeLessThan(0.75);
+  });
+
+  it("cost Albany's phone one narrow strip instead of two squares that the map doesn't show", () => {
+    const view = phone(42.65, -73.75, 6, 0, 0, [390, 500]);
+    const g = viewGrid(view);
+    const got = piecesFor(g, view, 6, 512);
+    const strips = got.filter((p) => "box" in p);
+    expect(tilesFor(g, 6, 512).tiles).toHaveLength(6);
+    expect(got.length - strips.length).toBe(4);
+    expect(strips.map((p) => p.height < 40)).toEqual([true]);
+    // Asked for as the map asks: its own from the browser's cache.
+    const template = "https://noaa.test/?bbox={bbox-epsg-3857}&width=512&height=512";
+    const own = new Set(tilesFor(g, 6, 512).tiles.map((t) => wmsTileUrl(template, t)));
+    for (const p of got) if ("tile" in p) expect(own.has(wmsTileUrl(template, p.tile))).toBe(true);
+    for (const p of strips) if ("box" in p) expect(wmsUrl(template, p.box)).toContain(`width=${p.width}&height=${p.height}`);
+  });
+
+  it("are the squares as ever over the date line", () => {
+    const view = [178, 50, 182, 55] as const;
+    const g = { ...viewGrid([177, 50, 180, 55]), east: viewGrid([177, 50, 180, 55]).east + 300_000 };
+    expect(piecesFor(g, view, 6, 512).every((p) => "tile" in p)).toBe(true);
   });
 });

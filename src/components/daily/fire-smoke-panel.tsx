@@ -5,6 +5,7 @@ import { Flame } from "lucide-react";
 import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useUsListTells } from "@/hooks/use-us-list";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
@@ -76,12 +77,14 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
   // Where the National Weather Service doesn't warn there is no local office of it.
   const abroad = useLocalAlerts().data?.covered === false;
+  // The list has the fires of the US only.
+  const tells = useUsListTells(useAppStore((s) => s.location), fires.data?.radiusKm);
   const wild =
     fires.data &&
     (nearby.length > 0 || tellsNone(fires, now, NONE_MS.fires)) &&
     (nearby.length === 0
-      ? t("No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
-      : t.plural(nearby.length, "{n} active wildfire within {distance}.", "{n} active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));
+      ? tells && t(tells === "us" ? "No active US wildfires within {distance}." : "No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
+      : t.plural(nearby.length, tells === "all" ? "{n} active wildfire within {distance}." : "{n} active US wildfire within {distance}.", tells === "all" ? "{n} active wildfires within {distance}." : "{n} active US wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));
 
   // With room, the heading and its notes stand beside the figures; fire alerts go between them, across.
   const beside = fireAlerts.length === 0;

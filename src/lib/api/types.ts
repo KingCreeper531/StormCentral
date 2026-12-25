@@ -60,6 +60,8 @@ export interface WeatherAlert {
   issued?: string;
   /** The NWS's own line on what this message does to which event: "/O.EXT.KTAE.FF.W.0062.000000T0000Z-261223T2015Z/". */
   vtec?: string;
+  /** Environment Canada's own words, for a notification: `event` stays English, for the rules that go by it. */
+  said?: { lang: "en" | "fr"; name: string; color: string | null; text: string };
 }
 
 /** Spotter: an unofficial warning from the spotter network (Professional mode's WarnGen). */
