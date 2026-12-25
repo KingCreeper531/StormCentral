@@ -18,7 +18,7 @@ import { stormScanOffThread } from "@/lib/pro/isosurface-client";
 import { finishedVolumes, volumeName } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import { DECODED_SCALES } from "@/lib/pro/scales";
-import { savesData } from "@/lib/radar/joined-client";
+import { slowConnection } from "@/lib/connection";
 import { legendOf } from "@/lib/radar/safe-colors";
 import { radarTown } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
   const newest = list.data?.at(-1) ?? null;
   // The first one there is stays until a newer one is asked for: each is many megabytes. A phone, and a connection that costs, ask before the first too.
   useEffect(() => {
-    if (newest && wanted == null && !touch() && !savesData()) useStorm3d.setState({ wanted: newest.time });
+    if (newest && wanted == null && !touch() && !slowConnection()) useStorm3d.setState({ wanted: newest.time });
   }, [newest, wanted]);
   const file = list.data?.find((v) => v.time === wanted) ?? null;
   const name = file && volumeName(file.files);
