@@ -254,9 +254,8 @@ if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
   room() { [ "$(df --output=avail -BM "$APP" | tail -n 1 | tr -dc 0-9)" -ge 1000 ]; }
   copy() {
     local f
-    mkdir -p "$1/weights" || return
-    for f in "${parts[@]}"; do cp "$from/$f" "$1/$f" || return; done
-    chown -R "$SVC_USER:" "$own"
+    mkdir -p "$own" && chown "$SVC_USER:" "$own" && runuser -u "$SVC_USER" -- mkdir -p "$1/weights" || return
+    for f in "${parts[@]}"; do runuser -u "$SVC_USER" -- cp "$from/$f" "$1/$f" || return; done
   }
   if ! id=$(cd "$from" 2>/dev/null && cat "${parts[@]}" 2>/dev/null | sha256sum | cut -c1-16); then
     echo "This version has no chance of rain in the next hour; $(stays)"
@@ -270,7 +269,8 @@ if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
       && nice -n 10 runuser -u "$SVC_USER" -- "$to/venv/bin/pip" install -q --no-cache-dir --no-deps --require-hashes --only-binary :all: -r "$to/requirements.txt" \
       && works "$to" && ln -sfn "$id" "$own/current.new" && mv -Tf "$own/current.new" "$own/current"; then
       find "$own" -mindepth 1 -maxdepth 1 -type d ! -name "$id" -exec rm -rf {} + || true
-      systemctl start --no-block stormcentral-next-hour.service || true
+      # (Somebody may have switched it off meanwhile.)
+      if systemctl is-enabled -q stormcentral-next-hour.timer; then systemctl start --no-block stormcentral-next-hour.service || true; fi
     else
       rm -rf "$to" "$own/current.new" || true
       echo "Couldn't install the chance of rain in the next hour of $sha; $(stays)"

@@ -72,6 +72,9 @@ describe.skipIf(process.platform !== "linux")("the chance for the next hour on a
     // What the end of the installation tells to stop it with lasts: after every look for an update, what is enabled goes on.
     expect(setup).toContain("Stop:     sudo systemctl disable --now stormcentral-next-hour.timer");
     expect(setup).toMatch(/apt-get install -y -qq python3-venv >\/dev\/null \|\| warn/);
+    // The user the web app runs as can write there: root never starts anything from it.
+    for (const script of [setup, readFileSync(path.resolve(import.meta.dirname, "../vps/app-deploy.sh"), "utf8")])
+      for (const line of script.split("\n").filter((l) => /venv\/bin\//.test(l) && !l.startsWith("ExecStart="))) expect(line).toContain('runuser -u "$SVC_USER" --');
     // The build of an update goes after it when memory runs out.
     expect(setup).toContain("OOMScoreAdjust=800");
   });

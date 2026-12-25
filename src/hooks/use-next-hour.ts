@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { isFresh, type NextHourMap } from "@/lib/next-hour/fresh";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import type { StormReport } from "@/lib/feeds/storm-reports";
+import { IS_STATIC_BUNDLE } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
 
 /** What it loads with comes with the switch, not with Radar. */
@@ -31,8 +32,8 @@ export function nextHourState(enabled: boolean, list: { time: number } | null | 
   return failed ? NOTHING.failed : NOTHING.loading;
 }
 
-/** Whether this server makes it, for the switch; true until it's known. */
-export const useHasNextHour = (): boolean => useQuery({ queryKey: ["next-hour"] as const, queryFn: async ({ signal }) => (await loader()).loadList(signal), staleTime: 60_000 }).data !== null;
+/** Whether this server makes it, for the switch: false until it's known. One small question when the Layers panel opens. */
+export const useHasNextHour = (): boolean => useQuery({ queryKey: ["next-hour"] as const, queryFn: async ({ signal }) => (await loader()).loadList(signal), staleTime: 60_000, enabled: !IS_STATIC_BUNDLE }).data?.time != null;
 
 /** The chance for the next hour while its layer is on. `now`: the time of day, ticking. */
 export function useNextHour(enabled: boolean, now: number): NextHourState {

@@ -869,7 +869,8 @@ EOF
   if [ "$NEXT_HOUR" = yes ]; then
     if [ ! -f "$BASE/app/next-hour/current/country.py" ]; then
       NEXT_HOUR_FAULT="it isn't installed (a line above says why)"
-    elif ! "$BASE/app/next-hour/current/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial' 2>/dev/null; then
+    # (Not as root: that folder belongs to the user the web app runs as.)
+    elif ! runuser -u "$SVC_USER" -- "$BASE/app/next-hour/current/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial' 2>/dev/null; then
       NEXT_HOUR_FAULT="its Python doesn't start"
     fi
   fi

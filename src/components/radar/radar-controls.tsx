@@ -247,13 +247,12 @@ export function RadarControls({
           <Toggle label={t("Future radar (next hour)")} waiting={past || (activeFamily !== "reflectivity" && t("Shown with reflectivity only."))} checked={settings.nowcast} onChange={(nowcast) => onChange({ nowcast })} />
           {settings.nowcast && <p className="label">{t("An extrapolation: storms keep moving the way they are, but don't grow, weaken or form.")}</p>}
         </div>
-        {!onAir && (
+        {/* Nothing of it where the server doesn't make it; whoever had it on can still turn it off, and reads why it's gone. */}
+        {!onAir && (hasNextHour || settings.showNextHour) && (
           <div>
             <Toggle label={t("Chance of rain in the next hour (Experiment)")} waiting={past || (isSite && t("Shown with the national mosaic only.")) || states} checked={settings.showNextHour} onChange={(showNextHour) => onChange({ showNextHour })} />
-            {/* Before anybody turns it on, not only after. */}
-            {!hasNextHour && <p className="label font-medium text-ink">{t("It isn't running on this server yet.")}</p>}
             <p className="label">{t("A computer that learned from four years of radar says how likely rain or storms are within the hour, place by place. {limits} While it's on, weak storm cells and reports of rain and snow step back from the map.", { limits: t(NEXT_HOUR_LIMITS) })}</p>
-            {settings.showNextHour && hasNextHour && nextHour}
+            {settings.showNextHour && nextHour}
           </div>
         )}
         <div>
