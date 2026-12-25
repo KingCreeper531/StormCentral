@@ -59,16 +59,18 @@ final class BriefingText {
         final int hour;
         final boolean worst;
         final boolean faint;
+        final boolean later;
 
-        Part(String kind, int hour, boolean worst, boolean faint) {
+        Part(String kind, int hour, boolean worst, boolean faint, boolean later) {
             this.kind = kind;
             this.hour = hour;
             this.worst = worst;
             this.faint = faint;
+            this.later = later;
         }
 
         static Part of(StoredForecast.Today t, int i) {
-            return new Part(t.runs[i], t.runHours[i], t.runHeavy[i] == t.runHours[i], t.runFaint[i]);
+            return new Part(t.runs[i], t.runHours[i], t.runHeavy[i] == t.runHours[i], t.runFaint[i], t.runLater[i]);
         }
 
         boolean danger() {
@@ -100,7 +102,7 @@ final class BriefingText {
         if (n < 2 && (t.runHeavy[0] < 0 || (one.worst && !"snow".equals(one.kind))) && (!more || "rain".equals(one.kind))) return name;
         String text;
         if (n <= 3 && kinds.size() == n) {
-            text = heavier(begins(title(one.name(es)), t, es, h24), t, 0, es, h24);
+            text = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
             for (int i = 1; i < n; i++) {
                 text = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, Part.of(t, i), es, h24), t, i, es, h24);
             }
@@ -109,34 +111,43 @@ final class BriefingText {
             List<Part> parts = new ArrayList<>();
             for (int i = 0; i < n; i++) {
                 if ("mix".equals(t.runs[i])) {
-                    parts.add(new Part("rain", t.runHours[i], false, false));
-                    parts.add(new Part("snow", t.runHours[i], false, false));
+                    parts.add(new Part("rain", t.runHours[i], false, false, t.runLater[i]));
+                    parts.add(new Part("snow", t.runHours[i], false, false, t.runLater[i]));
                 } else if (later(t, i)) {
-                    parts.add(new Part(t.runs[i], t.runHours[i], false, false));
-                    parts.add(new Part(t.runs[i], t.runHeavy[i], true, false));
+                    parts.add(new Part(t.runs[i], t.runHours[i], false, false, t.runLater[i]));
+                    parts.add(new Part(t.runs[i], t.runHeavy[i], true, false, t.runLater[i]));
                 } else parts.add(Part.of(t, i));
             }
             List<Part> plain = new ArrayList<>();
             List<Part> danger = new ArrayList<>();
-            for (int i = 1; i < parts.size(); i++) {
+            // What's only "a chance of" doesn't stand before what is likely.
+            Part lead = parts.get(0);
+            for (Part p : parts) {
+                if (!p.faint) {
+                    lead = p;
+                    break;
+                }
+            }
+            for (int i = 0; i < parts.size(); i++) {
                 Part p = parts.get(i);
+                if (p == lead) continue;
                 boolean told = false;
-                for (Part q : parts.subList(0, i)) told |= q.kind.equals(p.kind) && (q.worst || !p.worst);
+                for (Part q : parts.subList(0, i)) told |= q.kind.equals(p.kind) && q.faint == p.faint && (q.worst || !p.worst);
                 if (!told) (p.danger() ? danger : plain).add(p);
             }
-            text = title(parts.get(0).name(es));
+            text = title(lead.name(es));
             for (int k = 0; k < plain.size(); k++) {
                 text = Lang.fill(k < plain.size() - 1 ? "{first}, {then}" : Lang.pick(es, "{first} and {then}", "{first} y {then}"), "first", text, "then", plain.get(k).name(es));
             }
-            text = begins(text, t, es, h24);
+            text = begins(text, lead, es, h24);
             for (Part p : danger) text = from(Lang.pick(es, "{first}, {then} from {time}", "{first}, {then} desde {time}"), text, p, es, h24);
         }
-        return more ? Lang.fill(Lang.pick(es, "{first}, {then} possible", "{first}, con posibilidad de {then}"), "first", text, "then", new Part(own, 0, false, false).name(es)) : text;
+        return more ? Lang.fill(Lang.pick(es, "{first}, {then} possible", "{first}, con posibilidad de {then}"), "first", text, "then", new Part(own, 0, false, false, false).name(es)) : text;
     }
 
     /** The first has its time too when it begins later than soon. */
-    private static String begins(String text, StoredForecast.Today t, boolean es, boolean h24) {
-        return t.runLater ? Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", text, "time", fromHour(t.runHours[0], es, h24)) : text;
+    private static String begins(String text, Part first, boolean es, boolean h24) {
+        return first.later ? Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", text, "time", fromHour(first.hour, es, h24)) : text;
     }
 
     /** Whether its worst comes after its beginning. */

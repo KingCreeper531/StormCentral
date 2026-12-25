@@ -104,7 +104,8 @@ export function withDayCodes<F extends Days & { daily: Pick<Forecast["daily"], "
   const code = f.daily.code.map((was, k) => {
     const own = codeOf(wetHours(f, k, now));
     if (danger(own)) return own;
-    if ((f.daily.precipProbMax[k] ?? 100) < some || ownDanger(f, k, now)) return was;
+    // Past the source's own hours (Google's) the day is named by the source alone.
+    if ((f.daily.precipProbMax[k] ?? 100) < some || ownDanger(f, k, now) || (f.hoursTo ?? Infinity) < f.daily.time[k]! + 23 * HOUR) return was;
     const left = hoursOf(f, k, now);
     if (own != null || !left.length || left.some((i) => f.hourly.code[i] == null)) return own ?? was;
     // Only ice that's too unlikely for the words: still nothing else.
