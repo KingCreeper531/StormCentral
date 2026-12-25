@@ -729,7 +729,7 @@
               size by 0.3 inch, NOAA's hail map by 0.6 and ours by about 1. NOAA's map shows the largest hail likely, so it is meant to be above most
               reports.
             </p>
-            <p class="find-note">When a warning names a size, prepare for that size. Always guessing 1¼ inches misses the giant hail.</p>
+            <p class="find-note">When a warning names a size, prepare for at least that size. Always guessing 1¼ inches misses the giant hail.</p>
             <p class="find-known">
               Known in part: about its newer radar method, the weather service in Jackson, Mississippi, writes
               <a href="https://www.weather.gov/jan/dualpolupgrade-applications">&ldquo;we cannot determine exact hail sizes&rdquo;</a>.
@@ -975,10 +975,17 @@
               <dd>
                 The lists aren't simply wrong: they also count rotation higher up in the cloud. And the pictures weren't looked at by a meteorologist.
               </dd>
-              <dt>What a better test needs</dt>
+              <dt>The second try</dt>
               <dd>
-                Measuring the rotation ourselves instead of trusting a list, and comparing single storms only with single storms, and squall lines only
-                with squall lines. More than a thousand storm days stay unopened for it.
+                We then measured the rotation ourselves instead of trusting a list, and left squall lines out. Two AI viewers looked at 100 new storms
+                without knowing which ones had made a tornado. They still called the rotation false more often in storms without a tornado (16 and 12
+                of 65) than in storms that made one (3 of 35, both viewers). That's fairer than the first time, but one viewer's gap was larger than
+                our rules allow, so we stopped again.
+              </dd>
+              <dt>Why it ends here</dt>
+              <dd>
+                Storms that rotate steadily near the ground half an hour before a tornado are rare: we found 35 on 202 days. The thousand storm days
+                we keep closed would probably not be enough either. They stay closed for a better question.
               </dd>
             </dl>
           </details>
@@ -1108,6 +1115,79 @@
           </details>
         </article>
 
+        <article class="find" id="giant-hail" aria-labelledby="giant-hail-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 818 days kept closed until the end</span></p>
+            <h3 id="giant-hail-t">A radar sign for giant hail looked good at first. On new days we saw nothing extra</h3>
+            <p>
+              Two storms in the same region on the same day. One drops hail of 2 inches or more, from the other only 1 to 1.5 inches are reported. Is
+              there a sign on radar in the 42 to 10 minutes before that hail was reported? On the first days, storms that rotated faster and had more
+              mixed echoes, as rain with hail gives, seemed more likely to drop giant hail, beyond what the two radar tools forecasters already have
+              can show.
+            </p>
+            <p>
+              On the days we had kept closed, such storms again went together with giant hail, but we saw nothing in the sign that the two tools
+              didn't already show. By our own rules the answer is &ldquo;undecided&rdquo;: we could have missed a small effect, but one as large as on
+              the first days is unlikely. The sign isn't in the app.
+            </p>
+            <p class="find-note">A storm without this sign can still drop giant hail. When a warning names a size, prepare for at least that size.</p>
+            <p class="find-known">
+              Already known: storms with bigger hail tend to rotate faster and to have more of these mixed echoes, as in <a
+              href="https://journals.ametsoc.org/view/journals/mwre/151/10/MWR-D-23-0019.1.xml">a study by Homeyer, Murillo and Kumjian in 2023</a>.
+              We could read only excerpts of it, not the full text.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Odds of giant hail in storms with more of the sign, beyond what the two known tools show (1 is no difference, and 0.90 can be chance)</figcaption>
+            <ul class="bars">
+              <li><span>First days</span> <b>2.29</b><i style="--w: 100%"></i></li>
+              <li class="hit"><span>New days</span> <b>0.90</b><i style="--w: 39.3%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: giant hail</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared each storm with giant hail with up to six others of the same day, within 190 miles and 3 hours. Storms with an earlier
+                hail report that we could connect with them were left out. The known tools are NOAA's hail size from radar and how fast the wind
+                spreads at the storm's top. The first days, August 2014 to 2025, were for working out the rules. The closed ones, August 2014 to 2026,
+                were opened once, after a second AI had gone through the rules. As a check we did the same with storms that had no giant hail, and
+                took the one with the larger report as the event: a sign that only shows stronger storms can turn up there too.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                All these numbers are odds of giant hail for one step more of the sign: 1 is no difference, 2 is twice the odds. A step is one
+                standard deviation, about as far as a storm with smaller hail usually is from the average. New days: 0.90 (95% range 0.52 to 1.44),
+                157 storms with giant hail, from 88 separate spells of hail days. First days: 2.29 (1.31 to 4.64), 121 storms from 65 spells. The
+                check with smaller hail gave 1.05 on the new days (0.80 to 1.37). Without the two known tools the sign does go together with giant
+                hail: 1.92 (1.45 to 2.56). We just saw nothing beyond what they show. With storms that had earlier hail let in, it's 1.31 on the new
+                days (0.98 to 1.74), which decides nothing.
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                Our rules call it a no only if the whole range is below 1.25, and it reaches 1.44. So we could have missed an effect up to about that
+                size. The first days alone would have been a yes by the same rules. That's why we check on new ones. We started with four signs and
+                kept the two that did well on the first days, as one. Both had missed one of our first rules there, a check with a second measure.
+                Before opening the closed days we dropped that rule, made two others easier to pass, and made some stricter. Other tests of ours had
+                already used more than half of the closed days (469 of 818), though not for this question. On days nobody had used it's 0.53 (0.21 to
+                1.35), from only 47 storms with giant hail.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                No sign doesn't mean only small hail. Some storms we counted as smaller may have dropped giant stones that nobody reported. Storms
+                closer than 22 miles to a radar or farther than 71 miles, storms without a hail report, places where few people live, and hail at
+                night weren't tested. The sign may also come with the hail and not before it.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/question-giant-hail/research/giant-hail">in our folder on
+                GitHub</a>.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="more-days" aria-labelledby="more-days-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, tried on made-up storms</span></p>
@@ -1214,19 +1294,6 @@
               </dd>
             </dl>
           </details>
-        </article>
-
-        <article class="find" id="next-questions" aria-labelledby="next-questions-t">
-          <div class="find-text">
-            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>Started on December 24, 2026</span></p>
-            <h3 id="next-questions-t">One more question we're working on</h3>
-            <p>
-              We write down first what would count as a yes, and keep some days closed until the final check. A clear no goes on this page too.
-            </p>
-          </div>
-          <ul class="also">
-            <li><b>Why does one storm drop giant hail and its neighbor doesn't?</b> Both on the same day, in the same air.</li>
-          </ul>
         </article>
       </section>
 
