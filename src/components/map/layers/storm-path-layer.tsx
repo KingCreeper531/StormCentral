@@ -7,8 +7,10 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
+import { biggestFirst, townTime } from "@/lib/path-words";
 import { samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
-import { PATH_EVENTS } from "@/lib/storm-path-rules";
+import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
+import { withArticle } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { basemapPlaces } from "../basemap-places";
@@ -18,14 +20,14 @@ import { PATH_SRC, pathCalloutId, stormPathLayers, stormPathPaint } from "./stor
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 
-/** Callouts per path: the soonest towns, so the map stays readable. */
+/** Callouts per path: the biggest towns, so the map stays readable. */
 const MAX_CALLOUTS = 8;
 
 /**
  * Storm tracking for every warned storm that's moving: its path an hour ahead
  * in the warning's colour, a cone for the uncertainty, its position now, the
- * clock time every 15 minutes, and a callout on each town in the path with the
- * time the storm gets there. The selected warning and tornadoes stand out; the
+ * clock time of its middle every 15 minutes, and a callout on each town in the
+ * path (words: lib/path-words). No clock times from an old motion line. The selected warning and tornadoes stand out; the
  * towns also go to the warning's details (store/storm-path-store).
  */
 export function StormPathLayer({
@@ -87,6 +89,7 @@ export function StormPathLayer({
       if (a.id === except) continue;
       const focus = a.id === selectedId || a.event === "Tornado Warning";
       const props = { color: a.color, focus };
+      const timed = pathTimed(a.motion!, now);
       for (const path of stormPaths(a.motion!, now, Date.parse(a.ends ?? a.expires))) {
         features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [path.cone] }, properties: { ...props, kind: "cone" } });
         features.push({ type: "Feature", geometry: { type: "LineString", coordinates: path.line }, properties: { ...props, kind: "line" } });
@@ -94,15 +97,15 @@ export function StormPathLayer({
           features.push({
             type: "Feature",
             geometry: { type: "Point", coordinates: [m.lon, m.lat] },
-            properties: { ...props, kind: m.minutes === 0 ? "now" : "mark", label: clockIn(timeZone, m.at, t.locale) },
+            properties: { ...props, kind: m.minutes === 0 ? "now" : "mark", label: timed ? clockIn(timeZone, m.at, t.locale) : "" },
           });
       }
       if (!focus) continue;
-      for (const town of (towns[a.id] ?? []).slice(0, MAX_CALLOUTS))
+      for (const town of biggestFirst(towns[a.id] ?? []).slice(0, MAX_CALLOUTS))
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [town.lon, town.lat] },
-          properties: { ...props, kind: "town", name: town.name, time: clockIn(timeZone, town.at, t.locale), icon: pathCalloutId(a.color), rank: town.size * 1000 + town.minutes },
+          properties: { ...props, kind: "town", name: town.name, time: townTime(town, timed ? withArticle(clockIn(timeZone, town.at, t.locale), t) : null, t), icon: pathCalloutId(a.color), rank: town.size * 1000 + town.minutes },
         });
     }
     return { type: "FeatureCollection", features };

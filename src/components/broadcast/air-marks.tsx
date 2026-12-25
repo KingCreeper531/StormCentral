@@ -40,7 +40,7 @@ export function AirMarks({ others, rotations }: { /** "Warnings" is on in Layers
   const cells = archived ? NO_CELLS : (storms ?? NO_CELLS);
   const e = useMemo(() => (wanted && lead ? airEstimate({ lead, motion, cells, place, towns, now }) : null), [wanted, lead, motion, cells, place, towns, now]);
   const at = e ? timeWords(airTime(e.at, timeZone, t), t) : "";
-  const estimate = useMemo(() => e && { from: e.from, to: e.to, cell: e.cell, texts: [t("Storm near {place}", { place: e.name }), t("about {time}, our estimate", { time: at })] as const }, [e, at, t]);
+  const estimate = useMemo(() => e && { from: e.from, to: e.to, cell: e.cell, texts: [t("Storm near {place}", { place: e.name }), e.cell ? t("about {time}, our estimate", { time: at }) : t("any minute, our estimate")] as const }, [e, at, t]);
 
   const found = useMemo(
     () => (rotations ? tvsCells(cells).map((c) => ({ ...c, headingDeg: c.motion && cellHeading(c.motion), scan: airTime(Date.parse(c.time), timeZone, t) })) : NO_ROTATIONS),
