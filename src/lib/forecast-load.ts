@@ -1,4 +1,5 @@
 import { getJson, HttpError, withTimeout } from "./api/http";
+import { parseBlend, unlikePlace } from "./api/forecast-shape";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
@@ -160,14 +161,18 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
     .catch(() => null);
   const steady = fetchSteady(lat, lon, signal, t);
   const height = steady.then((f) => f.elevation, () => null);
-  const asked = firstAnswer<Blend>(
-    [
-      { after: 0, run: (s) => fetchBlend(lat, lon, height, s) },
-      { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, height, s, "no-store"), onlyIfSlow: true },
-    ],
-    signal,
-  )
-    .then(async (blend) => {
+  const ask = (land: boolean) =>
+    firstAnswer(
+      [
+        { after: 0, run: (s) => fetchBlend(lat, lon, land, s) },
+        { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, land, s, "no-store"), onlyIfSlow: true },
+      ],
+      signal,
+    );
+  const asked = ask(false)
+    // Once it's there: a slow best match, which says how high the place is, is no reason to ask for it again.
+    .then(async (raw): Promise<Blend | null> => {
+      const blend = parseBlend(raw, undefined, unlikePlace(raw, await height) ? await ask(true) : undefined);
       if (runTooOld(await began, trueNow())) return null;
       blends.delete(place);
       blends.set(place, { at: Date.now(), blend });
