@@ -3,7 +3,7 @@ import sys, os, json, datetime as dt
 import numpy as np, pandas as pd
 DATA, OUT = sys.argv[1], sys.argv[2]
 YEARS = [int(y) for y in sys.argv[3].split(',')]
-OPEN = [2021, 2023, 2025]
+OPEN = [2021, 2023, 2025]; RAINSHIFT = int(os.environ.get('RAINSHIFT', 0))
 HERE = os.path.dirname(os.path.abspath(__file__)); P = pd.read_csv(f'{HERE}/places.csv')
 os.makedirs(OUT, exist_ok=True)
 SEASON = {12: 'winter', 1: 'winter', 2: 'winter', 3: 'spring', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'summer', 8: 'summer', 9: 'fall', 10: 'fall', 11: 'fall'}
@@ -12,18 +12,29 @@ def usual(s):
     d['n'] = np.minimum(d.day.dt.dayofyear, 365); g = d.groupby('n')[['hi', 'lo']].agg(['sum', 'count']).reindex(range(1, 366)).fillna(0)
     k = np.ones(31); w = lambda x: np.convolve(np.concatenate([x[-15:], x, x[:15]]), k, 'valid')
     return {v: w(g[v]['sum'].to_numpy()) / np.maximum(w(g[v]['count'].to_numpy()), 1) for v in ('hi', 'lo')}
-def rain12(s, y):
-    r = pd.read_csv(f'{DATA}/{s}-{y}-rain.csv', names=['t', 'in'], na_values=['M', 'None'])
-    t = pd.to_datetime(r.t, format='%Y-%m-%d %H'); r['end'] = t.dt.floor('12h') + pd.Timedelta(hours=12)
-    g = r.groupby('end')['in'].agg(['sum', 'count']); g = g[g['count'] >= 11]
+def rain12(name):
+    r = pd.read_csv(f'{DATA}/{name}.csv', names=['t', 'in'], na_values=['M', 'None']).drop_duplicates('t')
+    t = pd.to_datetime(r.t, format='%Y-%m-%d %H') + pd.Timedelta(hours=RAINSHIFT); r['end'] = t.dt.floor('12h') + pd.Timedelta(hours=12)
+    g = r.groupby('end')['in'].agg(['sum', 'count']); g = g[g['count'] == 12]
     return (g['sum'] >= 0.0099).astype(float)   # 0.0001 is a trace
 rows, wet, left = [], [], {}
 for p in P.itertuples():
     s = p.station
     if not os.path.exists(f'{DATA}/{s}-usual.csv'): left[s] = 'no usual'; continue
-    U = usual(s); R = {}
-    for y in sorted(set(OPEN) | set(YEARS)):
-        if os.path.exists(f'{DATA}/{s}-{y}-rain.csv'): R[y] = rain12(s, y)
+    U = usual(s); R = {}; u = np.full((2, 366), np.nan)
+    if os.path.exists(f'{DATA}/{s}-usualrain.csv'):
+        x = rain12(f'{s}-usualrain'); yr = (x.index - pd.Timedelta(hours=1)).year; per = x.groupby(yr).agg(['sum', 'count']); per['rate'] = per['sum'] / per['count']
+        ok = per.index[(per['count'] >= 400) & (per.rate >= per.rate[per['count'] >= 400].median() / 3)]; left[f'{s} rain years'] = int(10 - len(ok)); x = x[np.isin(yr, ok)]
+        for h in (0, 1):
+            z = x[x.index.hour == (0 if h else 12)]; e = np.minimum((z.index - pd.Timedelta(hours=1)).dayofyear, 365).to_numpy(); v = z.to_numpy()
+            if len(ok) >= 5:
+                for k in range(1, 366): u[h, k] = v[np.abs((e - k + 182) % 365 - 182) <= 30].mean()
+        rate = x.mean()
+        for y in YEARS:
+            if os.path.exists(f'{DATA}/{s}-{y}-rain.csv') and len(ok) >= 5:
+                z = rain12(f'{s}-{y}-rain')
+                if len(z) >= 240 and z.mean() >= rate / 3: R[y] = z
+                else: left[f'{s} {y} rain'] = f'{len(z)} half-days, {z.mean():.3f} wet, usually {rate:.3f}'
     for y in YEARS:
         try:
             f = pd.read_csv(f'{DATA}/{s}-{y}-forecast.csv', names=['run', 'at', 'txn', 'sd', 'p'], na_values=['None'])
@@ -42,13 +53,6 @@ for p in P.itertuples():
         if y in R:
             q = t[['station', 'region', 'day', 'ahead', 'what', 'p', 'end', 'made']].copy(); q['wet'] = R[y].reindex(q.end).to_numpy()
             q['same'] = R[y].reindex(q.made + pd.to_timedelta(np.where(hi, 24, 12), unit='h')).to_numpy()
-            other = pd.concat([R[z] for z in OPEN if z != y and z in R]) if any(z != y and z in R for z in OPEN) else pd.Series(dtype=float)
-            u = np.full((2, 366), np.nan)
-            for h in (0, 1):
-                x = other[other.index.hour == (0 if h else 12)]; e = np.minimum((x.index - pd.Timedelta(hours=1)).dayofyear, 365).to_numpy(); v = x.to_numpy()
-                for k in range(1, 366):
-                    m = np.abs((e - k + 182) % 365 - 182) <= 30
-                    if m.sum() >= 40: u[h, k] = v[m].mean()
             q['usual'] = u[hi.astype(int), n + 1]
             wet.append(q.drop(columns=['end', 'made']))
 T = pd.concat(rows, ignore_index=True); W = pd.concat(wet, ignore_index=True)
@@ -99,11 +103,27 @@ for (by, of), g in r.groupby(['by', 'of']): ans[f'rain {of}'] = {'clearly': last
 pl = []
 for s, g in T[T.what == 'hi'].groupby('station'):
     x = pd.DataFrame([{'ahead': a, 'gain': (z := gain(q, 'e_fc', 'e_usual'))[0], 'lo': z[1], 'miss': q.e_fc.mean(), 'usual': q.e_usual.mean()} for a, q in g.groupby('ahead')])
-    pl.append({'station': s, 'region': g.region.iloc[0], 'clearly': last(x, .20), 'miss1': x.miss[0], 'miss5': x.miss[4], 'miss10': x.miss[9], 'usual': x.usual.mean(), 'gain7': x.gain[6]})
+    n = 0
+    for z in x.sort_values('ahead').itertuples():
+        if z.gain >= .20: n = z.ahead
+        else: break
+    pl.append({'station': s, 'region': g.region.iloc[0], 'clearly': n, 'miss1': x.miss[0], 'miss5': x.miss[4], 'miss10': x.miss[9], 'usual': x.usual.mean(), 'gain7': x.gain[6]})
 pl = pd.DataFrame(pl).sort_values(['clearly', 'gain7']); pl.round(2).to_csv(f'{OUT}/places.csv', index=False)
-sp = []
-for (w, a), g in T.dropna(subset=['sd']).groupby(['what', 'ahead']):
-    q = g.sd.rank(pct=True, method='average'); sp.append({'what': w, 'ahead': a, 'low third miss': g.e_fc[q <= 1/3].mean(), 'high third miss': g.e_fc[q > 2/3].mean(), 'low in5': (g.e_fc[q <= 1/3] <= 5).mean(), 'high in5': (g.e_fc[q > 2/3] <= 5).mean()})
+CUTS = f'{HERE}/cuts.json'; key = lambda d: d.what + ' ' + d.ahead.astype(str) + ' ' + d.season + ' ' + d.region
+S = T.dropna(subset=['sd']).copy(); S['k'] = key(S)
+if YEARS == OPEN:
+    cut = {k: [float(x) for x in np.quantile(g.sd, [1/3, 2/3])] for k, g in S.groupby('k')}
+    span = {f'{w} {a} {z}': [round(float(x), 2) for x in np.quantile(g.miss, [.1, .9])] for (w, a, z), g in T.groupby(['what', 'ahead', 'season'])}
+    json.dump({'spread': cut, 'range': span}, open(os.environ.get('CUTS', CUTS), 'w'), indent=0)
+C = json.load(open(os.environ.get('CUTS', CUTS)))
+S = S[S.k.isin(C['spread'].keys())]; c1, c2 = S.k.map(lambda k: C['spread'][k][0]), S.k.map(lambda k: C['spread'][k][1]); S['third'] = np.where(S.sd <= c1, 0, np.where(S.sd > c2, 2, 1))
+sp = []; np.seterr(divide='ignore', invalid='ignore')   # made-up weather has one spread for all
+for (w, a), g in S.groupby(['what', 'ahead']):
+    z = g.assign(l=np.where(g.third == 0, g.e_fc, 0), nl=g.third == 0, h=np.where(g.third == 2, g.e_fc, 0), nh=g.third == 2).groupby('block')[['l', 'nl', 'h', 'nh']].sum().to_numpy(float)
+    i = rng.integers(0, len(z), (1000, len(z))); d = z[i].sum(1); q = (d[:, 2] / d[:, 3]) / (d[:, 0] / d[:, 1]); e = z.sum(0)
+    sp.append({'what': w, 'ahead': a, 'low miss': e[0] / e[1], 'high miss': e[2] / e[3], 'times': e[2] / e[3] / (e[0] / e[1]), 'lo': np.percentile(q, 2.5), 'hi': np.percentile(q, 97.5), 'n low': e[1], 'n high': e[3]})
 pd.DataFrame(sp).round(3).to_csv(f'{OUT}/spread.csv', index=False)
+k = T.what + ' ' + T.ahead.astype(str) + ' ' + T.season; T['inside'] = (T.miss >= k.map(lambda x: C['range'][x][0])) & (T.miss <= k.map(lambda x: C['range'][x][1]))
+pd.concat([T.groupby(['what', 'ahead']).inside.agg(['mean', 'size']).reset_index().assign(season='all'), T.groupby(['what', 'ahead', 'season']).inside.agg(['mean', 'size']).reset_index()]).round(3).to_csv(f'{OUT}/inside.csv', index=False)
 json.dump({'answers': ans, 'left out': left, 'temps': len(T), 'rain': len(W), 'places': int(T.station.nunique())}, open(f'{OUT}/answers.json', 'w'), indent=1)
 pd.set_option('display.width', 220); print(t[t.by == 'all'].round(3).to_string(index=False)); print(r[r.by == 'all'].round(3).to_string(index=False)); print(json.dumps(ans)); print(pl.head(5).to_string(), pl.tail(5).to_string()); print(left)

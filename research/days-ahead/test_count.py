@@ -6,6 +6,9 @@ with tempfile.TemporaryDirectory() as D:
     for s in pd.read_csv(f'{H}/places.csv').station[:6]:
         days = pd.date_range('1991-01-01', '2020-12-31'); c = lambda d: 60 + 20 * np.sin((np.asarray(d.dayofyear) - 110) / 365 * 6.283)
         pd.DataFrame({'d': days.strftime('%Y-%m-%d'), 'hi': c(days) + rng.normal(0, 10, len(days)), 'lo': c(days) - 20 + rng.normal(0, 10, len(days))}).to_csv(f'{D}/{s}-usual.csv', index=False, header=False)
+        h = pd.date_range('2011-01-01', '2020-12-31 23:00', freq='h'); w = np.repeat(rng.random(len(h) // 12) < .5, 12)
+        if s == 'BOS': w[:24 * 700] = False      # a broken gauge for almost two years
+        pd.DataFrame({'t': h.strftime('%Y-%m-%d %H'), 'in': np.where(w, .01, 0)}).to_csv(f'{D}/{s}-usualrain.csv', index=False, header=False)
         for y in (2021, 2023, 2025):
             d = pd.date_range(f'{y}-01-01', f'{y}-12-31'); hi, lo = c(d) + rng.normal(0, 10, len(d)), c(d) - 20 + rng.normal(0, 10, len(d))
             pd.DataFrame({'d': d.strftime('%Y-%m-%d'), 'hi': hi, 'lo': lo}).to_csv(f'{D}/{s}-{y}-day.csv', index=False, header=False)
@@ -20,8 +23,10 @@ with tempfile.TemporaryDirectory() as D:
                     if i >= len(d): continue
                     out.append([run.strftime('%Y-%m-%d %H'), at.strftime('%Y-%m-%d %H'), (hi if high else lo)[i] + rng.normal(0, a), a, 100 * P.get(at, .1)])
             pd.DataFrame(out).to_csv(f'{D}/{s}-{y}-forecast.csv', index=False, header=False)
-    subprocess.run([sys.executable, f'{H}/count.py', D, f'{D}/out', '2021,2023,2025'], check=True, stdout=subprocess.DEVNULL)
-    t = pd.read_csv(f'{D}/out/temps.csv'); t = t[(t.by == 'all')].set_index(['what', 'ahead']); r = pd.read_csv(f'{D}/out/rain.csv'); r = r[r.by == 'all'].set_index('ahead'); a = json.load(open(f'{D}/out/answers.json'))['answers']
+    subprocess.run([sys.executable, f'{H}/count.py', D, f'{D}/out', '2021,2023,2025'], check=True, stdout=subprocess.DEVNULL, env={**os.environ, 'CUTS': f'{D}/cuts.json'})
+    t = pd.read_csv(f'{D}/out/temps.csv'); t = t[(t.by == 'all')].set_index(['what', 'ahead']); r = pd.read_csv(f'{D}/out/rain.csv'); r = r[r.by == 'all'].set_index('ahead'); J = json.load(open(f'{D}/out/answers.json')); a = J['answers']; i = pd.read_csv(f'{D}/out/inside.csv')
+    assert J['left out']['BOS rain years'] >= 1 and J['left out']['PWM rain years'] == 0, J['left out']
+    assert i[i.season == 'all']['mean'].between(.77, .82).all()
     for w in ('hi', 'lo'):
         for k in range(1 if w == 'hi' else 2, 11): assert abs(t.miss[w, k] - .798 * k) < .06 * k, (w, k, t.miss[w, k])
         assert abs(t.usual[w, 5] - 7.98) < .4 and abs(t['same'][w, 5] - 11.3) < .6

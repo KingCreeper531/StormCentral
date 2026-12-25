@@ -23,6 +23,10 @@ for p in P:
         t = get(f'{B}daily.py?network={st}_ASOS&stations={s}&year1=1991&month1=1&day1=1&year2=2020&month2=12&day2=31&var=max_temp_f&var=min_temp_f&na=blank&format=csv')
         return t and [','.join(l.split(',')[1:4]) for l in t.splitlines()[1:]]
     keep(f'{s}-usual.csv', usual)
+    def usualrain():
+        t = get(f'{B}hourlyprecip.py?network={st}_ASOS&station={s}&year1=2011&month1=1&day1=1&year2=2021&month2=1&day2=1&tz=UTC&lalo=0&st=0')
+        return t and [f'{l.split(",")[2][:13]},{l.split(",")[3]}' for l in t.splitlines()[1:] if l.count(',') == 3]
+    keep(f'{s}-usualrain.csv', usualrain)
     for y in YEARS:
         def forecast():
             t = get(f'{B}mos.py?station=K{s}&model=NBE&year1={y}&month1=1&day1=1&hour1=0&year2={y+1}&month2=1&day2=1&hour2=0&format=csv')
