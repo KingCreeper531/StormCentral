@@ -39,7 +39,7 @@ export function PrivacyPolicy() {
         <p className="note">{t("Effective {date}", { date: new Intl.DateTimeFormat(t.locale, { dateStyle: "long", timeZone: "UTC" }).format(EFFECTIVE) })}</p>
         <p className={P}>
           {t(
-            "Storm Central is a free, open-source weather app for the web, Windows, Mac and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
+            "Storm Central is a free, open-source weather app for the web, Windows, Mac, Linux and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
           )}
         </p>
       </header>
@@ -62,7 +62,7 @@ export function PrivacyPolicy() {
           )}
         </p>
         <p className={P}>
-          {t("The Windows, Mac and Android apps use the same accounts as the web app, so accounts and reports made in them are kept on our servers, as described below.")}
+          {t("The Windows, Mac, Linux and Android apps use the same accounts as the web app, so accounts and reports made in them are kept on our servers, as described below.")}
         </p>
       </Section>
 
@@ -194,7 +194,7 @@ export function PrivacyPolicy() {
       <Section title={t("App updates")}>
         <p className={P}>
           {t(
-            "The Windows, Mac and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
+            "The Windows, Mac, Linux and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
           )}
         </p>
       </Section>
