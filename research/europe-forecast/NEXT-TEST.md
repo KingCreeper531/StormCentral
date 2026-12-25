@@ -131,3 +131,5 @@ It is run once, after the first two have been judged. It checks by SHA-256 that 
 - Lows for tomorrow 5 to 12 % better, days 3 to 5 about 8 to 15 %.
 - If the gain is about as large as in the first count, fresher runs aren't the reason for the poorer first look against the live service (`APP-VERSION.md`), and the rebuilt best match has to be looked at again.
 - If it is close to nothing on days 2 to 5, the first count flatters the mix, and it shouldn't be used to argue for switching it on.
+
+**Tried out** on 16 to 18 November 2026, days already used up, only to see that it works; its figures aren't given. 2,000 picks of a value were redone in another way, for random places, models and hours at four moments: all the same, and no run was used before it was there. Loading takes about 45 seconds for each day of runs. The program is fixed from here on, SHA-256 `b39ac8327daed76dfc7f6035729c85242760db586d8ed2a6b8537f3c120ba038`.
