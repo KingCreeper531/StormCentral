@@ -98,6 +98,9 @@ So the lock alone isn't the proof. If someone lifted it, the chain, the outside 
 2. Does the lock stop overwriting and deleting?
 3. Is the server's key refused when it tries to change the lock?
 
+## The storm list without Iowa State (tried 2026-12-25, not built)
+The radars put the same table into their own files (Level III, `NCR`). On 2025-04-02, 19 to 23 UTC, four radars: 184 scans, 4,876 storms in each source, with the same place, rotation rank and TVS every time (`own_table.py`; hail, VIL, height and motion not compared). It would save Iowa State's own delay and one place that can be down, and cost up to 145 small file lists a round. It waits until after the freeze, and then needs the three replays again.
+
 ## Not known yet
 - How late Iowa State's storm lists come in real life. Tests assume 7.5 minutes; live, a list counts from when it was read.
 - The live stores haven't been tried on real weather, because every day they hold is closed.
