@@ -33,3 +33,9 @@ it("keeps the button beside a section's heading on the page: its box can't be wi
   // The button wraps, but only in a box that ends: "Guardar el actual" made the alerts page wider than a small phone.
   expect(readFileSync(path.join(root, "ui/section.tsx"), "utf8")).toContain('{action && <div className="max-w-full shrink-0">');
 });
+
+it("keeps a credit's link off the one in the line above it: a finger's tap there opened the wrong site", () => {
+  // 12 px letters in 16 px lines, or 13 in 20: more than half a line of padding covers the middle of the next line.
+  const padding = readFileSync(path.join(root, "ui/open-meteo-links.tsx"), "utf8").match(/pointer-coarse:py-([\d.]+)/)![1];
+  expect(Number(padding) * 4).toBeLessThan(8);
+});
