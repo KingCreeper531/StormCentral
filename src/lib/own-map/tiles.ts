@@ -6,7 +6,7 @@
  * thin line, isn't one of them. A line that hangs never says so: after GIVE_UP_MS without a single byte it has failed.
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
-import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, readCurrent, tilePath, type Current } from "./cells";
+import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
 import { findEntry, readEntries, readHeader, START_BYTES, tileId, type Entry } from "./pmtiles";
 
 export type What = "map" | "houses";
@@ -81,6 +81,7 @@ async function unpack(data: ArrayBuffer): Promise<ArrayBuffer> {
 export class OwnTiles {
   private readonly now: () => number;
   private current: { at: number; value: Promise<Current | null> } | null = null;
+  private world: { at: number; value: Promise<WorldNote | null> } | null = null;
   private squares = new Map<string, Promise<Square>>();
   private failures = 0;
   /** When something last came from our storage. */
@@ -235,7 +236,7 @@ export class OwnTiles {
   private async own(what: What, z: number, x: number, y: number, signal: AbortSignal, newer?: Current): Promise<Tile | null> {
     const current = newer ?? (await this.month());
     if (!current) throw new Error("No map of our own to be had");
-    if (!coversTile(current.cover, z, x, y)) return null;
+    if (!coversTile(current.cover, z, x, y)) return this.abroad(what, z, x, y, signal);
     try {
       if (z <= CELL_ZOOM) return { data: await this.single(tilePath(current.month, z, x, y), signal), from: "own" };
       const cell = cellOf(z, x, y);
@@ -249,6 +250,35 @@ export class OwnTiles {
         if (now && now.month !== current.month) return this.own(what, z, x, y, signal, now);
       }
       throw err;
+    }
+  }
+
+  /** Outside the US. Null: neither there nor here, so it's CARTO's. */
+  private async abroad(what: What, z: number, x: number, y: number, signal: AbortSignal): Promise<Tile | null> {
+    if (!this.world || this.now() - this.world.at >= CURRENT_MS) this.world = { at: this.now(), value: this.askWorld() };
+    const world = await this.world.value;
+    if (!world) return null;
+    const far = z <= FAR_ZOOMS.at(-1)!;
+    const square = far ? ([x >> (z - FAR_ZOOM), y >> (z - FAR_ZOOM)] as const) : cellOf(z, x, y);
+    if (!covers(far ? world.far : world.near, square)) return null;
+    try {
+      const data = await this.piece(cellPath(world.folder, far ? "f" : what === "map" ? "m" : "h", square), tileId(z, x, y), signal);
+      return data ? { data, from: "own" } : { data: new ArrayBuffer(0), from: "none" };
+    } catch (err) {
+      // Renewed since: with the next tile it's looked up again.
+      if (err instanceof Gone) this.world = null;
+      throw err;
+    }
+  }
+
+  private async askWorld(): Promise<WorldNote | null> {
+    try {
+      return await this.whileHeard(async (signal) => {
+        const res = await this.setup.fetch(`${this.setup.base}/world.json`, { signal });
+        return res.ok ? readWorld(JSON.parse(new TextDecoder().decode(await this.body(res)))) : null;
+      });
+    } catch {
+      return null;
     }
   }
 

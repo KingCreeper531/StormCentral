@@ -134,10 +134,10 @@ describe("tiles of our own map", () => {
     expect(asked.some((u) => u.includes("carto"))).toBe(false);
   });
 
-  it("uses CARTO's outside the US, and nothing of ours is asked for", async () => {
+  it("uses CARTO's outside the US while we have no world of our own", async () => {
     const { asked, setup } = world();
     expect((await new OwnTiles(setup).get("map", 12, 2200, 1400)).from).toBe("carto");
-    expect(asked).toEqual(["/current.json", "https://carto.example/12/2200/1400"]);
+    expect(asked).toEqual(["/current.json", "/world.json", "https://carto.example/12/2200/1400"]);
   });
 
   it("keeps pieces on the device", async () => {

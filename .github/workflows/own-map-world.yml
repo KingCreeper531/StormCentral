@@ -1,0 +1,97 @@
+# The world outside the US for our own background map (scripts/own-map/world.ts), by hand only: one job plans, ten
+# machines do their share at the same time, and the last checks everything and puts it in use. Started again after it
+# stopped, it goes on where it was: what is done stays done. With an area ("8,54.5,15.3,57.8": west, south, east, north)
+# it's a trial of that area: checked and left in its folder, never put in use.
+#
+# Needs the same secrets as own-map.yml.
+name: Own map, world
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: "Folder: world-2027-01; a trial's is world-2000-01"
+        type: string
+        required: true
+      area:
+        description: "Only this area, as a trial: west,south,east,north"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-map-world
+  cancel-in-progress: false
+
+env:
+  OWN_MAP_ACCOUNT: bdc431dc88ec0cdf2d53073e97ab7df7
+  OWN_MAP_BUCKET: storm-central
+  FOLDER: ${{ inputs.folder }}
+  AREA: ${{ inputs.area }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Get ready
+        run: |
+          mkdir own-map
+          npm install --prefix own-map --no-audit --no-fund --silent us-atlas@3.0.1 topojson-client@3.1.0 esbuild@0.28.2
+          own-map/node_modules/.bin/esbuild scripts/own-map/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=own-map/own-map.mjs --log-level=warning
+      - uses: actions/upload-artifact@v4
+        with:
+          name: own-map
+          path: own-map/own-map.mjs
+          retention-days: 1
+      - name: Plan
+        working-directory: own-map
+        env:
+          OWN_MAP_KEY_ID: ${{ secrets.OWN_MAP_KEY_ID }}
+          OWN_MAP_KEY_SECRET: ${{ secrets.OWN_MAP_KEY_SECRET }}
+        run: |
+          node own-map.mjs --world clean
+          node own-map.mjs --world plan --folder "$FOLDER" ${AREA:+"--area=$AREA"}
+  build:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        machine: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: own-map
+      - name: Build this machine's share
+        env:
+          OWN_MAP_KEY_ID: ${{ secrets.OWN_MAP_KEY_ID }}
+          OWN_MAP_KEY_SECRET: ${{ secrets.OWN_MAP_KEY_SECRET }}
+        run: node own-map.mjs --world "${{ matrix.machine }}/10" --folder "$FOLDER"
+  finish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: own-map
+      - name: Check, and put in use
+        env:
+          OWN_MAP_KEY_ID: ${{ secrets.OWN_MAP_KEY_ID }}
+          OWN_MAP_KEY_SECRET: ${{ secrets.OWN_MAP_KEY_SECRET }}
+        run: node own-map.mjs --world finish --folder "$FOLDER" ${AREA:+--trial}
