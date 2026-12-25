@@ -55,7 +55,7 @@ jobs:
         id: emulator
         if: steps.app.outcome == 'success' && steps.server.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 15
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -63,10 +63,11 @@ jobs:
           image="system-images;android-$API;google_apis;x86_64"
           yes | "$tools/sdkmanager" --licenses >/dev/null || true
           "$tools/sdkmanager" emulator platform-tools "$image" >/dev/null
+          # Each of the two tools has a folder of its own in mind for this.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd -n seen -k "$image" --force
-          dir="${ANDROID_AVD_HOME:-$HOME/.android/avd}"; [ -d "$dir/seen.avd" ] || dir="$HOME/.config/.android/avd"
           # A Pixel 9's screen.
-          cat >> "$dir/seen.avd/config.ini" <<'INI'
+          cat >> "$ANDROID_AVD_HOME/seen.avd/config.ini" <<'INI'
           hw.lcd.width=1080
           hw.lcd.height=2424
           hw.lcd.density=420
@@ -76,8 +77,9 @@ jobs:
           INI
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; export PATH="$ANDROID_HOME/platform-tools:$PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd seen -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics > "$RUNNER_TEMP/seen/notes/emulator.txt" 2>&1 &
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+          timeout 120 adb wait-for-device
+          for i in $(seq 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
           sleep 20
           adb shell 'settings put global http_proxy 10.0.2.2:8899; settings put secure immersive_mode_confirmations confirmed; svc power stayon false; settings put system screen_off_timeout 1800000; cmd alarm set-timezone America/Chicago; cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural; locksettings set-disabled false'
           adb shell 'wm size; wm density; getprop ro.build.version.release; dumpsys package com.google.android.webview | grep versionName | head -1'
