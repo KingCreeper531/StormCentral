@@ -462,7 +462,7 @@ The **satellite map** (`satellite-map-layer.tsx`, a toggle in the radar's layers
 | `science/dop` + `gnss` | SGP4 propagation, look angles, GDOP/PDOP/HDOP/VDOP |
 | `science/storm-motion` | Parses NWS `eventMotionDescription`; projects storm tracks and computes an ETA corridor |
 | `science/scores` | UAV flyability (encodes 14 CFR 107 visibility and cloud-clearance minimums) and angler Bite Index, each explaining its factors |
-| `science/air` | EPA AQI (2024 PM2.5 breakpoints), NAB pollen scales, cleanest outdoor window |
+| `science/air`, `air-more` | EPA AQI (2024 PM2.5 breakpoints), NAB pollen scales, cleanest outdoor window |
 
 ## 5. Auth and community security model
 
