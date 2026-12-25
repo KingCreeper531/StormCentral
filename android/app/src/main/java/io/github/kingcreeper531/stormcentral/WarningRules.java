@@ -178,6 +178,9 @@ final class WarningRules {
 
     /** Whether it's one of those that lead the app's page, red or orange (slabLevel in src/lib/warning-advice.ts). */
     static boolean leads(JSONObject props) {
+        // Canada's come with it, by their color (src/lib/canada-advice.ts).
+        JSONObject advice = props.optJSONObject("advice");
+        if (advice != null) return !advice.isNull("level");
         String event = str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
         if (tornadoEmergency(props) || floodEmergency(props) || (!CanadaText.is(props) && AlertReader.unknownDanger(event))) return true;

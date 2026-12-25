@@ -415,5 +415,15 @@
    "level": 2,
    "category": "winter"
   }
+ ],
+ "leads": [
+  {"alert": {"source": "eccc", "event": "Blizzard Warning", "severity": "Extreme", "advice": {"level": "red"}}, "leads": true},
+  {"alert": {"source": "eccc", "event": "Rainfall Warning", "severity": "Extreme", "advice": {"level": "red"}}, "leads": true},
+  {"alert": {"source": "eccc", "event": "Winter Storm Warning", "severity": "Severe", "advice": {"level": "orange"}}, "leads": true},
+  {"alert": {"source": "eccc", "event": "Storm Surge Warning", "severity": "Moderate", "advice": {"level": null}}, "leads": false},
+  {"alert": {"source": "eccc", "event": "Snow Squall Warning", "severity": "Moderate", "advice": {"level": null}}, "leads": false},
+  {"alert": {"source": "eccc", "event": "Severe Thunderstorm Warning", "severity": "Moderate", "advice": {"level": "orange"}}, "leads": true},
+  {"alert": {"source": "eccc", "event": "Snow Squall Watch", "severity": "Severe", "advice": {"level": null}}, "leads": false},
+  {"alert": {"source": "eccc", "event": "Tornado Warning", "severity": "Moderate"}, "leads": true}
  ]
 }

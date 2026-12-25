@@ -11,6 +11,7 @@ import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
+import { canadaColor } from "../canada";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
@@ -447,6 +448,7 @@ export function widgetSnapshot(
   lang: Lang = "en",
 ): WidgetSnapshot {
   const top = (alerts ?? []).filter((a) => !hasEnded(a, now)).sort((a, b) => Number(isTornadoNow(b)) - Number(isTornadoNow(a)) || b.rank - a.rank || begunFirst(now)(a, b))[0];
+  const color = top && canadaColor(top);
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);
@@ -465,7 +467,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: top.event, ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
+    alert: top ? { event: color ? translate(lang, "{color}: {event}", { color: translate(lang, color), event: eventName(lang, top.event) }) : top.event, ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
+import { canadaAdvice } from "@/lib/canada-advice";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { arrivingWords, describeWarning, passingWords, type Speaking } from "@/lib/opening";
@@ -84,5 +85,13 @@ describe("the large headings, on a small phone with its text at twice the size",
         const { action } = describeWarning(a, NORMAN, { t: translator(lang), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" }, { applies: true });
         expect(reach(action, fitHeadline(action, { max: 2.6875, twoLines: 2.125, min: 1.75 })), action).toBeLessThanOrEqual(BOX);
       }
+  });
+  it("aren't cut off: what Canada's colors ask", () => {
+    for (const lang of ["en", "es"] as const)
+      for (const kind of ["blizzard", "freezing rain", "rainfall", "wind", "extreme cold", "heat", "air quality", "severe thunderstorm", "storm surge", "other"])
+        for (const severity of ["Moderate", "Severe", "Extreme"]) {
+          const action = translator(lang)(canadaAdvice(`${kind} warning`, "warning", severity)!.action);
+          expect(reach(action, fitHeadline(action, { max: 2.6875, twoLines: 2.125, min: 1.75 })), action).toBeLessThanOrEqual(BOX);
+        }
   });
 });
