@@ -25,6 +25,9 @@ Right means: a tornado of NOAA's Storm Events within 10 km of the moving mark, f
 - 103 tornadoes had a right mark and no warning at touchdown.
 - EF3 and stronger: 21 of 25 found. EF2: 71 of 124. EF1: 191 of 579. EF0: 84 of 482. Unknown strength: 29 of 261.
 
+## Next: a comparison with TORP
+Before the final test these marks are also held against NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189)). Its trained model isn't public, so we rebuild the published recipe, learn it from 2011 to 2016 and check it on 2017 and 2018 as the paper does; the rules are fixed beforehand in [`TORP.md`](TORP.md), and whatever comes out is said of our rebuild, not of NOAA's own TORP. Nothing has been counted yet.
+
 ## What it can't do
 - **It is rarely early.** Of the 382 right marks only 190 have a tornado still to come. In 132 it is on the ground already, in 60 it has just ended. 80 tornadoes of 1,471 were marked 15 minutes or more before touchdown, 108 ten minutes or more.
 - **It isn't better than the warnings.** They find far more tornadoes. At best it is a second look beside them.
@@ -35,9 +38,9 @@ Right means: a tornado of NOAA's Storm Events within 10 km of the moving mark, f
 - It says nothing about how strong a tornado is, how long it lasts or where exactly it goes.
 
 ## How it was tested, and how to check it
-- **Many ideas were tried and most failed.** All of them are listed with their numbers in `LEDGER.md`. This version was the best of twelve on 140 other days. Its lead over the version before it (367 to 343 right marks at 2.7 a day) isn't proven. Its lead over ProbTor is.
-- **The first version failed its final test** (`../tornado-look/RESULT.md`) and wasn't used.
-- **Limits fixed beforehand** (`RULES.md`): at least 25 of 100 marks right, 20 of 100 tornadoes and 40 of 100 of EF2 and stronger found, more right marks than ProbTor and TVS, and a tenth of the right marks before a warning or without one.
-- **The final test:** 170 secret days, 104 of them in 2026. Their list was fixed before this version existed, and its checksum is public (`blocks.json`). One version, one test, once.
+- **Many ideas were tried and most failed.** All of them are listed with their numbers in [`LEDGER.md`](LEDGER.md). This version was the best of twelve on 140 other days. Its lead over the version before it (367 to 343 right marks at 2.7 a day) isn't proven. Its lead over ProbTor is.
+- **The first version failed its final test** ([its result](../tornado-look/RESULT.md)) and wasn't used.
+- **Limits fixed beforehand** ([`RULES.md`](RULES.md)): at least 25 of 100 marks right, 20 of 100 tornadoes and 40 of 100 of EF2 and stronger found, more right marks than ProbTor and TVS, and a tenth of the right marks before a warning or without one.
+- **The final test:** 170 secret days, 104 of them in 2026. Their list was fixed before this version existed, and its checksum is public ([`blocks.json`](blocks.json)). One version, one test, once.
 - **After it, every mark and every tornado is published,** right or wrong, found or missed (`record.py`), with the program, so that anybody can count again.
 - The tests are run by a separate part of the same project, not by an outside body.

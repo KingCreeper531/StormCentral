@@ -50,6 +50,12 @@ A weak rebuild would make the win worthless. So:
 - **Two teams.** Who rebuilds TORP doesn't build a candidate and doesn't see idea 6's marks before the rebuild is frozen. It is handed over like a candidate (code, model, hashes, three free days), and I also look for whatever makes it weaker than it has to be.
 - **Not an input.** Idea 6 doesn't take in anything from TORP in this version.
 
+## If TORP's authors help
+They were asked on 2026-12-25 for TORP's real output on the 420 open days or its trained forest, whether it has changed since the paper, and for a look over the rebuild. Nothing waits for an answer.
+- **They see the result before it is announced,** whichever way it goes. So the count against TORP goes on this public branch first as a SHA-256 only, with the numbers once they have them. The same holds for the rebuild's branch.
+- **Their files stay off GitHub,** also as tables or single rows, and out of the app and of every candidate. Only totals are published.
+- With their output on the open days, the count there is made against the real TORP, and the rebuild is held against it too. For a proof block the forest is needed, or output for whole years: to ask for single days would give the secret list away.
+
 ## If the rebuild takes too long
 Exam and block could go ahead with ProbTor alone without losing the block for TORP, if this is written down before the opening: the SHA-256 of the candidate's marks is published at once, the block's list stays secret until TORP has been counted on it, and the rebuild is frozen without anybody who builds it knowing the list or the days' results.
 
