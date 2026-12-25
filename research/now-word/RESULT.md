@@ -44,9 +44,34 @@ NOAA's mosaic, the one the app's map is drawn from: the strongest echo within 2 
 By the rule:
 - Radar wet, forecast dry: 54 of 100, so at most "may". No better than an airport under 10 km away.
 - Radar nothing, forecast wet: it was dry in 16 of 18 cases. That would be enough to stop saying "rains now", but 18 cases are fewer than the
-  30 the rule asks for. **Open**, and the one line worth a large count.
+  30 the rule asks for. It got a larger count, below.
 - The radar can't simply take the forecast's place. From 20 dBZ it is as often right and finds somewhat more, a difference the ranges don't
   settle. The two together say most: both wet 80, both nothing 1.
+
+## The larger count: no echo over the house, rain in the forecast
+
+Rule: NO-ECHO-RULE.md. 300 new moments on 88 days, drawn by the forecast alone; 753 cases with something falling in the forecast (15 more had
+no report). In 97 of them it had rain or drizzle and the radar nothing within 2 km. So many of 100 were dry:
+
+| No echo within 2 km, up to 200 km from a radar | Dry, of 100 | Cases | Days |
+|---|---|---|---|
+| **drizzle and rain** | **84.5 (76–92)** | 97 | 47 |
+| drizzle | 83 (73–93) | 64 | 33 |
+| rain | 88 (76–97) | 33 | 25 |
+| January and April | 78 (64–92) | 41 | 21 |
+| July and October | 89 (83–98) | 56 | 26 |
+
+**The rule asked for 85 and got 84.5 (82 of 97): missed, by one case.** Its other conditions hold. So by the rule the words stay as they are.
+
+For comparison, all kinds together: with 20 dBZ and more it was dry in 14 of 100 (363 cases), with 5 to 20 dBZ in 22 (280 cases).
+
+Shown without deciding:
+- By month: January 62 (43–86, 16 cases), April 88 (25), July 92 (25), October 87 (31). January alone is weak.
+- No echo within 10 km either: 91 (80–100, 45 cases). An echo within 10 km, but none over the house: 79 (65–91, 52).
+- Up to 100 km from the radar 85 (86 cases), 100 to 200 km 82 (11 cases). No place lies farther off.
+- The forecast's amount hardly matters: under 1 mm 84 (56 cases), from 1 mm on 85 (41).
+- Snow in the forecast: dry in only 45 of 100 (11 cases). There no echo says nothing, as expected.
+- In all 15 cases in which something did fall, the airport had light rain (-RA), never more.
 
 ## What this doesn't tell
 
@@ -59,4 +84,4 @@ By the rule:
 ## To repeat
 
 `get.py om`, `get.py iem` (needs IEM's list of stations as `../wind/net.json`; one question every 30 s), `an.py`; `radar.py` (NOAA's archive
-on S3, 80 pictures; what it read is in `radar.json`), `radar_an.py`.
+on S3, 80 pictures; what it read is in `radar.json`), `radar_an.py`; `noecho.py` (300 pictures, `noecho.json`), `noecho_an.py`.
