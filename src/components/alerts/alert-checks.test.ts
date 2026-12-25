@@ -77,6 +77,20 @@ it("doesn't turn an emergency back into a warning by an older list, whole or onl
   expect(says.at(-1)).toMatch(/^Tornado Warning: Norman, OK /);
 });
 
+it("changes a notification's words only by a list from after it, also by one that may lack some", async () => {
+  const id = (await round(0, { alerts: [warning] })).sent[0]!.id;
+  const words = { id, title: "Tornado Warning: Norman, OK", body: "Older words.", kind: "warning" as const };
+  const by = async (min: number, more: Partial<AlertsResponse>) => {
+    await round(min, { alerts: [warning], ...more });
+    says.length = 0;
+    await pageIO.replace!(id, words, cfg.places[0]!);
+    return says.length;
+  };
+  expect(await by(10, { listChanged: at(-3), partial: true })).toBe(0);
+  expect(await by(12, { listChanged: at(-3), unread: 1 })).toBe(0);
+  expect(await by(14, { listChanged: at(13), partial: true })).toBe(1);
+});
+
 /** One entry of Environment Canada's, of an evening in December 2026, and rounds of checks at its place with what our server makes of it. */
 function inCanada(key: string, name: string, more: Partial<WatchConfig["settings"]> = {}) {
   const { at: [lat, lon], after } = (JSON.parse(readFileSync(join(__dirname, "../../lib/feeds/__fixtures__/canada-alerts.json"), "utf8")) as { alerts: Record<string, { at: [number, number]; after: EcccFeature }> }).alerts[key]!;
