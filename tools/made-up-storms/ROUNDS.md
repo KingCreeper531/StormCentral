@@ -45,3 +45,8 @@ CM1 (github.com/NCAR/CM1), its own supercell case, 120 x 120 km, 40 levels, 4 co
 - "Distance to the radar" in the gate's tables is to the nearest radar of the list, whether it was working or not.
 - The storm's length is missing for 21 of 100 rows (mostly those with a low chance), so "lone storm" and "line" don't add up to all.
 - While learning, storms and distances are read as in `learn.py`: 40 passes, three starts of three networks each. Nothing of this will be changed after the first real score.
+
+## A. Everything is read (2026-12-25 10:35 UTC, before anything is learned)
+- 15,061 scans to learn from and 9,037 for the gate, none failed. 8,499 of 8,640 moments can be used, 5,475 of them also from farther away: 1,108 of 1,708 with a tornado to come, 4,367 of 6,791 without.
+- **The check against real far radars again,** with the final code (it had been made faster since) and 200 pairs of storms; `two-radars.txt` is this one. Strongest turning at the lowest tilt: near 11.4, made far 7.5, really far 7.2; made minus real +0.09 in the middle (90% -0.38 to 0.57). Storm by storm (rank correlation) 0.45, the near view itself 0.27.
+- **A limit of the made storms:** in the learning set they turn more weakly than the really far ones there (9.4 and 10.9 with a tornado to come, 8.3 and 9.7 without). The pairs say that it isn't the picture. It fits with who is on the list at all: a far storm needs strong rotation to get a chance of 0.02, a storm made far was picked when it was near. So M also learns from weak far storms that it will seldom be asked about. The mix was fixed beforehand and stays.

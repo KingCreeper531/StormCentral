@@ -31,8 +31,8 @@ def measure(s):
 def pair(a):
     try:
         key, az, r0, east, north, key2, az2, r2, late = a
-        one, two = F.Volume(F.L.fetch(key), az, r0), F.Volume(F.L.fetch(key2), az2, r2)
-        if len(one.tilts) < 5 or len(two.tilts) < 2:
+        one, two = F.Volume(F.L.fetch(key), az, r0, F.highest(r0, r2)), F.Volume(F.L.fetch(key2), az2, r2)
+        if len(one.tilts) < 3 or len(two.tilts) < 2:
             return None
         g = np.random.default_rng(int(r0 * 1000))
         a = F.square([one.own(0), one.own(1)], az, r0, east, north)

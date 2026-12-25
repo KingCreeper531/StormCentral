@@ -1,7 +1,7 @@
-80 pairs, 80 read, 0 failed []
-low     middle: near  11.06  made far   7.63  really far   7.08;  made - real +0.14 (half within -1.33 to +3.07), near - real +3.91;  together (rank) made 0.37, near 0.40
-second  middle: near  11.65  made far   7.13  really far   6.94;  made - real +0.54 (half within -1.35 to +2.57), near - real +4.36;  together (rank) made 0.41, near 0.27
-echo    middle: near   0.94  made far   0.85  really far   0.83;  made - real +0.01 (half within -0.00 to +0.05), near - real +0.03;  together (rank) made 0.92, near 0.75
-rain    middle: near  49.57  made far  50.46  really far  50.02;  made - real +0.22 (half within -0.88 to +0.88), near - real -0.88;  together (rank) made 0.82, near 0.75
-spread  middle: near  16.54  made far  16.71  really far  17.03;  made - real +0.08 (half within -2.98 to +5.22), near - real +1.19;  together (rank) made 0.41, near 0.41
-voids   middle: near   0.00  made far   0.00  really far   0.00;  made - real +0.00 (half within -0.09 to +0.00), near - real +0.00;  together (rank) made 0.62, near 0.50
+200 pairs, 200 read, 0 failed []
+low     middle: near  11.41  made far   7.46  really far   7.16;  made - real +0.09 (half within -1.61 to +2.20), near - real +3.86;  together (rank) made 0.45, near 0.27
+second  middle: near  11.65  made far   7.00  really far   7.09;  made - real +0.16 (half within -1.98 to +1.65), near - real +4.35;  together (rank) made 0.52, near 0.26
+echo    middle: near   0.94  made far   0.85  really far   0.83;  made - real +0.01 (half within -0.00 to +0.04), near - real +0.04;  together (rank) made 0.95, near 0.79
+rain    middle: near  49.13  made far  50.02  really far  50.02;  made - real +0.00 (half within -0.88 to +0.88), near - real -0.88;  together (rank) made 0.81, near 0.73
+spread  middle: near  17.48  made far  17.95  really far  17.48;  made - real +0.87 (half within -2.37 to +4.32), near - real +0.97;  together (rank) made 0.52, near 0.44
+voids   middle: near   0.00  made far   0.00  really far   0.01;  made - real -0.00 (half within -0.09 to +0.00), near - real +0.00;  together (rank) made 0.67, near 0.55
