@@ -29,3 +29,17 @@ Shown beside it, deciding nothing: `wide` alone, by distance to the radar, the k
 2. **The stand-in knows the ratio.** Shear is about speed difference over distance, so size is about vrot over shear, which idea 6's trees can form and a line can't. So the logarithms of vrot and of shear go into both lines. A pass then means that the measured distance says more than that ratio.
 3. Shown beside it: the same among pairs whose radar distance differs by 25 km at most. Far out a small rotation can't be seen, so size partly means distance.
 4. The made-up sizes run with an effect of zero too; the difference has to come out at 0 there.
+
+## What these rows can show (2026-12-25 03:41 UTC, made-up sizes, before the real ones met an outcome; `tight-power.txt`)
+1,701 of 1,790 marks have a fitted rotation; 389 right (227 with a tornado still to come, 131 on the ground, 31 over), 1,312 wrong. The stand-in wins 72.6 of 100 of all pairs, the first chance alone 58.1, so it knows a good deal. The three days with the most tornadoes: 2021-12-15, 2022-03-30, 2022-04-05.
+
+| made-up: right marks tighter by | difference | passes points 1 and 4 |
+|---|---|---|
+| 0 | -1.0 | 0 of 100 |
+| 0.1 standard deviations | -0.2 | 1 |
+| 0.2 | +3.2 | 18 |
+| 0.3 | +6.0 | 59 |
+| 0.4 | +8.9 | 94 |
+| 0.5 | +11.1 | 99 |
+
+A useless size comes out a little below zero, because a useless number harms a learned line; so the test is slightly strict. The hint (59 of 100) was about 0.3 standard deviations strong. **So something as strong as the hint, all of it new, passes in about 6 of 10 cases; from 0.4 on it is found almost surely; 0.2 mostly isn't.** The range reaches about 5 to 6 below the middle.

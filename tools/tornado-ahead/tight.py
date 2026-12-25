@@ -6,12 +6,15 @@ The tightness gate (TIGHT.md).
 """
 import sys
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
 import base as B
 
+warnings.filterwarnings("ignore", category=FutureWarning)
 J = B.J
 NEAR, KEY = 0.2, ["day", "storm", "t"]
 lab = lambda x: np.log(x / (1 - x))
