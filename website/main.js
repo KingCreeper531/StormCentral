@@ -321,7 +321,10 @@
         ? "windows"
         : /Macintosh|Mac OS X/i.test(ua)
           ? "mac"
-          : "other";
+          : // Not a television, nor an Android phone that asks for the desktop site: its processor and screen give it away.
+            /(X11|Wayland);.*Linux/i.test(ua) && !(navigator.maxTouchPoints > 1 && /arm|aarch/i.test(navigator.platform))
+            ? "linux"
+            : "other";
 
   const icons = {
     windows:
@@ -353,11 +356,14 @@
   } else if (os === "mac") {
     setHero("#download", "Download for Mac");
     setSecondary("#download", "Other downloads");
+  } else if (os === "linux") {
+    setHero("#download", "Download for Linux");
+    setSecondary("#download", "Other downloads");
   } else {
     setHero(WEB_APP, "Open the web app", icons.external);
-    setSecondary("#download", "Windows, Mac and Android downloads");
+    setSecondary("#download", "Windows, Mac, Linux and Android downloads");
   }
-  $(`.dl[data-platform="${os === "windows" || os === "android" || os === "mac" ? os : "web"}"]`)?.classList.add("is-you");
+  $(`.dl[data-platform="${os === "ios" || os === "other" ? "web" : os}"]`)?.classList.add("is-you");
 
   const mb = (bytes) => `${Math.round(bytes / 1048576)} MB`;
 
@@ -376,6 +382,18 @@
       $("#dl-dmg-size").textContent = `(${mb(dmg.size)})`;
       if (os === "mac") setHero(dmg.browser_download_url, "Download for Mac");
     }
+    // The same for the four Linux files, each named after its own kind of processor.
+    for (const [id, ending] of [
+      ["deb-x64", "amd64.deb"],
+      ["deb-arm64", "arm64.deb"],
+      ["appimage-x64", "x86_64.AppImage"],
+      ["appimage-arm64", "arm64.AppImage"],
+    ]) {
+      const file = rel.assets?.find((a) => a.name.startsWith("StormCentral-") && a.name.endsWith(`-linux-${ending}`));
+      if (!file) continue;
+      $(`#dl-${id}`).href = file.browser_download_url;
+      $(`#dl-${id}-size`).textContent = `(${mb(file.size)})`;
+    }
     if (apk) {
       $("#dl-apk").href = apk.browser_download_url;
       $("#dl-apk-size").textContent = `(${mb(apk.size)})`;
@@ -384,7 +402,7 @@
     }
     if (version) {
       $("#dl-version").textContent = `Latest version: ${version}.`;
-      $("#hero-meta").textContent = `Version ${version} for Windows 10 and 11, macOS 13 or newer, Android 7 and newer, and any modern browser.`;
+      $("#hero-meta").textContent = `Version ${version} for Windows 10 and 11, macOS 13 or newer, Linux, Android 7 and newer, and any modern browser.`;
     }
   }
 
