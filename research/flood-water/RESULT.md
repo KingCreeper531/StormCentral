@@ -26,7 +26,7 @@ Water standing at a height against a house says: up to here. **The height wasn't
 
 ## Not tested
 - **The marks themselves:** stn.wim.usgs.gov is allowed, but USGS' server gave no answer at any try (error 522, 05:29 to 05:50 UTC).
-- **The engineers' maps**, 210 gauges, with depths: only two could be compared with real floods, 36 and 93 of 100 missed, both with water that didn't come from the mapped river. That is too little for a yes or a no.
+- **The engineers' maps**, 210 gauges, with depths: only two could be compared with real floods, 36 and 93 of 100 missed, much of it away from the mapped river. That is too little for a yes or a no.
 - NOAA's live forecast outlines themselves. They use the same method with one more step, the forecast, so there is no reason to expect better.
 - Hawaii, Alaska and the coast.
 
