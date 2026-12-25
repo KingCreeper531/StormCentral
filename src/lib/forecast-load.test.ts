@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setClock } from "./feeds/true-time";
 import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
@@ -28,6 +29,8 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
   );
 }
 
+// The page waits only half a second for the valleys' code: on a busy machine the first load of it takes longer.
+beforeAll(() => import("./valley"));
 afterEach(() => vi.unstubAllGlobals());
 
 /** The two answers of api.weather.gov for a place: its grid square, then a day and a half of temperatures. */
@@ -106,12 +109,46 @@ describe("the National Blend beside the best match", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string, init?: RequestInit) => {
+        if (url.includes("/valleys/")) return Promise.resolve(new Response("{", { status: 404 }));
         const a = isBlend(url) ? blend[Math.min(n++, blend.length - 1)] : full(20);
         if (a === undefined) return new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError"))));
         return Promise.resolve(typeof a === "number" ? new Response("{}", { status: a }) : new Response(JSON.stringify(a)));
       }),
     );
   }
+
+  it("finds out how deep the place lies, and does without when the file doesn't come", async () => {
+    const heights = readFileSync("public/valleys/44_-112.txt", "utf8");
+    // Bozeman's airport, 1,364 m.
+    const at = (m: number) => ({ ...full(5), elevation: m });
+    const asked: string[] = [];
+    let file: () => Promise<Response> = async () => new Response("", { status: 503 });
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), url.includes("/valleys/") ? file() : Promise.resolve(new Response(JSON.stringify(at(1364)))))));
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBe(0);
+    file = async () => new Response(heights);
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect((await loadForecast(45.7, -111.1, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect(asked.filter((u) => u.includes("/valleys/"))).toHaveLength(2);
+    expect(asked.some((u) => isBlend(u) && u.includes("elevation=nan"))).toBe(true);
+  });
+
+  it("takes a square on land, as Open-Meteo moves it, where the nearest one is the sea", async () => {
+    const heights = readFileSync("public/valleys/44_-112.txt", "utf8");
+    const asked: string[] = [];
+    // The sea is warmer, and its square another one.
+    let land: object = { ...full(10), elevation: 1364, latitude: 45.8 };
+    const sea = { ...full(18), elevation: 0, latitude: 45.79 };
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), url.includes("/valleys/") ? Promise.resolve(new Response(heights)) : Promise.resolve(new Response(JSON.stringify(!isBlend(url) ? { ...full(10), elevation: 1364 } : url.includes("elevation=nan") ? sea : land))))));
+    const f = await loadForecast(45.79, -111.13, "auto", "");
+    expect(f.deep).toBe(0);
+    // Not the sea's 18°: the land's 10, which a day's low and high move by a degree or two.
+    expect(Math.max(...f.hourly.temp.slice(4, 40).map((v) => v!))).toBeLessThan(13);
+    expect(asked.filter(isBlend).map((u) => u.includes("elevation=nan"))).toEqual([true, false]);
+    // The same square both times: land at sea level, with its own temperatures.
+    land = { ...sea, elevation: 1364 };
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(new Response(url.includes("/valleys/") ? heights : JSON.stringify(!isBlend(url) ? { ...full(10), elevation: 1364 } : url.includes("elevation=nan") ? sea : land)))));
+    expect((await loadForecast(45.81, -111.13, "auto", "")).deep).toBeGreaterThan(0.33);
+  });
 
   it("is mixed in when it's there, in the 48 states only", async () => {
     serve([full(10)]);
