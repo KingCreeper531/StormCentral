@@ -11,9 +11,14 @@ import type { PathTown } from "@/lib/storm-path";
 interface StormPathState {
   towns: Record<string, PathTown[]>;
   setTowns: (towns: Record<string, PathTown[]>) => void;
+  /** The flood warning whose river is lit on the map (map/layers/river-layer). */
+  river: string | null;
+  setRiver: (river: string | null) => void;
 }
 
 export const useStormPathStore = create<StormPathState>()((set) => ({
   towns: {},
   setTowns: (towns) => set({ towns }),
+  river: null,
+  setRiver: (river) => set({ river }),
 }));

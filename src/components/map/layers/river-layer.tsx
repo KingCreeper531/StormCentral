@@ -7,8 +7,9 @@ import { useAlertText } from "@/hooks/later-queries";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PolygonalGeometry } from "@/lib/geo";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
-import { inside, sameRiver } from "@/lib/river-line";
+import { inside, isStub, sameRiver } from "@/lib/river-line";
 import { riverOf } from "@/lib/rivers";
+import { useStormPathStore } from "@/store/storm-path-store";
 import { basemapSource } from "../basemap-places";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
@@ -25,7 +26,8 @@ const NONE: readonly Position[][] = [];
 /**
  * The river an open flood warning names, lit on the map: a thin line over the radar, along the map's own water line and
  * only inside the warned area. It says which water is meant, not how far the flood goes: the line has the river's
- * course, no width of water. Where the map has no line by that name, nothing is lit, never the nearest one. Our own
+ * course, no width of water. Where the map has no line by that name, nothing is lit, never the nearest one, nor where
+ * only a stub has it. Our own
  * map's lines have names from zoom 9; months cut before that rule (own-map/trim) have them from zoom 11.
  */
 export function RiverLayer({ alert: a }: { alert: WeatherAlert }) {
@@ -42,10 +44,19 @@ export function RiverLayer({ alert: a }: { alert: WeatherAlert }) {
     if (!mapAlive(map) || !river || !area) return;
     const is = sameRiver(river);
     let last = "";
+    // Told for good once the whole area is on the screen: zoomed in, every line is short. Until then by what's in view.
+    let known: boolean | null = null;
     const read = () => {
       const source = mapAlive(map) && basemapSource(map)?.[0];
       if (!source || !map.getSource(source)) return;
-      const lines = ["water", "waterway"].flatMap((sourceLayer) => map.querySourceFeatures(source, { sourceLayer })).flatMap((f) => linesOf(f, is, area));
+      const named = ["water", "waterway"].flatMap((sourceLayer) => map.querySourceFeatures(source, { sourceLayer })).flatMap((f) => linesOf(f, is, area));
+      if (named.length) {
+        const b = map.getBounds();
+        const now = isStub(named, area, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+        if (now.whole) known = now.stub;
+        if (known ?? now.stub) named.length = 0;
+      }
+      const lines = named;
       // The same as before: a new list would draw, and settle the map, and it would never rest.
       const now = JSON.stringify(lines);
       if (now === last) return;
@@ -58,6 +69,12 @@ export function RiverLayer({ alert: a }: { alert: WeatherAlert }) {
   }, [map, river, area, of]);
 
   const lines = found?.of === of ? found.lines : NONE;
+  // The warning's card says what the blue line is, while there is one.
+  const lit = lines.length ? a.id : null;
+  useEffect(() => {
+    useStormPathStore.getState().setRiver(lit);
+    return () => useStormPathStore.getState().setRiver(null);
+  }, [lit]);
   const data = useMemo<FeatureCollection>(() => ({ type: "FeatureCollection", features: lines.length ? [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines as Position[][] } }] : [] }), [lines]);
   useGeoJsonLayers(SRC, data, layers, SLOTS.tracks);
   const look = mapLook({ dark, satellite });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadRivers, namesRiver } from "./flood-part";
 import type { PolygonalGeometry } from "./geo";
-import { inside, sameRiver } from "./river-line";
+import { inside, isStub, sameRiver } from "./river-line";
 
 describe("the river a flood warning is about, on the map", () => {
   it("is known by its whole name, however it's written", () => {
@@ -9,6 +9,16 @@ describe("the river a flood warning is about, on the map", () => {
   });
   it("is never the nearest one, or one that only sounds like it", () => {
     for (const drawn of ["Little Red River", "Red River South", "Red", "Red Creek", ""]) expect(sameRiver("Red River")([drawn, undefined]), drawn).toBe(false);
+  });
+  it("isn't lit where only a stub in the area has its name", () => {
+    const area: PolygonalGeometry = { type: "Polygon", coordinates: [[[-96.5, 35.5], [-96, 35.5], [-96, 35.8], [-96.5, 35.8], [-96.5, 35.5]]] };
+    expect(isStub([[[-96.02, 35.7], [-96.01, 35.71]]], area)).toEqual({ stub: true, whole: true });
+    // In pieces, as the map's tiles have it: together they go right through.
+    expect(isStub([[[-96.5, 35.6], [-96.4, 35.61]], [[-96.1, 35.7], [-96.0, 35.7]]], area).stub).toBe(false);
+    expect(isStub([], area).stub).toBe(false);
+    // Only a part of the area on the screen: by that part, and not for good.
+    expect(isStub([[[-96.02, 35.7], [-96.01, 35.71]]], area, [-96.4, 35.4, -95.9, 35.9])).toEqual({ stub: true, whole: false });
+    expect(isStub([[[-96.3, 35.6], [-96.28, 35.61]]], area, [-96.32, 35.58, -96.27, 35.62])).toEqual({ stub: false, whole: false });
   });
   it("is cut where the warned area ends, also where it leaves and comes back", () => {
     const square: PolygonalGeometry = { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] };

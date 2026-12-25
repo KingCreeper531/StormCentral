@@ -25,6 +25,23 @@ export function sameRiver(river: string): (names: readonly unknown[]) => boolean
   return (names) => names.some((n) => typeof n === "string" && plain(n) === wanted);
 }
 
+type Box = readonly [west: number, south: number, east: number, north: number];
+const around = (points: readonly Position[]) => points.reduce<Box>(([w, s, e, n], [x, y]) => [Math.min(w, x!), Math.min(s, y!), Math.max(e, x!), Math.max(n, y!)], [Infinity, Infinity, -Infinity, -Infinity]);
+/** A box's diagonal on the ground. */
+const span = ([w, s, e, n]: Box) => Math.hypot((e - w) * Math.cos((((s + n) / 2) * Math.PI) / 180), n - s);
+/** Of 376 areas with their river lit the line spans less than this of the area in three, and in all three it was the wrong water. */
+const LEAST_SPAN = 0.25;
+/**
+ * Whether what bears the name is only a stub in the area: "Deep Fork River near Beggs" is "Deep Fork" on the map, and
+ * the full name is on an old side channel 15 km away. `seen`: the part of the world on the screen; `whole` says that all
+ * of the area is in it, and only then the answer holds.
+ */
+export function isStub(lines: readonly (readonly Position[])[], area: PolygonalGeometry, seen: Box = [-180, -90, 180, 90]): { stub: boolean; whole: boolean } {
+  const all = around(area.type === "Polygon" ? area.coordinates.flat() : area.coordinates.flat(2));
+  const part: Box = [Math.max(all[0], seen[0]), Math.max(all[1], seen[1]), Math.min(all[2], seen[2]), Math.min(all[3], seen[3])];
+  return { stub: lines.length > 0 && span(around(lines.flat())) < LEAST_SPAN * span(part), whole: part.every((x, i) => x === all[i]) };
+}
+
 /** How far along a–b, 0 to 1, it crosses c–d; null where it doesn't. */
 function crossing(a: Position, b: Position, c: Position, d: Position): number | null {
   const [rx, ry, sx, sy] = [b[0]! - a[0]!, b[1]! - a[1]!, d[0]! - c[0]!, d[1]! - c[1]!];

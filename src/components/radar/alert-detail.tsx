@@ -188,6 +188,7 @@ export function AlertDetail({
   // The page's tracking has the time, but that alone would let somebody in the warned area wait for it.
   const soon = tracked && own && !replaced && PATH_EVENTS.has(a.event);
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
+  const lit = useStormPathStore((s) => s.river === a.id);
   const towns = useStormPathStore((s) => s.towns[a.id]);
   // The place itself has its time above, or in the page's storm tracking.
   const path = nearestFirst((tracked || eta != null ? towns?.filter((town) => !isPlace(town, loc)) : towns) ?? []);
@@ -251,6 +252,8 @@ export function AlertDetail({
           {gauge.floods && <Fact label={t("Flooding begins at")}>{feet(gauge.floods)}</Fact>}
         </dl>
       )}
+
+      {lit && <p className="mt-2.5 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t("Blue on the map: the river it names. The water can go far beyond the line.")}</p>}
 
       {tags.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
