@@ -1,0 +1,44 @@
+# Trial: sun, night and weather on the 3D map
+
+A page of its own, nothing in the app changes. It stands on the trial of the 3D buildings (`trial-3d/page3d.ts`).
+
+- `sunlight.ts`: light, sky, the ground's tint, shadows and windows for a place and a minute
+- `prisms.ts` (in `prisms.worker.ts`): a tile's buildings as walls and roofs, from the same tile the map draws
+- `layers.ts`: shadows and tint (under the buildings), lit windows (on the walls)
+- `radar-cut.ts`, `drops.ts`: rain and snow from a square of NOAA's radar grid, on a canvas of its own
+- `allowed.ts`: who gets how much: less motion, data saver, low battery, small or slow devices. Tested, not yet used by the page
+- `cut-radar.ts`, `check-kind.ts`, `contrast.ts`, `frames.js`, `shot.js`, `build.sh`: data, checks, measurements, pictures
+
+## Where things sit
+
+The ground, then shadows and tint, then the app's own slots (radar, warnings), the buildings, the windows, the names. Drops are on a canvas over the map.
+
+## Measured (25 December 2026)
+
+**Sun.** Height at noon within 0.2° of what latitude and season give (Chicago in winter and summer, Norman, Miami). Sunrise and sunset in Chicago on December 21 within 2 minutes of timeanddate.com.
+
+**Time for a picture of the turning map**, phone-sized (390 x 844, 1.5 dots a pixel), processor slowed 4x, Chicago with 4,728 buildings in view. Drawn by software, without a graphics chip: only the differences count, not the times. Middle (10 to 90 % of 30):
+
+| | our and MapLibre's code | until it's drawn |
+|---|---|---|
+| flat map, no buildings | 22 ms | 96 (81 to 117) ms |
+| 3D buildings as in the trial | 23 ms | 145 (113 to 186) ms |
+| shadows, only when the map rests | 22 ms | 135 (109 to 242) ms |
+| windows, only when the map rests | 25 ms | 162 (124 to 239) ms |
+| shadows also while it moves | 25 ms | 185 (156 to 226) ms |
+| windows also while it moves | 23 ms | 202 (176 to 274) ms |
+
+Drops: 1.8 ms a picture (up to 2.6), 30 a second, with about 100 on the screen. They don't make the map draw again. So shadows and windows are left out while the map moves (`still=0` in the address shows them anyway).
+
+**Rain or snow.** NOAA's kind against 798 airport reports at three moments (14, 17 and 24 December, 16 UTC). Where the radar showed something, "snow" was right 118 of 119 times and "rain" 275 of 277. NOAA's "cool rain" was snow 39 times and rain 37: there the air's temperature decides, and between 0.5 and 2.5 °C nothing falls on the map and the line says "Rain or snow". These limits come from the same reports they were tried on. The radar showed nothing at 254 of 413 airports with snow and 72 of 385 with rain, so the map often stays dry in light snow.
+
+**Contrast** (`contrast.ts`, calculated, every 10 minutes of a winter and a summer day). Radar's colors shift by at most 1.9 on the dark map and 6.9 on the light one; neighbors in the legend stay 8.4 and 8.6 apart (without the light 8.4 and 8.8). A red warning line would fall to 2.0 : 1 on the light map in twilight (without the light 2.8). So while a warning is on the map the ground stays as it always is, and no window is lit.
+
+## Not done
+
+- No real phone or graphics chip has drawn this yet.
+- Shadows fall on the ground only, not on other buildings. Hills aren't considered. A tower outside the loaded tiles throws none.
+- On an aerial photo the photo's own shadows are there too, from another hour.
+- Clouds: the page takes a number; under rain and snow from the radar it counts as closed.
+- In the app, a server or the browser has to cut the square out of NOAA's two national files (every 2 minutes); the page has it from a file.
+- Shadows and windows appear at once when the map comes to rest. A short fade would be nicer.

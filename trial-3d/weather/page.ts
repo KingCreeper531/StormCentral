@@ -2,8 +2,9 @@
  * Trial page: the 3D city in the light of a given minute. Like ../page3d.ts, and in the address also
  *   at=2026-12-21T18:00Z   the minute (now without it)      clouds=0..1   how much of the sky they cover
  *   radar=snow-day         a square cut-radar.ts wrote      off=shadows,windows,drops,light   leaves parts out (city: all buildings)
+ *   temp=0.3               the air's temperature, °C, where NOAA can't tell rain from snow
  *   warning=1              as while a warning is on the map: ground as ever, no windows
- *   still=1                no shadows and windows while the map moves, as on slow devices
+ *   still=0                shadows and windows also while the map moves
  */
 import { addProtocol, Map as Ml, setWorkerUrl, type CustomLayerInterface } from "maplibre-gl";
 import { ownTile, startOwnMap } from "../../src/components/map/own-map-protocol";
@@ -11,7 +12,7 @@ import { ownStyle, type OwnLook } from "../../src/lib/own-map/style";
 import { drops } from "./drops";
 import { cityLight } from "./layers";
 import type { Prisms } from "./prisms";
-import { fallingAt, type RadarCut } from "./radar-cut";
+import { fallingAt, sayFalling, type RadarCut } from "./radar-cut";
 import { sunlight } from "./sunlight";
 
 setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
@@ -40,7 +41,7 @@ const city3d = cityLight(
       worker.postMessage({ id: asks, tile, metersPerUnit }, [tile]);
     }),
 );
-city3d.onlyStill(q.get("still") === "1");
+city3d.onlyStill(q.get("still") !== "0");
 startOwnMap();
 void ownTile;
 addProtocol("tall", async ({ url }, stop) => {
@@ -70,6 +71,7 @@ const plain = look === "dark" ? ["#0b1220", "#1a2740", "#0b1220"] : ["#a9c6e8", 
 st.sky = { "sky-color": plain[0], "horizon-color": plain[1], "fog-color": plain[2], "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.7 };
 
 const cut: RadarCut | null = q.get("radar") ? await (await fetch(`/radar/${q.get("radar")}.json`)).json() : null;
+if (cut && q.get("temp")) cut.celsius = num("temp", 0);
 const map = new Ml({ container: "map", style: st, center: [lon, lat], zoom: num("z", 15.2), pitch: num("p", 60), bearing: num("b", -20), maxPitch: 75, attributionControl: { compact: false }, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: q.get("keep") !== "0" } });
 map.on("error", (e) => console.log("maperr", String(e.error).slice(0, 300)));
 map.once("idle", () => (document.title = "ready"));
@@ -90,16 +92,15 @@ if (!off.has("light"))
   map.on("load", () => {
     map.addLayer(city3d.shadows as CustomLayerInterface, "tall");
     map.addLayer(city3d.windows as CustomLayerInterface, map.getStyle().layers[map.getStyle().layers.findIndex((l) => l.id === "tall") + 1]?.id);
-    const { here } = set(start);
+    set(start);
     if (!off.has("drops")) {
       falling = drops(map, now, city3d.matrix);
       falling.set(cut, look !== "dark" && !photo && sunlight(new Date(start), lat, lon, { dark: false }).night < 0.5);
     }
     if (cut) {
       const line = document.createElement("p");
-      const minutes = Math.max(0, Math.round((now() - cut.time) / 60_000));
       line.style.cssText = "position:absolute;left:10px;top:10px;margin:0;padding:6px 10px;border-radius:8px;background:rgba(10,14,22,.82);color:#e8edf5;font:500 13px system-ui";
-      line.textContent = `${here ? ["", "Rain", "Snow", "Hail"][here.kind] : "Nothing falls here"} · NOAA radar, ${minutes === 0 ? "just now" : `${minutes} min ago`}`;
+      line.textContent = sayFalling(cut, lat, lon, now());
       document.body.append(line);
     }
   });

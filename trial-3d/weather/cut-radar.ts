@@ -1,7 +1,7 @@
 /**
  * Trial: cuts a small square out of NOAA's two maps of what falls (how much, and whether it's rain or snow) for the page.
  *   node cut-radar.mjs OUT.json LAT LON [2026-12-14T16:52Z]
- * Rate in tenths of a millimeter an hour; 255 where no radar looks. Kind: 0 nothing, 1 rain, 2 snow, 3 hail.
+ * Rate in tenths of a millimeter an hour; 255 where no radar looks. Kind: 0 nothing, 1 rain, 2 snow, 3 hail, 4 rain or snow.
  */
 import { gunzipSync, inflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";

@@ -3,7 +3,7 @@
  * where NOAA's radar shows something at the very place on the ground below it (./radar-cut).
  */
 import type { Map as MlMap } from "maplibre-gl";
-import { fallingAt, HAIL, OLDEST_MS, SNOW, type RadarCut } from "./radar-cut";
+import { fallingAt, HAIL, OLDEST_MS, SNOW, UNSURE, type RadarCut } from "./radar-cut";
 
 const DROPS = 700;
 const FRAME_MS = 1000 / 30;
@@ -94,7 +94,8 @@ export function drops(map: MlMap, now: () => number, matrix: () => ArrayLike<num
       const [x, y] = [wrap(a * box, ax), wrap(b * box, ay)];
       const [mx, my] = [x * perMeter, y * perMeter];
       const f = fallingAt(cut, (Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180) / Math.PI, (mx - 0.5) * 360, now());
-      if (!f || rare > f.share) continue;
+      // Neither drops nor flakes where nobody knows which.
+      if (!f || f.kind === UNSURE || rare > f.share) continue;
       const slow = f.kind === SNOW;
       const z = tall * (1 - ((start + t / (slow ? 7000 : 800) / (0.8 + rare * 0.4)) % 1));
       const sway = slow ? Math.sin(t / 900 + i) * box * 0.006 * perMeter : 0;

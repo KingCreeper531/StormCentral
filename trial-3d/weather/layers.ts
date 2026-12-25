@@ -285,6 +285,8 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
     render(g_, input: CustomRenderMethodInput) {
       const g = g_ as WebGL2RenderingContext;
       if (!programs || !light || !map || (!light.lit[3] && !light.shade[3])) return;
+      // By day the tint is too faint to miss while the map moves, and it covers the whole screen.
+      if (resting() && light.lit[3] < 0.14) return;
       const { p, at } = programs.tint;
       g.useProgram(p);
       const c = map.getCenter();

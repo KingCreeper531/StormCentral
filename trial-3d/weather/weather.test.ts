@@ -3,7 +3,7 @@ import { writeTile } from "../../src/lib/own-map/mvt";
 import { sunCrossings } from "../../src/lib/astro/sun";
 import { afterMoving, allowed, PICTURES, type Device } from "./allowed";
 import { prisms, rings } from "./prisms";
-import { fallingAt, kindOf, NO_RADAR, OLDEST_MS, RAIN, shareOf, SNOW, type RadarCut } from "./radar-cut";
+import { fallingAt, kindOf, NO_RADAR, OLDEST_MS, RAIN, sayFalling, shareOf, SNOW, type RadarCut, UNSURE } from "./radar-cut";
 import { sunlight } from "./sunlight";
 
 const light = (at: string, lat: number, lon: number, dark = false, clouds = 0) => sunlight(new Date(at), lat, lon, { dark, clouds });
@@ -79,12 +79,23 @@ describe("the radar's square", () => {
     expect(at(41.995, -87.995, OLDEST_MS + 1)).toBeNull();
     expect(fallingAt(null, 41.995, -87.995, 0)).toBeNull();
   });
+  it("says what it knows, and no more", () => {
+    const say = (lat: number, lon: number, later = 0) => sayFalling(cut, lat, lon, cut.time + later);
+    expect(say(41.995, -87.995, 180_000)).toBe("Snow · NOAA radar, 3 min ago");
+    expect(say(41.995, -87.985)).toBe("No rain or snow on radar here · NOAA radar, just now");
+    expect(say(41.985, -87.995)).toBe("No radar looks here");
+    expect(say(41.995, -87.995, 28 * 60_000)).toBe("NOAA radar is 28 min old, too old to show rain or snow");
+  });
   it("draws more for more", () => {
     expect(shareOf(5, RAIN)).toBeLessThan(shareOf(50, RAIN));
     expect(shareOf(20, SNOW)).toBeGreaterThan(shareOf(20, RAIN));
     expect(shareOf(NO_RADAR, RAIN)).toBe(0);
   });
-  it("knows NOAA's numbers", () => expect([-3, 0, 1, 3, 7, 91].map(kindOf)).toEqual([0, 0, 1, 2, 3, 1]));
+  it("knows NOAA's numbers", () => expect([-3, 0, 1, 3, 7, 10, 91].map(kindOf)).toEqual([0, 0, 1, 2, 3, UNSURE, 1]));
+  it("asks the thermometer where NOAA can't tell rain from snow", () => {
+    const with_ = (celsius?: number) => fallingAt({ ...cut, kind: cut.kind.map(() => UNSURE), celsius }, 41.995, -87.995, cut.time)?.kind;
+    expect([with_(), with_(0), with_(1.5), with_(4)]).toEqual([UNSURE, SNOW, UNSURE, RAIN]);
+  });
 });
 
 describe("the buildings' shapes", () => {
