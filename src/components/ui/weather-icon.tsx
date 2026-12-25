@@ -1,9 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { DOT_COLS, DOT_ROWS, dotIconFor, dotsOf } from "@/lib/weather/dot-icons";
+import { usePart } from "@/hooks/use-part";
 import { iconUrl } from "@/lib/weather/wmo";
 import { cn } from "@/lib/utils";
+
+/** Only the Dot Matrix themes need them. The grid they fill is 15 x 11 (DOT_COLS, DOT_ROWS). */
+const loadDots = () => import("./dots").then((m) => m.Dots);
 
 /** Whether the active theme asks for dot-grid icons (<html data-icons="dot">, set by providers and the boot script). */
 function subscribeIcons(onChange: () => void) {
@@ -36,10 +39,12 @@ export function WeatherIcon({
   fluid?: boolean;
 }) {
   const dots = useSyncExternalStore(subscribeIcons, dotSnapshot, () => false);
-  if (dots) {
+  const { Part: Dots, failed } = usePart(loadDots, dots);
+  // Its room is kept until the dots are here; without a connection the usual picture is better than none.
+  if (dots && !failed) {
     return (
       <svg
-        viewBox={`0 0 ${DOT_COLS} ${DOT_ROWS}`}
+        viewBox="0 0 15 11"
         width={size}
         height={Math.round(size * 0.75)}
         role={label ? "img" : undefined}
@@ -48,9 +53,7 @@ export function WeatherIcon({
         className={cn("pointer-events-none shrink-0 select-none", className)}
         style={fluid ? { height: "auto" } : { width: size, height: "auto" }}
       >
-        {dotsOf(dotIconFor(name)).map(([x, y, accent]) => (
-          <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.36} fill={accent ? "var(--color-accent)" : "var(--color-ink)"} />
-        ))}
+        {Dots && <Dots name={name} />}
       </svg>
     );
   }

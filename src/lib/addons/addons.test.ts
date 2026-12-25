@@ -4,7 +4,7 @@ import { addonSearchUrl, resolveManifest } from "./github";
 import { FEATURED_PLUGINS, FEATURED_THEMES } from "./featured";
 import { AddonError, expandTileUrl, parseAddon, themeVars, type PluginAddon, type RasterLayer } from "./manifest";
 import { ES } from "@/lib/i18n/es";
-import { newerVersion, withBundled } from "@/store/addons-store";
+import { newerVersion, withBundled } from "./featured-plugins";
 
 const src = { id: "x", homepage: null };
 
