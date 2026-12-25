@@ -563,7 +563,11 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   if (ice) title = t("{what} from {time}", { what: t(FORCE.freezing[force === "heavy" ? force : "moderate"]), time: time(ice.from) });
   else if (on > to) {
     const { night, end: morning } = period(f, now);
-    title = night && on >= morning ? t("{what} now, and on through the night", { what: first != null && !turns ? t(describeCode(word!).label) : t(FORCE[falls].moderate) }) : t("{what} until at least {time}", { what: t(FORCE[falls].moderate), time: time(on) });
+    const vars = { what: t(FORCE[falls].moderate), time: time(on) };
+    // The heading above says "over by 4 PM" of the same hour (`quietHeading`): then it ends there, not "at least" there.
+    const ends = !say.noDry && dryAgain(f, now, hours(f, now, morning) ?? [], morning) === on;
+    if (night && on >= morning) title = t("{what} now, and on through the night", { what: first != null && !turns ? t(describeCode(word!).label) : vars.what });
+    else title = ends ? t("{what} until {time}", vars) : t("{what} until at least {time}", vars);
   } else if (a === 0) title = toEnd ? t("{what} until at least {time}", { what, time: time(to) }) : t("{what} until {time}", { what, time: time(to) });
   else title = toEnd ? t("{what} from {time}", { what, time: time(from) }) : `${what} ${hourSpan(tz, from, to, t)}`;
 
