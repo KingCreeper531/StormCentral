@@ -172,7 +172,7 @@ describe("what a browser shows", () => {
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
     await d.push(text);
     const [{ data }] = d.screen() as [Note];
-    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.22,-97.44" });
+    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.220,-97.440" });
     // The page takes that over, and what it told first counts here.
     const kv = new Map<string, string>();
     await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
@@ -181,6 +181,31 @@ describe("what a browser shows", () => {
     d.at(20);
     await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]);
     expect(d.screen().map((n) => [n.data.tag, n.body.slice(0, 13)])).toEqual([[data.tag, "Until 5:15 PM"]]);
+  });
+
+  it("silently one that was told of the place before it was saved", async () => {
+    const at = { ...HOME, id: "current" };
+    const settings = { ...CONFIG.settings, watchCurrent: true };
+    const d = device({ ...CONFIG, settings, places: [at] });
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    expect(await d.push(text)).toEqual([expect.stringMatching(/^!/)]);
+    d.kept.config = { ...CONFIG, settings, places: [at, { ...HOME, id: "new" }] };
+    expect(await d.push(text)).toEqual([expect.stringMatching(/^Tornado Warning: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("with a sound at home, one that My location was told of a kilometer away before it was extended to home", async () => {
+    const home = { ...HOME, lat: 35.23 };
+    const settings = { ...CONFIG.settings, watchCurrent: true };
+    const at = (lat: number) => ({ ...CONFIG, settings, places: [{ id: "current", name: "My location", lat, lon: HOME.lon }, home] });
+    const d = device(at(35.24));
+    const code = { VTEC: ["/O.NEW.KOUN.HW.W.0003.260520T2100Z-260521T1200Z/"] };
+    const [first] = d.from([warning("NEW", 0, 300, [-97.6, 35.235, -97.3, 35.5], "High Wind Warning", "HW.W.0003", { parameters: code })]);
+    expect((await d.push(first)).filter((n) => n.startsWith("!"))).toEqual([expect.stringContaining("My location")]);
+    d.kept.config = at(35.23);
+    d.at(20);
+    const [wider] = d.from([warning("EXA", 20, 300, AROUND, "High Wind Warning", "HW.W.0003", { parameters: { VTEC: ["/O.EXA.KOUN.HW.W.0003.260520T2100Z-260521T1200Z/"] } })]);
+    expect((await d.push(wider)).filter((n) => n.startsWith("!"))).toEqual([expect.stringMatching(/^!High Wind Warning: Home/)]);
   });
 
   it("one sound for two places", async () => {

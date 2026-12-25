@@ -20,7 +20,7 @@ describe("watched places", () => {
   it("has the selected location only when asked, and once when it's saved too", () => {
     expect(watchedPlaces(cfg())).toEqual([HERE, DENVER]);
     expect(watchedPlaces(cfg({ watchCurrent: false }))).toEqual([DENVER]);
-    const saved = { ...HERE, id: "n", lat: 35.223 };
+    const saved = { ...HERE, id: "n", lat: 35.222 };
     expect(watchedPlaces(cfg({}, { places: [HERE, DENVER, saved] }))).toEqual([DENVER, saved]);
     // The briefing is still for where you are.
     expect(homePlace(cfg({}, { places: [HERE, DENVER, saved] }))).toEqual(HERE);

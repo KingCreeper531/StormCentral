@@ -80,7 +80,7 @@ export function useWatchConfig(): WatchConfig | null {
     // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
     const example = isExample(location);
     const usesCurrent = (!example || exampleWatched) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
-    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(example && { example }) }, ...places] : places;
+    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(location.country && { country: location.country }), ...(example && { example }) }, ...places] : places;
     return {
       settings,
       // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
@@ -159,7 +159,7 @@ export const pageIO: EngineIO = {
   },
   notify: (n) => showWebNotification(n),
   turn: (tell) => toldHere(pageIO, tell),
-  replace: (id, n, place) => replaceWebNotification(id, n, ownTime(listAt(place))),
+  replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime(listAt(place)) : Infinity),
   listAt,
 };
 

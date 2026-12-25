@@ -52,7 +52,7 @@ export function PushKeeping() {
       if (!place) return;
       // Opening a warning for the example doesn't make it theirs.
       const { location, setLocation } = useAppStore.getState();
-      if (!place.example || !isExample(location)) setLocation({ name: place.name, lat: place.lat, lon: place.lon, source: place.example ? "url" : "search" });
+      if (!place.example || !isExample(location)) setLocation({ name: place.name, lat: place.lat, lon: place.lon, country: place.country, source: place.example ? "url" : "search" });
       if (path !== "/") router.push("/");
     };
     const told = (e: MessageEvent) => (e.data as { type?: string } | null)?.type === "stormcentral:open-place" && void go();

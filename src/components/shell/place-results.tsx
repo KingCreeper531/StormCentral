@@ -1,16 +1,17 @@
 "use client";
 
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, Crosshair, MapPin } from "lucide-react";
-import { Fragment, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import { PLACE_HOSTS, searchPlaces, type Place } from "@/lib/api/open-meteo";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useT } from "@/lib/i18n/use-t";
+import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
 import { PlaceCredit } from "../ui/place-credit";
 import type { SavedPlace } from "@/lib/alerting/types";
-import { useAlertsStore } from "@/store/alerts-store";
+import { MAX_PLACES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 
 type Item =
@@ -19,7 +20,8 @@ type Item =
   | { kind: "place"; place: Place };
 
 const placeName = (p: Place) => [p.name, p.countryCode === "US" ? p.region : p.country].filter(Boolean).join(", ");
-const near = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+/** A result as it is selected and saved. */
+const asPlace = (p: Place) => ({ lat: p.lat, lon: p.lon, name: placeName(p), ...(p.countryCode && { country: p.countryCode }) });
 
 /** `near`: the place shown, so that of two towns of a name the one next door comes first. */
 const geocode = (term: string, near: { lat: number; lon: number }) =>
@@ -27,7 +29,13 @@ const geocode = (term: string, near: { lat: number; lon: number }) =>
     queryKey: ["geocode", term.toLowerCase(), Math.round(near.lat), Math.round(near.lon)],
     queryFn: ({ signal }) => searchPlaces(term, signal, near),
     staleTime: 24 * 3_600_000,
+    // What was found so far stays while the next letter is looked up. With nothing there for that moment, a press on a
+    // place that was just seen fell on what's behind the search, and only closed it.
+    placeholderData: (before: Place[] | undefined, asked) => (term.length > 1 && asked && goesOn(asked.queryKey[1] as string, term.toLowerCase()) ? before : undefined),
   });
+
+/** The same words with more typed, or some taken away. */
+export const goesOn = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
 
 /** Save or unsave a place without choosing it (the row itself picks it). */
 function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: string; onToggle: () => void }) {
@@ -58,6 +66,61 @@ function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
+/** The click comes with the finger lifting, or right after it. */
+const CLICK_MS = 100;
+/** Until somebody has seen that a row changed, and stopped a finger that was on its way. */
+const SEEN_MS = 700;
+/** A tap that came too soon makes that this much longer, for the second one of a double tap. Once: more would look like a hang. */
+const AGAIN_MS = 350;
+
+const keyOf = (item: Item) => (item.kind === "gps" ? "gps" : `${item.kind}-${item.place.id}`);
+
+/**
+ * What is under a finger doesn't change. The rows stay from the press until the finger is lifted: else the browser finds
+ * another one there than the one that was pressed, and clicks neither. And a press on a row that held another place a
+ * moment before was meant for that one: `press` says so, and it only marks the row.
+ */
+function useSteady(found: Item[], term: string) {
+  const [held, setHeld] = useState<{ rows: Item[]; term: string } | null>(null);
+  // Other words end it too, should the finger's lifting never be heard of.
+  if (held && held.term !== term) setHeld(null);
+  useEffect(() => {
+    if (!held) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const free = () => setHeld(null);
+    const lifted = () => (timer = setTimeout(free, CLICK_MS));
+    window.addEventListener("pointerup", lifted);
+    window.addEventListener("pointercancel", free);
+    window.addEventListener("contextmenu", free);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerup", lifted);
+      window.removeEventListener("pointercancel", free);
+      window.removeEventListener("contextmenu", free);
+    };
+  }, [held]);
+  const rows = held?.term === term ? held.rows : found;
+
+  /** What each row holds, when it held another place last, and until when a press may have been meant for that. */
+  const was = useRef<{ key: string; since: number; until: number }[]>([]);
+  useLayoutEffect(() => {
+    const now = performance.now();
+    was.current = rows.map((item, i) => {
+      const [key, before] = [keyOf(item), was.current[i]];
+      return before?.key === key ? before : { key, since: now, until: before ? now + SEEN_MS : -Infinity };
+    });
+  }, [rows]);
+  const press = (i: number, holds: boolean): boolean => {
+    const row = was.current[i];
+    const now = performance.now();
+    const mistaken = !!row && now < row.until;
+    if (mistaken) row.until = Math.max(row.until, Math.min(now, row.since + SEEN_MS) + AGAIN_MS);
+    if (holds) setHeld({ rows, term });
+    return mistaken;
+  };
+  return { rows, press };
+}
+
 export interface PlaceResultsProps {
   /** What's typed (./command-palette has the box, so it's there before this). */
   term: string;
@@ -83,7 +146,13 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const removePlace = useAlertsStore((s) => s.removePlace);
   const qc = useQueryClient();
   const { locate, state: gps, error: gpsError, clearError } = useGeolocate();
-  const [cursor, setCursor] = useState(0);
+  /** The row that the arrow keys or the mouse went to. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  /** The press now under way: on which row, and whether it was meant for what the row held before. */
+  const pressed = useRef<{ key: string | undefined; mistaken: boolean } | null>(null);
+  /** There was no room for one more saved place. */
+  const [full, setFull] = useState(false);
   const q = useDebounced(term.trim(), 120);
   const here = useAppStore((s) => s.location);
   const places = useQuery({ ...geocode(q, here), enabled: q.length >= 2 });
@@ -93,17 +162,19 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const [shownFor, setShownFor] = useState(term);
   if (shownFor !== term) {
     setShownFor(term);
-    setCursor(0);
+    setPicked(null);
+    setFull(false);
   }
   useEffect(() => {
     asked.current++;
     clearError();
+    if (list.current) list.current.scrollTop = 0;
     // Only for new words.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term]);
 
   // Empty search: your location and saved places. Typing: matching saved places, then search results.
-  const items = useMemo<Item[]>(() => {
+  const found = useMemo<Item[]>(() => {
     const needle = term.trim().toLowerCase();
     // From the start of a word: "york" finds New York, "ames" is not Jamestown.
     const savedHits = saved.filter((p) => !needle || ` ${p.name.toLowerCase()}`.includes(` ${needle}`)).map<Item>((place) => ({ kind: "saved", place }));
@@ -111,22 +182,36 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     // Only with nothing typed: first in the list, Enter would pick it instead of the place typed.
     return needle ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits];
   }, [places.data, term, saved]);
+  const { rows: items, press } = useSteady(found, term);
+  /** They answer what is typed. Else they're from the letters before: dimmed, never marked, and only a press takes one. */
+  const answered = term.trim() === q && !places.isPlaceholderData;
+  const canMark = (item: Item) => answered || item.kind !== "place";
+  /** The row an event is on. */
+  const rowOf = (e: React.SyntheticEvent<HTMLElement>) => [...e.currentTarget.querySelectorAll("[role=option]")].findIndex((el) => el.contains(e.target as Node));
+  const mark = (item: Item | undefined) => item && canMark(item) && setPicked(keyOf(item));
+  const at = items.findIndex((item) => keyOf(item) === picked && canMark(item));
+  const cursor = at >= 0 ? at : items[0] && canMark(items[0]) ? 0 : -1;
+  // It never gets smaller while it's open: what is pressed is inside, whatever has just changed.
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (el?.offsetHeight && el.offsetHeight > parseFloat(el.style.getPropertyValue("--tallest") || "0")) el.style.setProperty("--tallest", `${el.offsetHeight}px`);
+  });
 
-  const isSaved = (p: Place) => saved.find((s) => near(s, p));
+  const isSaved = (p: Place) => saved.find((s) => isSameSpot(s, asPlace(p)));
   const toggleSave = (p: Place) => {
     const existing = isSaved(p);
     if (existing) removePlace(existing.id);
-    else addPlace({ name: placeName(p), lat: p.lat, lon: p.lon });
+    setFull(!existing && !addPlace(asPlace(p)));
   };
 
   const choose = (item: Item | undefined) => {
     if (!item) return;
     if (item.kind === "place") {
       const p = item.place;
-      setLocation({ lat: p.lat, lon: p.lon, name: placeName(p), source: "search" });
+      setLocation({ ...asPlace(p), source: "search" });
     } else if (item.kind === "saved") {
       const p = item.place;
-      setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" });
+      setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" });
     } else {
       // Stay open until there is a fix, so what went wrong can be said.
       const request = ++asked.current;
@@ -137,23 +222,33 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     close();
   };
 
-  /** Enter: the highlighted row. Pressed before the search caught up with the typing, the first match for what was typed. */
+  /** Counts up with everything that is done here: an Enter still waiting for its answer isn't wanted any more then. */
+  const done = useRef(0);
+  const offline = places.fetchStatus === "paused";
+  useEffect(() => void done.current++, [offline]);
+  /** Enter: the marked row, or the first match for what is typed. */
   const enter = async () => {
     const typed = term.trim();
-    const item = items[cursor];
-    if (cursor > 0 || item?.kind === "saved" || typed.length < 2 || (typed === q && !places.isFetching && (item || !places.isError))) return choose(item);
-    const found = await qc.fetchQuery(geocode(typed, here)).catch(() => null);
-    if (found?.[0] && isTyped(typed)) choose({ kind: "place", place: found[0] });
+    const mine = ++done.current;
+    if (items[cursor]) return choose(items[cursor]);
+    if (typed.length < 2 || !onlineManager.isOnline() || (answered && !places.isFetching && !places.isError)) return;
+    const first = (await qc.fetchQuery(geocode(typed, here)).catch(() => null))?.[0];
+    if (first && done.current === mine && isTyped(typed)) choose({ kind: "place", place: first });
+  };
+  const move = (by: 1 | -1) => {
+    done.current++;
+    const item = items[Math.min(items.length - 1, Math.max(0, cursor + by))];
+    mark(item);
   };
 
   useImperativeHandle(keys, () => (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") setCursor((c) => Math.min(items.length - 1, c + 1));
-    else if (e.key === "ArrowUp") setCursor((c) => Math.max(0, c - 1));
+    if (e.key === "ArrowDown") move(1);
+    else if (e.key === "ArrowUp") move(-1);
     else if (e.key === "Enter") void enter();
     else return;
     e.preventDefault();
   });
-  const active = items[cursor] ? `pal-${cursor}` : undefined;
+  const active = items[cursor] ? `pal-${keyOf(items[cursor])}` : undefined;
   useEffect(() => onActive(active), [active, onActive]);
   useEffect(() => {
     if (entered) void enter();
@@ -169,49 +264,70 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
       : gpsError
         ? t(gpsError)
         : ""
-    : places.isFetching
-      ? t("Searching…")
-      : q.length >= 2 && (places.isError || (places.fetchStatus === "paused" && !places.data))
-        ? t("The search didn't work just now. Check your connection and try again.")
-        : q.length >= 2 && places.data?.length === 0
-          ? t("No places match “{q}”.", { q })
-          : "";
+    : full
+      ? t("Up to {n} places", { n: MAX_PLACES })
+      : places.isFetching
+        ? t("Searching…")
+        : q.length >= 2 && (places.isError || (offline && (!places.data || places.isPlaceholderData)))
+          ? t("The search didn't work just now. Check your connection and try again.")
+          : q.length >= 2 && !places.isPlaceholderData && places.data?.length === 0
+            ? t("No places match “{q}”.", { q })
+            : "";
 
   return (
     <>
-      {/* Always mounted (zero height when empty) so screen readers announce changes. */}
-      <p role="status" aria-live="polite" className={cn("px-4 text-xs text-ink-2", status && "pt-2.5 pb-1")}>
+      {/* Always mounted so screen readers announce changes. With something typed its line is kept free, so that it moves no row away from the finger. */}
+      <p role="status" aria-live="polite" className={cn("shrink-0 px-4 text-xs text-ink-2", (status || term.trim()) && "min-h-[1.875rem] pt-2.5 pb-1")}>
         {status}
       </p>
 
       <ul
+        ref={list}
         id="palette-list"
         role="listbox"
         aria-label={t("Results")}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:max-h-[min(440px,60vh)] md:flex-none md:pb-1.5"
+        onPointerDown={(e) => {
+          const row = rowOf(e);
+          done.current++;
+          pressed.current = { key: items[row] && keyOf(items[row]), mistaken: press(row, e.button === 0) };
+          // So that it's seen: the next tap, or Enter, takes this one.
+          if (pressed.current.mistaken) mark(items[row]);
+        }}
+        onClickCapture={(e) => {
+          const [was, item] = [pressed.current, items[rowOf(e)]];
+          pressed.current = null;
+          // A click without a press is a screen reader's. A late one may find another row there than was pressed.
+          if (!was || !e.detail || (!was.mistaken && was.key === (item && keyOf(item)))) return;
+          e.stopPropagation();
+          mark(item);
+        }}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:min-h-[min(var(--tallest,0px),440px,60vh)] md:max-h-[min(440px,60vh)] md:flex-none md:pb-1.5"
       >
         {items.map((item, i) => {
           const heading =
             item.kind !== "gps" && (i === 0 || items[i - 1]!.kind !== item.kind) ? (item.kind === "place" ? t("Places") : t("Saved")) : null;
           const selected = i === cursor;
           return (
-            <Fragment key={item.kind === "gps" ? "gps" : `${item.kind}-${item.place.id}`}>
+            <Fragment key={keyOf(item)}>
               {heading && (
                 <li role="presentation" aria-hidden className="label px-2.5 pt-2 pb-1">
                   {heading}
                 </li>
               )}
               <li
-                id={`pal-${i}`}
+                id={`pal-${keyOf(item)}`}
                 role="option"
                 aria-selected={selected}
-                onMouseEnter={() => setCursor(i)}
+                // Only when it's the mouse that moves, not the rows under it.
+                onMouseMove={(e) => (e.movementX || e.movementY) && mark(item)}
                 // The focus stays in the search box, where Esc and the arrow keys are handled.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(item)}
                 className={cn(
                   "flex min-h-10 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] px-2.5 text-sm pointer-coarse:min-h-12",
                   selected ? "bg-surface-2 text-ink" : "text-ink-2",
+                  // On a fast line nothing flickers.
+                  !canMark(item) && "opacity-55 transition-opacity delay-200",
                 )}
               >
                 {item.kind === "gps" ? (

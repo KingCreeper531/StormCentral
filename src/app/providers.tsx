@@ -124,12 +124,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const { location, setLocation } = useAppStore.getState();
     if (hydrated && theirs) setLocation({ ...location, source: "search" });
   }, [hydrated, theirs]);
-  // Switched off once, the example's warnings don't come back with the next ones.
-  const off = useAlertsStore((s) => s.hydrated && !s.settings.enabled);
-  const exampleWatched = useAppStore((s) => s.exampleWatched);
-  useEffect(() => {
-    if (hydrated && off && exampleWatched) useAppStore.setState({ exampleWatched: false });
-  }, [hydrated, off, exampleWatched]);
   const custom = useAddonsStore(selectActiveTheme);
   const addonsHydrated = useAddonsStore((s) => s.hydrated);
   useEffect(() => {
