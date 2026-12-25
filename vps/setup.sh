@@ -328,13 +328,17 @@ update_own() { # update_own NAME PACKAGE PROGRAM "Its source's host"
     if systemctl is-active -q "$2"; then was_up=yes; fi
     # Not under a build that is running (app-deploy.sh has the same lock). Caddy's package brings a Caddyfile: ours stays.
     # And needrestart isn't to restart the app for it: that's done below, with the app's new version.
+    # (The lock is only root's: app-deploy.sh says why.)
+    (umask 077 && : >>"${RUN:-/run}/stormcentral-app-deploy.lock")
+    chmod 600 "${RUN:-/run}/stormcentral-app-deploy.lock"
     if ! (
       if ! flock -n 8; then
         echo "The app is being updated; $1 waits for that (a few minutes, 20 at most)."
         flock -w "${WAIT_SECONDS:-1200}" 8 || exit 1
       fi
+      touch "${RUN:-/run}/stormcentral-app-deploy.lock"
       NEEDRESTART_SUSPEND=1 apt-get install -y -qq --only-upgrade -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$2=$best" </dev/null >/dev/null
-    ) 8>"${RUN:-/run}/stormcentral-app-deploy.lock"; then
+    ) 8>>"${RUN:-/run}/stormcentral-app-deploy.lock"; then
       why="${best%%-*} couldn't be installed"
     fi
     if [ -n "$was_up" ]; then
@@ -464,10 +468,23 @@ if [ -n "$DOMAIN" ]; then
   [ -z "$there" ] && warn "$DOMAIN doesn't resolve yet. Add an A record for it pointing to $here; HTTPS starts working once it does."
   # What was added there by hand (.env.example has more settings) stays.
   tuning=$(grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' "$SRC/pro-server/.env" 2>/dev/null) || tuning=""
-  # From the old place only what the settings are for: the app's user can write there.
-  if [ ! -e "$SRC/pro-server/.env" ] && [ -f "$OLD_SRC/pro-server/.env" ]; then
+  # From the old place only root's own file, no link, and only what the settings are for: the app's user can write there.
+  # It's opened once, and what was opened is looked at and read, whatever lies in its place by then.
+  before=$OLD_SRC/pro-server/.env left=""
+  if [ -e "$before" ]; then
     names=$(grep -oE '\$\{[A-Z_]+' "$SRC/pro-server/docker-compose.yml" | tr -d '${' | grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)$' | sort -u | paste -sd '|')
-    tuning=$(grep -E "^($names)=" "$OLD_SRC/pro-server/.env") || tuning=""
+    # shellcheck disable=SC2016 # expanded by the inner bash
+    if old=$(timeout 5 bash -c '[ -f "$1" ] && [ ! -L "$1" ] && exec <"$1" && [ "$(stat -Lc "%u %F" /dev/stdin)" = "0 regular file" ] && cat' bash "$before" 2>/dev/null); then
+      # Without the remarks behind them (.env.example has some), and of a setting that stands there twice the last, as Docker
+      # takes it.
+      old=$(sed -E 's/[[:space:]]+#.*//' <<<"$old" | tac | awk -F= '!/^[[:space:]]*(#|$)/ { k = $1; gsub(/[^A-Za-z0-9_]/, "", k); if (!seen[k]++) print }' | tac)
+      # A value is one word: with anything more, Docker might not take the file at all.
+      [ -e "$SRC/pro-server/.env" ] || tuning=$(grep -E "^($names)=[A-Za-z0-9_.,:-]*[[:space:]]*$" <<<"$old") || tuning=""
+      left=$(grep -vE '^[[:space:]]*(#|$)|^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' <<<"$old" | cut -d= -f1 | tr -cd 'A-Za-z0-9_\n' | grep -vxF -- "$(cut -d= -f1 <<<"$tuning")" | paste -sd ' ') || left=""
+    else
+      left="all of it"
+    fi
+    [ -z "$left" ] || warn "Of the Pro data server's settings in $before, this wasn't taken along: $left. What you still need of it goes into $SRC/pro-server/.env; then delete that file."
   fi
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
@@ -483,7 +500,9 @@ else
   warn "No domain: skipping the Pro data server."
 fi
 # (A Pro data server that isn't asked for any more may still run, with a file from there.)
-if [ -n "$DOMAIN" ] || [ ! -e "$OLD_SRC/pro-server/.env" ]; then rm -rf "$OLD_SRC"; fi
+if { [ -n "$DOMAIN" ] && [ -z "$left" ]; } || [ ! -e "$OLD_SRC/pro-server/.env" ]; then
+  rm -rf "$OLD_SRC" || warn "Couldn't delete all of $OLD_SRC. Nothing uses it any more."
+fi
 
 # ── Web app ─────────────────────────────────────────────────────────────────
 if [ -n "$APP_DOMAIN" ]; then
@@ -689,12 +708,13 @@ StartLimitIntervalSec=0
 User=$SVC_USER
 WorkingDirectory=$BASE/app/current
 EnvironmentFile=$APP_ENV
-EnvironmentFile=-$BASE/app/current/.deploy.env
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # /var/lib/stormcentral-push: which warnings phones were told about, kept from one version of the app to the next.
 StateDirectory=stormcentral-push
 StateDirectoryMode=0700
-ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+# Which version it is comes from a file in the version's own folder. It's read here, as the app's user: systemd would read
+# it as root, and a link there would hand the app what only root may see.
+ExecStart=/bin/sh -c 'set -a; if [ -f .deploy.env ] && [ -r .deploy.env ]; then . ./.deploy.env; fi; exec $(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000'
 Restart=always
 RestartSec=3
 # Nobody is answered while the old version stops. In a rush, 5 seconds is enough for every answer under way (10,365 of
@@ -713,6 +733,8 @@ Description=Update the Storm Central web app from main
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-app-deploy
+# One takes 3 to 10 minutes. Whatever it hangs on, the next one gets its turn.
+TimeoutStartSec=3600
 # Building comes last: after the app itself (100, and 0 for memory) and our own radar map. It may use what they leave over.
 CPUWeight=10
 IOWeight=10
@@ -724,6 +746,9 @@ OOMPolicy=continue
 # Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
 # map goes on, unless somebody switched it off (disable).
 ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-mosaic && systemctl start --no-block stormcentral-mosaic'
+# One that was cut off for its time is told at once (trouble.sh), and noted here: the next one starts in the same moment, so
+# nobody who looks once a minute would ever see that this one failed.
+ExecStopPost=-/bin/sh -c 'if [ "$SERVICE_RESULT" = timeout ]; then touch -d "1 hour ago" /var/lib/stormcentral/trouble/update-fails; fi'
 EOF
   install -m 755 "$SRC/vps/trouble.sh" /usr/local/bin/stormcentral-trouble
   cat >/etc/systemd/system/stormcentral-trouble.service <<'EOF'
@@ -800,15 +825,29 @@ EOF
     say "Turning our own radar map off"
     systemctl disable --now stormcentral-mosaic >/dev/null 2>&1 || true
     # Without its files the app is as if it had never been there.
-    rm -rf "$RADAR_UNIT" "$BASE/app/mosaic.mjs" /var/lib/stormcentral/mosaic
+    rm -rf "$RADAR_UNIT" /var/lib/stormcentral/mosaic
+    # (As its user: "app" could be a link of theirs.)
+    runuser -u "$SVC_USER" -- rm -f "$BASE/app/mosaic.mjs" || true
   fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
   [ "$OWN_RADAR" = yes ] && systemctl enable stormcentral-mosaic >/dev/null
   say "Building the web app (a few minutes the first time)"
   # When memory runs out, the build goes first, as when the timer starts it.
+  # (It runs in this terminal, as the app's user. On older kernels a program can type into its terminal, so somebody who is
+  # already inside the app could type here as root. From Linux 6.2 on that can be forbidden: dev.tty.legacy_tiocsti = 0.)
+  # Ended after 90 minutes (20 may go by waiting for another update), or when this setup is stopped, with all it started:
+  # what's left of one would hold the lock, and no update would come any more. So it's a process group of its own (timeout
+  # makes it one), which Ctrl-C doesn't reach by itself.
   UPDATED=yes
-  choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || UPDATED=""
+  choom -n 800 -- timeout -k 30 "${UPDATE_LIMIT:-5400}" /usr/local/bin/stormcentral-app-deploy --force &
+  run=$!
+  trap 'kill "$run" 2>/dev/null; exit 130' INT TERM HUP
+  wait "$run" || {
+    case $? in 124 | 137) echo "The update wasn't through after 90 minutes and was ended." ;; esac
+    UPDATED=""
+  }
+  trap - INT TERM HUP
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
   /usr/local/bin/stormcentral-trouble || true
 fi
@@ -1044,7 +1083,7 @@ EOF
 fi
 if [ -n "$APP_DOMAIN" ]; then
   cat <<EOF
-Web app:  running $(runuser -u "$SVC_USER" -- cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
+Web app:  running $(timeout 5 runuser -u "$SVC_USER" -- head -c 7 "$BASE/app/deployed" 2>/dev/null | tr -cd 0-9a-f) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
 EOF
