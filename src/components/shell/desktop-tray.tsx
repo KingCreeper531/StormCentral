@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useAlertsHere, useForecast } from "@/hooks/queries";
-import { begunFirst, startsAt } from "@/lib/alert-when";
+import { begunFirst, openEnded, startsAt } from "@/lib/alert-when";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
 import { isExample } from "@/lib/first-visit";
@@ -133,7 +133,7 @@ export function DesktopTray() {
   const status = useMemo(() => {
     if (!hasData) return null;
     const lead = warning
-      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: endFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
+      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: eventName(t.lang, warning.alert.event) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: endFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);

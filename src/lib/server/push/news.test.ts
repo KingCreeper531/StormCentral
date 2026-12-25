@@ -159,7 +159,8 @@ describe("packNews", () => {
       o: Date.parse("2026-12-23T18:30:00Z") / 1000,
       x: Date.parse("2026-12-23T21:30:00Z") / 1000,
       d: 3,
-      f: 2 | 4 | 8,
+      // It has an end, whatever its text says.
+      f: 2 | 4,
       h: "Flash Flood Warning issued December 23",
       g: [[30.4, -84.412, 30.4, -84.1, 30.6, -84.1, 30.6, -84.412, 30.4, -84.412]],
       at: NOW,
