@@ -1,5 +1,5 @@
 import { getVersion } from "maplibre-gl";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LSR_HOURS, noaaTimesPath, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath } from "./early";
 import { alertsFeed } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
@@ -10,18 +10,27 @@ import { translator } from "./i18n/core";
 import "./i18n/all";
 import { savedLang } from "./i18n/lang";
 import { wordsIn } from "./loading-words";
-import { LOWER_48, openingBootScript } from "./opening-boot";
+import { LOWER_48, OPENING_ZOOM, openingBootScript } from "./opening-boot";
+import { landZoom, scanTiles, tilesOn, type FlatView } from "./map/opening-picture";
+import { tilePath } from "./own-map/cells";
+import { MONTH_KEY } from "./own-map/address";
 import { KEY as OWN_MAP_KEY, ownMapWanted } from "./own-map/switch";
 import { areaAt } from "./radar/areas";
 import { frameBudget, listMinutes } from "./radar/frames";
-import { noaaLayerFor, noaaTilesUsable } from "./radar/noaa";
+import { noaaCheckUrl, noaaFrame, noaaLayerFor, noaaTilesUsable } from "./radar/noaa";
 import { openingMode } from "@/modes/ahead";
 import { BROWSER_FEED } from "./api/http";
 
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
 
+/** A phone's window. */
+beforeEach(() => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("innerHeight", 844);
+});
+
 /** Runs the script as the page's head would, and says when the radar's code is in; `state` is what the app saved. */
-function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; maptilerKey?: string; ownMap?: { url: string; forAll: boolean }; /** Else in the browser's storage. */ saved?: Record<string, string | undefined>; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; maptilerKey?: string; ownMap?: { url: string; forAll: boolean }; /** Else in the browser's storage. */ saved?: Record<string, string | undefined>; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void; /** The radar's code isn't in yet. */ waits?: boolean; /** What a question is answered with, by its address; the others wait. */ answer?: (url: string) => Response | undefined } = {}) {
   const saved: Record<string, string | undefined> = { ...o.saved };
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
@@ -31,13 +40,25 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const links: { href?: string }[] = [];
   let tap: (e: object) => void = () => {};
   const document = { addEventListener: (type: string, f: typeof tap) => type === "click" && (tap = f), documentElement: root, head: { appendChild: (l: object) => links.push(l) }, createElement: () => ({}) };
-  const window: { __early?: Record<string, unknown>; __earlyRest?: () => void; __ownMap?: boolean } = {};
+  const window: { __early?: Record<string, unknown>; __earlyRest?: () => void; __ownMap?: boolean; __scan?: object; __land?: object } = {};
   const asked: { url: string; init?: RequestInit }[] = [];
   const answers: Record<string, () => void> = {};
-  const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), new Promise<Response>((ok) => (answers[url] = () => ok(new Response("{}")))));
+  const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), new Promise<Response>((ok) => {
+    answers[url] = () => ok(new Response("{}"));
+    const now = o.answer?.(url);
+    if (now) ok(now);
+  }));
+  const pictures: string[] = [];
+  class Picture {
+    crossOrigin?: string;
+    set src(url: string) {
+      expect(this.crossOrigin).toBe("anonymous"); // else the map wouldn't find it in the browser's cache
+      pictures.push(url);
+    }
+  }
   const loaded: (() => void)[] = [];
-  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", "history", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey, maptilerKey: o.maptilerKey, ownMap: o.ownMap }))(
-    { getItem: (k: string) => saved[k] ?? null },
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", "history", "Image", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey, maptilerKey: o.maptilerKey, ownMap: o.ownMap }))(
+    { getItem: (k: string) => saved[k] ?? null, setItem: (k: string, v: string) => void (saved[k] = v) },
     window,
     document,
     { pathname: o.path ?? "/", search: o.search ?? "", hash: "#x" },
@@ -47,6 +68,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
     (type: string, f: () => void) => type === "load" && loaded.push(f),
     { now: () => 400 },
     { state: null, replaceState: (_: unknown, __: string, url: string) => (address = url) },
+    Picture,
   );
   const first = asked.map((a) => a.url);
   o.meanwhile?.(window.__early!);
@@ -54,14 +76,14 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const before = asked.length;
   for (const f of loaded) f();
   expect(asked).toHaveLength(before);
-  window.__earlyRest?.();
+  if (!o.waits) window.__earlyRest?.();
   /** A tap on something in a button with this `data-mode` (null: on something else). `ready`: the app has taken over. */
   const taps = (mode: string | null, ready = false) => {
     if (ready) delete root.dataset.opening;
     tap({ target: { closest: () => mode && { dataset: { mode } } } });
     return { address, opening: root.dataset.opening, ground: vars["--map-ground"], words: vars["--opening-words"] };
   };
-  return { taps, ownMap: window.__ownMap, red: vars["--red-h"], pro: "pro" in root.dataset, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
+  return { taps, saved, pictures, window, ownMap: window.__ownMap, red: vars["--red-h"], pro: "pro" in root.dataset, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
     answers[STORM_CELLS_PATH]?.();
     await new Promise((ok) => setTimeout(ok));
     return asked.map((a) => a.url);
@@ -90,6 +112,52 @@ describe("the head's opening script", () => {
       expect(page.init(packsUrl("nws"))?.signal).toMatchObject({ aborted: true, reason: "too long" });
       expect(page.init(STORM_CELLS_PATH)?.signal?.aborted).toBe(false);
     }
+  });
+
+  it("gets the first squares of the land and of the newest scan at the map's own addresses, once the radar's code is in", async () => {
+    const MAP = { url: "https://map.example/map", forAll: true };
+    const month = JSON.stringify({ version: 1, month: "2027-01", cover: {}, houses: {} });
+    const times = ["2026-12-25T10:58:15.000Z", "2026-12-25T11:07:45.000Z"];
+    const answer = (url: string) => (url === `${MAP.url}/current.json` ? new Response(month) : url.includes("/api/radar/noaa") ? Response.json({ times }) : url === noaaCheckUrl() ? new Response("picture") : undefined);
+    const settle = () => new Promise((ok) => setTimeout(ok, 5));
+    const land = (urls: string[]) => urls.filter((u) => u.startsWith(MAP.url) && !u.endsWith("current.json"));
+    // The place in the middle of a map between a phone's bars, as the map opens.
+    const scale = 512 * 2 ** OPENING_ZOOM;
+    const [x, y] = [(TULSA.lon + 180) / 360, (1 - Math.asinh(Math.tan((TULSA.lat * Math.PI) / 180)) / Math.PI) / 2];
+    const view: FlatView = { zoom: OPENING_ZOOM, scale, x: 195 - x * scale, y: 210 - y * scale, width: 390, height: 420 };
+    const page = boot({ state: { mode: "severe", location: TULSA }, ownMap: MAP, answer });
+    await settle();
+    expect(page.first).toContain(`${MAP.url}/current.json`);
+    expect(page.saved[MONTH_KEY]).toBe(month);
+    const at = tilesOn(view, landZoom(OPENING_ZOOM));
+    expect(at.length).toBeGreaterThan(0);
+    for (const t of at) expect(land(page.now())).toContain(`${MAP.url}/${tilePath("2027-01", t.z, t.x, t.y)}`);
+    const small = (url: string) => url.replace(/format=[^&]*/, "format=image/png8");
+    for (const t of scanTiles(noaaFrame(noaaLayerFor(null, "")!, times[1]!), view)!) expect(page.pictures).toContain(small(t.url));
+    expect(page.pictures.length).toBeLessThanOrEqual(6);
+    // Handed over by the names whoever takes them knows.
+    expect(Object.keys(page.window.__scan!)).toEqual(page.pictures);
+    expect(Object.keys(page.window.__land!)).toEqual(land(page.now()).map((u) => u.slice(MAP.url.length + 1)));
+    // Not before the code is in, and the list isn't asked for twice.
+    const again = boot({ state: { mode: "severe", location: TULSA }, ownMap: MAP, saved: { [MONTH_KEY]: month }, answer });
+    expect([...land(again.first), ...again.first.filter((u) => u.endsWith("current.json"))]).toEqual([]);
+    await settle();
+    expect(land(again.now())).toEqual(land(page.now()));
+    // One radar's own map opens closer, and Daily has none.
+    for (const state of [{ mode: "severe", radar: { source: "site" } }, { mode: "daily" }]) {
+      const other = boot({ state: { ...state, location: TULSA }, ownMap: MAP, answer });
+      await settle();
+      expect([...land(other.now()), ...other.pictures]).toEqual([]);
+    }
+  });
+
+  it("leaves no error behind when the map's list or the scans can't be read, before the radar's code is in", async () => {
+    const errors: unknown[] = [], hear = (e: unknown) => void errors.push(e);
+    process.on("unhandledRejection", hear);
+    boot({ state: { mode: "severe", location: TULSA }, ownMap: { url: "https://map.example/map", forAll: true }, answer: () => new Response("<html>"), waits: true });
+    await new Promise((ok) => setTimeout(ok, 20));
+    process.off("unhandledRejection", hear);
+    expect(errors).toEqual([]);
   });
 
   it("knows the mode the app is about to open, as modes/ahead does", () => {
