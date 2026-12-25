@@ -1,0 +1,111 @@
+# The Android app as a phone shows it: builds it from this version, puts it on an emulator and takes pictures of its first
+# page, its warnings on the lock screen, its widgets in English and Spanish, and Broadcast. For a look before a release:
+# Actions, "Android, seen", Run workflow. The pictures are on the android-pictures branch, and with the run as a download.
+# It never fails for what it finds; what stopped is said beside the pictures. Nothing here gets into a release: the debug
+# build alone trusts the stand-in for the weather service (scripts/android-seen).
+name: Android, seen
+on:
+  workflow_dispatch:
+  push:
+    branches: [android-seen]
+permissions:
+  contents: write
+concurrency:
+  group: android-seen
+  cancel-in-progress: false
+env:
+  SITE_HOST: app.stormcentralwx.com
+  STORMCENTRAL_URL: https://app.stormcentralwx.com
+  NEXT_TELEMETRY_DISABLED: "1"
+  API: "35"
+jobs:
+  look:
+    name: Look
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: App
+        id: app
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/seen/notes"
+          bash scripts/android-seen/prepare.sh "$RUNNER_TEMP/keys" "$SITE_HOST"
+          node scripts/build-native.mjs android
+          (cd android && ./gradlew assembleDebug --no-daemon --stacktrace)
+      - name: Server
+        id: server
+        continue-on-error: true
+        run: npx next build
+      - name: Emulator
+        id: emulator
+        if: steps.app.outcome == 'success' && steps.server.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-$API;google_apis;x86_64"
+          yes | "$tools/sdkmanager" --licenses >/dev/null || true
+          "$tools/sdkmanager" emulator platform-tools "$image" >/dev/null
+          echo no | "$tools/avdmanager" create avd -n seen -k "$image" --force
+          dir="${ANDROID_AVD_HOME:-$HOME/.android/avd}"; [ -d "$dir/seen.avd" ] || dir="$HOME/.config/.android/avd"
+          # A Pixel 9's screen.
+          cat >> "$dir/seen.avd/config.ini" <<'INI'
+          hw.lcd.width=1080
+          hw.lcd.height=2424
+          hw.lcd.density=420
+          hw.ramSize=4096
+          hw.keyboard=yes
+          hw.cpu.ncore=4
+          INI
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd seen -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics > "$RUNNER_TEMP/seen/notes/emulator.txt" 2>&1 &
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+          sleep 20
+          adb shell 'settings put global http_proxy 10.0.2.2:8899; settings put secure immersive_mode_confirmations confirmed; svc power stayon false; settings put system screen_off_timeout 1800000; cmd alarm set-timezone America/Chicago; cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural; locksettings set-disabled false'
+          adb shell 'wm size; wm density; getprop ro.build.version.release; dumpsys package com.google.android.webview | grep versionName | head -1'
+      - name: Pictures
+        if: steps.emulator.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          export OUT="$RUNNER_TEMP/seen" KEYS="$RUNNER_TEMP/keys"
+          nohup node scripts/android-seen/stand-in.mjs > "$OUT/notes/stand-in.txt" 2>&1 &
+          NODE_OPTIONS="--require $PWD/scripts/android-seen/server-fetch.cjs" nohup npx next start -p 3000 > "$OUT/notes/server.txt" 2>&1 &
+          sleep 15
+          adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
+          node scripts/android-seen/look.mjs 2>&1 | tee "$OUT/notes/look.txt"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        continue-on-error: true
+        with:
+          name: android-pictures
+          path: ${{ runner.temp }}/seen
+          retention-days: 14
+      - name: Keep the pictures
+        if: always()
+        continue-on-error: true
+        run: |
+          echo "Steps: app ${{ steps.app.outcome }}, server ${{ steps.server.outcome }}, emulator ${{ steps.emulator.outcome }}" >> "$RUNNER_TEMP/seen/README.md"
+          cd "$RUNNER_TEMP/seen"
+          git init -q -b android-pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Android as seen, from ${GITHUB_SHA:0:9}"
+          # Only the newest: each run's pictures take the place of the last ones.
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-pictures

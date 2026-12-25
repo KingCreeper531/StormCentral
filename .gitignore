@@ -45,3 +45,6 @@ shorts/.state/
 
 # our own radar map's process in one file (vps/app-deploy.sh)
 /.mosaic.mjs
+
+# Made by scripts/android-seen/prepare.sh in its own runs: a certificate no build people get may trust.
+android/app/src/debug/
