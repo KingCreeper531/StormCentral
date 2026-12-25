@@ -2,9 +2,10 @@ import { expect, it } from "vitest";
 import type { Forecast } from "../api/forecast-shape";
 import type { AirportNow } from "../aviation/now";
 import { nowWord } from "../aviation/word";
+import { withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import "../i18n/all";
-import { quietHeading, rainHeading, thunderIn } from "./sentences";
+import { nextRain, quietHeading, rainHeading, thunderIn } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 import { fallsNow, withNowWord } from "./now-word";
 
@@ -115,7 +116,22 @@ it("the heading names ice and thunder to come, with their time, before it says t
   expect(head(63, 73)).toBe("Rain now, snow from 1 AM.");
   expect(head(73, 63)).toBe("Snow now, rain from 1 AM.");
   expect(head(63, 73, 30)).toMatch(/^Rain now/);
+  // Thunder now doesn't hide the ice to come.
+  expect(head(95, 66)).toBe("Thunderstorms now, freezing rain from 1 AM.");
   // Nothing milder to come takes its place.
   expect(head(66, 61)).toMatch(/^Freezing rain now(\.|, over)/);
   expect(head(61, 61)).toMatch(/^Light rain now(\.|, over)/);
+});
+
+it("a danger has its own time, not that of the rain before it", () => {
+  const f = forecast(3, 0, 5);
+  const day = (codes: Record<number, number>, chance = 95) =>
+    withDayChances({ ...f, daily: { ...f.daily, precipSum: [0, 5] }, hourly: { ...f.hourly, code: f.hourly.code.map((_, i) => codes[i] ?? 3), precipProb: f.hourly.precipProb.map((_, i) => (codes[i] ? chance : 1)), precip: f.hourly.precip.map((_, i) => (codes[i] ? 1 : 0)) } }, null, NOW);
+  const say = (g: Forecast, lang: "en" | "es" = "en") => [quietHeading(g, { ...EN, t: translator(lang) })!, nextRain(g, { ...EN, t: translator(lang) })?.title].map((x) => x?.replace(/\s/g, " ").replace(/ EST/g, "").replace(/(\.) (Down|\d).*/, "$1"));
+  const turning = day({ 3: 61, 4: 61, 5: 66, 6: 66 });
+  expect(say(turning)[1]).toMatch(/^\d+% chance of rain from about 1 AM, freezing rain from 3 AM$|^Next /);
+  expect(say(turning)[0]).toMatch(/^\d+% chance of rain from about 1 AM, freezing rain from 3 AM\./);
+  expect(say(day({ 3: 61, 4: 95, 5: 66 }))[0]).toMatch(/rain from about 1 AM, thunderstorms from 2 AM, freezing rain from 3 AM\./);
+  expect(say(day({ 3: 66, 4: 61 }))[0]).toMatch(/chance of freezing rain from about 1 AM\./);
+  expect(say(turning, "es")[0]).toMatch(/lluvia .*la 1 a\. ?m\., lluvia helada desde las 3 a\. ?m\./);
 });
