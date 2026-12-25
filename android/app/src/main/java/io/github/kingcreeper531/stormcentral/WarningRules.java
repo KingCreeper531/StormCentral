@@ -101,7 +101,7 @@ final class WarningRules {
     }
 
     /** The first value of a CAP parameter, or "". */
-    private static String param(JSONObject props, String key) {
+    static String param(JSONObject props, String key) {
         JSONObject params = props.optJSONObject("parameters");
         JSONArray v = params == null ? null : params.optJSONArray(key);
         return v == null ? "" : v.optString(0, "");

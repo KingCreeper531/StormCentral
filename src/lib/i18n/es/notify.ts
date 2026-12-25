@@ -1,5 +1,13 @@
 /** Notification text (lib/alerting/extras.ts and the Android worker). */
 export const NOTIFY: Record<string, string> = {
+  "Stay where you are. Don't drive.": "Quédate donde estás. No conduzcas.",
+  "Take cover now": "Refúgiate ahora",
+  "Move to higher ground now": "Ve a un terreno más alto ahora",
+  "Lowest floor that stays dry, away from windows.": "Piso más bajo que siga seco, lejos de ventanas.",
+  "Shelter on the lowest floor that stays dry.": "Refúgiate en el piso más bajo que siga seco.",
+  "Considerable flash flooding": "Inundaciones repentinas considerables",
+  "Tornado near {place} around {time}.": "Tornado cerca de {place} hacia {time}.",
+  "Storm near {place} around {time}.": "Tormenta cerca de {place} hacia {time}.",
   "{event} also in effect.": "También vigente: {event}.",
   "within a mile": "a menos de una milla",
   "within a kilometre": "a menos de un kilómetro",

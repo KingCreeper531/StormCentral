@@ -152,6 +152,9 @@ final class PushMessage {
         if (!flood.isEmpty()) says.append(flood);
         else if ((flags & 768) != 0) says.append("* WHAT...").append((flags & 512) != 0 ? "MAJOR" : "MODERATE").append(" FLOODING.");
 
+        // Another line of the bulletin: where a tornado will be when, or that this takes the place of a worse one (Said.java).
+        if (o.has("l")) says.append("\n\n").append(string(o, "l", 700));
+
         JSONObject props = new JSONObject()
                 .put("id", id)
                 .put("event", name)

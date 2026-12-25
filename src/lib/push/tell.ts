@@ -23,6 +23,7 @@ import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
+import { isMilder } from "../alerting/said";
 import { floodRang, isQuietFlood, noteRang } from "../alerting/quiet-floods";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
@@ -191,7 +192,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
       // Without a sound only by the list: a browser isn't told of every end, and another flood warning may be over by now.
       const listed = asks && a.event === "Flood Warning" && floodRang(told, place.id, now) ? ((await io.alertsAt(place, now).catch(() => null)) ?? (asks = false, null)) : null;
-      const quietly = isQuietFlood({ ...news, event: m.event }, !!m.rings, listed, told, now);
+      const quietly = isQuietFlood({ ...news, event: m.event }, !!m.rings, listed, told, now) || isMilder(a, told.ends, place.id);
       if (!quietly) for (const name of [m.event, news.event]) noteRang(told, { ...news, event: name }, now);
       (quietly ? quiet : loud).push(note(m.event, a, place, news.level, quietly));
       spots[key(place)] = spotFor(spots, m.event, place, places);

@@ -100,9 +100,9 @@ public class WarningRulesTest {
                             String body = WarningText.body(story.getJSONObject("messages").getJSONObject(name), new ArrayList<JSONObject>(), at, false, false);
                             JSONObject called = story.optJSONObject("called");
                             if (called != null && called.has(name)) assertEquals(when, called.getString(name), WarningText.event(story.getJSONObject("messages").getJSONObject(name)));
-                            if (says != null) assertTrue(when + ": " + body, body.matches("^" + Pattern.quote(says) + (says.isEmpty() ? "" : " ") + "(Until|From) .*"));
+                            if (says != null) assertTrue(when + ": " + body, body.matches("^" + Pattern.quote(says) + (says.isEmpty() ? "" : " ") + "(Until|From) .*") || body.matches("^(Take cover now|Move to higher ground now|Stay where you are\\. Don't drive)\\. (.* around .*\\. )?Until .*? [AP]M\\. " + Pattern.quote(says) + ".*"));
                         }
-                        // What it says about the place's other warning, right after the times.
+                        // What it says about the place's other warning, after the times and what makes this one dangerous.
                         JSONObject adds = check.optJSONObject("adds") == null ? null : check.getJSONObject("adds").optJSONObject(place);
                         List<JSONObject> all = new ArrayList<>();
                         for (int i = 0; listed != null && i < listed.length(); i++) all.add(story.getJSONObject("messages").getJSONObject(listed.getString(i)));
@@ -110,7 +110,7 @@ public class WarningRulesTest {
                             String body = WarningText.body(all.get(i), all, at, false, false);
                             String says = adds == null ? "" : adds.optString(listed.getString(i), "");
                             if (says.isEmpty()) assertFalse(when + ": " + body, body.contains("also in effect"));
-                            else assertTrue(when + ": " + body, body.matches("(?s).*Until [0-9:]+ [AP]M\\. " + Pattern.quote(says) + " .*"));
+                            else assertTrue(when + ": " + body, body.matches("(?s).*Until [0-9:]+ [AP]M\\..* " + Pattern.quote(says) + "( .*)?"));
                         }
                         assertEquals(when, expected, check(story, told, levels, listed, place, at));
                         assertEquals(when + ", a minute later", new ArrayList<String>(), check(story, told, levels, listed, place, at + MINUTE));
@@ -344,15 +344,15 @@ public class WarningRulesTest {
         List<JSONObject> none = new ArrayList<>();
         long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
         String asks = "For Cleveland County. Is this your place? Say where you are.";
-        assertEquals("Until 4:45 PM. If you're there: take cover now. " + asks, WarningText.body(tornado, none, now, false, false, true));
-        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, true, false, true));
-        assertEquals("Until 4:45 PM. If you're there: move to higher ground now. " + asks, WarningText.body(flood, none, now, false, false, true));
-        assertEquals("Until 4:45 PM. " + asks, WarningText.body(wind, none, now, false, false, true));
+        assertEquals("Until 4:45 PM. If you're there: take cover now. " + asks, WarningText.body(tornado, none, now, false, false, true, ""));
+        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, true, false, true, ""));
+        assertEquals("Until 4:45 PM. If you're there: move to higher ground now. " + asks, WarningText.body(flood, none, now, false, false, true, ""));
+        assertEquals("Until 4:45 PM. " + asks, WarningText.body(wind, none, now, false, false, true, ""));
         List<JSONObject> both = new ArrayList<>();
         both.add(tornado);
         both.add(flood);
-        assertFalse(WarningText.body(tornado, both, now, false, false, true).contains("If you're there"));
-        assertEquals("Until 4:45 PM. For Cleveland County", WarningText.body(tornado, none, now, false, false));
+        assertFalse(WarningText.body(tornado, both, now, false, false, true, "").contains("If you're there"));
+        assertEquals("Take cover now. Until 4:45 PM. For Cleveland County", WarningText.body(tornado, none, now, false, false));
     }
 
     /** A phone in New York, a place in Oklahoma, where it's an hour earlier. */
@@ -361,16 +361,16 @@ public class WarningRulesTest {
         TimeZone phone = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
         try {
-            JSONObject tornado = new JSONObject().put("event", "Tornado Warning").put("headline", "Tornado Warning issued December 22 at 6:13PM CST until December 22 at 6:45PM CST")
+            JSONObject tornado = new JSONObject().put("event", "Tornado Warning").put("headline", "A tornado is heading for the lake")
                     .put("expires", "2026-12-22T18:45:00-06:00").put("ends", "2026-12-22T18:45:00-06:00");
             List<JSONObject> none = new ArrayList<>();
             long now = IsoTime.parse("2026-12-22T18:14:00-06:00");
-            String rest = "Tornado Warning issued December 22 at 6:13PM CST until December 22 at 6:45PM CST";
-            assertEquals("Until 6:45 PM. " + rest, WarningText.body(tornado, none, now, false, false));
-            assertEquals("Hasta las 18:45. " + rest, WarningText.body(tornado, none, now, true, true));
+            String rest = "A tornado is heading for the lake";
+            assertEquals("Take cover now. Until 6:45 PM. " + rest, WarningText.body(tornado, none, now, false, false));
+            assertEquals("Refúgiate ahora. Hasta las 18:45. " + rest, WarningText.body(tornado, none, now, true, true));
             // After midnight at the phone, still the same day at the place.
             tornado.put("ends", "2026-12-22T23:30:00-06:00");
-            assertEquals("Until 11:30 PM. " + rest, WarningText.body(tornado, none, IsoTime.parse("2026-12-22T22:50:00-06:00"), false, false));
+            assertEquals("Take cover now. Until 11:30 PM. " + rest, WarningText.body(tornado, none, IsoTime.parse("2026-12-22T22:50:00-06:00"), false, false));
             // One sent ahead of time.
             tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-23T18:00:00-06:00");
             assertEquals("From Wed 6:00 AM until 6:00 PM. " + rest, WarningText.body(tornado, none, now, false, false));
@@ -378,14 +378,14 @@ public class WarningRulesTest {
             tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-24T00:00:00-06:00");
             assertEquals("From Wed 6:00 AM until midnight. " + rest, WarningText.body(tornado, none, now, false, false));
             tornado.remove("onset");
-            assertEquals("Until midnight Wednesday. " + rest, WarningText.body(tornado, none, now, false, false));
-            assertEquals("Hasta la medianoche del miércoles. " + rest, WarningText.body(tornado, none, now, true, true));
+            assertEquals("Take cover now. Until midnight Wednesday. " + rest, WarningText.body(tornado, none, now, false, false));
+            assertEquals("Refúgiate ahora. Hasta la medianoche del miércoles. " + rest, WarningText.body(tornado, none, now, true, true));
             tornado.put("ends", "2026-12-23T00:00:00-06:00");
-            assertEquals("Until midnight tonight. " + rest, WarningText.body(tornado, none, now, false, false));
+            assertEquals("Take cover now. Until midnight tonight. " + rest, WarningText.body(tornado, none, now, false, false));
             // Without an offset: by the phone's clock.
             tornado.remove("onset");
             tornado.put("ends", "2026-12-23T00:45:00Z");
-            assertEquals("Until 7:45 PM. " + rest, WarningText.body(tornado, none, now, false, false));
+            assertEquals("Take cover now. Until 7:45 PM. " + rest, WarningText.body(tornado, none, now, false, false));
         } finally {
             TimeZone.setDefault(phone);
         }
@@ -433,11 +433,11 @@ public class WarningRulesTest {
         List<JSONObject> both = new ArrayList<>();
         both.add(tornado);
         both.add(flood);
-        assertEquals("Hasta las 4:45 p. m. También vigente: Emergencia de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
-        assertEquals("Hasta las 6:45 p. m. También vigente: Aviso de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
+        assertEquals("Refúgiate ahora. Hasta las 4:45 p. m. También vigente: Emergencia de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Ve a un terreno más alto ahora. Hasta las 6:45 p. m. También vigente: Aviso de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         tornado.put("description", "This is a TORNADO EMERGENCY for Norman.");
         flood.put("description", "");
-        assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Refúgiate ahora. Hasta las 4:45 p. m. También vigente: Aviso de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Emergencia de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         // An emergency inside another kind of alert counts, a watch never does (as slabLevel and warningKind on the page).
         flood.put("event", "Hurricane Local Statement").put("description", "A FLASH FLOOD EMERGENCY is in effect.");

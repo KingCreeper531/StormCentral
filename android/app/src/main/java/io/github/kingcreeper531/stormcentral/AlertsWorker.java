@@ -484,7 +484,7 @@ public final class AlertsWorker extends Worker {
             JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
             Floods.seen(rang, told, all == null ? alerts : all, all != null, p.id, now);
             for (WarningRules.News n : news) {
-                boolean quiet = Floods.isQuiet(rang, told, n, now);
+                boolean quiet = Floods.isQuiet(rang, told, n, now) || Said.isMilder(n.props, told, p.id);
                 String spot = WarningRules.spotFor(spots, n.event, p.id, spot(p), watched);
                 if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet)) continue;
                 sent++;
@@ -638,7 +638,7 @@ public final class AlertsWorker extends Worker {
     }
 
     private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, Place p, List<JSONObject> all, long now) {
-        return WarningText.body(props, all, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx), p.example);
+        return WarningText.body(props, all, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx), p.example, p.name);
     }
 
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */
