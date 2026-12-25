@@ -35,6 +35,7 @@ BASE=${dir}/base CONF=${dir}/conf SETTINGS=${dir}/conf/setup.env SVC_USER=somebo
 say() { echo "$*"; }
 warn() { echo "!! $*"; }
 systemctl() { echo "$*" >>${dir}/asked; }
+runuser() { echo "mosaic: $*" >>${dir}/asked; }
 ${inside(between('DOMAIN="" APP_DOMAIN=""', "# ── The old live stream"))}
 ${inside(between("  RADAR_UNIT=", '  say "Building the web app'))}
 return 0
@@ -59,7 +60,7 @@ describe.skipIf(process.platform !== "linux")("our own radar map on a server", (
   it("comes with one line, and goes when that says no", () => {
     expect(run("APP_DOMAIN=app.test\nOWN_RADAR=yes\n")).toEqual(["enable stormcentral-mosaic"]);
     expect(unit()).toBe(true);
-    expect(run("APP_DOMAIN=app.test\nOWN_RADAR=no\n")).toEqual(["disable --now stormcentral-mosaic"]);
+    expect(run("APP_DOMAIN=app.test\nOWN_RADAR=no\n")).toEqual(["disable --now stormcentral-mosaic", `mosaic: -u somebody -- rm -f ${dir}/base/app/mosaic.mjs`]);
     expect(unit()).toBe(false);
   });
 

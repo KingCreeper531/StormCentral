@@ -12,3 +12,7 @@ The map's lines are simpler than the forecast (`src/lib/next-hour/edges.ts`), so
 What was tried and dropped, because fewer storms came inside than the key promises: 9 pixels of room around every storm (40 % inside the dashes at 5 x 7 degrees, on 3 days), and circles of 20 pixels (39 % inside dots and circles at 5 x 7 degrees).
 
 A circle is wider than the storm it stands for: that's why fewer come inside it, and why its key says "maybe" and not "likely".
+
+## Beside Canada's own radar map
+
+One minute (2026-12-25 04:30 UTC) at 15 towns from Windsor to Quebec City, this grid against Environment Canada's RADAR_1KM_RRAI: on the same side of 20 dBZ (0.65 mm/h) in all 15. In Montreal, Saint-Jérôme and Quebec City theirs had 3.6 to 5.2 mm/h, the echo here comes to 1.1 with the usual formula (Z = 200 R^1.6). In winter rain under a melting layer that formula can run low or high; only gauges can tell. It doesn't change whether it rains.
