@@ -8,7 +8,7 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { DEFAULT_RADAR, useAppStore, type RadarSettings } from "@/store/app-store";
 import { useRadarData, type RadarData } from "./use-radar-data";
 
-const cell = (id: string, tvs: StormCell["tvs"]): StormCell => ({ id, radar: "GLD", stormId: id, time: "2019-05-17T22:32:00Z", lat: 40.17, lon: -100.89, tvs, meso: null, severeHailProb: null, hailProb: null, maxHailIn: null, vil: null, maxDbz: 60, topKft: null, motion: null, rangeKm: null }) as StormCell;
+const cell = (id: string, tvs: StormCell["tvs"]): StormCell => ({ id, radar: "GLD", stormId: id, time: new Date().toISOString(), lat: 40.17, lon: -100.89, tvs, meso: null, severeHailProb: null, hailProb: null, maxHailIn: null, vil: null, maxDbz: 60, topKft: null, motion: null, rangeKm: null }) as StormCell;
 
 /** The radar page's data with today's storm cells loaded already, as they are after a first look at the map. */
 function data(settings: Partial<RadarSettings>, archiveAt: number | null = null, warnings: Partial<WeatherAlert>[] = []): RadarData {
@@ -56,7 +56,7 @@ describe("the warnings the map draws while the country's list isn't here", () =>
   const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
   const { lat, lon } = useAppStore.getInitialState().location;
   const over = { type: "Polygon" as const, coordinates: [[[lon - 0.1, lat - 0.1], [lon + 0.1, lat - 0.1], [lon + 0.1, lat + 0.1], [lon - 0.1, lat - 0.1]]] };
-  const alert = (id: string, more: Partial<WeatherAlert> = {}) => ({ id, event: "Tornado Warning", geometry: over, sent: at(-5), expires: at(40), ends: at(40), rank: 90, tags: [], ...more }) as unknown as WeatherAlert;
+  const alert = (id: string, more: Partial<WeatherAlert> = {}) => ({ id, event: "Tornado Warning", geometry: over, sent: at(-5), expires: at(40), ends: at(40), rank: 90, tags: [], description: "", ...more }) as unknown as WeatherAlert;
   afterEach(() => {
     vi.useRealTimers();
     Object.assign(useAppStore.getInitialState(), { radar: DEFAULT_RADAR, archiveAt: null });

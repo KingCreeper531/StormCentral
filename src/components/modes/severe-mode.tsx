@@ -8,6 +8,7 @@ import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
+import { useStormsSeen } from "@/hooks/use-overhead";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
@@ -18,7 +19,7 @@ import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { PhoneLead, VERY_LARGE } from "../opening/brief-lead";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
-import { LoopProvider, useLoop } from "../radar/loop-context";
+import { LoopProvider, useLater, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
 import { Archive, ColorHint, Drawing, FloatingDetail, LoopExport } from "../radar/on-demand";
@@ -30,7 +31,8 @@ import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
 import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
-import { keepView, takeView } from "@/lib/keep-view";
+import { keepView } from "@/lib/keep-view";
+import { takeView } from "@/lib/take-view";
 import type { Padding } from "@/lib/map/padding";
 import { useRadarCamera } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
@@ -48,6 +50,11 @@ function around({ lat, lon }: LatLon): PolygonalGeometry {
   const y = 15 / 111;
   const x = y / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
   return { type: "Polygon", coordinates: [[[lon - x, lat - y], [lon + x, lat - y], [lon + x, lat + y], [lon - x, lat + y], [lon - x, lat - y]]] };
+}
+
+/** Says for all that's in it when an hour that's still to come is on the map (`data-later`): none of it has to be drawn again for that. */
+function Page(props: React.ComponentProps<"div">) {
+  return <div data-later={useLater() || undefined} {...props} />;
 }
 
 /** The loop's keys: Space plays and pauses, the arrows step. */
@@ -131,6 +138,7 @@ export function SevereMode() {
   const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening();
+  useStormsSeen(opening);
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
   if (cellGone(selection, data)) setSelection(null);
@@ -316,16 +324,18 @@ export function SevereMode() {
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
   const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
+  // Under a warning to act on, the loop stays with this storm: the model's hours only come when somebody picks one.
+  const playsTo = !archived && opening.opening.warning ? "hour" : null;
   return (
-    <LoopProvider options={data.loopOptions}>
+    <LoopProvider options={{ ...data.loopOptions, playsTo }}>
       <LoopKeys />
       <RadarReading archived={archived} model={opening} />
-      <div
+      <Page
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.
         style={sheet && !desktop ? { scrollPaddingBottom: sheet.peek } : undefined}
         className={cn(
-          "on-frame absolute inset-0 flex flex-col pr-[env(safe-area-inset-right)]",
+          "group/radar on-frame absolute inset-0 flex flex-col pr-[env(safe-area-inset-right)]",
           // With large text on a phone it's all taller than the screen: then it scrolls, and the map keeps some room.
           !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
         )}
@@ -489,8 +499,8 @@ export function SevereMode() {
           </>
         )}
 
-        <LoopExport data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} noteClass={!desktop ? "bottom-[250px]" : short ? "bottom-[72px]" : "bottom-[124px]"} />
-      </div>
+        <LoopExport playsTo={playsTo} data={data} map={map} open={tools.exporting} onClose={() => tools.setExporting(false)} noteClass={!desktop ? "bottom-[250px]" : short ? "bottom-[72px]" : "bottom-[124px]"} />
+      </Page>
     </LoopProvider>
   );
 }

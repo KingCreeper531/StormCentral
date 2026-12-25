@@ -28,7 +28,9 @@ final class WarningText {
     /** {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
     static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24, boolean example) {
         if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
-        StringBuilder body = new StringBuilder(says(props, es));
+        // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
+        String river = Rivers.lead(props, now, es);
+        StringBuilder body = new StringBuilder((Rivers.says(props) ? river : says(props, es) + " " + river).trim());
         if (body.length() > 0) body.append(' ');
         long ends = WarningRules.endOf(props);
         if (ends != IsoTime.NONE) {
@@ -53,7 +55,7 @@ final class WarningText {
             else if (danger.equals("flood")) body.append(es ? "Si estás ahí: ve a un terreno más alto ahora. " : "If you're there: move to higher ground now. ");
         }
         body.append(also);
-        String detail = WarningRules.str(props, "headline");
+        String detail = river.isEmpty() ? WarningRules.str(props, "headline") : es ? "Nunca cruces una calle o carretera inundada, ni en auto ni a pie." : "Never drive or walk through water on a road.";
         detail = (detail.isEmpty() ? WarningRules.str(props, "areaDesc") : detail).replaceAll("\\s+", " ").trim();
         if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
         body.append(detail);

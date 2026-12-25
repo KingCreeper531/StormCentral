@@ -30,7 +30,7 @@ const kept = <T>(f: string) => (folder && existsSync(path.join(folder, f)) ? rea
 const today = kept<{ results?: { name: string; admin1?: string; latitude: number; longitude: number }[] }>("searches.json");
 const todayNames = kept<BdcPlace>("positions.json");
 
-const search = placeSearch(await readList(brotliDecompressSync(readFileSync(here("../../src/lib/place-search/data/search.br")))));
+const { search } = placeSearch(await readList(brotliDecompressSync(readFileSync(here("../../src/lib/place-search/data/search.br")))));
 const bare = (s: string) => nameKey(s).replace(/ (?:county|parish|airport|international|city)$/g, "").replace(/^the /, "");
 const sameName = (a: string, b: string) => {
   const [x, y] = [bare(a), bare(b)];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useOutlookRecord } from "@/hooks/queries";
+import { useOutlookRecord } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { FIRST_DAY } from "@/lib/auto-outlook/record-file";

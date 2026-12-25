@@ -515,6 +515,10 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   [aria-pressed][style*="background"] {
     forced-color-adjust: none;
   }
+  /* A second warning's row, or major flooding's: its orange or red is gone, so its frame is thicker than its neighbours'. */
+  [data-warning-line]:is(.bg-warn-2, .bg-urgent-2) {
+    border: 3px solid CanvasText;
+  }
   /* A pressed button or the picked row of a list is told by its ground and its border's colour, and both are gone. The focus ring wins over this. */
   :where([aria-pressed="true"], [aria-current="true"]) {
     outline: 2px solid CanvasText;

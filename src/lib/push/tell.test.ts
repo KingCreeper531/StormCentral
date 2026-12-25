@@ -120,6 +120,20 @@ describe("what a browser shows", () => {
     expect(await d.push(undefined)).toEqual(["!New weather alert near Norman, OK | Open Storm Central to see whether it's for you."]);
   });
 
+  it("a flood with its river and its crest, and a second one that is no worse without a sound", async () => {
+    const d = device();
+    const at = (n: string, where: string, level: string) => warning("NEW", 0, 45, AROUND, "Flood Warning", `FL.W.00${n}`, { description: `* WHAT...Minor flooding is occurring and ${level} flooding is\nforecast.\n\n* WHERE...${where}.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 28.3 feet\ntomorrow evening.\n- Flood stage is 10.0 feet.` });
+    const one = at("12", "Passaic River at Pine Brook", "major");
+    const [brook, falls, other] = d.from([one, at("18", "Passaic River at Little Falls", "moderate"), at("15", "Ramapo River near Mahwah", "minor")]);
+    expect(await d.push(brook)).toEqual(["!Flood Warning: Home | Major flooding forecast: Passaic River at Pine Brook. Highest tomorrow evening. It's flooding already. Many buildings and roads can be under water. Until 4:45 PM. Never drive or walk through water on a road."]);
+    // Only by the weather service's list: the one that rang has to be on there still.
+    d.io.alertsAt = async (_p, now) => listedIn({ features: [one] as unknown as Parameters<typeof listedIn>[0]["features"] }, now);
+    expect(await d.push(falls)).toEqual([expect.stringMatching(/^Flood Warning: Home \| Moderate flooding forecast: Passaic River at Little Falls/)]);
+    d.io.alertsAt = async () => null;
+    expect(await d.push(other)).toEqual([expect.stringMatching(/^!Flood Warning: Home \| Minor flooding now: Ramapo River near Mahwah/)]);
+    expect(d.screen()).toHaveLength(3);
+  });
+
   it("one the page has told already only silently", async () => {
     const d = device();
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);

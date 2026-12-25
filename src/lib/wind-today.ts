@@ -6,7 +6,7 @@
 import type { Forecast } from "./api/open-meteo";
 import type { About } from "./cold";
 import { convertWind, type WindUnit } from "./weather/units";
-import { todayIndex } from "./weather/view";
+import { todayIndex } from "./weather/day-view";
 
 /** Gusts (mph, whole) in the forecast from which on something is said, and from which on it's more. */
 export const STRONG_MPH = 50;

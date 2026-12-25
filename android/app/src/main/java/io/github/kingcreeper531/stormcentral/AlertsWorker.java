@@ -23,7 +23,6 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -77,6 +76,8 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** Which were taken down because a list lacked them ({@link WarningRules#wasTakenDown}). */
     private static final String SEEN_ALERT_DOWN = "native-seen-alert-down";
+    /** Which floods made a sound ({@link Floods}). */
+    private static final String SEEN_ALERT_RANG = "native-seen-alert-rang";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
     /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
@@ -470,24 +471,36 @@ public final class AlertsWorker extends Worker {
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
             Map<String, double[]> watched = watchedAt(cfg);
-            Collection<WarningRules.News> news = new ArrayList<>(WarningRules.newsFor(told, levels, alerts, p.id, now));
+            List<WarningRules.News> news = new ArrayList<>();
+            List<WarningRules.News> floods = new ArrayList<>();
+            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) (Floods.is(n.props) ? floods : news).add(n);
+            // Of several floods the worst first, with a sound: the others may come without.
+            floods.sort((a, b) -> Double.compare(b.level, a.level));
+            news.addAll(floods);
             JSONObject down = readJson(ctx, SEEN_ALERT_DOWN);
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
+            JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
+            Floods.seen(rang, told, all == null ? alerts : all, all != null, p.id, now);
             for (WarningRules.News n : news) {
+                boolean quiet = Floods.isQuiet(rang, told, n, now);
                 String spot = WarningRules.spotFor(spots, n.event, p.id, spot(p), watched);
-                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), false)) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet)) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
+                if (!quiet) Floods.rang(rang, n, now);
                 spots.put(n.event + "@" + p.id, spot);
                 writeTold(ctx, told, levels, spots);
+                writeJson(ctx, SEEN_ALERT_RANG, rang);
                 if (all == null) {
                     JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
                     WarningRules.pushed(missing, n, now);
                     writeJson(ctx, SEEN_ALERT_MISSING, missing);
                 }
             }
+            WarningRules.forgetOthers(rang, told);
+            writeJson(ctx, SEEN_ALERT_RANG, rang);
             writeTold(ctx, told, levels, spots);
             return sent;
         }
@@ -957,7 +970,8 @@ public final class AlertsWorker extends Worker {
     private static final String[] COMPASS_EN = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
     private static final String[] COMPASS_ES = {"el norte", "el noreste", "el este", "el sureste", "el sur", "el suroeste", "el oeste", "el noroeste"};
 
-    private static void appendHail(StringBuilder body, double in, JSONObject cfg, boolean es) {
+    private static void appendHail(StringBuilder body, JSONObject storm, double in, JSONObject cfg, boolean es) {
+        if (storm.optBoolean("hailUnseen")) body.append(" ").append(Lang.pick(es, "The radar is too far away to tell hail.", "El radar está demasiado lejos para saber si hay granizo."));
         if (in < 0.5) return;
         String size = Units.inches(cfg) ? String.valueOf(Math.round(in * 100) / 100.0).replaceAll("\\.0$", "") + " in" : Math.round(in * 25.4) + " mm";
         body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
@@ -1004,9 +1018,9 @@ public final class AlertsWorker extends Worker {
             }
             long arrives = s.optLong("arrivesAt", now);
             int eta = Math.max(1, s.optInt("etaMin", 1));
-            StringBuilder body = new StringBuilder(Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
+            StringBuilder body = new StringBuilder(StormRules.vague(s) ? StormRules.maybeSoon(s) ? Lang.pick(es, "Near you within the hour, maybe soon.", "Cerca de ti en menos de una hora, quizá pronto.") : Lang.pick(es, "Near you within the hour.", "Cerca de ti en menos de una hora.") : Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
                     "time", WarningText.clock(arrives, TimeZone.getDefault(), es, h24), "n", roundMinutes(eta)));
-            appendHail(body, hail, cfg, es);
+            appendHail(body, s, hail, cfg, es);
             double kt = s.optDouble("speedKt", 0);
             if (kt >= 3) {
                 int i = (int) (Math.round(((s.optDouble("headingDeg", 0) % 360 + 360) % 360) / 45) % 8);
@@ -1022,9 +1036,11 @@ public final class AlertsWorker extends Worker {
                 boolean turning = !str(first, "tvs").isEmpty() || (!first.isNull("meso") && first.optInt("meso", 0) > 0 && firstLevel >= 3);
                 String line = turning ? Lang.pick(es, "A rotating storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta rotatoria, cerca de las {time} (en unos {n} min).")
                         : firstHail >= 1 || firstLevel == 2 ? Lang.pick(es, "A hailstorm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta con granizo, cerca de las {time} (en unos {n} min).")
+                        : StormRules.vague(first) && StormRules.maybeSoon(first) ? Lang.pick(es, "A strong storm comes first, within the hour, maybe soon.", "Antes llega una tormenta fuerte, en menos de una hora, quizá pronto.")
+                        : StormRules.vague(first) ? Lang.pick(es, "A strong storm comes first, within the hour.", "Antes llega una tormenta fuerte, en menos de una hora.")
                         : Lang.pick(es, "A strong storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta fuerte, cerca de las {time} (en unos {n} min).");
                 body.append(" ").append(Lang.fill(line, "time", WarningText.clock(first.optLong("arrivesAt", now), TimeZone.getDefault(), es, h24), "n", roundMinutes(Math.max(1, first.optInt("etaMin", 1)))));
-                appendHail(body, firstHail, cfg, es);
+                appendHail(body, first, firstHail, cfg, es);
                 if (first.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
             }
             if (!Notifier.show(ctx, id("storm:" + spot(p) + ":" + str(s, "id")), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) continue;

@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
-import { useIntlTimes } from "@/hooks/queries";
+import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
@@ -83,8 +83,8 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   // Where the browser can't repaint pictures, the layer leaves Canada's out (intl-radar-layer).
   const canRecolor = useCanRecolor();
   const unpainted = !canRecolor && d.layers.intlRadar && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]).filter((r) => r.beyondNoaa) : [];
-  /** What one picture of the loop can't show. `about`: which of these it is, whatever its words. */
-  const lacks = (f: (typeof loop.frames)[number] | undefined): OnceNote | null => {
+  /** What one picture of the loop can't show. `about`: which of these it is, whatever its words. `ear`: for who can't see the stripes. */
+  const lacks = (f: (typeof loop.frames)[number] | undefined): (OnceNote & { ear?: string }) | null => {
     // The model ends near the border; our estimate goes as far as NOAA's radar.
     const inCanada = !f?.nowcast && loop.area === "conus" && inView && !lower48InView(at);
     // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
@@ -92,7 +92,7 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
     const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
     if (others.length) return { about: `left ${others.join()}`, text: t("The forecast on the map leaves out {places}.", { places: list(others) }) };
     if (f?.forecast && !f.nowcast && loop.pastNoaa) return { about: "edge", text: t("Past the edge of NOAA's radar the map has no forecast.") };
-    return isStriped(f) ? { about: "striped", text: brief ? t("Striped: unknown. It may rain.") : t("Striped: what moves in there comes from beyond what the radar shows. It may rain.") } : null;
+    return isStriped(f) ? { about: "striped", text: brief ? t("Striped: unknown. It may rain.") : t("Striped: what moves in there comes from beyond what the radar shows. It may rain."), ear: t("Part of the estimate is unknown. It may rain there.") } : null;
   };
   const text =
     // The place by its name from the first moment, before the map has told where it looks.
@@ -114,7 +114,7 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   const seen = text ?? lacks(loop.frames[loop.index])?.text;
   // These come and go with the pictures. Spoken where they stand they'd be heard again on every pass of the loop, also
   // under a tornado warning: a screen reader is told once, by the whole loop.
-  const told = text ? [] : [...new Map(loop.frames.flatMap((f) => lacks(f) ?? []).map((n) => [n.about, { ...n, about: `${n.about} ${loc.lat},${loc.lon}` }])).values()];
+  const told = text ? [] : [...new Map(loop.frames.flatMap((f) => lacks(f) ?? []).map((n) => [n.about, { about: `${n.about} ${loc.lat},${loc.lon}`, text: n.ear ?? n.text }])).values()];
   return (
     <>
       <ToldOnce notes={told} />
@@ -144,6 +144,12 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} brief={!legends && led} />
+      {d.cellsOld != null && (
+        <p role="status" className={NOTE}>
+          <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
+          <span>{t("The list of storms is from {time}, too old to show where they are now.", { time: untilIn(timeZone, d.cellsOld, d.now, t) })}</span>
+        </p>
+      )}
       {loop.newestOnly && !loop.offline && loop.liveCount > 1 && (
         <p role="status" className="overlay px-2.5 py-1 text-xs text-ink-2">
           {loop.goingFailed ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}

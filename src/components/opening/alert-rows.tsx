@@ -11,7 +11,8 @@ import { isFlashFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
 import { openWarningText, openWhatToDo } from "./sheet-store";
 
-const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
+/** A row's ground by how much it asks for. */
+export const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
 
 /**
  * One alert on one line: a second warning (dark red or orange) or a watch or
@@ -43,7 +44,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
           {urgent && <span className="block font-medium text-pretty">{urgent}</span>}
-          {meaning && <span className={cn("block", onPress ? "font-[650] underline underline-offset-2" : "text-ink-2")}>{meaning}</span>}
+          {meaning && <span className={cn("block", onPress ? "font-[650] underline underline-offset-2" : !row.level && "text-ink-2")}>{meaning}</span>}
         </span>
         <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
       </button>
@@ -113,7 +114,7 @@ export function OtherAlerts({
   const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
   const rest = rows.slice(shown);
   // Under a red warning every line counts, in the low bar there's only one, and one to act on says enough by its color.
-  const meaning = (r: Row) => (inline || r.level || o.warning?.level === "red" ? null : alertMeaning(r.alert, say.now, t));
+  const meaning = (r: Row) => (inline || slabLevel(r.alert) || o.warning?.level === "red" ? null : alertMeaning(r.alert, say.now, t));
   // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
   // Of a tornado what matters most stands there without the press.
   const cover = (r: Row) => {

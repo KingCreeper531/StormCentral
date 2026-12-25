@@ -4,7 +4,8 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useListOld } from "@/hooks/use-list-old";
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/queries";
+import { useCanadaWarnings, useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
+import { useChasers, useChaserStreams, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/radar-queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
@@ -256,9 +257,9 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     () => nearbyReports(layers.showStormReports ? lsrList : [], layers.showReports ? (nearPosts.data ?? []) : [], loc, { radiusKm, now, hours: LSR_HOURS }),
     [layers.showStormReports, layers.showReports, lsrList, nearPosts.data, loc, radiusKm, now],
   );
-  const { query: cells, cells: allCells } = useLiveCells(layers.showCells || layers.showTvs);
+  const { query: cells, cells: drawnCells, known: allCells, old: cellsOld } = useLiveCells(layers.showCells || layers.showTvs);
   // What the map shows of them: every cell, or only the detected rotations.
-  const cellList = useMemo(() => (layers.showCells ? allCells : tvsCells(allCells)), [layers.showCells, allCells]);
+  const cellList = useMemo(() => (layers.showCells ? drawnCells : tvsCells(drawnCells)), [layers.showCells, drawnCells]);
   const tropical = useTropical(layers.showTropical);
   // Past 180° the storms are the National Weather Service's in Guam.
   const west = inTyphoonWaters(loc) || (!!bbox && inTyphoonWaters({ lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2 }));
@@ -339,6 +340,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     nearPosts,
     nearby,
     cells,
+    /** When the list of storm cells was made that is too old to draw (hooks/use-live-cells). */
+    cellsOld,
     cellList,
     /** Every cell that's loaded, for one that was picked before the map stopped showing it. */
     allCells,

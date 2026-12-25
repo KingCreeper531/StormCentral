@@ -309,7 +309,8 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
       for (const p of places) {
         for (const name of tells[p.id] ?? []) {
           const m = messages[name]!;
-          const headline = m.parameters?.NWSheadline?.[0] ?? m.headline!;
+          // Of a river's flood the advice stands there in place of the headline, which only repeats the name.
+          const headline = m.event === "Flood Warning" && /\* WHAT/.test(m.description ?? "") ? "Never drive or walk through water on a road." : (m.parameters?.NWSheadline?.[0] ?? m.headline!);
           expected.push({ now: Date.parse(at), title: `${called[name] ?? m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
           const said = says[name];
           if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^${said && `${said} `}(Until|From) `)) });
@@ -317,6 +318,26 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
       }
     }
     expect(told).toEqual(expected);
+  });
+});
+
+describe("several gauges", () => {
+  const at = (n: number, where: string, level: string) =>
+    alert(`f${n}`, "Flood Warning", { rank: { Minor: 58, Moderate: 60, Major: 86 }[level], description: `* WHAT...${level} flooding is forecast.\n\n* WHERE...${where}.`, vtec: `/O.NEW.KPHI.FL.W.00${n}.000000T0000Z-000000T0000Z/` });
+  const [falls, brook, ramapo] = [at(18, "Passaic River at Little Falls", "Moderate"), at(12, "Passaic River at Pine Brook", "Major"), at(15, "Ramapo River near Mahwah", "Minor")];
+  const one = cfg().places.slice(0, 1);
+  it("are told with one sound, the worst first, and each stays its own", async () => {
+    const { io, sent } = fakeIO({ "35.22": [falls, ramapo, brook] });
+    await checkWarnings({ ...cfg(), places: one }, io);
+    expect(sent.map((n) => [/: (.*?)\./.exec(n.body)?.[1], !!n.silent])).toEqual([["Passaic River at Pine Brook", false], ["Passaic River at Little Falls", true], ["Ramapo River near Mahwah", true]]);
+    expect(sent[0]!.body).toMatch(/^Major flooding forecast: Passaic River at Pine Brook\. .* Never drive or walk through water on a road\.$/);
+  });
+  it("are heard again where one gets worse than what was told", async () => {
+    const { io, sent } = fakeIO({ "35.22": [falls] });
+    await checkWarnings({ ...cfg(), places: one }, io);
+    io.fetchAlerts = async () => [falls, brook];
+    await checkWarnings({ ...cfg(), places: one }, io);
+    expect(sent.map((n) => !!n.silent)).toEqual([false, false]);
   });
 });
 
@@ -620,7 +641,7 @@ describe("noting what was told", () => {
       await checkWarnings(cfg(), io);
       expect(kv.get(TOLD_KEYS[0])!.includes("KOUN.TO.W.0045")).toBe(left);
     }
-    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}", "{}", "{}", "{}"]);
+    expect(TOLD_KEYS.map((k) => kv.get(k))).toEqual(["{}", "{}", "{}", "{}", "{}", "{}", "{}"]);
   });
 });
 

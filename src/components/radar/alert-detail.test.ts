@@ -5,8 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import { canadaVersion } from "@/lib/canada-details";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
+import { loadRivers } from "@/lib/flood-part";
 import "@/lib/i18n/all";
 import { translator } from "@/lib/i18n/core";
+import * as rivers from "@/lib/rivers";
 import type { PathTown } from "@/lib/storm-path";
 import { DEFAULT_LOCATION } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
@@ -14,6 +16,9 @@ import { AlertDetail } from "./alert-detail";
 
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
+
+// A page drawn on a server never has the part that comes later: here it's given what a browser gets.
+vi.mock("@/lib/flood-part", async (real) => ({ ...(await real<object>()), useRivers: () => rivers }));
 
 const NOW = Date.parse("2026-12-23T16:38:00-08:00");
 /** NWS Hanford's Freeze Warning of 23 December 2026: replaced at 4:36 PM, and still on NOAA's hazard map two minutes later. */
@@ -218,5 +223,24 @@ describe("one of Canada's alerts, for somebody who reads French", () => {
     expect(english).toContain("Rain, at times heavy.");
     expect(english).not.toMatch(/lang="fr"|meteo\.gc\.ca/);
     expect(await show(FRENCH, ["es-MX"], "es")).toContain("El texto de Environment Canada está aquí en inglés.");
+  });
+});
+
+describe("a river's flood, opened", () => {
+  const text = "...The Flood Warning continues for the following rivers in New Jersey...\n\nPassaic River At Little Falls affecting Essex County.\n\n* WHAT...Major flooding is forecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* WHEN...Until further notice.\n\n* ADDITIONAL DETAILS...\n- At 4:30 AM EST Friday the stage was 20.0 feet.\n- Forecast...The river is expected to rise to a crest of 21.1 feet early tomorrow afternoon.\n- Flood stage is 19.0 feet.";
+  const alert: WeatherAlert = { ...FREEZE, event: "Flood Warning", headline: "FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE", sent: "2026-12-25T05:10:00-05:00", onset: "2026-12-25T05:10:00-05:00", expires: "2026-12-25T17:30:00-05:00", ends: null, vtec: "/O.CON.KPHI.FL.W.0012.000000T0000Z-000000T0000Z/", description: text, lean: false } as WeatherAlert;
+  const words = (props: object, a = alert) =>
+    renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert: a, own: true, now: Date.parse("2026-12-25T06:30:00-05:00"), timeZone: "America/New_York", ...props }))).replace(/<[^>]+>/g, "|").replace(/\|+/g, "|").replace(/[\u00a0\u202f]/g, " ");
+  it("has one's own river before the list of all of them, and says until when once", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-25T06:30:00-05:00"), toFake: ["Date"] });
+    await loadRivers();
+    const said = words({ whole: true, hideTitle: true });
+    expect(said).toContain("|Water level, 4:30 AM EST|20.0 ft|Highest, early tomorrow afternoon|21.1 ft|Flooding begins at|19.0 ft|");
+    expect(said.indexOf("20.0 ft")).toBeLessThan(said.indexOf("Little Falls"));
+    // The sheet around it says so; here only the agency's own text does.
+    expect(said.match(/until further notice/gi)).toHaveLength(1);
+    expect(words({})).toMatch(/Issued 5:10 AM EST, until further notice/);
+    expect(words({ whole: true }, { ...alert, headline: "FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE FOR THE PASSAIC RIVER" })).toContain("FOR THE PASSAIC RIVER");
+    vi.useRealTimers();
   });
 });

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useStormCells } from "@/hooks/queries";
+import { useLiveCells } from "@/hooks/use-live-cells";
 import { useTimePrefs } from "@/hooks/use-time-prefs";
 import { airEstimate } from "@/lib/broadcast/estimate";
 import { airTime, timeWords } from "@/lib/broadcast/model";
 import { useT } from "@/lib/i18n/use-t";
 import type { PathPlace } from "@/lib/storm-path";
-import { cellHeading } from "@/lib/feeds/cell-track";
+import { cellHeading } from "@/lib/feeds/cell-path";
 import { tvsCells } from "@/lib/tvs-marks";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive, useMapContext } from "../map/map-view";
@@ -15,7 +15,6 @@ import { AirMarksControl, type AirMarksState } from "./air-marks-control";
 import { useAirShared } from "./air-shared";
 import { useAirMeasure } from "./use-air-measure";
 
-const NO_CELLS: never[] = [];
 const NO_ROTATIONS: AirMarksState["rotations"] = [];
 
 /**
@@ -36,8 +35,7 @@ export function AirMarks({ others, rotations }: { /** "Warnings" is on in Layers
   const times = useTimePrefs();
   const { lead, motion, place, estimate: wanted, archived, now, timeZone } = shared;
 
-  const storms = useStormCells(!archived && (rotations || (wanted && !!lead))).data?.cells;
-  const cells = archived ? NO_CELLS : (storms ?? NO_CELLS);
+  const { cells } = useLiveCells(!archived && (rotations || (wanted && !!lead)));
   const e = useMemo(() => (wanted && lead ? airEstimate({ lead, motion, cells, place, towns, now }) : null), [wanted, lead, motion, cells, place, towns, now]);
   const at = e ? timeWords(airTime(e.at, timeZone, t), t) : "";
   const estimate = useMemo(() => e && { from: e.from, to: e.to, cell: e.cell, texts: [t("Storm near {place}", { place: e.name }), e.soon ? t("any minute, our estimate") : e.cell ? t("about {time}, our estimate", { time: at }) : t("within the hour, our estimate")] as const }, [e, at, t]);

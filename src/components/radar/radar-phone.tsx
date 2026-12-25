@@ -10,9 +10,11 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
+import { useRivers, withRiver } from "@/lib/flood-part";
 import { eventName } from "@/lib/i18n/nws-events";
 import { FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
+import { maybeSoon } from "@/lib/only-rain";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
@@ -158,7 +160,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
 
 /** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
 const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
-  !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
+  !detail && !d.archived && (!!opening.trackNote || (opening.tracks.length > 0 && !saidByLead(opening.opening, opening.tracks)));
 
 /**
  * The storm times in as few words as they go: when the next one is here, or closest where none comes. In the colour of
@@ -169,13 +171,15 @@ function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: Openin
   const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
   const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from && l.storm.id !== lead).sort((a, b) => a.at - b.at)[0];
   const l = soonest("arriving") ?? soonest("passing");
-  if (!l) return { title: soon ?? trackNoteBrief ?? t("Storm tracking"), sub: trackNote ?? undefined };
+  if (!l) return { title: trackNoteBrief ?? soon ?? t("Storm tracking"), sub: trackNote ?? undefined };
   const n = l.minutes;
-  const title = l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
+  const title = l.vague ? (maybeSoon(n) ? t("Storm within the hour, maybe soon") : t("Storm within the hour")) : l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
   // The number stays with its unit.
   const time = title.replace(/ (?=min$)/, "\u00a0");
   const whose = t("Our estimate. Follow official warnings.");
   // Under a warning the time isn't what the one line says: somebody would wait for it.
+  // One that is, or may be, overhead comes before any time.
+  if (trackNote && trackNoteBrief) return { title: trackNoteBrief, sub: `${trackNote} ${time}. ${whose}` };
   return soon ? { title: soon, sub: `${time}. ${whose}` } : { title: time, sub: whose, estimate: true };
 }
 
@@ -193,7 +197,10 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
+  useRivers(ranked.map((x) => x.alert));
   const top = ranked[0];
+  // Of what holds at the place, the same number as in the strip over the map; else of what's around.
+  const here = !top?.inside ? 0 : d.archived ? ranked.filter((x) => x.inside).length : opening.opening.alerts.length;
   // Under a warning, or a storm that leads the page, more than one line would leave no map. The open sheet has the rest.
   const large = useMediaQuery(LARGE_TEXT);
   const low = useMediaQuery("(max-height: 24rem)");
@@ -219,7 +226,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
-  } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
+  } else if (top) line = { color: top.alert.color, title: withRiver(eventName(t.lang, top.alert.event), top.alert, t), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
@@ -241,7 +248,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
           <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
           {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
         </span>
-        {!detail && !named && ranked.length > 1 && <span className={cn("shrink-0 text-xs text-ink-2 tabular", brief && "sr-only")}>{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+        {!detail && !named && ranked.length > 1 && <span className={cn("max-w-[4.5rem] shrink-0 text-right text-xs text-ink-2 tabular", brief && "sr-only")}>{here > 1 ? t.plural(here - 1, "and {n} more", "and {n} more") : t("{n} more nearby", { n: ranked.length - 1 })}</span>}
       </button>
       {!reading && <ReadingLine model={opening} />}
     </>

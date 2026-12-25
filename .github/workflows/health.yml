@@ -1,7 +1,8 @@
 # The daily health check (shorts/health.ts): the YouTube refresh token and the latest
 # upload, the Anthropic key, the website and app with its database, whether breaking news can read the warnings, the database's backups, and failed posting runs. A
 # problem fails the run; the run's summary lists every check. Checks whose
-# secrets aren't set are skipped.
+# secrets aren't set are skipped. Beside it, whether the page for the day our server is down shows a warning that is out
+# (shorts/lifeboat-check.ts).
 name: Health check
 
 on:
@@ -35,3 +36,20 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           BACKUP_SET: ${{ secrets.DATABASE_URL != '' && secrets.BACKUP_PASSPHRASE != '' }}
         run: node "$RUNNER_TEMP/health.mjs"
+
+  # On its own: a browser that won't start mustn't hide what the other checks found, and the ten minutes between its two
+  # looks would hold them up.
+  lifeboat:
+    name: The page for when our server is down
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --yes esbuild@0.28.2 shorts/lifeboat-check.ts --bundle --platform=node --format=esm --target=node22 --outfile=stories/out/lifeboat-check.mjs --log-level=warning --external:playwright-core
+      # With the Chrome that GitHub's computers have.
+      - run: node stories/out/lifeboat-check.mjs

@@ -3,7 +3,7 @@
  * this browser, both go by one list of what was told, one at a time.
  */
 import { TOLD_KEYS } from "../alerting/engine";
-import type { Missing, Spots, Told } from "../alerting/told";
+import type { Missing, Rang, Spots, Told } from "../alerting/told";
 import { inTurn, isOn, LIMIT_MS, pushStore, type Store } from "./store";
 
 interface Kv {
@@ -24,17 +24,20 @@ const higher = (a: Record<string, number>, b: Record<string, number>) => {
   for (const [k, v] of Object.entries(b)) out[k] = Math.max(out[k] ?? -Infinity, v);
   return out;
 };
+/** Of two notes of a flood's sound the later one: it was the worse. */
+const later = (a: Record<string, Rang>, b: Record<string, Rang>) => ({ ...a, ...Object.fromEntries(Object.entries(b).filter(([k, [, at]]) => !((a[k]?.[1] ?? 0) > at))) });
 
 /** What the page has told, and what the service worker has: known to both from here on. */
 export async function shareTold(kv: Kv, store: Store = pushStore): Promise<void> {
   const theirs: Told = (await store.get("told")) ?? { ends: {}, levels: {} };
   const mine = read(kv, TOLD_KEYS[0]);
-  const told: Told = { ends: higher(theirs.ends, mine), levels: higher(theirs.levels, read(kv, TOLD_KEYS[1])) };
+  const told: Told = { ends: higher(theirs.ends, mine), levels: higher(theirs.levels, read(kv, TOLD_KEYS[1])), rang: later(theirs.rang ?? {}, read<Rang>(kv, TOLD_KEYS[6])) };
   // The page's lists can be older than what our server has just sent: by those, it hasn't left the place.
   const news = Object.keys(told.ends).filter((k) => told.ends[k] !== mine[k]);
   if (news.length) kv.kvSet(TOLD_KEYS[3], JSON.stringify({ ...read(kv, TOLD_KEYS[3]), ...Object.fromEntries(news.map((k) => [k, -kv.now()])) } satisfies Missing));
   kv.kvSet(TOLD_KEYS[0], JSON.stringify(told.ends));
   kv.kvSet(TOLD_KEYS[1], JSON.stringify(told.levels));
+  kv.kvSet(TOLD_KEYS[6], JSON.stringify(told.rang));
   await store.set("told", told);
   // Whoever told first named the notification.
   const spots: Spots = { ...read<string>(kv, TOLD_KEYS[2]), ...(await store.get("spots")) };
@@ -54,7 +57,7 @@ export async function toldHere<T>(kv: Kv, tell: () => Promise<T>, store: Store =
     try {
       return await tell();
     } finally {
-      const told = { ends: read(kv, TOLD_KEYS[0]), levels: read(kv, TOLD_KEYS[1]) };
+      const told = { ends: read(kv, TOLD_KEYS[0]), levels: read(kv, TOLD_KEYS[1]), rang: read<Rang>(kv, TOLD_KEYS[6]) };
       await store.set("told", told).catch(() => {});
       await store.set("spots", read<string>(kv, TOLD_KEYS[2])).catch(() => {});
     }

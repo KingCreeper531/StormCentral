@@ -1,6 +1,9 @@
 "use client";
 
-import { dailyPage } from "@/lib/daily-layout";
+import { dailyPage } from "@/lib/daily-page";
+import { inSamoa } from "@/lib/office-forecast";
+import { useAppStore } from "@/store/app-store";
+import { OfficeWords } from "./office-words";
 import type { StageWidth } from "./stage";
 import { Arranged, Chapters, PageFoot, type PanelContext } from "./panels";
 
@@ -23,8 +26,10 @@ export interface BelowProps {
 /** Daily under its first screen: the details as designed or as arranged, and the foot of the page. */
 export function Below({ page, width, columns, c, quiet, outlook, underDays, source, onCustomize }: BelowProps) {
   const phone = width === "phone";
+  const { lat, lon } = useAppStore((s) => s.location);
   return (
     <>
+      {c.failed && !c.f && inSamoa({ lat, lon }) && <OfficeWords key={`${lat},${lon}`} at={{ lat, lon }} now={c.now} className="mx-4 md:mx-6" />}
       {page.designed ? (
         <Chapters shown={page.designed} width={width} quiet={quiet} outlook={outlook} source={underDays} c={{ ...c, feels: phone && !quiet }} />
       ) : (

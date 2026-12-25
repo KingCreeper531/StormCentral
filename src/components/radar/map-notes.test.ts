@@ -8,7 +8,7 @@ import { MapNotes } from "./map-notes";
 const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[] }));
 const frame = { time: 1_760_000_000_000, nowcast: true, forecast: true, unknown: 0.2 };
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
-vi.mock("@/hooks/queries", () => ({ useIntlTimes: () => [] }));
+vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: () => [] }));
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ satImage: null, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
 // What the region for a screen reader is given at each picture.
@@ -48,7 +48,11 @@ describe("a loop that plays, for a screen reader", () => {
     const shown = play([scan, scan, { ...frame, unknown: 0 }, frame]);
     expect(shown.size).toBe(2);
     expect(new Set(page.told).size).toBe(1);
-    expect(page.told[0]).toMatch(/^striped \S+: Striped: what moves/);
+    expect(page.told[0]).toMatch(/^striped \S+: Part of the estimate is unknown\. It may rain there\.$/);
+    page.told = [];
+    page.lang = "es";
+    play([scan, frame]);
+    expect(page.told[0]).toContain("Falta una parte de la estimación. Allí puede llover.");
   });
   it("so is what the forecast leaves out, and where it ends", () => {
     play([scan, frame, model], { pastNoaa: true, without: ["alaska"], beside: [{ id: "alaska" }] });

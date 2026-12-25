@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a day is called, here and on the page: 46 made-up days with rain, snow, ice and thunder in them, written by
+ * What a day is called, here and on the page: 47 made-up days with rain, snow, ice and thunder in them, written by
  * src/lib/day-danger.test.ts with the page's words. From the stored forecast, now and hours later, and from hours of our own.
  */
 public class DayNamesTest {
@@ -75,6 +75,8 @@ public class DayNamesTest {
             if ((!known && t.code == 99) || (t.runs.length == 0 && d.getInt("code") > 50)) continue;
             assertEquals("day " + i, d.getInt("code"), t.code);
             assertEquals("day " + i, d.getString("what"), t.what);
+            // The chance of all its hours together is the page's own sum. A forecast of our own has the largest hour's, in its notification too.
+            if (d.optBoolean("sum")) continue;
             assertEquals("day " + i, same(d.getString("en")), same(name("en", t)));
         }
     }

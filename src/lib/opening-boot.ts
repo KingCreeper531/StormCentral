@@ -7,13 +7,20 @@ import { SLOW_AFTER_MS, SLOW_WORDS, WORDS_AFTER_MS } from "@/lib/loading-words";
 import { RED_ROOM_KEY } from "@/lib/red-room";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
-import { FOR_ALL, KEY as OWN_MAP_KEY, OWN_MAP_URL } from "@/lib/own-map/switch";
+import { tilePath } from "@/lib/own-map/cells";
+import { FOR_ALL, KEY as OWN_MAP_KEY, MONTH_KEY, OWN_MAP_URL } from "@/lib/own-map/switch";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
-import { noaaCheckUrl, noaaLayerFor } from "@/lib/radar/noaa";
+import { noaaCheckUrl, noaaLayerFor, noaaTileUrl } from "@/lib/radar/noaa";
 import { MODE_IDS, MODES_WITH_ARCHIVE } from "@/modes/registry";
 
 /** Where the national radar is the lower 48's [w, s, e, n]: other places have a mosaic of their own, or none (lib/radar/areas), which needs more than a line to find out. */
 export const LOWER_48 = [-125, 24, -66, 50] as const;
+
+/** The zoom the national radar opens at (radar/radar-map: openingZoom), also that of its tiles and of the land's. */
+export const OPENING_ZOOM = 6;
+/** How much of the window's height, up and down from the place, the first squares cover: under a warning's bar the place lies lower. */
+const UP = 0.43;
+const DOWN = 0.36;
 
 /** The country's warnings wait this long at most for the storms' answer to begin. */
 const STORMS_FIRST_MS = 1_000;
@@ -39,6 +46,11 @@ const STORMS_FIRST_MS = 1_000;
  *   the country's warnings: behind those a tornado's rotation was seconds late on the map. Asked for in one moment the
  *   server may well send the long list first, so that one waits for the storms' answer to begin, though not for long.
  *
+ * - the first squares of the radar's map, its land and the newest scan, come as soon as the radar's code is in: the map asks
+ *   for them only once it stands, on a slow phone one to two seconds later, and finds them there: the scan
+ *   in `window.__scan`, by its address (map/opening-picture), the land in `window.__land`, by its path (own-map-protocol).
+ *   Our own map's list of what it has (current.json) is asked for right away on a first visit, and noted where the map looks
+ *   (own-map/tiles: month): no tile can be asked for without it.
  * - `window.__ownMap`: whether the maps are our own, so that their code comes with the open mode's (shell/mode-parts).
  * - a tap on a mode's button before the page's code runs isn't lost: it goes into the address, which the app opens, and
  *   the button lights up at once.
@@ -66,7 +78,8 @@ if(m!=="severe"||q.get("at"))return;
 var R=s.radar||{},L=[],l=function(u){E[u]=null;L.push(u)};
 var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: style("streets") })};
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
-if(window.__ownMap)p(${JSON.stringify(ownMap && new URL(ownMap.url).origin)});else{p("https://tiles.basemaps.cartocdn.com");a(U[b])} // our own map's style is in the app
+var K=${JSON.stringify(MONTH_KEY)},k,C=[],n;try{n=localStorage.getItem(K)}catch(e){}
+if(window.__ownMap){p(${JSON.stringify(ownMap && new URL(ownMap.url).origin)});k=n?Promise.resolve(n):fetch(${JSON.stringify(`${ownMap?.url}/current.json`)}).then(function(r){return r.ok?r.text():""}).then(function(t){try{if(t&&!localStorage.getItem(K))localStorage.setItem(K,t)}catch(e){}return t});C.push(k.then(function(t){t=JSON.parse(t).month;return function(x,y){var a=${JSON.stringify(tilePath("@M", OPENING_ZOOM, "@X" as unknown as number, "@Y" as unknown as number))}.replace("@M",t).replace("@X",x).replace("@Y",y);(window.__land=window.__land||{})[a]=fetch(${JSON.stringify(`${ownMap?.url}/`)}+a,{priority:"low"}).then(function(r){return r.ok?r.arrayBuffer():null}).catch(function(){return null})}}).catch(function(){}))}else{p("https://tiles.basemaps.cartocdn.com");a(U[b])} // our own map's style is in the app
 if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 if(R.showWarnings!==false)a(${JSON.stringify(nationalAlertsUrl())},N);
 var o=matchMedia("(min-width: 48rem)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
@@ -74,13 +87,21 @@ if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)})
 var W=${JSON.stringify(mapWorkerUrl(maplibre.version))},H=${JSON.stringify(packsUrl("nws"))};L.push(W);
 if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l(H);
 window.__earlyRest=function(){
+window.__openingTiles();
 L.forEach(function(u){if(u===W)fetch(u,{priority:"low"}).catch(function(){}); // for the browser's cache
 else if(u in E){ // not what the app has asked for by now
 var c=u===H&&E[${JSON.stringify(STORM_CELLS_PATH)}];
 a(u,{},c&&Promise.race([c.answer.catch(function(){}),new Promise(function(k){setTimeout(k,${STORMS_FIRST_MS})})]));
 }});
 };
-if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
+if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;var u=${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h));a(u);
+C.push(Promise.all([E[u].answer.then(function(r){return r.clone().json()}),E[${JSON.stringify(noaaCheckUrl())}].answer]).then(function(A){if(!A[1].ok)return;var t=encodeURIComponent(A[0].times.slice(-1)[0]);return function(x,y){
+var P=Math.PI*6378137,f=function(v){return v*(2*P/256/Z)-P},i=new Image(),b;i.crossOrigin="anonymous";b=${JSON.stringify(noaaTileUrl(mosaic, "@T").replace(/format=[^&]*/, /format=[^&]*/.exec(noaaCheckUrl())![0]).replace("%40T", "@T"))}.replace("@T",t).replace("{bbox-epsg-3857}",[f(x*256),f((Z-y-1)*256),f((x+1)*256),f((Z-y)*256)].join(","));i.src=b;(window.__scan=window.__scan||{})[b]=i}}).catch(function(){}))}
+var Z=${2 ** OPENING_ZOOM};
+window.__openingTiles=function(){ // the squares of 512 px around the place
+if(R.source==="site"||R.satelliteMap)return;
+var X=(w.lon+180)/360*Z,Y=(1-Math.asinh(Math.tan(w.lat*Math.PI/180))/Math.PI)/2*Z,h=innerWidth/1024,v=innerHeight/512;
+C.forEach(function(c){c.then(function(g){if(g)for(var y=Math.floor(Y-v*${UP});y<=Y+v*${DOWN};y++)for(var x=Math.floor(X-h);x<=X+h;x++)g(x,y)}).catch(function(){})})}`;
   return `(function(){try{
 var J=function(k){try{return JSON.parse(localStorage.getItem(k)||"{}").state||{}}catch(e){return{}}};
 var d=document.documentElement,q=new URLSearchParams(location.search),s=J("stormcentral:v1");

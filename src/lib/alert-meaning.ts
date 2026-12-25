@@ -1,10 +1,11 @@
 /**
  * Which is worse, a watch, a warning or an advisory? The names don't say it to those who don't know the system already,
  * so the lists add a few words of ours under them, by the event's own kind: "Flooding is possible" for a watch,
- * "Flooding now or soon" for a warning. The official name and its time stay as they are.
+ * "Flooding now or soon" for a warning; a river's flood with how bad it gets (lib/rivers). The official name and its time stay as they are.
  */
 import type { WeatherAlert } from "./api/types";
 import { startsAt } from "./alert-when";
+import { floodMeaning } from "./flood-part";
 import type { Translator } from "./i18n/core";
 
 /**
@@ -51,9 +52,12 @@ const AHEAD = /^(hurricane|typhoon|tropical storm|storm surge|avalanche) warning
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "Flooding is possible"; null for statements, outlooks, other countries' warnings (named by other rules) and names that don't say what they're about. */
-export function alertMeaning(a: Pick<WeatherAlert, "event" | "onset" | "source">, now: number, t: Translator): string | null {
+/** "Flooding is possible"; null for statements, outlooks, other countries' warnings (named by other rules; Canada's come with theirs, by its colors) and names that don't say what they're about. */
+export function alertMeaning(a: Pick<WeatherAlert, "event" | "onset" | "source" | "advice"> & Partial<Pick<WeatherAlert, "description" | "sent">>, now: number, t: Translator): string | null {
+  if (a.advice?.meaning) return t(a.advice.meaning);
   if (a.source === "eccc" || a.source === "dwd" || a.source === "spotter") return null;
+  const flood = floodMeaning(a, now, t);
+  if (flood) return flood;
   const kind = /(warning|watch|advisory)$/i.exec(a.event)?.[1]!.toLowerCase();
   if (!kind) return null;
   const later = startsAt(a, now) != null;

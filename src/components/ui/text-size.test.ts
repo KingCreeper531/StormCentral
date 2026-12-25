@@ -26,7 +26,7 @@ it("lets long links and buttons wrap when the text is very large, so the page ne
 });
 
 it("breaks a long word in a switch's name before it pushes the switch off a small phone", () => {
-  expect(readFileSync(path.join(root, "ui/misc.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
+  expect(readFileSync(path.join(root, "ui/toggle.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
 });
 
 it("keeps the button beside a section's heading on the page: its box can't be wider than the section", () => {
@@ -92,4 +92,9 @@ it("keeps a number and its unit on one line: facts stand under each other, and n
 it("has the question where somebody lives wait for an open warning and for the open list of them", () => {
   expect(readFileSync(path.join(root, "radar/alert-detail.tsx"), "utf8")).toContain("<div {...WARNING_LINE}");
   expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE');
+});
+
+it("says whose words a story is in full, on a second line where it has to", () => {
+  // Beside a picture on a small phone "NWS Newport/Morehead City, NC" ended in dots, with very large text everywhere.
+  for (const f of ["news/news-list.tsx", "news/news-reader.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("truncate");
 });
