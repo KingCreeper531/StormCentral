@@ -474,3 +474,6 @@ Idea 4 is left to others. tornado-scans asked the finished network's inner layer
 
 ### The level moved, and idea 6 as the only model (2026-12-25, 01:03 UTC)
 The keeper counted all 560 open days with its own tables (`../tornado-proof/LEDGER.md`, "All open days, and the level before a freeze") and set the rule: the score that meets the four limits most often in made-up blocks of 170 open days, scored in folds. "net-line" 0.20 (73 of 100 blocks from the 420 days that chose nothing, 82 from all 560), idea 6 0.25 (88 and 93). At 2.7 a day on the 420 days idea 6 has 367 right marks to 343, +24 (99.5% range -19 to 68): not shown to be better, nowhere worse. The keeper has nothing against idea 6 as the only model if that is called a choice and not a gain; the parent session decides. Its hand-over is in `both-places/`, prepared, not frozen. `net-line/` stays as it is, with its old level, until then.
+
+### The keeper's check of idea 6 passed (2026-12-25, 01:58 UTC)
+From the raw files on the keeper's machine: the three days, all 11,924 rows identical; 40 of the counted days with the fold models, 341 tornadoes: at 0.25 121 right of 334 marks (counted tables 121 of 324), at 0.189 140 of 451 (142 of 448). `both-places/` stays exactly as at commit abc8e29c until the join is counted. What it needs on a server is in `server.md`, outside that folder.
