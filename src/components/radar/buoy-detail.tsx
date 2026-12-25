@@ -83,7 +83,7 @@ export function BuoyDetail({
         {b.waterTemp != null && <Fact label={t("Water temperature")}>{fmt.temp(b.waterTemp, true)}</Fact>}
         {b.airTemp != null && <Fact label={t("Air temperature")}>{fmt.temp(b.airTemp, true)}</Fact>}
         {b.pressure != null && <Fact label={t("Pressure")}>{fmt.pressure(b.pressure)}</Fact>}
-        <div className="col-span-2">
+        <div className="col-span-full">
           <Fact label={t("Observed")}>
             {clockIn(timeZone, b.time, t.locale)} <span className="text-sm text-ink-3">{timeAgo(Date.parse(b.time), now, t)}</span>
           </Fact>

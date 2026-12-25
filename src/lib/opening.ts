@@ -528,7 +528,8 @@ export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: 
 export const lostLine = (at: number, { t, now, timeZone }: Speaking) => oneStop(t("A storm was over you at {time}. We can't see where it is now.", { time: issuedIn(timeZone, at, now, t) }));
 
 /** That one was, or is, due here, and its radar has stopped sending (lib/silent-radar). */
-export const lostDueLine = (due: number, say: Speaking) => oneStop(say.t("A storm was due here about {time}. Its radar has gone silent, so we can't see it now.", { time: aboutTime(due, say) }));
+export const lostDueLine = (due: number, say: Speaking, brief = false) =>
+  oneStop(say.t(brief ? "A storm was due here about {time}. We can't see it now." : "A storm was due here about {time}. Its radar has gone silent, so we can't see it now.", { time: aboutTime(due, say) }));
 
 /** That one was due here a while ago, or null once nobody need think of it: nobody saw it arrive, it may have turned. */
 export function dueLine(came: number | undefined, answer: Overhead, say: Speaking): string | null {

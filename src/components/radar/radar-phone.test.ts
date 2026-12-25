@@ -8,7 +8,7 @@ import type { RadarData } from "./use-radar-data";
 /** The phone, by the media queries that hold on it. */
 let holds: string[] = [];
 vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => holds.includes(q), useIsDesktop: () => false }));
-vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: { playing: true, index: 0, liveCount: 1, toggle: () => {} } }) }));
+vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: { playing: true, index: 0, liveCount: 1, frames: [], toggle: () => {} } }) }));
 vi.mock("./reading-line", () => ({ ReadingLine: () => null, useReadingText: () => "Radar shows nothing within 60 mi." }));
 
 vi.mock("../shell/place-header", () => ({ useExampleTitle: () => null, usePlaceName: () => "Norman" }));
@@ -98,4 +98,18 @@ it("with large text under a storm that leads without a warning names the next on
   expect(text).not.toContain("12");
   // Alone, it's all said above.
   expect(seen(atRest(led(storm("a", 12))))).not.toContain("Storm in");
+});
+
+it("still says in the open sheet that a storm was lost from sight: \"No warnings\" stood there in its place", () => {
+  const lost = { ...quiet, trackNote: "A storm was due here about 8:52 AM. Its radar has gone silent, so we can't see it now.", trackNoteBrief: "A storm was due here about 8:52 AM. We can't see it now.", say: { t: (s: string) => s } } as unknown as OpeningModel;
+  const open = (tab: string) =>
+    renderToStaticMarkup(
+      createElement(PhoneSheet, { data, opening: lost, mapped: true, items: [], tab, selection: null, detail: null, tabsInFront: false, detent: "half", barCovered: false, actions: {}, onTab() {}, onBack() {}, onDetent() {}, onOpen() {}, onLayout() {} } as unknown as PhoneSheetProps),
+    ).split("data-sheet-body")[1]!;
+  expect(open("storms")).toContain("Its radar has gone silent");
+  // With large text the whole of it was taller than a small phone, its first words above the screen.
+  holds = [LARGE];
+  expect(seen(atRest(lost))).toMatch(/We can.{1,6}t see it now/);
+  expect(seen(atRest(lost))).not.toContain("gone silent");
+  expect(atRest(lost)).toContain("gone silent");
 });

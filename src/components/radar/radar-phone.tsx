@@ -41,7 +41,7 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; br
   const { loop } = useLoop();
   const still = !loop.playing && loop.index === loop.liveCount - 1;
   return (
-    <div className={cn("ml-auto flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
+    <div className={cn("ml-auto flex shrink-0 items-center gap-2 pr-1.5 [--spacing:4px]", BAR_UNIT)}>
       {!(brief && still) && <span className={cn("hidden w-[4.25rem] text-right text-xs text-balance text-ink-2 tabular", brief ? "@min-[22rem]:inline-block" : "min-[360px]:inline-block")}>{frameTimeLabel(loop, timeZone, t)}</span>}
       <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
     </div>
@@ -147,7 +147,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       {/* An open list of warnings is one long warning line: the question where somebody lives lay on it, and none could be pressed. */}
       <div hidden={!!showDetail} {...(tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE)}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
-        {tab !== "radar" && opening.tracks.length > 0 && (
+        {tab !== "radar" && (opening.tracks.length > 0 || opening.trackNote) && (
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
@@ -206,8 +206,9 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const low = useMediaQuery("(max-height: 24rem)");
   const storms = stormsLead(d, opening, detail);
   const led = !!opening.opening.warning || opening.opening.kind === "storm";
-  const named = storms && large && led;
-  const brief = large && (low || led || !!top);
+  // Nor may the words about one lost from sight, or due, fill the screen.
+  const named = storms && large && (led || !!opening.trackNote);
+  const brief = large && (low || led || !!top || named);
 
   if (storms && !named) {
     return (

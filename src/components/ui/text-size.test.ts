@@ -98,3 +98,10 @@ it("says whose words a story is in full, on a second line where it has to", () =
   // Beside a picture on a small phone "NWS Newport/Morehead City, NC" ended in dots, with very large text everywhere.
   for (const f of ["news/news-list.tsx", "news/news-reader.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("truncate");
 });
+
+it("keeps a storm report's facts whole, and the tabs their room beside the play button, when the text is very large", () => {
+  // Two columns wide in a grid of one makes a second one: "43 mp / h" and "Red de est / aciones" stood in half the width.
+  for (const f of ["radar/storm-detail.tsx", "radar/buoy-detail.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("col-span-2");
+  // At 88 px it covered half of the tabs.
+  expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('"ml-auto flex shrink-0 items-center gap-2 pr-1.5 [--spacing:4px]"');
+});

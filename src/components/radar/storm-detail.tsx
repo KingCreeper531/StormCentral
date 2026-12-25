@@ -108,7 +108,7 @@ export function StormReportDetail({
       <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         {magnitude && <Fact label={r.measured ? t("Measured") : r.measured === false ? t("Estimated") : t("Magnitude")}>{magnitude}</Fact>}
         <Fact label={t("Time")}>{clockIn(timeZone, r.time, t.locale)}</Fact>
-        <div className="col-span-2">
+        <div className="col-span-full">
           <Fact label={t("Location")}>{where || "—"}</Fact>
         </div>
         {r.source && <Fact label={t("Source")}>{t(sourceLabel(r.source))}</Fact>}
