@@ -20,3 +20,10 @@ A rehearsal of exactly this version, learned in folds on the 140 alone. It count
 
 ## Shown beside it, deciding nothing
 The three kinds, 5 marks a day, marks before a warning, found tornadoes, and ProbTor at the same places. The 140 days beside the exam, the closed days and the compare days stay untouched.
+
+## Changed after tornado-scans' reading (2026-12-25 02:11 UTC, before anything was learned or counted)
+- **The rehearsal's opponent.** `second` was learned on 420 days, my step in the rehearsal only on the 140, so it could lose for that reason alone. The rehearsal is therefore decided against **the same step without A**, learned from the same rows and days: A has to give more right marks at 2.7 a day (middle value). Net-line is shown beside it. On the 280 days nothing changes: there net-line is the opponent, and the step without A comes second.
+- **Two scales, one level.** Rows without a score keep `second` in both. Before marks are counted: chances said against what happened, for the rows with a score, on left-out folds. If the sum of the new chances is more than a tenth off the number of right rows on the 140 days, I stop and say so.
+- **In time.** All five networks take 0.02 seconds for a storm on one core (0.3 for twenty). A look counts from 55 seconds after its last ray; the 40 seconds of calculation in `known` have room for that.
+- `second.py` gives `second` again from path 1's own fold models: largest difference 0.0005, from rounding.
+- 140 days: 19,256 rows, 6,493 scans.
