@@ -198,7 +198,7 @@ const hailSize = (inches: number, size: (mm: number) => string, t: Translator) =
 const waterWord = (vil: number) => (vil >= 45 ? "A huge amount" : vil >= 25 ? "A lot" : vil >= 10 ? "Some" : "A little");
 
 /** The radar scale's own words for its colors (legend-card `WORDS`), so that card and scale say the same. */
-const rainWord = (dbz: number, hail: number | null) => (dbz >= 65 && hail !== 0 && hail != null ? "Heavy, hail likely" : dbz >= 50 ? "Heavy" : dbz >= 35 ? "Moderate" : "Light rain");
+const rainWord = (dbz: number, hail: number | null) => (dbz >= 65 && (hail ?? 0) >= 50 ? "Heavy, hail likely" : dbz >= 50 ? "Heavy" : dbz >= 35 ? "Moderate" : "Light rain");
 
 /**
  * Past this far from the radar (km) no rotation in its list isn't "none": it hardly finds any there, though the storms are

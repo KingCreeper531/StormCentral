@@ -20,6 +20,8 @@ interface Seen {
   times: number[];
   /** When a strong storm was last known to be over it; 0 once a newer answer has none there. */
   over?: number;
+  /** The same, whatever a newer answer said. */
+  had?: number;
   /** When the newest list of storms was made that any tab went by here. */
   asOf: number;
 }
@@ -32,6 +34,8 @@ const PLACES = 5;
 const same = (a: LatLon, b: LatLon) => Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
 
 const HOUR_MS = 3_600_000;
+/** For this long after a storm was overhead no answer makes the day calm. On a day with many storms a radar lost 48 of 2,524 strong ones from one scan to the next, and 15 of those were back within 20 minutes. */
+const JUST_MS = 10 * 60_000;
 /** The page looks every minute, and a storm stays in the list for one after its time. */
 const SOON_MS = 2 * 60_000;
 /** Nothing counts longer than this: a time further off was noted while the device's clock was wrong. */
@@ -65,8 +69,8 @@ function change(place: LatLon, to: (was: Seen) => Partial<Seen>) {
   const own = near.find((s) => !!s.moves === gps) ?? { until: 0, times: [], asOf: 0, ...near[0], place: here, moves: gps && near.length > 0 };
   const seen = [own.moves ? { ...own, place: here } : own, ...all.filter((s) => s !== own)]
     .map((s) => (same(s.place, place) ? { ...s, ...to(s) } : s))
-    .map((s) => ({ ...s, until: gone(s.until) ? 0 : s.until, over: s.over && !gone(s.over + HOUR_MS) ? s.over : 0, times: s.times.filter((at) => !gone(at + HOUR_MS)) }))
-    .filter((s) => s.times.length || s.until || s.over || (s.asOf && !gone(s.asOf + LIST_MS)))
+    .map((s) => ({ ...s, until: gone(s.until) ? 0 : s.until, over: s.over && !gone(s.over + HOUR_MS) ? s.over : 0, had: s.had && !gone(s.had + JUST_MS) ? s.had : 0, times: s.times.filter((at) => !gone(at + HOUR_MS)) }))
+    .filter((s) => s.times.length || s.until || s.over || s.had || (s.asOf && !gone(s.asOf + LIST_MS)))
     // Those with nothing but a list don't push out one with a storm.
     .sort((a, b) => +!(a.times.length || a.until || a.over) - +!(b.times.length || b.until || b.over))
     .slice(0, PLACES);
@@ -120,7 +124,7 @@ export function useStormsSeen({ tracks, unshown, opening: { storm }, place, say:
     const coming = [...tracks, ...unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
     lookAtStorms(place, coming, now, tracksAsOf);
     // Only an answer about now takes it away again, and none that is older than what another tab went by.
-    if (overAt != null) change(place, ({ until, over, asOf }) => (overAt ? { until: Math.max(until, now + HOUR_MS), over: overAt } : { over: tracksAsOf < asOf ? over : 0 }));
+    if (overAt != null) change(place, ({ until, over, asOf }) => (overAt ? { until: Math.max(until, now + HOUR_MS), over: overAt, had: overAt } : { over: tracksAsOf < asOf ? over : 0 }));
   }, [tracks, unshown, storm, place, now, tracksAsOf, overAt]);
 }
 
@@ -129,3 +133,6 @@ export const useCame = (place: LatLon, now: number) => useStore(({ seen }) => Ma
 
 /** When a strong storm was last known to be over the place, within the last hour and with no answer since that has none there; 0 for none. */
 export const useWasOver = (place: LatLon, now: number) => useStore(({ seen }) => Math.max(0, ...seen.filter((s) => same(s.place, place)).map((s) => s.over ?? 0).filter((at) => now - at < HOUR_MS)));
+
+/** A strong storm was overhead some minutes ago, by any answer. */
+export const useJustHere = (place: LatLon, now: number) => useStore(({ seen }) => seen.some((s) => same(s.place, place) && !!s.had && now - s.had < JUST_MS));

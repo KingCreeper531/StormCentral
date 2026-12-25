@@ -4,6 +4,7 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { trueTime } from "@/lib/feeds/true-time";
 import { tellsNone } from "@/lib/none";
 import { ownTracks } from "@/lib/own-tracks";
+import { lostStorm } from "@/lib/silent-radar";
 import { incomingStorms, overhead, passingStorms, turningStorms } from "@/lib/storm-eta";
 import { useAppStore } from "@/store/app-store";
 import { useStormCells } from "./queries";
@@ -12,7 +13,7 @@ import { useNow } from "./use-now";
 const NONE: StormCell[] = [];
 
 // The storm tracking then has them too, and needs no answer from the server (hooks/use-opening).
-ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), ...overhead(cells, p, now) });
+ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), ...overhead(cells, p, now), lost: lostStorm(cells, p, now) });
 
 /** Those seen lately enough; the same list while that's all of them. */
 const drawable = (cells: StormCell[], now: number) => {

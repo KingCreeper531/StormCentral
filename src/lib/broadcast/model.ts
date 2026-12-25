@@ -5,6 +5,7 @@
  */
 import { openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
+import { canadaColor } from "../canada";
 import { geometryContains } from "../geo";
 import type { Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
@@ -144,17 +145,21 @@ export function ageText(time: number, now: number, t: Translator): string {
 // ── Names ───────────────────────────────────────────────────────────────────
 
 /** The name to show: emergencies and particularly dangerous situations by their own names. */
-export function airName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
+export function airName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "source" | "severity">>, t: Translator): string {
+  if (a.source === "eccc") return colored(canadaColor(a), a.event, t);
   if (a.tags.includes("TORNADO EMERGENCY")) return eventName(t.lang, "Tornado Emergency");
   if (a.tags.includes("FLASH FLOOD EMERGENCY")) return eventName(t.lang, "Flash Flood Emergency");
   if (a.tags.includes("PDS")) return t("PDS {event}", { event: eventName(t.lang, a.event) });
   return eventName(t.lang, a.event);
 }
 
+/** "Red: Tornado Warning": Canada's color in words too. */
+const colored = (color: string | null, event: string, t: Translator) => (color ? t("{color}: {event}", { color: t(color), event: eventName(t.lang, event) }) : eventName(t.lang, event));
+
 /** Who says so. An unofficial warning never stands under the Weather Service's name. */
 function sourceOf(a: Pick<WeatherAlert, "source" | "sender" | "tags">, t: Translator): { source: string; official: boolean } {
   if (a.source === "spotter") return { source: t("From a spotter, not official"), official: false };
-  const source = (a.source ?? "nws") === "nws" ? t("National Weather Service") : a.sender;
+  const source = (a.source ?? "nws") === "nws" ? t("National Weather Service") : a.source === "eccc" ? "Environment Canada" : a.sender;
   // "PDS" in the name says little to most viewers: the words themselves beside it.
   return { source: a.tags.includes("PDS") ? `${source}: ${t("particularly dangerous situation")}` : source, official: true };
 }
@@ -177,10 +182,14 @@ export interface Nearby {
   warnings: number;
   /** Another kind in effect there: "Winter Storm Warning". */
   other: string | null;
+  /** Of one of Canada's: "Orange". */
+  color?: string | null;
   /** Every kind was looked at, not only storm warnings, and there is none. */
   all: boolean;
   /** Any of it is in the U.S. "loading", "failed": nobody has said yet, or can't, whether the place is. */
   covered: boolean | "loading" | "failed";
+  /** It is in Canada: whether its weather service's list is here, which says it then. */
+  canada?: WarningsState;
 }
 
 export interface AirInput {
@@ -317,10 +326,10 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
   const midnight = midnightOf(end, i.now, timeZone, t);
   const when = midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
-  const code = i.look.tickerCodes && a.event in CODES ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
+  const code = i.look.tickerCodes && a.event in CODES && a.source !== "eccc" ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {
     key: a.id,
-    color: KINDS[airKind(a) ?? "tor"].line,
+    color: a.source === "eccc" ? airColors(a).line : KINDS[airKind(a) ?? "tor"].line,
     name: code ?? airName(a, t),
     // Where comes before until when, once there's only room for one of them.
     texts: ends ? [...places.map((area) => t("{area}, until {when}", { area, when })), ...places.slice(-1), t("until {when}", { when })] : places.length ? places : [""],
@@ -345,25 +354,31 @@ type Quiet = "failed" | "loading" | "near" | "view" | "abroad" | "other" | "none
 
 /** What can be said of the place while no warning leads. The picture and the controls both go by it. */
 function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "nearby">): Quiet {
-  if (state !== "ready") return state;
+  // A place in Canada goes by Canada's list alone, a view there by both.
+  if (state !== "ready" && !(nearby.canada && !scene)) return state;
   if (nearby.warnings) return "near";
-  if (nearby.covered === "loading" || nearby.covered === "failed") return nearby.covered;
-  if (!nearby.covered) return "abroad";
-  if ((nearby.standsIn || nearby.old) && !nearby.other && !nearby.all) return "failed";
+  if (nearby.canada && nearby.canada !== "ready") return nearby.canada;
+  if (!nearby.canada && (nearby.covered === "loading" || nearby.covered === "failed")) return nearby.covered;
+  if (!nearby.canada && !nearby.covered) return "abroad";
+  if (!nearby.canada && (nearby.standsIn || nearby.old) && !nearby.other && !nearby.all) return "failed";
   // A view may reach over the border, where we know of no warnings.
   return scene ? "view" : nearby.other ? "other" : nearby.all ? "none" : "noStorm";
 }
+
+/** Canada's own list is what's missing: then its page, not weather.gov. */
+const lacksCanada = (i: Pick<AirInput, "nearby">) => i.nearby.canada === "failed";
+const unavailable = (i: AirInput) => runs(lacksCanada(i) ? i.t("**Warnings unavailable,** check weather.gc.ca") : i.t("**Warnings unavailable,** check weather.gov"));
 
 function statusRuns(i: AirInput): Run[] {
   const { t, nearby } = i;
   const name = i.place.split(",")[0]!.trim();
   switch (quietOf(i)) {
-    case "failed": return runs(t("**Warnings unavailable,** check weather.gov"));
+    case "failed": return unavailable(i);
     case "loading": return runs(t("Loading warnings"));
     case "near": return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
-    case "view": return runs(t("No U.S. storm warnings in view"));
+    case "view": return runs(nearby.canada ? t("No storm warnings in view") : t("No U.S. storm warnings in view"));
     case "abroad": return runs(t("Warnings are for the U.S. only"));
-    case "other": return runs(`**${eventName(t.lang, nearby.other!)}**`);
+    case "other": return runs(`**${colored(nearby.color ?? null, nearby.other!, t)}**`);
     case "none": return runs(t("No warnings for {place}", { place: name }));
     case "noStorm": return runs(t("No storm warnings for {place}", { place: name }));
   }
@@ -377,9 +392,9 @@ export function quietWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">
     case "failed": return [t("Warnings couldn't be loaded"), t("Trying again. The picture says so too.")];
     case "loading": return [t("Warnings are loading"), t("The picture says so too.")];
     case "near": return [t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby").replaceAll("**", ""), place];
-    case "view": return [t("No U.S. storm warnings in view"), next];
+    case "view": return [nearby.canada ? t("No storm warnings in view") : t("No U.S. storm warnings in view"), next];
     case "abroad": return [t("Warnings are for the U.S. only"), t("There may be one for {place}. The picture says so too.", { place })];
-    case "other": return [`${eventName(t.lang, nearby.other!)}: ${place}`, t("To have it lead, click it on the map.")];
+    case "other": return [t("{event}: {place}", { event: colored(nearby.color ?? null, nearby.other!, t), place }), t("To have it lead, click it on the map.")];
     case "none": return [t("No warnings for {place}", { place }), next];
     case "noStorm": return [t("No storm warnings for {place}", { place }), next];
   }
@@ -411,17 +426,19 @@ export function airModel(i: AirInput): AirModel {
       }
     : null;
   // The strip keeps saying where this is and whether there are warnings, unless the box says both.
-  const place = parts.lower && !lead && !(own && !title && !line) ? { title: own && !title ? "" : fullPlaceName(i.place), status, alarm: state === "failed" } : null;
+  const place = parts.lower && !lead && !(own && !title && !line) ? { title: own && !title ? "" : fullPlaceName(i.place), status, alarm: quietOf(i) === "failed" } : null;
 
   const known = state === "ready";
-  const items = BROADCAST_EVENTS.map((e) => ({ color: KINDS[airKind({ event: e, tags: [] })!].line, n: i.warnings.filter((w) => w.event === e).length, words: COUNT_WORDS[e] }))
+  const items = BROADCAST_EVENTS.map((e) => ({ color: KINDS[airKind({ event: e, tags: [] })!].line, n: i.warnings.filter((w) => w.event === e && w.source !== "eccc").length, words: COUNT_WORDS[e] }))
     .filter((c) => c.n > 0)
     .map((c) => ({ color: c.color, runs: runs(t(c.words, { n: c.n })) }));
-  const note = state === "failed" ? runs(t("**Warnings unavailable,** check weather.gov")) : state === "loading" ? runs(t("Loading warnings")) : null;
+  // One of Canada's that leads goes on while its list can't be had.
+  const failed = state === "failed" || (!!lead && i.lead?.source === "eccc" && lacksCanada(i));
+  const note = failed ? unavailable(i) : state === "loading" ? runs(t("Loading warnings")) : null;
   // With nothing to count, the ticker's own switch is reason enough to say why, and so is a warning that still leads
   // when the list is old; but only once, and the place says it already.
   const told = !!place || !!(own && !title && !line);
-  const wanted = items.length && state !== "failed" ? parts.counts : (parts.counts || parts.ticker || (state === "failed" && !!lead)) && !told;
+  const wanted = items.length && !failed ? parts.counts : (parts.counts || parts.ticker || (failed && !!lead)) && !told;
   const counts = wanted ? { label: note ? "" : t("U.S. warnings"), items: note ? [] : items, note: note ?? (items.length ? null : runs(t("None in effect"))) } : null;
 
   const message = parts.ticker && look.tickerMessage.trim() ? messageLines(look.tickerMessage) : null;
@@ -476,7 +493,7 @@ export function airModel(i: AirInput): AirModel {
       key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: creditLine(i.credits ?? [], !!i.radar?.canada, !!i.nearby.standsIn, t),
+    credit: creditLine(i.credits ?? [], !!i.radar?.canada || i.warnings.some((w) => w.source === "eccc") || !!i.nearby.canada, !!i.nearby.standsIn, t),
     boxAt: look.boxAt,
   };
 }
