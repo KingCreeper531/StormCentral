@@ -66,3 +66,6 @@ Today's place has 1,790 marks and 426 right ones there (the same number of marks
 - **An earlier stop, named now:** of today's marks that have a tornado in the right minutes within 15 km, count those with a rotation of 10 m/s or more within 15 km of the expected place in the newest scan. If that is fewer than half, it stops there and nothing is learned.
 - 22 is 42 of 100 of the ceiling. A measured rotation is seldom that good, so a no stays the likely answer.
 - The bar on the 140 days is the parent session's: 10 more right marks than 199, the 95% range above zero, above zero without the three biggest days, "to come" not falling. A pass there is a lead only.
+
+## c) is dropped (03:42 UTC, before any count)
+`tornado-ahead`'s gate on the size of the rotation failed (its TIGHT.md, ec17f0c8: +1.0 pairs of 100, 99.5% -4.3 to 6.0; getting smaller alone 52.1). By point 5 above c) goes, uncounted. What is left: a), b) and both together. With c) gone, the reach is 15 km and the ceiling 53 more right marks. **The one version is fixed now:** both together if each has more right marks on left-out folds, also without the three biggest days; otherwise the one that has.

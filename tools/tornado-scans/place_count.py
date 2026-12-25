@@ -216,22 +216,22 @@ if __name__ == "__main__":
         F = [f for x in p.imap(facts, [(k, g, {q: v for q, v in ls.items() if q[0] == k}) for k, g in d.groupby("day")], 4) for f in x]
     D = d.set_index("row").loc[[f["row"] for f in F]].reset_index()
     D["t"] = D.t.astype(float)
-    print(len(DAYS), "days;", len(D), "rows; with a rotation of 10 m/s within 10 km", sum((10, 10) in f["a"] for f in F), "; with a track", sum(f["b"] is not None for f in F), "; with a stronger neighbor", sum(f["c"] is not None for f in F), flush=True)
+    print(len(DAYS), "days;", len(D), "rows; with a rotation of 10 m/s within 10 km", sum((10, 10) in f["a"] for f in F), "; with a track", sum(f["b"] is not None for f in F), "", flush=True)
     folds = np.array([P.fold(k) for k in DAYS])
     may = np.array([[P.apart(k, f) for k in DAYS] for f in range(5)])
     day = D.day.map({k: i for i, k in enumerate(DAYS)}).to_numpy()
     st = {a: steps(D, F, TRUTH, a) for a in SET_A}
     step = {(a, f): tuple(np.median(st[a][may[f][day[st[a][:, 0].astype(int)]]][:, 1:], 0)) for a in SET_A for f in range(5)}
-    todo = [{}] + [{"a": a, "step": step[a, f]} for a in SET_A for f in range(5)] + [{"b": b} for b in SET_B] + [{"c": c} for c in SET_C]
+    todo = [{}] + [{"a": a, "step": step[a, f]} for a in SET_A for f in range(5)] + [{"b": b} for b in SET_B]
     with Pool(4) as p:
         got = dict(zip(map(repr, todo), p.map(one, todo, 1)))
         base, pick, parts = got["{}"], [], {}
         for f in range(5):
             best = lambda opts: max(opts, key=lambda o: got[repr(o)][1][may[f]].sum())
-            pick.append((best([{"a": a, "step": step[a, f]} for a in SET_A]), best([{"b": b} for b in SET_B]), best([{"c": c} for c in SET_C])))
-        ways = {"a": [x[0] for x in pick], "b": [x[1] for x in pick], "c": [x[2] for x in pick]}
-        ways |= {"a+b": [x[0] | x[1] for x in pick], "a+b+c": [x[0] | x[1] | x[2] for x in pick], "a+c": [x[0] | x[2] for x in pick], "b+c": [x[1] | x[2] for x in pick]}
-        more = [w for n in ("a+b", "a+b+c", "a+c", "b+c") for w in ways[n]]
+            pick.append((best([{"a": a, "step": step[a, f]} for a in SET_A]), best([{"b": b} for b in SET_B])))
+        ways = {"a": [x[0] for x in pick], "b": [x[1] for x in pick]}  # c) was dropped before any count
+        ways["a+b"] = [x[0] | x[1] for x in pick]
+        more = ways["a+b"]
         got |= dict(zip(map(repr, more), p.map(one, more, 1)))
     n = np.array([sum(q["day"] == k for q in tor) for k in DAYS])
     big = np.argsort(-n, kind="stable")[:3]
