@@ -4,20 +4,29 @@ const WAITS_MS = [500, 1000, 2000, 4000];
 /** Without a connection: seldom, in case the device is wrong about having none. */
 const OFFLINE_MS = 60_000;
 
-/** When to ask again for a file that didn't come: after `ms`, without a connection as soon as it's back. What's returned calls it off. */
+/** When to ask again for a file that didn't come: after `ms`, without a connection as soon as it's back, or somebody comes back to the page. What's returned calls it off. */
 export function askAgain(ask: () => void, ms: number): () => void {
   // The server and workers have no window.
   const offline = globalThis.navigator?.onLine === false;
   const off = () => {
     clearTimeout(timer);
-    if (offline) globalThis.removeEventListener("online", go);
+    if (!offline) return;
+    globalThis.removeEventListener("online", go);
+    globalThis.document?.removeEventListener("visibilitychange", seen);
   };
   const go = () => {
     off();
     ask();
   };
+  // Out of sleep the device may still say it has none.
+  const seen = () => {
+    if (!document.hidden) go();
+  };
   const timer = setTimeout(go, offline ? OFFLINE_MS : ms);
-  if (offline) globalThis.addEventListener("online", go);
+  if (offline) {
+    globalThis.addEventListener("online", go);
+    globalThis.document?.addEventListener("visibilitychange", seen);
+  }
   return off;
 }
 

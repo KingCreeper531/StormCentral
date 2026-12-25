@@ -129,7 +129,7 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
   const wanted = enabled && !!map;
   const on = wanted && nowcastSupported();
   const [view, setView] = useState<NowcastView | null>(null);
-  const [result, setResult] = useState<(Omit<NowcastResult, "coming"> & { key: string; /** The times of the loop's scans it was made from: the one that was carried on last. */ of: number[]; bounds: NowcastView["bounds"] }) | null>(null);
+  const [result, setResult] = useState<(Omit<NowcastResult, "coming"> & { key: string; /** The times of the loop's scans it was made from: the one that was carried on last. */ of: number[]; /** The radars it was made from. */ by: string[]; bounds: NowcastView["bounds"] }) | null>(null);
 
   // Follow the view, settled for a moment after each move.
   useEffect(() => {
@@ -174,18 +174,20 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
     const grid = viewGrid(view.bounds);
     const job = runNowcast({ layers: layers.map(({ id, sees, older, newer, gapMin, behindMin }) => ({ id, sees, older, newer, gapMin, behindMin })), grid, view: view.bounds, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
     const scans = [...layers.filter((l) => l.id === "loop").map((l) => newest.time - l.gapMin * 60_000), newest.time];
+    const by = layers.map((l) => l.id);
     let alive = true;
     void job.promise.then((res) => {
       if (!alive) return;
       if (!res.ok) {
         // Nothing to extrapolate for this scan and view: don't keep asking.
-        setResult({ key, of: scans, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
+        setResult({ key, of: scans, by, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
         return;
       }
       const coordinates = gridCorners(grid);
       setResult({
         key,
         of: scans,
+        by,
         bounds: view.bounds,
         gap: null,
         without: res.without,
@@ -228,9 +230,9 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
     // Radars on the map, and nothing of theirs that could be carried on: not a dry map.
     if (!layers.length) return beside.some((b) => !b.frames) ? COMING : { ...UNSUPPORTED, without };
     if (!result || elsewhere || spoiled) return COMING;
-    // The worker has only heard of the radars it was given. While another is missing nobody knows that it's dry.
+    // The worker has only heard of the radars it was given. While another is missing, or has just come, nobody knows that it's dry.
     const unsure = result.gap === "dry" || result.gap === "few";
-    if (unsure && beside.some((b) => !b.frames)) return COMING;
+    if (unsure && (beside.some((b) => !b.frames) || layers.some((l) => !result.by.includes(l.id)))) return COMING;
     return { frames: result.frames, gap: unsure && without.length ? "failed" : result.gap, without: [...without, ...result.without], coming: false };
   }, [wanted, on, live, beside, layers, without, result, elsewhere, spoiled]);
 }

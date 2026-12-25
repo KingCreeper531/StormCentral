@@ -45,13 +45,13 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const [box, height] = useHeight<HTMLDivElement>();
   const w = model.opening.warning;
   // The page's top names another place: then the bar says whose warning it is.
-  const elsewhere = usePagePlace((s) => s.name != null);
   const name = usePlaceName();
+  const whose = usePagePlace((s) => s.name != null) && `${name}: `;
   // Of the example's place: it names the place and asks, instead of telling them.
   const { example, alerts } = model.opening;
   const theirs = example ? alerts.find((a) => slabLevel(a) === "red") : undefined;
   const red = theirs ? describeWarning(theirs, model.place, model.say, { applies: true, alerts }) : w?.level === "red" ? w : null;
-  const [title, words] = !red ? [] : theirs ? [`${example}: ${[red.name, red.until].filter(Boolean).join(" ")}`, `${t("Are you there?")} ${red.action}.${red.outside ? ` ${red.outside}` : ""}`] : [red.action, (elsewhere ? `${name}: ` : "") + [red.name, red.until].filter(Boolean).join(" ")];
+  const [title, words] = !red ? [] : theirs ? [`${example}: ${[red.name, red.until].filter(Boolean).join(" ")}`, `${t("Are you there?")} ${red.action}.${red.outside ? ` ${red.outside}` : ""}`] : [red.action, (whose || "") + [red.name, red.until].filter(Boolean).join(" ")];
   const path = usePathname();
   const silent = SILENT.test(path);
   // (Of the example's place nothing is told but a red warning.)
@@ -78,6 +78,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
         <div ref={box} data-red-bar role={told ? "status" : undefined} className={cn(BAR, SIDES, "on-frame flex min-h-11 items-center gap-2.5 border-b border-line py-1.5 text-[0.875rem] leading-5")}>
           <TriangleAlert className="size-[1.1875rem] shrink-0 text-est max-[17rem]:hidden" aria-hidden />
           <span className="min-w-0 font-medium">
+            {whose}
             {unchecked}{" "}
             <button type="button" aria-disabled={model.retrying} onClick={() => !model.retrying && model.retry()} className="relative font-[650] whitespace-nowrap underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] aria-disabled:opacity-60">
               {t("Try again")}

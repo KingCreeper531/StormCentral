@@ -202,3 +202,13 @@ it("says nothing of dry ground after a sick scan while another radar is missing,
   await answer({ ok: false, gap: "dry" });
   expect(now).toMatchObject({ frames: [], gap: "failed", without: ["eccc"], coming: false });
 });
+
+it("doesn't call it dry from the answer before another radar's scans were there", async () => {
+  await draw(OLD, { beside: [{ id: "eccc", frames: null }] });
+  await answer({ ok: false, gap: "dry" });
+  expect(now).toMatchObject({ gap: null, coming: true });
+  await draw(OLD, { beside: [{ id: "eccc", frames: OLD }] });
+  expect(now).toMatchObject({ gap: null, coming: true });
+  await answer({ ok: false, gap: "dry" });
+  expect(now).toMatchObject({ gap: "dry", coming: false });
+});
