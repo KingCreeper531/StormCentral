@@ -51,6 +51,11 @@ final class CanadaText {
         return answer.optBoolean("partial", false) ? out : out.put("updated", WarningRules.str(answer, "listChanged"));
     }
 
+    /** {@link #asNws} of a list that has nothing for the place but may lack some: no "no warnings". */
+    static boolean saysNothing(JSONObject nws) {
+        return !nws.has("updated") && nws.optJSONArray("features") != null && nws.optJSONArray("features").length() == 0;
+    }
+
     static String title(JSONObject props, String place) {
         return said(props, "name") + (french(props) ? NB : "") + ": " + place;
     }

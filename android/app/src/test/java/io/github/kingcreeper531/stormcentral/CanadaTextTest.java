@@ -84,6 +84,8 @@ public class CanadaTextTest {
         JSONObject answer = new JSONObject().put("alerts", new JSONArray()).put("updated", "2026-12-25T00:05:57Z").put("listChanged", "2026-12-25T00:05:57Z");
         assertEquals("2026-12-25T00:05:57Z", CanadaText.asNws(answer).getString("updated"));
         assertEquals(IsoTime.NONE, IsoTime.parse(WarningRules.str(CanadaText.asNws(answer.put("partial", true)), "updated")));
+        assertTrue(CanadaText.saysNothing(CanadaText.asNws(answer)));
+        assertFalse(CanadaText.saysNothing(CanadaText.asNws(new JSONObject().put("alerts", new JSONArray()).put("listChanged", "2026-12-25T00:05:57Z"))));
         // No list at all is no "nothing out there".
         assertFalse(CanadaText.asNws(new JSONObject().put("error", "x")).has("features"));
     }

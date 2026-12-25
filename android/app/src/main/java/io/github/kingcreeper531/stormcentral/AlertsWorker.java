@@ -420,6 +420,7 @@ public final class AlertsWorker extends Worker {
         int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
         update(ctx, cfg, p, all, bytes == null, now, changed, off);
+        if (bytes == null && CanadaText.saysNothing(answer)) throw new IOException("Canada's list may lack some");
         return new int[] {alerts.size(), sent, leading};
     }
 
