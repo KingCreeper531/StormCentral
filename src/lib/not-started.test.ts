@@ -134,6 +134,19 @@ describe("a page whose code doesn't come", () => {
     }
   });
 
+  it("counts one load when our server wakes and answers several questions at once", async () => {
+    const waiting: (() => void)[] = [];
+    const storage: Record<string, string> = {};
+    const { open, loads } = tab({ storage, server: () => new Promise((r) => waiting.push(() => r({ ok: true }))) });
+    open("/").fails(CODE);
+    await wait(65_000);
+    expect(waiting).toHaveLength(3);
+    waiting.forEach((answer) => answer());
+    await wait(10);
+    expect(loads).toHaveLength(1);
+    expect(String(storage["stormcentral:again"])).toBe("1");
+  });
+
   it("covers only the home page: on others it stands over the text, and loads nothing by itself", async () => {
     const { open, loads } = tab({ server: well });
     const p = open("/privacy");
