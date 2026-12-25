@@ -48,8 +48,8 @@ export type StageWidth = StageParts["width"];
 
 /** From 768 px the opening is a column with something beside it; from 1280 px the whole band under it fits in a row. */
 export function useStageWidth(): StageWidth {
-  const wide = useMediaQuery("(min-width: 1280px)");
-  const medium = useMediaQuery("(min-width: 768px)");
+  const wide = useMediaQuery("(min-width: 80rem)");
+  const medium = useMediaQuery("(min-width: 48rem)");
   return wide ? "wide" : medium ? "medium" : "phone";
 }
 

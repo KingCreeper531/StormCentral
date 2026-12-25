@@ -37,7 +37,7 @@ export function Rivers({
   const t = useT();
   const fmt = useFormat();
   const radiusKm = useAppStore((s) => s.radiusKm);
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
 
   return (
     <Section title={t("Rivers near you")} subtitle={t("USGS real-time stream gauges")}>

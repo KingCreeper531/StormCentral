@@ -40,6 +40,7 @@ import { CANADA_EVENTS } from "./canada-events";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
+import { EVENTS } from "./events";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
 import { LAYERS } from "./layers";
@@ -66,6 +67,7 @@ import { WHAT_CAME } from "./what-came";
 
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
+  ...EVENTS,
   ...CANADA_EVENTS,
   ...COMMON,
   ...SHELL,

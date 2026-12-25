@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
-import { chanceIn, withDayChances } from "../day-chance";
+import { chanceIn, someChance, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
-import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
+import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
 import { atHour, hourSpan } from "./say-time";
 import { convertTemp, UNIT_PRESETS } from "./units";
@@ -60,7 +60,7 @@ const say = (h: number, o: Partial<Say> = {}): Say => ({ t: en, units: { ...UNIT
 /** Rain in these hours of the first day (the total for the hour before each). */
 const wetHours = (from: number, to: number, o: { mm?: number; p?: number | null; code?: number } = {}): Hourly => {
   const inside = (h: number) => h >= from && h <= to;
-  return { precip: (h) => (inside(h) ? (o.mm ?? 2) : 0), precipProb: (h) => (o.p === null ? null : inside(h) ? (o.p ?? 80) : 5), code: (h) => (inside(h) ? (o.code ?? 63) : 1) };
+  return { precip: (h) => (inside(h) ? (o.mm ?? 2) : 0), precipProb: (h) => (o.p === null ? null : inside(h) ? (o.p ?? 80) : 1), code: (h) => (inside(h) ? (o.code ?? 63) : 1) };
 };
 
 describe("quietHeading", () => {
@@ -162,29 +162,81 @@ describe("quietHeading", () => {
     expect(q(9, at(95, 5))).toMatch(/^\d\d% chance of rain today\./);
     expect(q(9, at(66, 4))).toMatch(/^\d\d% chance of rain today\./);
     // As likely as the others: worth its name.
-    expect(q(9, at(95, 15))).toMatch(/^\d\d% chance of thunderstorms today\./);
+    expect(q(9, at(95, 20))).toMatch(/^\d\d% chance of thunderstorms today\./);
   });
   it("gives a chance when that's all there is, and nothing when the figures disagree", () => {
     expect(q(9, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })).toBe("35% chance of rain today. 72° by 3 PM.");
     expect(q(13, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })).toMatch(/^35% chance of rain for the rest of the day\./);
     expect(q(20, { hourly: { precipProb: () => 25 } })).toMatch(/^\d\d% chance of rain tonight\./);
-    expect(q(9, { hourly: { precip: (h: number) => (h === 15 ? 1 : 0) } })).toBe("");
-    expect(q(9, { hourly: { code: (h: number) => (h === 15 ? 61 : 0) } })).toBe("");
+  });
+  it("thunder keeps its name at a small chance, in every sentence", () => {
+    const stormy = (p: number, code = 95) => ({ lat: 48.9, lon: 2.4, hourly: { precipProb: (h: number) => (h === 16 ? p : 1), code: (h: number) => (h === 16 ? code : 2) } });
+    expect(q(9, stormy(9))).toBe("Thunderstorms possible, little chance of rain today. 72° by 3 PM.");
+    expect(q(13, stormy(2, 96))).toMatch(/^Thunderstorms possible, little chance of rain for the rest of the day\./);
+    expect(q(9, stormy(9), { t: es })).toMatch(/^Posibles tormentas eléctricas, poca probabilidad de lluvia hoy\./);
+    expect(q(9, stormy(25))).toMatch(/^25% chance of thunderstorms today\./);
+    // Over at 4 PM; and the same in the US.
+    expect(q(17, stormy(9))).toMatch(/^(Dry|Partly)/);
+    expect(q(9, { ...stormy(9), lat: 35.22, lon: -97.44 })).toMatch(/^Thunderstorms possible, little chance of rain today\./);
+    const heading = (p: number) => plain(rainHeading(forecast({ now: MIDNIGHT + 14 * HOUR, ...stormy(p), quarters: [MIDNIGHT + 14 * HOUR, Array(12).fill(0)] }), say(14))!.title);
+    expect([heading(2), heading(9)]).toEqual(["Little chance of rain until 5 PM", "Little chance of rain until 5 PM"]);
+    // Beside a watch the thunder and the temperature stay, nothing calm.
+    const watch = (h: number, f: object, t = en) => q(h, f, { noDry: true, t });
+    expect(watch(9, stormy(9))).toBe("Thunderstorms possible today. 72° by 3 PM.");
+    expect(watch(13, stormy(9), es)).toMatch(/^Posibles tormentas eléctricas el resto del día\. 72°/);
+    expect(watch(9, { hourly: { precipProb: () => 1, code: () => 51 } })).toBe("72° by 3 PM.");
+    expect(watch(9, { hourly: { precip: (h: number) => (h === 15 ? 1 : 0) } })).toBe("72° by 3 PM.");
+    // When they begin, for how severe they could be; nothing for a heading without them.
+    const begins = (h: number, f: object, t = en) => { const x = forecast({ now: MIDNIGHT + h * HOUR, ...f }); const at = thunderIn(quietHeading(x, say(h, { t })), x, say(h, { t })); return at && (at - MIDNIGHT) / HOUR; };
+    expect([begins(9, stormy(9)), begins(9, stormy(25)), begins(9, stormy(25), es), begins(15.5, stormy(9)), begins(17, stormy(9)), begins(9, {})]).toEqual([15, 15, 15, 15.5, null, null]);
+    const days = { lat: 48.9, lon: 2.4, daily: { precipProbMax: [0, 0, 0, 9, 0, 0, 0], code: [0, 0, 0, 95, 0, 0, 0] } };
+    expect(plain(nextRain(forecast(days), say(9))!.line)).toBe("No rain today. Next chance of thunderstorms Sunday");
+    expect((nextRain(forecast(days), say(9))!.thunder! - MIDNIGHT) / HOUR).toBe(3 * 24 + 15);
+    expect(nextRain(forecast({ daily: { precipProbMax: [0, 0, 60, 0, 0, 0, 0] } }), say(9))).not.toHaveProperty("thunder");
+  });
+  it("says little chance where dry would be too much: from 5% on, and where the figures disagree", () => {
+    const p = (at: number) => ({ hourly: { precipProb: (h: number) => (h === 15 ? at : 0) } });
+    expect(q(9, p(4))).toBe("Dry and sunny all day. 72° by 3 PM.");
+    expect(q(9, p(5))).toBe("Sunny, little chance of rain today. 72° by 3 PM.");
+    expect(q(13, p(19))).toMatch(/^Sunny, little chance of rain for the rest of the day\./);
+    expect(q(21, { hourly: { precipProb: () => 3 } })).toMatch(/^Clear, little chance of rain tonight\./);
+    expect(q(9, { hourly: { precip: (h: number) => (h === 15 ? 1 : 0) } })).toMatch(/^Sunny, little chance of rain today\./);
+    expect(q(9, p(20))).toMatch(/^20% chance of rain today\./);
+    expect(q(9, p(12), { t: es })).toMatch(/^Soleado, poca probabilidad de lluvia hoy\./);
+    expect(q(9, p(12), { noDry: true })).not.toMatch(/chance/);
+  });
+  it("gives one rain one end", () => {
+    // The 15-minute figures end it at 9:45, the hours have more until noon: no end is named, and the other heading says "at least".
+    const f = { hourly: wetHours(10, 12), quarters: [MIDNIGHT + 9 * HOUR, [0.4, 0.4, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0]] as [number, number[]] };
+    expect(q(9.1, f)).toMatch(/^Rain now\. /);
+    expect(plain(rainHeading(forecast({ now: MIDNIGHT + 9.1 * HOUR, ...f }), say(9.1))!.title)).toBe("Light rain until at least 9:45 AM");
+  });
+  it("rain that surely goes on after the 15-minute figures doesn't end with them", () => {
+    // Boston, 11:06 PM: "Rain until 11:30 PM", and under it "rain all night".
+    const f = (sure: (h: number) => number, mm = 0.8): object => ({ hourly: { precip: () => 1, precipProb: sure, code: () => 63 }, quarters: [MIDNIGHT + 23 * HOUR, [mm, mm, 0, 0]] });
+    const title = (sure: (h: number) => number, s = {}, mm = 0.8) => plain(rainHeading(forecast({ now: MIDNIGHT + 23.1 * HOUR, ...f(sure, mm) }), say(23.1, s))!.title);
+    expect(title(() => 100)).toBe("Rain now, and on through the night");
+    expect(title(() => 100, { t: es })).toBe("Lluvia ahora, y durante toda la noche");
+    expect(title((h) => (h <= 27 ? 95 : 40))).toBe("Rain until at least 3 AM");
+    // Less than sure, only that it isn't over; and the heavy part has an end of its own.
+    expect(title(() => 60)).toBe("Rain until at least 11:30 PM");
+    expect(title(() => 10)).toBe("Rain until 11:30 PM");
+    expect(title(() => 100, {}, 3)).toBe("Heavy rain until 11:30 PM");
   });
   it("says it's raining, and when it's dry again", () => {
-    expect(q(9.5, { hourly: wetHours(9, 11) })).toBe("Rain now, dry by 11 AM. 72° by 3 PM.");
+    expect(q(9.5, { hourly: wetHours(9, 11) })).toBe("Rain now, over by 11 AM. 72° by 3 PM.");
     expect(q(9.5, { hourly: { precip: () => 1, precipProb: () => 90, code: () => 63 } })).toBe("Rain now. 72° by 3 PM.");
-    expect(q(9.1, { hourly: wetHours(10, 10), quarters: [MIDNIGHT + 9 * HOUR, [0.4, 0.4, 0.4, 0, 0, 0]] })).toMatch(/^Rain now, dry by 9:45 AM\./);
+    expect(q(9.1, { hourly: wetHours(10, 10), quarters: [MIDNIGHT + 9 * HOUR, [0.4, 0.4, 0.4, 0, 0, 0]] })).toMatch(/^Rain now, over by 9:45 AM\./);
     // The hours have more, the quarters don't: no telling when it's over.
     expect(q(9.1, { hourly: wetHours(11, 11), quarters: [MIDNIGHT + 9 * HOUR, [0.4, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]] })).toMatch(/^Rain now\. /);
     // Dry by the hour, wet by the quarter: the quarter wins.
-    expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0.4, 0.4, 0, 0, 0, 0]] })).toBe("Rain now, dry by 10 AM. 72° by 3 PM.");
+    expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0.4, 0.4, 0, 0, 0, 0]] })).toBe("Rain now, over by 10 AM. 72° by 3 PM.");
     expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0, 0, 0.4, 0, 0, 0]] })).toMatch(/^Rain from about 10 AM\./);
   });
   it("says when it's dry again only once little is left to come", () => {
     // Rain until 11 AM, then small chances that add up until late in the afternoon.
     const f = { hourly: { ...wetHours(9, 11), precipProb: (h: number) => (h >= 9 && h <= 11 ? 90 : h <= 17 ? 12 : 1) } };
-    expect(q(9.5, f)).toBe("Rain now, dry by 2 PM. 72° by 3 PM.");
+    expect(q(9.5, f)).toBe("Rain now, over by 2 PM. 72° by 3 PM.");
   });
   it("is silent about hours it doesn't know, old forecasts, and times outside it", () => {
     expect(q(9, { hourly: { precip: (h: number) => (h === 20 ? null : 0) } })).toBe("");
@@ -255,7 +307,8 @@ describe("rainHeading", () => {
     expect(r([3, 0, 0, 0.5, 0, 0])!.over).toBe("Over by 8:30 PM");
     expect(r([3, 0, 0, 0.5, null])!.over).toBeNull();
     expect(r(STORM, T, { hourly: wetHours(23, 24) })!.over).toBeNull();
-    expect(r(STORM, T, { hourly: { precipProb: () => 30 } })!.over).toBe("Over by 8:30 PM");
+    expect(r(STORM, T, { hourly: { precipProb: () => 19 } })!.over).toBe("Over by 8:30 PM");
+    expect(r(STORM, T, { hourly: { precipProb: () => 30 } })!.over).toBeNull();
     expect(r(STORM, T, { hourly: { precipProb: () => 60 } })!.over).toBeNull();
   });
   it("names what falls", () => {
@@ -356,11 +409,25 @@ describe("nextRain", () => {
     expect(n(9, { ...sunday, hourly: { precip: (h: number) => (h === 3 ? null : 0) } })!.line).toMatch(/^No rain for the rest of today\./);
   });
   it("says none only for days it knows", () => {
-    expect(n(9)!.title).toBe("No rain in the next 6 days");
+    expect(n(9)!.title).toBe("No rain in the next 4 days");
+    // Small chances add up: only as far as all days together stay under 5%, and under 20%.
+    const chances = (...p: number[]) => n(9, days({ precipProbMax: [0, ...p] }))?.title;
+    expect(chances(1, 1, 2, 2, 0, 0)).toBe("No rain in the next 3 days");
+    expect(chances(4, 3, 0, 0, 0, 0)).toBe("Little chance of rain in the next 6 days");
+    expect(chances(8, 6, 5, 4, 3, 2)).toBe("Little chance of rain in the next 3 days");
+    expect(chances(12, 12, 0, 0, 0, 0)).toBeUndefined();
+    // "Next chance" would sound as if nothing came before.
+    const next = (t: Say["t"], ...p: number[]) => { const x = nextRain(forecast({ now: MIDNIGHT + 9 * HOUR, ...days({ precipProbMax: [0, ...p] }) }), say(9, { t })); return [plain(x?.title), plain(x?.line)]; };
+    expect(next(en, 12, 12, 25, 0, 0, 0)).toEqual(["Some chance of rain before Sunday, then 25%", "No rain today. Some chance before Sunday, then 25%"]);
+    expect(next(es, 12, 12, 70, 0, 0, 0)[0]).toBe("Alguna probabilidad de lluvia antes del domingo, luego 70%");
+    expect(next(en, 9, 9, 25, 0, 0, 0)[1]).toBe("No rain today. Next chance Sunday, 25%");
     expect(n(9, days({ precipSum: [0, 0, 0, 0, null, null, null], precipProbMax: [0, 0, 0, 0, null, null, null] }))!.title).toBe("No rain in the next 3 days");
     expect(n(9, days({ precipSum: [0, null, 9, 0, 0, 0, 0], precipProbMax: [0, null, 90, 0, 0, 0, 0] }))).toBeNull();
-    // A trace on Friday: neither "rain" nor "no rain".
-    expect(n(9, days({ precipSum: [0, 0.3, 0, 0, 0, 0, 0] }))).toBeNull();
+    // A trace on Friday, or a small chance today or later: not "no rain".
+    for (const f of [days({ precipSum: [0, 0.3, 0, 0, 0, 0, 0] }), { hourly: { precipProb: (h: number) => (h === 15 ? 14 : 0) } }]) expect(n(9, f)!.title).toBe("Little chance of rain in the next 6 days");
+    // 2% isn't worth naming, whatever the amount beside it.
+    expect(n(9, days({ precipProbMax: [0, 0, 2, 0, 0, 0, 0], precipSum: [0, 0, 3, 0, 0, 0, 0] }))!.line).toBe("Little chance of rain in the next 6 days");
+    expect(n(9, { ...days({ precipProbMax: [14, 53, 0, 0, 0, 0, 0] }), hourly: { precipProb: (h: number) => (h === 15 ? 14 : 0) } })!.line).toBe("Little chance of rain today. Next chance tomorrow, 53%");
   });
   it("speaks of snow in the cold, without the water it holds", () => {
     const cold = { hourly: { temp: () => -5 }, daily: { tMax: Array(7).fill(-2), tMin: Array(7).fill(-9), code: [0, 0, 73, 0, 0, 0, 0], precipProbMax: [0, 0, 80, 0, 0, 0, 0], precipSum: [0, 0, 6, 0, 0, 0, 0] } };
@@ -591,14 +658,14 @@ describe("a few hundred odd forecasts", () => {
       const rounded = (c: number) => Math.round(convertTemp(c, units.temp)) + 0;
       const tempAt = (x: number) => rounded(H.temp[H.time.indexOf(x / 1000)]!);
       const today = (x: number) => day(x) === day(now);
-      const dry = (from: number, to: number) => {
+      const dry = (from: number, to: number, below = 20) => {
         // An hour that's partly over by then: its quarters say the rest of it is dry.
         const settled = (x: { from: number; to: number }) => x.from < from && from > now && Q.some((y) => y.to >= x.to) && Q.every((y) => y.to <= from || y.from >= x.to || (y.mm ?? 1) < 0.1);
         const over = spans.filter((x) => x.from < to && x.to > from && !settled(x));
         for (const x of over) {
           expect(x.mm, `${where}: unknown or wet hour called dry`).not.toBeNull();
           expect(x.mm!, `${where}: wet hour called dry`).toBeLessThan(0.1);
-          expect(x.p ?? 0, `${where}: likely rain called dry`).toBeLessThan(20);
+          expect(x.p ?? 0, `${where}: likely rain called dry`).toBeLessThan(below);
         }
         for (const x of Q.filter((y) => y.from < to && y.to > from)) expect(x.mm ?? 0, `${where}: wet quarter called dry`).toBeLessThan(0.1);
         return over;
@@ -637,14 +704,22 @@ describe("a few hundred odd forecasts", () => {
         if (head!.startsWith("Dry")) {
           count("dry");
           // Before 4 AM "tonight" ends at 6: what the day brings later isn't its business.
-          if (!google && local(now) >= 4) expect(ofToday ?? 0, `${where}: dry, but the day has a chance`).toBeLessThan(20);
-          const over = dry(now, until);
+          if (!google && local(now) >= 4) expect(ofToday ?? 0, `${where}: dry, but the day has a chance`).toBeLessThan(5);
+          const over = dry(now, until, 5);
           if (/all day/.test(head!)) dry(H.time.map((x) => x * 1000).find(today)!, until);
           const codes = H.time.map((_, i) => i).filter((i) => H.time[i]! * 1000 > now - HOUR && H.time[i]! * 1000 < until && (night || H.isDay[i] === 1)).map((i) => H.code[i]);
           if (/ and (sunny|clear)/.test(head!)) expect(codes.every((c) => c === 0 || c === 1), `${where}: ${head}`).toBe(true);
           if (/cloudy/.test(head!)) expect(codes.every((c) => c === 3), `${where}: ${head}`).toBe(true);
           if (/sunny/.test(head!)) expect(codes.length, `${where}: sunny in the dark`).toBeGreaterThan(2);
           expect(over.length, where).toBeGreaterThan(0);
+        } else if (/ittle chance/.test(head!)) {
+          count("little chance");
+          // A small chance, or an amount without one: more than nothing, less than what gets a figure.
+          const list = spans.filter((x) => x.from < until && x.to > now);
+          expect(Math.max(...list.map((x) => x.p ?? 0)), `${where}: ${head}`).toBeLessThan(20);
+          const all = chanceIn(f, list.map((x) => x.i)) ?? 0;
+          expect(all, `${where}: ${head}`).toBeLessThan(20);
+          expect(all >= 5 || list.some((x) => (x.p ?? 0) >= 5 || (x.mm ?? 0) >= 0.1 || x.snow || (H.snowfall[x.i] ?? 0) > 0 || (H.code[x.i] ?? 0) >= 51) || Q.some((x) => (x.mm ?? 0) >= 0.1), `${where}: ${head}: nothing at all`).toBe(true);
         } else if (/ from about /.test(head!)) {
           count("rain from");
           const [, p, time] = /^(?:(\d+)% chance of )?.*from about (.+?)\.$/.exec(head!)!;
@@ -674,14 +749,14 @@ describe("a few hundred odd forecasts", () => {
           if (google) expect(said, where).toBe(most);
           else expect(said, where).toBeGreaterThanOrEqual(most);
           if (!google && !night) expect(said, `${where}: the day says something else`).toBe(ofToday);
-          expect(said).toBeGreaterThanOrEqual(20);
+          expect(said).toBeGreaterThanOrEqual(someChance(f));
         } else {
-          expect(head, where).toMatch(/ now(\.|, dry by )/);
+          expect(head, where).toMatch(/ now(\.|, over by )/);
           count("rain now");
           const current = Q[0] && Q[0].from <= now ? Q[0].mm : null;
           const hour = spans.find((x) => x.from <= now && x.to > now)!;
           expect(current == null ? hour.mm! >= 0.1 || hour.snow : current >= 0.1, `${where}: ${head}`).toBe(true);
-          const by = /dry by (.+)\.$/.exec(head!)?.[1];
+          const by = /over by (.+)\.$/.exec(head!)?.[1];
           if (by) {
             const dryFrom = (x: number) => spans.every((y) => y.to <= x || y.from >= until || (y.mm ?? 1) < 0.1);
             dry(when(by, dryFrom), until);
@@ -700,8 +775,17 @@ describe("a few hundred odd forecasts", () => {
       /* rainHeading */
       const rain = rainHeading(f, s);
       if (rain) {
-        const words = /^(Dry|Light|Heavy|Rain|Snow|Freezing)/.exec(rain.title)![1]!;
-        if (words === "Dry") {
+        const near = Math.max(0, ...spans.filter((x) => x.to > now && x.from < (Q.at(-1)?.to ?? now)).map((x) => x.p ?? 0));
+        const small = /^Little chance|^(\d+)% chance/.exec(rain.title);
+        if (small) {
+          count("chance until");
+          expect(near, `${where}: ${rain.title}`).toBeLessThanOrEqual(small[1] ? Number(small[1]) : 19);
+          expect(Q.every((x) => (x.mm ?? 0) < 0.1 || x.from >= when(/until (.+)$/.exec(rain.title)![1]!, (y) => y > now)), `${where}: ${rain.title}`).toBe(true);
+        }
+        const words = small ? "Chance" : /^(Dry|Light|Heavy|Rain|Snow|Freezing)/.exec(rain.title)![1]!;
+        if (words === "Chance") {
+          // Looked at above.
+        } else if (words === "Dry") {
           count("dry until");
           const end = when(/at least (.+)$/.exec(rain.title)![1]!, (x) => x > now);
           expect(Q.filter((x) => x.from < end).every((x) => x.mm != null && x.mm < 0.1), `${where}: ${rain.title}`).toBe(true);
@@ -718,17 +802,28 @@ describe("a few hundred odd forecasts", () => {
           const said = runs.filter(([a, b]) => {
             const u = atHour(f.timezone, b, en);
             if (a <= now) return tail === `until ${u}` || tail === `until at least ${u}`;
-            return tail === hourSpan(f.timezone, a, b, en) || (tail === `from ${atHour(f.timezone, a, en)}` && b === Q[upTo - 1]!.to);
+            return tail === hourSpan(f.timezone, a, b, en) || (tail === `from ${atHour(f.timezone, a, en)}` && (b === Q[upTo - 1]!.to || (!heavy && (spans.find((x) => x.from >= b)?.p ?? 0) >= 50)));
           });
+          // An end is only named where the next hour isn't likelier wet than dry.
+          const ends = /until (?!at least)(.+)$/.exec(rain.title)?.[1];
+          if (ends && !heavy) expect(spans.find((x) => x.from >= when(ends, (y) => y > now))?.p ?? 0, `${where}: ${rain.title}`).toBeLessThan(50);
           // The night the clocks go back, one reading can be two moments: one of them must fit.
-          const fits = said.some(([a, b]) => {
+          // Hours after the figures: each of them surely wet.
+          const on = /until at least (.+)$/.exec(rain.title)?.[1];
+          const last = /through the night$/.test(rain.title) ? Q[upTo - 1]!.to + 60_000 : on && !said.length ? when(on, (y) => y > Q[0]!.to) : null;
+          if (last != null) {
+            count("rain goes on");
+            const wetTo = Q[Q.slice(0, upTo).findLastIndex((x) => x.mm! >= 0.1)]!.to;
+            expect(spans.filter((x) => x.from >= wetTo && x.to <= last).every((x) => (x.p ?? 0) >= 80), `${where}: ${rain.title}`).toBe(true);
+          }
+          const fits = last != null || said.some(([a, b]) => {
             const inside = Q.filter((x) => x.from >= a && x.to <= b).map((x) => x.mm!);
             const top = force(Math.max(...inside));
             return inside.every((x) => x >= 0.1 && (!heavy || force(x) === "heavy")) && (/^Light/.test(rain.title) ? top === "light" : /^(Rain|Snow)/.test(rain.title) ? top === "moderate" : true);
           });
           expect(fits, `${where}: ${rain.title}`).toBe(true);
           // Raining now: it says so, unless it tells of something heavy to come.
-          if (Q[0]!.mm! >= 0.1 && !heavy) expect(rain.title, where).toMatch(/ until /);
+          if (Q[0]!.mm! >= 0.1 && !heavy) expect(rain.title, where).toMatch(/ until | now, /);
           if (rain.over) {
             count("over");
             const end = when(rain.over.replace("Over by ", ""), (x) => Q.every((y) => y.from < x || (y.mm ?? 0) < 0.1));
@@ -776,22 +871,29 @@ describe("a few hundred odd forecasts", () => {
         count("next rain");
         const D = f.daily;
         const i0 = D.time.findLastIndex((x) => x * 1000 <= now);
-        if (/^No (more )?rain/.test(next.line) && / today\./.test(next.line)) dry(now, endOfDay);
-        if (/^No rain( or snow)? today\./.test(next.line)) dry(D.time[i0]! * 1000 + 1, endOfDay);
+        if (/^No (more )?rain/.test(next.line) && / today\./.test(next.line)) dry(now, endOfDay, 5);
+        if (/^No rain( or snow)? today\./.test(next.line)) dry(D.time[i0]! * 1000 + 1, now);
         const n = /in the next (\d+) days/.exec(next.title)?.[1];
         if (n) {
           count("none in days");
+          // Together, not only each alone.
+          const together = 100 * (1 - D.precipProbMax.slice(i0 + 1, i0 + 1 + Number(n)).reduce<number>((p, x) => p * (1 - (x ?? 0) / 100), 1));
+          expect(together, `${where}: ${next.title}`).toBeLessThan(/^No/.test(next.title) ? 5 : 20);
+          if (/^No/.test(next.title)) expect(Number(n)).toBeLessThanOrEqual(4);
           for (let i = i0 + 1; i <= i0 + Number(n); i++) {
-            expect(D.precipSum[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(0.1);
-            expect(D.precipProbMax[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(20);
+            if (/^No/.test(next.title)) expect(D.precipSum[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(0.1);
+            expect(D.precipProbMax[i] ?? 0, `${where}: ${next.title}`).toBeLessThan(/^No/.test(next.title) ? 5 : 20);
           }
         }
+        // Never a figure not worth one: "Next chance Jan 1, 2%".
+        const named = /(\d+)%/.exec(next.line)?.[1];
+        if (named) expect(Number(named), `${where}: ${next.line}`).toBeGreaterThanOrEqual(someChance(f));
         const p = /(\d+)%/.exec(next.detail ?? next.title)?.[1];
         // Rain that's given a time has the chance of its own hours; everything else a day's.
         const timed = / about /.test(next.title);
         if (p && (google || !timed)) expect([...H.precipProb, ...D.precipProbMax].some((x) => x === Number(p)), `${where}: ${next.title}`).toBe(true);
         if (p && !google && / later today/.test(next.title)) expect(Number(p), `${where}: ${next.title}`).toBe(ofToday);
-        if (/tomorrow/.test(next.title)) expect((D.precipProbMax[i0 + 1] ?? 0) >= 20 || (D.precipSum[i0 + 1] ?? 0) >= 0.1 || spans.some((x) => x.i >= 24 * (i0 + 1) - 2 && ((x.mm ?? 0) >= 0.1 || (x.p ?? 0) >= 20)), `${where}: ${next.title}`).toBe(true);
+        if (/tomorrow/.test(next.title)) expect((D.precipProbMax[i0 + 1] ?? 0) >= someChance(f) || [56, 57, 66, 67, 95, 96, 99].includes(D.code[i0 + 1]!) || (D.precipSum[i0 + 1] ?? 0) >= 0.1 || spans.some((x) => x.i >= 24 * (i0 + 1) - 2 && ((x.mm ?? 0) >= 0.1 || (x.p ?? 0) >= someChance(f))), `${where}: ${next.title}`).toBe(true);
       }
 
       /* windLine, sunLine */
@@ -825,12 +927,12 @@ describe("a few hundred odd forecasts", () => {
       }
     }
     // The odd forecasts did reach every kind of sentence.
-    for (const k of ["dry", "rain from", "chance", "rain now", "temperature", "dry until", "rain chart", "over", "by", "warmer", "morning", "next rain", "none in days", "wind", "sun"]) expect([k, (seen[k] ?? 0) >= 5]).toEqual([k, true]);
+    for (const k of ["dry", "little chance", "rain from", "chance", "rain now", "temperature", "dry until", "rain chart", "over", "by", "warmer", "morning", "next rain", "none in days", "wind", "sun"]) expect([k, (seen[k] ?? 0) >= 5]).toEqual([k, true]);
   }, 60_000);
 });
 
 it("promises no dry weather while a warning or a storm leads the page", () => {
-  const DRY = /\bdry\b|no (more )?rain|no (more )?precip|over by|clear (by|all)|cloudy (by|all)|\bsec[oa]\b|sin (más )?lluvia|despejad/i;
+  const DRY = /\bdry\b|little chance|poca probabilidad|no (more )?rain|no (more )?precip|over by|clear (by|all)|cloudy (by|all)|\bsec[oa]\b|sin (más )?lluvia|despejad/i;
   const all = (f: Forecast, s: Say) => [quietHeading(f, s), ...Object.values(rainHeading(f, s) ?? {}), rainAndTonight(f, s), hoursHeading(f, s), ...Object.values(nextRain(f, s) ?? {})].filter(Boolean).map(plain);
   const days: [string, number, Parameters<typeof forecast>[0]][] = [
     ["dry", 14.5, { quarters: [MIDNIGHT + 14.5 * HOUR, Array(12).fill(0)] }],

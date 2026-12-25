@@ -4,7 +4,7 @@ import { Snowflake } from "lucide-react";
 import { useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
-import { aboveItsHours, SOME_CHANCE } from "@/lib/day-chance";
+import { aboveItsHours, someChance } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { skyName } from "@/lib/weather/hour-row";
@@ -81,7 +81,7 @@ export function TenDays({ f, now, stern, warned, className }: { f: Forecast; now
                 <span className="whitespace-nowrap font-semibold text-ink @[38rem]:order-1 @[38rem]:text-[0.9375rem]">{k === 0 ? t("Today") : dayFmt.format(middayOf(f.daily.time[i]!))}</span>
                 <SkyIcon name={iconName(f.daily.code[i], true)} stern={stern} size={40} animated={false} label={t(skyName(f.daily.code[i]))} className="-ml-0.5 w-[min(2.25rem,10.5cqi)] shrink-0 max-w-none @[38rem]:order-3 @[38rem]:w-[2.25rem] @[38rem]:-mr-1 @[38rem]:ml-auto" />
                 <span className="text-[0.84375rem] font-semibold text-(--rain-text) tabular @max-[10rem]:text-[0.75rem] @[38rem]:order-2 @[38rem]:text-[0.8125rem]">
-                  {pop >= SOME_CHANCE ? (
+                  {pop >= someChance(f) ? (
                     <>
                       {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>
                     </>

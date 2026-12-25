@@ -1,0 +1,84 @@
+package io.github.kingcreeper531.stormcentral;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Which of the storms on their way a place is told of, and which was told already (lib/alerting/extras.ts). Nothing of
+ * Android in here, so it's tested without a phone.
+ */
+final class StormRules {
+
+    private StormRules() {}
+
+    /** The same storm isn't announced twice for a place within this long. */
+    private static final long REPEAT_MS = 90 * 60_000L;
+    private static final int TORNADO_SIGNATURE = 10;
+
+    /** How dangerous the radar makes a storm look (stormDanger in lib/alerting/extras.ts). */
+    static int danger(JSONObject s) {
+        return WarningRules.str(s, "tvs").isEmpty() ? s.optInt("level", 0) : TORNADO_SIGNATURE;
+    }
+
+    /** When a storm was announced: [time, how dangerous it looked], or only the time from versions before that was kept. */
+    static long seenAt(JSONObject seen, String key) {
+        JSONArray v = seen.optJSONArray(key);
+        return v != null ? v.optLong(0, 0) : seen.optLong(key, 0);
+    }
+
+    /** A storm's name, and those other radars give it: which one stands for it can change from look to look. */
+    private static List<String> names(JSONObject s) {
+        List<String> names = new ArrayList<>();
+        names.add(WarningRules.str(s, "id"));
+        JSONArray also = s.optJSONArray("also");
+        for (int i = 0; also != null && i < also.length(); i++) names.add(also.optString(i));
+        return names;
+    }
+
+    /** How dangerous a storm looked when it was announced, -1 when it wasn't. */
+    private static int told(JSONObject seen, String placeId, JSONObject s, long now) {
+        int told = -1;
+        for (String name : names(s)) {
+            String key = placeId + ":" + name;
+            if (now - seenAt(seen, key) >= REPEAT_MS) continue;
+            JSONArray v = seen.optJSONArray(key);
+            told = Math.max(told, v != null ? v.optInt(1, 0) : danger(s));
+        }
+        return told;
+    }
+
+    static void tell(JSONObject seen, String placeId, JSONObject s, long now) throws JSONException {
+        for (String name : names(s)) seen.put(placeId + ":" + name, new JSONArray().put(now).put(danger(s)));
+    }
+
+    /**
+     * The storm to tell a place about: of the soonest and those more dangerous than what was announced, the most
+     * dangerous, of equal ones the first to come (stormToAnnounce in lib/alerting/extras.ts).
+     */
+    static JSONObject toAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
+        int most = -1;
+        for (int i = 0; storms != null && i < storms.length(); i++) {
+            JSONObject s = storms.optJSONObject(i);
+            if (s != null) most = Math.max(most, told(seen, placeId, s, now));
+        }
+        JSONObject worst = null;
+        for (int i = 0; storms != null && i < storms.length(); i++) {
+            JSONObject s = storms.optJSONObject(i);
+            if (s == null) continue;
+            int told = told(seen, placeId, s, now);
+            boolean news = told >= 0 ? told < TORNADO_SIGNATURE && danger(s) >= TORNADO_SIGNATURE : i == 0 || danger(s) > most;
+            if (news && (worst == null || danger(s) > danger(worst))) worst = s;
+        }
+        return worst;
+    }
+
+    /** The soonest storm, when it isn't the one that is told and wasn't told yet: it's named beside it. Null else. */
+    static JSONObject toldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, long now) {
+        JSONObject s = storms.optJSONObject(0);
+        return s != null && s != told && told(seen, placeId, s, now) < 0 ? s : null;
+    }
+}
