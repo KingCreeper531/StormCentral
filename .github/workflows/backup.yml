@@ -40,7 +40,7 @@ jobs:
     steps:
       - name: "NOT BACKED UP: secrets missing"
         run: |
-          said="There is no backup of the database. The secrets DATABASE_URL, DATABASE_AUTH_TOKEN and BACKUP_PASSPHRASE have to be set first (Settings, Secrets and variables, Actions)."
+          said="There is no backup of the database. The secrets DATABASE_URL, DATABASE_AUTH_TOKEN and BACKUP_PASSPHRASE (20 characters at least) have to be set first (Settings, Secrets and variables, Actions)."
           printf '## NOT BACKED UP\n\n%s\n' "$said" >> "$GITHUB_STEP_SUMMARY"
           echo "::warning title=NOT BACKED UP::$said"
   backup:

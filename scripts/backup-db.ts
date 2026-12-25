@@ -18,7 +18,7 @@ import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Client } from "@libsql/client";
 
-const MAGIC = Buffer.from("SCBK1");
+const MAGIC = Buffer.from("SCBK2");
 
 type Value = string | number | bigint | null | ArrayBuffer | Uint8Array | boolean;
 
@@ -53,7 +53,14 @@ export function dumpSql(tables: Table[], indexes: string[], at = new Date()): st
   return out.join("\n");
 }
 
-const keyFor = (pass: string, salt: Buffer) => scryptSync(pass, salt, 32);
+/**
+ * Whoever is signed in to GitHub can download the file, since the repository is public, and try passphrases on it at
+ * home. Each try takes 128 MB and about half a second (scrypt with N = 2^17, what OWASP recommends); Node's own default
+ * is an eighth of that. Only a long passphrase really holds, so a short one isn't taken.
+ */
+const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 2 ** 28 };
+export const SHORTEST_PASSPHRASE = 20;
+const keyFor = (pass: string, salt: Buffer) => scryptSync(pass, salt, 32, SCRYPT);
 
 export function encrypt(plain: Buffer, pass: string): Buffer {
   const salt = randomBytes(16), iv = randomBytes(12);
@@ -96,37 +103,46 @@ export async function readTables(db: Pick<Client, "execute">): Promise<{ tables:
   return { tables, indexes };
 }
 
+const why = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/** The run's log is public as well: nothing in it names the database's address. */
+export function withoutAddress(said: string, url: string | undefined): string {
+  if (!url) return said;
+  const host = /^[a-z]+:\/\/([^/?#]+)/i.exec(url)?.[1];
+  return [url, ...(host ? [host, host.split(":")[0]!] : [])].reduce((s, part) => s.replaceAll(part, "(the database's address)"), said);
+}
+
 /** `run`, up to three times: the next backup is a day away. */
-export async function again<T>(run: () => Promise<T>, waits: readonly number[] = [15_000, 60_000]): Promise<T> {
+export async function again<T>(run: () => Promise<T>, waits: readonly number[] = [15_000, 60_000], say = why): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       return await run();
     } catch (err) {
       if (waits[i] === undefined) throw err;
-      console.log(`The database didn't answer (${err instanceof Error ? err.message : err}). Trying again in ${waits[i]! / 1000} seconds.`);
+      console.log(`The database didn't answer (${say(err)}). Trying again in ${waits[i]! / 1000} seconds.`);
       await new Promise((r) => setTimeout(r, waits[i]));
     }
   }
 }
 
-/** Restores a backup's file into an empty database, and throws unless every table comes back with all its rows as they were. */
+/**
+ * Restores a backup's file into an empty database, and throws unless every table comes back with all its rows as they
+ * were. What it says goes into a public log: no names of tables, no numbers of rows, and not the database's own words,
+ * which can have a piece of somebody's row in them.
+ */
 export async function tryRestore(file: Buffer, pass: string, tables: readonly Table[], indexes: readonly string[]): Promise<void> {
   const { createClient } = await import("@libsql/client");
   const db = createClient({ url: ":memory:" });
   try {
-    await db.executeMultiple(decrypt(file, pass).toString());
-    const back = await readTables(db);
-    const wrong = tables.flatMap((t) => {
-      const rows = back.tables.find((b) => b.name === t.name)?.rows;
-      if (!rows) return `${t.name} is missing`;
-      if (rows.length !== t.rows.length) return `${t.name} has ${rows.length} rows instead of ${t.rows.length}`;
-      const lines = (all: Value[][]) => all.map((r) => r.map(literal).join()).sort();
-      const was = lines(t.rows);
-      return lines(rows).every((r, i) => r === was[i]) ? [] : `${t.name} has other contents`;
+    const sql = decrypt(file, pass).toString();
+    await db.executeMultiple(sql).catch(() => {
+      throw new Error("The backup can't be restored: the empty database didn't take it. To see why, make one on your own computer (scripts/backup-db.ts) and load it there.");
     });
-    if (back.tables.length > tables.length) wrong.push("there are more tables");
-    if (back.indexes.length !== indexes.length) wrong.push(`there are ${back.indexes.length} indexes instead of ${indexes.length}`);
-    if (wrong.length) throw new Error(`The backup doesn't restore as it was: ${wrong.join(", ")}.`);
+    const back = await readTables(db);
+    const lines = (t: Table | undefined) => t?.rows.map((r) => r.map(literal).join()).sort();
+    const other = tables.filter((t) => lines(t)!.join("\n") !== lines(back.tables.find((b) => b.name === t.name))?.join("\n")).length;
+    if (other) throw new Error(`The backup doesn't restore as it was: ${other} of ${tables.length} tables came back with other rows, or not at all.`);
+    if (back.tables.length !== tables.length || back.indexes.length !== indexes.length) throw new Error("The backup doesn't restore as it was: not the same tables and indexes.");
   } finally {
     db.close();
   }
@@ -136,9 +152,10 @@ export async function backup(env: Record<string, string | undefined>, connect?: 
   const url = env.DATABASE_URL || env.TURSO_DATABASE_URL;
   const pass = env.BACKUP_PASSPHRASE;
   if (!url || !pass) throw new Error("Set the DATABASE_URL (+ DATABASE_AUTH_TOKEN) and BACKUP_PASSPHRASE secrets.");
+  if (pass.length < SHORTEST_PASSPHRASE) throw new Error(`BACKUP_PASSPHRASE is too short: ${SHORTEST_PASSPHRASE} characters at least, made by a password manager. Anybody can download the backup and try to guess it.`);
   const { createClient } = await import("@libsql/client/web");
   const open = connect ?? (() => createClient({ url, authToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || undefined }));
-  const { tables, indexes } = await again(() => readTables(open()));
+  const { tables, indexes } = await again(() => readTables(open()), undefined, (err) => withoutAddress(why(err), url));
   // The app makes its tables at its first start: an empty database is the wrong one.
   if (!tables.some((t) => t.rows.length)) throw new Error("The database has no rows at all. DATABASE_URL may be another one's address.");
   const sql = dumpSql(tables, indexes);
@@ -149,9 +166,9 @@ export async function backup(env: Record<string, string | undefined>, connect?: 
     rmSync(out, { force: true });
     throw err;
   });
-  const rows = tables.reduce((n, t) => n + t.rows.length, 0);
-  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `## Backed up\n\n${tables.length} tables with ${rows} rows. Restored into an empty database, all of them came back as they were.\n`);
-  console.log(`Backed up and restored as a test: ${tables.length} tables (${tables.map((t) => `${t.name}: ${t.rows.length}`).join(", ")}) to ${out}.`);
+  const said = `${tables.length} tables. Restored into an empty database, all of them came back the same.`;
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `## Backed up\n\n${said}\n`);
+  console.log(`Backed up ${said}`);
 }
 
 function decryptFile(env: Record<string, string | undefined>, file: string, out?: string) {
@@ -164,7 +181,7 @@ function decryptFile(env: Record<string, string | undefined>, file: string, out?
 if (process.argv[1]?.endsWith("backup-db.mjs")) {
   const [cmd, file, out] = process.argv.slice(2);
   (cmd === "decrypt" ? Promise.resolve().then(() => decryptFile(process.env, file!, out)) : backup(process.env)).catch((err: unknown) => {
-    console.error(`::error::${err instanceof Error ? err.message : err}`);
+    console.error(`::error::${withoutAddress(why(err), process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL)}`);
     process.exit(1);
   });
 }

@@ -4,7 +4,7 @@ import path from "node:path";
 import { createClient } from "@libsql/client";
 import { describe, expect, it, vi } from "vitest";
 import { SCHEMA_SQL } from "../src/lib/db/schema";
-import { again, backup, decrypt, dumpSql, encrypt, literal, quoteIdent, readTables, tryRestore, type Table } from "./backup-db";
+import { again, backup, decrypt, dumpSql, encrypt, literal, quoteIdent, readTables, tryRestore, withoutAddress, type Table } from "./backup-db";
 
 describe("database backup", () => {
   it("asks a database that doesn't answer three times", async () => {
@@ -74,17 +74,20 @@ describe("database backup", () => {
       return src;
     };
     const dir = mkdtempSync(path.join(tmpdir(), "backup-"));
-    const env = { DATABASE_URL: "libsql://x", BACKUP_PASSPHRASE: "p", BACKUP_OUT: path.join(dir, "b.enc"), GITHUB_STEP_SUMMARY: path.join(dir, "summary") };
+    const env = { DATABASE_URL: "libsql://x", BACKUP_PASSPHRASE: "correct horse battery staple", BACKUP_OUT: path.join(dir, "b.enc"), GITHUB_STEP_SUMMARY: path.join(dir, "summary") };
 
     it("writes the file, tries it and says what was in it", async () => {
       const said = vi.spyOn(console, "log").mockImplementation(() => {});
       const src = await filled();
       await backup(env, () => src);
-      expect(readFileSync(env.GITHUB_STEP_SUMMARY, "utf8")).toMatch(/tables with 2 rows\. Restored into an empty database/);
-      expect(said.mock.calls.at(-1)![0]).toContain("users: 2");
+      expect(readFileSync(env.GITHUB_STEP_SUMMARY, "utf8")).toMatch(/^## Backed up\n\n\d+ tables\. Restored into an empty database, all of them came back the same\.\n$/);
       const { tables, indexes } = await readTables(src);
+      // The log is public: no names of tables, and no number but how many there are.
+      const log = said.mock.calls.flat().join("\n");
+      expect(log.match(/\d+/g)).toEqual([String(tables.length)]);
+      for (const t of tables) expect(log).not.toContain(t.name);
       expect(indexes.length).toBeGreaterThan(5);
-      await tryRestore(readFileSync(env.BACKUP_OUT), "p", tables, indexes);
+      await tryRestore(readFileSync(env.BACKUP_OUT), env.BACKUP_PASSPHRASE, tables, indexes);
     });
 
     it("finds a row that is missing or another, a table and an index that are gone, and the wrong passphrase", async () => {
@@ -96,10 +99,14 @@ describe("database backup", () => {
         return tryRestore(encrypt(Buffer.from(sql), "p"), "p", whole.tables, whole.indexes).then(() => "", (e: Error) => e.message);
       };
       expect(await fails((t, i) => dumpSql(t, i))).toBe("");
-      expect(await fails((t, i) => (t.find((x) => x.name === "users")!.rows.pop(), dumpSql(t, i)))).toContain("users has 1 rows instead of 2");
-      expect(await fails((t, i) => dumpSql(t, i).replace("O''Brien ñ", "O''Brien n"))).toContain("users has other contents");
-      expect(await fails((t, i) => dumpSql(t.filter((x) => x.name !== "blocks"), i.filter((x) => !/ON blocks/i.test(x))))).toContain("blocks is missing");
-      expect(await fails((t, i) => dumpSql(t, i.slice(1)))).toContain("indexes instead of");
+      expect(await fails((t, i) => (t.find((x) => x.name === "users")!.rows.pop(), dumpSql(t, i)))).toContain("came back with other rows");
+      expect(await fails((t, i) => dumpSql(t, i).replace("O''Brien ñ", "O''Brien n"))).toMatch(/: 1 of \d+ tables came back with other rows/);
+      expect(await fails((t, i) => dumpSql(t.filter((x) => x.name !== "blocks"), i.filter((x) => !/ON blocks/i.test(x))))).toMatch(/: 1 of \d+ tables/);
+      expect(await fails((t, i) => dumpSql(t, i.slice(1)))).toContain("not the same tables and indexes");
+      // The database's own words could quote somebody's row.
+      const broken = await fails((t, i) => dumpSql(t, i).replace("'O''Brien ñ'", "'O'Brien ñ'"));
+      expect(broken).toContain("can't be restored");
+      expect(broken).not.toMatch(/Brien|users/);
       await expect(tryRestore(encrypt(Buffer.from("SELECT 1;"), "p"), "q", [], [])).rejects.toThrow("Wrong passphrase");
     });
 
@@ -111,6 +118,16 @@ describe("database backup", () => {
       expect(existsSync(env.BACKUP_OUT)).toBe(false);
       rmSync(dir, { recursive: true, force: true });
     });
+  });
+
+  it("keeps the database's address out of the public log, and takes no passphrase that can be guessed", async () => {
+    const url = "libsql://storm-owner.turso.io";
+    expect(withoutAddress(`getaddrinfo ENOTFOUND storm-owner.turso.io (${url})`, url)).toBe("getaddrinfo ENOTFOUND (the database's address) ((the database's address))");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    log.mockClear();
+    await again(vi.fn().mockRejectedValueOnce(new Error("no storm-owner.turso.io")).mockResolvedValue(1), [0], (e) => withoutAddress(String(e), url));
+    expect(log.mock.calls.flat().join()).not.toContain("storm-owner");
+    await expect(backup({ DATABASE_URL: url, BACKUP_PASSPHRASE: "storm2026" })).rejects.toThrow("too short");
   });
 
   it("never looks like a success without its secrets", () => {
