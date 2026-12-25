@@ -8,18 +8,13 @@
 import type { StormMotion } from "./api/types";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 import { alongLine } from "./science/storm-motion";
+import { MIN_PATH_KT, PATH_MINUTES } from "./storm-path-rules";
 
-/** Warnings whose motion line gives a storm to follow. */
-export const PATH_EVENTS: ReadonlySet<string> = new Set(["Tornado Warning", "Severe Thunderstorm Warning", "Extreme Wind Warning", "Snow Squall Warning"]);
-/** How far ahead the path goes. */
-export const PATH_MINUTES = 60;
 /** Marks along the centre line. */
 export const PATH_MARK_MINUTES = [15, 30, 45, 60];
 /** The cone: this wide either side at the storm, plus this share of the distance travelled (about ±11°). */
 const START_HALF_KM = 1.5;
 const SPREAD = 0.2;
-/** Slower than this, a storm has no meaningful path. */
-export const MIN_PATH_KT = 3;
 
 const RAD = Math.PI / 180;
 const kmPerMin = (m: StormMotion) => (m.speedKt * 1.852) / 60;

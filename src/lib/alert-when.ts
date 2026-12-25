@@ -4,6 +4,7 @@
  * days early): "until" alone would read as if it were already going on.
  */
 import type { WeatherAlert } from "./api/types";
+import { canadaColor } from "./canada";
 import type { PlaceZone } from "./clock";
 import type { Translator } from "./i18n/core";
 import { endIn, untilIn } from "./weather/view";
@@ -30,9 +31,18 @@ export const openEnded = (a: Pick<WeatherAlert, "ends" | "headline" | "descripti
 
 /**
  * "until 8:00 PM", "until Wed 12:00 PM", "until midnight tonight", "from Wed 6:00 AM until 6:00 PM",
- * "until further notice"; null when it gives no usable time.
+ * "until further notice"; null when it gives no usable time. One of Canada's says its color first, which counts there
+ * more than its name and which the color of a row alone can't tell everybody: "red, until 8:00 PM".
  */
-export function whenText(a: Pick<WeatherAlert, "onset" | "ends" | "expires" | "headline" | "description">, zone: PlaceZone, now: number, t: Translator): string | null {
+export function whenText(a: Timed & Partial<Pick<WeatherAlert, "source" | "severity">>, zone: PlaceZone, now: number, t: Translator): string | null {
+  const color = canadaColor(a);
+  const when = timeText(a, zone, now, t);
+  return !color ? when : when ? t(IN_COLOR[color], { when }) : t(color.toLowerCase());
+}
+
+const IN_COLOR = { Red: "red, {when}", Orange: "orange, {when}", Yellow: "yellow, {when}" };
+type Timed = Pick<WeatherAlert, "onset" | "ends" | "expires" | "headline" | "description">;
+function timeText(a: Timed, zone: PlaceZone, now: number, t: Translator): string | null {
   const begins = startsAt(a, now);
   const start = begins == null ? null : untilIn(zone, begins, now, t);
   if (openEnded(a)) return start ? t("from {start} until further notice", { start }) : t("until further notice");
