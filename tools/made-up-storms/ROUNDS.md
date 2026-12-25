@@ -66,3 +66,49 @@ Lowest loss on the real storms of the fold left out, and the pass it came at. Ha
 | 3, 1 | 0.611 (pass 27) | 0.608 (pass 23) | 0.611 (pass 18) |
 | 3, 4 | 0.645 (pass 20) | 0.679 (pass 25) | 0.680 (pass 17) |
 | **mean** | **0.595** | **0.601** | **0.617** |
+
+## A. THE GATE (2026-12-25 15:19 UTC): **not passed. The 280 days stay shut**
+140 choosing days, 768 tornadoes, 378 marks each (2.7 a day), second step learned in folds. Full printout: `results/gate.txt`.
+
+| right marks | idea 6 alone | **M: changed storms** | L: trained longer | W: far storms weigh more |
+|---|---|---|---|---|
+| **all (decides)** | **199** | **198** | 197 | 192 |
+| **over 80 km from the radar (second number)** | 86 | **86** | 84 | 81 |
+| up to 80 km | 113 | 112 | 113 | 111 |
+| under 60, 60 to 100, over 100 km | 73, 75, 51 | 72, 74, 52 | 74, 73, 50 | 71, 72, 49 |
+| lone storms, lines | 87, 78 | 91, 81 | 93, 80 | 94, 75 |
+| best tornado EF0 or unknown, EF1, EF2 and stronger | 25, 59, 115 | 30, 57, 111 | 29, 58, 110 | 28, 55, 109 |
+| to come, on the ground, just over | 86, 98, 15 | 91, 89, 18 | 94, 85, 18 | 86, 90, 16 |
+| before a warning or without one | 9 | 9 | 9 | 9 |
+| all, at 5 marks a day | 278 | 273 | 276 | 276 |
+
+| M minus | all | 90% | 99.5% | without the three biggest days (90%) | over 80 km (90%; 99.5%) | up to 80 km (90%; 99.5%) |
+|---|---|---|---|---|---|---|
+| idea 6 | **-1** | -13 to 9 | -24 to 15 | +1 (-10 to 10) | **0** (-7 to 6; -13 to 10) | -1 (-8 to 5; -14 to 9) |
+| L | +1 | -5 to 7 | -9 to 12 | +2 (-4 to 8) | +2 (-3 to 7; -7 to 12) | -1 (-4 to 2; -7 to 4) |
+| W | +6 | 1 to 12 | -2 to 17 | +7 (2 to 13) | +5 (0 to 10; -2 to 15) | +1 (-2 to 4; -4 to 6) |
+
+**By the rule:** 1 (more than idea 6, L and W) no; 2, 3, 4 and 5 yes. All five had to hold.
+
+- **The changed storms do no harm and bring nothing that shows.** Against the same network trained as long without them it is one mark of 378. Start by start M minus L is +6, -2 and +3: luck of the start is as large as the difference.
+- **Not where it should have helped either:** 0 beyond 80 km against idea 6, +2 against L. Near storms lose nothing worth the name (-1).
+- **At idea 6's chance where marks begin** (0.21 and more) the storm with a tornado to come has the higher score in 60.6 of 100 pairs with M, 62.2 with L, 60.5 with W. The network knows something idea 6 doesn't, as tornado-ahead found; the changed storms add nothing to it.
+- **Weighing far storms more is the worst of the three.** That M beats W at 90% only says that W is a bad idea.
+- EF0 and unknown +5 against idea 6 (90% 2 to 9) is one of many rows, not named, and L has +4 as well: it comes from the network, not from the changed storms.
+- One mark short looks close, but the rule isn't bent for that. A pass would only have opened a count that needs about 37 more right marks; here there are none.
+
+**Why, as far as this shows.** Loss on left-out learning days was 0.595 with and 0.601 without, so there was a little to gain in learning and none of it reached the marks. A copy shows the same 560 tornadoes once more, not another one. What tells a rotation that touches down from one that doesn't isn't learned from seeing it worse.
+
+**A guess, not a finding:** the far storms are missed because the beam passes over what matters, and no way of learning brings that back.
+
+### Not tested
+- Other mixes: more or fewer changed storms, several copies of each, other distances. Trying them on these 140 days would be picking luck; the mix was fixed for that reason.
+- The parts by themselves: farther, missing looks and missing rays were only used together.
+- Path 1's TorNet and its second step, and path 2's pictures and trees, with changed storms. Only reasons speak against them (`RULES.md`), no count.
+- A larger network, which might use more examples better.
+- The 280 days, the compare days, the reserve and the closed days: nothing counted, nothing opened.
+
+**Tries used:** one of ten.
+
+## Would it help elsewhere? (a thought, nothing tested)
+**Next-hour radar:** hardly by more pictures. Its log shows that training the network longer made it better at 30 minutes and worse at 60 for ordinary rain, and its truth is the real next hour: a changed storm has no real next hour unless past and future are changed exactly alike. That works for moving a scene or thinning out its scans, and holes in the radar picture could be worth a try because the app meets them live. Turning or mirroring doesn't: `train.py` leaves mirroring out for the same reason as here. A simulated storm would have a true future, but on a smooth model grid, which looks unlike real rain. **Hail and wind AI:** no for the pictures, because it learns from numbers of storm outlines, not from radar pictures, on many more days. There the plain things count more: reports are missing where nobody lives, and no made-up storm mends that. The tool that is left over is worth more than the training: `far.py` can say how much weaker the same storm looks at each distance, so a measured rotation could be judged by its distance. Path 2 gave its trees the distance and didn't pass (round 14), so that isn't a promise either.

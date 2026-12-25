@@ -1,5 +1,7 @@
 # Made-up storms: do they help the tornado AI to learn?
 
+**How it ended: A no (gate not passed, 198 right marks to 199), B no, C no. `ROUNDS.md`.**
+
 An experiment, not a warning. Written 2026-12-25 06:29 UTC, before anything was learned from a changed storm and before any count. `../tornado-proof/GAIN.md` and `RULES.md` (branch `tornado-look-test`) bind.
 
 **The question.** Three kinds, in this order, each stopped as soon as the numbers say no: A. real storms, changed in ways that stay possible; B. other possible versions of a day from an ensemble; C. simulated storms, where the true wind is known.
