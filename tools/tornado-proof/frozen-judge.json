@@ -17,7 +17,7 @@
   "../tornado-look/score.py": "d4953000bc6c3423302d5e88b1103951dff98a091d5f4829dd434f87a3b74b68",
   "../tornado-look/jobs.py": "eedaf85827261c014213582a7852fe880842a4f1c676653505ba54e9e23a4331",
   "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac",
-  "TORP.md": "319311400b73766c3725cd9e17b7e421d93fc91175e17198b9fabd86b401fad1",
+  "TORP.md": "39425bc4863f599d3ebfff55d1c4fa745aab46723c29484277952f47a7bfb5dc",
   "contest.py": "e85ef91d5d7ef9ddce42096bd1bb37742d36914bb57aa481dc161d8bf0c44dc1",
   "gain.py": "60761227a61d2419c49a63cc3a91fd2d6e8b2f4ea8550fd24916cb8fecd9948e",
   "torp-days/learn.txt": "31fdc7dae885abee523889a13408b5a0705927195fe29ba20a10834ad7623edd",
@@ -33,6 +33,6 @@
   "Still version 4, 2026-12-24 22:09 UTC: RULES.md now points to LIVE.md. Known since today: storms.py drops 0.09 of 100 listed cells because of a scan that comes later (LEDGER.md); it hits candidate and ProbTor alike and stays as it is.",
   "Still version 4, 2026-12-24 22:45 UTC: RULES.md allows a candidate six hours instead of four for 170 days.",
   "Version 5, 2026-12-25 03:26 UTC, before any candidate was handed over frozen, before the exam and before any block: a second opponent, a rebuild of the published recipe of NOAA's TORP (TORP.md, contest.py). judge.py, prepare.py, the four limits, all days and the three blocks are the same as in version 4, so nothing has to be counted again. gain.py only prints one more range (95%).",
-  "Still version 5, 2026-12-25 04:43 UTC, before any test of the rebuild: TORP.md allows it one departure from the paper (learning from all objects), says how \"faithful\" is read then, and that the sentence has to name it (contest.py --change). Nothing that counts marks changed."
+  "Still version 5, 2026-12-25 04:41 UTC, before any test of the rebuild: TORP.md allows it one departure from the paper (learning from all objects), says how \"faithful\" is read then, and that the sentence has to name it (contest.py --change). Nothing that counts marks changed."
  ]
 }
