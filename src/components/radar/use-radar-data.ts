@@ -197,7 +197,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
   const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
@@ -318,7 +318,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
     nextHour,

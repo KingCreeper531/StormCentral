@@ -20,7 +20,8 @@ const ISLANDS = [
   [20.8, -79.5, 27.3, -72.6],
   [19.7, -85, 23.3, -74],
   [17.5, -72, 20, -68.3],
-  [18.3, -64.68, 18.8, -62.9],
+  [18.36, -64.68, 18.8, -62.9], // Tortola, across from the eastern end of Saint John
+  [18.3, -64.64, 18.36, -62.9],
   [10, -64.3, 18.3, -59],
 ] as const;
 export const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);

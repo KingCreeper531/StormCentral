@@ -58,6 +58,8 @@ describe("Canada's warnings at a place", () => {
   });
   it("aren't asked for where Canada doesn't warn", async () => {
     for (const q of ["lat=32.52&lon=-117.03", "lat=35.22&lon=-97.44", "lat=43.65", "lat=43.65&lon=-79.38&lang=de"]) await expect(canadaAlertsFeed.load(new URLSearchParams(q)), q).rejects.toMatchObject({ status: 400 });
+    // The NWS has these, whatever it said a moment ago.
+    for (const q of ["lat=42.36&lon=-71.06", "lat=47.61&lon=-122.33", "lat=42.36&lon=-83.07"]) await expect(canadaAlertsFeed.load(new URLSearchParams(q)), q).rejects.toMatchObject({ status: 409 });
   });
 });
 

@@ -60,7 +60,9 @@ export async function placeAlerts(point: string, at: LatLon, lang: CanadaLang, n
   try {
     canada = await getJson<AlertsResponse>(`/api/canada-alerts?${point}&lang=${lang}`);
   } catch (err) {
-    if (!failed && !refused(err)) note(now(), null);
+    // In the U.S. after all: the National Weather Service was wrong about it, and is asked again the next time.
+    if (err instanceof HttpError && err.status === 409) notUs.delete(point);
+    else if (!failed && !refused(err)) note(now(), null);
     throw failed ?? err;
   }
   if (failed && !canada.alerts.length) throw failed;
