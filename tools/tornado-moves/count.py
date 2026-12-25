@@ -26,7 +26,7 @@ def before(tables, d, lists, pics):
     P, x = M.Pictures(pics), np.full(len(n), np.nan)
     for i in np.argsort(k, kind="stable"):
         now = k[i] - M.CALC_S
-        s = next((s for s in range(int(now // M.STEP), int(now // M.STEP) - 3, -1) if s in P.at and P.at[s][1] <= now), None)
+        s = next((s for s in range(int(now // M.STEP), int(now // M.STEP) - 4, -1) if s in P.at and P.at[s][1] <= now), None)
         if s is None:
             continue
         a, b = np.searchsorted(ot, now - M.LIST_S - 900), np.searchsorted(ot, now - M.LIST_S, side="right")
@@ -60,11 +60,17 @@ def learn(tables, ends, out):
     n = pd.read_parquet(f"{tables}/newer-days.parquet").astype({"day": str})
     x = pd.read_parquet(f"{tables}/newer-days-extra.parquet").astype({"day": str})
     days = open(f"{tables}/newer-days.txt").read().split()
-    e = pd.concat([pd.read_parquet(f"{ends}/{d}.parquet") for d in days], ignore_index=True)
     key = ["day", "storm", "known"]
-    if not (n[key].reset_index(drop=True) == x[key].reset_index(drop=True)).all().all() or e.duplicated(key).any() or n.duplicated(key).any():
+    if not (n[key].reset_index(drop=True) == x[key].reset_index(drop=True)).all().all():
         raise SystemExit("the tables don't fit together")
-    n = n.merge(e, on=key, how="left", validate="1:1")
+    # Row by row, not by key: 71 rows share storm and minute with another one (two cells of one storm).
+    n = n.reset_index(drop=True)
+    n["end"] = np.nan
+    for d, k in n.groupby("day").indices.items():
+        e = pd.read_parquet(f"{ends}/{d}.parquet")
+        if not (n.loc[k, key].reset_index(drop=True) == e[key]).all().all():
+            raise SystemExit(f"{d}: the ends don't fit the table")
+        n.loc[k, "end"] = e.end.to_numpy()
     p = n["first"].to_numpy(float).clip(1e-5, 1 - 1e-5)
     X = np.stack([np.log(p / (1 - p)), np.nan_to_num(n.probtor10.to_numpy(float)), n.net, x.n_wide, x.n_chip, n.net_max30, n.net_mean30, n.end], 1).astype(np.float32)
     y, day = n.right.to_numpy(), n.day.to_numpy()

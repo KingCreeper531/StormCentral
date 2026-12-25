@@ -67,3 +67,11 @@ Only explains, on the 140 days, same rows and truth as the gate. The version nam
 | strong echo on the right, on the left | 0.79 (0.67 to 0.93), 1.44 (1.20 to 1.72) |
 
 Both sides count, the strong echo on the left at least as much as the free side on the right. Half of the rows have no strong echo on the right at all. This explains only; the version to be counted stays as named.
+
+## Before the count (00:27 UTC, no tornado of the 280 days counted yet)
+- 420 days, 41,041 pictures, none broken. `end` is missing in 4,000 of 414,218 rows (1.0%, 26 days): no picture had been uploaded in time; the middle value there, as the rule says.
+- Checked against the gate's own `end` on its days: the same up to 0.05 (the place is worked out a little differently and falls on a neighbouring point), more only on days where pictures came late (up to 0.26 on 2024-06-08).
+- Two mistakes found and mended before any count: the version took a picture one step less old than the gate allowed, and 71 rows share storm and minute with another one, so the numbers are joined row by row now.
+- "net-line" learned here again is the published one: largest difference 0.0004.
+- The weight of `end` in the five folds: -0.40, -0.44, -0.36, -0.31, -0.37; the others hardly move.
+- Counted with `gain.py` of tornado-look-test at ad8b619.
