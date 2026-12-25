@@ -5,7 +5,7 @@ Measured on December 25, 2026. Nothing is built or stored.
 **Advice: build it for the whole US down to zoom 13, for about 40 cents a month. The better look close in is one reason. The other is data: it takes about a third of what the map's ground takes today, at the zooms people use with a storm.** 1 m lidar: leave it.
 
 ## What we have is better than we thought
-The free squares already hold USGS's 10 m heights from zoom 11 on. The app stops asking at zoom 12, about 30 m a dot. Asking the same source closer looks almost the same as heights made anew from USGS's files (3 % of the dots differ visibly, in the Rockies). So the look needs no storage. But those files are big, and closer in there are more of them: in 3D at zoom 12.5 a phone would load 6 to 9 MB instead of 1.4 to 2.1. That's why the free way alone is out.
+The free squares already hold USGS's 10 m heights from zoom 11 on. The app stops asking at zoom 12, about 30 m a dot. Asking the same source closer looks almost the same as heights made anew from USGS's files (3 % of the dots differ visibly, in the Rockies). So the look needs no storage. That part costs no money and could come alone, only for somebody who has 3D on and isn't on data saver or a slow line; it costs them more data. But those files are big, and closer in there are more of them: in 3D at zoom 12.5 a phone would load 6 to 9 MB instead of 1.4 to 2.1. That's why the free way alone is out.
 
 ## 1. What people see (pictures 1 to 4)
 | Zoom | Difference to today |
