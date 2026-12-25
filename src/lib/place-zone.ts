@@ -74,13 +74,17 @@ const KEPT_KEY = "stormcentral:place-zone";
 const SAME_PLACE_KM = 5;
 
 type Kept = LatLon & { zone: string };
-/** undefined: not looked yet. */
-let kept: Kept | null | undefined;
+/** As many as somebody goes back and forth between. */
+const MOST_KEPT = 12;
+/** The last one first. undefined: not looked yet. */
+let kept: Kept[] | undefined;
+const whole = (k: unknown): k is Kept => !!k && typeof (k as Kept).zone === "string" && Number.isFinite((k as Kept).lat) && Number.isFinite((k as Kept).lon);
+const near = (k: Kept, place: LatLon) => haversineKm(k, place) <= SAME_PLACE_KM;
 
-/** For the next time the app opens: the zone the forecast named for this place. */
+/** For the next time this place is opened: the zone the forecast named for it. */
 export function keepZone({ lat, lon }: LatLon, zone: string): void {
   if (zone === keptZone({ lat, lon })) return;
-  kept = { lat, lon, zone };
+  kept = [{ lat, lon, zone }, ...(kept ?? []).filter((k) => !near(k, { lat, lon }))].slice(0, MOST_KEPT);
   try {
     localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
   } catch {
@@ -92,11 +96,11 @@ export function keepZone({ lat, lon }: LatLon, zone: string): void {
 export function keptZone(place: LatLon): string | undefined {
   if (kept === undefined) {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEPT_KEY) ?? "null") as Partial<Kept> | null;
-      kept = saved && typeof saved.zone === "string" && Number.isFinite(saved.lat) && Number.isFinite(saved.lon) ? (saved as Kept) : null;
+      // One alone from versions before.
+      kept = [JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]") as unknown].flat().filter(whole);
     } catch {
-      kept = null;
+      kept = [];
     }
   }
-  return kept && haversineKm(kept, place) <= SAME_PLACE_KM ? kept.zone : undefined;
+  return kept.find((k) => near(k, place))?.zone;
 }
