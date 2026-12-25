@@ -73,6 +73,17 @@ final class NightRules {
         }
     }
 
+    /**
+     * For a warning that rings and came without its outline, which it always has: a small square around the place it's
+     * listed for, so that it rings there. Null for any other.
+     */
+    static JSONObject around(JSONObject props, double lat, double lon) throws JSONException {
+        if (kind(props).isEmpty()) return null;
+        JSONArray ring = new JSONArray();
+        for (int[] at : new int[][] {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}}) ring.put(new JSONArray().put(lon + at[0] * 0.01).put(lat + at[1] * 0.01));
+        return new JSONObject().put("type", "Polygon").put("coordinates", new JSONArray().put(ring));
+    }
+
     /** By the NWS's tag for it, or announced in its text or headline: this warning's own emergency, not one it only mentions. */
     private static boolean emergency(JSONObject props, String tag, Pattern announced) {
         if (WarningRules.is(props, tag, "CATASTROPHIC")) return true;

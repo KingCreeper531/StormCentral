@@ -125,7 +125,7 @@ final class WarningRules {
     static boolean leads(JSONObject props) {
         String event = str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
-        if (tornadoEmergency(props) || floodEmergency(props)) return true;
+        if (tornadoEmergency(props) || floodEmergency(props) || AlertReader.unknownDanger(event)) return true;
         return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || ACT_NOW.matcher(event).find());
     }
 
@@ -184,7 +184,7 @@ final class WarningRules {
     }
 
     /** The event line of a message (VTEC, "/O.EXT.KTAE.FF.W.0062.…/"): of several, the first still going. */
-    private static String eventLine(JSONObject props) {
+    static String eventLine(JSONObject props) {
         JSONObject params = props.optJSONObject("parameters");
         JSONArray lines = params == null ? null : params.optJSONArray("VTEC");
         for (int i = 0; lines != null && i < lines.length(); i++) if (!OVER.matcher(lines.optString(i)).find()) return lines.optString(i);
