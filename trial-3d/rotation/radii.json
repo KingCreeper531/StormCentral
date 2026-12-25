@@ -1,0 +1,24 @@
+{
+ "note": "Km. The larger of the 90% radius of the choosing and of the counting part, by RULES.md.",
+ "leads": [
+  0,
+  5,
+  10,
+  15,
+  20
+ ],
+ "near": [
+  5.75,
+  5.75,
+  10.79,
+  10.79,
+  23.06
+ ],
+ "far": [
+  6.75,
+  7.92,
+  13.29,
+  20.42,
+  20.42
+ ]
+}

@@ -14,6 +14,9 @@ export interface Radii {
   far: number[];
 }
 
+/** The larger of what the two parts of the measurement gave (trial-3d/rotation/radii.json). */
+export const RADII: Radii = { leads: [0, 5, 10, 15, 20], near: [5.75, 5.75, 10.79, 10.79, 23.06], far: [6.75, 7.92, 13.29, 20.42, 20.42] };
+
 export const FAR_KM = 40 * 1.609344;
 
 /** The radius so many minutes after the scan. Past the last one that was measured it goes on growing as fast as before. */

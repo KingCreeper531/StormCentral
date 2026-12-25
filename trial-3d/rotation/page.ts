@@ -2,7 +2,7 @@
 import { Map as Ml, addProtocol, setWorkerUrl } from "maplibre-gl";
 import { startOwnMap } from "../../src/components/map/own-map-protocol";
 import { ownStyle, type OwnLook } from "../../src/lib/own-map/style";
-import { areaAhead, inside, radiusAt } from "../../src/lib/pro/rotation/ahead";
+import { areaAhead, inside, RADII, radiusAt } from "../../src/lib/pro/rotation/ahead";
 import { beamAt, FT_PER_KM, KM_PER_MILE } from "../../src/lib/pro/rotation/beam";
 import { beamWords, GONE_MIN, MOSTLY, NOT_SAFE, say, stateOf, tornadoBy, type Facts } from "../../src/lib/pro/rotation/words";
 import { placeFrom } from "./measure/place";
@@ -11,7 +11,7 @@ setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 const q = new URLSearchParams(location.search), id = (q.get("id") ?? "winterset").replace(/[^a-z0-9-]/g, ""), num = (k: string, d: number) => (q.get(k) ? Number(q.get(k)) : d);
 const look = (q.get("look") ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "light" ? "light" : "dark", dark = look === "dark";
 document.documentElement.dataset.look = look;
-const d = await (await fetch(`/rotation/${id}.json`)).json(), R = { lon: d.radar.at[0], lat: d.radar.at[1] }, radii = { leads: d.leads, near: d.radii.near, far: d.radii.far };
+const d = await (await fetch(`/rotation/${id}.json`)).json(), R = { lon: d.radar.at[0], lat: d.radar.at[1] }, radii = RADII;
 type Col = { id: number; seen: number; at: [number, number]; km: number; speed: number; motion: [number, number]; debris: boolean; levels: number[][] };
 type Frame = { end: number; here: number; follow: number | null; columns: Col[]; picture: string | null };
 const frames = d.frames as Frame[], T0 = Math.ceil(Math.max(frames[0]!.here, d.start - 12 * 60_000) / 60_000) * 60_000, T1 = Math.floor((frames.at(-1)!.here + 4 * 60_000) / 60_000) * 60_000;
@@ -42,7 +42,7 @@ function knownAt(t: number) {
   const p = last && xy(last.at), now = p && ([p[0] + last.motion[0] * age!, p[1] + last.motion[1] * age!] as [number, number]);
   const warning = now ? ((d.warnings as any[]).filter((w) => w.from <= t && t < w.to && holds(w.shape, ll(...now))).sort((a, b) => b.from - a.from)[0] ?? null) : null;
   const facts: Facts = { ageMin: age, found, scanMin: newest ? (t - newest.end) / MIN : null, debris: !!last?.debris && found, warning };
-  return { newest, trail, last, now, facts, warning, state: stateOf(facts), others: newest?.columns.filter((c) => c !== last && !(last && c.id === last.id)) ?? [] };
+  return { newest, trail, last, now, facts, warning, state: stateOf(facts), others: newest?.columns.filter((c) => c.speed >= 15 && c !== last && !(last && c.id === last.id)) ?? [] };
 }
 type Known = ReturnType<typeof knownAt>;
 
@@ -82,10 +82,10 @@ $("#side").append(el(`<h1>${d.name}</h1><p class="q">${day}, times in ${zone}. A
 <label for="t" id="clock"></label><input id="t" type="range" min="0" max="${(T1 - T0) / MIN}" step="0.5">
 <div class="row"><button id="play">Play</button><button id="go">Go there</button><button id="top" aria-pressed="false">From above</button><button id="path" aria-pressed="false">Show the surveyed path</button></div>
 <div id="now" aria-live="polite"></div><p class="small">${NOT_SAFE}</p><p class="small">${MOSTLY}</p><p id="survey" class="small" hidden></p>
-<h2>What is drawn</h2><ul class="key small"><li><i style="background:${COL}"></i>Rotation in each turn of the radar, as thick as the beam and at its real height. Between the slabs nothing was measured. Paler: worked out or old.</li><li><i style="border:2px solid ${COL}"></i>Where the beam last saw it. Dots: the scans before.</li><li><i style="border:2px dashed ${COL}"></i>Where it should be now, worked out.</li><li><i style="border:2px dashed ${INK}"></i>Where it can go within 5, 10 and 15 minutes.</li><li><i style="background:${OTHER};opacity:.6"></i>Other rotation the program follows.</li><li><i style="border:2px solid ${RED}"></i>Tornado Warnings at that minute.</li></ul>
+<h2>What is drawn</h2><ul class="key small"><li><i style="background:${COL}"></i>Rotation in each turn of the radar, as thick as the beam and at its real height. Between the slabs nothing was measured. Paler: worked out or old.</li><li><i style="border:2px solid ${COL}"></i>Where the beam last saw it. Dots: the scans before.</li><li><i style="border:2px dashed ${COL}"></i>Where it should be now, worked out.</li><li><i style="border:2px dashed ${INK}"></i>Where it can go within 5, 10 and 15 minutes.</li><li><i style="background:${OTHER};opacity:.6"></i>Other rotation of 35 mph or more on each side. Weaker ones aren't drawn.</li><li><i style="border:2px solid ${RED}"></i>Tornado Warnings at that minute.</li></ul>
 <h2>How well the radar sees it here</h2><p id="beam"></p><table class="small"><tr><th>From the radar</th><th>Beam width</th><th>Lowest height seen</th></tr>${[20, 40, 60, 80].map((m) => { const w = beamAt(m * KM_PER_MILE); return `<tr><td>${m} miles</td><td>${(w.widthKm / KM_PER_MILE).toFixed(1)} miles</td><td>${w.bottomKm * FT_PER_KM < 100 ? "near the ground" : `about ${(Math.round((w.bottomKm * FT_PER_KM) / 100) * 100).toLocaleString("en-US")} feet`}</td></tr>`; }).join("")}</table><p class="q small">Heights are above the radar, for its usual lowest tilt. A tornado is far smaller than the beam. So the radar doesn't see it, only the turning storm.</p>
 <details><summary>Every scan in words</summary><ol id="all" class="small"></ol></details>
-<h2>Sources</h2><p class="q small">Radar: NOAA NEXRAD ${d.radar.id}. Path and rating: National Weather Service damage survey (preliminary), known only afterwards. Warnings: Iowa Environmental Mesonet. Buildings as they stand today: Overture Maps. Clockwise rotation isn't followed.</p>`));
+<h2>Sources</h2><p class="q small">Radar: NOAA NEXRAD ${d.radar.id}. Path and rating: National Weather Service damage survey (preliminary), known only afterwards. Warnings: Iowa Environmental Mesonet. Buildings as they stand today: Overture Maps. Clockwise rotation isn't followed. The debris sign was tried and isn't shown: our rule for it was wrong more often than right.</p>`));
 
 const mph = (m: number[]) => Math.round((Math.hypot(...(m as [number, number])) * 60) / KM_PER_MILE / 5) * 5;
 function words(k: Known, t: number): { title: string; lines: string[]; shelter: string | null } {
@@ -95,7 +95,7 @@ function words(k: Known, t: number): { title: string; lines: string[]; shelter: 
     lines.push(`It is ${nearTown(x, y)}, ${Math.round(Math.hypot(x, y) / KM_PER_MILE)} miles from the radar. The turning wind there: about ${Math.round((k.last!.speed * 2.23694) / 5) * 5} mph on each side, averaged over the beam.`);
     lines.push(`${mph(m) < 5 ? "It hardly moves" : `It moves ${way(m[0], m[1])} at about ${mph(m)} mph`}. In 15 minutes it can be anywhere within ${Math.round(r)} miles of a place ${nearTown(...ahead)}.`);
   }
-  if (k.others.length) lines.push(`${k.others.length} other rotation${k.others.length === 1 ? "" : "s"} within about 35 miles in this scan.`);
+  if (k.others.length) lines.push(`${k.others.length} other rotation${k.others.length === 1 ? "" : "s"} of 35 mph or more in this part of the map.`);
   void t;
   return { ...s, lines };
 }

@@ -1,0 +1,2 @@
+45|winterset|Winterset, Iowa|America/Chicago
+35|ohatchee|Ohatchee, Alabama|America/Chicago

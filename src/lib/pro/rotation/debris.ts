@@ -1,7 +1,9 @@
 /**
  * The debris sign: a tornado's debris is odd in shape and tumbles, so it echoes strongly but unevenly (low correlation),
  * right at a strong rotation. Rain, hail and birds can do one of these, seldom all of them at one place.
- * The limits were picked and counted in trial-3d/rotation/RESULT.md.
+ *
+ * Not to be shown (DEBRIS_HOLDS): the limits picked on 79 cases were counted on 119 others, and 35 of 58 signs were false
+ * while 2 of 59 tornadoes had one (trial-3d/rotation/RESULT.md).
  */
 import { alignTo, centres, worth } from "../nexrad/polar";
 import { groundRange, type Sweep } from "../nexrad/sweep";
@@ -23,6 +25,9 @@ export interface DebrisLimits {
 
 /** Picked on the choosing part (trial-3d/rotation/settings.json). */
 export const DEBRIS: DebrisLimits = { correlation: 0.8, echo: 40, speed: 20, area: 2, within: 40 };
+
+/** Whether the rule may be used for what people read. It failed its count. */
+export const DEBRIS_HOLDS = false;
 
 /** Whether a rotation of this strength (m/s), this far from the radar (km), with this area of `debrisArea` has the debris sign. */
 export const hasDebris = (speed: number, km: number, area: number, l: DebrisLimits = DEBRIS): boolean => speed >= l.speed && area >= l.area && km <= l.within * 1.609344;

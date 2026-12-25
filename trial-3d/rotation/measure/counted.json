@@ -1,0 +1,234 @@
+{
+ "part": "count",
+ "tornadoes": 59,
+ "without": 60,
+ "all: tornadoes, scans": [
+  59,
+  513
+ ],
+ "all: a shown column within 5 mi, % of scans": "97 (95 to 99)",
+ "all: the same 25 km beside the tornado, %": 10,
+ "all: first track alone within 5 km, % of scans": "90 (83 to 96)",
+ "all: never found": 0,
+ "all: followed column within 5 km, % of scans": "90 (83 to 96)",
+ "all: place off, middle, miles": "0.9 (0.7 to 1.0)",
+ "all: place off, 90 of 100, miles": "2.4 (1.8 to 4.8)",
+ "all: within 1, 2, 3 miles, %": [
+  57,
+  86,
+  93
+ ],
+ "all: lost at least once": "1 of 59",
+ "all: jumped to another one": "2 of 59",
+ "5-20 mi: tornadoes, scans": [
+  15,
+  99
+ ],
+ "5-20 mi: a shown column within 5 mi, % of scans": "98 (95 to 100)",
+ "5-20 mi: the same 25 km beside the tornado, %": 15,
+ "5-20 mi: first track alone within 5 km, % of scans": "89 (71 to 100)",
+ "5-20 mi: never found": 0,
+ "5-20 mi: followed column within 5 km, % of scans": "89 (71 to 100)",
+ "5-20 mi: place off, middle, miles": "0.7 (0.4 to 1.4)",
+ "5-20 mi: place off, 90 of 100, miles": "2.9 (1.1 to 5.2)",
+ "5-20 mi: within 1, 2, 3 miles, %": [
+  64,
+  82,
+  90
+ ],
+ "5-20 mi: lost at least once": "0 of 15",
+ "5-20 mi: jumped to another one": "0 of 15",
+ "20-40 mi: tornadoes, scans": [
+  15,
+  149
+ ],
+ "20-40 mi: a shown column within 5 mi, % of scans": "96 (87 to 100)",
+ "20-40 mi: the same 25 km beside the tornado, %": 7,
+ "20-40 mi: first track alone within 5 km, % of scans": "93 (83 to 100)",
+ "20-40 mi: never found": 0,
+ "20-40 mi: followed column within 5 km, % of scans": "93 (83 to 100)",
+ "20-40 mi: place off, middle, miles": "0.6 (0.4 to 0.8)",
+ "20-40 mi: place off, 90 of 100, miles": "1.5 (1.0 to 2.1)",
+ "20-40 mi: within 1, 2, 3 miles, %": [
+  76,
+  95,
+  98
+ ],
+ "20-40 mi: lost at least once": "1 of 15",
+ "20-40 mi: jumped to another one": "0 of 15",
+ "40-60 mi: tornadoes, scans": [
+  15,
+  144
+ ],
+ "40-60 mi: a shown column within 5 mi, % of scans": "99 (97 to 100)",
+ "40-60 mi: the same 25 km beside the tornado, %": 13,
+ "40-60 mi: first track alone within 5 km, % of scans": "96 (91 to 99)",
+ "40-60 mi: never found": 0,
+ "40-60 mi: followed column within 5 km, % of scans": "96 (91 to 99)",
+ "40-60 mi: place off, middle, miles": "0.9 (0.8 to 1.1)",
+ "40-60 mi: place off, 90 of 100, miles": "1.8 (1.5 to 2.4)",
+ "40-60 mi: within 1, 2, 3 miles, %": [
+  55,
+  91,
+  99
+ ],
+ "40-60 mi: lost at least once": "0 of 15",
+ "40-60 mi: jumped to another one": "1 of 15",
+ "60-90 mi: tornadoes, scans": [
+  14,
+  121
+ ],
+ "60-90 mi: a shown column within 5 mi, % of scans": "97 (92 to 100)",
+ "60-90 mi: the same 25 km beside the tornado, %": 5,
+ "60-90 mi: first track alone within 5 km, % of scans": "84 (62 to 98)",
+ "60-90 mi: never found": 0,
+ "60-90 mi: followed column within 5 km, % of scans": "84 (62 to 98)",
+ "60-90 mi: place off, middle, miles": "1.4 (1.0 to 2.1)",
+ "60-90 mi: place off, 90 of 100, miles": "4.8 (1.8 to 10.2)",
+ "60-90 mi: within 1, 2, 3 miles, %": [
+  30,
+  73,
+  85
+ ],
+ "60-90 mi: lost at least once": "0 of 14",
+ "60-90 mi: jumped to another one": "1 of 14",
+ "losses an hour on the ground": "0.1",
+ "without: column found within 10 km": "53 of 60",
+ "without: lost within 30 min": "24 of 53",
+ "without: jumped": "26 of 53",
+ "without, warned: found": "28 of 28",
+ "shown columns in 60 km, a scan: tornado, without": [
+  "7.0",
+  "14.3"
+ ],
+ "of these with 15 m/s and more": [
+  "2.0",
+  "6.0"
+ ],
+ "strongest while followed, m/s, middle: tornado, without": [
+  "22.8",
+  "19.6"
+ ],
+ "0 min ahead: tornadoes, moments": [
+  59,
+  494
+ ],
+ "0 min ahead: ours, middle; 90 of 100, miles": "0.9 (0.7 to 1.0); 2.4 (1.8 to 4.8)",
+ "0 min ahead: storm's motion alone": "0.9 (0.7 to 1.0); 2.4 (1.8 to 4.8)",
+ "0 min ahead: ours minus storm's, mean, miles": "0.00 (0.00 to 0.00)",
+ "0 min ahead: without, against its own later place": "0.0; 0.0 (53 storms)",
+ "0 min ahead: all, in the circle; in the area, %": "95 (89 to 99); 95 (89 to 99)",
+ "0 min ahead: near, in the circle; in the area, %": "95 (87 to 100); 95 (87 to 100)",
+ "0 min ahead: far, in the circle; in the area, %": "94 (85 to 100); 94 (85 to 100)",
+ "5 min ahead: tornadoes, moments": [
+  59,
+  351
+ ],
+ "5 min ahead: ours, middle; 90 of 100, miles": "1.2 (0.9 to 1.5); 2.8 (1.9 to 6.6)",
+ "5 min ahead: storm's motion alone": "1.4 (1.2 to 1.6); 3.1 (2.0 to 6.3)",
+ "5 min ahead: ours minus storm's, mean, miles": "-0.26 (-0.57 to -0.02)",
+ "5 min ahead: without, against its own later place": "1.4; 3.1 (39 storms)",
+ "5 min ahead: all, in the circle; in the area, %": "94 (87 to 99); 95 (89 to 100)",
+ "5 min ahead: near, in the circle; in the area, %": "94 (85 to 100); 97 (88 to 100)",
+ "5 min ahead: far, in the circle; in the area, %": "94 (82 to 100); 94 (82 to 100)",
+ "10 min ahead: tornadoes, moments": [
+  41,
+  222
+ ],
+ "10 min ahead: ours, middle; 90 of 100, miles": "1.5 (1.2 to 1.9); 3.9 (2.6 to 9.4)",
+ "10 min ahead: storm's motion alone": "1.8 (1.4 to 2.5); 5.2 (3.2 to 9.2)",
+ "10 min ahead: ours minus storm's, mean, miles": "-0.41 (-0.84 to -0.05)",
+ "10 min ahead: without, against its own later place": "2.1; 5.0 (41 storms)",
+ "10 min ahead: all, in the circle; in the area, %": "94 (84 to 100); 94 (84 to 100)",
+ "10 min ahead: near, in the circle; in the area, %": "95 (84 to 100); 95 (84 to 100)",
+ "10 min ahead: far, in the circle; in the area, %": "92 (77 to 100); 92 (77 to 100)",
+ "15 min ahead: tornadoes, moments": [
+  18,
+  140
+ ],
+ "15 min ahead: ours, middle; 90 of 100, miles": "1.4 (1.0 to 2.4); 8.7 (2.4 to 12.7)",
+ "15 min ahead: storm's motion alone": "2.2 (1.5 to 2.9); 9.2 (2.9 to 12.7)",
+ "15 min ahead: ours minus storm's, mean, miles": "-0.83 (-1.85 to -0.19)",
+ "15 min ahead: without, against its own later place": "2.6; 6.5 (40 storms)",
+ "15 min ahead: all, in the circle; in the area, %": "91 (76 to 100); 91 (76 to 100)",
+ "15 min ahead: near, in the circle; in the area, %": "100 (100 to 100); 100 (100 to 100)",
+ "15 min ahead: far, in the circle; in the area, %": "86 (64 to 100); 86 (64 to 100)",
+ "20 min ahead: tornadoes, moments": [
+  10,
+  103
+ ],
+ "20 min ahead: ours, middle; 90 of 100, miles": "1.5 (1.1 to 2.8); 4.4 (2.8 to 5.0)",
+ "20 min ahead: storm's motion alone": "2.4 (1.5 to 3.3); 5.7 (3.1 to 7.0)",
+ "20 min ahead: ours minus storm's, mean, miles": "-0.57 (-1.24 to 0.15)",
+ "20 min ahead: without, against its own later place": "3.0; 7.5 (34 storms)",
+ "20 min ahead: all, in the circle; in the area, %": "100 (100 to 100); 100 (100 to 100)",
+ "20 min ahead: near, in the circle; in the area, %": "100 (100 to 100); 100 (100 to 100)",
+ "20 min ahead: far, in the circle; in the area, %": "100 (100 to 100); 100 (100 to 100)",
+ "radii of this part, km": {
+  "near": [
+   4.1,
+   4.91,
+   8.38,
+   8.38,
+   8.38
+  ],
+  "far": [
+   5.07,
+   5.15,
+   13.29,
+   20.42,
+   20.42
+  ]
+ },
+ "debris: tornadoes with the sign": "2 of 59; under 40 mi 2 of 30; EF2 and up 2 of 25",
+ "debris: signs, false, columns looked at": [
+  58,
+  35,
+  25857
+ ],
+ "debris: the false ones": [
+  "164 no tornado 2020-12-09 KICT 2020-12-09T13:38:15.637Z 38 mi 23 m/s",
+  "164 no tornado 2020-12-09 KICT 2020-12-09T13:42:04.853Z 32 mi 26 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:22:30.994Z 21 mi 21 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:22:31.538Z 21 mi 29 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:22:32.083Z 12 mi 31 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:22:30.551Z 24 mi 22 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:22:30.344Z 21 mi 21 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:22:31.606Z 23 mi 24 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:27:11.604Z 20 mi 27 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:27:11.604Z 13 mi 31 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:27:16.006Z 4 mi 26 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:27:10.344Z 17 mi 22 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:27:10.786Z 15 mi 23 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:27:11.367Z 25 mi 25 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:27:10.376Z 27 mi 22 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:31:50.115Z 20 mi 22 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:31:51.858Z 20 mi 20 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:31:50.937Z 23 mi 24 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:31:50.628Z 27 mi 20 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:36:30.488Z 22 mi 27 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:36:30.454Z 24 mi 30 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:36:38.809Z 10 mi 23 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:36:31.173Z 23 mi 21 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:41:10.942Z 20 mi 22 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:41:10.431Z 24 mi 23 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:45:51.725Z 20 mi 21 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:50:31.559Z 20 mi 21 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:55:10.975Z 24 mi 21 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:55:11.929Z 25 mi 23 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:55:11.043Z 27 mi 20 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:59:50.819Z 24 mi 23 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T14:59:51.228Z 21 mi 28 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T15:04:31.096Z 21 mi 26 m/s",
+  "195 no tornado 2020-11-14 KBBX 2020-11-14T15:04:30.580Z 20 mi 22 m/s",
+  "199 no tornado 2021-08-22 KSFX 2021-08-23T08:04:20.361Z 25 mi 20 m/s"
+ ],
+ "minutes between two looks at the lowest tilt: middle, 90 of 100": [
+  "2.1",
+  "4.7"
+ ],
+ "age on the screen, minutes: middle, 90 of 100": [
+  "1.6",
+  "3.2"
+ ]
+}

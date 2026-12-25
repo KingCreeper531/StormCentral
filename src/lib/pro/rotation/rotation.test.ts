@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Sweep } from "../nexrad/sweep";
 import settings from "../../../../trial-3d/rotation/settings.json";
-import { DEBRIS, debrisArea, hasDebris } from "./debris";
+import { DEBRIS, DEBRIS_HOLDS, debrisArea, hasDebris } from "./debris";
 import { findRotations } from "./find";
 import { columnOf, motionAhead, ownMotion, placeAt, Tracker, type Look, type Settings } from "./track";
 
@@ -56,6 +56,7 @@ describe("the debris sign's area", () => {
 
 describe("the debris sign's rule", () => {
   it("is the one that was picked and counted", () => expect(DEBRIS).toEqual(settings.debris));
+  it("isn't shown, because it failed its count", () => expect(DEBRIS_HOLDS).toBe(false));
   it("needs strong rotation, enough area and a near radar, all three", () => {
     expect(hasDebris(20, 60, 2)).toBe(true);
     expect(hasDebris(19.9, 60, 2)).toBe(false);
