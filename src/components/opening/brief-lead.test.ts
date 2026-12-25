@@ -76,6 +76,13 @@ describe("a warning over Radar's map, on a phone with very large text", () => {
     page.large = false;
     expect(html(watch, advisory)).not.toMatch(/and 1 more/);
   });
+  it("keeps the strong colour of major flooding: folded to one line it looked like an advisory", () => {
+    const major = { ...alert("Flood Warning", [], 60), description: "Passaic River at Pine Brook affecting Morris County.\n\n* WHAT...Major flooding is occurring and major flooding is forecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* WHEN...Until further notice." } as WeatherAlert;
+    const h = html(major, watch);
+    expect(h).toMatch(/<section[^>]*class="[^"]*bg-urgent-2[^"]*"/);
+    expect(words(h)).toMatch(/and 1 more$/);
+    expect(html(watch)).toMatch(/<section[^>]*class="[^"]*on-frame/);
+  });
   it("keeps every word where the warnings can't be checked", () => {
     const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now, timeZone: "America/Chicago" };
     const opening = openingState({ place, local: [watch], unknown: true, checkedAt: now - 3_600_000, storms: [] }, say);
