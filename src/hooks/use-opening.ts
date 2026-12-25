@@ -9,7 +9,7 @@ import { isExample } from "@/lib/first-visit";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { FRESH_MS, isAnswered, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking } from "@/lib/opening";
+import { FRESH_MS, isAnswered, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, stormPosition, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
@@ -27,6 +27,7 @@ import { usePlaceUnknown } from "./use-place-unknown";
 import { usePlaceZone } from "./use-place-zone";
 
 const NO_ALERTS: readonly WeatherAlert[] = [];
+const NO_STORMS: TrackLine[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
 const TRACK_MS = 20 * 60_000;
 /** This near a warned area counts as in it when it's about saying there's no warning. */
@@ -48,7 +49,11 @@ export interface OpeningModel {
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
   tracks: TrackLine[];
+  /** The storms at the example's place, where they aren't shown. They count all the same: beside them nothing dry is said, nor how hard it rains now. */
+  unshown: readonly Pick<StormWords, "at" | "from" | "passes">[];
   trackStatus: TrackStatus;
+  /** When the list of storms was made, which may be long ago: the server gives out an old one while its source fails. 0 without one: no answer, or not asked for. */
+  tracksAsOf: number;
   /** Shown in place of the list, when a storm warning leads and there's no arrival time. */
   trackNote: string | null;
   /** The main storms for the map, same words and times as the list. The same array until something about them changes. */
@@ -79,7 +84,7 @@ export function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: r
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
-function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; status: TrackStatus; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
+function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; status: TrackStatus; asOf: number; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
   const mode = usePageMode();
   const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
@@ -103,11 +108,12 @@ function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canad
   const old = q.dataUpdatedAt > 0 && now - trueTime(q.dataUpdatedAt) > TRACK_MS;
   const answer = from === "cells" ? own : from === "server" ? eta.data : undefined;
   const status: TrackStatus = from === "none" ? "off" : answer && !old ? "ready" : q.isError || q.fetchStatus === "paused" || old ? "failed" : "loading";
+  const asOf = status === "ready" ? Date.parse(q.data?.updated ?? "") || trueTime(q.dataUpdatedAt) : 0;
   const refetch = eta.refetch;
   const retry = useCallback(() => {
     if (from === "server") void refetch();
   }, [from, refetch]);
-  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing, turning: answer?.turning }), status, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
+  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing, turning: answer?.turning }), status, asOf, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
 }
 
 /**
@@ -149,7 +155,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
   const example = isExample(loc);
-  const { storms, passing, turning, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate && !example, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
+  const { storms, passing, turning, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
 
   const unknown = usePlaceUnknown(local, answered, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
@@ -190,10 +196,13 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
   // The list's words may be some minutes older than the warnings here: both have to know of none.
   const calmly = isAnswered(opening) && !aboutStorm && opening.storm?.from !== "warning";
-  const tracks = useMemo(() => {
+  const lines = useMemo(() => {
     const { clear } = stormWarned(elsewhere, now, true);
     return trackLines(trackingRows(storms ?? [], passing, place, say, turning, opening), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
   }, [storms, passing, turning, opening, place, say, calmly, elsewhere, now]);
+  const tracks = example ? NO_STORMS : lines;
+  const { unled } = opening;
+  const unshown = useMemo(() => (example ? [...lines, ...(unled ? [unled] : [])] : NO_STORMS), [example, lines, unled]);
 
   // The map only hears of it when a storm, a word or a time changed: the minute ticking by isn't a reason to draw.
   const fresh = useMemo(() => ({ marks: stormMarks(mainTracks(tracks), place, now), at: now }), [tracks, place, now]);
@@ -216,7 +225,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     known: isAnswered(opening) && canada !== "loading" && canada !== "unknown",
     tone: opening.calm ? "sky" : "frame",
     tracks,
+    unshown,
     trackStatus: status,
+    tracksAsOf: asOf,
     trackNote,
     marks: drawn.marks,
     marksAt: drawn.at,

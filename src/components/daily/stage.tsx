@@ -67,11 +67,11 @@ const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
  * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
  * or an hour after the storm. Under a watch, which runs for hours, it can well be clear.
  */
-export function doubt({ opening: { warning, storm, alerts, example }, tracks }: OpeningModel): number | null {
-  // At the example's place none leads, and they count all the same.
+export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown }: OpeningModel): number | null {
+  // At the example's place none leads, and they count all the same, as its storms do.
   const acts = warning ? [warning.alert] : example != null ? alerts.filter(slabLevel) : [];
   const stormy = alerts.filter(ofStorm);
-  const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks].map((s) => (s ? s.at + HOUR_MS : 0)));
+  const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks, ...unshown].map((s) => (s ? s.at + HOUR_MS : 0)));
   return acts.length || until > 0 || stormy.length ? until : null;
 }
 
@@ -79,11 +79,11 @@ export function doubt({ opening: { warning, storm, alerts, example }, tracks }: 
 export function useDoubt(m: OpeningModel): number | null {
   const { now } = m.say;
   const { storm } = m.opening;
-  const known = m.trackStatus === "ready" || m.trackStatus === "off";
+  const { tracksAsOf } = m;
   useEffect(() => {
-    const coming = [...m.tracks, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
-    lookAtStorms(m.place, coming.map((s) => s.at), now, known);
-  }, [m.tracks, storm, m.place, now, known]);
+    const coming = [...m.tracks, ...m.unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
+    lookAtStorms(m.place, coming, now, tracksAsOf);
+  }, [m.tracks, m.unshown, storm, m.place, now, tracksAsOf]);
   const here = useOverhead(m.place, now);
   const until = doubt(m);
   return here || until != null ? Math.max(here, until ?? 0) : null;
@@ -93,7 +93,7 @@ const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|ty
 /** By its name, a statement by what it speaks of. One that says nothing counts. */
 const isWet = (a: WeatherAlert) => ofStorm(a) || !(statement(a) ?? a.event).trim() || WET.test(statement(a) ?? a.event);
 /** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;

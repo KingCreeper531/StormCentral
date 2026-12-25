@@ -62,6 +62,18 @@ export function restoreStores(stores: readonly RestorableStore[] = [useAppStore,
   }
 }
 
+/**
+ * All of them. Whoever comes back from before there was a question, and has notifications on, has the place's warnings
+ * sent: it's theirs, and they aren't asked. The answer is saved at once, so ones switched on later don't pass for that.
+ */
+export function restoreAll() {
+  const saved = savedSettings();
+  restoreStores();
+  if (!saved || saved.includes('"placeAsked"')) return;
+  const { location, placeAsked } = useAppStore.getState();
+  useAppStore.setState({ placeAsked: placeAsked || isTheirsAfterAll(location, useAlertsStore.getState(), true) });
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => {
     const client = new QueryClient({
@@ -105,7 +117,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [queryClient]);
 
   useEffect(() => {
-    restoreStores();
+    restoreAll();
     // Android: a link to the website that opened the app goes to its page.
     void followAppLinks();
     // Not in the Android bundle: its assets come from the app's local file server.
@@ -125,7 +137,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const hydrated = useAppStore((s) => s.hydrated);
   // Before the paint: nobody's own place shows as an example first.
   const location = useAppStore((s) => s.location);
-  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s));
+  const asked = useAppStore((s) => s.placeAsked);
+  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s, asked));
   useLayoutEffect(() => {
     const { location, setLocation } = useAppStore.getState();
     if (hydrated && theirs) setLocation({ ...location, source: "search" });

@@ -22,14 +22,16 @@ describe("asking a newcomer where they live", () => {
 describe("the starting place of somebody who does live there", () => {
   const start = { ...NORMAN, source: "default" } as const;
   const off = { enabled: false, watchCurrent: true };
+  const on = { enabled: true, watchCurrent: true };
   it("is theirs when they saved it or have its warnings sent", () => {
-    expect(isTheirsAfterAll(start, { places: [{ lat: 35.22, lon: -97.44 }], settings: off })).toBe(true);
-    expect(isTheirsAfterAll(start, { places: [], settings: { enabled: true, watchCurrent: true } })).toBe(true);
+    for (const asked of [true, false]) expect(isTheirsAfterAll(start, { places: [{ lat: 35.22, lon: -97.44 }], settings: off }, asked)).toBe(true);
+    expect(isTheirsAfterAll(start, { places: [], settings: on }, true)).toBe(true);
   });
-  it("stays an example for everybody else", () => {
-    expect(isTheirsAfterAll(start, { places: [], settings: off })).toBe(false);
-    expect(isTheirsAfterAll(start, { places: [{ lat: 36.15, lon: -95.99 }], settings: { enabled: true, watchCurrent: false } })).toBe(false);
-    expect(isTheirsAfterAll({ ...start, source: "url" }, { places: [NORMAN], settings: off })).toBe(false);
+  it("stays an example for everybody else, and with notifications on until the question is answered or closed", () => {
+    expect(isTheirsAfterAll(start, { places: [], settings: off }, true)).toBe(false);
+    expect(isTheirsAfterAll(start, { places: [{ lat: 36.15, lon: -95.99 }], settings: { enabled: true, watchCurrent: false } }, true)).toBe(false);
+    expect(isTheirsAfterAll({ ...start, source: "url" }, { places: [NORMAN], settings: off }, true)).toBe(false);
+    expect(isTheirsAfterAll(start, { places: [], settings: on }, false)).toBe(false);
   });
 });
 
