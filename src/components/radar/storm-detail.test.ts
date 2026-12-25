@@ -190,8 +190,8 @@ describe("what the radar found, in plain words", () => {
     expect(text).toContain("Rain Heavy 61 dBZ at its strongest");
     expect(text).toContain("Rotation Yes Meso, rank 8");
     expect(text).toContain("Height of the storm 41,000 ft Echo top");
-    expect(text).toMatch(/Rain and ice inside the storm Very much VIL 45 kg\/m²/);
-    expect(text).toContain("Hail Up to 2.25 in 100% chance of hail, 80% of severe hail");
+    expect(text).toMatch(/Rain and ice inside the storm A huge amount VIL 45 kg\/m²/);
+    expect(text).toContain("Hail Up to 2.25 in 100% chance of hail in this storm, 80% of 1 in or larger");
     expect(text).toContain("Automated, unverified signals.");
   });
   it("says that there's no hail, and nothing where the radar doesn't tell", () => {

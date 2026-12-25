@@ -336,14 +336,15 @@ export const RADAR: Record<string, string> = {
   Weak: "Débil",
   "Height of the storm": "Altura de la tormenta",
   "Rain and ice inside the storm": "Lluvia y hielo dentro de la tormenta",
-  "Very much": "Muchísimo",
+  "Toward the {dir}, {speed}": "Hacia {dir}, {speed}",
+  "A huge amount": "Una cantidad enorme",
   "A lot": "Mucho",
   Some: "Algo",
   "A little": "Poco",
   // map-notes.tsx
   "The list of storms is from {time}, too old to show where they are now.": "La lista de tormentas es de {time}, demasiado antigua para mostrar dónde están ahora.",
   "Up to {size}": "Hasta {size}",
-  "{n}% chance of hail, {m}% of severe hail": "{n}% de probabilidad de granizo, {m}% de granizo grande",
+  "{n}% chance of hail in this storm, {m}% of {size} or larger": "{n}% de probabilidad de granizo en esta tormenta, {m}% de {size} o más",
   // color-hint.tsx
   "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
   "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",

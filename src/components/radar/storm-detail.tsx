@@ -13,7 +13,7 @@ import { cellEta, cellHeading, cellSeverity, MESO_RANK } from "@/lib/feeds/cell-
 import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
-import { placeInSentence } from "@/lib/opening";
+import { placeInSentence, whole } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
@@ -32,8 +32,6 @@ import { Segmented } from "../ui/segmented";
 import { HazardSwatch } from "./alert-list";
 
 const NO_CELLS: readonly StormCell[] = [];
-const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const compass = (deg: number) => COMPASS[Math.round(((deg % 360) + 360) / 45) % 8]!;
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const GROUP_LABEL: Record<ReportGroup, string> = { tornado: "Tornado", hail: "Hail", wind: "Wind", flood: "Flood", other: "Other" };
@@ -189,7 +187,7 @@ function Rotation({ cell: c, calm, others, timeZone, onSelect }: { cell: StormCe
 }
 
 /** How much water (VIL, kg/m²) a storm holds. The steps are our choice, not counted. */
-const waterWord = (vil: number) => (vil >= 45 ? "Very much" : vil >= 25 ? "A lot" : vil >= 10 ? "Some" : "A little");
+const waterWord = (vil: number) => (vil >= 45 ? "A huge amount" : vil >= 25 ? "A lot" : vil >= 10 ? "Some" : "A little");
 
 /** The radar scale's own words for its colors (legend-card `WORDS`), so that card and scale say the same. */
 const rainWord = (dbz: number) => (dbz >= 65 ? "Heavy, hail likely" : dbz >= 50 ? "Heavy" : dbz >= 35 ? "Moderate" : "Light rain");
@@ -273,9 +271,9 @@ export function StormCellDetail({
       )}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Fact label={t("Rain")} tech={c.maxDbz != null && t("{n} dBZ at its strongest", { n: Math.round(c.maxDbz) })}>{c.maxDbz != null ? t(rainWord(c.maxDbz)) : "—"}</Fact>
-        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
+        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? t("Toward the {dir}, {speed}", { dir: t(compassWord(cellHeading(c.motion))), speed: fmt.wind(c.motion.speedKt * KT_TO_MS) }) : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <div className="col-span-2">
-          <Fact label={t("Hail")} tech={c.hailProb != null && t("{n}% chance of hail, {m}% of severe hail", { n: c.hailProb, m: c.severeHailProb ?? 0 })}>
+          <Fact label={t("Hail")} tech={c.hailProb != null && t("{n}% chance of hail in this storm, {m}% of {size} or larger", { n: c.hailProb, m: c.severeHailProb ?? 0, size: whole(fmt.precip(25.4)) })}>
             {c.maxHailIn != null && c.maxHailIn > 0 ? t("Up to {size}", { size: fmt.precip(c.maxHailIn * 25.4) }) : c.hailProb === 0 ? sentence(t("none")) : "—"}
           </Fact>
         </div>
