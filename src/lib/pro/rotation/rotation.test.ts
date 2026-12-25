@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Sweep } from "../nexrad/sweep";
-import { debrisArea } from "./debris";
+import settings from "../../../../trial-3d/rotation/settings.json";
+import { DEBRIS, debrisArea, hasDebris } from "./debris";
 import { findRotations } from "./find";
 import { columnOf, motionAhead, ownMotion, placeAt, Tracker, type Look, type Settings } from "./track";
 
@@ -50,6 +51,16 @@ describe("the debris sign's area", () => {
     expect(debrisArea(spot(1, 0.6, 0.98, 0, 0.001), made(() => 20, -30, 0.1), at, { correlation: 0.8, echo: 35 })).toBe(0);
     expect(debrisArea(spot(1, 0.98, 0.98, 0, 0.001), rain, at, { correlation: 0.8, echo: 35 })).toBe(0);
     expect(debrisArea(spot(1, 0.6, 0.98, 0, 0.001), rain, { x: 30, y: 25 }, { correlation: 0.8, echo: 35 })).toBe(0);
+  });
+});
+
+describe("the debris sign's rule", () => {
+  it("is the one that was picked and counted", () => expect(DEBRIS).toEqual(settings.debris));
+  it("needs strong rotation, enough area and a near radar, all three", () => {
+    expect(hasDebris(20, 60, 2)).toBe(true);
+    expect(hasDebris(19.9, 60, 2)).toBe(false);
+    expect(hasDebris(20, 60, 1.9)).toBe(false);
+    expect(hasDebris(40, 65, 10)).toBe(false);
   });
 });
 

@@ -16,16 +16,16 @@ const tor = reads.filter((r) => r.truth), none = reads.filter((r) => !r.truth);
 const far = (r: Read) => r.c.miles >= 40;
 const f1 = (x: number) => (x === x ? x.toFixed(1) : "–"), mi = (x: number) => f1(x / MILE), pc = (x: number) => Math.round(100 * x);
 /** Scans during the tornado where the followed column is within 5 km of it. */
-const held = (rs: Read[], s: Settings) => rs.flatMap((r) => { const f = follow(r, s); return f.steps.map((q) => ({ id: r.c.case, yes: q.error !== null && q.error <= OFF_KM })); });
+const held = (rs: Read[], s: Settings, again = false) => rs.flatMap((r) => { const f = follow(r, s, again); return f.steps.map((q) => ({ id: r.c.case, yes: q.error !== null && q.error <= OFF_KM })); });
 
 if (what === "choose") {
-  const tries: { s: Settings; y: number }[] = [];
+  const tries: { s: Settings; y: number; z: number }[] = [];
   for (const least of [10, 12.5, 15]) for (const reach of [3, 4, 5, 6]) for (const misses of [1, 2, 3]) {
     const s = { least, reach, misses, share: 0, over: 15 };
-    tries.push({ s, y: share(held(tor, s)) });
+    tries.push({ s, y: share(held(tor, s)), z: share(held(tor, s, true)) });
   }
   const best = Math.max(...tries.map((t) => t.y));
-  console.log(tries.map((t) => `${t.s.least} ${t.s.reach} ${t.s.misses}: ${(100 * t.y).toFixed(1)}`).join("\n"));
+  console.log(tries.map((t) => `${t.s.least} ${t.s.reach} ${t.s.misses}: ${(100 * t.y).toFixed(1)}, beginning again after a loss ${(100 * t.z).toFixed(1)}`).join("\n"));
   const pick = tries.filter((t) => t.y >= best - 0.02).sort((a, b) => b.s.least - a.s.least || a.s.reach - b.s.reach || a.s.misses - b.s.misses)[0]!;
   let s = pick.s;
   const F = tor.map((r) => follow(r, s));
@@ -38,8 +38,8 @@ if (what === "choose") {
   s = { ...s, share: way.sh, over: way.over };
   const G = tor.map((r) => follow(r, s));
   const radii = radiiOf(ahead(tor, G, s));
-  const signs = CORRELATIONS.flatMap((correlation) => ECHOES.flatMap((echo) => [15, 20].flatMap((speed) => [0.5, 1, 2].map((area) => { const l: DebrisLimits = { correlation, echo, speed, area }; return { l, d: debris(reads, s, l, official) }; }))));
-  console.log(signs.map(({ l, d }) => `${l.correlation} ${l.echo} ${l.speed} ${l.area}: tornadoes ${d.right.length} flags ${d.flags} false ${d.bad} of ${d.columns}`).join("\n"));
+  const signs = CORRELATIONS.flatMap((correlation) => ECHOES.flatMap((echo) => [15, 20].flatMap((speed) => [0.5, 1, 2].flatMap((area) => [40, 60, 90].map((within) => { const l: DebrisLimits = { correlation, echo, speed, area, within }; return { l, d: debris(reads, s, l, official) }; })))));
+  console.log(signs.map(({ l, d }) => `${l.correlation} ${l.echo} ${l.speed} ${l.area} within ${l.within}: tornadoes ${d.right.length} flags ${d.flags} false ${d.bad} of ${d.columns}`).join("\n"));
   const least = Math.min(...signs.map((x) => (x.d.right.length ? x.d.bad : Infinity)));
   const sign = signs.filter((x) => x.d.bad === least).sort((a, b) => b.d.right.length - a.d.right.length || b.l.area - a.l.area || b.l.speed - a.l.speed || b.l.echo - a.l.echo || a.l.correlation - b.l.correlation)[0]!;
   writeFileSync(settingsFile!, JSON.stringify({ follow: s, debris: sign.l, leads: LEADS, radiiKm: radii, cases: { tornadoes: tor.length, without: none.length } }, null, 1) + "\n");
@@ -65,6 +65,8 @@ for (const [name, is] of bands) {
   const err = steps.filter((x) => x.q.error !== null && x.q.error < 1e6).map((x) => ({ id: x.id, e: x.q.error! }));
   line(`${name}: tornadoes, scans`, [at.length, steps.length]);
   line(`${name}: a shown column within 5 mi, % of scans`, pcr(steps.map((x) => ({ id: x.id, yes: x.q.found }))));
+  line(`${name}: the same 25 km beside the tornado, %`, pc(at.reduce((a, { f }) => a + f.steps.reduce((p, q) => p + q.chance, 0) / Math.max(1, f.steps.length), 0) / Math.max(1, at.length)));
+  line(`${name}: first track alone within 5 km, % of scans`, pcr(held(at.map((x) => x.r), s).map((x) => x)));
   line(`${name}: never found`, at.filter(({ f }) => !f.steps.some((q) => q.found)).length);
   line(`${name}: followed column within 5 km, % of scans`, pcr(steps.map((x) => ({ id: x.id, yes: x.q.error !== null && x.q.error <= OFF_KM }))));
   line(`${name}: place off, middle, miles`, mir(err, 0.5));
@@ -80,6 +82,7 @@ line("without: lost within 30 min", `${N.filter((f) => f.losses).length} of ${N.
 line("without: jumped", `${N.filter((f) => f.jumps).length} of ${N.filter((f) => f.starts).length}`);
 line("without, warned: found", `${N.filter((f, i) => f.starts && none[i]!.c.warned).length} of ${none.filter((r) => r.c.warned).length}`);
 line("shown columns in 60 km, a scan: tornado, without", [F, N].map((v) => f1(v.flatMap((f) => f.steps).reduce((a, q) => a + q.shown.length, 0) / v.flatMap((f) => f.steps).length)));
+line("of these with 15 m/s and more", [F, N].map((v) => f1(v.flatMap((f) => f.steps).reduce((a, q) => a + q.shown.filter((t) => t.columns.at(-1)!.speed >= 15).length, 0) / v.flatMap((f) => f.steps).length)));
 const max = (v: ReturnType<typeof follow>[]) => v.filter((f) => f.starts).map((f) => Math.max(...f.steps.map((q) => q.column?.speed ?? 0))).sort((a, b) => a - b);
 line("strongest while followed, m/s, middle: tornado, without", [max(F), max(N)].map((v) => f1(v[v.length >> 1]!)));
 

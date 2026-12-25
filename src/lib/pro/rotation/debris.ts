@@ -3,7 +3,7 @@
  * right at a strong rotation. Rain, hail and birds can do one of these, seldom all of them at one place.
  * The limits were picked and counted in trial-3d/rotation/RESULT.md.
  */
-import { alignTo, centres, gateValues } from "../nexrad/polar";
+import { alignTo, centres, worth } from "../nexrad/polar";
 import { groundRange, type Sweep } from "../nexrad/sweep";
 
 const DEG = Math.PI / 180;
@@ -17,7 +17,15 @@ export interface DebrisLimits {
   speed: number;
   /** Joined gates of at least this area, square km. */
   area: number;
+  /** Not further from the radar than this, miles: there the beam is too wide and too high. */
+  within: number;
 }
+
+/** Picked on the choosing part (trial-3d/rotation/settings.json). */
+export const DEBRIS: DebrisLimits = { correlation: 0.8, echo: 40, speed: 20, area: 2, within: 40 };
+
+/** Whether a rotation of this strength (m/s), this far from the radar (km), with this area of `debrisArea` has the debris sign. */
+export const hasDebris = (speed: number, km: number, area: number, l: DebrisLimits = DEBRIS): boolean => speed >= l.speed && area >= l.area && km <= l.within * 1.609344;
 
 /** How near to the rotation it has to be, km. */
 export const DEBRIS_KM = 3;
@@ -33,13 +41,13 @@ export function debrisArea(corr: Sweep, echo: Sweep, at: { x: number; y: number 
   const g0 = Math.max(0, Math.floor((d - DEBRIS_KM - 1 - corr.firstGateKm) / corr.gateKm)), g1 = Math.min(G - 1, Math.ceil((d + DEBRIS_KM + 1 - corr.firstGateKm) / corr.gateKm));
   const W = g1 - g0 + 1;
   if (!rows.length || W < 1 || R < 1) return 0;
-  const cc = gateValues(corr), z = gateValues(echo), under = alignTo(echo, corr);
+  const cc = worth(corr), z = worth(echo), under = alignTo(echo, corr);
   const hit = new Uint8Array(rows.length * W);
   rows.forEach(({ r }, i) => {
     const q = under.radial[r]!;
     for (let g = g0; g <= g1; g++) {
-      const c = cc[r * G + g]!, j = under.gate[g]!;
-      if (!(c >= NOISE && c < limits.correlation) || q < 0 || j < 0 || !(z[q * echo.nGates + j]! >= limits.echo)) continue;
+      const c = cc[corr.data[r * G + g]!]!, j = under.gate[g]!;
+      if (!(c >= NOISE && c < limits.correlation) || q < 0 || j < 0 || !(z[echo.data[q * echo.nGates + j]!]! >= limits.echo)) continue;
       const km = groundRange(corr.firstGateKm + g * corr.gateKm, corr.elevation), a = az[r]! * DEG;
       if (Math.hypot(km * Math.sin(a) - at.x, km * Math.cos(a) - at.y) <= DEBRIS_KM) hit[i * W + g - g0] = 1;
     }

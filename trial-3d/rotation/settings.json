@@ -1,0 +1,43 @@
+{
+ "follow": {
+  "least": 10,
+  "reach": 5,
+  "misses": 3,
+  "share": 0.75,
+  "over": 20
+ },
+ "debris": {
+  "correlation": 0.8,
+  "echo": 40,
+  "speed": 20,
+  "area": 2,
+  "within": 40
+ },
+ "leads": [
+  0,
+  5,
+  10,
+  15,
+  20
+ ],
+ "radiiKm": {
+  "near": [
+   5.75,
+   5.75,
+   10.79,
+   10.79,
+   23.06
+  ],
+  "far": [
+   6.75,
+   7.92,
+   10.47,
+   14.21,
+   14.21
+  ]
+ },
+ "cases": {
+  "tornadoes": 39,
+  "without": 40
+ }
+}

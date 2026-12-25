@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { motionAhead, Tracker, type Column, type Look, type Settings, type Track } from "../../../src/lib/pro/rotation/track";
-import type { DebrisLimits } from "../../../src/lib/pro/rotation/debris";
+import { hasDebris, type DebrisLimits } from "../../../src/lib/pro/rotation/debris";
 import { CORRELATIONS, ECHOES, fromRadar, type Low, type Scan } from "./scans";
 
 const MILE = 1.609344, NEAR_KM = 5 * MILE, START_KM = 10, OFF_KM = 5;
@@ -58,9 +58,16 @@ export function load(folder: string, part: string): Read[] {
 export interface Step { time: number; end: number; found: boolean; following: boolean; error: number | null; other: boolean; lead: { own: (number | null)[][]; } | null; column: Column | null; t: Track | null; shown: number; ahead: { x: number; y: number }[] | null }
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** One case, followed as a live run would. */
-export function follow(r: Read, s: Settings) {
-  const tracker = new Tracker(s), steps: { look: Look; shown: Track[]; followed: Track | null; column: Column | null; error: number | null; found: boolean }[] = [];
+/** How often a shown column would be within 5 miles of a place that isn't the tornado's: eight places 25 km away from it. */
+function chance(r: Read, shown: Track[]): number {
+  let hits = 0;
+  for (let a = 0; a < 8; a++) if (shown.some((t) => { const c = t.columns.at(-1)!, p = r.truth?.(c.time); return !!p && dist(c, { x: p.x + 25 * Math.cos((a * Math.PI) / 4), y: p.y + 25 * Math.sin((a * Math.PI) / 4) }) <= NEAR_KM; })) hits++;
+  return hits / 8;
+}
+
+/** One case, followed as a live run would. `again`: after a loss it begins again at the column nearest to the tornado, which a live run can't know. */
+export function follow(r: Read, s: Settings, again = true) {
+  const tracker = new Tracker(s), steps: { look: Look; shown: Track[]; followed: Track | null; column: Column | null; error: number | null; found: boolean; chance: number }[] = [];
   let mine: Track | null = null, losses = 0, starts = 0;
   for (const look of r.looks) {
     const shown = tracker.look(look);
@@ -70,14 +77,14 @@ export function follow(r: Read, s: Settings) {
     const last = (t: Track) => t.columns.at(-1)!;
     const off = shown.map((t) => { const p = here(last(t)); return p ? dist(last(t), p) : Infinity; });
     if (mine?.over) (losses++, (mine = null));
-    if (!mine && (r.truth || !starts)) {
+    if (!mine && (!starts || (r.truth && again))) {
       // A tornado: the shown column nearest to it. Without one: nearest to where the radars' list had it.
       const d = r.truth ? off : shown.map((t) => (look.time <= r.c.seen!.t * 1000 + 10 * 60_000 ? dist(last(t), fromRadar(r.radar, r.c.seen!.lat, r.c.seen!.lon)) : Infinity));
       const i = d.indexOf(Math.min(...d));
       if (d[i]! <= START_KM) (mine = shown[i]!), starts++;
     }
     const column = mine && shown.includes(mine) ? last(mine) : null;
-    steps.push({ look, shown, followed: mine, column, error: column && r.truth ? off[shown.indexOf(mine!)]! : null, found: off.some((d) => d <= NEAR_KM) });
+    steps.push({ look, shown, followed: mine, column, error: column && r.truth ? off[shown.indexOf(mine!)]! : null, found: off.some((d) => d <= NEAR_KM), chance: chance(r, shown) });
   }
   let jumps = 0, was = false;
   steps.forEach((q, i) => {
@@ -151,7 +158,7 @@ export function range<T extends { id: number }>(v: T[], day: (id: number) => str
 /** The small-sample 90% mark: of n cases the (n + 1) · 0.9th. */
 export const mark90 = (v: { id: number; e: number }[]) => { const n = new Set(v.map((x) => x.id)).size; return quantile(v, Math.min(1, (0.9 * (n + 1)) / n)); };
 
-export const debrisAt = (c: Column, l: DebrisLimits) => c.speed >= l.speed && (c as unknown as Low).debris[CORRELATIONS.indexOf(l.correlation)]![ECHOES.indexOf(l.echo)]! >= l.area;
+export const debrisAt = (c: Column, l: DebrisLimits) => hasDebris(c.speed, Math.hypot(c.x, c.y), (c as unknown as Low).debris[CORRELATIONS.indexOf(l.correlation)]![ECHOES.indexOf(l.echo)]!, l);
 
 /** Every shown column of every scan of all cases with the sign, right or false. */
 export function debris(reads: Read[], s: Settings, l: DebrisLimits, tornadoes: { t0: number; t1: number; lat: number[]; lon: number[]; knots: any }[]) {

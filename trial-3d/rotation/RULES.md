@@ -66,3 +66,8 @@ On the choosing part only:
 
 ## The width of the beam
 Worked out for a beam of 0.95 degrees at the lowest usual tilt of 0.5 degrees, with the usual bending in air (`beam.ts`), and shown for 20, 40, 60 and 80 miles. Lower than the beam's edge nothing is seen.
+
+## Changed after a first look at the choosing part, before the counting part was read (2026-12-25)
+1. **Settings are chosen by the first track alone.** After a loss, following began again at the column nearest to the tornado. A live run can't know which one that is, and the choice of settings gained by it. So now a scan after a loss counts as not held. Both numbers are given.
+2. **A check against chance.** With weak limits there are many columns in a line of storms, and one is easily near the tornado by luck. So "found" is also counted for eight places 25 km beside the tornado.
+3. **The debris sign gets a distance limit,** picked with its other limits: 40, 60 or 90 miles from the radar. The false ones came mostly from far away, where the beam is wide and high.
