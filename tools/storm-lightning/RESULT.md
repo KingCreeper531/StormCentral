@@ -2,7 +2,7 @@
 
 Counted 2026-12-25, once, with the frozen version (`final/`, unchanged by its hashes before and after), by the rule written before (`final/RULE.md`, `BEFORE-THE-COUNT.md`). All lines: `check-days-count.txt`. 60 days nobody had looked at, 153,070 first strokes. Ranges are 99%. **Both parts hold.**
 
-**Over the MRMS chance only.** NOAA's LightningCast wasn't compared, so this is not "better than NOAA". **Thunder heard means go inside, whatever the number says; a low chance is never "safe".**
+**Over the MRMS chance only.** NOAA's LightningCast was compared later, see `CAST-RESULT.md`: ours is ahead for a stroke in 30 minutes, no difference is shown for 60. So this is not "better than NOAA". **Thunder heard means go inside, whatever the number says; a low chance is never "safe".**
 
 ## A. First strokes: holds
 Places within 10 km of a stroke to the ground in the next 30 minutes that had none in the 30 minutes before, on the same ground. These are places at a moment, not storms.
@@ -31,4 +31,4 @@ Places within 10 km of a stroke to the ground in the next 30 minutes that had no
 46.2 there, 43.3 here; over the MRMS chance +26.2 there, +24.2 here; over the moved chance +12.5 there, +11.5 here. A little less everywhere, as expected on days nobody has seen, and inside the ranges.
 
 ## Not tested
-LightningCast; the 60-minute chance; anywhere outside the 48 states or more than 40 km from where people live; a live run; times with missing radar or strokes, which are left out. "Struck" is the ground network's word. **These 60 days are used up:** any changed version, also one with the 2 to 4 points repaired, needs new days.
+The MRMS 60-minute chance; anywhere outside the 48 states or more than 40 km from where people live; a live run; times with missing radar or strokes, which are left out. "Struck" is the ground network's word. **These 60 days are used up:** any changed version, also one with the 2 to 4 points repaired, needs new days.

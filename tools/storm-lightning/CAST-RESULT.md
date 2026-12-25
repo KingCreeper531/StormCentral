@@ -2,6 +2,20 @@
 
 By the rules of `LIGHTNINGCAST.md`. LightningCast is NOAA's and the University of Wisconsin's own published model, version 1.4.4, run here on archived pictures. First ones seen, of 100, on the same ground, 99% ranges. Places at a moment, not storms.
 
+## The answer: the 50 check days
+Counted once, 2026-12-25, with nothing changed since the rules (282 times; all lines in `cast-check-days-count.txt`).
+
+| Question | Ours | LightningCast | Difference | Without the 3 biggest days | |
+|---|---|---|---|---|---|
+| S, its own: a flash seen from space in 60 minutes | 67.4 [65.4 to 69.4] | 65.8 [62.4 to 68.6] | +1.6 [-0.8 to 4.1] | +1.8 [-0.6 to 4.5] | **no difference shown** |
+| M, between: a stroke in 60 minutes | 27.4 [24.8 to 30.0] | 26.6 [23.4 to 29.5] | +0.8 [-2.3 to 3.9] | +1.5 [-1.6 to 4.4] | **no difference shown** |
+| A, ours: a stroke in 30 minutes | 43.9 [40.1 to 47.8] | 36.8 [32.7 to 40.5] | **+7.2 [3.2 to 11.2]** | +8.0 [4.1 to 11.9] | **ours ahead** |
+
+- **For the next hour LightningCast is as good as ours,** as far as these days can tell. Ours is ahead only for the question it was made for. **So not "better than LightningCast".** Ours was narrowly ahead in S on the open days; that didn't hold here.
+- By day (18 to 22 UTC) the 60-minute questions are level: S -1.5 [-3.9 to 1.0], M -0.5 [-4.1 to 3.0]. By night (02 and 04 UTC) ours is ahead in S, +5.6 [2.6 to 9.3]; in M +3.1 [-1.0 to 7.9] shows nothing.
+- In A beside them, same days: the MRMS chance 20.1 [18.5 to 21.8], moved along 32.0 [29.0 to 35.0].
+- Our side had been counted on these days before (`RESULT.md`), LightningCast not. The numbers differ a little from there because the days and times differ.
+
 ## On the 37 open days (counted 2026-12-25 03:59 UTC, 208 times; all lines in `cast-open-days.txt`)
 | Question | Ours | LightningCast | Difference | Without the 3 biggest days | |
 |---|---|---|---|---|---|

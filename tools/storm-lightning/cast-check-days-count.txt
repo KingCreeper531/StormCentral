@@ -1,0 +1,203 @@
+50 days, 282 times counted, left out for both: {'no truth': 6, 'no picture': 3, 'ours has no number': 9}. 99% ranges. Places at a moment, not storms.
+
+S, a flash in 60 minutes (its own) | all | ground of MRMS 50% | 220226 first ones
+  ours                         16.7 [14.5, 19.2]
+  LightningCast at the place   17.9 [15.3, 20.4]
+  LightningCast within 10 km   17.8 [15.2, 20.3]
+  MRMS                         8.0 [7.4, 8.8]
+  MRMS moved along             15.2 [13.6, 16.9]
+  ours more than LightningCast (place) -1.2 [-3.8, 1.2]; without the 3 biggest days -0.8 [-3.4, 1.6]
+
+S, a flash in 60 minutes (its own) | all | ground of LightningCast 50% | 220226 first ones   <- DECIDES
+  ours                         67.4 [65.4, 69.4]
+  LightningCast at the place   65.8 [62.4, 68.6]
+  LightningCast within 10 km   64.6 [61.0, 67.5]
+  MRMS                         11.0 [10.0, 12.3]  (covers less ground at any level)
+  MRMS moved along             24.1 [21.1, 28.2]  (covers less ground at any level)
+  ours more than LightningCast (place) 1.6 [-0.8, 4.1]; without the 3 biggest days 1.8 [-0.6, 4.5]
+
+S, a flash in 60 minutes (its own) | 18 to 22 UTC | ground of MRMS 50% | 130109 first ones
+  ours                         15.1 [12.8, 18.2]
+  LightningCast at the place   17.1 [14.0, 20.1]
+  LightningCast within 10 km   16.7 [13.7, 19.8]
+  MRMS                         7.9 [7.2, 8.8]
+  MRMS moved along             13.7 [11.8, 15.9]
+  ours more than LightningCast (place) -2.0 [-5.0, 1.0]; without the 3 biggest days -1.6 [-4.8, 1.5]
+
+S, a flash in 60 minutes (its own) | 18 to 22 UTC | ground of LightningCast 50% | 130109 first ones
+  ours                         66.2 [64.0, 68.9]
+  LightningCast at the place   67.8 [64.4, 70.7]
+  LightningCast within 10 km   65.9 [62.2, 68.9]
+  MRMS                         10.5 [9.3, 12.0]  (covers less ground at any level)
+  MRMS moved along             21.3 [17.9, 26.4]  (covers less ground at any level)
+  ours more than LightningCast (place) -1.5 [-3.9, 1.0]; without the 3 biggest days -1.1 [-3.5, 1.7]
+
+S, a flash in 60 minutes (its own) | 02 and 04 UTC | ground of MRMS 50% | 50914 first ones
+  ours                         19.2 [16.3, 21.6]
+  LightningCast at the place   19.3 [15.1, 23.1]
+  LightningCast within 10 km   19.1 [14.7, 22.8]
+  MRMS                         7.9 [7.0, 9.0]
+  MRMS moved along             17.9 [15.5, 19.9]
+  ours more than LightningCast (place) -0.1 [-3.3, 3.5]; without the 3 biggest days 0.6 [-2.5, 4.2]
+
+S, a flash in 60 minutes (its own) | 02 and 04 UTC | ground of LightningCast 50% | 50914 first ones
+  ours                         69.0 [63.0, 72.7]
+  LightningCast at the place   63.4 [56.6, 68.3]
+  LightningCast within 10 km   62.8 [55.7, 67.7]
+  MRMS                         11.4 [10.2, 12.9]  (covers less ground at any level)
+  MRMS moved along             29.1 [26.0, 32.4]
+  ours more than LightningCast (place) 5.6 [2.6, 9.3]; without the 3 biggest days 6.4 [3.1, 10.5]
+
+S, a flash in 60 minutes (its own) | no flash within 25 km yet | ground of MRMS 50% | 109748 first ones
+  ours                         6.5 [4.9, 8.9]
+  LightningCast at the place   5.9 [4.5, 7.3]
+  LightningCast within 10 km   5.7 [4.3, 7.0]
+  MRMS                         1.0 [0.8, 1.2]
+  MRMS moved along             4.1 [3.0, 5.2]
+  ours more than LightningCast (place) 0.6 [-0.9, 2.2]; without the 3 biggest days 0.8 [-0.7, 2.6]
+
+S, a flash in 60 minutes (its own) | no flash within 25 km yet | ground of LightningCast 50% | 109748 first ones
+  ours                         48.2 [45.6, 51.9]
+  LightningCast at the place   46.9 [42.9, 50.6]
+  LightningCast within 10 km   45.9 [41.6, 49.5]
+  MRMS                         3.5 [2.7, 4.6]
+  MRMS moved along             11.2 [8.4, 15.6]
+  ours more than LightningCast (place) 1.3 [-1.7, 4.5]; without the 3 biggest days 1.8 [-1.2, 5.1]
+
+M, a stroke in 60 minutes | all | ground of MRMS 50% | 170581 first ones   <- DECIDES
+  ours                         27.4 [24.8, 30.0]
+  LightningCast at the place   26.6 [23.4, 29.5]
+  LightningCast within 10 km   25.8 [22.5, 28.9]
+  MRMS                         13.1 [12.1, 14.3]
+  MRMS moved along             21.8 [19.7, 23.8]
+  ours more than LightningCast (place) 0.8 [-2.3, 3.9]; without the 3 biggest days 1.5 [-1.6, 4.4]
+
+M, a stroke in 60 minutes | all | ground of LightningCast 50% | 170581 first ones
+  ours                         77.4 [75.8, 79.1]
+  LightningCast at the place   75.1 [72.1, 77.7]
+  LightningCast within 10 km   73.8 [70.5, 76.4]
+  MRMS                         16.1 [15.0, 17.6]  (covers less ground at any level)
+  MRMS moved along             31.3 [28.0, 35.6]  (covers less ground at any level)
+  ours more than LightningCast (place) 2.3 [-0.0, 5.0]; without the 3 biggest days 2.5 [0.1, 5.4]
+
+M, a stroke in 60 minutes | 18 to 22 UTC | ground of MRMS 50% | 100074 first ones
+  ours                         24.6 [21.9, 27.6]
+  LightningCast at the place   25.2 [21.3, 28.9]
+  LightningCast within 10 km   24.2 [20.4, 28.2]
+  MRMS                         12.5 [11.6, 13.6]
+  MRMS moved along             19.4 [17.2, 21.8]
+  ours more than LightningCast (place) -0.5 [-4.1, 3.0]; without the 3 biggest days -0.0 [-3.8, 3.8]
+
+M, a stroke in 60 minutes | 18 to 22 UTC | ground of LightningCast 50% | 100074 first ones
+  ours                         75.8 [73.7, 77.9]
+  LightningCast at the place   76.3 [73.1, 78.8]
+  LightningCast within 10 km   74.3 [70.7, 77.1]
+  MRMS                         15.2 [14.0, 16.7]  (covers less ground at any level)
+  MRMS moved along             27.9 [24.2, 33.0]  (covers less ground at any level)
+  ours more than LightningCast (place) -0.5 [-2.8, 2.1]; without the 3 biggest days -0.2 [-2.6, 2.8]
+
+M, a stroke in 60 minutes | 02 and 04 UTC | ground of MRMS 50% | 39855 first ones
+  ours                         31.6 [28.7, 34.3]
+  LightningCast at the place   28.5 [23.6, 33.0]
+  LightningCast within 10 km   27.8 [22.7, 32.3]
+  MRMS                         13.6 [11.9, 15.4]
+  MRMS moved along             25.9 [23.0, 28.7]
+  ours more than LightningCast (place) 3.1 [-1.0, 7.9]; without the 3 biggest days 4.1 [0.2, 8.9]
+
+M, a stroke in 60 minutes | 02 and 04 UTC | ground of LightningCast 50% | 39855 first ones
+  ours                         80.3 [77.9, 82.4]
+  LightningCast at the place   74.3 [70.1, 78.0]
+  LightningCast within 10 km   73.6 [69.2, 77.3]
+  MRMS                         17.0 [15.1, 19.1]  (covers less ground at any level)
+  MRMS moved along             37.3 [33.8, 41.0]
+  ours more than LightningCast (place) 6.0 [2.8, 9.8]; without the 3 biggest days 6.9 [3.5, 11.0]
+
+M, a stroke in 60 minutes | no flash within 25 km yet | ground of MRMS 50% | 66316 first ones
+  ours                         8.9 [6.7, 11.9]
+  LightningCast at the place   7.9 [6.0, 9.7]
+  LightningCast within 10 km   7.7 [5.8, 9.6]
+  MRMS                         1.2 [0.9, 1.5]
+  MRMS moved along             5.4 [4.0, 6.8]
+  ours more than LightningCast (place) 1.0 [-1.1, 3.2]; without the 3 biggest days 1.3 [-0.9, 3.7]
+
+M, a stroke in 60 minutes | no flash within 25 km yet | ground of LightningCast 50% | 66316 first ones
+  ours                         55.1 [51.9, 59.4]
+  LightningCast at the place   53.8 [49.6, 57.5]
+  LightningCast within 10 km   52.6 [48.1, 56.3]
+  MRMS                         3.7 [2.8, 5.0]
+  MRMS moved along             12.9 [9.6, 18.1]
+  ours more than LightningCast (place) 1.4 [-2.1, 5.1]; without the 3 biggest days 1.8 [-1.8, 5.8]
+
+A, a stroke in 30 minutes (ours) | all | ground of MRMS 50% | 89231 first ones   <- DECIDES
+  ours                         43.9 [40.1, 47.8]
+  LightningCast at the place   36.8 [32.7, 40.5]
+  LightningCast within 10 km   35.3 [31.0, 39.1]
+  MRMS                         20.1 [18.5, 21.8]
+  MRMS moved along             32.0 [29.0, 35.0]
+  ours more than LightningCast (place) 7.2 [3.2, 11.2]; without the 3 biggest days 8.0 [4.1, 11.9]
+
+A, a stroke in 30 minutes (ours) | all | ground of LightningCast 50% | 89231 first ones
+  ours                         91.9 [90.6, 93.0]
+  LightningCast at the place   83.9 [81.1, 86.2]
+  LightningCast within 10 km   82.3 [79.2, 84.7]
+  MRMS                         23.7 [22.1, 25.7]  (covers less ground at any level)
+  MRMS moved along             44.0 [40.1, 48.5]  (covers less ground at any level)
+  ours more than LightningCast (place) 7.9 [5.7, 10.6]; without the 3 biggest days 8.1 [5.8, 11.1]
+
+A, a stroke in 30 minutes (ours) | 18 to 22 UTC | ground of MRMS 50% | 51132 first ones
+  ours                         40.7 [36.4, 45.4]
+  LightningCast at the place   35.8 [30.7, 40.5]
+  LightningCast within 10 km   33.9 [29.0, 38.7]
+  MRMS                         19.5 [18.1, 21.3]
+  MRMS moved along             29.0 [25.7, 32.5]
+  ours more than LightningCast (place) 4.9 [0.4, 9.7]; without the 3 biggest days 5.7 [0.9, 10.6]
+
+A, a stroke in 30 minutes (ours) | 18 to 22 UTC | ground of LightningCast 50% | 51132 first ones
+  ours                         91.1 [89.6, 92.6]
+  LightningCast at the place   85.8 [82.9, 88.0]
+  LightningCast within 10 km   83.7 [80.5, 86.2]
+  MRMS                         22.8 [21.2, 24.9]  (covers less ground at any level)
+  MRMS moved along             39.8 [35.4, 45.6]  (covers less ground at any level)
+  ours more than LightningCast (place) 5.4 [3.3, 7.9]; without the 3 biggest days 5.6 [3.4, 8.4]
+
+A, a stroke in 30 minutes (ours) | 02 and 04 UTC | ground of MRMS 50% | 21589 first ones
+  ours                         48.8 [44.7, 52.5]
+  LightningCast at the place   37.6 [31.1, 43.2]
+  LightningCast within 10 km   36.3 [29.4, 42.1]
+  MRMS                         20.0 [17.5, 22.6]
+  MRMS moved along             37.1 [32.8, 41.0]
+  ours more than LightningCast (place) 11.1 [6.2, 16.6]; without the 3 biggest days 12.8 [8.0, 18.3]
+
+A, a stroke in 30 minutes (ours) | 02 and 04 UTC | ground of LightningCast 50% | 21589 first ones
+  ours                         93.5 [91.7, 94.9]
+  LightningCast at the place   81.9 [77.6, 85.4]
+  LightningCast within 10 km   80.7 [76.3, 84.2]
+  MRMS                         23.8 [21.3, 26.7]  (covers less ground at any level)
+  MRMS moved along             50.8 [46.8, 54.7]
+  ours more than LightningCast (place) 11.6 [8.4, 15.7]; without the 3 biggest days 12.6 [9.1, 17.1]
+
+A, a stroke in 30 minutes (ours) | no flash within 25 km yet | ground of MRMS 50% | 19887 first ones
+  ours                         19.0 [14.5, 24.5]
+  LightningCast at the place   12.1 [9.3, 14.9]
+  LightningCast within 10 km   11.2 [8.3, 13.9]
+  MRMS                         2.2 [1.6, 3.0]
+  MRMS moved along             9.6 [6.7, 12.4]
+  ours more than LightningCast (place) 6.9 [3.3, 11.1]; without the 3 biggest days 7.0 [2.9, 11.7]
+
+A, a stroke in 30 minutes (ours) | no flash within 25 km yet | ground of LightningCast 50% | 19887 first ones
+  ours                         75.0 [71.3, 79.1]
+  LightningCast at the place   62.2 [57.0, 66.3]
+  LightningCast within 10 km   59.5 [54.3, 63.7]
+  MRMS                         6.5 [5.0, 8.5]
+  MRMS moved along             21.6 [16.3, 29.1]
+  ours more than LightningCast (place) 12.8 [9.5, 16.6]; without the 3 biggest days 13.0 [9.5, 17.1]
+
+Brier score after a curve made on other days, all places; how much better ours is than LightningCast, of 100 (deciding nothing)
+  S, a flash in 60 minutes (its own), against LightningCast at the place: +11.3 [+9.6, +13.3]
+  S, a flash in 60 minutes (its own), against LightningCast within 10 km: +14.4 [+13.0, +16.0]
+  A, a stroke in 30 minutes (ours), against LightningCast at the place: +23.2 [+21.4, +24.8]
+  A, a stroke in 30 minutes (ours), against LightningCast within 10 km: +26.6 [+25.0, +28.1]
+
+LightningCast's own word for its own question, at the place and within 10 km: said, came (no curve)
+  LightningCast at the place: 14 -> 8; 25 -> 14; 35 -> 21; 45 -> 28; 55 -> 36; 65 -> 44; 75 -> 52; 85 -> 64; 96 -> 86
+  LightningCast within 10 km: 14 -> 4; 25 -> 7; 35 -> 11; 45 -> 16; 55 -> 21; 65 -> 28; 75 -> 36; 85 -> 46; 97 -> 73
