@@ -22,3 +22,12 @@ Written 2026-12-25, 08:25 UTC, before any warning's motion was read or anything 
 ## From numbers to words
 - **"From about 2:20 AM":** the earliest the storm has to be expected. On A the smallest simple step is looked for (5, 10, 15 or 20 minutes, or a quarter, a third, half of the minutes told, whichever is smaller in the middle) so that at 90 of 100 towns where the storm came it wasn't there before. B has to give 90, or a range that has 90 in it.
 - **A wider cone** (3, 5, 8 or 10 km at the storm, a fifth, 0.3 or 0.4 of the way, and as far behind the point as it is wide there): the smallest that names 90 of 100 of the towns inside the outline that were hit, with its price in towns named for nothing. If none does, that is said, and what a sentence would have to say for the rest.
+
+## What B has to confirm (written 2026-12-25, 08:36 UTC, after A was counted and before B is opened)
+Checked on A first: at the warnings' own points, moved on to now, 45 dBZ lies within 10 km at 80 of 100 severe thunderstorm points and 78 of 100 tornado points. Moved the wrong way it is far less, so direction and place are read rightly. But one evening, 13 November 2021, has half of all named towns of A, and its flat storms never had 45 dBZ. So B is also read with each warning counting the same. Snow squalls (3 warnings) have no 45 dBZ at all and are left out: nothing is said about them.
+
+Chosen on A, to be read once on B (`check_path.py`):
+1. **The time alone comes too late:** the storm is there 5 minutes or more before it at more than 10 of 100.
+2. **Up to 15 minutes told: "any minute". Beyond: "from about" 15 minutes before the time.** At 90 of 100 towns the storm isn't there earlier.
+3. **A town inside the outline that isn't named isn't safer** than one that is.
+4. **8 km to each side of the storm and behind it, instead of 1.5 km,** names at least 15 of 100 more of the towns that are reached, and not more for nothing. No cone came to 90 of 100 on A (at most 65), so none may stand for "these are the towns".
