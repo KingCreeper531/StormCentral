@@ -1,8 +1,8 @@
 # TORP as a second opponent
 
-**Proposal, 2026-12-25 03:15 UTC.** Nothing here is in force yet. It goes into RULES.md and `judge.py` (version 5) once its rules are agreed, before the exam and before any block. No exam day and no block has been opened.
+Written 2026-12-25 03:02 UTC. **Agreed by the parent session at 03:05 UTC:** the two bars, the count on the 420 open days first, and the second form. It goes into RULES.md and `judge.py` as version 5 once a second reader has been through it, before the exam and before any block. No exam day and no block has been opened.
 
-TORP is NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189)): 500 trees on the lowest scan of one radar. Its trained model isn't public, so the opponent is **a rebuild of the published recipe**, and every sentence about it says so.
+TORP is NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189), notes in `TORP-PAPER.md`): 500 trees on the lowest scan of one radar. Its trained model isn't public, so the opponent is **a rebuild of the published recipe**, and every sentence about it says so.
 
 ## Does a second opponent fit the proof?
 Yes. The four limits stay as they are.
@@ -50,4 +50,4 @@ A weak rebuild would make the win worthless. So:
 Exam and block could go ahead with ProbTor alone without losing the block for TORP, if this is written down before the opening: the SHA-256 of the candidate's marks is published at once, the block's list stays secret until TORP has been counted on it, and the rebuild is frozen without anybody who builds it knowing the list or the days' results.
 
 ## What isn't known
-- Whether NOAA runs a newer TORP than the paper's. Its real output for past days wasn't found in public. Only that could show "better than TORP" without the word rebuild.
+- Whether NOAA runs a newer TORP than the paper's. One that also learns from the hour before a tornado was planned in 2023. Its real output for past days wasn't found in public. Only that could show "better than TORP" without the word rebuild.
