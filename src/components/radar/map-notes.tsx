@@ -20,6 +20,7 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { useLoop } from "./loop-context";
 import { GroundNote } from "./ground-note";
+import { NextHour } from "./next-hour-parts";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
@@ -51,6 +52,7 @@ export function LayerLegends({ data: d }: { data: RadarData }) {
   return (
     <>
       {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} outside={outside} />}
+      {layers.showNextHour && <NextHour as="legend" data={d} />}
       {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} outside={outside} />}
     </>
   );
@@ -205,6 +207,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />
+          {!calm && layers.showNextHour && <NextHour as="line" data={d} />}
         </div>
       )}
       <LoopNotes data={d} legends={legends} led={led} />

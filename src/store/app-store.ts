@@ -1,5 +1,6 @@
 "use client";
 
+import type { NextHourKind } from "@/lib/next-hour/next-hour";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
@@ -44,6 +45,9 @@ export interface RadarSettings {
   outlookKind: OutlookKind;
   /** Our own automatic, unofficial storm outlook, an experiment (lib/auto-outlook). */
   showAutoOutlook: boolean;
+  /** Our own chance of rain or storms within the next hour (Experiment; lib/next-hour). */
+  showNextHour: boolean;
+  nextHourKind: NextHourKind;
   /** Community spotter reports. */
   showReports: boolean;
   /** Official NWS local storm reports. */
@@ -238,6 +242,8 @@ export const DEFAULT_RADAR: RadarSettings = {
   showOutlook: false,
   outlookKind: "categorical",
   showAutoOutlook: false,
+  showNextHour: false,
+  nextHourKind: "rain",
   showReports: true,
   showStormReports: true,
   showCells: true,
@@ -317,6 +323,8 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showSpotterWarnings: r.showSpotterWarnings !== false,
     showTvs: r.showTvs !== false,
     showAutoOutlook: r.showAutoOutlook === true,
+    showNextHour: r.showNextHour === true,
+    nextHourKind: oneOf(r.nextHourKind, ["rain", "storms"], d.nextHourKind),
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,

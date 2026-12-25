@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LocateFixed, Monitor, Moon, Radio, Sun, UserRound } from "lucide-react";
+import { ChevronDown, LocateFixed, Monitor, Moon, Radio, Search, Sun, UserRound } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { hostSnapshot, type Host } from "./host";
@@ -16,7 +16,7 @@ import { convertDistanceKm, presetOf, type DistanceUnit, type HeightUnit, type P
 import { MAX_GAUGE_RADIUS_KM, RADIUS_KM, RADIUS_MI, useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useForecast, useSession } from "@/hooks/queries";
-import { useGeolocate } from "@/hooks/use-geolocate";
+import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { preloadPart, usePart } from "@/hooks/use-part";
 import { useSyncOn } from "@/hooks/use-settings-sync";
 import { useSoon } from "@/hooks/use-soon";
@@ -266,6 +266,7 @@ function LocationPanel() {
   const place = useAppStore((s) => s.location.name);
   const unit = useAppStore((s) => s.units.distance);
   const { locate, state, error } = useGeolocate();
+  const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const t = useT();
   const locating = state === "locating";
   return (
@@ -291,6 +292,12 @@ function LocationPanel() {
         <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
           {t(error)}
         </p>
+      )}
+      {error === TYPE_ON_LINUX && (
+        <Button size="sm" className="mt-2" onClick={() => setPaletteOpen(true)}>
+          <Search className="size-4" aria-hidden />
+          {t("Type your town")}
+        </Button>
       )}
     </Section>
   );

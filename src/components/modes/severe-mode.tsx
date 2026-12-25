@@ -40,7 +40,7 @@ import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
 import type { Detent } from "../ui/sheet";
 
 /** An upright tablet: beside the column the map is narrow and has height to spare. */
-const TALL_QUERY = "(max-width: 1023px) and (min-height: 900px)";
+const TALL_QUERY = "(width < 64rem) and (min-height: 900px)";
 /** Where a detail fits on the map between the legend and the tools. Elsewhere it takes the list's place in the panel. */
 const FLOAT_QUERY = "(min-width: 1420px) and (min-height: 600px)";
 const DETAIL_W = 380;
