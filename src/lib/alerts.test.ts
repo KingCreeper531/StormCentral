@@ -103,7 +103,7 @@ describe("normalizeAlert", () => {
 
 describe("keepFailedSources", () => {
   const now = Date.UTC(2026, 11, 21, 18);
-  const alert = (id: string, source: AlertSource, endsInMin = 60) => ({ id, source, rank: 1, expires: new Date(now + endsInMin * 60_000).toISOString(), ends: null }) as unknown as WeatherAlert;
+  const alert = (id: string, source: AlertSource, endsInMin = 60) => ({ id, source, event: "Wind Advisory", tags: [], rank: 1, expires: new Date(now + endsInMin * 60_000).toISOString(), ends: null }) as unknown as WeatherAlert;
   const answer = (alerts: WeatherAlert[], failed: AlertSource[] = []): HazardsResponse => ({ alerts, failed, updated: "" });
   const before = answer([alert("watch", "nws"), alert("over", "nws", -1), alert("md", "spc")]);
 
@@ -114,6 +114,30 @@ describe("keepFailedSources", () => {
     // It fails again: still counted from when they were loaded, and dropped after 15 minutes.
     expect(keepFailedSources(answer([], ["nws"]), out, now, now + 5 * 60_000).kept).toEqual({ nws: now - 120_000 });
     expect(keepFailedSources(answer([], ["nws"]), out, now, now + 14 * 60_000).alerts).toEqual([]);
+  });
+
+  it("one to take cover for stays until its own end, in every country, and the list says how old it is", () => {
+    const as = (a: WeatherAlert, more: Partial<WeatherAlert>) => ({ ...a, category: "warning", ...more }) as WeatherAlert;
+    const had = answer([
+      as(alert("tornado", "eccc"), { event: "Tornado Warning", severity: "Severe" }), as(alert("red", "eccc", 30), { event: "Rainfall Warning", severity: "Extreme" }), as(alert("orange", "eccc"), { event: "Snow Squall Warning", severity: "Severe" }),
+      as(alert("emergency", "nws"), { event: "Flash Flood Warning", tags: ["FLASH FLOOD EMERGENCY"] }), as(alert("us", "nws"), { event: "Flood Warning", severity: "Extreme" }), as(alert("orkan", "dwd"), { event: "Extreme Windböen", severity: "Extreme" }),
+    ]);
+    const all = ["eccc", "nws", "dwd"] as AlertSource[];
+    const loaded = now - 60_000;
+    let list = had;
+    const ids = (min: number) => {
+      list = keepFailedSources(answer([], all), list, list === had ? loaded : now, now + min * 60_000);
+      return list.alerts.map((a) => a.id).sort();
+    };
+    expect(ids(1)).toHaveLength(6);
+    expect(ids(20)).toEqual(["emergency", "orkan", "red", "tornado"]);
+    expect(list.kept).toEqual({ eccc: loaded, nws: loaded, dwd: loaded });
+    expect(list.failed).toEqual(all);
+    expect(ids(40)).toEqual(["emergency", "orkan", "tornado"]);
+    // Over at its own end, and with a list that came again.
+    expect(ids(70)).toEqual([]);
+    expect(list.kept ?? {}).toEqual({});
+    expect(keepFailedSources(answer([]), had, loaded, now + 20 * 60_000).alerts).toEqual([]);
   });
 
   it("keeps exactly what an answer says it lacks, and not what was cancelled", () => {

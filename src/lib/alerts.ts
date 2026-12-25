@@ -645,11 +645,14 @@ export function visibleHazards(hazards: readonly WeatherAlert[], warnings: reado
 
 /** How long a failed source's last polygons stay on the map. */
 const KEEP_MS = 15 * 60_000;
+/** One to take cover for, of any country: a tornado, and what is called the worst there is. It stays for as long as it's out. */
+const isGrave = (a: WeatherAlert) => /^(?:Tornado|Extreme Wind) Warning$/.test(a.event) || a.tags.some((tag) => tag === "PDS" || /EMERGENCY/.test(tag)) || ((a.source === "eccc" || a.source === "dwd") && a.category === "warning" && a.severity === "Extreme");
 
 /**
  * An answer with a source missing would wipe that source's watches and
  * advisories off the map: keep the ones from the last answer (`before`, loaded
- * at `loadedAt`) that haven't ended, for a while. When the answer says which
+ * at `loadedAt`) that haven't ended, for a while, and those to take cover for until their own end: with no word from
+ * there, that such a warning is gone is the worse mistake. `kept` says how old they are. When the answer says which
  * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
  * When the server's US list is old itself (`asOf`), it counts as kept since then.
  */
@@ -665,11 +668,11 @@ export function keepFailedSources(next: HazardsResponse, before: HazardsResponse
   for (const source of next.failed) {
     if (source === "nws" && lacking) continue;
     const at = before.kept?.[source] ?? (before.failed.includes(source) && !(source === "nws" && missing) ? undefined : loadedAt);
-    if (at != null && now - at < KEEP_MS) kept[source] = at;
+    if (at != null && (now - at < KEEP_MS || before.alerts.some((a) => a.source === source && isGrave(a) && on(a)))) kept[source] = at;
   }
   if (!Object.keys(kept).length && !lacking) return next;
   const have = new Set(next.alerts.map((a) => a.id));
-  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a));
+  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a) && (now - kept[a.source]! < KEEP_MS || isGrave(a)));
   return {
     ...next,
     alerts: [...next.alerts, ...held, ...old].sort((a, b) => b.rank - a.rank),
