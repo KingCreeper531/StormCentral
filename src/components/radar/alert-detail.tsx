@@ -211,7 +211,7 @@ export function AlertDetail({
   const tags = a.hazards.tornado ? a.tags.filter((tag) => tag !== "OBSERVED") : a.tags;
   const issued = (
     <>
-      <p className="text-xs text-ink-3">{a.sender}</p>
+      {!whole && <p className="text-xs text-ink-3">{a.sender}</p>}
       <p className="text-xs text-ink-3 tabular">
         {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: until }).replace(/, $/, "") : !whole && whenLine(a, timeZone, now, t)}
       </p>
@@ -334,6 +334,8 @@ export function AlertDetail({
             {t("Open the product on {site}", { site: new URL(link).hostname.replace(/^www\./, "") })} ↗
           </a>
         )}
+        {/* The sheet's own lines name the agency; which of its offices it was matters least. */}
+        {whole && <p className="mt-3 text-xs text-ink-3">{a.sender}</p>}
       </div>
 
       {/* After what the warning says and what to do: an estimate never pushes that down. */}
