@@ -64,7 +64,7 @@ export function SelectionBody({
       return <StormReportDetail report={a.report} {...common} />;
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.warnings, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     }
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
