@@ -8,7 +8,7 @@ import { Segmented } from "../ui/segmented";
 import { SnowLegend } from "./snow-legend";
 
 /** Layer menu: the snow overlay (off, WPC's Day 1–3 chance of snow, NOHRSC's depth now), its threshold and key. */
-export function SnowField({ settings, onChange }: { settings: RadarSettings; onChange: (r: Partial<RadarSettings>) => void }) {
+export function SnowField({ settings, outside, onChange }: { settings: RadarSettings; /** The place isn't in the lower 48 states. */ outside: boolean; onChange: (r: Partial<RadarSettings>) => void }) {
   const t = useT();
   const { units } = useFormat();
   const forecast = settings.snow !== "off" && settings.snow !== "depth";
@@ -41,7 +41,7 @@ export function SnowField({ settings, onChange }: { settings: RadarSettings; onC
           options={SNOW_THRESHOLDS.map((n) => ({ value: n, label: `≥ ${snowThresholdLabel(n, units.precip === "mm")}` }))}
         />
       )}
-      {settings.snow !== "off" && <SnowLegend map={settings.snow} threshold={settings.snowThreshold} variant="plain" className="mt-2" />}
+      {settings.snow !== "off" && <SnowLegend map={settings.snow} threshold={settings.snowThreshold} outside={outside} variant="plain" className="mt-2" />}
       {forecast && <p className="label mt-1.5">{t("The Weather Prediction Center's chance of at least that much snow in each 24-hour day. Under the radar, so storms stay on top.")}</p>}
     </div>
   );

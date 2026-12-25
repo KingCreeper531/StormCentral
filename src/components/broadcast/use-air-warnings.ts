@@ -7,6 +7,7 @@ import { alertsUnknown } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { broadcastWarnings, placeAlerts, withOwnList } from "@/lib/broadcast/warnings";
 import type { WarningsState } from "@/lib/broadcast/model";
+import { useListOld } from "@/hooks/use-list-old";
 import { useAppStore } from "@/store/app-store";
 
 export interface AirWarnings {
@@ -18,6 +19,10 @@ export interface AirWarnings {
   /** The storm warnings in effect in the U.S., most serious first. */
   warnings: WeatherAlert[];
   state: WarningsState;
+  /** An archive stands in for the NWS's list: it can't say that there are none, and the picture credits it. */
+  standsIn: boolean;
+  /** The NWS's own list is old, which can't say that either. */
+  old: boolean;
   /** What the place's own list says besides. */
   local: { other: string | null; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; covered: boolean };
 }
@@ -39,9 +44,13 @@ export function useAirWarnings(): AirWarnings {
   const national = archived ? old.data : live.data;
   const own = archived ? undefined : local.data;
   const warnings = useMemo(() => broadcastWarnings(withOwnList(national, own), now), [national, own, now]);
-  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock);
-  const state: WarningsState = failed ? "failed" : national ? "ready" : "loading";
-  const known = !archived && !!own && !alertsUnknown(local, clock);
+  const standsIn = !archived && !!live.data?.from;
+  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock) || (standsIn && !warnings.length);
+  // Too old to say that there are none, and a new one is on its way. What it has stays on the picture for as long as it's in effect.
+  const [liveOld, localOld] = [useListOld(live, clock), useListOld(local, clock)];
+  const past = !archived && liveOld;
+  const state: WarningsState = failed ? "failed" : national && !(past && !warnings.length) ? "ready" : "loading";
+  const known = !archived && !!own && !past && !localOld && !alertsUnknown(local, clock);
   const { other, none } = useMemo(() => placeAlerts(own?.alerts ?? [], now), [own, now]);
-  return { now, clock, archived, warnings, state, local: { other: known ? other : null, all: known && none, covered: own?.covered !== false } };
+  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial, covered: own?.covered !== false } };
 }

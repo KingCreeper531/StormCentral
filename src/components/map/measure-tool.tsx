@@ -7,11 +7,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { haversineKm, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
+import type { Ends } from "@/lib/map/key-points";
 import { bearingLabel, greatCircleLine, measure, minutesToCover } from "@/lib/range-rings";
+import { cn } from "@/lib/utils";
+import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useFormat } from "@/hooks/use-format";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { IconButton } from "../ui/button";
+import { Told } from "../ui/told";
 import { claimClicks } from "./layers/use-layer-click";
 import { useGeoJsonLayers } from "./layers/use-geojson-source";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
@@ -23,7 +28,7 @@ const KT_PER_MS = 1.943844;
 /** MapLibre's default click tolerance (px): a press that moves this far is a drag, and gets no click. */
 const CLICK_PX = 3;
 
-type Ends = { a: LatLon | null; b: LatLon | null };
+const loadKeys = () => import("./measure-keys").then((m) => m.MeasureKeys);
 const toLatLon = (e: MapMouseEvent): LatLon => ({ lat: e.lngLat.lat, lon: e.lngLat.lng });
 
 /**
@@ -32,7 +37,8 @@ const toLatLon = (e: MapMouseEvent): LatLon => ({ lat: e.lngLat.lat, lon: e.lngL
  * over, Esc clears (with nothing to clear, it ends), the close button ends
  * it. While it's open it has the map's clicks (warnings, reports and cameras
  * don't open) and a mouse drag measures instead of panning; touch still pans
- * and zooms. Mounted inside the MapView only while measuring.
+ * and zooms. With the keyboard, a cross in the map's middle sets the points
+ * (measure-keys.tsx). Mounted inside the MapView only while measuring.
  */
 export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCell[]; onClose: () => void }) {
   const t = useT();
@@ -42,6 +48,12 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   const [ends, setEnds] = useState<Ends>({ a: null, b: null });
   /** With a mouse, the line follows the pointer until the end is placed. */
   const [hover, setHover] = useState<LatLon | null>(null);
+  /** The cross in the map's middle, while the keyboard measures: the line follows it instead. */
+  const [middle, setMiddle] = useState<LatLon | null>(null);
+  const { Part: Keys } = useDialogPart(loadKeys, true);
+  const words = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  usePanelFocus(card, "measure");
   const drag = useRef<{ start: LatLon; x: number; y: number; moved: boolean } | null>(null);
 
   useEffect(() => {
@@ -102,7 +114,7 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   useHotkeys({ Escape: () => (ends.a ? setEnds({ a: null, b: null }) : onClose()) });
 
   const { a } = ends;
-  const b = ends.b ?? (mouse ? hover : null);
+  const b = ends.b ?? middle ?? (mouse ? hover : null);
   const m = a && b && (a.lat !== b.lat || a.lon !== b.lon) ? measure(a, b) : null;
   const text = m ? t("{distance} at {bearing} {compass}", { distance: fmt.distanceKm(m.km), bearing: bearingLabel(m.bearing), compass: t(m.compass) }) : null;
 
@@ -126,6 +138,8 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   }, [a, cells]);
   const minutes = m && cell?.motion ? minutesToCover(m.km, cell.motion.speedKt) : null;
   const speed = cell?.motion ? fmt.wind(cell.motion.speedKt / KT_PER_MS) : "";
+
+  const hint = mouse ? t("Click two points or drag to measure") : t("Tap two points to measure");
 
   const line = dark ? "#ffd60a" : "#b45309";
   useGeoJsonLayers(
@@ -160,24 +174,32 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   );
 
   return (
-    <div role="status" className="on-frame map-card pointer-events-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] z-[35] flex w-max max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)] items-center gap-2 py-1 pr-1 pl-3">
-      <div className="min-w-0 text-[13px]">
-        {text ? (
-          <p className="font-semibold text-ink tabular">{text}</p>
-        ) : (
-          <p className="text-ink-2">{mouse ? t("Click two points or drag to measure") : t("Tap two points to measure")}</p>
-        )}
-        {minutes != null && (
-          <p className="text-xs text-ink-3 tabular">
-            {minutes < 120
-              ? t("~{n} min at this storm's speed ({speed})", { n: Math.max(1, Math.round(minutes)), speed })
-              : t("~{h} h at this storm's speed ({speed})", { h: Math.round(minutes / 60), speed })}
-          </p>
-        )}
+    <>
+      {Keys && map && <Keys map={map} box={card} words={words} ends={ends} onEnds={setEnds} onMiddle={setMiddle} onClose={onClose} />}
+      <div ref={card} tabIndex={-1} role="group" aria-label={t("Measure distance and bearing")} className={cn(
+        "on-frame map-card pointer-events-none outline-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] z-[35] flex w-max max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)] items-center gap-2 py-1 pr-1 pl-3",
+        // A phone on its side: beside the cross, not on it.
+        middle && "[@media(max-height:520px)]:left-[var(--map-tools-left,12px)] [@media(max-height:520px)]:max-w-[calc(50%-32px)] [@media(max-height:520px)]:translate-x-[var(--map-tools-shift,0px)]",
+      )}>
+        <Told>{middle ? null : ((!ends.b ? null : text) ?? hint)}</Told>
+        <div ref={words} className="min-w-0 text-[13px]">
+          {text ? (
+            <p aria-hidden className="font-semibold text-ink tabular">{text}</p>
+          ) : (
+            !middle && <p aria-hidden className="text-ink-2">{hint}</p>
+          )}
+          {minutes != null && (
+            <p className="text-xs text-ink-3 tabular">
+              {minutes < 120
+                ? t("~{n} min at this storm's speed ({speed})", { n: Math.max(1, Math.round(minutes)), speed })
+                : t("~{h} h at this storm's speed ({speed})", { h: Math.round(minutes / 60), speed })}
+            </p>
+          )}
+        </div>
+        <IconButton size="sm" label={t("Stop measuring")} onClick={onClose} className="pointer-events-auto">
+          <X className="size-4" aria-hidden />
+        </IconButton>
       </div>
-      <IconButton size="sm" label={t("Stop measuring")} onClick={onClose} className="pointer-events-auto">
-        <X className="size-4" aria-hidden />
-      </IconButton>
-    </div>
+    </>
   );
 }

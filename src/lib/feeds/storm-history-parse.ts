@@ -17,7 +17,9 @@
 import { haversineKm, type LatLon } from "../geo";
 import { iemTime, num } from "./storm-parse";
 import type { StormReport } from "./storm-reports";
+import { isCameKind, type WarningKey } from "../what-came-key";
 import { HAIL_SIZES } from "../warngen/products";
+import { trueNow } from "./true-time";
 
 /** A radar-estimated cell this close to the place (km, about 5 miles) counts as passing over it. */
 export const NEAR_KM = 8;
@@ -33,7 +35,7 @@ export const BUCKET_MIN = 10;
 const DAY_MS = 86_400_000;
 
 /** `YYYY-MM-DD` → the storm day's window (epoch ms), or null when it isn't a real date in range. */
-export function stormDay(date: string | null | undefined, now = Date.now()): { date: string; start: number; end: number } | null {
+export function stormDay(date: string | null | undefined, now = trueNow()): { date: string; start: number; end: number } | null {
   const m = date?.match(/^(\d{4})-(\d\d)-(\d\d)$/);
   if (!m) return null;
   const start = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, 12);
@@ -127,6 +129,8 @@ export interface PointWarning {
   tornado: string | null;
   /** IEM's page for the warning (text, polygon, verification). */
   url: string | null;
+  /** For asking what came of it (what-came.ts); null for kinds that isn't counted for. */
+  key: WarningKey | null;
 }
 
 /** IEM's sbw_by_point JSON → the warnings in effect at some point of [start, end), earliest first. */
@@ -143,6 +147,7 @@ export function parsePointWarnings(raw: unknown, start: number, end: number): Po
     const key = `${w.wfo}-${w.phenomena}-${w.eventid}-${issued.slice(0, 4)}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const [wfo, kind, number] = [String(w.wfo ?? ""), w.phenomena, num(w.eventid)];
     const path = typeof w.url === "string" && w.url.startsWith("/") ? w.url : null;
     const hail = num(w.issue_hailtag);
     const wind = num(w.issue_windtag);
@@ -156,6 +161,7 @@ export function parsePointWarnings(raw: unknown, start: number, end: number): Po
       windMph: wind != null && wind > 0 ? wind : null,
       tornado: typeof w.issue_tornadotag === "string" && w.issue_tornadotag ? w.issue_tornadotag : null,
       url: path ? `https://mesonet.agron.iastate.edu${path}` : null,
+      key: isCameKind(kind) && number != null && /^[A-Z]{3}$/.test(wfo) ? { wfo, kind, number, year: Number(issued.slice(0, 4)) } : null,
     });
   }
   return out.sort((a, b) => a.issued.localeCompare(b.issued));

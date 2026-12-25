@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BROWSER_FEED, HttpError } from "../api/http";
 import { BROWSER_FEED_PATHS, browserFeed } from "./browser";
 import type { AlertsResponse } from "../api/types";
@@ -60,6 +60,83 @@ describe("browserFeed", () => {
     expect(server).not.toHaveBeenCalled();
   });
 
+  describe("a place's warnings, when the weather service takes the question and says nothing", () => {
+    /** Another place each time: an answer is kept for a minute. */
+    let n = 0;
+    const place = () => `/api/alerts?lat=${(41 + ++n / 100).toFixed(2)}&lon=-90`;
+    const from = (who: string) => ({ alerts: [], updated: who });
+    const after = <T,>(ms: number, answer: T | Error) => new Promise<T>((ok, no) => setTimeout(() => (answer instanceof Error ? no(answer) : ok(answer)), ms));
+    /** What comes, after how many seconds, and when our server was asked; both begin with the question. */
+    async function ask(nws: () => Promise<object>, ours: () => Promise<object>, url = place()) {
+      setUpstreamTransport(nws);
+      const start = Date.now();
+      const seconds = () => (Date.now() - start) / 1000;
+      const asked: number[] = [];
+      const server = async () => {
+        asked.push(seconds());
+        return ours();
+      };
+      let got: { who: string; at: number } | undefined;
+      const later: { who: string; at: number }[] = [];
+      const who = (r: AlertsResponse) => (r.updated === "server" ? "server" : "nws");
+      browserFeed<AlertsResponse>(url, server as never, undefined, { part: (r) => void later.push({ who: who(r), at: seconds() }) }).then(
+        (r) => (got = { who: who(r), at: seconds() }),
+        (err: Error) => (got = { who: err.message, at: seconds() }),
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      return { ...got, asked, ...(later.length > 0 && { later }) };
+    }
+    const hangs = () => after(12_000, new DOMException("", "TimeoutError"));
+    beforeEach(async () => {
+      vi.stubGlobal("window", {}); // in a browser a place's list has no stand-in
+      vi.useFakeTimers({ now: Date.now() + ++n * 3_600_000 });
+      await ask(async () => ({ features: [] }), async () => from("server")); // it answers: nothing is left of the test before
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it("come from our server, asked after four seconds, and at once for the next two minutes", async () => {
+      const ours = () => after(500, from("server"));
+      expect(await ask(hangs, ours)).toEqual({ who: "server", at: 4.5, asked: [4] });
+      expect(await ask(hangs, ours)).toEqual({ who: "server", at: 0.5, asked: [0] });
+      expect(await ask(hangs, ours, "/api/alerts?scope=national")).toEqual({ who: "server", at: 0.5, asked: [0] });
+    });
+
+    it("come from whichever answers first, and our server isn't asked when the weather service takes three seconds", async () => {
+      const slow = (ms: number) => () => after(ms, { features: [] });
+      expect(await ask(slow(3000), async () => from("server"))).toEqual({ who: "nws", at: 3, asked: [] });
+      expect(await ask(slow(6000), () => after(9000, from("server")))).toEqual({ who: "nws", at: 6, asked: [4] });
+      // It's quick again: our server is left alone from the next question on.
+      expect((await ask(slow(200), () => after(900, from("server")))).who).toBe("nws");
+      expect((await ask(slow(200), async () => from("server"))).asked).toEqual([]);
+    });
+
+    it("come from the other one when one fails, and fail only when both do", async () => {
+      const no = new HttpError("no", 503);
+      expect(await ask(() => after(8000, { features: [] }), () => after(100, no))).toEqual({ who: "nws", at: 8, asked: [4] });
+      expect(await ask(hangs, () => after(100, no))).toMatchObject({ at: 12, asked: [0] });
+      expect(await ask(hangs, () => after(15_000, from("server")))).toEqual({ who: "server", at: 15, asked: [0] });
+    });
+
+    it("are handed over once more when the weather service still answers after our server, and only then", async () => {
+      const slow = (ms: number) => () => after(ms, { features: [] });
+      expect(await ask(slow(7000), () => after(200, from("server")))).toEqual({ who: "server", at: 4.2, asked: [4], later: [{ who: "nws", at: 7 }] });
+      // Quick again, but our server was quicker.
+      expect(await ask(slow(600), () => after(100, from("server")))).toEqual({ who: "server", at: 0.1, asked: [0], later: [{ who: "nws", at: 0.6 }] });
+      // The weather service first, or our server not at all: there's one answer.
+      expect(await ask(slow(5000), () => after(3000, from("server")))).toEqual({ who: "nws", at: 5, asked: [4] });
+      expect(await ask(slow(5000), () => after(100, new HttpError("no", 503)))).toEqual({ who: "nws", at: 5, asked: [0] });
+      expect(await ask(hangs, () => after(200, from("server")))).toEqual({ who: "server", at: 0.2, asked: [0] });
+    });
+
+    it("aren't asked of our server for a place the weather service says it can't answer for", async () => {
+      expect(await ask(() => after(100, new HttpError("out of bounds", 400)), async () => from("server"))).toEqual({ who: "out of bounds", at: 0.1, asked: [] });
+      expect(await ask(() => after(6000, new HttpError("out of bounds", 400)), hangs as never)).toMatchObject({ who: "out of bounds", at: 6 });
+    });
+  });
+
   it("gets only the hazard sources that failed here from the server, and merges them", async () => {
     setUpstreamTransport(async (url) => {
       if (/weather\.gc\.ca|dwd\.de/.test(url)) throw new TypeError("Failed to fetch");
@@ -77,7 +154,7 @@ describe("browserFeed", () => {
     const answer = (extra: Partial<HazardsResponse> = {}): HazardsResponse => ({ alerts: [{ id: "urn:held" } as HazardsResponse["alerts"][number]], failed: [], updated: "", ...extra });
     const nws = vi.fn(async () => ({ features: [] }));
     /** A page just opened: nothing is known of the server yet. */
-    async function page(transport: (url: string) => Promise<unknown> = nws) {
+    async function page(transport: (url: string) => Promise<unknown> = nws, codeComes = true) {
       nws.mockClear();
       vi.useFakeTimers();
       vi.resetModules();
@@ -87,6 +164,8 @@ describe("browserFeed", () => {
         const t = Date.now();
         let took = -1;
         const p = load<HazardsResponse>(US, server).finally(() => (took = Date.now() - t));
+        // Files are read in real time, while the clock below runs ahead: one still on its way would look like a silent server.
+        if (codeComes) await vi.dynamicImportSettled();
         while (took < 0) await vi.advanceTimersByTimeAsync(100);
         return { ...(await p), took };
       };
@@ -116,6 +195,21 @@ describe("browserFeed", () => {
       const partly = answer({ failed: ["nws"], missing: ["urn:late"] });
       expect(await browserFeed(US, async () => partly)).toBe(partly);
       expect(nws).not.toHaveBeenCalled();
+    });
+
+    it("comes whole when the code for the packs never arrives, and later looks don't wait for that again", async () => {
+      vi.doMock("./hazard-packs-client", () => new Promise(() => {}));
+      try {
+        const load = await page(nws, false);
+        const server = vi.fn(async (url: string, begun?: () => void) => (begun?.(), url.includes("as=packs") ? ({ ...answer(), alerts: undefined, packs: [], count: 0 } as unknown as HazardsResponse) : answer()));
+        const first = await Promise.race([load(server), new Promise<null>((r) => setTimeout(() => r(null), 60_000))]);
+        expect(first).toMatchObject(held);
+        expect(first!.took).toBeLessThanOrEqual(10_100);
+        expect(server).toHaveBeenLastCalledWith(US, expect.anything());
+        expect((await load(server)).took).toBeLessThanOrEqual(100);
+      } finally {
+        vi.doUnmock("./hazard-packs-client");
+      }
     });
 
     it("is loaded from the NWS at once when the server can't be reached, and says so when that fails too", async () => {

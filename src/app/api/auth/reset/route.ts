@@ -12,7 +12,7 @@ import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 /** Sets a new password from a reset link, signs out other devices and signs in here. */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
-  const ip = await rateLimit(`reset-ip:${clientIp(req)}`, 10, 15 * 60_000);
+  const ip = await rateLimit(`reset-ip:${clientIp(req)}`, 20, 15 * 60_000);
   if (!ip.ok) return tooMany(ip.retryAfterSec);
   const body = await readJson(req);
   if (body instanceof Response) return body;
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   if (!userId) return Response.json({ error: "This reset link has expired or was already used. Ask for a new one." }, { status: 400 });
 
   const db = await getDb();
-  await db.update(users).set({ passwordHash: await hashPassword(parsed.data.password) }).where(eq(users.id, userId));
+  await db.update(users).set({ passwordHash: await hashPassword(parsed.data.password, { mustRun: true }) }).where(eq(users.id, userId));
   await endAllSessions(userId);
   await createSession(userId);
   const [user] = await db.select({ id: users.id, username: users.username, displayName: users.displayName }).from(users).where(eq(users.id, userId)).limit(1);

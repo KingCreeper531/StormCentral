@@ -1,0 +1,166 @@
+/**
+ * What each page loads before anything else can happen, in KB as it comes over the line (minified and compressed), with
+ * a limit. Built here from the source with esbuild, in a few seconds and the same every time; Next cuts the files a
+ * little differently, so the page as deployed is some percent larger. Next and React aren't counted: every page has
+ * them, about 125 KB.
+ *
+ * Over the limit? The message lists what's largest. What a tap opens belongs behind import() (hooks/use-dialog-part,
+ * hooks/use-part). When the page really needs it, raise the limit in the same commit and say why. Well under it?
+ * Lower it, so the gain stays.
+ */
+import path from "node:path";
+import { brotliCompressSync } from "node:zlib";
+import { build, type Metafile } from "esbuild";
+import { beforeAll, describe, expect, it } from "vitest";
+
+const EVERY_PAGE = ["src/app/providers.tsx"];
+/** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
+const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
+const PAGES = {
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 110.5 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 130.9 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 181 },
+  // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
+  // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
+  // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575.4 },
+} as const;
+type Page = keyof typeof PAGES;
+const NAMES = Object.keys(PAGES) as Page[];
+
+/** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
+const NOWHERE_AT_FIRST = [
+  /(components|lib)\/practice\//,
+  /community\/chaser-beacon\.tsx/,
+  /lib\/alerting\/(engine|extras)/,
+  /lib\/i18n\/es\//,
+  /lib\/sync\/client/,
+  /us-outline-(data|exact)/,
+];
+/** And out of these pages'. */
+const NOT_AT_FIRST: Record<Page, RegExp[]> = {
+  news: [
+    ...NOWHERE_AT_FIRST,
+    /lib\/map\/(style|presets)/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+    /place-results/,
+    /report-form/,
+    /store\/(map-style|broadcast)-store/,
+  ],
+  settings: [
+    ...NOWHERE_AT_FIRST,
+    /account-panel/,
+    /addons-panel/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+  ],
+  daily: [
+    ...NOWHERE_AT_FIRST,
+    /layers\/sign-key/,
+    /lib\/map-labels/,
+    /lib\/map\/(style|presets)/,
+    /lib\/report-changes/,
+    /lib\/warngen\/on-map/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+    /place-credits-dialog/,
+    /places\/(credits|answer|squares|load|format|gaps)/,
+    /radar\/alert-detail/,
+    /signs-(layer|style)/,
+    /store\/(map-style|broadcast)-store/,
+  ],
+  // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
+  radar: [
+    ...NOWHERE_AT_FIRST,
+    /auto-outlook\/(check|balloons|words)/,
+    /draw\/draw-tools/,
+    /layers\/gis-layers/,
+    /layers\/sign-key/,
+    /lib\/aviation\/(decode|now|weather)/,
+    /lib\/gis\//,
+    /lib\/own-map\/(style|tiles|pmtiles)/,
+    /lib\/report-changes/,
+    /map\/measure-tool/,
+    /model-field-(bar|layer)/,
+    /lib\/warngen\/on-map/,
+    /node_modules\/@capacitor\//,
+    /own-map-protocol/,
+    /place-credits-dialog/,
+    /places\/(credits|answer|squares|load|format|gaps)/,
+    /radar\/(archive-|chaser-streams|flood-key)/,
+    /radar\/alert-detail/,
+    /radar\/storms-tab/,
+    /signs-(layer|style)/,
+  ],
+};
+
+/**
+ * Packed, with every file's name counted alike. A name ends in eight random letters, others with every change anywhere,
+ * and by chance they packed up to 0.2 KB better or worse: a page went over its limit with not a byte more of its own.
+ */
+const NAME = /(?<=-)[A-Z0-9]{8}(?=\.js)/g;
+/** What eight letters out of 32 can't be packed below. */
+const NAME_BYTES = 5;
+function packedSize(contents: Uint8Array): number {
+  const text = Buffer.from(contents).toString("latin1");
+  return brotliCompressSync(Buffer.from(text.replace(NAME, "AAAAAAAA"), "latin1")).length + NAME_BYTES * new Set(text.match(NAME)).size;
+}
+
+const root = path.resolve(import.meta.dirname, "..");
+const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][] }>();
+
+/** The files a page can't start without: its own and what they import, not what they import(). */
+function atStart(outputs: Metafile["outputs"], entry: string) {
+  const files = new Set([entry]);
+  for (const file of files) for (const i of outputs[file]!.imports) if (i.kind === "import-statement" && !i.external) files.add(i.path);
+  return files;
+}
+
+beforeAll(async () => {
+  await Promise.all(
+    NAMES.map(async (page) => {
+      const result = await build({
+        stdin: { contents: PAGES[page].files.map((f, i) => `export * as part${i} from "./${f}";`).join("\n"), resolveDir: root, sourcefile: "start.ts" },
+        absWorkingDir: root,
+        alias: { "@": path.join(root, "src") },
+        bundle: true,
+        splitting: true,
+        minify: true,
+        format: "esm",
+        jsx: "automatic",
+        outdir: "out",
+        write: false,
+        metafile: true,
+        logLevel: "silent",
+        external: ["next", "next/*", "react", "react/*", "react-dom", "react-dom/*"],
+        loader: { ".css": "empty", ".wasm": "binary" },
+        define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
+      });
+      const { outputs } = result.metafile;
+      const entry = Object.keys(outputs).find((o) => outputs[o]!.entryPoint === "start.ts")!;
+      const modules = new Map<string, number>();
+      let bytes = 0;
+      for (const file of atStart(outputs, entry)) {
+        const { contents } = result.outputFiles.find((f) => f.path === path.join(root, file))!;
+        const packed = packedSize(contents);
+        bytes += packed;
+        for (const [name, { bytesInOutput }] of Object.entries(outputs[file]!.inputs)) if (bytesInOutput) modules.set(name, (modules.get(name) ?? 0) + (bytesInOutput * packed) / contents.length / 1024);
+      }
+      loads.set(page, { kb: bytes / 1024, modules: [...modules].sort((a, b) => b[1] - a[1]) });
+    }),
+  );
+}, 60_000);
+
+describe("a page's first load", () => {
+  it.each(NAMES)("%s stays under its limit", (page) => {
+    const { kb, modules } = loads.get(page)!;
+    const largest = modules.slice(0, 15).map(([name, size]) => `${size.toFixed(1)} KB  ${name}`);
+    expect(kb, `${page} starts with ${kb.toFixed(1)} KB of our code and libraries. Largest:\n${largest.join("\n")}\n`).toBeLessThan(PAGES[page].limit);
+  });
+
+  it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
+    const names = loads.get(page)!.modules.map(([name]) => name);
+    expect(names.filter((name) => NOT_AT_FIRST[page].some((x) => x.test(name)))).toEqual([]);
+  });
+});

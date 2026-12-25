@@ -5,14 +5,14 @@
  * - Iowa Environmental Mesonet (IEM) Local Storm Report GeoJSON → `StormReport[]`
  * - IEM NEXRAD storm-attribute GeoJSON → `StormCell[]`
  *
- * plus small pure helpers shared by the map layers and panels (severity,
- * forecast track, ETA, labels). Like parse.ts, everything is tolerant:
+ * What a cell means is in cell-track.ts, a report's words in report-words.ts:
+ * pages need those, and none of this. Like parse.ts, everything is tolerant:
  * property names in either case, numbers sent as strings, "NONE" / "" / null /
  * negative sentinels read as missing, and junk rows are skipped rather than
  * failing the whole feed.
  */
-import { destination, type LatLon } from "../geo";
-import { stormEta } from "../science/storm-motion";
+import type { LatLon } from "../geo";
+import { cellSeverity, MESO_RANK } from "./cell-track";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
 
@@ -168,23 +168,6 @@ export function lsrKind(typeText: string | null | undefined, code?: string | nul
   return "other";
 }
 
-/** The five buckets the reports summary counts. */
-export type ReportGroup = "tornado" | "hail" | "wind" | "flood" | "other";
-export const REPORT_GROUPS: readonly ReportGroup[] = ["tornado", "hail", "wind", "flood", "other"];
-
-export function reportGroup(kind: StormReportKind): ReportGroup {
-  switch (kind) {
-    case "tornado":
-    case "hail":
-    case "flood":
-      return kind;
-    case "wind":
-    case "wind-damage":
-      return "wind";
-    default:
-      return "other";
-  }
-}
 
 /**
  * LSR magnitude: a number, or text such as "1.75", "E61 MPH", "M1.00 INCH" or
@@ -210,13 +193,65 @@ function reportId(time: string, p: LatLon, typeText: string) {
   return `${minute}_${p.lat.toFixed(3)}_${p.lon.toFixed(3)}_${type}`;
 }
 
+/** Beyond these an amount is a typo, such as a 59 mph gust filed as 59 inches of rain: more than the US has measured in a day (hail and gusts: ever). */
+const MOST: Partial<Record<StormReportKind, number>> = { hail: 8, rain: 50, snow: 100, wind: 231 };
+
+/** A report with the bulletin it came in: "202405070253-KOUN-NWUS54-LSROUN", the time first. */
+interface Filed {
+  report: StormReport;
+  bulletin: string;
+}
+
+/** "Corrects time of previous hail report from Colon. ..." → what's corrected, the kind it was, and the text from the place on. */
+const CORRECTS = /\bcorrect(?:s|ed|ion)?\b([^.]*?)\bprevious\s+(?:(.*?)\s+)?reports?\s+from\s+(.+)$/i;
+/** IEM cuts a place's name here. */
+const CUT = 22;
+const H = 3_600_000;
+
+/** Whether a remark that goes on with `text` means `place`: "PARIS" isn't "PARIS LANDING". */
+function names(text: string, place: string): boolean {
+  const name = place.toUpperCase();
+  if (!name || !text.toUpperCase().startsWith(name)) return false;
+  return name.length >= CUT || /^\s*(?:$|[^\w\s]|(?:to|at)\b)/i.test(text.slice(name.length));
+}
+
+/**
+ * Leaves out the reports an office has corrected since: its correction is a report of its own, and IEM keeps both. A
+ * tornado that turned out to be wind would stay a tornado. Only the one that's meant goes: same office, kind and place,
+ * filed before, and at the same time or, without one, the only one within 6 hours (a day when the time or date was wrong).
+ */
+function withoutCorrected(filed: Filed[]): StormReport[] {
+  const gone = new Set<StormReport>();
+  const office = (f: Filed) => f.report.wfo ?? f.bulletin.slice(13, 17);
+  const byOffice = new Map<string, Filed[]>();
+  for (const f of filed) {
+    const its = byOffice.get(office(f));
+    if (its) its.push(f);
+    else byOffice.set(office(f), [f]);
+  }
+  // In the order they were filed: a correction can be corrected too.
+  for (const f of [...filed].sort((a, b) => a.bulletin.localeCompare(b.bulletin))) {
+    const said = f.bulletin && CORRECTS.exec(f.report.remark ?? "");
+    if (!said) continue;
+    const [, what = "", kind, from = ""] = said;
+    const type = kind?.toUpperCase() ?? f.report.typeText;
+    const at = Date.parse(f.report.time);
+    const apart = (o: Filed) => Math.abs(Date.parse(o.report.time) - at);
+    const within = (/time|date/i.test(what) ? 24 : 6) * H;
+    const meant = byOffice.get(office(f))!.filter((o) => o.bulletin && o.bulletin < f.bulletin && !gone.has(o.report) && o.report.typeText === type && apart(o) <= within && names(from, o.report.place));
+    const same = meant.filter((o) => apart(o) === 0);
+    for (const o of same.length ? same : meant.length === 1 ? meant : []) gone.add(o.report);
+  }
+  return filed.map((f) => f.report).filter((r) => !gone.has(r));
+}
+
 /**
  * IEM LSR GeoJSON → reports, newest first. Rows without a position, time or
  * type are skipped; duplicates (summary LSRs repeat earlier reports) collapse
- * onto one id.
+ * onto one id, the one filed last; and corrected ones are left out.
  */
 export function parseLsrGeoJson(raw: unknown): StormReport[] {
-  const byId = new Map<string, StormReport>();
+  const byId = new Map<string, Filed>();
   for (const f of featuresOf(raw)) {
     const p = props(f.properties);
     const pos = pointOf(f, p);
@@ -231,6 +266,7 @@ export function parseLsrGeoJson(raw: unknown): StormReport[] {
     const kind = lsrKind(typeText, code);
 
     const mag = parseMagnitude(pick(p, "magnitude", "mag"));
+    if (mag.value != null && mag.value > (MOST[kind] ?? Infinity)) mag.value = null;
     const unit = str(pick(p, "unit", "units"))?.toUpperCase() ?? mag.unit ?? (kind === "hail" ? "INCH" : null);
     const qualifier = (str(pick(p, "qualifier", "qualify", "qual")) ?? mag.qualifier)?.charAt(0).toUpperCase() ?? null;
 
@@ -252,10 +288,12 @@ export function parseLsrGeoJson(raw: unknown): StormReport[] {
       lat: pos.lat,
       lon: pos.lon,
     };
-    if (!byId.has(report.id)) byId.set(report.id, report);
+    const bulletin = str(pick(p, "product_id")) ?? "";
+    const other = byId.get(report.id);
+    if (!other || other.bulletin < bulletin) byId.set(report.id, { report, bulletin });
   }
   // ISO strings from toISOString() sort chronologically.
-  return [...byId.values()].sort((a, b) => b.time.localeCompare(a.time) || a.id.localeCompare(b.id));
+  return withoutCorrected([...byId.values()]).sort((a, b) => b.time.localeCompare(a.time) || a.id.localeCompare(b.id));
 }
 
 /** `hours` query value → whole hours 1–24 (default 6); null when it isn't a number. */
@@ -286,8 +324,6 @@ export function lsrWindow(nowMs: number, hours: number): { sts: string; ets: str
 
 // ─── NEXRAD storm attributes (IEM nexrad_attr GeoJSON) ──────────────────────
 
-/** Mesocyclone detection strength rank at which a circulation counts as a mesocyclone. */
-export const MESO_RANK = 5;
 
 /**
  * Mesocyclone strength: a rank number (MDA, e.g. "7" or "5L" for low-topped),
@@ -327,6 +363,12 @@ export interface NexradAttrOptions {
 }
 
 /**
+ * To 100 m or less. The radar gives a storm's place in whole degrees around it and whole kilometres, so to half a kilometre at best;
+ * IEM works that out to 15 decimals, which were a third of what everybody's phone gets every two minutes.
+ */
+const round3 = (deg: number) => Math.round(deg * 1000) / 1000;
+
+/**
  * IEM NEXRAD storm attributes → cells, most severe first. Rows need a
  * position, a radar + storm id (from the properties or a feature id such as
  * "TLX_A3"), a scan time and at least one meaningful attribute.
@@ -356,8 +398,8 @@ export function parseNexradAttr(raw: unknown, { now, maxAgeMin = 45 }: NexradAtt
       id: `${radar}-${stormId}`,
       radar,
       stormId,
-      lat: pos.lat,
-      lon: pos.lon,
+      lat: round3(pos.lat),
+      lon: round3(pos.lon),
       time,
       hailProb: pct(pick(p, "poh")),
       severeHailProb: pct(pick(p, "posh")),
@@ -393,193 +435,3 @@ export function parseNexradAttr(raw: unknown, { now, maxAgeMin = 45 }: NexradAtt
 }
 
 // ─── Cell severity, track and ETA ───────────────────────────────────────────
-
-/**
- * 4 tornado vortex signature · 3 mesocyclone · 2 severe hail (≥ 1" or POSH ≥ 50%)
- * · 1 worth watching (POSH ≥ 30% or a weak circulation) · 0 ordinary cell.
- * Levels ≥ 1 stay visible when the map is zoomed out.
- */
-export type CellLevel = 0 | 1 | 2 | 3 | 4;
-
-export function cellSeverity(c: Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb">): CellLevel {
-  if (c.tvs) return 4;
-  if (c.meso != null && c.meso >= MESO_RANK) return 3;
-  if ((c.maxHailIn ?? 0) >= 1 || (c.severeHailProb ?? 0) >= 50) return 2;
-  if ((c.severeHailProb ?? 0) >= 30 || (c.meso ?? 0) > 0) return 1;
-  return 0;
-}
-
-/** Forecast minutes after the scan, as the radar's own storm tracking reports them. */
-export const TRACK_MINUTES = [15, 30, 45, 60] as const;
-
-/** Heading the cell moves toward: the FROM direction + 180° (see `motionOf`). */
-export const cellHeading = (m: NonNullable<StormCell["motion"]>) => (m.fromDeg + 180) % 360;
-
-/**
- * Forecast positions from the scan position and motion, measured from the
- * scan time. Empty for cells without usable motion (under 1 kt).
- */
-export function cellTrack(
-  c: Pick<StormCell, "lat" | "lon" | "motion">,
-  minutes: readonly number[] = TRACK_MINUTES,
-): { minutes: number; lat: number; lon: number }[] {
-  if (!c.motion || c.motion.speedKt < 1) return [];
-  const kmPerMin = (c.motion.speedKt * 1.852) / 60;
-  const heading = cellHeading(c.motion);
-  return minutes.map((m) => ({ minutes: m, ...destination({ lat: c.lat, lon: c.lon }, heading, kmPerMin * m) }));
-}
-
-/**
- * Minutes until the cell reaches `p`, extrapolated from its scan to `now`;
- * null when it's moving away, will pass more than `corridorKm` to either
- * side, or is further out than `horizonMin` (cell tracking is only forecast
- * an hour ahead).
- */
-export function cellEta(
-  c: Pick<StormCell, "lat" | "lon" | "time" | "motion">,
-  p: LatLon,
-  { now = Date.now(), corridorKm = 10, horizonMin = 60 }: { now?: number; corridorKm?: number; horizonMin?: number } = {},
-): number | null {
-  if (!c.motion || c.motion.speedKt < 1) return null;
-  const eta = stormEta(
-    { headingDeg: cellHeading(c.motion), speedKt: c.motion.speedKt, positions: [[c.lon, c.lat]], time: c.time },
-    p,
-    corridorKm,
-    now,
-  );
-  return eta != null && eta <= horizonMin ? eta : null;
-}
-
-// ─── Report presentation (pure) ─────────────────────────────────────────────
-
-export type ReportMagnitude =
-  | { kind: "length"; mm: number }
-  | { kind: "speed"; ms: number }
-  | { kind: "rating"; text: string }
-  | { kind: "other"; value: number; unit: string | null };
-
-/**
- * Magnitude in SI so the UI can format it in the user's units. Hail without a
- * unit is inches and wind is mph, as in every US LSR.
- */
-export function reportMagnitude(r: Pick<StormReport, "kind" | "magnitude" | "unit">): ReportMagnitude | null {
-  const v = r.magnitude;
-  if (v == null) return null;
-  const u = (r.unit ?? "").toUpperCase().replace(/[^A-Z]/g, "");
-  const windy = r.kind === "wind" || r.kind === "wind-damage";
-  if (u === "INCH" || u === "INCHES" || u === "IN" || (!u && r.kind === "hail")) return { kind: "length", mm: v * 25.4 };
-  if (u === "MM") return { kind: "length", mm: v };
-  if (u === "CM") return { kind: "length", mm: v * 10 };
-  if (u === "MPH" || (!u && windy)) return { kind: "speed", ms: v / 2.236936 };
-  if (u === "KT" || u === "KTS" || u === "KNOT" || u === "KNOTS") return { kind: "speed", ms: v / 1.943844 };
-  if (u === "KMH" || u === "KPH") return { kind: "speed", ms: v / 3.6 };
-  if (r.kind === "tornado" && (u === "EF" || u === "F")) return { kind: "rating", text: `EF${Math.round(v)}` };
-  return { kind: "other", value: v, unit: r.unit };
-}
-
-const ABBREVIATIONS: [RegExp, string][] = [
-  [/\btstm\b/g, "thunderstorm"],
-  [/\bwnd\b/g, "wind"],
-  [/\bgst\b/g, "gust"],
-  [/\bdmg\b/g, "damage"],
-  [/\bsust\b/g, "sustained"],
-  [/\bextr\b/g, "extreme"],
-  [/\bastr\b/g, "astronomical"],
-];
-
-/** NWS type text in sentence case with abbreviations spelled out: "TSTM WND GST" → "Thunderstorm wind gust". */
-export function reportTitle(typeText: string): string {
-  let s = typeText.trim().replace(/\s+/g, " ").toLowerCase();
-  for (const [re, word] of ABBREVIATIONS) s = s.replace(re, word);
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-const COMPASS_POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-const KEEP_UPPER = new Set([...COMPASS_POINTS, "US", "SR", "CR", "FM", "AFB", "NAS", "II", "III", "IV"]);
-const SMALL_WORDS = new Set(["of", "and", "the", "at", "on"]);
-
-/** Marine reports have a code for the waters where others have the state. */
-const WATERS: Readonly<Record<string, string>> = {
-  AM: "Atlantic waters", AN: "Atlantic waters", GM: "Gulf waters", PZ: "Pacific waters", PH: "Hawaiian waters", PK: "Alaskan waters",
-  LC: "Lake St. Clair", LE: "Lake Erie", LH: "Lake Huron", LM: "Lake Michigan", LO: "Lake Ontario", LS: "Lake Superior", SL: "St. Lawrence River",
-};
-
-/** The state a report is from, or the waters by their name (to be translated): "GM" is "Gulf waters". */
-export const reportRegion = (state: string | null | undefined): string | null => (state ? (WATERS[state] ?? state) : null);
-
-/** A report's county. Marine reports have the forecast zone's code there ("GMZ634"), which says nothing. */
-export const reportCounty = (county: string | null | undefined): string | null => (county && !/^[A-Z]{2}Z\d{3}$/.test(county) ? placeName(county) : null);
-
-/**
- * NWS place names arrive in capitals ("3 NW AMES"). Title-case them, keeping
- * compass points and route prefixes upper case: "3 NW Ames", "US-30".
- * Text that already has lower case is left alone.
- */
-export function placeName(s: string | null | undefined): string {
-  const t = (s ?? "").trim().replace(/\s+/g, " ");
-  if (!t || /[a-z]/.test(t)) return t;
-  return t
-    .split(" ")
-    .map((word, i) =>
-      word
-        .split(/([-/])/)
-        .map((seg) => {
-          const up = seg.toUpperCase();
-          if (KEEP_UPPER.has(up)) return up;
-          const low = seg.toLowerCase();
-          if (i > 0 && SMALL_WORDS.has(low)) return low;
-          return low.replace(/(^|[.'(])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase());
-        })
-        .join(""),
-    )
-    .join(" ");
-}
-
-const ACRONYMS: Record<string, string> = {
-  "ASOS/AWOS": "ASOS/AWOS",
-  NWS: "NWS",
-  NOAA: "NOAA",
-  ASOS: "ASOS",
-  AWOS: "AWOS",
-  CWOP: "CWOP",
-  DOT: "DOT",
-  FAA: "FAA",
-  USGS: "USGS",
-  EM: "EM",
-  COCORAHS: "CoCoRaHS",
-};
-
-/** The NWS's own short forms for who reported it, written out. Some come cut off at 17 letters. */
-const SOURCES: Record<string, string> = {
-  "911 CALL CENTER": "911 call center",
-  "CO-OP OBSERVER": "Co-op observer",
-  "C-MAN STATION": "C-MAN station",
-  "DEPARTMENT OF HIG": "Department of highways",
-  "DEPT OF HIGHWAYS": "Department of highways",
-  "EMERGENCY MNGR": "Emergency manager",
-  "FIRE DEPT/RESCUE": "Fire department/rescue",
-  "OFFICIAL NWS OBS": "Official NWS observation",
-  "OTHER FEDERAL": "Other federal agency",
-  "PARK/FOREST SRVC": "Park/forest service",
-};
-/** Those that only need sentence case. */
-const PLAIN_SOURCES = new Set(["AMATEUR RADIO", "BROADCAST MEDIA", "BUOY", "COCORAHS", "COUNTY OFFICIAL", "LAW ENFORCEMENT", "LOCAL OFFICIAL", "MESONET", "NEWSPAPER", "NWS EMPLOYEE", "NWS STORM SURVEY", "PUBLIC", "STORM CHASER", "TRAINED SPOTTER", "UTILITY COMPANY"]);
-
-/** Who reported it: "Emergency Mngr" → "Emergency manager", "NWS STORM SURVEY" → "NWS storm survey". One that isn't known and isn't all capitals stays as it is. */
-export function sourceLabel(s: string | null | undefined): string {
-  const t = (s ?? "").trim().replace(/\s+/g, " ");
-  const up = t.toUpperCase();
-  if (SOURCES[up]) return SOURCES[up];
-  if (!t || (/[a-z]/.test(t) && !PLAIN_SOURCES.has(up))) return t;
-  return up
-    .replace(/\bMNGR\b/g, "MANAGER")
-    .replace(/\bDEPT\b/g, "DEPARTMENT")
-    .split(" ")
-    .map((w, i) => {
-      const known = ACRONYMS[w];
-      if (known) return known;
-      const low = w.toLowerCase();
-      return i === 0 ? low.charAt(0).toUpperCase() + low.slice(1) : low;
-    })
-    .join(" ");
-}

@@ -10,14 +10,11 @@ import { valueFromColor } from "../pro/sample";
 import { MOSAIC_AREAS } from "./areas";
 import { CANADA_RAIN } from "./canada-colors";
 import { familyScale, NOAA_REFLECTIVITY } from "../pro/scales";
+import type { PictureScale } from "./picture-colors";
 import { safeColor } from "./safe-colors";
 
-export type PictureScale = "noaa" | "classic" | "canada";
 /** The colours to paint in: NOAA's own (for Canada's pictures beside them), or the colour-blind safe ones. */
 export type Paint = "noaa" | "safe";
-
-/** NOAA's scale, which IEM's super-res pictures and the HRRR share, the bright old one of N0R (the archive before about 2010), or the rain rates of Canada's composite. */
-export const scaleOf = (url: string): PictureScale => (url.includes("RADAR_1KM_RRAI") ? "canada" : /ridge::[A-Z0-9]+-[A-Z0-9]{2}R-/.test(url) ? "classic" : "noaa");
 
 /** What was looked up before, by scale: the same colours come back on every tile. */
 const known = new Map<string, Map<number, number>>();
@@ -65,6 +62,23 @@ export function recolor(rgba: Uint8ClampedArray, scale: PictureScale, paint: Pai
     }
     px[i] = ((p & 0xff000000) | to) >>> 0;
   }
+}
+
+const values = new Map<number, number>();
+/** The dBZ each pixel of a picture in NOAA's colors stands for; NaN where there's no echo. */
+export function dbzOf(rgba: Uint8ClampedArray): Float32Array {
+  const px = new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.length >> 2);
+  return Float32Array.from(px, (p) => {
+    if (p >>> 24 < 32) return NaN;
+    const color = p & 0xffffff;
+    let v = values.get(color);
+    if (v === undefined) {
+      v = valueFromColor([color & 255, (color >> 8) & 255, color >> 16], NOAA_REFLECTIVITY.stops)!.value;
+      if (values.size >= MAX_KNOWN) values.clear();
+      values.set(color, v);
+    }
+    return v;
+  });
 }
 
 const R = 6378137;

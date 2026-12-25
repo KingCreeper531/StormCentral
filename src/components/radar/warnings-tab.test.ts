@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
-import { renderToString } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
 import type { WeatherAlert } from "@/lib/api/types";
 import { setTimePrefs } from "@/lib/clock";
+import { setClock } from "@/lib/feeds/true-time";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { useRadarData } from "./use-radar-data";
+import { useRadarData, type RadarData } from "./use-radar-data";
 import { WarningsTab } from "./warnings-tab";
 
 /** Wednesday 19 April 2023, 7:35 PM in Norman. */
@@ -32,7 +33,7 @@ function list(source: "gps" | "search", forecast?: string) {
   client.setQueryData(qk.localAlerts(store.location), answer);
   client.setQueryData(qk.nationalAlerts, answer);
   if (forecast) client.setQueryData(qk.forecast(store.location), { timezone: forecast });
-  const Page = () => createElement(WarningsTab, { data: useRadarData({ map: null, chasersOpen: false }), uncovered: false, selectedId: null, onFocus: () => {} });
+  const Page = () => createElement(WarningsTab, { data: useRadarData({ map: null, chasersOpen: false }), selectedId: null, onFocus: () => {} });
   return renderToString(createElement(QueryClientProvider, { client }, createElement(Page))).replace(/[\u202f\u00a0]/g, " ");
 }
 
@@ -47,4 +48,100 @@ describe("Radar's list of warnings", () => {
     expect(list("gps")).toContain("Until 9:00 PM EDT");
     expect(list("gps", "America/Chicago")).toContain("Until 8:00 PM CDT");
   });
+});
+
+/** What the tab says with these lists, the nearby ones or the whole country's, as squares or as a list. */
+function said(alerts: { national: object; warningsLoading?: boolean; warningsFailed?: boolean; partial?: boolean }, view: object) {
+  const data = {
+    alerts: { warnings: [], ranked: [], reportsFor: () => [], warningsLoading: false, warningsFailed: false, nationalFailed: false, hazardsFailed: false, error: null, ...alerts },
+    radar: { warningsView: "squares", warningsScope: "nearby", ...view },
+    setRadar: () => {}, now: Date.UTC(2026, 11, 24), warningZone: "America/Chicago", archived: false, radiusKm: 400, placeName: "Norman",
+  } as unknown as RadarData;
+  return renderToStaticMarkup(createElement(WarningsTab, { data, selectedId: null, onFocus: () => {} }));
+}
+
+describe("the Warnings tab with nothing to list", () => {
+  const views = [{}, { warningsScope: "all" }, { warningsView: "list" }];
+
+  it("says the warnings are loading until they're here, however long that takes, and never that there are none", () => {
+    for (const view of views) {
+      const text = said({ national: { data: undefined, isLoading: true }, warningsLoading: true }, view);
+      expect(text, JSON.stringify(view)).toContain("Loading NWS warnings");
+      expect(text, JSON.stringify(view)).not.toMatch(/No (active |US |storm )*warnings/);
+    }
+  });
+
+  it("says what's missing instead of none while only the storm warnings could be had", () => {
+    for (const view of [{}, { warningsView: "list" }]) {
+      const text = said({ national: { data: { alerts: [] }, isLoading: false }, partial: true }, view);
+      expect(text).toContain("Watches and county-wide alerts couldn&#x27;t be loaded.");
+      expect(text).not.toMatch(/No (active )?(US )?warnings/);
+    }
+  });
+
+  it("says there are none once it knows", () => {
+    for (const view of views) {
+      const text = said({ national: { data: { alerts: [] }, isLoading: false } }, view);
+      expect(text, JSON.stringify(view)).toMatch(/No (US )?storm warnings/);
+      expect(text, JSON.stringify(view)).not.toContain("Loading");
+    }
+  });
+});
+
+describe("Radar's list near the border", () => {
+  const now = Date.parse("2026-12-24T05:10:00Z");
+  afterEach(() => {
+    vi.useRealTimers();
+    setClock(0, false);
+    Object.assign(useAppStore.getInitialState(), { location: DEFAULT_LOCATION });
+  });
+
+  const statement = (lat: number, lon: number): WeatherAlert => ({ ...warning, id: "ca", source: "eccc", event: "Special Weather Statement", severity: "Minor", rank: 5, sent: "2026-12-24T01:00:00Z", expires: "2026-12-24T18:00:00Z", ends: "2026-12-25T06:00:00Z", areaDesc: "Metro", geometry: { type: "Polygon", coordinates: [box(lat, lon)] } });
+  /** `canada`: Environment Canada's list; "failed" when it couldn't be had. */
+  function near(at: { lat: number; lon: number }, canada: WeatherAlert[] | "failed", view: "list" | "squares", covered: boolean) {
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    const store = useAppStore.getInitialState();
+    store.location = { ...at, name: "Here", source: "search" };
+    store.radar = { ...store.radar, warningsView: view };
+    const client = new QueryClient();
+    const updated = new Date(now).toISOString();
+    client.setQueryData(qk.localAlerts(store.location), { alerts: [], updated, covered });
+    client.setQueryData(qk.nationalAlerts, { alerts: [], updated });
+    client.setQueryData(["hazards", "eccc"], canada === "failed" ? { alerts: [], updated, failed: ["eccc"] } : { alerts: canada, updated, failed: [] });
+    const Page = () => createElement(WarningsTab, { data: useRadarData({ map: null, chasersOpen: false }), selectedId: null, onFocus: () => {} });
+    return renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+  }
+  const TORONTO = { lat: 43.7, lon: -79.4 };
+  const BUFFALO = { lat: 42.89, lon: -78.88 };
+  const none = /No storm warnings within/;
+  const noneUs = /No US storm warnings within/;
+
+  for (const view of ["list", "squares"] as const) {
+    for (const [name, at, covered] of [["Toronto", TORONTO, false], ["Buffalo", BUFFALO, true]] as const) {
+      it(`${view}: ${name} hears of a mild Canadian alert, and "none" only when Canada's list is here`, () => {
+        const over = near(at, [statement(at.lat, at.lon)], view, covered);
+        expect(over).toContain("Special Weather Statement");
+        expect(over).not.toMatch(none);
+        // Beside the place, not over it.
+        expect(near(at, [statement(43.3, -80.3)], view, covered)).toContain("Special Weather Statement");
+        expect(near(at, [], view, covered)).toMatch(none);
+        const failed = near(at, "failed", view, covered);
+        expect(failed).toMatch(noneUs);
+        expect(failed).not.toMatch(none);
+      });
+    }
+    it(`${view}: a phone whose clock is wrong still counts Canada's list as new`, () => {
+      for (const hours of [2, -2]) {
+        setClock(hours * 3_600_000, true);
+        expect(near(TORONTO, [], view, false), `${hours} h`).toMatch(none);
+      }
+    });
+    it(`${view}: in Bermuda and Berlin, and on both sides of Mexico's border, it only ever speaks for the US`, () => {
+      for (const [lat, lon, covered] of [[32.3, -64.78, false], [52.52, 13.4, false], [32.52, -117.03, false], [31.69, -106.42, false], [25.87, -97.5, false], [32.72, -117.16, true]] as const) {
+        const said = near({ lat, lon }, [], view, covered);
+        expect(said).toMatch(noneUs);
+        expect(said).not.toMatch(none);
+      }
+    });
+  }
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { useId } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { WaveGrid } from "@/lib/api/open-meteo-marine";
@@ -30,7 +31,7 @@ export function WaveLegend({
   onHour: (hour: number) => void;
   pending: boolean;
   error: unknown;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   className?: string;
 }) {
   const t = useT();

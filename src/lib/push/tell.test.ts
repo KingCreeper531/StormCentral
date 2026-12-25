@@ -1,0 +1,380 @@
+import { describe, expect, it, vi } from "vitest";
+import { checkWarnings, type EngineIO } from "../alerting/engine";
+import "../i18n/all";
+import { normalizeAlert } from "../alerts";
+import { dangerLevel, eventOf } from "../alerting/told";
+import type { WatchConfig } from "../alerting/types";
+import type { WeatherAlert } from "../api/types";
+import { inForce, noteChanges, noteNews, packNews, readMessage, type NwsMessage, type StillOn, type ToldAreas } from "../server/push/news";
+import list from "../server/push/testing/for-phones.json";
+import { covers, kmToEdge, readPush } from "./message";
+import { registrationOf } from "./registration";
+import type { Kept, PushConfig, Store } from "./store";
+import { listedIn, notesFor, type Note, type TellIO } from "./tell";
+import { shareTold } from "./told-here";
+import { zoneKey } from "./zones";
+
+/** The device's time zone, wherever the tests run. */
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
+
+const NOW = Date.parse("2026-05-20T21:00:00Z");
+const MINUTE = 60_000;
+const HOME = { id: "home", name: "Home", lat: 35.22, lon: -97.44 };
+const WORK = { id: "work", name: "Work", lat: 35.23, lon: -97.41 };
+const CONFIG: PushConfig = { settings: { enabled: true, level: "warnings", watchCurrent: false }, places: [HOME], units: { temp: "F", wind: "mph", distance: "mi" }, lang: "en" };
+
+describe("messages from our server", () => {
+  // The Android app reads the same list (PushMessageTest.java).
+  it.each(list.warnings)("$name: becomes what the weather service sent", ({ from, text, covers: inside, not }) => {
+    const m = readPush(text);
+    // Browsers never get one that's too long: it's cut for them (cutNews).
+    if (JSON.parse(text).p) return expect(m).toEqual({ kind: "look" });
+    if (m.kind !== "warn") throw new Error(m.kind);
+    const real = normalizeAlert({ ...(from as unknown as Parameters<typeof normalizeAlert>[0]), geometry: null });
+    expect(m.alert.event).toBe(real.event);
+    expect(dangerLevel(m.alert)).toBe(JSON.parse(text).d);
+    expect(eventOf(m.alert, () => undefined).slice(5)).toBe(m.event.slice(5));
+    expect(Date.parse(m.alert.sent)).toBe(Math.round(Date.parse(real.sent) / 1000) * 1000);
+    const is = (p: unknown) => (Array.isArray(p) ? covers(m, { lat: p[0] as number, lon: p[1] as number }, []) : covers(m, HOME, [p as string]));
+    expect(inside.map(is)).toEqual(inside.map(() => true));
+    expect(not.map(is)).toEqual(not.map(() => false));
+  });
+
+  it("asks to be looked at when they make no sense", () => {
+    for (const text of [undefined, "", "{}", "null", "[]", '{"v":2,"t":"warn"}', '{"v":1,"t":"warn"}', '{"v":1,"t":"news","at":1}', '{"v":1,"t":"warn","p":1,"at":1}']) expect(readPush(text)).toEqual({ kind: "look" });
+  });
+
+  it("knows how far the edge is", () => {
+    const rings = [[[-97.5, 35.3], [-97.3, 35.3], [-97.3, 35.5], [-97.5, 35.5], [-97.5, 35.3]]];
+    expect(kmToEdge(rings, { lat: 35.2, lon: -97.4 })).toBeCloseTo(11.1, 1);
+    expect(kmToEdge([[[179.9, 0], [-179.9, 0], [-179.9, 1], [179.9, 1], [179.9, 0]]], { lat: 0.5, lon: -179.8 })).toBeCloseTo(11.1, 1);
+  });
+});
+
+let made = 0;
+/** One device, and the server that writes to it, with the clock in minutes after 21:00. */
+function device(cfg: PushConfig | undefined = CONFIG) {
+  const kept: Partial<Kept> = { config: cfg };
+  const store: Store = { get: async (k) => structuredClone(kept[k]), set: async (k, v) => void (kept[k] = structuredClone(v)) };
+  let now = NOW;
+  /** How fast its clock is, and whether our server can be reached. */
+  let fast = 0;
+  let net = true;
+  let screen: Note[] = [];
+  const io: TellIO = {
+    now: () => now + fast,
+    serverTime: async () => (net ? now : null),
+    store,
+    alertsAt: vi.fn(async () => null),
+    showing: async () => screen.map((n) => ({ tag: n.data.tag, title: n.title, body: n.body })),
+  };
+  const told: ToldAreas = {};
+  const on: StillOn = {};
+  /** What our server sends about these messages, `late` minutes on the way. */
+  const from = (messages: NwsMessage[]) => {
+    const read = messages.map((f) => readMessage(f, now));
+    const news = inForce(read).flatMap((m) => noteNews(told, m, now, true) ?? []);
+    const changes = noteChanges(on, read, news, told, now);
+    return [...news.map((n) => packNews(n, now)), ...changes.map((c) => packNews(c, now, true))];
+  };
+  const push = async (text: string | undefined) => {
+    const { notes, later } = await notesFor(text, io);
+    for (const n of notes) screen = [...screen.filter((s) => s.data.tag !== n.data.tag && !n.instead?.includes(s.data.tag)), n];
+    await later();
+    return notes.map((n) => `${n.silent ? "" : "!"}${n.title} | ${n.body}`);
+  };
+  return { kept, io, push, from, at: (m: number) => (now = NOW + m * MINUTE), screen: () => screen, store, clock: (minutes: number, connected = true) => void ([fast, net] = [minutes * MINUTE, connected]) };
+}
+
+type Box = [w: number, s: number, e: number, n: number];
+const AROUND: Box = [-97.6, 35.1, -97.3, 35.4];
+/** North of both places, a few miles. */
+const NORTH: Box = [-97.6, 35.25, -97.3, 35.5];
+function warning(action: string, sent: number, ends: number, box: Box, event = "Tornado Warning", number = "TO.W.0051", more: Partial<NwsMessage["properties"]> = {}): NwsMessage {
+  const [w, s, e, n] = box;
+  const iso = (minutes: number) => `${new Date(NOW + (minutes - 300) * MINUTE).toISOString().slice(0, 19)}-05:00`;
+  return {
+    geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
+    properties: { id: `m${++made}`, event, sent: iso(sent), effective: iso(sent), expires: iso(ends), ends: iso(ends), messageType: action === "CAN" ? "Cancel" : "Alert", headline: "For Cleveland County", ...more, parameters: { VTEC: [`/O.${action}.KOUN.${number}.260520T2100Z-260520T2200Z/`], ...more.parameters } } as NwsMessage["properties"],
+  };
+}
+
+describe("what a browser shows", () => {
+  it("a warning for a place here, with a sound, and no second one for it", async () => {
+    const d = device();
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    expect(await d.push(text)).toEqual(["!Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    // The same message twice, as after a restart of the server: the same words, without a sound.
+    expect(await d.push(text)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("one the page has told already only silently", async () => {
+    const d = device();
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    const kv = new Map([["seen-alerts", JSON.stringify({ "2026.KOUN.TO.W.0051@home": NOW + 45 * MINUTE })], ["seen-alert-levels", JSON.stringify({ "2026.KOUN.TO.W.0051@home": 0 })]]);
+    await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
+    expect(await d.push(text)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    // And the other way round: the page knows what came here.
+    const [next] = d.from([warning("NEW", 1, 45, AROUND, "Flash Flood Warning", "FF.W.0007")]);
+    await d.push(next);
+    await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
+    expect(kv.get("seen-alerts")).toContain("2026.KOUN.FF.W.0007@home");
+  });
+
+  it("one the page takes down only by two lists from after it came, a minute apart", async () => {
+    const d = device();
+    await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
+    const kv = new Map<string, string>();
+    let listed = 0;
+    const replace = vi.fn();
+    const page: EngineIO = {
+      now: () => d.io.now(),
+      kvGet: (k) => kv.get(k) ?? null,
+      kvSet: (k, v) => void kv.set(k, v),
+      fetchAlerts: async () => [],
+      fetchForecast: () => Promise.reject(new Error("not asked")),
+      fetchAir: () => Promise.reject(new Error("not asked")),
+      notify: () => true,
+      replace,
+      listAt: () => NOW + listed * MINUTE,
+      turn: async (tell) => {
+        await shareTold(page, d.store);
+        return tell();
+      },
+    };
+    const taken = async (at: number, list: number) => {
+      d.at(at);
+      listed = list;
+      replace.mockClear();
+      await checkWarnings({ ...CONFIG, rules: [], drone: {} } as unknown as WatchConfig, page);
+      return replace.mock.calls.length > 0;
+    };
+    // The page's own list is from before the warning, and the next one from between its two messages.
+    expect([await taken(1, -2), await taken(2, 1.5), await taken(2, 1.5), await taken(3, 2.4)]).toEqual([false, false, false, false]);
+    expect(await taken(4, 3.8)).toBe(true);
+  });
+
+  it("in place of the one the page has shown, also when the place has moved on since", async () => {
+    const at = { ...HOME, id: "current", name: "My location" };
+    const d = device({ ...CONFIG, settings: { ...CONFIG.settings, watchCurrent: true }, places: [at] });
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    await d.push(text);
+    const [{ data }] = d.screen() as [Note];
+    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.22,-97.44" });
+    // The page takes that over, and what it told first counts here.
+    const kv = new Map<string, string>();
+    await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
+    expect(JSON.parse(kv.get("seen-alert-spots")!)).toEqual(d.kept.spots);
+    d.kept.config = { ...d.kept.config!, places: [{ ...at, lat: 35.25, lon: -97.5 }] };
+    d.at(20);
+    await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]);
+    expect(d.screen().map((n) => [n.data.tag, n.body.slice(0, 13)])).toEqual([[data.tag, "Until 5:15 PM"]]);
+  });
+
+  it("one sound for two places", async () => {
+    const d = device({ ...CONFIG, places: [HOME, WORK] });
+    expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0])).map((s) => s.split(" |")[0])).toEqual(["Tornado Warning: Work", "!Tornado Warning: Home"]);
+  });
+
+  it("a worse one again with a sound, in place of the first", async () => {
+    const d = device();
+    await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
+    d.at(5);
+    const [worse] = d.from([warning("CON", 5, 45, AROUND, "Tornado Warning", "TO.W.0051", { description: "THIS IS A TORNADO EMERGENCY FOR NORMAN." })]);
+    expect((await d.push(worse))[0]).toMatch(/^!Tornado Emergency: Home \| Until 4:45 PM/);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("another end silently in its place, and never that it's over", async () => {
+    const d = device();
+    await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
+    d.at(20);
+    expect(await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0])).toEqual(["Tornado Warning: Home | Until 5:15 PM. For Cleveland County"]);
+    expect(d.screen()).toHaveLength(1);
+    d.at(40);
+    expect(d.from([warning("CAN", 40, 75, AROUND)])).toEqual([]);
+  });
+
+  it("the same as before when the outline has moved on: it can come back, and nobody would hear of that", async () => {
+    const d = device();
+    await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
+    d.at(10);
+    const smaller: Box = [-97.6, 35.25, -97.3, 35.4];
+    expect(d.from([warning("CON", 10, 45, smaller)])).toEqual([]);
+    const [longer] = d.from([warning("EXT", 11, 75, smaller)]);
+    expect(await d.push(longer)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("nothing twice of one without a number, whichever id its updates name", async () => {
+    const d = device();
+    const plain = (sent: number, ends: number, id: string, refs: string[]) => {
+      const f = warning("NEW", sent, ends, AROUND, "Severe Thunderstorm Warning");
+      f.properties = { ...f.properties, id, parameters: {}, references: refs.map((identifier) => ({ identifier })) } as typeof f.properties;
+      return f;
+    };
+    expect((await d.push(d.from([plain(0, 45, "a", [])])[0]))[0]).toMatch(/^!Severe Thunderstorm Warning: Home/);
+    for (const [n, id, refs] of [[1, "b", ["a"]], [2, "c", ["b"]], [3, "d", ["c", "b"]]] as const) {
+      d.at(n * 5);
+      const [text] = d.from([plain(n * 5, 45 + n * 10, id, [...refs])]);
+      expect((await d.push(text))[0], id).toMatch(/^Severe Thunderstorm Warning: Home/);
+      expect(d.screen(), id).toHaveLength(1);
+    }
+  });
+
+  it("only that it's close, when it is only close, and then what becomes of it", async () => {
+    const d = device();
+    const near = "Severe Thunderstorm Warning near Home | Home isn't in it. Its edge is about 2 miles away. Storms can change course, so keep an eye on the radar.";
+    const storm = (action: string, sent: number, box: Box) => warning(action, sent, 45, box, "Severe Thunderstorm Warning", "SV.W.0051");
+    expect(await d.push(d.from([storm("NEW", 0, NORTH)])[0])).toEqual([near]);
+    expect(d.kept.told).toEqual({ ends: {}, levels: {} });
+    // It grows: news for this place, with a sound, and the first one is gone.
+    d.at(5);
+    expect((await d.push(d.from([storm("CON", 5, AROUND)])[0]))[0]).toMatch(/^!Severe Thunderstorm Warning: Home/);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("a tornado warning within two miles with a sound, once", async () => {
+    const said = /^Tornado Warning near Home \| Home isn't in it\. Its edge is about 2 miles away\. Storms can change course: keep an eye on it, and be ready to take shelter\.$/;
+    const d = device();
+    const [first] = await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0]);
+    expect([first![0], first!.slice(1)]).toEqual(["!", expect.stringMatching(said)]);
+    d.at(20);
+    expect((await d.push(d.from([warning("EXT", 20, 75, NORTH)])[0]))[0]).toMatch(said);
+    // Farther away, or of a kind that's switched off: without.
+    expect((await device().push(device().from([warning("NEW", 0, 45, [-97.6, 35.28, -97.3, 35.5])])[0]))[0]).toMatch(/^Tornado Warning near Home .*about 4 miles/);
+    const off = device({ ...CONFIG, settings: { ...CONFIG.settings, categories: { tornado: false } } });
+    expect((await off.push(off.from([warning("NEW", 0, 45, NORTH)])[0]))[0]).toMatch(/^Tornado/);
+  });
+
+  it("the advice for both when a flash flood warning joins a tornado warning, on both", async () => {
+    const d = device();
+    await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
+    const said = await d.push(d.from([warning("NEW", 1, 180, AROUND, "Flash Flood Warning", "FF.W.0007")])[0]);
+    expect(said).toHaveLength(2);
+    expect(said[0]).toMatch(/^Tornado Warning: Home .*Flash Flood Warning also in effect\. Lowest floor that stays dry/);
+    expect(said[1]).toMatch(/^!Flash Flood Warning: Home .*Tornado Warning also in effect/);
+    expect(d.screen()).toHaveLength(2);
+  });
+
+  it("a correction with a sound where the warning itself never came", async () => {
+    const d = device();
+    d.from([warning("NEW", 0, 45, AROUND)]);
+    d.at(20);
+    expect((await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]))[0]).toMatch(/^!Tornado Warning: Home \| Until 5:15/);
+  });
+
+  it("what the newest message said when an older one comes after it", async () => {
+    const d = device();
+    const [first] = d.from([warning("NEW", 0, 45, AROUND)]);
+    d.at(20);
+    const [later] = d.from([warning("EXT", 20, 75, AROUND)]);
+    await d.push(later);
+    expect((await d.push(first))[0]).toMatch(/^Tornado Warning: Home \| Until 5:15/);
+  });
+
+  it("only what still goes on when the message waited for the device", async () => {
+    const d = device();
+    const f = warning("NEW", 0, 45, AROUND);
+    const [text] = d.from([f]);
+    d.at(20);
+    d.io.alertsAt = async () => [];
+    expect(await d.push(text)).toEqual(["Came late: Tornado Warning for Home | It isn't on the National Weather Service's list right now. Open Storm Central to see what is on."]);
+    d.io.alertsAt = async () => [normalizeAlert(f as Parameters<typeof normalizeAlert>[0])] as WeatherAlert[];
+    expect((await d.push(text))[0]).toMatch(/^!Tornado Warning: Home/);
+    // Without an answer it's shown as it came, and after its end not as a warning.
+    const e = device();
+    e.at(20);
+    expect((await e.push(text))[0]).toMatch(/^!Tornado Warning: Home/);
+    const over = "Came late: Tornado Warning for Home | It was in effect until 4:45 PM. Open Storm Central to see what is on now.";
+    for (const listed of [null, []]) {
+      const late = device();
+      late.io.alertsAt = async () => listed;
+      late.at(50);
+      expect(await late.push(text)).toEqual([over]);
+      expect(late.kept.told).toEqual({ ends: {}, levels: {} });
+    }
+    const es = device({ ...CONFIG, lang: "es" });
+    es.at(50);
+    expect(await es.push(text)).toEqual(["Llegó tarde: Aviso de tornado para Home | Estuvo vigente hasta las 4:45 p. m. Abre Storm Central para ver qué está vigente ahora."]);
+  });
+
+  it("a late one that is still on the weather service's list, also with a clock that's fast", async () => {
+    for (const minutes of [0, 120]) {
+      const d = device();
+      const f = warning("NEW", 0, 45, AROUND);
+      const [text] = d.from([f]);
+      d.at(20);
+      d.clock(minutes);
+      // As it comes from the weather service, read as the worker does.
+      d.io.alertsAt = async (_p, now) => listedIn({ features: [f] as unknown as Parameters<typeof listedIn>[0]["features"] }, now);
+      expect((await d.push(text))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
+    }
+  });
+
+  it("a warning that goes on, whatever the device's clock says", async () => {
+    for (const minutes of [-600, -30, 30, 120, 6000]) {
+      const d = device();
+      d.clock(minutes);
+      expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
+    }
+    // Also when nobody can tell it the time.
+    for (const minutes of [-600, -30, 30, 120, 6000]) {
+      const d = device();
+      d.clock(minutes, false);
+      expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
+    }
+  });
+
+  it("by zones, and as for the place when its zones can't be asked for", async () => {
+    const winter = { v: 1, t: "warn", k: "2026.KOUN.WS.W.0003", i: "w", e: "Winter Storm Warning", s: NOW / 1000, x: NOW / 1000 + 36_000, u: -300, d: 0, f: 0, h: "Snow", z: ["OKZ025"], at: NOW };
+    const d = device();
+    d.kept.zonesAt = NOW;
+    d.kept.zones = { [zoneKey(HOME)]: ["OKZ025", "OKC027"] };
+    expect((await d.push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
+    d.kept.zones = { [zoneKey(HOME)]: ["OKZ026", "OKC027"] };
+    expect(await d.push(JSON.stringify({ ...winter, k: "2026.KOUN.WS.W.0004", i: "x" }))).toEqual(["Winter Storm Warning near Home | This part of it is for a county or zone next door to Home. Storms can change course, so keep an eye on the radar."]);
+    vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));
+    const e = device();
+    expect((await e.push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
+    vi.unstubAllGlobals();
+  });
+
+  it("something, whatever comes and whatever is missing", async () => {
+    const good = device().from([warning("NEW", 0, 45, AROUND)])[0]!;
+    const broken: Store = { get: async () => Promise.reject(new Error("no storage")), set: async () => Promise.reject(new Error("no storage")) };
+    for (const text of [undefined, "", "{", "null", '{"v":9}', good]) {
+      for (const d of [device(), device(undefined), device({ ...CONFIG, places: [] })]) expect((await d.push(text)).length).toBeGreaterThan(0);
+      const { notes } = await notesFor(text, { ...device().io, store: broken });
+      expect(notes).toHaveLength(1);
+      expect(notes[0]!.title).toMatch(/near one of your places$/);
+    }
+    for (const o of [{ g: [[1, 2]] }, { g: "x" }, { s: null }, { x: "soon" }, { k: 5 }, { f: "a" }]) expect((await device().push(JSON.stringify({ ...JSON.parse(good), ...o }))).length).toBeGreaterThan(0);
+  });
+
+  it("a test and a sign of life", async () => {
+    const d = device();
+    d.kept.state = { on: true, token: "t", registeredAt: NOW - 45 * 86_400_000 };
+    d.at(1);
+    expect(await d.push(JSON.stringify({ v: 1, t: "test", at: NOW }))).toEqual(["!Storm Central: test | This is only a test. Warnings from our server can reach this device."]);
+    expect(d.kept.state.test).toEqual({ at: NOW, took: MINUTE });
+    expect(await d.push(JSON.stringify({ v: 1, t: "check", at: NOW }))).toEqual(["Warnings are still on | Nothing is happening. This is only a check that this device can be reached. Before this, the last contact was on April 5. Warnings come for Home. Is that still right? Open Alerts in the settings to change it."]);
+  });
+
+  it("all of it in Spanish", async () => {
+    const d = device({ ...CONFIG, lang: "es", units: { ...CONFIG.units, distance: "km" } });
+    expect(await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0])).toEqual(["!Aviso de tornado cerca de Home | Home está fuera de la zona. El borde está a aproximadamente 3 kilómetros. Las tormentas pueden cambiar de rumbo: sigue atento y prepárate para refugiarte."]);
+    expect((await device({ ...CONFIG, lang: "es" }).push(undefined))[0]).toBe("!Nueva alerta del tiempo cerca de uno de tus lugares | Abre Storm Central para ver si es para ti.");
+  });
+});
+
+describe("what our server is told", () => {
+  const sub = { endpoint: "https://web.push.apple.com/x", keys: { p256dh: "p", auth: "a" } };
+  it("is squares and kinds, and nothing of the place", () => {
+    const body = registrationOf({ ...CONFIG, settings: { ...CONFIG.settings, categories: { heat: false } }, places: [HOME, WORK] }, sub)!;
+    expect(JSON.parse(body)).toEqual({ endpoint: sub.endpoint, p256dh: "p", auth: "a", squares: ["140:-390:21"], kinds: 511 - 32, level: 1 });
+    expect(body).not.toMatch(/Home|Work|35\.2|97\.4/);
+  });
+  it("is nothing without a place", () => expect(registrationOf({ ...CONFIG, places: [] }, sub)).toBeNull());
+});

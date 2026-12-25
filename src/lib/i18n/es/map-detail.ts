@@ -13,6 +13,11 @@ export const MAP_DETAIL: Record<string, string> = {
   "From public lists: some may have closed or be missing.": "De listas públicas: algunos pueden haber cerrado o faltar.",
 
   // lib/place-words.ts
+  Hospital: "Hospital",
+  Hospitals: "Hospitales",
+  "Emergency hospital": "Hospital de emergencias",
+  "Emergency room, no beds for staying.": "Sala de emergencias, sin camas para quedarse.",
+  "Emergency hospitals": "Hospitales de emergencias",
   "Public airport": "Aeropuerto público",
   "Public airports": "Aeropuertos públicos",
   School: "Escuela",
@@ -28,7 +33,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "Scan {h} h {m} min ago.": "Escaneo de hace {h} h {m} min.",
   "Scan less than a minute ago.": "Escaneo de hace menos de un minuto.",
   "Scan from {time}.": "Escaneo de {time}.",
-  "Our forecast for {time}, not a scan.": "Nuestro pronóstico para {time}, no un escaneo.",
+  "Our estimate for {time}, not a scan.": "Estimación nuestra para {time}, no un escaneo.",
   "Model forecast for {time}, not a scan.": "Pronóstico del modelo para {time}, no un escaneo.",
   "Radar isn't exact to a street: a spot is about {distance} wide.": "El radar no distingue calles: un punto mide cerca de {distance}.",
   "It isn't exact to a street: a spot is about {distance} wide.": "No distingue calles: un punto mide cerca de {distance}.",
@@ -42,16 +47,37 @@ export const MAP_DETAIL: Record<string, string> = {
 
   // warnings and signs: in-this-warning.tsx, place-detail.tsx
   "In this warning": "En este aviso",
-  "About {n} people live here ({year} Census)": "Aquí viven unas {n} personas (censo de {year})",
-  "Fewer than 100 people live here ({year} Census)": "Aquí viven menos de 100 personas (censo de {year})",
+  "About {n} people lived here in the {year} Census": "Aquí vivían unas {n} personas según el censo de {year}",
+  "Fewer than 100 people lived here in the {year} Census": "Aquí vivían menos de 100 personas según el censo de {year}",
+  "About {n} people ({year} Census)": "Unas {n} personas (censo de {year})",
+  "Fewer than 100 people ({year} Census)": "Menos de 100 personas (censo de {year})",
+  "{n} mapped, not all": "{n} en el mapa, no todos",
+  "not all on our lists": "no todos están en nuestras listas",
+  "Public schools": "Escuelas públicas",
+  "Assisted living homes aren't all on our lists here.": "Aquí no todos los hogares de vida asistida están en nuestras listas.",
+  "Private schools aren't on our lists here.": "Aquí las escuelas privadas no están en nuestras listas.",
+  "Mobile home parks are from {years}, some seen only on aerial pictures.": "Los parques de casas móviles son de {years}; algunos solo se vieron en fotos aéreas.",
+  "Some on it were seen only on aerial pictures.": "Algunos solo se vieron en fotos aéreas.",
   "{n} mapped": "{n} en el mapa",
+  "not on our lists": "no están en nuestras listas",
   "none mapped": "nada en el mapa",
-  "Places from public lists of {year}: some may have closed or be missing.": "Lugares de listas públicas de {year}: algunos pueden haber cerrado o faltar.",
-  "Places from public lists of {from} to {to}: some may have closed or be missing.": "Lugares de listas públicas de {from} a {to}: algunos pueden haber cerrado o faltar.",
+  "From public lists, not a count of who is there now: some places may have closed or be missing.": "De listas públicas, no es un conteo de quién está ahí ahora: algunos lugares pueden haber cerrado o faltar.",
+  "Not every emergency room is listed.": "No todas las salas de emergencia están en las listas.",
   "Many mobile homes are not in a park.": "Muchas casas móviles no están en un parque.",
   "{distance} {side} of your place": "a {distance} {side} de tu lugar",
   "Close place": "Cerrar lugar",
   "From a public list of {year}. It may have closed or moved since.": "De una lista pública de {year}. Puede haber cerrado o cambiado de lugar desde entonces.",
+
+  "From Medicare's list of {year}. Call 911 in an emergency.": "De la lista de Medicare de {year}. En una emergencia, llama al 911.",
+
+  // place-credits.tsx, lib/places/credits.ts
+  People: "Personas",
+  "Where people and places come from": "De dónde vienen las personas y los lugares",
+  "Cleaned, merged with other lists and shortened to a name and a position.": "Depurada, combinada con otras listas y reducida a un nombre y una posición.",
+  "Many private schools are missing: not all of them answer the survey, and nobody asks those in Puerto Rico.": "Faltan muchas escuelas privadas: no todas responden la encuesta, y a las de Puerto Rico nadie les pregunta.",
+  "Assisted living homes: none in Michigan, Pennsylvania, Puerto Rico and Washington, D.C., and only the large ones in Georgia, Hawaii and Washington State. Mobile home parks: a list of 2013 to 2024, many seen only on aerial pictures, so some are gone; none in Puerto Rico, Hawaii and Washington, D.C.":
+    "Hogares de vida asistida: ninguno en Míchigan, Pensilvania, Puerto Rico y Washington, D.C., y solo los grandes en Georgia, Hawái y el estado de Washington. Parques de casas móviles: una lista de 2013 a 2024, muchos vistos solo en fotos aéreas, así que algunos ya no existen; ninguno en Puerto Rico, Hawái y Washington, D.C.",
+  "Only airports open to the public.": "Solo aeropuertos abiertos al público.",
 
   // flood: flood-key.tsx
   "High flood risk on FEMA's map, not today's flood": "Riesgo alto de inundación en el mapa de FEMA, no la inundación de hoy",

@@ -12,15 +12,17 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
-import { calledEvent, tagLabel } from "../alerts";
+import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
+import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
+import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex, todayIndex } from "../weather/view";
-import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
+import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { floodLevel, forget, LEVELS, newsFor, remember, sinceTold, type News, type Told } from "./told";
+import { dangerLevel, floodLevel, forget, goneForGood, isAnothers, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
 import { spotOf, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -29,6 +31,8 @@ export interface EngineIO {
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
+  /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
+  fetchWater?(place: SavedPlace): Promise<{ tempC: number | null; flowChange24h: number | null }>;
   /** Small persistent key-value store (localStorage, or the runner's KV). */
   kvGet(key: string): string | null;
   kvSet(key: string, value: string): void;
@@ -39,11 +43,18 @@ export interface EngineIO {
    * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
    */
   replace?(id: number, n: AppNotification | null, place: SavedPlace): void | Promise<void>;
+  /**
+   * What reads and writes the warnings told about, and shows them, runs in here where something else on this device may
+   * be telling too: one at a time, each with what the other has just told (lib/push/told-here.ts).
+   */
+  turn?<T>(tell: () => Promise<T>): Promise<T>;
+  /** When the place's list last changed, by the NWS's time; NaN when that isn't known, or it isn't the whole list. */
+  listAt?(place: SavedPlace): number;
   log?(message: string): void;
 }
 
-/** The warnings told about (told.ts): when they end, and how dangerous they were. */
-export const TOLD_KEYS = ["seen-alerts", "seen-alert-levels"] as const;
+/** The warnings told about (told.ts): when they end, how dangerous they were, the spots their notifications go by, and since when they are missing from the list. */
+export const TOLD_KEYS = ["seen-alerts", "seen-alert-levels", "seen-alert-spots", "seen-alert-missing"] as const;
 const FIRED_KEY = "fired-rules";
 /** At most this many warning notifications per check; one more names the rest. */
 const MAX_PER_CHECK = 5;
@@ -78,24 +89,44 @@ export function alertMatchesLevel(a: WeatherAlert, level: WatchConfig["settings"
   return /warning|emergency|evacuation/i.test(a.event) || a.tags.some((t) => /EMERGENCY/.test(t));
 }
 
+/** Of a kind, and of a level, that notifications are switched on for. */
+export const isWanted = (a: WeatherAlert, settings: WatchConfig["settings"]) => alertMatchesLevel(a, settings.level) && settings.categories?.[alertCategory(a.event)] !== false;
+
 /** "… 4:45 p. m.." → "… 4:45 p. m.": Spanish clock times already end in a period. */
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
 /** One per warning, place and danger: a warning that got worse is a new notification, which makes itself heard. */
-const idOf = ({ event, level }: Pick<News, "event" | "level">, place: SavedPlace) => `${event}@${spotOf(place)}:${level}`;
+export const idOf = ({ event, level }: Pick<News, "event" | "level">, spot: string) => `${event}@${spot}:${level}`;
 
-function warningNotification(news: Pick<News, "a" | "event" | "level">, place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
+/**
+ * For a tornado warning and a flash flood warning that are both on: what the other one is, and what goes for both. "Go to
+ * a basement" and "move to higher ground" can't both be done. "" for any other alert. On Android `WarningText.also`.
+ * `listed`: all of the place's, also those of a kind nobody asked to be told about.
+ */
+function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, lang: Lang): string {
+  const on = listed.filter((o) => !isOver(o, now) && startsAt(o, now) == null).sort((x, y) => dangerLevel(y) - dangerLevel(x));
+  const both = on.includes(a) && bothDangers(on);
+  const kind = warningKind(a);
+  if (!both || (kind !== "tornado" && kind !== "flashFlood")) return "";
+  const event =
+    kind === "tornado"
+      ? both.flood.tags.includes("FLASH FLOOD EMERGENCY") ? "Flash Flood Emergency" : "Flash Flood Warning"
+      : both.tornado.tags.includes("TORNADO EMERGENCY") ? "Tornado Emergency" : "Tornado Warning";
+  return `${translate(lang, "{event} also in effect.", { event: eventName(lang, event) })} ${translate(lang, kind === "tornado" ? BOTH_ADVICE.tornadoShort : BOTH_ADVICE.floodShort)}`;
+}
+
+export function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, spot: string, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
-  const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
+  const h24 = cfg.clock === "24";
   const start = startsAt(a, now);
   const end = a.ends ?? a.expires;
-  const from = start != null && until(a.onset!, now);
+  const from = start != null && untilFromIso(a.onset!, now, lang, h24);
   const when = !from
-    ? translate(lang, "Until {time}.", { time: until(end, now) })
+    ? translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
-      : translate(lang, "From {start} until {time}.", { start: from, time: until(end, start!) });
+      : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
   const called = calledEvent(a);
   // What the title says already isn't said again.
   const tags = a.tags.filter((t) => t !== "PDS" && t !== called.toUpperCase()).map(tagLabel);
@@ -107,9 +138,9 @@ function warningNotification(news: Pick<News, "a" | "event" | "level">, place: S
   ].filter(Boolean).join(" ");
   const detail = (a.headline ?? a.areaDesc ?? "").replace(/\s+/g, " ").trim();
   return {
-    id: hashId(idOf(news, place)),
+    id: hashId(idOf(news, spot)),
     title: translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
-    body: [lead, oneStop(when), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
+    body: [lead, oneStop(when), alsoOn(a, listed, now, lang), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
     kind: "warning",
   };
 }
@@ -119,7 +150,7 @@ function restNotification(rest: { news: News; place: SavedPlace }[], lang: Lang)
   const places = new Map<string, Set<string>>();
   for (const { news, place } of rest) places.set(calledEvent(news.a), (places.get(calledEvent(news.a)) ?? new Set()).add(place.name));
   return {
-    id: hashId(`more:${rest.map(({ news, place }) => idOf(news, place)).join()}`),
+    id: hashId(`more:${rest.map(({ news, place }) => idOf(news, spotOf(place))).join()}`),
     title: translatePlural(lang, rest.length, "{n} more warning for your places", "{n} more warnings for your places"),
     body: [...places].map(([event, names]) => `${eventName(lang, event)}: ${[...names].join("; ")}.`).join(" "),
     kind: "warning",
@@ -163,46 +194,65 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     }
   }
   if (!cfg.settings.enabled) return { sent, alerts };
+  await (io.turn ?? ((tell) => tell()))(() => tellWarnings(cfg, io, alerts, sent));
+  return { sent, alerts };
+}
 
+/** The second half of the check: what of these is news. `sent` gets what was shown. */
+async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<string, WeatherAlert[]>, sent: AppNotification[]): Promise<void> {
   // Both after the downloads: they can tell what time it is, and another check may have told about some meanwhile.
   const now = io.now();
   const told: Told = { ends: readJson(io, TOLD_KEYS[0], {}), levels: readJson(io, TOLD_KEYS[1], {}) };
+  const spots: Spots = readJson(io, TOLD_KEYS[2], {});
+  const missing: Missing = readJson(io, TOLD_KEYS[3], {});
   const save = () => {
     io.kvSet(TOLD_KEYS[0], JSON.stringify(told.ends));
     io.kvSet(TOLD_KEYS[1], JSON.stringify(told.levels));
+    io.kvSet(TOLD_KEYS[2], JSON.stringify(spots));
+    io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
   };
-  const wanted = (a: WeatherAlert) => alertMatchesLevel(a, cfg.settings.level) && cfg.settings.categories?.[alertCategory(a.event)] !== false;
+  const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
-    .sort((x, y) => y.news.a.rank - x.news.a.rank);
+    .sort((x, y) => byDanger(x.news.a, y.news.a));
 
   const rest = fresh.slice(MAX_PER_CHECK);
-  const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, f.place, now, cfg), about: [f] }));
+  const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, spotTold(spots, f.news.event, f.place.id, spotOf(f.place)), now, cfg), about: [f] }));
   if (rest.length) list.push({ n: restNotification(rest, cfg.lang ?? "en"), about: rest });
   for (const { n, about } of list) {
     if (!(await shown(io, n))) continue;
     sent.push(n);
-    for (const { news } of about) remember(told, news);
+    for (const { news, place } of about) {
+      remember(told, news);
+      spots[`${news.event}@${place.id}`] ??= spotOf(place);
+    }
     save();
   }
   for (const place of watchedPlaces(cfg)) {
     const listed = alerts.get(place.id);
     // Only by a list that came: a warning isn't over because it couldn't be asked about.
     if (!io.replace || !listed) continue;
-    for (const { event, level, a } of sinceTold(told, listed, place.id, now)) {
-      const latest = a && warningNotification({ a, event, level }, place, now, cfg);
+    for (const { event, level, a, gone } of sinceTold(told, listed, place.id, now)) {
+      const spot = spotTold(spots, event, place.id, spotOf(place));
+      // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
+      // count as missing: back at the first spot, it would go by the first list, between two messages too. What was counted
+      // there isn't forgotten, though, or somebody who comes and goes would keep a cancelled one.
+      const out = gone && spot !== spotOf(place);
+      if (!gone) delete missing[`${event}@${place.id}`];
+      if (out || (gone && !goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN))) continue;
+      if (isAnothers(spots, event, place.id, spotOf(place))) continue;
+      const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
-          await io.replace(hashId(idOf({ event, level: l }, place)), l === level ? latest : null, place);
+          await io.replace(hashId(idOf({ event, level: l }, spot)), l === level ? latest : null, place);
         } catch (err) {
           io.log?.(`notification not replaced: ${String(err)}`);
         }
       }
     }
   }
-  forget(told, now);
+  forget(told, now, spots, missing);
   save();
-  return { sent, alerts };
 }
 
 export interface ForecastCache {
@@ -210,7 +260,7 @@ export interface ForecastCache {
   air: Map<string, AirQuality>;
 }
 
-function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number): AppNotification {
+function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number, waterEstimated: boolean): AppNotification {
   const lang = cfg.lang ?? "en";
   const t = translator(lang);
   const def = metricDef(rule.metric);
@@ -227,9 +277,19 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
   return {
     id: hashId(`rule:${rule.id}:${day}`),
     title: t("{place}: {rule}", { place: place.name, rule: describeRule(rule.metric, rule.op, rule.value, cfg.units, t) }),
-    body,
+    body: waterEstimated ? `${body} ${t("The water's temperature is estimated.")}` : body,
     kind: "custom",
   };
+}
+
+/** Until when Android's alarm for tornado warnings rings, by the phone's own clock (NightAlarm.java). */
+export const ALARM_KEY = "night-until";
+/** It rings for five minutes at most; more than that is an old note and another clock. */
+const ALARM_MAX_MS = 6 * 60_000;
+
+function alarmRings(io: EngineIO): boolean {
+  const left = Number(io.kvGet(ALARM_KEY) ?? 0) - Date.now();
+  return left > 0 && left < ALARM_MAX_MS;
 }
 
 /**
@@ -251,18 +311,23 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         f = await io.fetchForecast(place.lat, place.lon);
         cache.forecasts.set(place.id, f);
       }
+      // Its chances of rain are one figure for a block of hours, much higher than an hour's own: it would fire on those.
+      if (rule.metric === "precipProb" && f.source === "nws") continue;
       let air: AirQuality | null = null;
       if (metricDef(rule.metric).air) {
         air = cache.air.get(place.id) ?? (await io.fetchAir(place.lat, place.lon));
         cache.air.set(place.id, air);
       }
-      const series = metricSeries(rule.metric, { forecast: f, air, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours);
+      const water = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
+      const series = metricSeries(rule.metric, { forecast: f, air, waterTempC: water?.tempC, flowChange24h: water?.flowChange24h, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
       const hit = firstHit(series, rule.op, rule.value);
       if (!hit) continue;
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
       if (fired[rule.id] === day) continue;
+      // On Android any notification with a sound ends the alarm's. The next check tells it.
+      if (alarmRings(io)) continue;
       fired[rule.id] = day;
-      const n = ruleNotification(rule, place, hit, f, cfg, now);
+      const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);
       sent.push(n);
     } catch (err) {
@@ -281,9 +346,9 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
 export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
-  now: { tempC: number; code: number; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
-  /** `from`: when it begins, for one sent ahead of time. */
-  alert: { event: string; from?: string; until: string } | null;
+  now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
+  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. */
+  alert: { event: string; from?: string; until: string; fast?: number } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
   days?: { date: string; code: number | null; hiC: number | null; loC: number | null }[];
   /** Next hours for the hourly widget, starting with the current hour (ISO instants). */
@@ -310,7 +375,7 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
   for (let i = currentHourIndex(f, now); i < f.hourly.time.length && hours.length < WIDGET_HOURS; i++) {
     const tempC = f.hourly.temp[i];
     if (tempC == null) continue;
-    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: f.hourly.code[i] ?? null, tempC });
+    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: f.hourly.code[fallsIn(f, i)] ?? null, tempC });
   }
   return { days, hours };
 }
@@ -325,15 +390,15 @@ export function widgetSnapshot(
   /** Language of the condition text (`now.text`). */
   lang: Lang = "en",
 ): WidgetSnapshot {
-  const top = (alerts ?? []).filter((a) => Date.parse(a.ends ?? a.expires) > now).sort((a, b) => b.rank - a.rank || begunFirst(now)(a, b))[0];
+  const top = (alerts ?? []).filter((a) => !hasEnded(a, now)).sort((a, b) => Number(isTornadoNow(b)) - Number(isTornadoNow(a)) || b.rank - a.rank || begunFirst(now)(a, b))[0];
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);
-    const code = f.current.code ?? f.hourly.code[currentHourIndex(f, now)] ?? 0;
+    const code = f.current.code ?? f.hourly.code[fallsIn(f, currentHourIndex(f, now))] ?? null;
     current = {
       tempC: f.current.temp,
       code,
-      text: translate(lang, describeCode(code).label),
+      text: translate(lang, code == null ? "No data" : describeCode(code).label),
       hiC: f.daily.tMax[di] ?? null,
       loC: f.daily.tMin[di] ?? null,
       isDay: (f.current.isDay ?? 1) === 1,
@@ -352,20 +417,30 @@ export function widgetSnapshot(
 }
 
 /**
+ * A snapshot worked out by the right time (`now`), for a widget that has only the phone's clock (`own` at that moment):
+ * how old it is, by that clock, and for the warning how far the clock is ahead, or one in effect would be gone. A clock
+ * that is behind only shows it longer.
+ */
+export function forPhoneClock(s: WidgetSnapshot, now: number, own: number): WidgetSnapshot {
+  return { ...s, updated: new Date(own).toISOString(), alert: s.alert && own - now > 60_000 ? { ...s.alert, fast: own - now } : s.alert };
+}
+
+/**
  * A background refresh whose forecast or warnings download failed keeps the
  * last ones it had for the same place, instead of blanking the widget ("No
- * data yet" until the app is opened). An expired warning is still dropped.
+ * data yet" until the app is opened). An expired warning is still dropped, by the phone's clock (`own`) as far as it's
+ * known to be right.
  */
 export function keepLastGood(
   next: WidgetSnapshot,
   prev: WidgetSnapshot | null,
   got: { forecast: boolean; alerts: boolean },
-  now: number,
+  own: number,
 ): WidgetSnapshot {
   if (!prev || Math.abs(prev.place.lat - next.place.lat) > 1e-4 || Math.abs(prev.place.lon - next.place.lon) > 1e-4) return next;
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
-  if (!got.alerts && prev.alert && Date.parse(prev.alert.until) > now) out = { ...out, alert: prev.alert };
+  if (!got.alerts && prev.alert && Date.parse(prev.alert.until) > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
   return out;
 }
 

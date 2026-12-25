@@ -350,7 +350,7 @@ export const PRO: Record<string, string> = {
   // toolbar.tsx, volume-panel.tsx
   "3D volume": "Volumen 3D",
   "Click a storm to see every tilt of the radar in 3D": "Haz clic en una tormenta para ver todas las elevaciones del radar en 3D",
-  "Click a storm on any panel.": "Haz clic en una tormenta en cualquier panel.",
+  "Click a storm on any panel, or use “Center on the map's middle” below.": "Haz clic en una tormenta en cualquier panel, o usa “Centrar en el medio del mapa” más abajo.",
   "The radar's newest volume couldn't be loaded.": "No se pudo cargar el volumen más reciente del radar.",
   "No Level II volume from {site} in the last 45 minutes.": "No hay volumen de Nivel II de {site} en los últimos 45 minutos.",
   "Loading every tilt of the volume…": "Cargando todas las elevaciones del volumen…",
@@ -403,6 +403,7 @@ export const PRO: Record<string, string> = {
   "away from it": "alejándose de él",
   "The volume's velocity couldn't be loaded.": "No se pudo cargar la velocidad del volumen.",
   "Loading the velocity…": "Cargando la velocidad…",
+  "Wind directions here couldn't be checked against the weather service's.": "Aquí no se pudieron comparar las direcciones del viento con las del servicio meteorológico.",
   "Dealiased velocity. A few folded gates can remain and make small false shells.": "Velocidad con el aliasing corregido. Pueden quedar algunas celdas plegadas que crean pequeñas superficies falsas.",
   // The wind inside a storm from two radars.
   "Wind from two radars": "Viento con dos radares",

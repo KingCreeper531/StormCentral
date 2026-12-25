@@ -26,6 +26,8 @@ export async function sendJson<T = unknown>(url: string, method: "POST" | "DELET
  * language. The messages with a value in them are matched by pattern.
  */
 export function errorText(t: Translator, message: string) {
+  // No answer at all, in each browser's own English.
+  if (/^(Failed to fetch|Load failed|NetworkError|fetch failed|network error)/i.test(message)) return t("Something went wrong. Try again.");
   const failed = /^Request failed \((\d+)\)$/.exec(message);
   if (failed) return t("Request failed ({status})", { status: failed[1]! });
   const until = /^This account is suspended until (.+)\.$/.exec(message);

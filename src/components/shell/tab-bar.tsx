@@ -12,7 +12,7 @@ import { useModeNav } from "./use-mode-nav";
  * padded, in the frame's colours. Its height is `--tabbar-h`, which page shells pad by.
  */
 export function TabBar() {
-  const { active, select } = useModeNav();
+  const { active, select, warm } = useModeNav();
   const t = useT();
   const modes = visibleModes(useAppStore((s) => s.professional));
 
@@ -22,7 +22,7 @@ export function TabBar() {
       aria-label={t("Operating mode")}
       className="on-frame fixed inset-x-0 bottom-0 z-40 h-[var(--tabbar-h)] border-t border-line pr-[max(4px,env(safe-area-inset-right))] pb-[max(4px,env(safe-area-inset-bottom))] pl-[max(4px,env(safe-area-inset-left))] [--focus-offset:-3px] md:hidden"
     >
-      <div className="grid h-full pt-1" style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}>
+      <div data-tabs className="grid h-full pt-1" style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}>
         {modes.map((id) => {
           const m = MODES[id];
           const Icon = m.Icon;
@@ -30,7 +30,10 @@ export function TabBar() {
           return (
             <button
               key={id}
+              data-mode={id}
               type="button"
+              // The finger is down for a tenth of a second before it counts as a press: what the mode asks for is on its way by then.
+              onPointerDown={() => id !== active && warm(id)}
               onClick={() => select(id)}
               aria-current={on ? "page" : undefined}
               title={`${t(m.label)} — ${t(m.tagline)}`}

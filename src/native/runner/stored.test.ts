@@ -23,20 +23,20 @@ function answer(high: number) {
   };
 }
 
-function start(kv: Map<string, string>, asked: string[], blend: "answers" | "hangs") {
+function start(kv: Map<string, string>, asked: string[], blend: "answers" | "hangs", fast = 0) {
   const on: Record<string, (resolve: () => void, reject: (why: unknown) => void) => void> = {};
   const context = vm.createContext({
     console: { log() {} },
     // Eight seconds of waiting pass at once.
     setTimeout: (f: () => void, ms: number) => setTimeout(f, ms / 100),
     clearTimeout,
-    now: () => NOW,
+    now: () => NOW + fast,
     CapacitorKV: { get: (k: string) => ({ value: kv.get(k) ?? null }), set: (k: string, v: string) => void kv.set(k, v) },
     CapacitorNotifications: { schedule() {} },
     addEventListener: (event: string, handler: (typeof on)[string]) => (on[event] = handler),
     fetch: async (url: string) => {
       asked.push(url);
-      if (url.includes("api.weather.gov")) return { status: 200, json: async () => ({ features: [] }) };
+      if (url.includes("api.weather.gov")) return { status: 200, json: async () => ({ features: [], updated: new Date(NOW).toISOString() }) };
       if (url.includes("ncep_nbm_conus")) return blend === "answers" ? { status: 200, json: async () => (url.includes("meta.json") ? { last_run_initialisation_time: NOW / 1000 - 7200 } : answer(12)) } : new Promise(() => {});
       return { status: 200, json: async () => answer(4) };
     },
@@ -71,6 +71,32 @@ describe("what the background script stores for the widgets and the briefing", (
     expect(once).toBeGreaterThan(0);
     await check();
     expect(home()).toBe(once);
+  });
+
+  it("a phone whose clock is half a day fast doesn't take the Blend for an old one", async () => {
+    const kv = new Map([["config", JSON.stringify(config(true))]]);
+    await start(kv, [], "answers", 12 * 3_600_000)();
+    const s = stored(kv, "forecast")!;
+    expect(s.days[1]!.hiC).toBeGreaterThan(6);
+    // Nor tomorrow for today: it's 12:20 PM on the 24th.
+    expect([s.days[0]!.date, s.hours[0]!.time]).toEqual(["2026-12-24", "2026-12-24T18:00:00.000Z"]);
+    const right = new Map([["config", kv.get("config")!]]);
+    await start(right, [], "answers")();
+    expect(s).toEqual(stored(right, "forecast"));
+  });
+
+  it("knows how deep in a valley the place lies from the page, and hands it on", async () => {
+    const lowOf = async (deep?: number) => {
+      const kv = new Map([["config", JSON.stringify(config(true))]]);
+      if (deep != null) kv.set("forecast", JSON.stringify({ lat: HERE.lat, lon: HERE.lon, deep }));
+      await start(kv, [], "answers")();
+      return stored(kv, "forecast")!;
+    };
+    const [none, valley] = [await lowOf(), await lowOf(1)];
+    expect(valley.deep).toBe(1);
+    expect(none.deep).toBe(0);
+    // The nights in here have a 30% chance of rain and some wind: a little of it.
+    expect(valley.days[2]!.loC!).toBeLessThanOrEqual(none.days[2]!.loC!);
   });
 
   it("a Blend that never answers doesn't hold it up", async () => {

@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 /** Fetches radar pictures and repaints them (recolor.ts) beside the page, so the map doesn't stutter while a loop loads. */
-import { boxOf, keepBeyondNoaa, recolor, scaleOf, type Paint } from "./recolor";
+import { scaleOf } from "./picture-colors";
+import { boxOf, keepBeyondNoaa, recolor, type Paint } from "./recolor";
 import type { RecolorAnswer, RecolorRequest } from "./recolor-client";
 
 declare const self: DedicatedWorkerGlobalScope;

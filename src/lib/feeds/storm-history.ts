@@ -1,9 +1,11 @@
 import { cached } from "./cache";
 import { nearestSites } from "../radar/site-utils";
+import { withRealEnds } from "./real-ends";
 import { parseLsrGeoJson } from "./storm-parse";
 import { FIRST_DATE, RADAR_RANGE_KM, REPORT_RADIUS_MI, parsePointWarnings, parseStormAttrsCsv, stormDay, summarize, type StormHistory } from "./storm-history-parse";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { trueNow } from "./true-time";
 
 export type { StormHistory } from "./storm-history-parse";
 
@@ -34,7 +36,7 @@ export const stormHistoryFeed: Feed<StormHistory> = {
   path: "/api/storm-history",
   maxAge: (sp) => {
     const day = stormDay(sp.get("date"));
-    return day && Date.now() - day.end > SETTLED_MS ? 86_400 : 600;
+    return day && trueNow() - day.end > SETTLED_MS ? 86_400 : 600;
   },
   async load(sp) {
     const p = parseLatLon(sp);
@@ -46,7 +48,7 @@ export const stormHistoryFeed: Feed<StormHistory> = {
       lat: Math.round(p.lat * 100) / 100,
       lon: Math.round(p.lon * 100) / 100,
     };
-    const settled = Date.now() - day.end > SETTLED_MS;
+    const settled = trueNow() - day.end > SETTLED_MS;
 
     return cached(`storm-history:${place.lat},${place.lon}:${day.date}`, settled ? 86_400_000 : 600_000, async () => {
       // IEM lists radars by their three-letter id (KPAH → PAH, TJUA → JUA).
@@ -56,7 +58,7 @@ export const stormHistoryFeed: Feed<StormHistory> = {
 
       const [cells, reports, warnings, timeZone] = await Promise.all([
         radars.length
-          ? upstreamText(`${IEM}/cgi-bin/request/gis/nexrad_storm_attrs.py?fmt=csv&radar=${radars.join(",")}&sts=${iso(day.start)}&ets=${iso(day.end)}&min_hail_size=0.25`, { timeoutMs: 30_000 }).then(
+          ? upstreamText(`${IEM}/cgi-bin/request/gis/nexrad_storm_attrs.py?fmt=csv&radar=${radars.join(",")}&sts=${iso(day.start)}&ets=${iso(day.end)}&min_hail_size=0.25`, { timeoutMs: 30_000, picked: true }).then(
               parseStormAttrsCsv,
               () => null,
             )
@@ -64,14 +66,20 @@ export const stormHistoryFeed: Feed<StormHistory> = {
         upstreamJson<unknown>(`${IEM}/api/1/nws/lsrs_by_point.geojson?lat=${place.lat}&lon=${place.lon}&radius_miles=${REPORT_RADIUS_MI}&begints=${iso(day.start)}&endts=${iso(day.end)}`, {
           headers: { Accept: "application/geo+json, application/json" },
           timeoutMs: 20_000,
+          picked: true,
         }).then(parseLsrGeoJson, () => null),
-        upstreamJson<unknown>(`${IEM}/json/sbw_by_point.py?lat=${place.lat}&lon=${place.lon}&sdate=${dateOf(day.start)}&edate=${dateOf(day.end)}`, { timeoutMs: 20_000 }).then(
-          (raw) => parsePointWarnings(raw, day.start, day.end),
+        upstreamJson<unknown>(`${IEM}/json/sbw_by_point.py?lat=${place.lat}&lon=${place.lon}&sdate=${dateOf(day.start)}&edate=${dateOf(day.end)}`, { timeoutMs: 20_000, picked: true }).then(
+          // An extended one's real end, or the listed one when it can't be had: the rest of the report doesn't wait for it.
+          (raw) => {
+            const listed = parsePointWarnings(raw, day.start, day.end);
+            return withRealEnds(listed).catch(() => listed);
+          },
           () => null,
         ),
         // The place's time zone, so the report reads in its local time.
         upstreamJson<{ timezone?: unknown }>(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&timezone=auto&forecast_days=1&current=temperature_2m`, {
           timeoutMs: 10_000,
+          picked: true,
         }).then(
           (r) => validZone(r.timezone),
           () => null,

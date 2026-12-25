@@ -78,3 +78,45 @@ describe("a click on marks that lie on top of each other", () => {
     expect(opened).toEqual(["tvs-mark"]);
   });
 });
+
+describe("a press beside a storm's warning", () => {
+  /** Layers with a mark each so far (px) from the press, straight to the right; a warning's edge lies there and its area beyond. */
+  function press(marks: Record<string, { at: number; reach?: number; old?: boolean; look?: string }>) {
+    const opened: string[] = [];
+    const listeners: Listener[] = [];
+    const found = (id: string, r: number) => marks[id]!.at - r <= (marks[id]!.reach ?? 0);
+    const map = {
+      on: (type: string, f: unknown) => type === "click" && typeof f === "function" && listeners.push(f as Listener),
+      off: () => {},
+      getLayer: (id: string) => id in marks && { id },
+      getCanvas: () => ({ style: {} }),
+      project: ([x]: [number, number]) => ({ x, y: 100 }),
+      queryRenderedFeatures: (where: { x: number } | [[number, number], [number, number]], { layers }: { layers: string[] }) => {
+        const r = Array.isArray(where) ? (where[1][0] - where[0][0]) / 2 : 0;
+        return Object.keys(marks).filter((id) => layers.includes(id) && found(id, r)).map((id) => ({ layer: { id }, geometry: { type: "Point", coordinates: [100 + marks[id]!.at, 0] }, properties: { id, old: marks[id]!.old, look: marks[id]!.look ?? "storm" } }));
+      },
+    };
+    page.map = map;
+    for (const id of Object.keys(marks)) layerClick([id], (e) => void opened.push(String(e.features?.[0]?.properties?.id)));
+    for (const f of listeners) f({ target: map, point: { x: 100, y: 100 } });
+    return opened;
+  }
+
+  it("opens the warning, not the edge of an old report", () => {
+    expect(press({ "lsr-tile": { at: 16, reach: 18, old: true }, "warn-fill": { at: 20 } })).toEqual(["warn-fill"]);
+    expect(press({ "lsr-tile": { at: 16, reach: 18, old: true }, "cell-dot": { at: 12 } })).toEqual(["cell-dot"]);
+  });
+  it("opens the report when it's pressed itself, is new, or no storm is near", () => {
+    expect(press({ "lsr-tile": { at: 5, reach: 18, old: true }, "warn-fill": { at: 4 } })).toEqual(["lsr-tile"]);
+    expect(press({ "lsr-tile": { at: 16, reach: 18, old: false }, "warn-fill": { at: 4 } })).toEqual(["lsr-tile"]);
+    expect(press({ "lsr-tile": { at: 16, reach: 18, old: true }, "warn-fill": { at: 40 } })).toEqual(["lsr-tile"]);
+  });
+  it("leaves the report to the wash of a watch", () => {
+    expect(press({ "lsr-tile": { at: 16, reach: 18, old: true }, "warn-fill": { at: 0, look: "area" } })).toEqual(["lsr-tile"]);
+  });
+  it("opens what's a finger's width away where nothing else is", () => {
+    expect(press({ "warn-fill": { at: 12 } })).toEqual(["warn-fill"]);
+    expect(press({ "warn-fill": { at: 20 } })).toEqual([]);
+    expect(press({ "warn-fill": { at: 12, look: "area" } })).toEqual([]);
+  });
+});

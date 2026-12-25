@@ -1,17 +1,14 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler, X } from "lucide-react";
+import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMapTilt, type MapTilt } from "@/hooks/use-map-tilt";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
-import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
-import { IconButton } from "../ui/button";
-import { ArchivePicker } from "./archive-picker";
 import { GHOST_BUTTON } from "./time-bar";
 
 /** What's open over the map. Drawing and measuring each take the map's clicks: one at a time. */
@@ -133,11 +130,11 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
 export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 [--focus-offset:-3px]";
 
 /** Phones: the two zoom buttons (and the way back to flat in 3D), after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
-export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; className?: string }) {
+export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, hidden = false, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
   const t = useT();
   const zoom = useZoom(map, onTouch);
   return (
-    <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", className)}>
+    <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", hidden && "min-[20rem]:not-focus-within:sr-only", className)}>
       {before}
       <TiltButton map={map} />
       <button type="button" aria-label={t("Zoom in")} onClick={zoom(1)} className={ZOOM_BUTTON}>
@@ -210,24 +207,6 @@ function MenuBox({ button, onClose, children }: { button: React.RefObject<HTMLBu
       className="on-frame map-card absolute right-3 bottom-[calc(100%+8px)] z-40 w-max max-w-[calc(100%-24px)] py-1 shadow-xl outline-none"
     >
       {children}
-    </div>
-  );
-}
-
-/** Pick a past date, over the map. */
-export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZone?: string; onEvent: (e: ArchiveEvent) => void; onClose: () => void; className?: string }) {
-  const t = useT();
-  const box = useRef<HTMLDivElement>(null);
-  usePanelFocus(box, "archive");
-  return (
-    <div ref={box} tabIndex={-1} role="group" aria-label={t("Radar archive")} {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto overflow-y-auto overscroll-contain p-3.5 outline-none", className)}>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-ink">{t("Radar archive")}</h3>
-        <IconButton size="sm" label={t("Close")} onClick={onClose} className="-mr-1.5">
-          <X className="size-4" aria-hidden />
-        </IconButton>
-      </div>
-      <ArchivePicker timeZone={timeZone} onEvent={onEvent} />
     </div>
   );
 }

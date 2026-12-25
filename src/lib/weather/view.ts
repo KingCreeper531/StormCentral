@@ -1,7 +1,9 @@
 /** Helpers for slicing a columnar forecast relative to "now". */
 import type { Forecast } from "../api/open-meteo";
-import { deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
+import { deviceZone, deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
+import { dateFormat } from "../intl";
 import type { Translator } from "../i18n/core";
+import { midnightWords } from "../midnight";
 
 /** Index of the hourly slot containing `nowMs` (hourly.time is epoch seconds). */
 export function currentHourIndex(f: Forecast, nowMs: number): number {
@@ -18,16 +20,23 @@ export function hourRange(f: Forecast, nowMs: number, count: number) {
   return { start, end, idx: Array.from({ length: end - start }, (_, k) => start + k) };
 }
 
+/** Whether what was measured at `time` (in seconds) still tells of now: for an hour. A forecast kept from this morning doesn't. */
+export const measuredNow = (time: number | null | undefined, nowMs: number): boolean => time != null && Math.abs(nowMs - time * 1000) <= 3_600_000;
+
 /**
- * The forecast with the thermometer's reading as this hour's temperature, for
- * a chart that calls its first hour "Now" beside the big figure: the hour's
- * own value is from when it began, and late in it that can be degrees off.
+ * The forecast with the current readings as this hour's temperature, what it
+ * feels like and wind, for a chart that calls its first hour "Now" beside the
+ * big figures: the hour's own values are from when it began, and late in it
+ * they can be far off. Its strongest gust stands at its end (hour-row.ts),
+ * and stays when it's stronger than the one right now.
  */
 export function withReading(f: Forecast, nowMs: number): Forecast {
   const i = f.hourly.time.findIndex((t) => t * 1000 <= nowMs && nowMs < (t + 3600) * 1000);
-  const { time, temp } = f.current;
-  if (i < 0 || !Number.isFinite(temp) || !(Math.abs(nowMs - time * 1000) <= 3_600_000)) return f;
-  return { ...f, hourly: { ...f.hourly, temp: f.hourly.temp.map((v, k) => (k === i ? temp : v)) } };
+  const { time, temp, feelsLike, windSpeed, windDir, windGust } = f.current;
+  if (i < 0 || !Number.isFinite(temp) || !measuredNow(time, nowMs)) return f;
+  const put = (s: readonly (number | null)[], now: number | null, at = i) => s.map((v, k) => (k === at ? (now ?? v) : v));
+  const h = f.hourly;
+  return { ...f, hourly: { ...h, temp: put(h.temp, temp), feelsLike: put(h.feelsLike, feelsLike), wind10: put(h.wind10, windSpeed), dir10: put(h.dir10, windDir), gust10: put(h.gust10, windGust == null ? null : Math.max(windGust, h.gust10[i + 1] ?? 0), i + 1) } };
 }
 
 export function pick<T>(arr: readonly T[], idx: readonly number[]): T[] {
@@ -61,7 +70,7 @@ export function dailyTempRange(f: Forecast, idx: readonly number[]): { min: numb
  * `locale` is the display language's ("es-US": pass `t.locale`); the device's when omitted.
  */
 export const fmtIn = (tz: PlaceZone, opts: Intl.DateTimeFormatOptions, locale?: string) =>
-  new Intl.DateTimeFormat(locale, withClock({ ...opts, timeZone: zoneFor(tz) }));
+  dateFormat(locale, withClock({ ...opts, timeZone: zoneFor(tz) }));
 
 /**
  * A date formatter for the place's days (daily rows, "today" there). Daily
@@ -71,7 +80,7 @@ export const fmtIn = (tz: PlaceZone, opts: Intl.DateTimeFormatOptions, locale?: 
  */
 export function dayFmtIn(tz: string | undefined, opts: Intl.DateTimeFormatOptions, locale?: string) {
   try {
-    return new Intl.DateTimeFormat(locale, { ...opts, timeZone: tz });
+    return dateFormat(locale, { ...opts, timeZone: tz });
   } catch {
     return new Intl.DateTimeFormat(locale, opts); // unknown zone name: the device's
   }
@@ -118,17 +127,25 @@ export function clockIn(zone: PlaceZone, at: Date | number | string, locale?: st
   const there = fmt.format(d);
   const twice = [-HOUR, HOUR].some((ms) => fmt.format(d.getTime() + ms) === there);
   if (!twice && !deviceByName(zone) && (!tz || clockFmt(undefined, false, locale).format(d) === there)) return there;
-  return clockFmt(tz, true, locale).format(d);
+  return shortZone(clockFmt(tz, true, locale).format(d), tz ?? deviceZone());
 }
+
+/** Names their people use for zones that browsers write as an offset: Chamorro time, and Newfoundland's, where clocks also change. */
+const NAMES: Record<string, Record<string, string>> = {
+  "Pacific/Guam": { "+10": "ChST" },
+  "Pacific/Saipan": { "+10": "ChST" },
+  "America/St_Johns": { "-3:30": "NST", "-2:30": "NDT" },
+};
+const shortZone = (clock: string, zone: string | null | undefined) => clock.replace(/(?:GMT|UTC)([+\-−]\d+(?::\d+)?)/, (all, offset: string) => NAMES[zone ?? ""]?.[offset.replace("−", "-")] ?? all);
 
 /** Day formatters by zone, locale and kind. */
 const days = new Map<string, Intl.DateTimeFormat>();
-function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", locale: string | undefined) {
+function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "long" | "short" | "clock", locale: string | undefined) {
   const key = `${tz ?? ""}|${kind}|${locale ?? ""}`;
   let f = days.get(key);
   if (!f) {
     const opts: Intl.DateTimeFormatOptions =
-      kind === "weekday" ? { weekday: "short" } : kind === "short" ? { month: "short", day: "numeric" } : { year: "numeric", month: "numeric", day: "numeric" };
+      kind === "clock" ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : kind === "weekday" ? { weekday: "short" } : kind === "long" ? { weekday: "long" } : kind === "short" ? { month: "short", day: "numeric" } : { year: "numeric", month: "numeric", day: "numeric" };
     f = dayFmtIn(tz, opts, locale);
     days.set(key, f);
   }
@@ -136,11 +153,11 @@ function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", loca
 }
 
 /** The day `at` falls on in the zone ("Wed", or "Jan 4" from a week away on), or null when it's today there. */
-function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined): string | null {
+export function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined, weekday: "weekday" | "long" = "weekday"): string | null {
   const tz = zoneFor(zone);
   const date = dayFmt(tz, "date", undefined);
   if (date.format(at) === date.format(now)) return null;
-  return dayFmt(tz, Math.abs(at.getTime() - now) < 6 * 86_400_000 ? "weekday" : "short", locale).format(at);
+  return dayFmt(tz, Math.abs(at.getTime() - now) < 6 * 86_400_000 ? weekday : "short", locale).format(at);
 }
 
 type Lang = Pick<Translator, "lang" | "locale">;
@@ -160,6 +177,20 @@ export function untilIn(zone: PlaceZone, at: Date | number | string, now: number
   const day = dayUnlessToday(zone, d, now, t.locale);
   if (t.lang === "es") return day ? `el ${day} a ${withArticle(clock)}` : withArticle(clock);
   return day ? `${day} ${clock}` : clock;
+}
+
+/**
+ * `untilIn` for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (lib/midnight).
+ * `from`: when it begins, if that's still ahead: the end's day is only said when it isn't the same one.
+ */
+export function endIn(zone: PlaceZone, at: number | string, now: number, t: Lang, from = now): string {
+  const end = new Date(at);
+  if (dayFmt(zoneFor(zone), "clock", "en-US").format(end) !== "00:00") return untilIn(zone, end, from, t);
+  const eve = new Date(end.getTime() - 1);
+  const today = dayUnlessToday(zone, eve, now, t.locale) === null;
+  // The zone, where the clock would name it: "midnight tonight CST".
+  const named = clockIn(zone, end, t.locale).replace(/^[\d:]+(\s?([ap]\.\s?m\.|[ap]m))?\s*/i, "");
+  return [midnightWords(today ? "today" : dayUnlessToday(zone, eve, from, t.locale, "long"), t.lang), named].filter(Boolean).join(" ");
 }
 
 /** When something was sent, to go after "issued": like `untilIn`, but "a las 5:45 p. m." in Spanish. */

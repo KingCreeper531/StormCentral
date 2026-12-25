@@ -113,8 +113,17 @@ describe("what the picture says", () => {
     // "La una", not "las una", and a day takes an article too.
     const ends = (iso: string) => airModel(input({ t: es, lead: alert({ ends: iso, expires: iso }) })).lead!.until!.label;
     expect(ends("2019-05-18T06:30:00Z")).toBe("Hasta el sáb");
+    expect(airModel(input({ t: es, lead: alert({ ends: "2019-05-18T05:00:00Z" }) })).lead!.until).toEqual({ label: "Hasta la medianoche", time: "de hoy" });
     expect(m.counts!.label).toBe("Avisos en EE. UU.");
     expect(said(m)).not.toMatch(/Warning|Until|left|warnings|ago|Severe|Heavy|Hail/);
+  });
+
+  it("names an end at midnight by the day that ends with it, in the large time and in the ticker", () => {
+    const until = (ends: string) => { const lead = alert({ ends, expires: ends }); const m = airModel(input({ lead, warnings: [lead], turn: 0 })); return [m.lead!.until, said(m)] as const; };
+    const [tonight, all] = until("2019-05-18T05:00:00Z");
+    expect(tonight).toEqual({ label: "Until midnight", time: "tonight" });
+    expect(all).toContain("until midnight tonight");
+    expect(until("2019-05-20T05:00:00Z")[0]).toEqual({ label: "Until midnight", time: "Sunday" });
   });
 
   it("says REPLAY with its date also when the clock is off, and never LIVE then", () => {
@@ -145,6 +154,8 @@ describe("what the picture says", () => {
     expect(status({ nearby: { warnings: 0, other: "Winter Storm Warning", all: true, covered: true } })).toBe("Winter Storm Warning");
     // Only the storm warnings were looked at: it doesn't claim more.
     expect(status({ nearby: { warnings: 0, other: null, all: false, covered: true } })).toBe("No storm warnings for Culbertson");
+    expect(status({ nearby: { standsIn: true, warnings: 0, other: null, all: false, covered: true } })).toBe("Warnings unavailable, check weather.gov");
+    expect(status({ nearby: { old: true, warnings: 0, other: null, all: false, covered: true } })).toBe("Warnings unavailable, check weather.gov");
     expect(status({ nearby: { warnings: 2, other: null, all: true, covered: true } })).toBe("2 storm warnings nearby");
     expect(status({ nearby: { warnings: 0, other: null, all: true, covered: false } })).toBe("Warnings are for the U.S. only");
   });
@@ -182,8 +193,23 @@ describe("what the picture says", () => {
   it("credits the map, the radar and every layer on it, each once", () => {
     const credit = (credits: string[]) => airModel(input({ credits })).credit;
     expect(airModel(input()).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    // Only while it stands in for the weather service's list.
+    expect(airModel(input({ nearby: { ...input().nearby, standsIn: true } })).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA, warnings from the Iowa State University archive");
+    // The weather service's own list from a while ago is still the weather service's.
+    expect(airModel(input({ nearby: { ...input().nearby, old: true } })).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
     expect(credit(["© CARTO, © OpenStreetMap contributors", "NEXRAD via Iowa Environmental Mesonet", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(["© OpenStreetMap contributors", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, radar NOAA");
+    expect(credit(["© OpenStreetMap contributors © CARTO", "© Overture Maps Foundation"])).toBe("Map © OpenStreetMap, Overture, CARTO, radar NOAA");
     expect(credit(["© MapTiler", "© OpenStreetMap contributors", "GOES imagery: NASA GIBS / NOAA"])).toBe("Map © OpenStreetMap, MapTiler, radar NOAA, GOES imagery: NASA GIBS / NOAA");
+  });
+
+  it("names Canada's radars when they are in the picture, once", () => {
+    // NOAA's own credit names Canada wherever its mosaic is on, over Kansas too.
+    const mosaic = "Radar: NOAA/NWS (MRMS, NEXRAD), Environment and Climate Change Canada";
+    const credit = (canada: boolean, credits: string[]) => airModel(input({ credits, radar: { ...input().radar!, canada } })).credit;
+    expect(credit(false, [mosaic])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(true, [mosaic])).toBe("Map © OpenStreetMap, CARTO, radar NOAA, Environment and Climate Change Canada");
+    expect(credit(true, [mosaic, "Radar: Environment and Climate Change Canada"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA, Radar: Environment and Climate Change Canada");
   });
 
   it("marks a particularly dangerous situation and the emergencies in words", () => {

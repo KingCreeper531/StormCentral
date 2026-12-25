@@ -252,7 +252,7 @@ jobs:
             shorts/out/*.json
             shorts/out/*.jpg
           retention-days: 7
-      # No voice could read it, or YouTube didn't take it: youtube-retry.yml makes it again every hour, while its day (in the key) lasts.
+      # Its data couldn't be loaded, no voice could read it, or YouTube didn't take it: youtube-retry.yml makes it again every hour, while its day (in the key) lasts.
       - name: Ask for another try within the hour
         if: always() && steps.make.outputs.retry == 'true'
         run: mkdir -p shorts/.retry && date -u > shorts/.retry/at
@@ -270,3 +270,12 @@ jobs:
         with:
           path: shorts/.posted
           key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}
+      # A day without news after a try that couldn't load its data: the hourly check lets go of it (its key starts like a post's). Today's next run on schedule still looks, as only the exact key above stops it.
+      - name: Mark today as looked at, without news
+        if: always() && steps.make.outputs.quiet == 'true'
+        run: mkdir -p shorts/.quiet && date -u > shorts/.quiet/at
+      - uses: actions/cache/save@v5
+        if: always() && steps.make.outputs.quiet == 'true'
+        with:
+          path: shorts/.quiet
+          key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}-quiet-${{ github.run_id }}

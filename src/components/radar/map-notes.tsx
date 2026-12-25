@@ -3,37 +3,55 @@
 import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
+import { useCanRecolor } from "@/hooks/use-safe-colors";
+import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
-import { areaAt, lower48InView, MOSAIC_AREAS } from "@/lib/radar/areas";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
+import { isStriped } from "@/lib/radar/frames";
+import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
+import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
+import { LayerPart } from "../map/layers/layer-part";
+import { floodKey } from "./flood-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
-import { ArchiveStrip } from "./archive-picker";
 import { useLoop } from "./loop-context";
-import { FloodKey } from "./flood-key";
 import { GroundNote } from "./ground-note";
-import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
-import { WaveLegend } from "./wave-legend";
+import { OwnMapLine } from "./own-map-parts";
+
+const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
+const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
+/** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
+export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
+const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
 function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
   return text.split(/\{(\w+)\}/g).map((s, i) => (i % 2 ? <Fragment key={i}>{parts[s] ?? `{${s}}`}</Fragment> : s));
 }
 
+/** What the flood zones' patterns mean (flood-key), for who has them on. */
+export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line" | "key" }) {
+  const t = useT();
+  const says = { loading: t("Loading flood zones"), failed: t("Flood zones didn't load. Trying again."), card: props.variant === "line" ? undefined : "overlay px-2.5 py-2" };
+  return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
+}
+
 /** The outlook's and the snow map's own legends, while those layers are on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {
-  const { layers, radar, archived, outlook } = d;
+  const { layers, radar, archived, outlook, loc } = d;
+  const outside = useIn48(loc) === false;
   return (
     <>
-      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} />}
-      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} />}
+      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} outside={outside} />}
+      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} outside={outside} />}
     </>
   );
 }
@@ -45,32 +63,47 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const { loc, bbox, placeName } = d;
   const at = [loc.lon, loc.lat, loc.lon, loc.lat] as const;
   const inView = !!bbox && loc.lon >= bbox.west && loc.lon <= bbox.east && loc.lat >= bbox.south && loc.lat <= bbox.north;
-  const blind = loop.area && inView && areaAt(loc) === null && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
+  const unseen = noRadarSees(loc, d.layers.intlRadar);
+  const blind = loop.area && inView && unseen;
+  const far = loop.area && inView && !blind && !seenWell(loc) && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
   const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
   const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
   // Only other countries' radar here, and none of it is in.
   const abroad = loop.foreign && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]) : [];
   const lists = useIntlTimes(abroad.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
-  // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
+  // Where the browser can't repaint pictures, the layer leaves Canada's out (intl-radar-layer).
+  const canRecolor = useCanRecolor();
+  const unpainted = !canRecolor && d.layers.intlRadar && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]).filter((r) => r.beyondNoaa) : [];
   const ahead = loop.frames[loop.index];
-  const inCanada = loop.area === "conus" && inView && !lower48InView(at);
+  // The model ends near the border; our estimate goes as far as NOAA's radar.
+  const inCanada = !ahead?.nowcast && loop.area === "conus" && inView && !lower48InView(at);
+  // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
   const left = ahead?.nowcast ? loop.without : ahead?.forecast ? [...loop.beside.map((b) => b.id), ...(inCanada ? ["eccc"] : [])] : [];
   const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
   const text =
-    loop.unavailable === "nowhere"
+    // The place by its name from the first moment, before the map has told where it looks.
+    loop.unavailable === "nowhere" && !(unseen && (inView || !bbox))
       ? t("No radar sees this part of the map.")
       : loop.unavailable === "no-archive"
         ? t("The radar archive has the lower 48 states only.")
-        : blind
+        : blind || loop.unavailable === "nowhere"
           ? t("No radar sees {place}.", { place: placeName })
+          : far
+            ? t("The nearest radar is too far from {place} to see most of the rain there.", { place: placeName })
           : abroadFailed
             ? t("The radar for {places} couldn't be loaded.", { places: list(abroad.map((r) => r.country)) })
+          : unpainted.length
+            ? t("The radar for {places} couldn't be loaded.", { places: list(unpainted.map((r) => r.country)) })
           : loop.missing.length
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
             : others.length
               ? t("The forecast on the map leaves out {places}.", { places: list(others) })
-              : null;
+              : ahead?.forecast && !ahead.nowcast && loop.pastNoaa
+                ? t("Past the edge of NOAA's radar the map has no forecast.")
+                : isStriped(ahead)
+                  ? t("Striped: what moves in there comes from beyond what the radar shows. It may rain.")
+                  : null;
   return (
     text && (
       <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
@@ -82,7 +115,7 @@ function CoverageNote({ data: d }: { data: RadarData }) {
 }
 
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
-function LoopNotes({ data: d }: { data: RadarData }) {
+function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
   const t = useT();
   const { loop, satImage } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
@@ -91,6 +124,8 @@ function LoopNotes({ data: d }: { data: RadarData }) {
   return (
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
+      {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
+      {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} />
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
@@ -135,7 +170,8 @@ function LoopNotes({ data: d }: { data: RadarData }) {
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
-export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; onPickDate: () => void; className?: string }) {
+export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place, or a storm on its way: a phone's map has to show both, so the notes on it are short. */ led?: boolean; onPickDate: () => void; className?: string }) {
+  const t = useT();
   const { layers, timeZone, waves, model } = d;
   return (
     <div
@@ -146,22 +182,22 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
       {legends && <LayerLegends data={d} />}
       {legends ? (
         <>
-          <FloodKey data={d} />
+          <FloodZonesKey data={d} />
           <GroundNote data={d} />
           <ScanNote data={d} />
         </>
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
         <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink-2 tabular empty:hidden">
-          <FloodKey data={d} variant="line" />
+          {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />
         </div>
       )}
-      <LoopNotes data={d} />
-      {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
-      {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
-      <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
+      <LoopNotes data={d} legends={legends} led={led} />
+      {!calm && layers.showWaves && <LayerPart load={waveLegend} props={{ grid: waves.data, hour: d.waveHour, onHour: d.setWaveHour, pending: waves.isLoading, error: waves.error, timeZone }} says={{ loading: t("Loading"), failed: t("The wave forecast couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
+      {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
+      <LayerPart load={archiveStrip} on={d.archived} props={{ timeZone, onPick: onPickDate, className: "w-full max-w-sm" }} says={{ loading: t("Radar archive"), failed: t("Radar archive"), card: "overlay px-2.5 py-2" }} />
     </div>
   );
 });

@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Lists of class names, not uses of them. */
+@source not "../lib/class-merge.ts";
+@source not "../lib/class-merge.test.ts";
 
 /*
  * Storm Central design tokens — see docs/DESIGN.md.
@@ -80,6 +83,10 @@
   --color-urgent: #c24f00;
   --color-urgent-2: #9c3f00;
 
+  /* The practice warning (components/practice), and nothing else: purple beside white, never a warning's red or orange. */
+  --color-practice: #6d28d9;
+  --color-practice-ink: #ffffff;
+
   /* The quiet-day column. Only while the alert check succeeded and is fresh. */
   --color-sky: #173354;
   --color-sky-line: #2d4d74;
@@ -147,12 +154,8 @@
   --map-card-line: color-mix(in srgb, var(--color-frame-ink-2) 25%, var(--color-frame-2));
   /* The chosen product on such a card. */
   --map-card-on: #33497a;
-  /* Radar's time bar: a scan's block, and the line and the words of the warning that leads (red, then orange). */
+  /* Radar's time bar: what was seen. */
   --bar-scan: #8fa6cf;
-  --bar-warn: #ef3350;
-  --bar-warn-ink: #ffa9b6;
-  --bar-urgent: #f2762a;
-  --bar-urgent-ink: #ffbf94;
   --map-icon-filter: invert(1) opacity(0.8);
   /* Moon phase disc: shadowed and lit parts. */
   --moon-dark: var(--color-surface-3);
@@ -345,10 +348,6 @@
 :root[data-custom] {
   --map-card-on: color-mix(in srgb, var(--color-frame-2) 80%, var(--color-frame-ink-2));
   --bar-scan: color-mix(in srgb, var(--color-frame-ink-2) 80%, var(--color-frame));
-  --bar-warn: color-mix(in srgb, var(--color-warn) 68%, var(--color-frame-ink));
-  --bar-warn-ink: color-mix(in srgb, var(--color-warn) 38%, var(--color-frame-ink));
-  --bar-urgent: color-mix(in srgb, var(--color-urgent) 68%, var(--color-frame-ink));
-  --bar-urgent-ink: color-mix(in srgb, var(--color-urgent) 38%, var(--color-frame-ink));
 }
 
 html,
@@ -363,7 +362,7 @@ body {
 
 /* What the page scrolls to (a link to a part of it, the next field with Tab) stops clear of the fixed bars. */
 html {
-  scroll-padding: calc(var(--topbar-h) + 16px) 0 calc(var(--tabbar-h) + 16px);
+  scroll-padding: calc(var(--topbar-h) + var(--red-h, 0px) + 16px) 0 calc(var(--tabbar-h) + 16px);
 }
 
 body {
@@ -476,6 +475,20 @@ select option {
   --color-accent: var(--color-warn-ink);
   background-color: var(--color-urgent);
   color: var(--color-warn-ink);
+}
+
+/* Stripes on every edge of the practice warning: its look isn't only a colour. */
+@utility practice-stripes {
+  background: repeating-linear-gradient(135deg, var(--color-practice) 0 14px, var(--color-practice-ink) 14px 28px);
+}
+/* The page behind stays put: one that is a little too wide would take the frame, and the word, off the screen with it. */
+html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
+  overflow: hidden;
+}
+@utility on-practice {
+  --color-accent: var(--color-practice-ink);
+  background-color: var(--color-practice);
+  color: var(--color-practice-ink);
 }
 
 /* The bars and the rail have fixed sizes, so icons and buttons in them don't grow with the browser's
@@ -647,6 +660,40 @@ select option {
   }
 }
 
+/* What opens over the page (components/ui/fade). */
+.fade {
+  animation: fade-in 0.15s ease-out;
+}
+.fade[data-leaving] {
+  pointer-events: none;
+  animation: fade-out 0.15s ease-out forwards;
+}
+.rise {
+  animation: rise-in 0.2s ease-out;
+}
+[data-leaving] > .rise {
+  animation: rise-out 0.2s ease-out forwards;
+}
+/* One mode after another (components/ui/swap-fade). */
+.swap {
+  animation: fade-in 0.16s ease-out;
+}
+.swap[data-leaving] {
+  animation: fade-out 0.16s ease-out forwards;
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes rise-out {
+  to { opacity: 0; transform: translateY(12px); }
+}
+
 @keyframes twinkle {
   from { opacity: 0.15; transform: scale(0.85); }
   to { opacity: 0.95; transform: scale(1.1); }
@@ -774,6 +821,19 @@ select option {
   }
 }
 
+/* The setting someone searched for (components/settings/settings-search.tsx) is lit up for a moment. */
+[data-found] {
+  border-radius: var(--radius-control);
+  animation: found 2.4s ease-out;
+}
+@keyframes found {
+  0%,
+  60% {
+    background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+}
+
 /* ── Broadcast mode (components/broadcast) ────────────────────────────────
    The map fills the screen with no app chrome, under the on-air graphics
    (lib/broadcast/layout.ts), which look the same whatever the app's theme. */
@@ -794,21 +854,6 @@ select option {
 /* No buttons on the map on air. */
 :root[data-broadcast] .maplibregl-ctrl-group {
   display: none;
-}
-/* The live stream draws its graphics (#scl-live, stream/overlay.ts) into this app: no bars or controls on air, and none of
-   what the stream says itself ([data-off-air]). Its server is set up by hand, so its own rules can be older than the app. */
-:root:has(#scl-live) {
-  --rail-w: 0px;
-  --place-h: 0px;
-  --topbar-h: 0px;
-  --tabbar-h: 0px;
-}
-:root:has(#scl-live) :is([data-chrome], [data-off-air]) {
-  display: none !important;
-}
-/* Not quite opaque: a solid bar across the foot makes Chromium leave out a strip as high at the top of the map. */
-:root:has(#scl-live) .tick {
-  opacity: 0.99;
 }
 /* Not quite opaque: solid boxes over the map make Chromium leave out a strip as high at the top of it. */
 .air {
@@ -911,4 +956,102 @@ select option {
     padding-top: 14px !important;
     padding-bottom: 14px !important;
   }
+}
+
+/*
+ * The page's first moment. The markup is Daily's, for the same town for everybody; the script in the <head>
+ * (lib/opening-boot) knows which mode and place it's about to be. app-shell takes `data-opening` away again.
+ */
+html[data-opening] [data-place-name] {
+  font-size: 0 !important;
+}
+html[data-opening] [data-place-name]::before {
+  content: var(--opening-place);
+  /* As shell/fit fits a name. */
+  font-size: min(18.5px, max(calc(100cqi / var(--opening-letters)), 5vw));
+}
+html[data-opening] [data-place-name="header"]::before {
+  font-size: min(21px, max(calc((100cqi - 80px) / var(--opening-letters)), 6.4cqi));
+}
+/* What a page shows while it loads, where the place's warnings come in above it: it doesn't make way (shell/page-loading). */
+.still-boxes {
+  @apply absolute -z-[1] grid gap-4 md:grid-cols-3;
+  top: calc(var(--topbar-h) + 16px);
+  right: max(1rem, env(safe-area-inset-right));
+  left: max(1rem, var(--safe-l));
+}
+@media (min-width: 640px) {
+  .still-boxes {
+    top: calc(var(--topbar-h) + 24px);
+    right: max(1.5rem, env(safe-area-inset-right));
+    left: max(1.5rem, var(--safe-l));
+  }
+}
+/* The red warning's bar (shell/red-bar) lies under the top bar; the page is lower by as much. */
+[data-makes-room] {
+  margin-top: var(--red-h, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-red-moves="softly"] [data-makes-room] {
+    transition: margin-top 0.2s ease-out;
+  }
+}
+@media print {
+  [data-makes-room] {
+    margin-top: 0;
+  }
+}
+/* Professional Mode's button isn't in the markup yet: its room is. */
+html[data-pro] nav > [data-tabs]:not(:has([data-mode="professional"])) {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+html[data-pro] nav[data-tabs]:not(:has([data-mode="professional"]))::after {
+  @apply h-[54px] rail-short:h-11;
+  content: "";
+  display: block;
+}
+html[data-opening]:not([data-opening="daily"]) [data-mode="daily"] {
+  background: none;
+  color: var(--color-ink-2);
+  font-weight: 500;
+}
+html[data-opening]:not([data-opening="daily"]) [data-mode="daily"] svg {
+  color: inherit;
+}
+html[data-opening="severe"] [data-mode="severe"],
+html[data-opening="drone"] [data-mode="drone"],
+html[data-opening="angler"] [data-mode="angler"],
+html[data-opening="air"] [data-mode="air"] {
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+  font-weight: 650;
+}
+html[data-opening="severe"] [data-mode="severe"] svg,
+html[data-opening="drone"] [data-mode="drone"] svg,
+html[data-opening="angler"] [data-mode="angler"] svg,
+html[data-opening="air"] [data-mode="air"] svg {
+  color: var(--color-accent);
+}
+/* The map's area (app-shell: MapLoading), not Daily's boxes. */
+html:is([data-opening="severe"], [data-opening="professional"]) main {
+  position: fixed;
+  inset: var(--topbar-h) 0 var(--tabbar-h) var(--rail-w);
+  padding: 0;
+  background: var(--map-ground, var(--color-canvas));
+}
+html:is([data-opening="severe"], [data-opening="professional"]) main > * {
+  visibility: hidden;
+}
+html:is([data-opening="severe"], [data-opening="professional"]) main::after {
+  @apply label;
+  content: var(--opening-words);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  white-space: nowrap;
+  animation: air-in 0.3s var(--opening-words-in, 1.5s) both;
 }

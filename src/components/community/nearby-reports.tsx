@@ -1,14 +1,14 @@
 "use client";
 
 import { BadgeCheck, Binoculars, EyeOff } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState } from "react";
 import { useFeed } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { OFFICIAL_HOURS, useOfficialNear } from "@/hooks/use-official-near";
 import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";
-import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/storm-parse";
+import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
@@ -24,6 +24,7 @@ import { TEXT_LINK } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { heldText } from "./automod-notes";
 import { useCheckLabel } from "./check-label";
+import { trueTime } from "@/lib/feeds/true-time";
 import { nearbyFeed } from "./nearby-feed";
 
 /** One report: the sign it has on the map, who saw it, where, what, and what they wrote. */
@@ -93,7 +94,7 @@ function Official({ report: r, km, now }: { report: StormReport; km: number; now
   const fmt = useFormat();
   const title = officialTitle(r, useMagnitude()(r), t);
   const at = Date.parse(r.time);
-  const place = [placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
+  const place = [placeName(r.place), reportRegion(r.state, t)].filter(Boolean).join(", ");
   const remark = remarkText(r.remark);
   const exact = r.magnitude == null ? null : r.measured ? t("Measured") : r.measured === false ? t("Estimated") : null;
   const by = [r.source && t(sourceLabel(r.source)), exact?.toLowerCase()].filter(Boolean).join(", ");
@@ -140,6 +141,8 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const radius = fmt.distanceKm(Math.round(radiusKm));
   const feed = useFeed(nearbyFeed(loc, radiusKm));
   const official = useOfficialNear(loc, radiusKm);
+  // The page's minute can be older than the answer: that isn't from the future.
+  const checked = trueTime(official.dataUpdatedAt);
   // Another place starts with the few again.
   const here = `${loc.lat},${loc.lon}`;
   const [opened, setOpened] = useState<string | null>(null);
@@ -148,7 +151,8 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const posts = feed.data?.pages[0]?.posts ?? NONE;
   const all = nearbyReports(withoutConfirmed(official.data?.reports ?? [], posts), posts, loc, { radiusKm, now, hours: OFFICIAL_HOURS });
   const shown = worthShowing(all, open ? MANY : FEW, now);
-  const waiting = official.isLoading || (COMMUNITY_ENABLED && feed.isLoading);
+  // Not `isLoading`: without a connection a question only waits, and that there are no reports isn't known then either.
+  const waiting = official.isPending || (COMMUNITY_ENABLED && feed.isPending);
   const failed = [official.error && { error: official.error, what: "the NWS storm reports" }, feed.error && { error: feed.error, what: "the spotter posts" }].filter((x) => !!x);
 
   // With nothing from the last day: the latest there is, so that it can be seen that somebody looks, and when.
@@ -202,7 +206,7 @@ export function NearbyReports({ now, className }: { now: number; className?: str
                 <div className="min-w-0">
                   <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{t("No reports within {radius} in the last {n} hours", { radius, n: OFFICIAL_HOURS })}</p>
                   <p className="note mt-1">
-                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(official.dataUpdatedAt, now, t) })}
+                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(checked, Math.max(now, checked), t) })}
                   </p>
                   {COMMUNITY_ENABLED && (
                     <button type="button" onClick={() => setComposerOpen(true)} className={TEXT_LINK}>

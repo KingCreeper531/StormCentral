@@ -1,14 +1,16 @@
-import { environmentManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
+import { environmentManager, focusManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRadarData, type RadarData } from "@/components/radar/use-radar-data";
-import { getJson } from "@/lib/api/http";
+import { getJson, HttpError } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
+import { newestHazards, sameHazards, withOthers } from "@/lib/alerts";
+import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts } from "./queries";
+import { knownAlerts, onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts, useNationalAlerts } from "./queries";
 import { useOpening, type OpeningModel } from "./use-opening";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn(async () => ({ alerts: [], updated: "" })) }));
@@ -26,7 +28,7 @@ const alert = (o: Partial<WeatherAlert>): WeatherAlert => ({
 /** For whole counties: it comes without an area of its own. */
 const WATCH = alert({ id: "watch", event: "Tornado Watch", rank: 75, geometry: null });
 
-interface Answer {
+interface Answer extends Pick<AlertsResponse, "partial" | "othersAt"> {
   /** Null for the national list. */
   asked: LatLon | null;
   alerts: WeatherAlert[];
@@ -40,9 +42,9 @@ function at(here: LatLon, ...answers: Answer[]): { model: OpeningModel; radar: R
   // What a page rendered on the server starts with.
   useAppStore.getInitialState().location = { ...here, name: "Here", source: "gps" };
   const client = new QueryClient();
-  for (const { asked, alerts, min = 0 } of answers) {
+  for (const { asked, alerts, min = 0, ...more } of answers) {
     const updatedAt = NOW - min * 60_000;
-    client.setQueryData<AlertsResponse>(asked ? qk.localAlerts(asked) : qk.nationalAlerts, { alerts, updated: new Date(updatedAt).toISOString() }, { updatedAt });
+    client.setQueryData<AlertsResponse>(asked ? qk.localAlerts(asked) : qk.nationalAlerts, { alerts, updated: new Date(updatedAt).toISOString(), ...more }, { updatedAt });
   }
   let model: OpeningModel | undefined;
   let radar: RadarData | undefined;
@@ -63,6 +65,212 @@ const ids = ({ model, radar }: ReturnType<typeof at>) => {
 afterEach(() => {
   vi.useRealTimers();
   useAppStore.getInitialState().location = DEFAULT_LOCATION;
+});
+
+describe("a place whose own list couldn't be had", () => {
+  const only = "Tornado, thunderstorm and flash flood warnings only";
+
+  it("never reads as one without warnings, on any page", () => {
+    const { model, radar } = at(EDGE, { asked: null, alerts: [] }, { asked: EDGE, alerts: [], partial: true });
+    expect(model.opening).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { about: "partial", title: only } });
+    expect(radar.alerts).toMatchObject({ partial: true, warningsFailed: false });
+    expect(at(EDGE, { asked: null, alerts: [] }, { asked: EDGE, alerts: [] }).model.opening).toMatchObject({ kind: "quiet", notice: null });
+  });
+
+  it("still leads with a warning that holds it, and says what may be missing beside it", () => {
+    const { model } = at(EDGE, { asked: EDGE, alerts: [alert({})], partial: true });
+    expect(model.opening.warning).not.toBeNull();
+    expect(model.opening.notice).toMatchObject({ about: "partial" });
+  });
+
+  it("doesn't take back a watch another spot was just told of, but does take back a warning that's over", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    expect(ids(at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], min: 1 }, { asked: step, alerts: [], partial: true }))).toEqual(["watch"]);
+  });
+
+  it("knows the watch it was told of a few steps back, also where only its own list is asked for (the Windows tray)", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    const told = { ...WATCH, id: "told" };
+    const client = new QueryClient();
+    const put = (asked: LatLon, min: number, data: Partial<AlertsResponse>) => client.setQueryData<AlertsResponse>(qk.localAlerts(asked), { alerts: [], updated: "", ...data }, { updatedAt: NOW - min * 60_000 });
+    const here = () => knownAlerts(client, step).here.map((a) => a.id);
+    const at = (min: number) => new Date(NOW - min * 60_000).toISOString();
+    put(EDGE, 1, { alerts: [alert({}), told], listChanged: at(2) });
+    // The stand-in is newer: the flash flood warning is over, of the watch it says nothing.
+    put(step, 0, { partial: true, listChanged: at(1) });
+    expect(here()).toEqual(["told"]);
+    // It got here later and is older all the same: it takes nothing back.
+    put(step, 0, { partial: true, listChanged: at(4) });
+    expect(here().sort()).toEqual(["flood", "told"]);
+    // The spot's own whole list says what there is.
+    put(step, 0, { listChanged: at(1) });
+    expect(here()).toEqual([]);
+  });
+
+  it("doesn't bring back what a newer list a few steps back no longer had, nor what an update replaced, but shows one sent since", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    const at = (min: number) => new Date(NOW - min * 60_000).toISOString();
+    /** Told at the edge a minute ago, by a list that changed 2 minutes ago; then the stand-in, from 4 minutes ago. */
+    const here = (told: WeatherAlert[], standIn: WeatherAlert[]) => {
+      const client = new QueryClient();
+      const put = (asked: LatLon, min: number, data: Partial<AlertsResponse>) => client.setQueryData<AlertsResponse>(qk.localAlerts(asked), { alerts: [], updated: "", ...data }, { updatedAt: NOW - min * 60_000 });
+      put(EDGE, 1, { alerts: told, listChanged: at(2) });
+      put(step, 0, { alerts: standIn, partial: true, listChanged: at(4) });
+      return knownAlerts(client, step).here.map((a) => a.id);
+    };
+    const old = alert({ sent: at(30) });
+    expect(here([], [old])).toEqual([]);
+    expect(here([alert({ id: "update", sent: at(3), references: ["flood"] })], [old])).toEqual(["update"]);
+    // The weather service's servers don't always agree on when: no list knows of what was sent after it changed.
+    expect(here([], [alert({ sent: at(1) })])).toEqual(["flood"]);
+  });
+
+  it("keeps the watches and county-wide warnings of its last own list until they end, however long only the stand-in comes", () => {
+    const full: AlertsResponse = { alerts: [alert({}), WATCH], updated: "" };
+    const partial: AlertsResponse = { alerts: [], updated: "", partial: true };
+    let shown = full;
+    for (let min = 1; min <= 90; min++) {
+      shown = withOthers(partial, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+      expect(shown.alerts.map((a) => a.id), `${min} min`).toEqual(["watch"]);
+      expect(shown.othersAt).toBe(NOW);
+    }
+    expect(withOthers(full, { data: shown, dataUpdatedAt: NOW })).toBe(full);
+    const abroad: AlertsResponse = { alerts: [], updated: "", covered: false };
+    expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW })).toBe(abroad);
+  });
+
+  it("says since when it hasn't heard of a county-wide warning that only our map had", () => {
+    let shown: AlertsResponse = { alerts: [WATCH], updated: "", partial: true };
+    for (let min = 1; min <= 45; min++) shown = withOthers({ alerts: [], updated: "", partial: true }, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+    expect([shown.alerts.map((a) => a.id), shown.othersAt]).toEqual([["watch"], NOW]);
+  });
+
+  it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
+    const hurricane = alert({ id: "hurricane", event: "Hurricane Warning", severity: "Extreme", rank: 88, geometry: null, expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" });
+    const minutes = (min: number) => NOW - min * 60_000;
+    const soon = at(EDGE, { asked: EDGE, alerts: [hurricane], partial: true, othersAt: minutes(5) }).model.opening;
+    expect([soon.warning?.alert.id, soon.stale]).toEqual(["hurricane", null]);
+    const { model, radar } = at(EDGE, { asked: EDGE, alerts: [hurricane], partial: true, othersAt: minutes(45) });
+    expect(model.opening.warning?.alert.id).toBe("hurricane");
+    expect(model.opening.stale).toMatch(/^Last checked .*, 45 min ago\. There may be a newer warning we can't see\.$/);
+    expect(radar.alerts.ranked.map((r) => r.alert.id)).toEqual(["hurricane"]);
+    // What isn't in a list like that may still be in effect: nothing says "no longer listed".
+    expect(isAnswered(model.opening)).toBe(false);
+    expect(isAnswered(at(EDGE, { asked: EDGE, alerts: [alert({})], partial: true }).model.opening)).toBe(false);
+    // A few steps on, 45 minutes later: told at the last spot, the new one has only the stand-in.
+    const moved = at({ lat: EDGE.lat - 0.001, lon: EDGE.lon }, { asked: EDGE, alerts: [hurricane], min: 45 }, { asked: { lat: EDGE.lat - 0.001, lon: EDGE.lon }, alerts: [], partial: true }).model.opening;
+    expect([moved.warning?.alert.id, moved.stale]).toEqual(["hurricane", expect.stringContaining("45 min ago")]);
+  });
+
+  it("doesn't bring back a county's warning its own list no longer had, nor an old storm warning from another spot", () => {
+    const later = { expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" };
+    const river = alert({ id: "river", event: "Flood Warning", ...later });
+    const step = { lat: EDGE.lat - 0.02, lon: EDGE.lon };
+    const minutes = (min: number) => NOW - min * 60_000;
+    // Told at the edge; the next spot's own list didn't have it 10 minutes later, and then only the stand-in came.
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true, othersAt: minutes(15) }))).toEqual([]);
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true }))).toEqual(["river"]);
+    const away = { lat: 33, lon: -85.5 };
+    const client = new QueryClient();
+    client.setQueryData<AlertsResponse>(qk.localAlerts(EDGE), { alerts: [alert(later)], updated: "" }, { updatedAt: minutes(40) });
+    client.setQueryData<AlertsResponse>(qk.localAlerts(away), { alerts: [], updated: "", partial: true }, { updatedAt: NOW });
+    expect(knownAlerts(client, away)).toMatchObject({ here: [], around: [] });
+  });
+
+  it("says when the watches beside a storm warning were last checked", () => {
+    const { opening } = at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], partial: true, othersAt: NOW - 20 * 60_000 }).model;
+    expect(opening.stale).toBeNull();
+    expect(opening.notice).toMatchObject({ about: "partial", title: "Some county-wide alerts may be missing", detail: expect.stringMatching(/^Watches may be missing too\. Last checked .*, 20 min ago\.$/) as string });
+  });
+});
+
+describe("an older list from our server", () => {
+  /** A page that asks for them. */
+  function page(scope: "local" | "national") {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    useAppStore.getInitialState().location = { ...EDGE, name: "Here", source: "gps" };
+    const client = new QueryClient();
+    const Page = () => {
+      useLocalAlerts();
+      useNationalAlerts(true);
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    const [query] = client.getQueryCache().findAll({ queryKey: ["alerts", scope] });
+    return {
+      ask: () => client.fetchQuery({ ...(query!.options as Parameters<typeof client.fetchQuery>[0]), staleTime: 0 }) as Promise<AlertsResponse>,
+      has: () => (query!.state.data as AlertsResponse).alerts.map((a) => a.id),
+    };
+  }
+  /** What a page shows that asks again and again: `answers` arrive one after the other, 80 seconds apart. */
+  async function shown(scope: "local" | "national", answers: Partial<AlertsResponse>[]): Promise<{ ids: string[]; old?: number }[]> {
+    const { ask } = page(scope);
+    const out = [];
+    for (const answer of answers) {
+      vi.mocked(getJson).mockImplementationOnce(async () => ({ updated: new Date(Date.now()).toISOString(), ...answer }) as never);
+      const data = await ask();
+      out.push({ ids: data.alerts.map((a) => a.id), ...(data.old && { old: data.old }) });
+      vi.setSystemTime(Date.now() + 80_000);
+    }
+    return out;
+  }
+  const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
+  const [none, warned] = [{ alerts: [], listChanged: at(-3) }, { alerts: [alert({})], listChanged: at(-1) }];
+
+  it.each(["local", "national"] as const)("never takes away a warning the weather service itself just gave (%s)", async (scope) => {
+    // Our server has its list from before the warning; the page got the warning; then it's refused and asks our server.
+    expect(await shown(scope, [warned, none, none])).toEqual([{ ids: ["flood"] }, { ids: ["flood"], old: 80 }, { ids: ["flood"], old: 160 }]);
+    // Our server has asked anew by then, and the page goes by that.
+    expect(await shown(scope, [warned, none, { ...warned, listChanged: at(2) }])).toEqual([{ ids: ["flood"] }, { ids: ["flood"], old: 80 }, { ids: ["flood"] }]);
+  });
+
+  it.each(["local", "national"] as const)("is told from a newer one, by which a warning that's over goes at once (%s)", async (scope) => {
+    expect(await shown(scope, [warned, { alerts: [], listChanged: at(1) }])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
+    // Nothing changed since: the same list again.
+    expect(await shown(scope, [warned, warned])).toEqual([{ ids: ["flood"] }, { ids: ["flood"] }]);
+  });
+
+  it.each(["local", "national"] as const)("that came first gives way as soon as the weather service's own is here, and a newer one of ours doesn't (%s)", async (scope) => {
+    /** Our server answers for the weather service, which still says something after it. */
+    async function both(ours: Partial<AlertsResponse>, late: Partial<AlertsResponse>) {
+      let handOver = () => {};
+      const { ask, has } = page(scope);
+      vi.mocked(getJson).mockImplementationOnce((async (_: string, { helpings }: { helpings: { part: (a: object) => void } }) => {
+        handOver = () => helpings.part({ updated: "", ...late });
+        return { updated: "", ...ours };
+      }) as never);
+      await ask();
+      const first = has();
+      handOver();
+      return [first, has()];
+    }
+    expect(await both(none, warned)).toEqual([[], ["flood"]]);
+    // Cancelled between the two.
+    expect(await both(warned, { alerts: [], listChanged: at(1) })).toEqual([["flood"], []]);
+    // The weather service's servers don't always agree: an older one of its own.
+    expect(await both(warned, none)).toEqual([["flood"], ["flood"]]);
+  });
+
+  it.each([undefined, "", "yesterday"])("can't be told when a list doesn't say when it changed (%s): the last answer counts", async (listChanged) => {
+    expect(await shown("local", [warned, { alerts: [], listChanged }])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
+    expect(await shown("local", [{ ...warned, listChanged }, none])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
+  });
+
+  it.each(["local", "national"] as const)("shows a warning sent since, also in a list that says it changed earlier (%s)", async (scope) => {
+    const later = alert({ id: "new", sent: at(1) });
+    // One without anything new doesn't bring back what is over...
+    expect(await shown(scope, [{ ...none, listChanged: at(0) }, warned])).toEqual([{ ids: [] }, { ids: [], old: 80 }]);
+    // ...and one with a new warning shows it at once.
+    expect(await shown(scope, [{ ...none, listChanged: at(0) }, { alerts: [later], listChanged: at(-1) }])).toEqual([{ ids: [] }, { ids: ["new"] }]);
+  });
+
+  it("isn't taken either when it's the national one standing in for the place's", async () => {
+    expect(await shown("local", [warned, { ...none, partial: true }, { ...none, listChanged: at(1), partial: true }])).toEqual([{ ids: ["flood"] }, { ids: ["flood"], old: 80 }, { ids: [] }]);
+  });
+
+  it("doesn't hold a page to its own list for longer than five minutes", async () => {
+    expect((await shown("local", [warned, none, none, none, none])).map((s) => s.ids.length)).toEqual([1, 1, 1, 1, 0]);
+  });
 });
 
 describe("the place's warnings", () => {
@@ -289,6 +497,52 @@ describe("what the page asks for again by itself", () => {
     for (const mode of MODE_IDS) expect([mode, await asked(useLocalAlerts, answer(), 4, mode)]).toEqual([mode, 5]);
   });
 
+  it("is the place's warnings, sooner after a failure, and at once when the page is looked at again or the connection is back", async () => {
+    vi.stubGlobal("window", {});
+    environmentManager.setIsServer(() => false);
+    vi.useFakeTimers({ now: NOW });
+    Object.assign(useAppStore.getInitialState(), { hydrated: true, location: { ...EDGE, name: "Here", source: "gps" } });
+    let up = false;
+    vi.mocked(getJson).mockClear().mockImplementation(async () => {
+      if (!up) throw new HttpError("no", 403, "/api/alerts");
+      return answer() as never;
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const Page = () => {
+      useLocalAlerts();
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    client.mount();
+    const stop = new QueryObserver(client, client.getQueryCache().getAll()[0]!.options as QueryObserverOptions).subscribe(() => {});
+    const after = async (seconds: number) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    expect([vi.mocked(getJson).mock.calls.length, await after(1)]).toEqual([1, 0]);
+    // Each device has its own time between 22 and 38 seconds.
+    expect(await after(22 - 1)).toBe(0);
+    expect(await after(38 - 22)).toBe(1);
+    const back = async (turn: (on: boolean) => void) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      turn(false);
+      turn(true);
+      await after(0);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    const look = (on: boolean) => focusManager.setFocused(on);
+    const connect = (on: boolean) => onlineManager.setOnline(on);
+    expect([await back(look), await back(connect)]).toEqual([1, 1]);
+    // Answered: back to once a minute, and a look back asks nothing.
+    up = true;
+    expect([await back(look), await back(look), await back(connect), await after(59), await after(2)]).toEqual([1, 0, 0, 0, 1]);
+    stop();
+    client.unmount();
+    client.clear();
+    focusManager.setFocused(undefined);
+  });
+
   it("is a spot's own answer, at once when another was asked for since", async () => {
     const there = { ...destination(EDGE, 200, 0.145), name: "There", source: "gps" as const };
     vi.stubGlobal("window", {});
@@ -325,5 +579,25 @@ describe("what the page asks for again by itself", () => {
     expect(await asked(() => useAlertText(lean), { alert: lean, text: null, replaced: true }, 3)).toBe(1);
     const discussion = { ...lean, source: "spc" as const, url: "https://mesonet.agron.iastate.edu/api/1/nwstext/202612240040-KWNS-ACUS11-SWOMCD" };
     expect(await asked(() => useAlertText(discussion), { alert: null, text: "MD" }, 3)).toBe(1);
+  });
+});
+
+describe("the hazard lists", () => {
+  it("count as checked just now when the server says that nothing has changed", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      // The very same answer, as a browser gives it for a 304: the time in it is that of the last change.
+      const same = { alerts: [], updated: new Date(NOW - 3_600_000).toISOString(), failed: [], made: { run: "a", n: 1 } };
+      const client = new QueryClient();
+      const load = () => client.fetchQuery({ queryKey: ["hazards", "eccc"], queryFn: async () => newestHazards(structuredClone(same), client.getQueryData(["hazards", "eccc"])), structuralSharing: sameHazards });
+      await load();
+      const first = client.getQueryData(["hazards", "eccc"]);
+      vi.setSystemTime(NOW + 60_000);
+      await load();
+      expect(client.getQueryData(["hazards", "eccc"])).toBe(first);
+      expect(client.getQueryState(["hazards", "eccc"])!.dataUpdatedAt).toBe(NOW + 60_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

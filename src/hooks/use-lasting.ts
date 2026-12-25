@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-/** Whether `on` has been true for `ms` without a break. */
-export function useLasting(on: boolean, ms: number) {
+/** Whether `on` has been true for `ms` without a break. `of`: what it's said of; for another one the time starts anew. */
+export function useLasting(on: boolean, ms: number, of?: string) {
   const [lasted, setLasted] = useState(false);
   useEffect(() => {
     if (!on) return;
@@ -12,6 +12,6 @@ export function useLasting(on: boolean, ms: number) {
       clearTimeout(timer);
       setLasted(false);
     };
-  }, [on, ms]);
+  }, [on, ms, of]);
   return on && lasted;
 }

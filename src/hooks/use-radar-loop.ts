@@ -1,20 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
-import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
+import { deviceFrameBudget, framesFromScans, iemSiteId, listMinutes, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
-import { useNowcast, type NowcastBeside, type NowcastMap } from "./use-nowcast";
+import { crossfadeFor, frameDelayMs, LEFT_MS, LOOK_AGAIN_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
+import { useNowcast, viewOf, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
 import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
+import { leaving, PageMode } from "./poll-as";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
-import type { MosaicAreaId } from "@/lib/radar/areas";
+import { SEES_KM, type MosaicAreaId } from "@/lib/radar/areas";
+import { RADAR_SITES } from "@/lib/radar/site-utils";
 import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
-import type { NowcastGap } from "@/lib/radar/nowcast-view";
+import { OLD_MIN } from "@/lib/radar/nowcast-view";
+import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
+import { trueNow, trueTime } from "@/lib/feeds/true-time";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
+import { NOWCAST_LEADS } from "@/lib/radar/nowcast-view";
 
 export type RadarSource = "noaa" | "iem";
 
@@ -31,7 +36,7 @@ export interface RadarLoopOptions {
   /** Append this many hours of HRRR model forecast (national mosaic only). */
   futureHours?: number;
   /** Future radar: the newest scan extrapolated an hour ahead over this map's view (reflectivity only). */
-  nowcast?: { map: NowcastMap | null; enabled: boolean };
+  nowcast?: { map: NowcastMap | null; enabled: boolean; /** Scans it mustn't be made from (their times): they show the ground. */ leaveOut?: ReadonlySet<number> };
   /** Spread the loop's frames over this many minutes of history (0: the latest scans). */
   historyMinutes?: number;
   /** Look back at the archive: the loop ends at this past time (epoch ms). IEM's tiles only, no forecast. */
@@ -54,6 +59,10 @@ export interface RadarLoop {
   area: MosaicAreaId | null;
   /** The loop only gives other countries' radar on the map its times: no NOAA radar sees any of it. */
   foreign: boolean;
+  /** Canada's radars are in the picture too. */
+  canada: boolean;
+  /** Part of the map has Canada's own radar, past the edge of NOAA's picture. */
+  pastNoaa: boolean;
   /** Other areas on the map, to draw under the loop, and those whose scans can't be had. */
   beside: BesideFrames[];
   missing: MosaicAreaId[];
@@ -76,13 +85,23 @@ export interface RadarLoop {
   product: string;
   /** Frames before this index are observed scans; the rest are future radar, then model forecast. */
   liveCount: number;
+  /** Future radar's first frames are being worked out: the time bar keeps their place. */
+  estimateComing: boolean;
   setIndex: (i: number) => void;
   toggle: () => void;
   play: () => void;
   pause: () => void;
   step: (delta: number) => void;
   onStatus: (s: BufferStatus) => void;
+  /** Keeps a playing loop on its scan until it's let go: a picture of that scan stands over the map. */
+  hold: (on: boolean) => void;
+  /** The map keeps its radar back, and its time isn't named: the picture that stands over it hasn't got it yet. */
+  veiled: boolean;
+  veil: (on: boolean) => void;
 }
+
+/** A list that can't be renewed stands while its newest scan is younger than this. A radar's own scans come up to ten minutes apart. */
+const LATELY_MS = 15 * 60_000;
 
 /**
  * Failed, or has only ever failed: a new try clears `isError` while it runs,
@@ -123,8 +142,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const iemProduct = isMosaic ? "N0Q" : product;
   const budget = useMemo(() => deviceFrameBudget(), []);
   const count = Math.min(frameCount, budget);
-  // A loop reaches back 6 minutes a frame (loopTimes); some to spare for scans that are further apart.
-  const minutes = Math.min(240, historyMinutes > 0 ? historyMinutes + 10 : count * 6 + 15);
+  const minutes = listMinutes(count, historyMinutes);
 
   // Preferred source: NOAA itself (MRMS mosaic, super-res NEXRAD; lib/radar/noaa).
   // IEM's tiles cover everything else, and stand in whenever NOAA can't be reached;
@@ -151,7 +169,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // Only the scans there were: an estimate or a model run counted from an old scan would be no forecast any more.
   const scansOnly = !!kept && !listed;
   const unlisted = onlyFailed(noaaTimes);
-  const noaaFailed = noaaOk === false || (!kept && (unlisted || (noaaTimes.isSuccess && !noaaList?.length)));
+  const now = useNow();
+  // Our server gives the list, NOAA the pictures: while only the server is gone, the scans we know of are still there.
+  const lately = !!listed?.length && now - Date.parse(listed.at(-1)!) < LATELY_MS;
+  const noaaFailed = noaaOk === false || (!kept && ((unlisted && !lately) || (noaaTimes.isSuccess && !noaaList?.length)));
   // Back online, a list that failed without a connection doesn't wait for its next turn.
   const { refetch: listAgain } = noaaTimes;
   const wasOnline = useRef(online);
@@ -185,7 +206,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
     if (scanList?.length) return framesFromScans(scanList, iemSite, scans.data?.product ?? iemProduct, count, historyMinutes * 60_000);
     // Rolling-offset mosaic needs no index — a fallback for as long as there's a connection.
-    if (usingFallback && online) return mosaicOffsetFrames(rolled ? new Date(rolled * 300_000) : new Date(), Math.min(count, 12));
+    if (usingFallback && online) return mosaicOffsetFrames(new Date(trueNow() - (rolled ? trueNow() % 300_000 : 0)), Math.min(count, 12));
     return [];
   }, [useIem, noaaOk, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, online, rolled, scans.data?.product, historyMinutes]);
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
@@ -207,11 +228,17 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     ],
     [near, areas.abroad, canadaListed, canadaFailed],
   );
-  const { frames: extrapolated, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, areas.seen);
+  const sees = useMemo<Eye | null>(() => {
+    const at = site && RADAR_SITES.find((s) => s.icao === site);
+    return at ? { at, km: SEES_KM } : site || !areas.seen ? null : { area: areas.area ?? "conus" };
+  }, [site, areas.seen, areas.area]);
+  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
-  const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
-  // The model forecast picks up where future radar ends.
-  const lastAhead = ahead.at(-1)?.time ?? lastLive;
+  // After sleep the newest scan is hours old until the next is here: what was coming then, or that nothing was, says nothing of the next hour.
+  const past = now - lastLive > OLD_MIN * 60_000;
+  const ahead = useMemo(() => (past ? [] : extrapolated.filter((f) => f.time > lastLive)), [past, extrapolated, lastLive]);
+  // The model forecast picks up where future radar ends, or will end.
+  const lastAhead = ahead.at(-1)?.time ?? (estimateComing ? lastLive + NOWCAST_LEADS.at(-1)! * 60_000 : lastLive);
   const future = useMemo(
     () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
     [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead],
@@ -228,13 +255,12 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const [place, setPlace] = useState<Place>({ list: NO_FRAMES, frames: NO_FRAMES, index: 0, next: false });
   // When someone last pressed or moved something of the loop, and the time now.
   const [touchedAt, setTouchedAt] = useState(0);
-  const now = useNow();
   let at = place;
   if (place.list !== list) {
     // Without a map that says what's in (Pro has a clock of its own for these frames) there's nothing to wait for.
     const waits = ready.length > 0;
     const next = waits ? withScanOnScreen(list, place.frames, place.index) : list;
-    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - touchedAt > LEFT_MS, stays }) };
+    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - trueTime(touchedAt) > LEFT_MS, stays }) };
     if (at.next && !waits) at = { ...at, index: keysOf(list).live - 1, next: false };
     setPlace(at);
   }
@@ -270,24 +296,59 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     [setIndex],
   );
 
-  // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell).
+  const page = useContext(PageMode);
+  const [veiled, veil] = useState(false);
+  const held = useRef(false);
+  const hold = useCallback((on: boolean) => {
+    held.current = on;
+  }, []);
+
+  const comingRef = useRef(estimateComing);
   useEffect(() => {
-    if (!playing || frames.length < 2) return;
+    comingRef.current = estimateComing;
+  }, [estimateComing]);
+
+  // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell). It runs on when the list changes:
+  // our estimate and new scans come in while it waits.
+  const plays = playing && frames.length > 1;
+  useEffect(() => {
+    if (!plays) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
+      // A picture of this scan stands over the map; or someone is on their way to another page, and a new picture now
+      // would only hold that up.
+      if (held.current || leaving(page)) {
+        timer = setTimeout(tick, 50);
+        return;
+      }
       // Hidden (a background tab, the desktop app in the tray): hold the frame, nobody's watching.
       if (typeof document !== "undefined" && document.hidden) {
         timer = setTimeout(tick, 1000);
         return;
       }
-      const cur = placeRef.current.index;
-      const next = nextPlayableIndex(cur, statusRef.current.ready, statusRef.current.failed);
+      const { frames, index: cur } = placeRef.current;
+      const { ready, failed } = statusRef.current;
+      const next = nextPlayableIndex(cur, ready, failed, keysOf(frames).live, playableUntil(frames, statusRef.current, comingRef.current));
       if (next !== cur) setIndex(next);
-      timer = setTimeout(tick, frameDelayMs(next, placeRef.current.frames.length, speed));
+      timer = setTimeout(tick, next === cur ? LOOK_AGAIN_MS : frameDelayMs(next, frames.length, speed));
     };
-    timer = setTimeout(tick, frameDelayMs(placeRef.current.index, frames.length, speed));
+    timer = setTimeout(tick, frameDelayMs(placeRef.current.index, placeRef.current.frames.length, speed));
     return () => clearTimeout(timer);
-  }, [playing, speed, frames.length, setIndex]);
+  }, [plays, speed, setIndex, page]);
+
+  // Future radar is one picture of the view it was made for. Where the map moves past its edge while the loop plays,
+  // the loop goes on from the newest scan, whose tiles come in as the map moves. Standing still, it stays where it was put.
+  const moving = nowcast?.map ?? null;
+  useEffect(() => {
+    if (!playing || !moving) return;
+    const check = () => {
+      const { frames, index } = placeRef.current;
+      const to = placeOffPicture(frames, index, () => viewOf(moving).bounds);
+      if (to !== index) setIndex(to);
+    };
+    moving.on("move", check);
+    return () => void moving.off("move", check);
+  }, [playing, moving, setIndex]);
 
   const step = useCallback(
     (delta: number) => {
@@ -298,10 +359,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   );
 
   const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
-  const named = mayNameScans({ pictures, approximate: usingFallback, online });
+  const named = !veiled && mayNameScans({ pictures, approximate: usingFallback, online });
   const shown = named ? frames : NO_FRAMES;
   // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
-  const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && pictures == null && !ready.some(Boolean) && frames.length > 0));
+  const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
   const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : !online ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
 
   return {
@@ -312,9 +373,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
+    canada: isMosaic && areas.canada,
+    pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
-    gap: named && live.length && !ahead.length ? gap : null,
+    gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few" || extrapolated.length) ? "failed" : gap) : null,
     without,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,
@@ -327,6 +390,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     sourceLabel: source === "noaa" && noaaLayer && !(isMosaic && !areas.seen) ? noaaLayer.label : null,
     product: scans.data?.product ?? iemProduct,
     liveCount: named ? liveCount : 0,
+    estimateComing,
     setIndex: (i) => {
       touch(false);
       setIndex(i);
@@ -336,5 +400,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     pause: () => touch(false),
     step,
     onStatus,
+    hold,
+    veiled,
+    veil,
   };
 }

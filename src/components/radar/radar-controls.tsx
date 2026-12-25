@@ -2,6 +2,10 @@
 
 import { useMemo } from "react";
 import { useSession } from "@/hooks/queries";
+import { useIn48 } from "@/hooks/use-in48";
+import { lower48InView } from "@/lib/radar/areas";
+import { seesLightning } from "@/lib/radar/beyond";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
@@ -13,6 +17,7 @@ import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import Link from "../ui/link";
 import { Toggle } from "../ui/misc";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
@@ -20,6 +25,7 @@ import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
 import { PhotoChoice } from "../map/photo-choice";
 import { sentenceCase } from "./radar-legend";
+import { OwnMapToggle } from "./own-map-parts";
 import { RingOptions } from "./ring-options";
 import { SignPicker } from "./sign-picker";
 import { SnowField } from "./snow-field";
@@ -59,11 +65,14 @@ export function RadarControls({
   location,
   archived,
   onAir = false,
+  autoAreas,
 }: {
   settings: RadarSettings;
   onChange: (r: Partial<RadarSettings>) => void;
   site: RadarSite | null;
   available: ReadonlySet<string> | null;
+  /** The automatic outlook's areas, under its switch: on the map an official product over one gets the tap. */
+  autoAreas?: React.ReactNode;
   location: { lat: number; lon: number };
   /** Looking back at a past moment, which only has the mosaic, the warnings and the storm reports. */
   archived: boolean;
@@ -85,6 +94,11 @@ export function RadarControls({
   const past = archived && t("Not in the archive.");
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const quiet = onAir && t("Not in the picture on air: too small for a video.");
+  const { lat, lon } = location;
+  const states = useIn48(location) === false && t("Covers the lower 48 states only.");
+  // The model goes a little past the border: as far as the time bar shows it.
+  const noModel = !lower48InView([lon, lat, lon, lat]) && t("This forecast doesn't reach your place.");
+  const noLightning = !seesLightning(location) && t("The lightning satellites don't see your place. No bolts there doesn't mean no lightning.");
   const pastLine = (on: boolean) => past && on && <p className="label mt-1.5">{past}</p>;
 
   return (
@@ -102,6 +116,8 @@ export function RadarControls({
             ]}
           />
         </Field>
+
+        {!OWN_MAP_HIDDEN && !isSite && !onAir && <OwnMapToggle checked={settings.ownMap} move={settings.ownMapMove} onChange={onChange} waiting={past} />}
 
         {isSite && (
           <Field label={t("Radar site")} htmlFor="radar-site">
@@ -214,7 +230,7 @@ export function RadarControls({
         </div>
         <div>
           <Toggle label={t("Color-blind safe colors")} blocked={!canRecolor && t("This browser doesn't let the app change the colors.")} waiting={onAir ? t("Viewers see the usual colors.") : activeFamily !== "reflectivity" && t("Shown with reflectivity only.")} checked={settings.safeColors} onChange={(safeColors) => onChange({ safeColors })} />
-          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Other countries' radar keeps its own colors.")}</p>
+          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, Finland, the Netherlands and Japan keeps its own colors.")}</p>
         </div>
         <Toggle label={t("Smooth cross-fade")} waiting={in3d && t("Off while 3D terrain is on.")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
@@ -226,7 +242,7 @@ export function RadarControls({
           {settings.nowcast && <p className="label">{t("An extrapolation: storms keep moving the way they are, but don't grow, weaken or form.")}</p>}
         </div>
         <div>
-          <Toggle label={t("Future radar (next 6 hours)")} waiting={past || (isSite && t("Shown with the national mosaic only."))} checked={settings.future} onChange={(future) => onChange({ future })} />
+          <Toggle label={t("Future radar (next 6 hours)")} waiting={past || (isSite && t("Shown with the national mosaic only.")) || noModel} checked={settings.future} onChange={(future) => onChange({ future })} />
           <p className="label">{t("HRRR model forecast after the live scans, in its own part of the time bar.")}</p>
         </div>
         <Field label={t("GOES satellite")}>
@@ -255,7 +271,7 @@ export function RadarControls({
           )}
         </div>
         <div>
-          <SnowField settings={settings} onChange={onChange} />
+          <SnowField settings={settings} onChange={onChange} outside={!!states} />
           {pastLine(settings.snow !== "off")}
         </div>
       </Group>
@@ -282,7 +298,7 @@ export function RadarControls({
             />
           )}
           <Toggle label={t("Projected storm tracks")} waiting={!onAir && !settings.showWarnings && t("Waiting for NWS warnings: the paths are drawn with them.")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
-          <Toggle label={t("Lightning (last 15 min)")} waiting={past} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
+          <Toggle label={t("Lightning (last 15 min)")} waiting={past || noLightning} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
           <div className="pb-2.5">
             <Toggle label={t("Radar-detected rotation (TVS)")} waiting={past} checked={settings.showTvs} onChange={(showTvs) => onChange({ showTvs })} />
             <p className="label">{t("A pink triangle where the radar finds a tight, fast rotation in a storm. Most of these happen without a tornado.")}</p>
@@ -290,7 +306,7 @@ export function RadarControls({
           <Toggle label={t("Radar storm cells")} waiting={past} checked={settings.showCells} onChange={(showCells) => onChange({ showCells })} />
           <Toggle label={t("NWS storm reports")} checked={settings.showStormReports} onChange={(showStormReports) => onChange({ showStormReports })} />
           <Toggle label={t("Hurricanes and tropical storms")} waiting={past} checked={settings.showTropical} onChange={(showTropical) => onChange({ showTropical })} />
-          <Toggle label={t("SPC Day 1 outlook")} waiting={past} checked={settings.showOutlook} onChange={(showOutlook) => onChange({ showOutlook })} />
+          <Toggle label={t("SPC Day 1 outlook")} waiting={past || states} checked={settings.showOutlook} onChange={(showOutlook) => onChange({ showOutlook })} />
           {settings.showOutlook && (
             <div className="py-2.5">
               <Segmented
@@ -306,6 +322,16 @@ export function RadarControls({
                   { value: "wind", label: t("Wind") },
                 ]}
               />
+            </div>
+          )}
+          {!onAir && (
+            <div className="pb-2.5">
+              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past || states} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
+              <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
+              <Link href="/outlook-record" className="inline-flex items-center text-[0.8125rem] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
+                {t("How good has it been?")}
+              </Link>
+              {settings.showAutoOutlook && autoAreas}
             </div>
           )}
           {COMMUNITY_ENABLED && (
@@ -344,7 +370,7 @@ export function RadarControls({
               {t("Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
             </p>
           )}
-          <SignPicker value={settings.signs} blocked={quiet} onChange={(signs) => onChange({ signs })} />
+          <SignPicker value={settings.placeSigns} blocked={quiet} onChange={(placeSigns) => onChange({ placeSigns })} />
           <div className="pb-2.5">
             <Toggle label={t("Flood zones (FEMA)")} blocked={quiet} checked={settings.showFlood} onChange={(showFlood) => onChange({ showFlood })} />
             <p className="label">{t("Where FEMA's map has a high flood risk, as stripes over the radar when you zoom in close. Not today's flood.")}</p>

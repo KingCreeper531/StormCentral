@@ -1,16 +1,17 @@
 import { after } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { isGenericPlace, MAX_IMAGE_BYTES, type PostedDto } from "@/lib/community";
+import { isGenericPlace, isMeasuredPlace, MAX_IMAGE_BYTES, type PostedDto } from "@/lib/community";
 import { conditionsSchema, firstIssue, postSchema } from "@/lib/community-schemas";
 import { mayAlert } from "@/lib/report-check";
 import { placeNameAt } from "@/lib/server/reverse-geocode";
 import { readForm } from "@/lib/server/body";
 import { cleanPlace, quoted, review } from "@/lib/server/automod";
-import { createPost, listPosts, storedPosition, type FeedQuery } from "@/lib/server/community-repo";
+import { createPost, listPosts, storedPosition } from "@/lib/server/community-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
 import { imageSize, sniffImage, stripMetadata } from "@/lib/server/image";
 import { maybeSyncNwsConfirmations } from "@/lib/server/nws-sync";
 import { rateLimit } from "@/lib/server/rate-limit";
+import { feedQuery, postsForVisitors } from "@/lib/server/shared-posts";
 import { checkNewPost, maybeRecheckReports } from "@/lib/server/report-check";
 import { badRequest } from "@/lib/server/respond";
 
@@ -19,35 +20,21 @@ const noStore = { "Cache-Control": "private, no-store" };
 const MAX_POST_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
 
 /**
+ * (Most visitors who aren't signed in get theirs from lib/server/visitors.ts.)
+ *
  * GET /api/posts?sort=latest|nearby|top|bbox&lat&lon&radiusKm&bbox=w,s,e,n&hours&cursor&user
  */
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
-  const sort = sp.get("sort") ?? "latest";
   const viewer = await getSessionUser();
-  let q: FeedQuery;
-  if (sort === "nearby") {
-    const lat = Number(sp.get("lat"));
-    const lon = Number(sp.get("lon"));
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return badRequest("lat/lon required");
-    q = { sort, origin: { lat, lon }, radiusKm: Math.min(500, Math.max(5, Number(sp.get("radiusKm")) || 150)), cursor: sp.get("cursor") };
-  } else if (sort === "top") {
-    q = { sort, hours: Math.min(168, Math.max(1, Number(sp.get("hours")) || 24)) };
-  } else if (sort === "bbox") {
-    const [west, south, east, north] = (sp.get("bbox") ?? "").split(",").map(Number);
-    if (![west, south, east, north].every(Number.isFinite)) return badRequest("bbox=w,s,e,n required");
-    q = { sort, bbox: { west: west!, south: south!, east: east!, north: north! }, hours: Math.min(24, Math.max(1, Number(sp.get("hours")) || 6)) };
-  } else if (sp.get("user")) {
-    q = { sort: "user", username: sp.get("user")!, cursor: sp.get("cursor") };
-  } else {
-    q = { sort: "latest", cursor: sp.get("cursor") };
-  }
+  const q = feedQuery(sp);
+  if (typeof q === "string") return badRequest(q);
   // Now and then, after answering: match recent reports to the NWS's storm reports, and look again at what nothing backed up yet.
   after(maybeSyncNwsConfirmations);
   after(maybeRecheckReports);
-  const feed = await listPosts(q, viewer?.id ?? null, !!viewer?.moderator);
+  const feed = viewer ? await listPosts(q, viewer.id, viewer.moderator) : await postsForVisitors(q);
   // The Android app's background check notifies about every severe report it is given: it gets the ones people may be told about.
-  if (sort === "nearby" && req.headers.get("user-agent")?.startsWith("StormCentral/")) feed.posts = feed.posts.filter((p) => mayAlert(p, Date.now()));
+  if (q.sort === "nearby" && req.headers.get("user-agent")?.startsWith("StormCentral/")) feed.posts = feed.posts.filter((p) => mayAlert(p, Date.now()));
   return Response.json(feed, { headers: noStore });
 }
 
@@ -98,7 +85,7 @@ export async function POST(req: Request) {
   const { mping, ...post } = parsed.data;
   const at = storedPosition(post.lat, post.lon, post.precise);
   // A GPS fix without a town name ("My location") gets one from the coordinates.
-  const given = isGenericPlace(post.place) ? undefined : cleanPlace(post.place);
+  const given = isGenericPlace(post.place) || isMeasuredPlace(post.place ?? "") ? undefined : cleanPlace(post.place);
   const [checked, place] = await Promise.all([
     review(user, { type: "post", body: post.body, category: post.category, ...at }),
     given ?? placeNameAt(post.lat, post.lon).then((name) => name ?? undefined),

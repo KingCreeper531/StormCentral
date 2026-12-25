@@ -2,10 +2,24 @@
 export const HISTORY: Record<string, string> = {
   "Storm history": "Historial de tormentas",
   "Storm history: hail and storms at any address": "Historial de tormentas: granizo y tormentas en cualquier dirección",
-  "Did it hail at your place? Pick an address and a day for the radar's hail estimate, storm reports nearby and the warnings that covered it, in a report you can print or save as a PDF.":
-    "¿Granizó en tu casa? Elige una dirección y un día para ver la estimación de granizo del radar, los reportes de tormenta cercanos y los avisos que la cubrieron, en un informe que puedes imprimir o guardar como PDF.",
-  "Pick a place and a day": "Elige un lugar y un día",
-  "Search an address, town or city, choose the date of the storm, and make the report.": "Busca una dirección, pueblo o ciudad, elige la fecha de la tormenta y haz el informe.",
+  "Did it hail at your place? See every storm warning it has had since 2008, and pick a day for the radar's hail estimate and the storm reports nearby, in a report you can print or save as a PDF.":
+    "¿Granizó en tu casa? Mira todos los avisos de tormenta que ha tenido desde 2008 y elige un día para ver la estimación de granizo del radar y los reportes de tormenta cercanos, en un informe que puedes imprimir o guardar como PDF.",
+  "Warnings here since {year}": "Avisos aquí desde {year}",
+  "the past warnings": "los avisos pasados",
+  "No tornado, severe thunderstorm or flash flood warning has covered this place since {year}. The archive only has warnings from the US National Weather Service.":
+    "Ningún aviso de tornado, tormenta eléctrica severa o inundación repentina ha cubierto este lugar desde {year}. El archivo solo tiene avisos del Servicio Nacional de Meteorología de EE. UU.",
+  "One storm warning covered this place.": "Un aviso de tormenta cubrió este lugar.",
+  "{total} storm warnings covered this place, all on one day.": "{total} avisos de tormenta cubrieron este lugar, todos en un día.",
+  "{total} storm warnings covered this place, on {n} days.": "{total} avisos de tormenta cubrieron este lugar, en {n} días.",
+  "The last tornado warning was on {date}.": "El último aviso de tornado fue el {date}.",
+  "None was a tornado warning.": "Ninguno fue un aviso de tornado.",
+  "Kind of warning": "Tipo de aviso",
+  "Extreme wind": "Viento extremo",
+  "Show more ({n} left)": "Ver más (quedan {n})",
+  "A warning covers an area, so not every one of these storms hit this spot. Pick a day for its hail estimate, reports nearby and radar. Early morning counts with the evening before.":
+    "Un aviso cubre una zona, así que no todas estas tormentas llegaron a este punto. Elige un día para ver su estimación de granizo, los reportes cercanos y el radar. La madrugada cuenta con la noche anterior.",
+  "Days with a warning, by year": "Días con un aviso, por año",
+  "{year} so far": "{year} hasta ahora",
   "Storm history report": "Informe del historial de tormentas",
   "Address or place": "Dirección o lugar",
   Change: "Cambiar",
@@ -32,8 +46,8 @@ export const HISTORY: Record<string, string> = {
   "Storm reports": "Reportes de tormenta",
   "Radar at the peak": "El radar en el momento más fuerte",
   "Radar reflectivity around {place} at {time}": "Reflectividad del radar alrededor de {place} a las {time}",
-  "NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.":
-    "Reflectividad base NEXRAD y los avisos vigentes, unos 110 km de ancho. El círculo marca el lugar.",
+  "NEXRAD base reflectivity and the warnings in effect, about {distance} across. The circle marks the place.":
+    "Reflectividad base NEXRAD y los avisos vigentes, cerca de {distance} de ancho. El círculo marca el lugar.",
   "Play the radar from this moment": "Reproducir el radar desde este momento",
   "Radar hail estimates over the day": "Estimaciones de granizo del radar durante el día",
   "Every 10 minutes, storms within {near}": "Cada 10 minutos, tormentas a menos de {near}",
@@ -46,7 +60,6 @@ export const HISTORY: Record<string, string> = {
   "Official National Weather Service reports within {radius}": "Reportes oficiales del Servicio Nacional de Meteorología a menos de {radius}",
   "The storm reports couldn't be read right now.": "Los reportes de tormenta no se pudieron leer por ahora.",
   "No storm reports within {radius} that day.": "No hubo reportes de tormenta a menos de {radius} ese día.",
-  County: "Condado",
   "Warnings that covered this place": "Avisos que cubrieron este lugar",
   "National Weather Service storm-based warnings": "Avisos por tormenta del Servicio Nacional de Meteorología",
   "The warnings couldn't be read right now.": "Los avisos no se pudieron leer por ahora.",
@@ -74,5 +87,6 @@ export const HISTORY: Record<string, string> = {
   "radar hail estimates": "las estimaciones de granizo del radar",
   "storm reports": "los reportes de tormenta",
   warnings: "los avisos",
+  "The report for {name} is ready.": "El informe de {name} está listo.",
   "the storm history": "el historial de tormentas",
 };

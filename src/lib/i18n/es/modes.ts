@@ -18,6 +18,8 @@ export const MODES: Record<string, string> = {
     "Mueve los paneles con las flechas, elige izquierda, derecha o ancho completo, u oculta los que no necesites.",
   "Move panels with the arrows or hide the ones you don't need.": "Mueve los paneles con las flechas u oculta los que no necesites.",
   "Add back": "Volver a agregar",
+  "Add back {panel}": "Volver a agregar {panel}",
+  "{panel}: {n} of {total}": "{panel}: {n} de {total}",
   "Every panel is hidden. Add some back above.": "Todos los paneles están ocultos. Vuelve a agregar algunos arriba.",
   "Customize this page": "Personalizar esta página",
 
@@ -39,7 +41,9 @@ export const MODES: Record<string, string> = {
   "NWS active alerts": "Alertas activas del NWS",
   "Warnings unavailable": "Avisos no disponibles",
   "NWS alerts could not be loaded": "No se pudieron cargar las alertas del NWS",
-  "No warnings nearby": "No hay avisos cerca",
+  "Over {place}, {when}": "Sobre {place}, {when}",
+  "No storm warnings nearby": "No hay avisos de tormenta cerca",
+  "No US storm warnings nearby": "No hay avisos de tormenta de EE. UU. cerca",
   "Within {distance} of {place}": "A menos de {distance} de {place}",
   "{n} warning": "{n} aviso",
   "{n} warnings": "{n} avisos",
@@ -58,7 +62,7 @@ export const MODES: Record<string, string> = {
   "Loading NWS warnings": "Cargando avisos del NWS",
   "Some watches, advisories or other countries' warnings couldn't be loaded, so the map may be missing them. Trying again automatically.":
     "Algunas vigilancias, advertencias o avisos de otros países no se pudieron cargar, así que pueden faltar en el mapa. Se vuelve a intentar automáticamente.",
-  "No active warnings in the US": "No hay avisos activos en EE. UU.",
+  "No storm warnings in the US": "No hay avisos de tormenta en EE. UU.",
   "Every active NWS warning. Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).":
     "Todos los avisos activos del NWS. Los reportes son reportes locales de tormentas del NWS de las últimas {n} horas (observadores capacitados, cazadores de tormentas, gestores de emergencias).",
   "Within {distance} of {place}. Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).":
@@ -90,7 +94,7 @@ export const MODES: Record<string, string> = {
   "Wind at altitude {wind}, gusts to {gust}.": "Viento en altitud {wind}, ráfagas de hasta {gust}.",
   "Best window": "Mejor ventana",
   "{n} h of go conditions": "{n} h de condiciones aptas",
-  "No go hours in the next 24 h": "Sin horas aptas en las próximas 24 h",
+  "No hour in the next 24 is clear to fly": "Ninguna de las próximas 24 horas es apta para volar",
   Airframe: "Aeronave",
   "Wind limit {wind}": "Límite de viento {wind}",
   "Flight altitude": "Altitud de vuelo",
@@ -160,8 +164,15 @@ export const MODES: Record<string, string> = {
   Water: "Agua",
   "Gauge reading": "Lectura del medidor",
   "Water temperature": "Temperatura del agua",
-  "Estimated from the 24 h mean air temperature. No nearby gauge reports water temperature.":
-    "Estimada a partir de la temperatura media del aire de 24 h. Ningún medidor cercano reporta la temperatura del agua.",
+  "Roughly estimated from the last day's air: about half the time it's off by {off} or more.":
+    "Estimación aproximada según el aire del último día: cerca de la mitad de las veces falla por {off} o más.",
+  "No gauge nearby reports the water's temperature.": "Ningún medidor cercano informa la temperatura del agua.",
+  "Measured {distance} away at a river gauge: {site}.": "Medida a {distance}, en un medidor de río: {site}.",
+  "Measured {distance} away at a lake gauge: {site}.": "Medida a {distance}, en un medidor de lago: {site}.",
+  "Measured {distance} away at a gauge in a bay or the sea: {site}.": "Medida a {distance}, en un medidor de bahía o mar: {site}.",
+  "Measured {distance} away: {site}.": "Medida a {distance}: {site}.",
+  "Value from {ago}.": "Valor de {ago}.",
+  "about {temp}": "unos {temp}",
   "Measured at {site}.": "Medida en {site}.",
   "Air temperature": "Temperatura del aire",
   "Main factors": "Factores principales",
@@ -181,6 +192,7 @@ export const MODES: Record<string, string> = {
   Barometer: "Barómetro",
   "Sea-level pressure, past and next 24 h": "Presión al nivel del mar, últimas y próximas 24 h",
   "3 h change": "Cambio en 3 h",
+  "The forecast we have right now has no pressure in it.": "El pronóstico que tenemos ahora no trae la presión.",
   "Sea-level pressure, past and next 24 hours": "Presión al nivel del mar, últimas y próximas 24 horas",
   "Falling pressure ahead of a front often triggers feeding. A sharp rise after the front passes usually shuts it down.":
     "La presión en descenso antes de un frente suele activar la alimentación. Una subida brusca después del frente suele frenarla.",
@@ -232,7 +244,7 @@ export const MODES: Record<string, string> = {
   "AQI categories": "Categorías del AQI",
   "AQI forecast": "Pronóstico del AQI",
   "US AQI, next 48 hours": "AQI de EE. UU., próximas 48 horas",
-  "USG threshold": "Umbral para grupos sensibles",
+  "Limit for sensitive groups": "Límite para grupos sensibles",
   "UV index, next 48 hours": "Índice UV, próximas 48 horas",
   Pollen: "Polen",
   "Grains per m³, NAB scale": "Granos por m³, escala NAB",

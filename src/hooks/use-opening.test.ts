@@ -5,8 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import { setTimePrefs } from "@/lib/clock";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
+import { setClock } from "@/lib/feeds/true-time";
 import { qk } from "./queries";
-import { useOpening } from "./use-opening";
+import { listed, useOpening } from "./use-opening";
+
+// The place the store starts with stands for one the reader chose.
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
 
 /** Wednesday 19 April 2023, 7:35 PM in Norman, the place the app starts with. */
 const NOW = Date.parse("2023-04-20T00:35:00Z");
@@ -16,14 +20,15 @@ const warning = (o: Partial<WeatherAlert> = {}): WeatherAlert => ({
 });
 
 /** When the warning on the page ends and was sent, on a device in this zone; without the forecast unless one is given. */
-function open(device: string, { alert = warning(), forecast, now = NOW, mine = false }: { alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
+function open(device: string, { alert = warning(), forecast, now = NOW, mine = false, wrong = 0, server = 0 }: { /** How far the device's clock is ahead. */ wrong?: number; /** And our server's. */ server?: number; alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
   // What a page rendered on the server starts with.
   useAppStore.getInitialState().location = { ...DEFAULT_LOCATION, source: mine ? "gps" : "default" };
   vi.stubEnv("TZ", device);
   // Formatters are kept until a time setting changes: the last test's were made in its zone.
   setTimePrefs({ clock: "24" });
   setTimePrefs({ clock: "auto" });
-  vi.useFakeTimers({ now, toFake: ["Date"] });
+  vi.useFakeTimers({ now: now + wrong, toFake: ["Date"] });
+  setClock(server - wrong, true);
   const client = new QueryClient();
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [alert], updated: new Date(now).toISOString() });
   if (forecast) client.setQueryData(qk.forecast(DEFAULT_LOCATION), { timezone: forecast });
@@ -48,6 +53,18 @@ describe("a warning's times before the forecast has loaded", () => {
     const there = "until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.";
     expect(open("America/New_York")).toBe(there);
     expect(open("America/New_York", { forecast: "America/Chicago" })).toBe(there);
+  });
+
+  it("are the same, and there, on a device whose clock is hours or a day off", () => {
+    for (const hours of [2, -2, 24, -24]) expect(open("America/Chicago", { wrong: hours * 3_600_000 }), `${hours} h`).toBe("until 8:00 PM / Issued 7:21 PM, 25 min left.");
+    setClock(0, false);
+  });
+
+  it("give the end and no countdown while our server's clock is the wrong one, and the warning stays", () => {
+    vi.stubGlobal("window", {});
+    for (const hours of [2, 24]) expect(open("America/Chicago", { server: hours * 3_600_000 }), `${hours} h`).toMatch(/^until (Wed )?8:00 PM \/ Issued (yesterday )?.*7:21 PM\.$/);
+    vi.unstubAllGlobals();
+    setClock(0, false);
   });
 
   it("need no zone's name for somebody whose clock reads the same", () => {
@@ -88,5 +105,29 @@ describe("a warning's times before the forecast has loaded", () => {
   it("stay in the device's zone, without a name, for somebody who chose that", () => {
     setTimePrefs({ zone: "device" });
     expect(open("America/New_York")).toBe("until 9:00 PM / Issued 8:21 PM, 25 min left.");
+  });
+});
+
+describe("a country's warnings, for a rotating storm", () => {
+  const MIN = 60_000;
+  const q = { data: { alerts: [] as WeatherAlert[], failed: [] as string[] }, dataUpdatedAt: NOW - 12 * MIN, isError: false, failureCount: 0, fetchStatus: "fetching" };
+  const state = (more: Partial<typeof q> & { data?: typeof q.data }, at = more.dataUpdatedAt ?? q.dataUpdatedAt) => {
+    const { known, late } = listed({ ...q, ...more }, at, NOW);
+    return known ? "known" : late ? "late" : "on its way";
+  };
+  it("aren't late while the new list is on its way after a pause, nor when nobody asks for them any more", () => {
+    expect(state({})).toBe("on its way");
+    expect(state({ failureCount: 1 })).toBe("on its way");
+    expect(state({ fetchStatus: "idle" })).toBe("on its way");
+    expect(state({ data: undefined })).toBe("on its way");
+    expect(state({ dataUpdatedAt: NOW - MIN })).toBe("known");
+  });
+  it("are late once they're refused, without a connection, and when what comes is old or not whole", () => {
+    expect(state({ failureCount: 2 })).toBe("late");
+    expect(state({ isError: true, fetchStatus: "idle" })).toBe("late");
+    expect(state({ data: undefined, isError: true })).toBe("late");
+    expect(state({ fetchStatus: "paused" })).toBe("late");
+    expect(state({ dataUpdatedAt: NOW - MIN }, NOW - 12 * MIN)).toBe("late");
+    expect(state({ dataUpdatedAt: NOW - MIN, data: { alerts: [], failed: ["eccc"] } })).toBe("late");
   });
 });

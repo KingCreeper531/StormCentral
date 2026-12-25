@@ -24,6 +24,7 @@ import { canOpenPicture, endPicture, fullScreenPicture, isThere, usePicture } fr
 import { Ask, AskEnd } from "../questions";
 import { SamplePicture } from "../sample-picture";
 import { useSaveScene } from "../scene-controls";
+import { SickRadarOnAir } from "../sick-on-air";
 import { AirMap, AirStudio, useDarkMap, useStudio, useStudioMaybe } from "../studio";
 import { LinkedMap, useDeskLink } from "../use-air-link";
 import { useAirKeys } from "../use-air-keys";
@@ -141,7 +142,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
         <div
           onClick={keysToPage}
           className={cn(
-            "h-full overflow-y-auto overscroll-contain px-6 pt-3.5 max-lg:px-3.5 lg:grid lg:grid-cols-[var(--pw)_minmax(0,1fr)] lg:gap-6 lg:overflow-hidden",
+            "h-full overflow-y-auto overscroll-contain px-6 pt-3.5 max-lg:pr-[max(14px,env(safe-area-inset-right))] max-lg:pl-[max(14px,env(safe-area-inset-left))] lg:grid lg:grid-cols-[var(--pw)_minmax(0,1fr)] lg:gap-6 lg:overflow-hidden",
             // As wide as leaves the rest of the left column in sight, also under a warning strip.
             "[--pw:min(max(540px,(100cqh-246px)*16/9),100vw-72px-412px)]",
           )}
@@ -166,18 +167,19 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
                 </div>
               )}
             </div>
+            <SickRadarOnAir />
             {setup && satellite && <p className="note">{t("Satellite pictures only show under Right now. The samples have a dark map.")}</p>}
             {setup ? <SetupFoot dark={dark} wide={wide} /> : <RunFoot />}
             {setup && !wide && !upright && vertical}
           </div>
-          <div className={cn("flex min-h-0 min-w-0 flex-col max-lg:pb-24 lg:pb-4", panel && !wide && "fixed inset-0 z-50 bg-canvas p-3.5")}>
+          <div className={cn("flex min-h-0 min-w-0 flex-col max-lg:pb-24 lg:pb-4", panel && !wide && "fixed inset-0 z-50 bg-canvas pt-[max(14px,env(safe-area-inset-top))] pr-[max(14px,env(safe-area-inset-right))] pb-[max(14px,env(safe-area-inset-bottom))] pl-[max(14px,env(safe-area-inset-left))]")}>
             {panel && panel !== "more" ? (
               <PanelPage panel={panel} className="min-h-0 flex-1" />
             ) : (
               <div className="min-h-0 flex-1 lg:-mr-3 lg:overflow-y-auto lg:overscroll-contain lg:pr-3">{setup ? <SetupSide /> : <RunSide onExport={() => setExporting(true)} />}</div>
             )}
             {setup && !(panel && !wide) && (
-              <div className="shrink-0 pt-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line-strong max-lg:bg-canvas max-lg:px-3.5 max-lg:pb-[max(12px,env(safe-area-inset-bottom))]">
+              <div className="shrink-0 pt-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line-strong max-lg:bg-canvas max-lg:pr-[max(14px,env(safe-area-inset-right))] max-lg:pl-[max(14px,env(safe-area-inset-left))] max-lg:pb-[max(12px,env(safe-area-inset-bottom))]">
                 <GoOnAirButton />
               </div>
             )}

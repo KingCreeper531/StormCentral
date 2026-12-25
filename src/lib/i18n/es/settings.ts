@@ -13,6 +13,15 @@ export const SETTINGS: Record<string, string> = {
   "System follows your device's light or dark setting.": "Sistema sigue la configuración de modo claro u oscuro de tu dispositivo.",
   "Color theme": "Tema de color",
 
+  // ─── settings-search.tsx ─────────────────────────────────────────
+  "Search settings": "Buscar en la configuración",
+  "Clear the search": "Borrar la búsqueda",
+  "1 setting found": "1 opción encontrada",
+  "{n} settings found": "{n} opciones encontradas",
+  "{tab}, {section}": "{tab}, {section}",
+  "No setting matches “{term}”.": "Ninguna opción coincide con “{term}”.",
+  "What the radar map shows is chosen on the Radar page, under Layers.": "Lo que muestra el mapa del radar se elige en la página Radar, en Capas.",
+
   // ─── app-settings.tsx: units ───────────────────────────────────────────────
   "Custom mix": "Combinación personalizada",
   "Unit system": "Sistema de unidades",

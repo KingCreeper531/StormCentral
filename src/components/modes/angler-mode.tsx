@@ -3,9 +3,11 @@
 import { ArrowDown, ArrowUp, Minus, Sunrise, Zap } from "lucide-react";
 import { useMemo } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
+import type { RiverSite } from "@/lib/api/types";
 import { moonIllumination } from "@/lib/astro/moon";
 import type { SolunarForecast, SolunarPeriod } from "@/lib/astro/solunar";
-import { pickedGauge } from "@/lib/river-gauges";
+import type { WaterKind } from "@/lib/science/water-gauges";
+import { agoInText } from "@/lib/time";
 import { tendencyAt } from "@/lib/science/pressure";
 import type { BiteIndex } from "@/lib/science/scores";
 import { convertPressure } from "@/lib/weather/units";
@@ -17,14 +19,17 @@ import { useForecast, useRivers } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
+import { useWaterHere } from "@/hooks/use-water-here";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { TimeSeriesChart } from "../charts/time-series";
+import { ForecastNotice } from "../daily/forecast-notice";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
 import { Row, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, Section, Sections } from "../ui/section";
+import { UnderWarnings } from "../shell/under-warnings";
 
 const BITE_COLOR = "var(--color-series-3)";
 // Solunar periods shade the bite chart as neutral context behind the data,
@@ -41,13 +46,22 @@ const EVENT_LABEL: Record<SolunarPeriod["event"], string> = {
   moonset: "Moonset",
 };
 
+const NO_SITES: RiverSite[] = [];
+
+const WATER_SAID: Record<WaterKind | "gauge", string> = {
+  river: "Measured {distance} away at a river gauge: {site}.",
+  lake: "Measured {distance} away at a lake gauge: {site}.",
+  salt: "Measured {distance} away at a gauge in a bay or the sea: {site}.",
+  gauge: "Measured {distance} away: {site}.",
+};
+
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
 /**
  * Phones: one column in reading order (bite index, hourly outlook, moon,
  * barometer, water, rivers). Desktop: rows of open sections.
  */
-export function AnglerMode() {
+function AnglerMode() {
   const t = useT();
   const forecast = useForecast();
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
@@ -57,20 +71,20 @@ export function AnglerMode() {
   // lg: the chart shares a row with the bite panel, so it can be taller.
   const wide = useMediaQuery("(min-width: 1024px)");
   const loc = useAppStore((s) => s.location);
-  const picks = useAppStore((s) => s.riverGauges);
   const setRiverGauge = useAppStore((s) => s.setRiverGauge);
-  const siteId = pickedGauge(picks, loc);
   const f = forecast.data;
 
-  const sites = rivers.data?.sites ?? [];
-  const site = sites.find((s) => s.id === siteId) ?? sites[0] ?? null;
+  const sites = rivers.data?.sites ?? NO_SITES;
+
+  const { water, site, flowChange24h, asked } = useWaterHere(sites, now);
+  const waterTempC = water?.tempC ?? null;
 
   const model = useMemo(
     () =>
       f
-        ? anglerModel(f, now, loc.lat, loc.lon, { gaugeWaterTempC: site?.waterTemp?.latest ?? null, flowChange24h: site?.discharge?.change24h ?? null, t })
+        ? anglerModel(f, now, loc.lat, loc.lon, { gaugeWaterTempC: waterTempC, flowChange24h, t })
         : null,
-    [f, now, loc.lat, loc.lon, site, t],
+    [f, now, loc.lat, loc.lon, flowChange24h, waterTempC, t],
   );
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
@@ -93,6 +107,7 @@ export function AnglerMode() {
   return (
     <>
       <h1 className="sr-only">{t("Angler")}</h1>
+      {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <BiteNow bite={cur.bite} />
 
@@ -126,11 +141,19 @@ export function AnglerMode() {
 
         <Section title={t("Water")} subtitle={model.waterTempIsEstimate ? t("Estimated temperature") : t("Gauge reading")}>
           <p className="note">{t("Water temperature")}</p>
-          <p className={cn(FIGURE_2, "mt-0.5")}>{model.waterTemp != null ? fmt.temp(model.waterTemp, true) : "—"}</p>
+          <p className={cn(FIGURE_2, "mt-0.5")}>{model.waterTemp == null ? "—" : model.waterTempIsEstimate ? t("about {temp}", { temp: fmt.temp(model.waterTemp, true) }) : fmt.temp(model.waterTemp, true)}</p>
           <p className="note mt-1">
-            {model.waterTempIsEstimate
-              ? t("Estimated from the 24 h mean air temperature. No nearby gauge reports water temperature.")
-              : t("Measured at {site}.", { site: site?.name ?? "" })}
+            {water
+              ? [
+                  water.km == null
+                    ? t("Measured at {site}.", { site: water.name })
+                    : t(WATER_SAID[water.kind ?? "gauge"], { site: water.name, distance: fmt.distanceKm(water.km) }),
+                  t("Value from {ago}.", { ago: agoInText(water.at, now, t) }),
+                ].join(" ")
+              : [
+                  t("Roughly estimated from the last day's air: about half the time it's off by {off} or more.", { off: fmt.units.temp === "F" ? "5 °F" : "3 °C" }),
+                  asked && t("No gauge nearby reports the water's temperature."),
+                ].filter(Boolean).join(" ")}
           </p>
           <div className="mt-3 divide-y divide-line border-t border-line">
             <Row label={t("Air temperature")} value={fmt.temp(f.current.temp, true)} />
@@ -141,7 +164,7 @@ export function AnglerMode() {
       </Sections>
 
       <Sections>
-        <Rivers sites={sites} selected={site} onSelect={setRiverGauge} error={rivers.error} loading={rivers.isLoading} timeZone={tz} />
+        <Rivers sites={sites} selected={site} onSelect={setRiverGauge} error={rivers.error} loading={rivers.isPending} timeZone={tz} />
       </Sections>
     </>
   );
@@ -173,6 +196,7 @@ function BiteNow({ bite }: { bite: BiteIndex }) {
           </div>
         </div>
       </div>
+      {bite.missing.length > 0 && <p className="mt-4 text-sm text-ink">{t("No data: {list}. The index is less sure, so be careful on the water.", { list: bite.missing.join(", ") })}</p>}
       {bite.safety && (
         <p className="mt-4 flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-sm text-ink">
           <Zap className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />
@@ -277,6 +301,13 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
   const to = Math.min(f.hourly.time.length, i0 + 25);
   const idx = Array.from({ length: to - from }, (_, k) => from + k);
   const tend = tendencyAt(f.hourly.pressureMsl, i0);
+  // The National Weather Service's forecast, which stands in when Open-Meteo doesn't answer, has none.
+  if (f.current.pressureMsl == null && idx.every((i) => f.hourly.pressureMsl[i] == null))
+    return (
+      <Section title={t("Barometer")}>
+        <p className="text-sm text-ink-2">{t("The forecast we have right now has no pressure in it.")}</p>
+      </Section>
+    );
   return (
     <Section title={t("Barometer")} subtitle={t("Sea-level pressure, past and next 24 h")}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -316,3 +347,10 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
     </Section>
   );
 }
+
+/** The page as it opens: under the place's warnings, once those are known. */
+export const AnglerModePage = () => (
+  <UnderWarnings>
+    <AnglerMode />
+  </UnderWarnings>
+);

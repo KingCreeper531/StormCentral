@@ -12,7 +12,8 @@
 #   APP_DOMAIN     the app's address, e.g. app.example.com
 #   APP_IP         the app server's public IPv4
 #   BACKUP_HOST    the backup's host name
-#   NTFY_TOPIC     optional: a notification through ntfy.sh on every switch
+#   NTFY_TOPIC     optional: a notification through ntfy.sh on every switch, and when the app is up but its warnings
+#                  for closed phones are late or refused (the backup never sends any, so nothing is switched for that)
 set -uo pipefail
 
 # shellcheck disable=SC1091
@@ -21,13 +22,15 @@ STATE=/var/lib/stormcentral/failover
 mkdir -p "$STATE"
 CF=${CF_API:-https://api.cloudflare.com/client/v4}
 
-api() { curl -sS -m 20 -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+# The token and the topic go to curl through a pipe: every user here can read the command lines of all processes.
+api() { curl -sS -m 20 -H @<(printf 'Authorization: Bearer %s\n' "$CF_API_TOKEN") -H "Content-Type: application/json" "$@"; }
 log() { echo "$*"; logger -t stormcentral-failover "$*" 2>/dev/null || true; }
-notify() { [ -n "${NTFY_TOPIC:-}" ] && curl -sS -m 10 -H "Title: Storm Central" -d "$*" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null || true; }
+notify() { [ -n "${NTFY_TOPIC:-}" ] && curl -sS -m 10 -H "Title: Storm Central" -d "$*" -K <(printf 'url = "https://ntfy.sh/%s"\n' "$NTFY_TOPIC") >/dev/null || true; }
 count() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 
 # The app server itself, bypassing Cloudflare (its certificate is Caddy's own, hence -k).
-healthy() { curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN/api/health" | grep -q '"ok":true'; }
+health=$(curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN/api/health")
+healthy() { grep -q '"ok":true' <<<"$health"; }
 
 records=$(api "$CF/zones/$CF_ZONE_ID/dns_records?name=$APP_DOMAIN")
 record=$(jq -c '[.result[]? | select(.type == "A" or .type == "CNAME")][0] // empty' <<<"$records")
@@ -70,6 +73,20 @@ if healthy; then
       log "Couldn't update the DNS record."
     fi
   fi
+  push=$(jq -r '.push.state // "off"' <<<"$health" 2>/dev/null)
+  late=$(count push_late)
+  case "$push" in
+    late | failing)
+      late=$((late + 1))
+      log "Warnings for closed phones: $push ($late in a row)."
+      [ "$late" -eq 3 ] && notify "Warnings for closed phones are $push: $([ "$push" = late ] && echo "the server hasn't heard from the National Weather Service for a minute" || echo "the push service refuses them"). The app itself works, and phones still check by themselves."
+      ;;
+    *)
+      [ "$late" -ge 3 ] && [ "${push:-off}" != off ] && notify "Warnings for closed phones work again."
+      late=0
+      ;;
+  esac
+  echo "$late" >"$STATE/push_late"
 else
   echo 0 >"$STATE/oks"
   fails=$(($(count fails) + 1))

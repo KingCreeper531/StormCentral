@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer, get, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -67,6 +67,10 @@ describe("feeds shown past their lifetime", () => {
   });
 });
 
+/** Whether a request with these headers gets a rule's headers, as Next.js decides it: a value has to match in full. */
+const applies = (rule: { has?: readonly { key?: string; value?: string }[]; missing?: readonly { key?: string }[] }, sent: Record<string, string>) =>
+  (rule.has ?? []).every((h) => h.key! in sent && (h.value === undefined || new RegExp(`^${h.value}$`).test(sent[h.key!]!))) && (rule.missing ?? []).every((m) => !(m.key! in sent));
+
 describe("the page", () => {
   const rules = async () => (await nextConfig.headers!()).filter((r) => r.source === "/");
   const valueOf = (rule: Awaited<ReturnType<typeof rules>>[number], key: string) => rule.headers.find((h) => h.key === key)?.value;
@@ -77,11 +81,11 @@ describe("the page", () => {
     expect(valueOf(page, EDGE_HEADER)).toMatch(/^public, max-age=60, stale-while-revalidate=\d+, stale-if-error=\d+$/);
   });
 
-  it("stops standing in for a server that is down after a few minutes", async () => {
-    // Until then nobody sees that the server isn't answering, and the Android app doesn't go to the backup.
+  it("stands in for a server that is gone for an hour, at once and not only after an error, and no longer", async () => {
+    // Without our server the app still has the place's warnings. Its files are kept for three days (vps/app-deploy.sh).
     const page = (await rules()).find((r) => r.missing)!;
     const seconds = (name: string) => Number(new RegExp(`(?:^|[ ,])${name}=(\\d+)`).exec(valueOf(page, EDGE_HEADER)!)![1]);
-    expect(seconds("max-age") + seconds("stale-while-revalidate")).toBeLessThanOrEqual(6 * 60);
+    expect([seconds("max-age"), seconds("stale-while-revalidate")]).toEqual([60, 3600]);
     expect(seconds("stale-if-error")).toBe(0);
   });
 
@@ -100,13 +104,38 @@ describe("the page", () => {
   });
 });
 
+describe("the files of who lives where", () => {
+  it("may be kept for a year, as their names change with their contents, and end in what Cloudflare keeps by itself", async () => {
+    const rule = (await nextConfig.headers!()).find((r) => r.source.startsWith("/places/"))!;
+    expect(rule.headers).toEqual([{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]);
+    // developers.cloudflare.com/cache/concepts/default-cache-behavior: .bin is on the list, .json isn't.
+    expect(readFileSync(path.resolve(import.meta.dirname, "../places/load.ts"), "utf8")).toContain("${sum}.bin`");
+  });
+});
+
+describe("a main screen asked for ahead", () => {
+  it("may be kept only when its data is properly asked for, at the front page too", async () => {
+    const all = (await nextConfig.headers!()).filter((r) => r.source === "/" || r.source.startsWith("/:screen("));
+    const kept = (sent: Record<string, string>) => {
+      const got = all.filter((r) => applies(r, sent)).flatMap((r) => r.headers);
+      return [got.some((h) => h.key === EDGE_HEADER), got.findLast((h) => h.key === "Cache-Control")?.value.startsWith("private")];
+    };
+    expect(kept({ rsc: "1", "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree", "next-url": "/" })).toEqual([true, true]);
+    // Sent twice, `rsc` arrives as one value, which Next.js doesn't take for a question about data.
+    for (const rsc of ["1, x", "x, 1", "1, 1", "0"]) expect(kept({ rsc, "next-router-prefetch": "1" }), rsc).toEqual([false, true]);
+    expect(kept({ "next-router-prefetch": "1" })).toEqual([false, true]);
+    expect(kept({ rsc: "1" })).toEqual([false, true]);
+    expect(kept({})).toEqual([true, false]); // the page itself
+  });
+});
+
 describe("neverKeepErrors", () => {
   it("takes Cloudflare's header off everything but the page itself and a 304", async () => {
     neverKeepErrors();
     const server = createServer((req, res) => {
       const [, how, status] = req.url!.split("/");
       res.setHeader("Content-Type", how === "piece" ? "text/x-component" : "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=0");
+      res.setHeader("Cache-Control", how === "file" ? "public, max-age=31536000, immutable" : "public, max-age=0");
       res.setHeader(EDGE_HEADER, "public, max-age=60");
       res.setHeader("X-Other", "stays");
       if (how === "written") res.writeHead(Number(status), "Said so", { "X-More": "1" });
@@ -129,12 +158,17 @@ describe("neverKeepErrors", () => {
           const headers = await headersOf(`/${how}/${status}`);
           expect(headers).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
           expect(headers["x-other"]).toBe("stays");
+          expect(headers["cache-control"]).toBe("public, max-age=0");
         }
       }
+      // A file that never changes, and the same address when it can't be read.
+      for (const status of [200, 206, 304]) expect((await headersOf(`/file/${status}`))["cache-control"]).toContain("immutable");
+      for (const status of [400, 404, 416, 500]) expect((await headersOf(`/file/${status}`))["cache-control"]).toBe("no-store");
       // A piece of the data for someone who didn't ask for data would be kept as the page.
       const stray = await headersOf("/piece/200", { "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree" });
       expect(stray).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
       expect(stray["cache-control"]).toBe("private, no-store");
+      expect(await headersOf("/piece/200", { rsc: "1, x" })).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
       expect(await headersOf("/piece/200", { rsc: "1" })).toHaveProperty([EDGE_HEADER.toLowerCase()], "public, max-age=60");
     } finally {
       server.close();

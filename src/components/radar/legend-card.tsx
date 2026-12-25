@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { AttributionControl, type Map as MlMap } from "maplibre-gl";
 import { Info, X } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
@@ -8,23 +9,32 @@ import { useSafeColors } from "@/hooks/use-safe-colors";
 import type { Translator } from "@/lib/i18n/core";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
-import { legendOf } from "@/lib/radar/safe-colors";
+import { scaleOf } from "@/lib/radar/picture-colors";
+import { legendOf, type LegendColors } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
+import { isStriped } from "@/lib/radar/frames";
+import { useOwnMap } from "@/store/own-map-store";
 import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
 import { IconButton } from "../ui/button";
 import { onRovingKey } from "../ui/roving";
+import { calmSigns } from "@/lib/radar/calm";
+import { SignsInKey } from "../map/layers/signs";
+import { PlaceCreditsButton } from "./place-credits";
 import { useLoop } from "./loop-context";
+import { ownMapCaption } from "./own-map";
+import { OwnMapNote } from "./own-map-parts";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 
 /**
- * What the colours mean, in words, from the stop each word starts at. (Hydrometeor classes have names of their own.)
+ * What the colours mean, in words, from the stop each word starts at: for rain 35, 50 and 65 dBZ, as in the sentence under the map (STEPS in lib/radar/reading.ts). (Hydrometeor classes have names of their own.)
  * "Light" alone is the light theme's name to the translations: they go by "Light rain".
  */
 const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, string, string?])[]> = {
@@ -35,10 +45,24 @@ const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, st
   zdr: [[0, "Round"], [3, "Flat"], [6, "Very flat"]],
 };
 
+/** The colours of the picture on screen: only the archive's oldest years have the bright ones. */
+function useLegendColors(): LegendColors {
+  const { loop } = useLoop();
+  const safe = useSafeColors();
+  return safe ? "safe" : scaleOf(loop.frames[loop.index]?.tileUrl ?? "") === "classic" ? "classic" : "noaa";
+}
+
+/** The scale in words, for the picture on screen. */
+export function ScaleWords({ family, className }: { family: ProductFamily; className?: string }) {
+  return <Scale family={family} colors={useLegendColors()} className={className} />;
+}
+
 /** The product's colours in equal steps, with what they mean under them. */
-export const ScaleWords = memo(function ScaleWords({ family, safe = false, className }: { family: ProductFamily; /** In the colour-blind safe colours. */ safe?: boolean; className?: string }) {
+const Scale = memo(function Scale({ family, colors, className }: { family: ProductFamily; colors: LegendColors; className?: string }) {
   const t = useT();
-  const stops = legendOf(family, safe);
+  const stops = legendOf(family, colors);
+  // These pictures have a colour of their own for every half dBZ, so each step goes over into the next; the others come in steps.
+  const runs = family === "reflectivity" && colors !== "classic";
   const name = sentenceCase(t(FAMILIES[family].label));
   if (family === "hc") {
     return (
@@ -59,7 +83,7 @@ export const ScaleWords = memo(function ScaleWords({ family, safe = false, class
       <span className="sr-only">{name}</span>
       <div aria-hidden className="flex h-[var(--scale-h,10px)]">
         {stops.map((s, i) => (
-          <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: s.color }} />
+          <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: runs && stops[i + 1] ? `linear-gradient(90deg,${s.color},${stops[i + 1]!.color})` : s.color }} />
         ))}
       </div>
       {/* Each word starts under its first colour, or a little on where the word before needs the room; enlarged text goes on to a second line. */}
@@ -131,21 +155,25 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
 });
 
 /** The radar a frame came from, by its real name. */
-export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign">, t: Translator): string {
+export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign" | "canada">, t: Translator): string {
   if (product.site) return `${product.site.icao}, ${product.site.place}`;
   if (loop.foreign) return t("Other countries' radar");
+  if (loop.sourceLabel && loop.canada) return t("NOAA {source} mosaic, with Environment and Climate Change Canada's radars", { source: loop.sourceLabel });
   if (loop.sourceLabel) return t("NOAA {source} mosaic", { source: loop.sourceLabel });
   return loop.usingFallback ? t("National mosaic, rolling") : t("National mosaic");
 }
 
 /** One line under the scale: which radar, and when it looked. Changes with the frame. */
-function useCaption(product: RadarData["product"], now: number, timeZone: string | undefined): string {
+function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZone): string {
   const t = useT();
   const { loop } = useLoop();
+  const own = useOwnMap();
   const f = loop.frames[loop.index];
+  const ours = ownMapCaption(own, now, t);
+  if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;
-  if (f.nowcast) return t("Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
+  if (f.nowcast) return t(isStriped(f) ? "Our estimate, {when}. Striped: unknown" : "Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   if (f.forecast) return t("HRRR forecast, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   return t("{source}. Scan from {time}", { source: from, time: `${f.approximate ? "~" : ""}${clockIn(timeZone, f.time, t.locale)}` });
 }
@@ -153,8 +181,10 @@ function useCaption(product: RadarData["product"], now: number, timeZone: string
 function Caption({ data }: { data: RadarData }) {
   const text = useCaption(data.product, data.now, data.timeZone);
   return (
-    <span className="line-clamp-2 min-w-0 flex-[1_1_10em] tabular" title={text}>
-      {text}
+    // Always two lines high (of 1.3 em): a scan's words take two and an estimate's one, and a card that grew and shrank with every round
+    // of the loop would move the map under it.
+    <span className="flex min-h-[2.6em] min-w-0 flex-[1_1_10em] items-center tabular" title={text}>
+      <span className="line-clamp-2">{text}</span>
     </span>
   );
 }
@@ -166,7 +196,7 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
     <section {...MAP_OVERLAY} data-chrome aria-label={t("Radar legend")} className={cn("on-frame map-card pointer-events-auto w-[max(436px,min(27.25rem,540px))] max-w-full min-w-0", className)}>
       <ProductSwitch product={data.product} archived={data.archived} onChange={data.setRadar} />
       <div className="px-3.5 pt-[13px] pb-[7px]">
-        <ScaleWords family={data.product.family} safe={useSafeColors()} />
+        <ScaleWords family={data.product.family} />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[min(0.8125rem,18px)] leading-[1.3] text-ink-2">
           <Caption data={data} />
           <KeyButton open={keyOpen} onClick={onKey} className="-mr-2 inline-flex min-h-7 shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] px-2 text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink pointer-coarse:-my-1.5 pointer-coarse:min-h-11">
@@ -210,14 +240,14 @@ function Credits({ map }: { map: MlMap | null }) {
 }
 
 /** The scale's numbers and unit, how fresh the radar is, what the marks mean, and the map's credits. */
-export function KeyPanel({ data, map, onClose, phone = false, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
+export function KeyPanel({ data, map, onClose, phone = false, calm = false, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The map shows only what a red warning leaves on it. */ calm?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   const t = useT();
   const { loop } = useLoop();
   const { product, now } = data;
   const box = useRef<HTMLElement>(null);
   usePanelFocus(box, "key");
   const def = FAMILIES[product.family];
-  const stops = legendOf(product.family, useSafeColors());
+  const stops = legendOf(product.family, useLegendColors());
   const newest = loop.liveCount > 0 ? loop.frames[loop.liveCount - 1]?.time : undefined;
   const age = newest ? Math.max(0, Math.round((now - newest) / 60_000)) : null;
   const caption = useCaption(product, now, data.timeZone);
@@ -259,6 +289,11 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           <p className="mt-0.5 tabular">
             {data.archived || age == null || loop.foreign ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
           </p>
+          {data.radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !data.archived && (
+            <p className="mt-0.5">
+              <OwnMapNote />
+            </p>
+          )}
           {!data.archived && !familiesAvailable(product.available).includes("cc") && <p className="mt-0.5">{t("Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.")}</p>}
           {!product.isSite && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
         </div>
@@ -274,10 +309,12 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           {data.layers.showStormReports && <Sign mark={<ReportMarkIcon report="hail" size={20} />}>{t("Square: a National Weather Service report")}</Sign>}
           {data.layers.showReports && <Sign mark={<ReportMarkIcon post="hail" size={20} />}>{t("Disc: a spotter's post")}</Sign>}
         </ul>
+        <SignsInKey kinds={calm ? calmSigns(data.layers.placeSigns) : data.layers.placeSigns} />
         {extra}
         <div className="border-t border-line pt-3">
           <h4 className="mb-1 font-semibold text-ink">{t("Map credits")}</h4>
           <Credits map={map} />
+          <PlaceCreditsButton className="mt-2 text-xs text-ink" />
         </div>
       </div>
     </section>

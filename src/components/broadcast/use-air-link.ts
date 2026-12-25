@@ -14,6 +14,7 @@ import { useGisStore } from "@/store/gis-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { usePaletteStore } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
+import { groundOnAir, useSickNow } from "@/store/sick-radar-store";
 import { useLoop } from "../radar/loop-context";
 import { useAirShared } from "./air-shared";
 import { airLink, holdLink, NO_PICTURE, usePicture } from "./picture-window";
@@ -85,7 +86,8 @@ export function useDeskLink(desk: string, ready: boolean) {
 /** The picture's end. `there`: its controls are open in another window. */
 export function usePictureLink(desk: string | null, { ready, full, newest, onDesk, onEnd }: { ready: boolean; full: boolean; newest: number | null; onDesk: (there: boolean) => void; onEnd: () => void }) {
   const lead = useAirShared((s) => s.lead?.id ?? null);
-  const news = useEffectEvent((): PictureNews => ({ width: window.innerWidth, height: window.innerHeight, full, lead, newest }));
+  const sick = useSickNow(groundOnAir);
+  const news = useEffectEvent((): PictureNews => ({ width: window.innerWidth, height: window.innerHeight, full, lead, newest, sick: sick === "now", ...(sick === "past" && { sickBefore: true }) }));
   const told = useEffectEvent(onDesk);
   const ended = useEffectEvent(onEnd);
   useEffect(() => {
@@ -100,7 +102,7 @@ export function usePictureLink(desk: string | null, { ready, full, newest, onDes
       link.close();
     };
   }, [desk, ready]);
-  useEffect(() => airLink()?.tell(), [lead, full, newest]);
+  useEffect(() => airLink()?.tell(), [lead, full, newest, sick]);
 }
 
 const SEND_MS = 80;

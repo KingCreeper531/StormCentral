@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ADDONS } from "./es/addons";
 import { ALERTS } from "./es/alerts";
+import { AUTO_OUTLOOK } from "./es/auto-outlook";
 import { AVIATION } from "./es/aviation";
 import { BROADCAST } from "./es/broadcast";
 import { COMMON } from "./es/common";
@@ -17,14 +18,17 @@ import { MODES } from "./es/modes";
 import { NEWS } from "./es/news";
 import { NOTIFY } from "./es/notify";
 import { OPENING } from "./es/opening";
+import { OUTLOOK_RECORD } from "./es/outlook-record";
+import { PRACTICE } from "./es/practice";
 import { PRIVACY } from "./es/privacy";
 import { PRO } from "./es/pro";
 import { RADAR } from "./es/radar";
 import { SENTENCES } from "./es/sentences";
 import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
+import { WHAT_CAME } from "./es/what-came";
 
-const AREAS = { ADDONS, ALERTS, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
+const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, OUTLOOK_RECORD, PRACTICE, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, WHAT_CAME };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {

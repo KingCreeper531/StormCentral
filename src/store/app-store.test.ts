@@ -131,8 +131,16 @@ describe("the satellite map in color or in black and white", () => {
 });
 
 it("keeps the chosen signs while there are no lists of places yet, so they're there when the lists are", () => {
-  expect(normalizeRadar(DEFAULT_RADAR).signs).toEqual(["airport", "school"]);
-  expect(normalizeRadar({ ...DEFAULT_RADAR, signs: ["care", "hospital"] }).signs).toEqual(["care"]);
+  expect(normalizeRadar(DEFAULT_RADAR).placeSigns).toEqual(["hospital", "airport", "school"]);
+  expect(normalizeRadar({ ...DEFAULT_RADAR, placeSigns: ["care", "bridge"] as never }).placeSigns).toEqual(["care"]);
+  // Hospitals switched off stay off.
+  expect(normalizeRadar({ ...DEFAULT_RADAR, placeSigns: ["airport", "school"] }).placeSigns).toEqual(["airport", "school"]);
+});
+
+it("shows hospitals to who has the app already: airports and schools were saved for them before there was a choice", () => {
+  const { placeSigns, ...before } = DEFAULT_RADAR;
+  expect(placeSigns).toHaveLength(3);
+  expect(normalizeRadar({ ...before, signs: ["airport", "school"] } as never).placeSigns).toEqual(["hospital", "airport", "school"]);
 });
 
 describe("where they live, asked once", () => {
@@ -160,5 +168,24 @@ describe("where they live, asked once", () => {
     expect(await start({ location: { ...tulsa, source: "default" }, placeAsked: true })).toBe(true);
     expect(await start({ location: { ...tulsa, source: "gps" } })).toBe(true);
     expect(await start({ location: { ...tulsa, source: "default" } })).toBe(false);
+  });
+});
+
+describe("a browser that can't save anything", () => {
+  it.each([
+    ["the first visit", null],
+    ["a later one", { location: { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" } }],
+  ])("opens all the same on %s: until the settings count as read, much stays hidden", async (_, state) => {
+    saved.clear();
+    if (state) saved.set(APP_STORE_KEY, JSON.stringify({ state, version: 1 }));
+    useAppStore.setState({ hydrated: false, location: DEFAULT_LOCATION });
+    if (!state) saved.clear(); // The line above saved something.
+    const full = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("No room", "QuotaExceededError");
+    });
+    // Not awaited: when it fails, zustand's answer never comes.
+    void useAppStore.persist.rehydrate();
+    full.mockRestore();
+    expect(useAppStore.getState()).toMatchObject({ hydrated: true, location: { name: state ? "Tulsa, OK" : DEFAULT_LOCATION.name } });
   });
 });

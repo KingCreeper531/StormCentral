@@ -1,7 +1,8 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFeed } from "@/hooks/queries";
@@ -132,7 +133,7 @@ export default function RadarStage({
 }: {
   model: OpeningModel;
   now: number;
-  timeZone?: string;
+  timeZone?: PlaceZone;
   /** Under a warning or an approaching storm: arrows, report and the bar in the frame's colours. */
   storm: boolean;
   /** A phone's small map on a quiet day: time and buttons on the map instead of a bar. */
@@ -155,6 +156,7 @@ export default function RadarStage({
   const box = useInView(loop);
   const credits = useCredits(chips ? null : map);
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon }), [loc.lat, loc.lon]);
+  const town = useMemo(() => ({ ...place, name: loc.name }), [place, loc.name]);
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const near = useMemo(() => (m.lead || !m.marks.length ? null : { id: `storms ${place.lat},${place.lon}`, geometry: around(place) }), [m.lead, m.marks.length, place]);
   const frame = useWarningFrame({ map, alert: m.lead ?? near, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM, movable: false });
@@ -186,13 +188,13 @@ export default function RadarStage({
           !chips && "md:[&_.maplibregl-ctrl-attrib:not(.maplibregl-compact-show)]:hidden md:[&_.maplibregl-ctrl-attrib-button]:hidden",
         )}
       >
-        <MapView center={loc} zoom={ZOOM} interactive={false} onReady={setMap}>
+        <MapView center={loc} zoom={ZOOM} interactive={false} town={town} onReady={setMap}>
           <BesideRadarLayers loop={painted} opacity={0.8} />
           <RadarLayer {...painted.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
           <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />
-          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={showRotation} />}
+          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={(id) => showRotation(id)} />}
           <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}

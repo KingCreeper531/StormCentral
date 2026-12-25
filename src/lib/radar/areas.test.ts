@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaAt, areaForLoop, areasInView, lower48InView, type View } from "./areas";
+import { areaAt, areaForLoop, areasInView, canadaInView, farFromRadar, lower48InView, type View, seenWell } from "./areas";
 
 /** A map of so many degrees around a point. */
 const around = (lat: number, lon: number, dLat: number, dLon: number): View => [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
@@ -34,6 +34,28 @@ describe("the mosaic for a map", () => {
     }
     // Yellowknife, Churchill, St. John's: beyond it.
     for (const [lat, lon] of [[62.5, -114.4], [58.8, -94.2], [47.6, -52.7]] as const) expect(areaAt({ lat, lon })).toBeNull();
+  });
+
+  it("doesn't count a place as seen where the beam is over the rain", () => {
+    // Santo Domingo is 405 km from San Juan's radar, Nassau 314 km from Miami's, Monterrey 291 km from Brownsville's.
+    expect(areaAt({ lat: 18.47, lon: -69.9 })).toBeNull();
+    expect(areaAt({ lat: 25.05, lon: -77.35 })).toBe("conus");
+    expect(seenWell({ lat: 25.05, lon: -77.35 })).toBe(false);
+    expect(seenWell({ lat: 25.67, lon: -100.31 })).toBe(true);
+    for (const [lat, lon] of [[15.19, 145.75], [17.73, -64.73], [58.3, -134.4], [53.55, -113.49], [48.15, -103.6], [44.65, -63.6], [43.65, -79.4]] as const) expect([lat, seenWell({ lat, lon })]).toEqual([lat, true]);
+    // In Alaska 200 km is the end of it: Kodiak is 250 km from King Salmon's. Monterrey, as far away, has taller storms.
+    const kodiak = { lat: 57.79, lon: -152.41 };
+    expect([areaAt(kodiak), seenWell(kodiak), farFromRadar(kodiak)]).toEqual(["alaska", false, true]);
+    expect([seenWell({ lat: 61.2, lon: -149.9 }), seenWell({ lat: 60.79, lon: -161.8 })]).toEqual([true, true]);
+    // The map still shows what there is.
+    expect(areasInView(around(18.47, -69.9, 3, 4))).toContain("carib");
+  });
+
+  it("credits Canada's radars where they are on the map, and only there", () => {
+    expect(canadaInView(around(53.5, -113.5, 1, 1))).toBe(true);
+    expect(canadaInView(around(45.4, -75.7, 1, 1))).toBe(true);
+    expect(canadaInView(around(35.2, -97.4, 4, 6))).toBe(false);
+    expect(canadaInView(around(61.2, -149.9, 4, 6))).toBe(false);
   });
 
   it("knows where the model and the archive end, which have no Canadian radar", () => {

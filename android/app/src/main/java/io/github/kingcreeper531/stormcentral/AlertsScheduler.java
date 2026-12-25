@@ -31,6 +31,8 @@ final class AlertsScheduler {
 
     private static final String PERIODIC = "stormcentral-alerts";
     private static final String NOW = "stormcentral-alerts-now";
+    private static final String LOOK = "stormcentral-alerts-look-";
+    static final String RINGING = "stormcentral-alerts-ringing";
     static final String BRIEFING_TAG = "stormcentral-briefing";
 
     private AlertsScheduler() {}
@@ -53,6 +55,26 @@ final class AlertsScheduler {
     static void runNow(Context ctx) {
         OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(AlertsWorker.class).setConstraints(online()).build();
         WorkManager.getInstance(ctx).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, req);
+    }
+
+    /**
+     * Checks because our server woke the phone for something the message didn't tell: now, and once more in a minute,
+     * for a check that was already running or a warning that isn't listed yet. Any number of these make no more checks.
+     */
+    static void look(Context ctx) {
+        for (int minutes = 0; minutes <= 1; minutes++) {
+            OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(AlertsWorker.class).setInitialDelay(minutes, TimeUnit.MINUTES).setConstraints(online()).build();
+            WorkManager.getInstance(ctx).enqueueUniqueWork(LOOK + minutes, ExistingWorkPolicy.KEEP, req);
+        }
+    }
+
+    /**
+     * Checks again in a minute, for as long as the alarm rings ({@link NightAlarm}): its warning can end, or another sound
+     * cut it off. {@code next}: asked for by such a check itself, which isn't done yet.
+     */
+    static void whileRinging(Context ctx, boolean next) {
+        OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(AlertsWorker.class).setInitialDelay(1, TimeUnit.MINUTES).setConstraints(online()).addTag(RINGING).build();
+        WorkManager.getInstance(ctx).enqueueUniqueWork(RINGING, next ? ExistingWorkPolicy.APPEND_OR_REPLACE : ExistingWorkPolicy.KEEP, req);
     }
 
     /** (Re)schedules the next morning briefing from the saved settings, or cancels it when it's off. */

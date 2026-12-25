@@ -1,16 +1,19 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { firstWords, withoutCodes } from "@/lib/alert-text";
 import { whenText } from "@/lib/alert-when";
-import { tagLabel } from "@/lib/alerts";
+import { inEnglish } from "@/lib/warning-advice";
+import { alertCategory, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
-import { compassPoint, haversineKm } from "@/lib/geo";
-import { windMs, type Place } from "@/lib/opening";
+import { compassPoint, distanceToGeometryKm, haversineKm } from "@/lib/geo";
+import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
+import { EDGE_KM } from "@/lib/storm-course";
 import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -22,9 +25,36 @@ import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
-import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
+import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/report-words";
 import { useFormat } from "@/hooks/use-format";
+import { useNow } from "@/hooks/use-now";
+import { usePart } from "@/hooks/use-part";
+import { keyOfAlert, type WarningKey } from "@/lib/what-came-key";
 import { timeAgo } from "@/lib/time";
+
+/** Whether the warning holds for the person's place, and what its outline is: some took it for the storm. */
+function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Place; own: boolean; past: boolean }) {
+  const t = useT();
+  const fmt = useFormat();
+  const covers = coverageOf(a, place, own);
+  const drawn = !!a.geometry && !a.area && (a.category ?? alertCategory(a.event)) === "warning";
+  const km = covers === "outside" && a.geometry ? distanceToGeometryKm(a.geometry, place) : 0;
+  const line =
+    !drawn || past || covers === "area"
+      ? insideLine(a, place, t, own)
+      : covers === "inside"
+        ? t("Your place is inside this warning")
+        : km < EDGE_KM
+          ? t("Your place is right at the edge of this warning")
+          : t("You are outside this warning, {distance} from its edge", { distance: fmt.distanceKm(km) });
+  if (!line) return null;
+  return (
+    <div className="mt-2.5">
+      <p className="text-base leading-6 font-semibold text-ink tabular">{line}</p>
+      {drawn && !past && <p className="mt-0.5 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t("The outline is the area warned, not the storm itself.")}</p>}
+    </div>
+  );
+}
 
 /** The selected place among the towns in the path: by its name, or right beside it. */
 const isPlace = (town: PathTown, place: Place) => town.name === place.name.split(",")[0]!.trim() || haversineKm(town, place) < 3;
@@ -59,10 +89,13 @@ export function AlertDetail({
   timeZone,
   reports,
   tracked = false,
+  own,
 }: {
   alert: WeatherAlert;
   /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here. */
   tracked?: boolean;
+  /** One of the place's own alerts, whatever its drawn outline says. */
+  own: boolean;
   /** NWS storm reports filed inside the warning (lib/alert-reports). */
   reports?: AlertReports;
   now: number;
@@ -81,6 +114,8 @@ export function AlertDetail({
   const fmt = useFormat();
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
+  // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
+  const words = useMemo(() => (a.source === "spotter" ? a.description : (expanded ? withoutCodes : firstWords)(a.description)), [a.source, a.description, expanded]);
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
@@ -88,6 +123,10 @@ export function AlertDetail({
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const towns = useStormPathStore((s) => s.towns[a.id]);
   const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
+  // A replay's warning is over by now, whatever its own moment says.
+  const today = useNow();
+  const over = Date.parse(a.ends ?? a.expires) < today;
+  const past = over ? keyOfAlert(a) : null;
   const event = eventName(t.lang, a.event);
   const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
@@ -120,6 +159,8 @@ export function AlertDetail({
           )}
         </div>
       )}
+
+      {!whole && <Covers alert={a} place={loc} own={own} past={over} />}
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
@@ -170,6 +211,7 @@ export function AlertDetail({
         </dl>
       )}
 
+      {past && <Came key={a.id} warning={past} />}
       {reports && <SpotterReports r={reports} now={now} />}
 
       <div className="mt-3 border-t border-line pt-3">
@@ -178,10 +220,12 @@ export function AlertDetail({
             {t("Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.")}
           </p>
         )}
+        {inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
         {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
         {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}
+        {a.noText === "gone" && <p className="mt-2 text-[0.8125rem] text-caution">{t("There's a new version of Storm Central. Reload the page to go on.")}</p>}
         <div id={textId}>
           <p
             className={cn(
@@ -191,16 +235,17 @@ export function AlertDetail({
               !expanded && "line-clamp-6",
             )}
           >
-            {a.description}
+            {words}
           </p>
           {a.instruction && expanded && (
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
+              {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
               <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
             </div>
           )}
         </div>
-        {!whole && (
+        {!whole && !(a.source === "spotter" && !a.description) && (
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
@@ -219,6 +264,20 @@ export function AlertDetail({
       </div>
 
       <InThisWarning alert={a} />
+    </div>
+  );
+}
+
+const loadCame = () => import("../history/what-came").then((m) => m.WhatCameLines);
+
+/** What came of a warning that's over, in a replay. Its code comes with the first one that's opened. */
+function Came({ warning }: { warning: WarningKey }) {
+  const t = useT();
+  const { Part, failed } = usePart(loadCame, true);
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <h4 className="label">{t("What was reported inside it")}</h4>
+      {Part ? <Part warning={warning} /> : failed && <p className="mt-1 text-[0.8125rem] text-caution">{t("This couldn't be loaded. Check your connection.")}</p>}
     </div>
   );
 }

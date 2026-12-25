@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/lib/i18n/use-t";
-import { GITHUB_REPO } from "@/lib/platform";
+import { GITHUB_REPO, PUSH_OFFERED } from "@/lib/platform";
 import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
 
 const EFFECTIVE = Date.UTC(2026, 11, 24);
@@ -39,7 +39,7 @@ export function PrivacyPolicy() {
         <p className="note">{t("Effective {date}", { date: new Intl.DateTimeFormat(t.locale, { dateStyle: "long", timeZone: "UTC" }).format(EFFECTIVE) })}</p>
         <p className={P}>
           {t(
-            "Storm Central is a free, open-source weather app for the web, Windows, Mac and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
+            "Storm Central is a free, open-source weather app for the web, Windows, Mac, Linux and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
           )}
         </p>
       </header>
@@ -62,7 +62,7 @@ export function PrivacyPolicy() {
           )}
         </p>
         <p className={P}>
-          {t("The Windows, Mac and Android apps use the same accounts as the web app, so accounts and reports made in them are kept on our servers, as described below.")}
+          {t("The Windows, Mac, Linux and Android apps use the same accounts as the web app, so accounts and reports made in them are kept on our servers, as described below.")}
         </p>
       </Section>
 
@@ -75,10 +75,24 @@ export function PrivacyPolicy() {
         <ul className={UL}>
           <li>
             {t(
-              "Weather data: the U.S. National Weather Service and other NOAA services (Storm Prediction Center, National Hurricane Center, nowCOAST and the National Water Prediction Service), Open-Meteo (forecasts, air quality and place search), the Iowa Environmental Mesonet (radar) and the U.S. Geological Survey (rivers and volcanoes). Marine conditions: NOAA's National Data Buoy Center (buoys) and Open-Meteo's marine forecast (waves).",
+              "Weather data: the U.S. National Weather Service and other NOAA services (Storm Prediction Center, National Hurricane Center, nowCOAST and the National Water Prediction Service), Open-Meteo (forecasts and air quality), the Iowa Environmental Mesonet (radar) and the U.S. Geological Survey (rivers and volcanoes). Marine conditions: NOAA's National Data Buoy Center (buoys) and Open-Meteo's marine forecast (waves).",
             )}
           </li>
-          <li>{t("Place names for your location: BigDataCloud.")}</li>
+          <li>
+            {t(
+              "Place search and the name of your location: our own server, from lists by GeoNames (CC BY 4.0), the U.S. Census Bureau and the U.S. Geological Survey. It gets what you type and roughly where you're looking (to about 30 miles), never your exact position. When it doesn't answer or doesn't know a place, Open-Meteo gets what you typed. When it can't give the name of your location, BigDataCloud gets it rounded to about half a mile.",
+            )}
+          </li>
+          <li>
+            {t(
+              "A street address you type in Storm history goes to the Census Bureau, whose own map finds it: our server asks, so it doesn't see you. In an Android app without a server of ours, your phone asks it itself.",
+            )}
+          </li>
+          <li>
+            {t(
+              "When you post a report without a town name, our server finds it from the report's position in the same lists. Only if those can't be read does it ask OpenStreetMap's Nominatim, which gets the position to about half a mile, but not who sent it.",
+            )}
+          </li>
           <li>
             {t(
               "Maps: Cloudflare (our own base map) and CARTO (the base map wherever ours isn't used), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
@@ -93,6 +107,13 @@ export function PrivacyPolicy() {
             {t("Live cameras and streams: public traffic, fire and river cameras from the agencies that run them, and storm chasers' YouTube live streams.")}
           </li>
         </ul>
+        {PUSH_OFFERED && (
+          <p className={P}>
+            {t(
+              "Warnings while the app is closed are off until you switch them on. Then our server keeps the address your browser's push service (Apple, Google, Mozilla or Microsoft) gave it, the keys to write to it, the squares of the map your places are in (each about 3.5 by 3 miles) and which kinds of warnings you want. It keeps no exact place, no name or account and no IP address with them. They are deleted when you switch this off, or after 60 days without contact, and are left out of backups. Your device compares each warning with your exact places itself; it asks the National Weather Service directly which county and zone they are in, and whether a warning that came late still goes on. The push service delivers the messages but can't read them. It does see when each one comes, and since warnings are public, it could guess from that roughly what area you want them for.",
+            )}
+          </p>
+        )}
         <p className={P}>
           {t(
             "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly. For storm arrival times, nearby spotter reports and replies to your own reports they ask Storm Central's server, which uses the place only to answer.",
@@ -173,7 +194,7 @@ export function PrivacyPolicy() {
       <Section title={t("App updates")}>
         <p className={P}>
           {t(
-            "The Windows, Mac and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
+            "The Windows, Mac, Linux and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
           )}
         </p>
       </Section>

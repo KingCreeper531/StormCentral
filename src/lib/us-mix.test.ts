@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseForecast, type Forecast } from "./api/open-meteo";
-import { mixUs } from "./us-mix";
+import { mixUs, valleyCold } from "./us-mix";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -118,6 +118,22 @@ describe("the National Blend mixed into the best match", () => {
     agrees(sunny);
   });
 
+  it("the next hours don't deny the rain their 15 minutes show", () => {
+    // 9:24 AM; the best match has rain from 9:45 AM to noon, the Blend some chance and none of it.
+    const at = Array.from({ length: 12 }, (_, i) => start + (9.5 + i / 4) * HOUR);
+    const rain = (t: number) => (t > start + 9.75 * HOUR && t <= start + 12 * HOUR ? 0.5 : 0);
+    const base = { ...forecast({ mm: (h) => (h === 11 || h === 12 ? 2 : h === 10 ? 0.5 : 0), code: (h) => (h >= 10 && h <= 12 ? 63 : 1) }), minutely15: { time: at, precip: at.map(rain) } };
+    const m = mixUs(base, forecast({ chance: (h) => (h === 11 || h === 12 ? 30 : 0), code: () => 2, dayCode: 2 }));
+    expect([10, 11, 12, 13].map((h) => [m.hourly.precip[h], m.hourly.code[h]])).toEqual([[0, 2], [2, 63], [2, 63], [0, 2]]);
+    expect(m.daily.precipSum[0]).toBe(4);
+    expect(m.daily.code.slice(0, 2)).toEqual([63, 2]);
+    agrees(m);
+    // Where the Blend sees hardly a chance it's right far more often: dry, and no rain icon.
+    const dry = mixUs(base, forecast({ chance: () => 10, code: () => 2, dayCode: 2 }));
+    expect([dry.hourly.precip[11], dry.hourly.code[11]]).toEqual([0, 2]);
+    agrees(dry);
+  });
+
   it("a Blend that's late, broken or short leaves everything as it was", () => {
     const base = forecast();
     expect(mixUs(base, forecast({ temp: () => null }))).toBe(base);
@@ -163,6 +179,14 @@ describe("the National Blend mixed into the best match", () => {
     expect(high(19, 19, 3)).toBeCloseTo(0.996 * 19 + 2.103, 5);
   });
 
+  it("snow is seven parts the Blend's and three the best match's", () => {
+    const base = forecast({ temp: wave(-9, -4) });
+    const nbm = forecast({ temp: wave(-9, -4) });
+    base.hourly.snowfall = base.hourly.snowfall.map(() => 1);
+    nbm.hourly.snowfall = nbm.hourly.snowfall.map(() => 2);
+    expect(mixUs(base, nbm).hourly.snowfall[30]).toBeCloseTo(1.7, 9);
+  });
+
   it("days past its reach stay the best match's", () => {
     const base = forecast();
     const m = mixUs(base, forecast({ temp: wave(12, 28), days: 3 }));
@@ -187,6 +211,90 @@ describe("the National Blend mixed into the best match", () => {
         return { now, temp: walk(r() * 30 - 5, 5, -40, 45), wind: walk(4, 3, 0, 30), chance: (h) => Math.round(chance(h)), mm: () => (r() < 0.2 ? r() * 5 : 0), code: () => codes[Math.floor(r() * codes.length)]!, dayCode: codes[Math.floor(r() * codes.length)]! };
       };
       agrees(mixUs(forecast(one()), forecast(one())), `odd ${n}:`);
+      agrees(mixUs(forecast(one()), { ...forecast(one()), ground: 300 + (r() - 0.5) * 2000 }, undefined, r()), `odd in the mountains ${n}:`);
     }
+  });
+});
+
+describe("a place higher or lower than the forecast's grid", () => {
+  const LAPSE = 0.0065;
+  const at = (elevation: number, o: Shape = {}) => ({ ...forecast({ temp: wave(4, 20), ...o }), elevation });
+  /** As Open-Meteo would have moved it. */
+  const movedBy = (c: number) => forecast({ temp: (h) => wave(4, 20)(h) + c });
+  const fahrenheit = (m: Forecast, k: number) => [m.daily.tMax[k]!, m.daily.tMin[k]!].map((c) => c * 1.8 + 32);
+
+  it("gets its highs moved as before, and its lows left alone", () => {
+    const base = at(1000);
+    const own = forecast({ temp: wave(4, 20) });
+    for (const ground of [1300, 700]) {
+      const shift = LAPSE * (ground - 1000);
+      const now = mixUs(base, { ...own, ground });
+      const before = mixUs(base, movedBy(shift));
+      const level = mixUs(base, own);
+      for (const k of [2, 3, 5]) {
+        expect(fahrenheit(now, k)[0]).toBeCloseTo(fahrenheit(before, k)[0]!, 6);
+        expect(fahrenheit(now, k)[1]).toBeCloseTo(fahrenheit(level, k)[1]!, 6);
+        expect(Math.abs(fahrenheit(now, k)[1]! - fahrenheit(before, k)[1]!)).toBeCloseTo(Math.abs(shift) * 1.8 * 1.02, 0);
+      }
+      agrees(now, `ground ${ground}`);
+    }
+  });
+
+  it("changes nothing on the grid's own height", () => {
+    const [base, own] = [at(1000), forecast({ temp: wave(3, 21), wind: () => 5 })];
+    expect(mixUs(base, { ...own, ground: 1000 })).toEqual(mixUs(base, own));
+  });
+
+  it("has no step at midnight", () => {
+    // Each day two degrees colder: evening and morning belong to different lows.
+    const temp = (h: number) => wave(4, 20)(h) - h / 12;
+    for (const ground of [1400, 600]) {
+      const own = forecast({ temp });
+      const [m, level] = [mixUs(at(1000, { temp }), { ...own, ground }, undefined, 1), mixUs(at(1000, { temp }), own)];
+      m.hourly.time.forEach((t, i) => {
+        if (i < 24 || i > 24 * 6 || !m.daily.time.includes(t)) return;
+        const step = (f: Forecast) => f.hourly.temp[i]! - f.hourly.temp[i - 1]!;
+        expect(Math.abs(step(m) - step(level)), `midnight ${i}`).toBeLessThan(0.5);
+      });
+      agrees(m, `ground ${ground}`);
+    }
+  });
+});
+
+describe("a valley at night", () => {
+  const hours = Array.from({ length: 72 }, (_, i) => start + (i - 24) * HOUR);
+  const cold = (deep: number, ahead: number, chance: (i: number) => number, mph: number) => valleyCold(deep, ahead, start, hours, hours.map((_, i) => chance(i)), hours.map(() => mph * 0.44704)) * 1.8;
+
+  it("is colder the deeper it lies, on dry and calm nights only", () => {
+    expect(cold(1, 1, () => 0, 2)).toBeCloseTo(1.75, 6);
+    expect(cold(1, 2, () => 0, 3)).toBeCloseTo(1.75, 6);
+    expect(cold(1, 3, () => 0, 2)).toBeCloseTo(1.5, 6);
+    expect(cold(0.5, 1, () => 0, 6)).toBeCloseTo(1.75 / 4, 6);
+    expect(cold(1, 1, () => 20, 2)).toBeCloseTo(1.75 / 2, 6);
+    for (const none of [cold(0, 1, () => 0, 2), cold(1, 1, () => 40, 2), cold(1, 1, () => 0, 9)]) expect(none).toBeCloseTo(0, 9);
+  });
+
+  it("takes hourly chances for less than their sum and more than the largest", () => {
+    const hourly = cold(1, 1, (i) => [5, 6, 5, 6, 5, 6][i % 6]!, 2);
+    expect(hourly).toBeLessThan(cold(1, 1, () => 6, 2));
+    expect(hourly).toBeGreaterThan(cold(1, 1, () => 29, 2));
+  });
+
+  it("lowers the day's low and the hours around it, and nothing else", () => {
+    const calm = () => 0.8;
+    const base = forecast({ temp: wave(4, 20), wind: calm });
+    const own = { ...base, ground: base.elevation };
+    const [m, flat] = [mixUs(base, own, undefined, 1), mixUs(base, own)];
+    expect(m.deep).toBe(1);
+    for (const k of [1, 2, 3, 5]) {
+      expect((flat.daily.tMin[k]! - m.daily.tMin[k]!) * 1.8).toBeCloseTo(k < 3 ? 1.75 : 1.5, 6);
+      expect(m.daily.tMax[k]).toBeCloseTo(flat.daily.tMax[k]!, 9);
+      const noon = m.hourly.time.indexOf(m.daily.time[k]! + 14 * HOUR);
+      expect(m.hourly.temp[noon]).toBeCloseTo(flat.hourly.temp[noon]!, 9);
+      expect(Math.min(...m.hourly.temp.slice(k * 24, k * 24 + 24).map((v) => v!))).toBeCloseTo(m.daily.tMin[k]!, 9);
+    }
+    agrees(m);
+    // Temperatures that were moved to the place's height: nothing was measured on those.
+    expect(mixUs(base, { ...own, ground: undefined }, undefined, 1)).toEqual(flat);
   });
 });

@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { setClock } from "./feeds/true-time";
 import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
 /** An Open-Meteo forecast body with 48 hourly temperatures (or nulls). */
@@ -27,6 +29,8 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
   );
 }
 
+// The page waits only half a second for the valleys' code: on a busy machine the first load of it takes longer.
+beforeAll(() => import("./valley"));
 afterEach(() => vi.unstubAllGlobals());
 
 /** The two answers of api.weather.gov for a place: its grid square, then a day and a half of temperatures. */
@@ -105,12 +109,67 @@ describe("the National Blend beside the best match", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string, init?: RequestInit) => {
+        if (url.includes("/valleys/")) return Promise.resolve(new Response("{", { status: 404 }));
         const a = isBlend(url) ? blend[Math.min(n++, blend.length - 1)] : full(20);
         if (a === undefined) return new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError"))));
         return Promise.resolve(typeof a === "number" ? new Response("{}", { status: a }) : new Response(JSON.stringify(a)));
       }),
     );
   }
+
+  it("finds out how deep the place lies, and does without when the file doesn't come", async () => {
+    const heights = readFileSync("public/valleys/44_-112.txt", "utf8");
+    // Bozeman's airport, 1,364 m.
+    const at = (m: number) => ({ ...full(5), elevation: m });
+    const asked: string[] = [];
+    let file: () => Promise<Response> = async () => new Response("", { status: 503 });
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), url.includes("/valleys/") ? file() : Promise.resolve(new Response(JSON.stringify(at(1364)))))));
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBe(0);
+    file = async () => new Response(heights);
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect((await loadForecast(45.7, -111.1, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect(asked.filter((u) => u.includes("/valleys/"))).toHaveLength(2);
+    expect(asked.some((u) => isBlend(u) && u.includes("elevation=nan"))).toBe(true);
+  });
+
+  it("takes a square on land, as Open-Meteo moves it, where the nearest one is the sea", async () => {
+    const heights = readFileSync("public/valleys/44_-112.txt", "utf8");
+    const asked: string[] = [];
+    // The sea is warmer, and its square another one.
+    let land: object = { ...full(10), elevation: 1364, latitude: 45.8 };
+    const sea = { ...full(18), elevation: 0, latitude: 45.79 };
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), url.includes("/valleys/") ? Promise.resolve(new Response(heights)) : Promise.resolve(new Response(JSON.stringify(!isBlend(url) ? { ...full(10), elevation: 1364 } : url.includes("elevation=nan") ? sea : land))))));
+    const f = await loadForecast(45.79, -111.13, "auto", "");
+    expect(f.deep).toBe(0);
+    // Not the sea's 18°: the land's 10, which a day's low and high move by a degree or two.
+    expect(Math.max(...f.hourly.temp.slice(4, 40).map((v) => v!))).toBeLessThan(13);
+    expect(asked.filter(isBlend).map((u) => u.includes("elevation=nan"))).toEqual([true, false]);
+    // The same square both times: land at sea level, with its own temperatures.
+    land = { ...sea, elevation: 1364 };
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(new Response(url.includes("/valleys/") ? heights : JSON.stringify(!isBlend(url) ? { ...full(10), elevation: 1364 } : url.includes("elevation=nan") ? sea : land)))));
+    expect((await loadForecast(45.81, -111.13, "auto", "")).deep).toBeGreaterThan(0.33);
+  });
+
+  it("takes the weather of a square as high as the place, not of the nearest when that's far above: Lookout Point Dam, Oregon", async () => {
+    // On December 31, 2026 the nearest square, on the slope above, made snow of six hours of drizzle.
+    const weather = (temp: number, code: number, o: object) => {
+      const f = full(temp);
+      return { ...f, ...o, hourly: { ...f.hourly, weather_code: f.hourly.time.map(() => code), precipitation_probability: f.hourly.time.map(() => 90), snowfall: f.hourly.time.map(() => (code === 73 ? 0.5 : 0)), precipitation: f.hourly.time.map(() => 0.5) } };
+    };
+    const answers = (slope: number) => (url: string) =>
+      Promise.resolve(new Response(url.includes("/valleys/") ? "" : JSON.stringify(!isBlend(url) ? { ...full(3), elevation: 210 } : url.includes("elevation=nan") ? weather(0, 73, { elevation: slope, latitude: 43.92 }) : weather(3, 53, { elevation: 210, latitude: 43.9 }))));
+    const asked = () => vi.mocked(fetch).mock.calls.map(([u]) => String(u)).filter(isBlend).map((u) => u.includes("elevation=nan"));
+    vi.stubGlobal("fetch", vi.fn(answers(434)));
+    const f = await loadForecast(43.914, -122.753, "auto", "");
+    expect(new Set(f.hourly.code.slice(2, 40))).toEqual(new Set([53]));
+    expect(Math.max(...f.hourly.snowfall.slice(2, 40).map((v) => v!))).toBe(0);
+    expect(f.deep).toBe(0);
+    expect(asked()).toEqual([true, false]);
+    // One that's about as high as the place needs no second question.
+    vi.stubGlobal("fetch", vi.fn(answers(300)));
+    expect(new Set((await loadForecast(43.95, -122.753, "auto", "")).hourly.code.slice(2, 40))).toEqual(new Set([73]));
+    expect(asked()).toEqual([true]);
+  });
 
   it("is mixed in when it's there, in the 48 states only", async () => {
     serve([full(10)]);
@@ -122,6 +181,19 @@ describe("the National Blend beside the best match", () => {
     expect(vi.mocked(fetch).mock.calls.some(([u]) => isBlend(String(u)))).toBe(false);
     serve([full(10)]);
     expect((await loadForecast(35.5, -97.5, "gfs", "")).mixed).toBeUndefined();
+  });
+
+  it("a slow best match is no reason to ask for the Blend twice", async () => {
+    vi.useFakeTimers();
+    for (const [k, slow] of [1500, 2400].entries()) {
+      const after = (ms: number, o: object) => new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify(o))), ms));
+      const fetched = vi.fn((url: string) => (url.includes("/valleys/") ? after(10, {}) : isBlend(url) ? after(100, full(10)) : after(slow, full(20))));
+      vi.stubGlobal("fetch", fetched);
+      const f = loadForecast(37.5 + k, -98.5, "auto", "");
+      await vi.advanceTimersByTimeAsync(slow + 3000);
+      expect((await f).mixed).toBe(true);
+      expect(fetched.mock.calls.filter(([u]) => isBlend(u)), `best match after ${slow} ms`).toHaveLength(1);
+    }
   });
 
   it("asks again when the first request hangs", async () => {
@@ -171,6 +243,28 @@ describe("the National Blend beside the best match", () => {
     expect(await load(14, -101.5)).toBeUndefined();
     expect(await load(2, -102.5)).toBe(true);
     vi.useRealTimers();
+  });
+
+  it("on a device whose clock is wrong, the right time counts", async () => {
+    vi.useFakeTimers({ now: Date.now() + 9 * 3_600_000 });
+    const FAST = 14 * 3_600_000;
+    const right = Date.now() - FAST;
+    // Four days, from the right time's hour on.
+    const long = (temp: number) => {
+      const b = full(temp);
+      const time = Array.from({ length: 96 }, (_, i) => Math.floor(right / 3_600_000) * 3600 + i * 3600);
+      return { ...b, current: { ...b.current, time: time[0] }, hourly: Object.fromEntries(Object.entries(b.hourly).map(([k, v]) => [k, k === "time" ? time : time.map(() => v[0])])), daily: { time: [time[0]], temperature_2m_max: [25] } };
+    };
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => new Response(JSON.stringify(u.includes("meta.json") ? { last_run_initialisation_time: right / 1000 - 7200 } : long(isBlend(u) ? 10 : 20)))));
+    setClock(-FAST, true);
+    try {
+      const f = loadForecast(40.5, -103.5, "auto", "");
+      await vi.advanceTimersByTimeAsync(3000);
+      expect((await f).mixed).toBe(true);
+    } finally {
+      setClock(0, false);
+      vi.useRealTimers();
+    }
   });
 });
 

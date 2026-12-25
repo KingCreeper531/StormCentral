@@ -8,6 +8,7 @@
  * fixed latency margin before it. Several radar frames share a slot, which is
  * what keeps a 12-frame loop down to ~6 satellite images.
  */
+import type { PlaceZone } from "../clock";
 import { translator, type Translator } from "../i18n/core";
 import { clockIn } from "../weather/view";
 
@@ -126,7 +127,7 @@ export function nearestSlot(slots: readonly number[], slotMs: number): number | 
  * `sat` it reads "GOES infrared, 2:20 PM". With `t`, in that language
  * ("GOES-East, infrarrojo, 2:20 p. m.").
  */
-export function satelliteLabel(band: SatBand, slotMs: number, timeZone: string | undefined, sat?: GoesSat, t?: Translator): string {
+export function satelliteLabel(band: SatBand, slotMs: number, timeZone: PlaceZone, sat?: GoesSat, t?: Translator): string {
   const name = sat ? `GOES-${sat === "west" ? "West" : "East"}` : "GOES";
   const vars = { sat: name, time: clockIn(timeZone, slotMs, t?.locale) };
   const tr = t ?? translator("en");

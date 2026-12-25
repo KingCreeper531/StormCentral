@@ -282,17 +282,6 @@ export const chaserPositions = sqliteTable(
   (t) => [index("chaser_positions_updated_idx").on(t.updatedAt)],
 );
 
-/**
- * What a presenter has drawn for the live stream (components/draw, lib/draw):
- * one row, the drawing on air now, as lib/draw `Shape[]` JSON.
- */
-export const liveDrawing = sqliteTable("live_drawing", {
-  id: text("id").primaryKey(),
-  shapes: text("shapes").notNull(),
-  userId: text("user_id"),
-  updatedAt: integer("updated_at").notNull(),
-});
-
 /** A person's settings, synced between their devices (lib/sync/settings.ts): one row per account. */
 export const userSettings = sqliteTable("user_settings", {
   userId: text("user_id").primaryKey(),
@@ -314,6 +303,26 @@ export const userRoles = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.role] })],
 );
+
+/**
+ * Phones that want to be woken for a warning (lib/server/push/registrations.ts): what it takes to reach one, and the
+ * map squares its places are in. Not whose phone it is, nor where exactly, and never in the nightly backup.
+ */
+export const pushRegistrations = sqliteTable("push_registrations", {
+  /** SHA-256 of a token only the phone has. */
+  id: text("id").primaryKey(),
+  /** The phone's address at its push service, and its keys for messages nobody else can read. */
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  /** JSON, `["135:-325"]`: a quarter of a degree each (lib/server/push/squares.ts). */
+  squares: text("squares").notNull(),
+  /** The kinds of warnings it wants, one bit each, and 1 for warnings only or 2 for watches and advisories too. */
+  kinds: integer("kinds").notNull(),
+  level: integer("level").notNull(),
+  /** The day it last registered, in days since 1970: gone after sixty days without. */
+  seenDay: integer("seen_day").notNull(),
+});
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
@@ -474,12 +483,6 @@ CREATE TABLE IF NOT EXISTS chaser_positions (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS chaser_positions_updated_idx ON chaser_positions(updated_at);
-CREATE TABLE IF NOT EXISTS live_drawing (
-  id TEXT PRIMARY KEY,
-  shapes TEXT NOT NULL,
-  user_id TEXT,
-  updated_at INTEGER NOT NULL
-);
 CREATE TABLE IF NOT EXISTS user_roles (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role TEXT NOT NULL,
@@ -493,9 +496,19 @@ CREATE TABLE IF NOT EXISTS user_settings (
   changed_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS push_registrations (
+  id TEXT PRIMARY KEY,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  squares TEXT NOT NULL,
+  kinds INTEGER NOT NULL,
+  level INTEGER NOT NULL,
+  seen_day INTEGER NOT NULL
+);
 `;
 
-export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
+export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS

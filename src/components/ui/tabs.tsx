@@ -15,12 +15,15 @@ export function Tabs<T extends string>({
   items,
   value,
   onChange,
+  onNear,
   ariaLabel,
   className,
 }: {
   items: TabItem<T>[];
   value: T;
   onChange: (v: T) => void;
+  /** The finger or pointer is on a tab: its code can come before the tap counts. */
+  onNear?: (v: T) => void;
   ariaLabel: string;
   className?: string;
 }) {
@@ -37,6 +40,9 @@ export function Tabs<T extends string>({
             aria-selected={active}
             tabIndex={t.value === stop ? 0 : -1}
             onClick={() => onChange(t.value)}
+            onPointerEnter={onNear && (() => onNear(t.value))}
+            onPointerDown={onNear && (() => onNear(t.value))}
+            onFocus={onNear && (() => onNear(t.value))}
             className={cn(
               "relative -mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center",
               active ? "border-accent font-semibold text-ink" : "border-transparent text-ink-2 hover:text-ink",

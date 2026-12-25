@@ -41,3 +41,13 @@ export function isNativeApp(): boolean {
   const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   return cap?.isNativePlatform?.() === true;
 }
+
+/** Whether this build of the Android app carries one of its own plugins, by the list Android puts on the page (what Capacitor's isPluginAvailable reads, without its library). */
+export function hasNativePlugin(name: string): boolean {
+  if (!isNativeApp()) return false;
+  const headers = (window as { Capacitor?: { PluginHeaders?: { name: string }[] } }).Capacitor?.PluginHeaders;
+  return !!headers?.some((h) => h.name === name);
+}
+
+/** The website offers warnings while it's closed (next.config.ts). The server may have stopped since: its key says so. */
+export const PUSH_OFFERED = process.env.NEXT_PUBLIC_PUSH_WEB === "on";

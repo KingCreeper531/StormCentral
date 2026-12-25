@@ -42,6 +42,8 @@ export interface PanelContext {
   feels?: boolean;
   /** A warning leads the page: icons without the sun. */
   stern?: boolean;
+  /** Nothing about how hard it rains or snows (stage.tsx, `wary`). */
+  warned?: boolean;
   /** Across the whole page. */
   strip?: boolean;
 }
@@ -69,21 +71,21 @@ function RadarPanel({ now, estimate, spotters }: PanelContext) {
     <div className="page-section">
       <div className="relative h-[21rem] overflow-hidden rounded-[var(--radius-panel)] border border-line">
         <div className="absolute inset-0">
-          <RadarStage model={m} now={now} timeZone={m.say.timeZone ?? undefined} storm={leads(m)} spotters={spotters} />
+          <RadarStage model={m} now={now} timeZone={m.say.timeZone} storm={leads(m)} spotters={spotters} />
         </div>
       </div>
     </div>
   );
 }
 
-export function DaysPanel({ f, now, stern, source, className }: { f: Forecast; now: number; stern?: boolean; /** The forecast's source under the days: a phone's quiet page has it here. */ source?: boolean; className?: string }) {
+export function DaysPanel({ f, now, stern, warned, source, className }: { f: Forecast; now: number; stern?: boolean; warned?: boolean; /** The forecast's source under the days: a phone's quiet page has it here. */ source?: boolean; className?: string }) {
   const t = useT();
   // The National Weather Service, standing in for Open-Meteo, has seven or eight.
   const count = Math.min(10, f.daily.time.length - todayIndex(f, now));
   return (
     <section aria-label={count < 10 ? t("{n} days", { n: count }) : t("10-day forecast")} className={cn("page-section", className)}>
       <h2 className={cn(SECTION_TITLE, "mb-2")}>{count < 10 ? t("{n} days", { n: count }) : t("10 days")}</h2>
-      <TenDays f={f} now={now} stern={stern} />
+      <TenDays f={f} now={now} stern={stern} warned={warned} />
       {source && <ForecastSource f={f} now={now} className="mt-1.5" />}
     </section>
   );
@@ -111,11 +113,11 @@ const RENDER: Record<DailyPanelId, (c: PanelContext & { f: Forecast }) => React.
   storms: () => <StormsPanel />,
   hero: ({ f, now }) => <NowBlock f={f} now={now} className="page-section" />,
   nowcast: ({ f, now }) => <RainSection f={f} now={now} className="page-section" />,
-  hourly: ({ f, now, stern }) => <HoursSection f={f} now={now} stern={stern} look="band" className="page-section" />,
+  hourly: ({ f, now, stern, warned }) => <HoursSection f={f} now={now} stern={stern} warned={warned} look="band" className="page-section" />,
   radar: (c) => <RadarPanel {...c} />,
   severe: () => <SevereRiskPanel />,
   conditions: ({ f, air, now, feels, strip }) => <ConditionsPanel f={f} air={air} now={now} feels={feels} strip={strip} />,
-  outlook: ({ f, now, stern }) => <DaysPanel f={f} now={now} stern={stern} />,
+  outlook: ({ f, now, stern, warned }) => <DaysPanel f={f} now={now} stern={stern} warned={warned} />,
   sunmoon: ({ f, now, fold }) => <SunMoonPanel f={f} now={now} fold={fold} />,
   notes: ({ now, fold }) => <ForecasterNotesPanel now={now} fold={fold} />,
   climate: ({ f, now, fold }) => <ClimatePanel f={f} now={now} fold={fold} />,
@@ -174,7 +176,7 @@ export function Chapters({ shown, width, quiet, outlook, source, c }: { shown: R
       </div>
     );
 
-  const days = outlook && (c.f ? <DaysPanel key="outlook" f={c.f} now={c.now} stern={!quiet} source={source} /> : <DailyPanel key="outlook" id="outlook" c={c} />);
+  const days = outlook && (c.f ? <DaysPanel key="outlook" f={c.f} now={c.now} stern={!quiet} warned={c.warned} source={source} /> : <DailyPanel key="outlook" id="outlook" c={c} />);
   const reports = shown.has("reports") && <DailyPanel key="reports" id="reports" c={c} />;
   // Under a warning people's reports come before next week.
   const open = [...(quiet ? [days, reports] : [reports, days]), ...pick("severe", "conditions").map((id) => <DailyPanel key={id} id={id} c={c} />)];
@@ -220,7 +222,8 @@ export function Arranged({ items, wide, c, wrap }: { items: DailyItem[]; /** Roo
   };
   const gap = wrap ? "gap-4" : undefined;
   const has = (id: DailyPanelId) => items.some((x) => x.id === id);
-  const severe = useSevereRisk(has("severe")).state === "shown";
+  const { state } = useSevereRisk(has("severe"));
+  const severe = state === "shown" || state === "failed";
   const m = useOpening({ estimate: has("storms") });
   const storms = m.opening.kind === "storm" || m.tracks.length > 0;
   const said = wrap ? items : items.filter((x) => (x.id === "severe" ? severe : x.id === "storms" ? storms : true));
@@ -249,6 +252,8 @@ export function PageFoot({ onCustomize, f, now, source, narrow }: { onCustomize:
     <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line vivid:border-t-0", narrow ? "p-4 pt-3.5" : "mx-6 pt-4 pb-6")}>
       <button
         type="button"
+        // Where the keyboard returns to when the arranging is done (modes/daily-mode).
+        id="customize-daily"
         onClick={onCustomize}
         className="inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-4 text-[0.90625rem] leading-5 font-semibold text-ink transition-colors hover:bg-surface-2 max-md:w-full print:hidden"
       >

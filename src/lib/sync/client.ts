@@ -10,7 +10,6 @@
  * here. The rest of the saved state can be another tab's (another place, another
  * map) and stays out of this one, which may be on air.
  */
-import { create } from "zustand";
 import { useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
@@ -21,7 +20,9 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { usePaletteStore } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
 import { takeSettings, type TakingStore } from "@/store/shared-storage";
+import { saveHere } from "../make-room";
 import { mergeChanges, sameJson } from "../merge";
+import { NO_META, readMeta, status, writeMeta } from "./on";
 import { applySettings, collect, fingerprint, SECTIONS, type SectionId, type SyncedSettings } from "./settings";
 
 interface PersistedStore extends TakingStore {
@@ -40,37 +41,6 @@ const STORES: Record<SectionId, PersistedStore> = {
   radarLayers: useLayerStore,
   broadcast: useBroadcastStore,
 };
-
-// ── What this device remembers about syncing ────────────────────────────────
-
-const META_KEY = "stormcentral:sync:v1";
-
-interface Meta {
-  /** Sync is on for this account on this device. */
-  userId: string | null;
-  /** When this device's synced settings last changed (epoch ms). */
-  changedAt: number;
-  /** The settings both sides last agreed on, as a fingerprint. */
-  agreed: string;
-}
-
-const NO_META: Meta = { userId: null, changedAt: 0, agreed: "" };
-
-function readMeta(): Meta {
-  try {
-    const m = JSON.parse(localStorage.getItem(META_KEY) ?? "null") as Partial<Meta> | null;
-    return { userId: typeof m?.userId === "string" ? m.userId : null, changedAt: Number(m?.changedAt) || 0, agreed: typeof m?.agreed === "string" ? m.agreed : "" };
-  } catch {
-    return NO_META;
-  }
-}
-function writeMeta(patch: Partial<Meta>) {
-  try {
-    localStorage.setItem(META_KEY, JSON.stringify({ ...readMeta(), ...patch }));
-  } catch {
-    /* storage full or blocked: syncing still works this session */
-  }
-}
 
 /** The settings both sides last agreed on, to tell which side changed what since. */
 const BASE_KEY = "stormcentral:sync-base:v1";
@@ -96,17 +66,6 @@ function agreedOn(remote: SyncedSettings): SyncedSettings | null {
     return null;
   }
 }
-
-/** Sync is on here for this account. */
-export const syncOnFor = (userId: string | null | undefined) => !!userId && readMeta().userId === userId;
-
-// ── Status for the settings panel ───────────────────────────────────────────
-
-export type SyncState = "off" | "syncing" | "synced" | "error";
-
-export const useSyncStatus = create<{ state: SyncState; at: number | null; error: string | null }>()(() => ({ state: "off", at: null, error: null }));
-const status = (state: SyncState, error: string | null = null) =>
-  useSyncStatus.setState((s) => ({ state, error, at: state === "synced" ? Date.now() : s.at }));
 
 // ── Talking to the account ──────────────────────────────────────────────────
 
@@ -168,7 +127,7 @@ async function applyRemote(data: SyncedSettings) {
   applying = true;
   try {
     const was = local();
-    const changed = applySettings(data, (k) => localStorage.getItem(k), (k, v) => localStorage.setItem(k, v));
+    const changed = applySettings(data, (k) => localStorage.getItem(k), saveHere);
     const now = local();
     for (const id of changed) takeChanges(id, was, now);
   } finally {

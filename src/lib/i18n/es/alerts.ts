@@ -2,6 +2,8 @@
 export const ALERTS: Record<string, string> = {
   // ─── Notifications panel ───────────────────────────────────────────────────
   Notifications: "Notificaciones",
+  "Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.":
+    "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. Para lugares fuera de EE. UU. y sus territorios no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
   "NWS warnings for your places, and your custom alerts": "Avisos del NWS para tus lugares y tus alertas personalizadas",
   "Notify me": "Notificarme",
   "Watch my selected location": "Vigilar mi ubicación seleccionada",
@@ -12,6 +14,9 @@ export const ALERTS: Record<string, string> = {
   "Notify me about": "Notificarme sobre",
   "My custom alerts": "Mis alertas personalizadas",
   Sent: "Enviada",
+  Sound: "Sonido",
+  "is set in your phone's notification settings, for each kind of Storm Central's notifications.": "se ajusta en la configuración de notificaciones del teléfono, para cada tipo de notificación de Storm Central.",
+  "is up to your browser and your device: look for it in their notification settings.": "depende de tu navegador y de tu dispositivo: búscalo en su configuración de notificaciones.",
   "Send a test notification": "Enviar una notificación de prueba",
   "Notifications are working. Warnings for your places will look like this.": "Las notificaciones funcionan. Los avisos para tus lugares se verán así.",
   "Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.":
@@ -27,6 +32,28 @@ export const ALERTS: Record<string, string> = {
   "Background checks:": "Comprobaciones en segundo plano:",
   "last ran {time} ({result}).": "última ejecución {time} ({result}).",
   "last ran {time}.": "última ejecución {time}.",
+  "waiting for the app to save your settings": "esperando a que la app guarde tu configuración",
+  "notifications are off in Storm Central": "las notificaciones están desactivadas en Storm Central",
+  "Android is blocking Storm Central's notifications": "Android está bloqueando las notificaciones de Storm Central",
+  "the check failed": "la comprobación falló",
+  "no places to watch": "no hay lugares que vigilar",
+  "no warnings could be checked": "no se pudo comprobar ningún aviso",
+  "none of the warnings you chose for {n} place": "ninguno de los avisos que elegiste para {n} lugar",
+  "none of the warnings you chose for {n} places": "ninguno de los avisos que elegiste para {n} lugares",
+  "{n} active warning": "{n} aviso activo",
+  "{n} active warnings": "{n} avisos activos",
+  "{warnings} for {n} place": "{warnings} para {n} lugar",
+  "{warnings} for {n} places": "{warnings} para {n} lugares",
+  "{n} notification sent": "{n} notificación enviada",
+  "{n} notifications sent": "{n} notificaciones enviadas",
+  "the National Weather Service doesn't cover {place}": "el Servicio Meteorológico Nacional no cubre {place}",
+  "warnings for {place} failed": "fallaron los avisos para {place}",
+  "the lightning check failed": "falló la comprobación de rayos",
+  "spotter reports failed": "fallaron los reportes de observadores",
+  "the morning briefing failed": "falló el resumen matutino",
+  "the rain check failed": "falló la comprobación de lluvia",
+  "the storm check failed": "falló la comprobación de tormentas",
+  "news about your reports failed": "fallaron las novedades sobre tus reportes",
   "waiting for the first run (needs a network connection).": "esperando la primera ejecución (necesita conexión a internet).",
   "Android is blocking Storm Central's notifications. Turn them on in notification settings.":
     "Android está bloqueando las notificaciones de Storm Central. Actívalas en la configuración de notificaciones.",
@@ -66,17 +93,25 @@ export const ALERTS: Record<string, string> = {
   "Add a place": "Agregar un lugar",
   "Search a city or town": "Busca una ciudad o pueblo",
   "No places match “{term}”.": "Ningún lugar coincide con “{term}”.",
+  "{n} place found": "{n} lugar encontrado",
+  "{n} places found": "{n} lugares encontrados",
+  "{name} is saved": "{name} se guardó",
+  "{name} was removed": "{name} se quitó",
 
   // ─── Custom alerts ─────────────────────────────────────────────────────────
   "Custom alerts": "Alertas personalizadas",
   "Get notified when a forecast crosses your threshold, once a day per alert":
     "Recibe una notificación cuando el pronóstico cruce tu umbral, una vez al día por alerta",
+  "While the app is closed, the water's temperature is estimated and the river's flow isn't known, so a bite index alert can differ from the Angler page.":
+    "Mientras la app está cerrada, la temperatura del agua se estima y no se conoce el caudal del río, así que una alerta del índice de picada puede diferir de la página de Pesca.",
   "For example: wind at flight altitude below {speed}, or bite index above 70.":
     "Por ejemplo: viento a altitud de vuelo por debajo de {speed}, o índice de picada por encima de 70.",
   "Selected location ({name})": "Ubicación seleccionada ({name})",
   "Removed place": "Lugar eliminado",
   "{place}, next {n} h": "{place}, próximas {n} h",
   "Delete alert": "Eliminar alerta",
+  "Added: {name}": "Agregada: {name}",
+  "Deleted: {name}": "Eliminada: {name}",
   When: "Cuando",
   Is: "Está",
   Above: "Por encima de",
@@ -93,8 +128,8 @@ export const ALERTS: Record<string, string> = {
   "No place is being watched: turn on Watch my selected location, or save a place.":
     "No se vigila ningún lugar: activa Vigilar mi ubicación seleccionada o guarda un lugar.",
   "Nothing is checked while Notify me is off.": "No se comprueba nada mientras Notificarme está desactivado.",
-  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (the Windows app keeps checking from the tray).":
-    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (la app de Windows sigue comprobando desde la bandeja del sistema).",
+  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).":
+    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (instalada en una computadora, la app puede seguir revisando desde la bandeja).",
   "No place is being watched now.": "Ahora no se vigila ningún lugar.",
   "Save {name}": "Guardar {name}",
   "Notify me about (used once Notify me is on)": "Notificarme sobre (se usa cuando Notificarme está activado)",
@@ -118,4 +153,127 @@ export const ALERTS: Record<string, string> = {
   "Paused: notifications aren't allowed yet": "En pausa: aún no se permiten las notificaciones",
   "Places and alerts are synced with your account. Notifications can be late or missed; always follow official warnings.":
     "Los lugares y las alertas se sincronizan con tu cuenta. Las notificaciones pueden llegar tarde o perderse; sigue siempre los avisos oficiales.",
+  // Fast warnings (alerts/fast-warnings.tsx, native/push-trial.ts)
+  "Fast warnings (trial)": "Avisos rápidos (ensayo)",
+  "Fast warnings need Google Play services, which this phone doesn't have. The regular check goes on.":
+    "Los avisos rápidos necesitan los servicios de Google Play, que este teléfono no tiene. La comprobación habitual sigue.",
+  "Our server wakes the phone for a new warning, usually a minute or two after it's issued. It can be late or never arrive, and this is not an official warning system. The regular check stays on as a backup.":
+    "Nuestro servidor despierta el teléfono cuando hay un aviso nuevo, normalmente uno o dos minutos después de emitirse. Puede llegar tarde o no llegar nunca, y esto no es un sistema oficial de avisos. La comprobación habitual sigue activa como respaldo.",
+  "Google hasn't answered yet. The phone asks again within the hour.": "Google aún no ha respondido. El teléfono vuelve a preguntar en menos de una hora.",
+  "Our server couldn't set it up yet. The phone tries again by itself.": "Nuestro servidor aún no pudo configurarlo. El teléfono lo intenta de nuevo por sí solo.",
+  "Our server isn't sending warnings right now. The regular check goes on.": "Nuestro servidor no está enviando avisos ahora. La comprobación habitual sigue.",
+  "This phone couldn't set it up. The phone tries again by itself.": "Este teléfono no pudo configurarlo. Lo intenta de nuevo por sí solo.",
+  "Our server didn't know this phone any more. The phone is registering again, so try once more in a minute.":
+    "Nuestro servidor ya no conocía este teléfono. El teléfono se está registrando de nuevo; vuelve a probar en un minuto.",
+  "That was the last test for this hour.": "Esa fue la última prueba de esta hora.",
+  "The test couldn't be sent. Check the connection and try again.": "No se pudo enviar la prueba. Revisa la conexión e inténtalo de nuevo.",
+  "Off. The phone keeps asking our server to forget it until the server confirms.":
+    "Desactivado. El teléfono sigue pidiendo a nuestro servidor que lo olvide hasta que el servidor lo confirme.",
+  "Paused, because notifications are off.": "En pausa, porque las notificaciones están desactivadas.",
+  "Ready.": "Listo.",
+  "Getting ready. This needs a connection.": "Preparándose. Necesita conexión.",
+  "The test arrived {n} s after it was sent.": "La prueba llegó {n} s después de enviarse.",
+  "It's sent in a minute. You can lock the phone now.": "Se envía en un minuto. Ya puedes bloquear el teléfono.",
+  "Sent. Waiting for it to arrive.": "Enviada. Esperando a que llegue.",
+  "The test hasn't arrived yet. It may still come.": "La prueba aún no ha llegado. Todavía puede llegar.",
+  "Send a test": "Enviar una prueba",
+  "Send a test in a minute": "Enviar una prueba en un minuto",
+  "Also follow places with warnings right now": "Seguir también lugares con avisos ahora mismo",
+  "Only for the trial. Their messages show up silently as a trial, never as a warning. The phone picks new places every hour.":
+    "Solo para el ensayo. Sus mensajes aparecen en silencio como ensayo, nunca como aviso. El teléfono elige lugares nuevos cada hora.",
+  "Following now: {n}": "Siguiendo ahora: {n}",
+  "Messages so far": "Mensajes hasta ahora",
+  Phone: "Teléfono",
+  Arrived: "Llegaron",
+  "In 30 s": "En 30 s",
+  Slowest: "El más lento",
+  "Screen on": "Pantalla encendida",
+  "Screen off": "Pantalla apagada",
+  "Deep sleep": "Sueño profundo",
+  "Battery saver": "Ahorro de batería",
+  "Mobile data": "Datos móviles",
+  "Restarted, app not opened": "Reiniciado, sin abrir la app",
+  "All messages": "Todos los mensajes",
+  Passed: "Superado",
+  "Not passed": "No superado",
+  "Not treated as urgent: {n}": "No tratados como urgentes: {n}",
+  "Warnings that arrived: {n}. Of those, with something to show: {shown}. Never arrived: {missed}.":
+    "Avisos que llegaron: {n}. De ellos, con algo que mostrar: {shown}. No llegaron nunca: {missed}.",
+  "Tests sent: {sent}. Arrived: {n}.": "Pruebas enviadas: {sent}. Llegaron: {n}.",
+  "Messages the phone couldn't read: {n}": "Mensajes que el teléfono no pudo leer: {n}",
+  "Longest pause between two regular checks: {n} min": "Pausa más larga entre dos comprobaciones habituales: {n} min",
+  "Copy the results": "Copiar los resultados",
+  "Count from zero": "Contar desde cero",
+  "Couldn't copy the results.": "No se pudieron copiar los resultados.",
+  // The alarm for tornado warnings (alerts/night-alarm.tsx). Its name and its button are NightRules.java's.
+  "Wake me for tornado warnings": "Despiértame con los avisos de tornado",
+  "An alarm that rings over the lock screen, also on silent, when one of your saved places in the U.S. is inside a tornado warning, an extreme wind warning or a flash flood emergency. Day and night, until you press “I'm awake” or for 5 minutes.":
+    "Una alarma que suena sobre la pantalla de bloqueo, también en silencio, cuando uno de tus lugares guardados en EE. UU. está dentro de un aviso de tornado, un aviso de vientos extremos o una emergencia de inundación repentina. De día y de noche, hasta que tocas «Ya desperté» o durante 5 minutos.",
+  "Only an extra. The alarm can come late or not at all.": "Es solo una ayuda más. La alarma puede llegar tarde o no sonar.",
+  "Warnings usually reach this phone a minute or two after they're issued, but not always.":
+    "Los avisos suelen llegar a este teléfono uno o dos minutos después de emitirse, pero no siempre.",
+  "Without fast warnings, Android checks only about every 15 minutes, and less often while the phone sleeps. A tornado can be there sooner.":
+    "Sin los avisos rápidos, Android solo comprueba cada 15 minutos, más o menos, y con menos frecuencia mientras el teléfono duerme. Un tornado puede llegar antes.",
+  "After the phone restarts, also for an update at night, nothing is checked until you unlock it once. After a force stop, nothing is checked until you open Storm Central.":
+    "Después de reiniciarse el teléfono, también por una actualización de noche, no se comprueba nada hasta que lo desbloqueas una vez. Si fuerzas la detención de la app, no se comprueba nada hasta que abres Storm Central.",
+  "If you switch this on while a warning is already in effect, it rings for that one only if it gets worse.":
+    "Si la activas cuando ya hay un aviso vigente, solo suena por ese aviso si empeora.",
+  "Look here again before a night with storms: this only shows how the phone is set right now. Leave it on the charger, as Battery Saver can turn on by itself.":
+    "Vuelve a mirar aquí antes de una noche con tormentas: esto solo muestra cómo está configurado el teléfono ahora. Déjalo cargando, porque el Ahorro de batería puede activarse solo.",
+  "Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.":
+    "Deja activadas las alertas de emergencia inalámbricas en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
+  "Rings for: {places}": "Suena por: {places}",
+  "This alarm needs Android 8 or newer.": "Esta alarma necesita Android 8 o posterior.",
+  "In the way right now: {n}": "Impedimentos ahora mismo: {n}",
+  "Nothing in the way right now.": "Ahora mismo nada lo impide.",
+  "It needs a connection, so not flight mode. If the phone has a sleep schedule or other Do Not Disturb rules, let alarms through there too. During a call it may ring only afterwards.":
+    "Necesita conexión, así que nada de modo avión. Si el teléfono tiene un horario de sueño u otras reglas de No molestar, deja pasar las alarmas también ahí. Durante una llamada puede que suene solo después.",
+  "Samsung phones put apps to sleep that nobody opens for a few days. In the phone's settings, under Battery and Background usage limits, add Storm Central to the apps that never sleep.":
+    "Los teléfonos Samsung suspenden las apps que nadie abre durante unos días. En los ajustes del teléfono, en Batería y Límites de uso en segundo plano, añade Storm Central a las apps que nunca se suspenden.",
+  "It rings only for saved places, not for one you just look at, and none is saved.": "Solo suena por los lugares guardados, no por uno que solo miras, y no hay ninguno guardado.",
+  "Android puts away apps that nobody opens for a few months. Then nothing is checked and nothing rings. On the app's page, switch off the setting for unused apps.":
+    "Android suspende las apps que nadie abre durante unos meses. Entonces no se comprueba nada y nada suena. En la página de la app, desactiva el ajuste para apps sin usar.",
+  "The phone has no connection, or is in flight mode. No warning gets through.": "El teléfono no tiene conexión o está en modo avión. No llega ningún aviso.",
+  "Connection settings": "Ajustes de conexión",
+  "Notify me is off, so nothing is checked.": "Notificarme está desactivado, así que no se comprueba nada.",
+  "Turn on Notify me": "Activar Notificarme",
+  "Switched off under Notify me about, so the alarm doesn't ring for it: {what}.": "Desactivado en Notificarme sobre, así que la alarma no suena por ello: {what}.",
+  "Turn on": "Activar",
+  "Storm Central's notifications are off, so nothing can ring.": "Las notificaciones de Storm Central están desactivadas, así que nada puede sonar.",
+  "The alarm's own notification category is off or has no sound.": "La categoría de notificaciones de la alarma está desactivada o no tiene sonido.",
+  "The alarm's own notification category is set low, so it can't open over the lock screen.":
+    "La categoría de notificaciones de la alarma tiene poca prioridad, así que no puede abrirse sobre la pantalla de bloqueo.",
+  "Do Not Disturb is on and silences everything, alarms too.": "No molestar está activado y silencia todo, también las alarmas.",
+  "Do Not Disturb is on and doesn't let alarms through.": "No molestar está activado y no deja pasar las alarmas.",
+  "Do Not Disturb doesn't let alarms through. When it turns on, this alarm is silent.": "No molestar no deja pasar las alarmas. Cuando se activa, esta alarma no suena.",
+  "The alarm volume is all the way down.": "El volumen de las alarmas está al mínimo.",
+  "The alarm volume is below half.": "El volumen de las alarmas está por debajo de la mitad.",
+  "Android doesn't let Storm Central run in the background, so nothing is checked while it's closed.":
+    "Android no deja que Storm Central funcione en segundo plano, así que no se comprueba nada mientras está cerrada.",
+  "Battery optimization can delay the checks by an hour or more. After about a week without opening Storm Central, Android may check only once a day.":
+    "La optimización de batería puede retrasar las comprobaciones una hora o más. Tras una semana, más o menos, sin abrir Storm Central, puede que Android solo compruebe una vez al día.",
+  "Android doesn't let the alarm open over the lock screen. It rings, but only as a notification, and the next sound from another app ends it.":
+    "Android no deja que la alarma se abra sobre la pantalla de bloqueo. Suena, pero solo como notificación, y el siguiente sonido de otra app la corta.",
+  "Alarm category settings": "Ajustes de la categoría",
+  "Do Not Disturb is on, and this phone doesn't tell whether it lets alarms through. Look there.": "No molestar está activado y este teléfono no dice si deja pasar las alarmas. Revísalo ahí.",
+  "Do Not Disturb settings": "Ajustes de No molestar",
+  "Battery Saver is on. It can hold back checks and messages, so a warning can come late or not at all.":
+    "El Ahorro de batería está activado. Puede retener comprobaciones y mensajes, así que un aviso puede llegar tarde o no llegar.",
+  "Battery Saver settings": "Ajustes del Ahorro de batería",
+  "Without Wi-Fi, Android gives Storm Central no data in the background, so nothing is checked while it's closed. Allow it unrestricted data.":
+    "Sin wifi, Android no le da datos a Storm Central en segundo plano, así que no se comprueba nada mientras está cerrada. Permítele datos sin restricciones.",
+  "Data settings": "Ajustes de datos",
+  "Sound settings": "Ajustes de sonido",
+  "App settings": "Ajustes de la app",
+  "Allow it": "Permitirlo",
+  "Couldn't open that page. Look for it in the phone's settings.": "No se pudo abrir esa página. Búscala en los ajustes del teléfono.",
+  "Try it now": "Probarla ahora",
+  "Rings in 10 seconds, as loud as a real one, and says TEST.": "Suena en 10 segundos, tan fuerte como una de verdad, y dice PRUEBA.",
+  "It rings in {n} s. Lock the phone now.": "Suena en {n} s. Bloquea el teléfono ahora.",
+  "It rings in 10 seconds. Lock the phone now.": "Suena en 10 segundos. Bloquea el teléfono ahora.",
+  "The test rang.": "La prueba sonó.",
+  "It's about to ring.": "Está a punto de sonar.",
+  "The test rang {time}.": "La prueba sonó {time}.",
+  "The test hasn't rung. See what's in the way, or look for a battery setting for Storm Central in the phone's settings.":
+    "La prueba no ha sonado. Mira qué lo impide, o busca un ajuste de batería para Storm Central en los ajustes del teléfono.",
 };

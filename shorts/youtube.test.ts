@@ -1,64 +1,29 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addToPlaylist, liveBroadcast, makePrivate, uploadVideo, videoId } from "./youtube";
-
-// Shapes from the YouTube Data API's liveStreams.list and liveBroadcasts.list.
-const STREAMS = {
-  items: [
-    { id: "stream-main", cdn: { ingestionInfo: { streamName: "aaaa-bbbb-cccc-dddd" } } },
-    { id: "stream-vertical", cdn: { ingestionInfo: { streamName: "vvvv-wwww-xxxx-yyyy" } } },
-  ],
-};
-const BROADCASTS = {
-  items: [
-    { id: "video-vertical", snippet: { liveChatId: "chat-vertical" }, contentDetails: { boundStreamId: "stream-vertical" } },
-    { id: "video-main", snippet: { liveChatId: "chat-main" }, contentDetails: { boundStreamId: "stream-main" } },
-  ],
-};
-
-/** fetch answering liveStreams and liveBroadcasts, recording the URLs asked for. */
-function api(streams: unknown = STREAMS, broadcasts: unknown = BROADCASTS) {
-  const urls: string[] = [];
-  vi.stubGlobal("fetch", async (url: string) => {
-    urls.push(url);
-    return new Response(JSON.stringify(url.includes("/liveStreams?") ? streams : broadcasts), { status: 200 });
-  });
-  return urls;
-}
+import { accessToken, addToPlaylist, makePrivate, passing, uploadVideo, videoId } from "./youtube";
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("liveBroadcast", () => {
-  it("finds the broadcast fed by this stream's key when two are on air", async () => {
-    api();
-    expect(await liveBroadcast("token", "aaaa-bbbb-cccc-dddd")).toEqual({ id: "video-main", chatId: "chat-main" });
-    expect(await liveBroadcast("token", "vvvv-wwww-xxxx-yyyy")).toEqual({ id: "video-vertical", chatId: "chat-vertical" });
+describe("the login", () => {
+  const login = (statuses: number[]) => {
+    const asked = vi.fn(async () => {
+      const status = statuses.shift()!;
+      if (!status) throw new TypeError("fetch failed");
+      return Response.json(status === 200 ? { access_token: "token" } : { error: "invalid_grant" }, { status });
+    });
+    vi.stubGlobal("fetch", asked);
+    return { asked, token: accessToken({ clientId: "", clientSecret: "", refreshToken: "" }, [0, 0]) };
+  };
+
+  it("is tried again when Google doesn't answer", async () => {
+    await expect(login([0, 503, 200]).token).resolves.toBe("token");
+    const down = await login([503, 503, 503]).token.catch((err: unknown) => err);
+    expect(passing(down)).toBe(true);
   });
 
-  it("never sends the key: it's only compared with the channel's streams", async () => {
-    const urls = api();
-    await liveBroadcast("token", "aaaa-bbbb-cccc-dddd");
-    expect(urls.some((u) => u.includes("aaaa-bbbb"))).toBe(false);
-  });
-
-  it("returns nothing rather than another stream's broadcast", async () => {
-    api();
-    expect(await liveBroadcast("token", "unknown-key")).toBeNull();
-    // This stream's broadcast isn't on air, the other one is.
-    api(STREAMS, { items: [BROADCASTS.items[0]] });
-    expect(await liveBroadcast("token", "aaaa-bbbb-cccc-dddd")).toBeNull();
-  });
-
-  it("takes the only broadcast on air when YouTube doesn't list the key", async () => {
-    api({ items: [] }, { items: [BROADCASTS.items[1]] });
-    expect(await liveBroadcast("token", "aaaa-bbbb-cccc-dddd")).toEqual({ id: "video-main", chatId: "chat-main" });
-  });
-
-  it("takes the one on air without a key, as before", async () => {
-    const urls = api();
-    expect(await liveBroadcast("token")).toEqual({ id: "video-vertical", chatId: "chat-vertical" });
-    expect(urls.some((u) => u.includes("/liveStreams?"))).toBe(false);
-    api(STREAMS, { items: [] });
-    expect(await liveBroadcast("token")).toBeNull();
+  it("fails at once when it's refused", async () => {
+    const { asked, token } = login([400, 200]);
+    const refused = await token.catch((err: unknown) => err);
+    expect([passing(refused), asked.mock.calls.length]).toEqual([false, 1]);
   });
 });
 

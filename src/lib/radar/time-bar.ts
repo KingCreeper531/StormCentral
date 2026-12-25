@@ -38,7 +38,7 @@ export interface BarFrame {
   nowcast?: boolean;
 }
 
-export const HOUR_MS = 3_600_000;
+const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 /** Space between two parts. */
 const GAP = 0.026;
@@ -57,8 +57,8 @@ function median(v: number[]): number {
 const usualStep = (times: number[], fallback: number) => median(times.slice(1).map((t, i) => t - times[i]!).filter((d) => d > 0)) || fallback;
 
 /**
- * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because there's something to
- * show in it (a storm's arrival, the warning's end, or why there's no estimate). The model's frames may begin inside it.
+ * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because the bar
+ * says there why there's no estimate. The model's frames may begin inside it.
  */
 export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?: boolean } = {}): TimeBar {
   const of = (kind: BarPartKind) => (f: BarFrame) => (f.nowcast ? "estimate" : f.forecast ? "model" : "scans") === kind;
@@ -112,8 +112,24 @@ export function xOf(bar: TimeBar, at: number): number | null {
   return null;
 }
 
-/** The frame under a pointer at `x` (0 to 1): the nearest one, also from the gaps and beyond the ends. */
-export function frameAt(bar: TimeBar, x: number): number | null {
+/** The newest scan on the bar. */
+const newestScan = (bar: TimeBar): BarCell | undefined => bar.cells.findLast((c) => c.kind === "scans");
+
+/**
+ * The frame under a pointer at `x` (0 to 1): the nearest one, also from the gaps and beyond the ends. Around "Now"
+ * (`x` there, and how far to each side) that's the newest scan: the scan is minutes old, so the line stands inside the
+ * estimate's first block already, and whoever pulls to "Now" wants what the radar saw.
+ */
+export function frameAt(bar: TimeBar, x: number, now?: { x: number; hold: number } | null): number | null {
+  const scan = now && newestScan(bar);
+  const next = bar.parts.find((p) => p.kind === "estimate");
+  // Not where "Now" is farther on: then the scans are old, and the model's frames are what's there.
+  // Of the block "Now" stands in a third stays in reach, and of the scan before the newest.
+  const inside = now && bar.cells.find((c) => c.kind === "estimate" && now.x >= c.x0 && now.x < c.x1);
+  const end = now && Math.min(now.x + now.hold, inside ? Math.max(now.x + now.hold / 4, inside.x1 - (inside.x1 - inside.x0) / 3) : Infinity);
+  const before = scan && bar.cells.findLast((c) => c.x0 < scan.x0);
+  const start = now && Math.max(now.x - now.hold, before ? Math.min(now.x - now.hold / 4, before.x0 + (before.x1 - before.x0) / 3) : 0);
+  if (scan && now.x >= scan.x0 && now.x <= (next?.x1 ?? scan.x1) && x >= Math.min(scan.x0, start!) && x <= end!) return scan.i;
   let best: BarCell | null = null;
   let dist = Infinity;
   for (const c of bar.cells) {
@@ -126,18 +142,15 @@ export function frameAt(bar: TimeBar, x: number): number | null {
   return best ? best.i : null;
 }
 
-/** The warning's line: from when it was sent, or begins, to its end, or to the end of the bar when it goes on longer (`open`). Null when none of it is in view. */
-export function warningSpan(bar: TimeBar, from: number, until: number): { x0: number; x1: number; open: boolean } | null {
-  // Only under the scans and the estimate: hours into the model it would say more than anyone knows.
-  const near = bar.parts.filter((p) => p.kind !== "model").at(-1);
-  if (!near || until <= from) return null;
-  const first = bar.cells[0]?.from ?? bar.hour?.from;
-  if (first == null || until <= first) return null;
-  const x0 = from <= first ? 0 : xOf(bar, from);
-  if (x0 == null || x0 >= near.x1) return null;
-  const end = xOf(bar, until);
-  const open = end == null || end > near.x1;
-  return { x0, x1: open ? near.x1 : end, open };
+/**
+ * The frame a press on the word "Now" goes to: the newest scan. Once that's an hour old or more (the device slept), what
+ * the bar has at "Now", as for a pull there: the model's frame.
+ */
+export function frameNow(bar: TimeBar, now: number): number | null {
+  const scan = newestScan(bar);
+  if (scan && now - scan.to < HOUR_MS) return scan.i;
+  const x = xOf(bar, now);
+  return x == null ? null : frameAt(bar, x, { x, hold: 0 });
 }
 
 /* ---------- the words under it ---------- */

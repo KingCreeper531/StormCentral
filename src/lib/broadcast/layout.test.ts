@@ -51,6 +51,8 @@ const CASES: Record<string, Partial<AirInput>> = {
   "a flash flood emergency in Spanish": { t: es, lead: warnings.at(-24)! },
   "a dangerous severe storm in Spanish": { t: es, lead: { ...severe, tags: ["PDS"] } },
   "a warning for another day": { lead: alert({ event: "Excessive Heat Warning", ends: "2019-05-20T01:00:00Z", color: "#c71585" }) },
+  "a warning until midnight tonight": { lead: { ...severe, ends: "2019-05-18T05:00:00Z", expires: "2019-05-18T05:00:00Z" } },
+  "a warning until midnight on another day, in Spanish": { t: es, lead: alert({ event: "Excessive Heat Warning", ends: "2019-05-23T05:00:00Z", color: "#c71585" }) },
   "paused, large ticker": { sign: "paused", look: cleanLook({ tickerLarge: true, tickerLabel: "WEATHER ALERTS NOW", tickerCodes: true }) },
   "a ticker that runs": { look: cleanLook({ tickerMode: "scroll", tickerMessage: "drycreek.example | Stay safe" }) },
   "no warning picked": { lead: null },
@@ -89,6 +91,21 @@ describe("the picture's shape", () => {
     expect(square.W).toBeCloseTo(1920);
     expect(square.H).toBeGreaterThan(1080);
     expect(airFormat(1920, 1080, "tall").tall).toBe(true);
+  });
+});
+
+describe("on a phone, whose clock lies over the picture", () => {
+  it("starts below the clock, whatever is on it", () => {
+    const f = { ...airFormat(412, 915), clear: 52 / (412 / 1080) };
+    for (const [name, p] of Object.entries(CASES)) {
+      const l = layoutAir(airModel(input(p)), f, measure);
+      for (const w of words(l)) if (w.y < f.H / 2) expect(w.y - w.size * 0.75, `${name}: ${w.text}`).toBeGreaterThanOrEqual(f.clear - 1);
+      expect(l.free.h, name).toBeGreaterThan(200);
+    }
+  });
+
+  it("stays as it was where no clock is", () => {
+    for (const p of Object.values(CASES)) expect(layoutAir(airModel(input(p)), { ...airFormat(1080, 1920), clear: 0 }, measure)).toEqual(draw(p, [1080, 1920]));
   });
 });
 

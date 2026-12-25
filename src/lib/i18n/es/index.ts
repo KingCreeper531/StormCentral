@@ -33,6 +33,7 @@
  */
 import { ADDONS } from "./addons";
 import { ALERTS } from "./alerts";
+import { AUTO_OUTLOOK } from "./auto-outlook";
 import { AVIATION } from "./aviation";
 import { BROADCAST } from "./broadcast";
 import { COMMON } from "./common";
@@ -49,12 +50,17 @@ import { MODES } from "./modes";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PRACTICE } from "./practice";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
+import { PUSH } from "./push";
 import { RADAR } from "./radar";
 import { SENTENCES } from "./sentences";
+import { OUTLOOK_RECORD } from "./outlook-record";
+import { RECORD } from "./record";
 import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
+import { WHAT_CAME } from "./what-came";
 
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
@@ -70,15 +76,21 @@ export const ES: Readonly<Record<string, string>> = {
   ...SETTINGS,
   ...ALERTS,
   ...NOTIFY,
+  ...PUSH,
   ...PRO,
   ...GUIDE,
   ...AVIATION,
   ...BROADCAST,
   ...NEWS,
   ...HISTORY,
+  ...OUTLOOK_RECORD,
+  ...WHAT_CAME,
+  ...RECORD,
   ...OPENING,
   ...ADDONS,
+  ...PRACTICE,
   ...PRIVACY,
   ...SENTENCES,
   ...LAYERS,
+  ...AUTO_OUTLOOK,
 };

@@ -87,7 +87,7 @@ Rules:
 | `icon-mono.svg` | One colour, from about 32 px (Android's themed icon) |
 | `icon-mono-small.svg` | One colour, smaller (status bar, Mac menu bar) |
 
-`public/icon.svg` has the two small ones on the rounded tile and picks by size. The app, the website, the live stream and the Shorts' header bars show it. `src/app/icon.svg` and `website/assets/icon.svg` are the same file. It picks by the size in the page, not by the screen's pixels: an `<img>` of 20 px or less needs `srcset` with the small drawing for sharp screens, as in the website's example alerts (`website/assets/icon-small.svg`).
+`public/icon.svg` has the two small ones on the rounded tile and picks by size. The app, the website and the Shorts' header bars show it. `src/app/icon.svg` and `website/assets/icon.svg` are the same file. It picks by the size in the page, not by the screen's pixels: an `<img>` of 20 px or less needs `srcset` with the small drawing for sharp screens, as in the website's example alerts (`website/assets/icon-small.svg`).
 
 ### 3.2 Layout variables
 

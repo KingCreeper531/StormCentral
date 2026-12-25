@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useSearchParams } from "next/navigation";
 import { useNews, useNewsStory } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
@@ -184,7 +184,7 @@ function StoryLinks({ title, items }: { title: string; items: NewsItem[] }) {
       <h2 className={SECTION_TITLE}>{title}</h2>
       <ul className="mt-1 divide-y divide-line">
         {items.map((i) => (
-          <li key={i.id}>
+          <li key={i.id} className="wrap-break-word">
             <Link href={newsHref(i)} className="group block py-3">
               <span className="note flex gap-2.5">
                 <span className="truncate font-semibold">{i.publisher}</span>

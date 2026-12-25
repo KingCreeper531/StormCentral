@@ -2,6 +2,7 @@
  * What the note on a map zoomed in to its streets says: how old the scan on screen is, and that radar isn't exact to a
  * street. The map draws streets and houses there, far finer than the radar sees.
  */
+import type { PlaceZone } from "../clock";
 import type { Translator } from "../i18n/core";
 import { untilIn } from "../weather/view";
 import type { RadarFrame } from "./frames";
@@ -21,7 +22,7 @@ export type NotedFrame = Pick<RadarFrame, "time" | "approximate" | "forecast" | 
 
 export interface ScanMoment {
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   /** Looking back at a past date: an age would count from the moment looked at. */
   archived: boolean;
 }
@@ -35,7 +36,7 @@ export function scanAge(f: NotedFrame, moment: ScanMoment, t: Translator): strin
 function age(f: NotedFrame, { now, timeZone, archived }: ScanMoment, t: Translator): string {
   // The clock alone: the time bar has the day.
   const time = untilIn(timeZone, f.time, f.time, t);
-  if (f.nowcast) return t("Our forecast for {time}, not a scan.", { time });
+  if (f.nowcast) return t("Our estimate for {time}, not a scan.", { time });
   if (f.forecast) return t("Model forecast for {time}, not a scan.", { time });
   if (archived) return t("Scan from {time}.", { time });
   const m = Math.round((now - f.time) / 60_000);

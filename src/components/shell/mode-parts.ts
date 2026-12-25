@@ -1,19 +1,42 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { create } from "zustand";
+import { readEarlyStorms } from "@/hooks/queries";
 import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
-import { modesAhead, openingMode, type Connection } from "@/modes/ahead";
+import type { Connection } from "@/lib/connection";
+import { askRest } from "@/lib/early";
+import { savedLang } from "@/lib/i18n/lang";
+import { loadWords } from "@/lib/i18n/words";
+import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
+import { loadOwnMap } from "../map/own-map-code";
+
+/** The page's own code took longer than this to come in, ms: a slow line, or a slow phone. */
+const SLOW_START_MS = 1_500;
+/** The radar's code waits this long at most for what shows the place's warnings. */
+const WARNINGS_FIRST_MS = 4_000;
+let warningsFirst: Promise<unknown> = Promise.resolve();
+
+/**
+ * On a slow line the radar's code is by far the largest file, and what comes beside it takes as long as it does: the
+ * warning for the place, long on the phone, waited seconds for the few KB that read it. So those come first, and the
+ * loading screen shows it (app-shell: MapLoading). On a fast line they all come at once.
+ */
+export function afterWarnings(ready: readonly (Promise<unknown> | undefined)[], started: number): Promise<unknown> {
+  if (started < SLOW_START_MS) return Promise.resolve();
+  return Promise.race([Promise.allSettled(ready), new Promise((r) => setTimeout(r, WARNINGS_FIRST_MS))]);
+}
 
 /** Each mode is its own chunk: what is on screen first doesn't wait for the others. */
 export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   daily: () => import("../modes/daily-mode").then((m) => m.DailyMode),
-  severe: () => import("../modes/severe-mode").then((m) => m.SevereMode),
-  drone: () => import("../modes/drone-mode").then((m) => m.DroneMode),
-  angler: () => import("../modes/angler-mode").then((m) => m.AnglerMode),
-  air: () => import("../modes/air-mode").then((m) => m.AirMode),
-  professional: () => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace),
+  severe: () => warningsFirst.then(() => import("../modes/severe")).then((m) => m.Severe),
+  drone: () => import("../modes/drone-mode").then((m) => m.DroneModePage),
+  angler: () => import("../modes/angler-mode").then((m) => m.AnglerModePage),
+  air: () => import("../modes/air-mode").then((m) => m.AirModePage),
+  professional: () => import("../pro/professional-page").then((m) => m.ProfessionalPage),
 };
 
 /** The typeface of the figures on the radar, the rivers and the like. Daily starts without it (app/layout), so it comes with the other modes' code. */
@@ -34,15 +57,34 @@ export function loadOpeningCode() {
     /* site data is blocked: the app starts with its defaults */
   }
   const mode = openingMode(window.location.search, saved);
-  void preloadPart(MODE_CODE[mode]);
-  warmBrowserFeeds();
-  if (mode !== "daily") loadFiguresFont();
+  // The words too: the page isn't drawn before it can speak its language.
+  warningsFirst = afterWarnings([warmBrowserFeeds(), loadWords(savedLang(saved))], performance.now());
+  void preloadPart(MODE_CODE[mode]).then(askRest);
+  if (window.__ownMap) void warningsFirst.then(loadOwnMap).catch(() => {}); // the map asks again
+  if (mode !== "daily") void warningsFirst.then(loadFiguresFont);
+}
+
+/** What decides the radar's first tab is read while the radar's code comes in. */
+export function useEarlyStorms() {
+  const qc = useQueryClient();
+  useEffect(() => readEarlyStorms(qc), [qc]);
 }
 
 /** The screen in front has this long to itself before other modes' code is asked for. */
 const FIRST_SCREEN_MS = 4000;
 /** While its feeds are still on their way, look again after this. */
 const BUSY_MS = 1000;
+
+const useQuiet = create(() => ({ quiet: false }));
+/** For <Link prefetch>: the page behind a link that's always there waits for the same quiet moment, or its code would share a slow line with the first screen's. */
+export const useLinkAhead = () => (useQuiet((s) => s.quiet) ? null : false);
+
+/** Calls `begin` once the open mode's code is in, or can't be had; what's returned calls it off. On a slow line the others' code would share the line with it. */
+export function onceOpen(open: ModeId, begin: () => void): () => void {
+  let on = true;
+  void preloadPart(MODE_CODE[open]).then(() => on && begin());
+  return () => void (on = false);
+}
 
 /** Once the open mode has settled, the others' code comes in while nothing else goes on: the first switch to each is as quick as the next. */
 export function useModesAhead(mode: ModeId, ready: boolean) {
@@ -55,6 +97,7 @@ export function useModesAhead(mode: ModeId, ready: boolean) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let idle: number | undefined;
     const next = async () => {
+      useQuiet.setState({ quiet: true });
       const id = left.shift();
       if (!id) return;
       loadFiguresFont();
@@ -70,9 +113,10 @@ export function useModesAhead(mode: ModeId, ready: boolean) {
         else void next();
       }, ms);
     };
-    wait(FIRST_SCREEN_MS);
+    const callOff = onceOpen(mode, () => wait(FIRST_SCREEN_MS));
     return () => {
       stopped = true;
+      callOff();
       clearTimeout(timer);
       if (idle != null) cancelIdleCallback(idle);
     };

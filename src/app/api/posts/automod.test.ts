@@ -13,6 +13,11 @@ vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/ser
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), getSessionUser: async () => session.user, createSession: async () => {} }));
 const limits = vi.hoisted(() => ({ rateLimit: vi.fn<(key: string, limit: number, windowMs: number) => Promise<{ ok: boolean }>>(async () => ({ ok: true })) }));
 vi.mock("@/lib/server/rate-limit", () => ({ ...limits, clientIp: () => "test" }));
+// Visitors share an answer for a few seconds (lib/server/shared-posts.test.ts); here each look is a new one.
+vi.mock("@/lib/server/shared-posts", async (orig) => {
+  const { listPosts } = await import("@/lib/server/community-repo");
+  return { ...(await orig<typeof import("@/lib/server/shared-posts")>()), postsForVisitors: (q: import("@/lib/server/community-repo").FeedQuery) => listPosts(q, null) };
+});
 vi.mock("@/lib/server/reverse-geocode", () => ({ placeNameAt: async () => "Norman, OK" }));
 const mping = vi.hoisted(() => ({ sendPostToMping: vi.fn(async () => {}) }));
 vi.mock("@/lib/server/mping", () => ({ mpingEnabled: () => true, ...mping }));
@@ -71,6 +76,14 @@ beforeEach(() => vi.clearAllMocks());
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("a report", () => {
+  it("is named by the server, not in the kilometres and Spanish of the phone it came from", async () => {
+    for (const place of ["5 km al NO de Norman, OK", "3 mi N of Norman, OK", "My location"]) {
+      const r = await report(BEN, `Wall cloud to the southwest ${place.length}`, { place });
+      expect((await feed(null)).find((p) => p.id === r.id)?.place).toBe("Norman, OK");
+    }
+    const r = await report(BEN, "Rope funnel, no rotation now", { place: "Moore, OK" });
+    expect((await feed(null)).find((p) => p.id === r.id)?.place).toBe("Moore, OK");
+  });
   it("goes up as before when nothing is wrong with it", async () => {
     const r = await report(ANA, "Shelf cloud moving in, damn that's pretty");
     expect(r).toEqual({ status: 201, id: expect.any(String) });

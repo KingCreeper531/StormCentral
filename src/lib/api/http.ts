@@ -1,3 +1,7 @@
+import { hearServer, moment } from "../device-clock";
+import type { InHelpings } from "../feeds/browser";
+import { askedAgo, takeEarly } from "../early";
+import { eitherWayWith } from "./either-way";
 import { HttpError, isTransient, usedUp } from "./http-error";
 
 export { HttpError, isTransient };
@@ -14,6 +18,8 @@ export function whyFailed(err: unknown): string {
   if (err instanceof TypeError) return "Check your connection and try again."; // what fetch() throws without one
   if (err instanceof HttpError) {
     if (usedUp(err)) return "Too many requests from this connection for now. Try again later.";
+    // Open-Meteo's limit for a minute, in its own words.
+    if (/API request limit/i.test(err.message)) return "Too many requests from this connection. Try again in a minute.";
     if (/^[A-Z].*\.$/.test(err.message) && !/^Upstream\b/.test(err.message)) return err.message;
   }
   return "The service isn't answering right now. Try again in a few minutes.";
@@ -38,8 +44,10 @@ export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750, mayPass
 /** Wait before retry `n` (0-based): 1, 2, 4, 8 … seconds up to 30, with jitter so many tabs don't retry in step. */
 export const retryDelay = (n: number) => Math.min(30_000, 1_000 * 2 ** n) * (0.75 + Math.random() * 0.5);
 
-export interface GetJsonOptions extends RequestInit {
+export interface GetJsonOptions<T = unknown> extends RequestInit {
   timeoutMs?: number;
+  /** For the hazard map in a browser: see feeds/browser.ts. */
+  helpings?: InHelpings<T>;
 }
 
 /** Combine a caller's abort signal with a timeout (falls back gracefully on older engines). */
@@ -51,7 +59,7 @@ export function withTimeout(signal: AbortSignal | null | undefined, timeoutMs: n
 }
 
 /** fetch → JSON with timeout, abort propagation and typed errors. */
-export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...init }: GetJsonOptions = {}): Promise<T> {
+export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, helpings, ...init }: GetJsonOptions<T> = {}): Promise<T> {
   // The Android app is a static bundle with no server: its /api routes run in-process.
   // (Inline env check so web builds drop this branch and the lazy chunk entirely.)
   if (process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" && url.startsWith("/api/")) {
@@ -60,23 +68,31 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
   }
   // On the web, a few heavy or per-location feeds run in the browser (see feeds/browser.ts), with the server as fallback.
   if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && typeof window !== "undefined" && BROWSER_FEED.test(url)) {
-    const { browserFeed } = await import("../feeds/browser");
-    return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs));
+    return eitherWay<T>(
+      /^\/api\/alerts/.test(url),
+      ({ browserFeed }) => browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs), helpings),
+      () => fetchJson<T>(url, init, withTimeout(signal, timeoutMs)),
+    );
   }
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
 }
 
-/** Gets the code of those feeds before the first of them is asked for. */
-export function warmBrowserFeeds() {
-  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") void import("../feeds/browser").catch(() => {}); // getJson() asks again
+const eitherWay = eitherWayWith(() => import("../feeds/browser"));
+
+/** Gets the code of those feeds before the first of them is asked for. The promise never fails. */
+export async function warmBrowserFeeds(): Promise<void> {
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") await import("../feeds/browser").catch(() => {}); // getJson() asks again
 }
 
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
-export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history)\/?(\?|$)/;
+export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history|past-warnings)\/?(\?|$)/;
 
 /** `begun` is called once the answer begins to arrive. */
 async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
-  const res = await fetch(url, { ...init, signal });
+  const early = await takeEarly(url, signal);
+  const sentAt = moment(early ? askedAgo(early) : 0);
+  const res = early ?? (await fetch(url, { ...init, signal }));
+  if (typeof window !== "undefined" && url.startsWith("/")) hearServer(res, sentAt);
   begun?.();
   if (!res.ok) {
     let detail = "";

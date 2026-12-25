@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { qk, useSession, useSpotterWarnings } from "@/hooks/queries";
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { useNow } from "@/hooks/use-now";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { compassPoint, pointInRing, type LatLon } from "@/lib/geo";
@@ -80,8 +81,8 @@ function usePlaces(storm: LatLon | null, ring: Ring | null) {
     const id = setTimeout(async () => {
       const [place, ...names] = await Promise.all([storm ? placeAt(storm) : Promise.resolve(null), ...(ring ? samplePoints(ring).map(placeAt) : [])]);
       if (!alive) return;
-      // "Norman, OK" → "Norman"; "Wayne Township, Noble County, OH" → "Wayne Township".
-      const locations = [...new Set(names.filter((n): n is string => !!n).map((n) => n.split(",")[0]!.trim()))].slice(0, 12);
+      // "Norman, OK" → "Norman"; "Wayne Township, Noble County, OH" → "Wayne Township". Between towns ("3 mi N of Norman, OK") there is none to list.
+      const locations = [...new Set(names.filter((n): n is string => !!n && !/^\d/.test(n)).map((n) => n.split(",")[0]!.trim()))].slice(0, 12);
       setState({ key, place, locations });
     }, 900);
     return () => {
@@ -407,7 +408,7 @@ export function WarnGenPanel({ timeZone }: { timeZone?: string }) {
 
       <section className="space-y-1.5 border-t border-line pt-3">
         <h3 className="font-semibold text-ink">{t("Spotter network warnings")}</h3>
-        {!active.length && !ended.length && <p className="text-ink-2">{t("None right now.")}</p>}
+        {!active.length && !ended.length && <p className="text-ink-2">{t(tellsNone(list, now, NONE_MS.cells) ? "None right now." : list.isError ? "Not available right now." : "Loading")}</p>}
         {[...active, ...ended].map((w) => (
           <div key={w.id} className={cn("rounded-[4px] border border-line p-2", w.status !== "active" && "opacity-60")}>
             <div className="flex items-start gap-2">

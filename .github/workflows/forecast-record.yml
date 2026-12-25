@@ -1,0 +1,64 @@
+# How close was the forecast? Once a day saves what the app says for the days ahead at 280 airports, and compares what it
+# said before with what was measured there (record/README.md has the rules). The files go to the forecast-record-data
+# branch, which holds only them and two vercel.json files that turn Vercel off for it: a run never touches main or
+# starts a deploy. The app reads record.json from there.
+# A source that is down is a warning on the run's page and a gap in the record, and mails nobody. The run fails only when
+# nothing could be saved three days in a row.
+name: Forecast record
+on:
+  schedule:
+    # 9:20 AM and 12:50 PM Eastern in winter (an hour later in summer). The second one adds only what the first one missed.
+    - cron: "20 14 * * *"
+    - cron: "50 17 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: forecast-record
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build
+        run: npx --yes esbuild@0.28.2 record/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/record.mjs" --log-level=warning
+      - name: Get the record so far
+        run: |
+          branch=forecast-record-data
+          # 2 means there's no such branch yet; anything else is GitHub not answering, which isn't the same.
+          found=0; bash scripts/try-again.sh git ls-remote --exit-code --heads origin "$branch" > /dev/null || found=$?
+          if [ "$found" = 0 ]; then
+            bash scripts/try-again.sh git fetch --depth=1 origin "$branch"
+            git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
+            git -C "$RUNNER_TEMP/data" switch -c "$branch"
+          elif [ "$found" = 2 ]; then
+            git worktree add --orphan -b "$branch" "$RUNNER_TEMP/data"
+          else
+            echo "::error::Couldn't get the $branch branch."; exit 1
+          fi
+      - name: Save, measure and count
+        env:
+          RECORD_DIR: ${{ runner.temp }}/data
+        run: node "$RUNNER_TEMP/record.mjs"
+      - name: Publish
+        working-directory: ${{ runner.temp }}/data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p website
+          for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$f"; done
+          git add -A
+          git commit -q -m "Forecast record, $(date -u +%Y-%m-%dT%H:%MZ)"
+          for wait in 0 10 30 90; do
+            sleep "$wait"
+            if git push origin forecast-record-data; then exit 0; fi
+          done
+          echo "::warning::The files couldn't be published. The next run tries again."
+      - name: Nothing saved for three days
+        run: |
+          if [ -e "$RUNNER_TEMP/record-failed" ]; then echo "::error::No forecast was saved three days in a row."; exit 1; fi

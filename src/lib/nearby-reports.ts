@@ -4,7 +4,7 @@
  * (components/community/nearby-reports).
  */
 import type { PostDto } from "./community";
-import { reportTitle } from "./feeds/storm-parse";
+import { reportTitle } from "./feeds/report-words";
 import type { StormReport } from "./feeds/storm-reports";
 import { haversineKm, type BBox, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
@@ -13,6 +13,7 @@ export type NearbyReport =
   | { kind: "lsr"; id: string; at: number; km: number; report: StormReport }
   | { kind: "post"; id: string; at: number; km: number; post: PostDto };
 
+export { LSR_HOURS } from "./early";
 const HOUR_MS = 3_600_000;
 
 /** The reports of the last `hours` within `radiusKm`, newest first. A report's clock can run a little ahead of ours. */

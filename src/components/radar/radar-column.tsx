@@ -4,7 +4,6 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useHeight } from "@/hooks/use-height";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow } from "@/lib/opening";
 import { cn } from "@/lib/utils";
@@ -12,10 +11,12 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { AlertRow, CheckLine, OpeningLead, StormTracking } from "../opening";
 import { PlaceHeader } from "../shell/place-header";
 import { IconButton } from "../ui/button";
+import { useLowColumn } from "./column-size";
 import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
 import { SelectionDetail, type ActiveSelection, type Selection } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+import { ReadingLine } from "./reading-line";
 
 /** The warning's line at the top while its slab is scrolled away; the tabs stop under it. Taller with larger text. */
 const LINE_H = 44;
@@ -45,7 +46,7 @@ export interface RadarColumnProps {
  */
 export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selection, detail, onBack, onHide, actions, width }: RadarColumnProps) {
   const t = useT();
-  const low = useMediaQuery("(max-height: 799px)");
+  const low = useLowColumn();
   const box = useRef<HTMLDivElement>(null);
   const lead = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
@@ -100,13 +101,14 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
             </div>
             <StormTracking model={opening} mapped={mapped && "keyed"} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
             <CheckLine model={opening} className="border-t-0 px-4 md:px-6" />
+            <ReadingLine model={opening} className="border-t border-line px-4 py-2.5 md:px-6" />
           </div>
           <div ref={tabs} className="sticky z-[2] border-y border-line bg-surface-1" style={{ top: lineH }}>
             <PanelTabs items={items} value={tab} onChange={choose} />
           </div>
           {/* What the keyboard reaches in the list stops below the warning's line and the tabs, not under them. */}
           <div className="[&_:is(a,button,input,select)]:scroll-mt-[var(--stuck)] [&_:is(a,button,input,select)]:scroll-mb-2" style={{ "--stuck": `${lineH + 56}px` } as React.CSSProperties}>
-            <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
+            <TabBody tab={tab} data={d} selection={selection} actions={actions} />
           </div>
         </div>
         {warning && gone && !detail && (

@@ -18,7 +18,7 @@
     <meta property="og:url" content="https://www.stormcentralwx.com/discoveries" />
     <meta property="og:site_name" content="Storm Central" />
     <meta property="og:title" content="Weather discoveries | Storm Central" />
-    <meta property="og:description" content="When an app says 30% for tomorrow, it can mean about 60%. What we found when we checked forecasts and radar against what really happened, and what didn't work." />
+    <meta property="og:description" content="When an app shows only the wettest hour's chance, 30% for tomorrow can mean about 60%. What we found when we checked forecasts and radar against what really happened, and what didn't work." />
     <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-4.jpg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
@@ -111,15 +111,15 @@
             </div>
           </dl>
           <p>
-            In the charts, every bar starts at zero, and blue is what the headline is about. A range shows how far a number could move with
-            other days. 95% ranges are a little wider than 90% ones.
+            In the charts, every bar starts at zero, and blue is what the headline is about. A range shows how far a number could move with other
+            days. 95% ranges are a little wider than 90% ones.
           </p>
         </details>
 
         <article class="find" id="rain-chance" aria-labelledby="rain-chance-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted on 31 new days</span></p>
-            <h3 id="rain-chance-t">When an app says 30% for tomorrow, it can mean about 60%</h3>
+            <h3 id="rain-chance-t">When an app shows only the wettest hour's chance, 30% for tomorrow can mean about 60%</h3>
             <p>
               Some forecasts give a day the chance of rain of its wettest hour. That number is far too low, because the other hours can bring rain
               too. When the wettest hour said 30%, it rained on 63 of 100 days.
@@ -166,27 +166,37 @@
 
         <article class="find" id="snow-on-radar" aria-labelledby="snow-on-radar-t">
           <div class="find-text">
-            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 24 new storms</span></p>
-            <h3 id="snow-on-radar-t">At more than half of the snow reports, the radar map showed next to nothing</h3>
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted twice, at different moments</span></p>
+            <h3 id="snow-on-radar-t">When airports reported light snow, NOAA's radar map was empty there about a third of the time</h3>
             <p>
-              When airport stations reported snow, NOAA's national radar maps showed something there only 43 to 45 times out of 100. One known reason:
-              snow clouds are low, and far from a radar the beam passes above them.
+              At 36 of 100 reports of light snow, NOAA's national radar map had nothing at all over that airport. At 54 of 100 it had nothing, or
+              only the faintest colors.
             </p>
             <p>
-              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed something at 59 of 100. About two thirds of
-              that gain would come on NOAA's maps too.
+              It happened more often far from a radar: at 22 of 100 reports under 60 miles, and at 47 of 100 from 60 to 120 miles. One known reason:
+              snow clouds are low, and far away the beam passes above them.
             </p>
+            <p>
+              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, did better. At 24 random moments of 2025 and 2026 it
+              showed more than a trace at 59 of 100 reports of snow, NOAA's maps at 43 to 45.
+            </p>
+            <p class="find-note">An empty radar map doesn't mean that no snow is falling. Look out of the window, or at what the nearest airport reports.</p>
             <p class="find-known">
               Already known: light snow and drizzle from shallow clouds
               <a href="https://www.weather.gov/iwx/wsr_88d">&ldquo;are not necessarily detected&rdquo;</a>, says the weather service.
             </p>
           </div>
           <figure class="fig">
-            <figcaption>When an airport reported snow, the radar map showed something</figcaption>
+            <figcaption>How many airport reports had nothing, or next to nothing, on the radar map over the airport</figcaption>
+            <p class="bars-of">Nothing at all</p>
             <ul class="bars whole">
-              <li class="hit"><span>NOAA's base map</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
-              <li class="hit"><span>NOAA's lowest-beam map</span> <b>45 of 100</b><i style="--w: 45.3%"></i></li>
-              <li><span>Our test map</span> <b>59 of 100</b><i style="--w: 58.8%"></i></li>
+              <li class="hit"><span>Light snow</span> <b>36 of 100</b><i style="--w: 36%"></i></li>
+              <li><span>Light rain</span> <b>26 of 100</b><i style="--w: 26%"></i></li>
+            </ul>
+            <p class="bars-of">Nothing, or only a trace</p>
+            <ul class="bars whole">
+              <li class="hit"><span>Light snow</span> <b>54 of 100</b><i style="--w: 54%"></i></li>
+              <li><span>Light rain</span> <b>29 of 100</b><i style="--w: 29%"></i></li>
             </ul>
             <div class="pic">
               <svg viewBox="0 0 320 122" aria-hidden="true">
@@ -207,22 +217,50 @@
             <dl>
               <dt>The test</dt>
               <dd>
-                We compared the maps with what airport stations reported at the same minute, in 24 storms nobody had used while building: 2,981
-                reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+                We took NOAA's archived radar map at 44 random moments from 2021 to 2026, 20 from the whole year and 24 from November to March. We
+                compared it with reports made within 10 minutes, from airports in the lower 48 whose sensor can tell rain from snow. A report counts
+                when only one kind of weather was falling. &ldquo;Nothing at all&rdquo; means no echo of any strength. A trace is an echo under 5 dBZ,
+                which the map still colors.
               </dd>
               <dt>More numbers</dt>
               <dd>
-                Light rain, 1,175 reports: NOAA's two maps showed 74 and 72 of 100, ours 77. Moderate and heavy rain, 277 reports: 92 and 91, ours
-                92. Far from every radar, the lowest-beam map showed something at 46 of 100 stations with rain or snow (150 to 200 km, 93 to 125
-                miles) and at 27 of 100 beyond that. Those two are from the earlier cases we built with. By our calculation, 35% of the land in
-                the US has no radar beam lower than 3 km (10,000 feet) above the sea. In the West it's 68%.
+                Light snow, 1,592 reports at 35 moments. Nothing at all: 36 of 100 over the airport (95% range 30 to 42), 24 within 5 miles and 19
+                within 10. Nothing, or only a trace: 54 (49 to 59), 30 and 24. Farther than 120 miles from a radar, 82 of 100 had nothing at all, but
+                that's from only 67 reports. Light rain, 2,092 reports at 44 moments: nothing at all at 26 (24 to 29), nothing or a trace at 29 (26
+                to 32). Moderate or heavy snow, only 130 reports: nothing at all at 19 (11 to 33).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                We counted twice, separately and with no moment in common. The numbers here are from the second count. The first found more misses:
+                nothing at all at 40 and 43 of 100 on its two sets of days, and nothing or a trace at 59 and 61. We don't know why. So &ldquo;about a
+                third&rdquo; is the low side.
               </dd>
               <dt>What it doesn't tell you</dt>
               <dd>
-                Very faint echo (under 5 dBZ) counts as nothing here, and a snow report can mean very light snow. We didn't measure how much of it is
-                because of low clouds. These are 24 storms, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
-                ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. It's a test and not in the
-                app.
+                How much snow it was: a report of light snow can mean a few flakes. The airports' sensors count as the truth here, and they can be
+                wrong, for instance when the wind blows snow around. We didn't measure how much of it is because of low clouds. Light snow also gives
+                a weak echo. We looked at NOAA's national map only, and a single radar's own picture may show more. Alaska wasn't counted.
+              </dd>
+              <dt>Our test map: the test</dt>
+              <dd>
+                We compared the maps with what airport stations reported at the same minute, at 24 moments nobody had used while building. They were drawn
+                at random from January 2025 to December 2026. That gave 2,981 reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+              </dd>
+              <dt>Our test map: more numbers</dt>
+              <dd>
+                Snow, 741 reports: NOAA's base map showed more than a trace at 43 of 100, its lowest-beam map at 45, ours at 59. Light
+                rain, 1,175 reports: 74, 72 and 77. Moderate and heavy rain, 277 reports: 92, 91 and 92. Far from every radar, the lowest-beam map
+                showed more than a trace at 46 of 100 stations with rain or snow (150 to 200 km, 93 to 125 miles) and at 27 of 100 beyond that. Those two are from the earlier cases we built with. By our calculation, 35% of the land in
+                the US has no radar beam lower than 3 km (10,000 feet) above the sea. In the West it's 68%.
+              </dd>
+              <dt>Our test map: what it doesn't tell you</dt>
+              <dd>
+                More than a trace means 5 dBZ or more. Fainter echo wasn't counted here; the count of light snow above has it for NOAA's map.
+                These are 24 moments, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
+                ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. Much of our map's lead
+                could be had on NOAA's maps too: with the same learning from
+                airport reports and the same forecast, they got about two thirds of it. That was counted for rain and snow together, on the 51 moments we
+                built with, and not for snow alone. Our map is a test and not in the app.
               </dd>
             </dl>
           </details>
@@ -332,6 +370,71 @@
           </details>
         </article>
 
+        <article class="find" id="line-swirls" aria-labelledby="line-swirls-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 179 days kept closed until the end</span></p>
+            <h3 id="line-swirls-t">In a line of storms, the tornado's swirl tended to be taller, with heavier rain</h3>
+            <p>
+              Storms often join into a line, and in it the wind can turn strongly at several places at once: swirls. We compared the one that made a tornado
+              8 to 13 minutes later with the others in the same line at the same minute. In 71 of 100 cases, the tornado's swirl was
+              above the average of the others in height and heavy rain, taken together. In 29 it was not. Half of the tornado's swirls reached higher than
+              about 17,000 feet, half of the others higher than about 10,000. Swirls of the same strength showed the difference too.
+            </p>
+            <p>
+              But it hardly helps to pick the right one. The strongest swirl was the tornado's in 68 of 100 cases, and in 32 it was not. With height and
+              rain added it was 72, and we can't say that this small step is real.
+            </p>
+            <p class="find-note">
+              No swirl is harmless. Low ones with little rain made tornadoes too, and many tornadoes in lines had no swirl to see ten minutes before. In a
+              warning, take shelter, whatever the radar shows.
+            </p>
+            <p class="find-known">
+              The two signs aren't our idea: <a href="https://doi.org/10.1175/waf-d-23-0144.1">a study of 2024</a> names them, and we've only seen excerpts
+              of it. What we add is the comparison inside one line at the same minute.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Several swirls in one line: how often was this one the tornado's?</figcaption>
+            <ul class="bars whole">
+              <li><span>Picked by chance</span> <b>38 of 100</b><i style="--w: 38%"></i></li>
+              <li><span>The strongest swirl</span> <b>68 of 100</b><i style="--w: 68%"></i></li>
+              <li class="hit"><span>Strength, height and rain together</span> <b>72 of 100</b><i style="--w: 72%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: swirls in a line of storms</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We went through the 8,152 official tornadoes on the days kept closed for the final test, from 2013 to 2025. 339 could be compared: in a line
+                of storms, about 9 to 62 miles from a radar, with a swirl to see 8 to 13 minutes before, others beside it, and no tornado from the same swirl in
+                the hour before. Swirls that looked like radar noise were taken out by a fixed check. Two AI readers, each without the
+                other's answers and without knowing which swirl made the tornado, judged all 567 lines and all 1,058 swirls that were left. What would count
+                as a yes was written down first, and nothing was changed once the closed days were open.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                A case is one tornado's swirl with the other swirls of its line, 314 of them with the values needed. With the swirl's strength accounted for, the odds of being the tornado's swirl were 2.02 times as high for each step up in height and rain
+                together (95% range 1.62 to 2.64); on the days we worked it out on, 1.62 (1.26 to 2.10). A step is one standard deviation, about as far
+                as a swirl usually is from the average. For height alone that was about 7,600 feet (2.3 km). The 71 of 100 and the heights were counted after
+                the result was in, and they decided nothing. 72 of 100 of the other swirls were only a stronger spot on a long band of changing wind. With that accounted for it's 1.84 (1.49 to 2.44). Among swirls of their own only it was 2.13 (1.14 to 6.78), from just 52 cases, so very rough. With a wrong swirl called the tornado's, it's 1.01: no difference, as it should be.
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                It held on days kept closed for this. Other tests of ours had used some of them, though never for swirls in lines. On the days no test had used
+                it was 1.50 (0.76 to 3.41), too few cases to say anything alone. Which of the two signs matters more isn't settled, and neither is why.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It covers about 1 in 8 of the tornadoes in lines at that distance. Most of the others had no clear swirl ten minutes before, came from a
+                swirl that already had a tornado, or had no other swirl to compare with. The rest dropped out in our checks. And we
+                started from known tornadoes, so we can't say how many tall, rainy swirls make none. Nothing here tells which swirl on today's radar is
+                dangerous.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="storm-moved-on" aria-labelledby="storm-moved-on-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on 32 storm hours of 2026</span></p>
@@ -388,7 +491,8 @@
               a second forecast. Tomorrow's high was then off by 2.1&nbsp;°F and the low by 2.5, closer than either forecast alone.
             </p>
             <p>
-              In Europe a mix of twelve forecasts, corrected with airports nearby, made tomorrow's miss 12 to 15% smaller and day 5's 16 to 19%.
+              In Europe we mixed twelve forecasts and corrected them with airports nearby. The miss was 12 to 15% smaller than with one alone for tomorrow, and
+              16 to 19% smaller for day 5.
             </p>
             <p class="find-known">
               Long known: NOAA builds its National Blend of Models on this idea.
@@ -486,6 +590,131 @@
             </dl>
           </details>
         </article>
+
+        <article class="find" id="town-myth" aria-labelledby="town-myth-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on weeks of 2009 to 2026 kept closed until the end</span></p>
+            <h3 id="town-myth-t">&ldquo;The river protects our town&rdquo;: we found no sign of it</h3>
+            <p>
+              Many people say that a river, a hill or the city itself keeps tornadoes away. So we followed rotating storms on radar as they crossed such
+              places, and compared them with storms crossing ground with no such place.
+            </p>
+            <p>
+              We found no difference behind big rivers and lakes. Behind cities and hills we found none either, but there we can't rule out that about a
+              quarter of the rotation is lost.
+            </p>
+            <p class="find-note">None of this makes a place safe. In a tornado warning, take shelter, wherever you live.</p>
+            <p class="find-known">
+              Topeka, Kansas, had a legend that Burnett's Mound would turn tornadoes away. In 1966 a tornado
+              <a href="https://www.weather.gov/top/1966TopekaTornado">&ldquo;roared across&rdquo;</a> it, and that ended the legend.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How much rotation was left after the storm had crossed. 100 is what was left where there's no river, lake, hill or city. The pale part is where the true number can lie.</figcaption>
+            <ul class="bars">
+              <li><span>No such place in the way</span> <b>100</b><i style="--w: 83.3%"></i></li>
+              <li class="hit"><span>Behind rivers and lakes</span> <b>96 to 106</b><i style="--w: 88.3%; --from: 90.6%"></i></li>
+              <li><span>Behind cities</span> <b>84 to 109</b><i style="--w: 90.8%; --from: 77.1%"></i></li>
+              <li><span>Behind hills</span> <b>82 to 115</b><i style="--w: 95.8%; --from: 71.3%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: rivers, hills and cities</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The radars keep a list of rotations. We took storms that had been turning for at least 10 minutes and were heading straight for a city, a
+                big river, a lake or a hill, and looked at how much rotation the same radar saw in the quarter of an hour after they should have come out
+                on the other side. &ldquo;Gone&rdquo; counted as zero. Then we did the same at the same distance from the same radar, in up to 23 other
+                directions, where there's no such place. That matters, because rotation comes and goes everywhere. The rules were written down first, a
+                second AI went through them, and 40% of the weeks were opened only at the end, once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Compared with crossings where there's no such place, with 95% ranges. Rivers and lakes: 1.3% more (4% less to 6% more), and 3.9% more (3% less to 12%
+                more) in the weeks kept closed; 25,984 crossings on 2,781 days. Cities: 4.5% less (16% less to 9% more), closed weeks 5.2% less (20% less
+                to 12% more); 9,881 crossings on 2,624 days. Hills: 2.8% less (18% less to 15% more), closed weeks 1.9% less (26% less to 29% more); 2,025
+                crossings on 1,022 days. A storm can count more than once, and the ranges take that into account.
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                For rivers and lakes, fairly sure that there's no effect worth the name. For cities and hills our rule was to say &ldquo;no strong
+                protection&rdquo; only if a loss of a quarter can be ruled out. It missed that by a hair, so the answer is &ldquo;undecided&rdquo;. We
+                didn't move the limit. The only real loss we could try the method on, storms leaving the land for the sea or the Great Lakes, was 29% (1%
+                to 55%), so it passed narrowly. That it would see a small loss too rests on made-up ones.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Radar sees the rotation of a storm, not the tornado, and not the lowest few hundred feet. Most rotating storms make no tornado. Not tested:
+                small rivers, hills lower than about 250 feet (Burnett's Mound may be one), hills in the middle of mountains, and anything that happens
+                later than a quarter of an hour after the crossing.
+              </dd>
+              <dt>Measured, but it didn't pass our own rule</dt>
+              <dd>
+                Is strong rotation still there half an hour later? In 73 of 100 storms it was, within 9 miles of where the storm should have been (65 to
+                81), against 40 of 100 at places 22 miles to the side. The whole range of the difference had to be above 25 points, and it was 24.7 to 40.5.
+              </dd>
+            </dl>
+          </details>
+        </article>
+        <article class="find" id="first-storm" aria-labelledby="first-storm-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on 503 days of May to September, 2021 to 2026</span></p>
+            <h3 id="first-storm-t">Storms start more often where it rained yesterday, but that doesn't show the rain is the cause</h3>
+            <p>
+              On days without a front nearby, the first storm came up 1.38 times as often over ground that got rain the day before as over dry ground. That
+              looks like proof that wet ground makes storms. But for places where it rained the day <em>after</em>, it was 1.52 times, and tomorrow's rain
+              can't cause today's storm.
+            </p>
+            <p>
+              So this comparison can't show whether the rain is the cause. Maybe some regions just stay stormy for days. Or wet ground does help, and today's
+              storm wets it for tomorrow too.
+            </p>
+            <p class="find-note">Dry places get first storms too. Nothing here says where no storm will form.</p>
+            <p class="find-known">
+              Whether storms like wet or dry ground better is an old question.
+              <a href="https://www.nature.com/articles/nature11377">A study of six continents</a> found more afternoon rain over ground drier than its
+              surroundings.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How much more often the first storm came up there than over dry ground (1 is no difference)</figcaption>
+            <ul class="bars">
+              <li><span>Where it rained yesterday</span> <b>1.38 times</b><i style="--w: 90.8%"></i></li>
+              <li class="hit"><span>Where it will rain tomorrow</span> <b>1.52 times</b><i style="--w: 100%"></i></li>
+              <li><span>Yesterday's rain map, moved 130 miles away</span> <b>1.08 times</b><i style="--w: 71.1%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: the first storm of the day</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We looked for the first storm in NOAA's radar data on 594 days: a strong echo with nothing like it within 50 miles since the morning. We
+                compared its place with 60 random places 15 to 95 miles away at the same moment, with similar hills, land and morning air.
+                &ldquo;Rain&rdquo; means 0.2 inch or more, &ldquo;dry&rdquo; less than 0.04. Then we ran the same calculation with tomorrow's rain, and with
+                yesterday's map moved to the wrong place.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                2,291 first storms without a front within 190 miles. Yesterday's rain 1.38 (95% range 1.15 to 1.67), tomorrow's 1.52 (1.28 to 1.81), the
+                moved map 1.08 (0.98 to 1.17). Tomorrow's number isn't clearly higher: yesterday's divided by tomorrow's is 0.90 (0.71 to 1.16).
+                Yesterday's rain map added next to nothing to the morning forecast of NOAA's HRRR model: 0.16 points on a scale of 100 (0.04 less to 0.38
+                more).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                That tomorrow's rain shows as much as yesterday's is clear on these days. Whether wet ground helps is undecided. We didn't repeat it on new
+                days: the 324 we had kept back would have been too few to decide it.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                We measured rain, not the moisture in the soil. The land west of Denver, places close to water, the months October to April, storms that
+                form near older ones and how strong a storm gets weren't tested.
+              </dd>
+            </dl>
+          </details>
+        </article>
       </section>
 
       <section class="disc-group" aria-labelledby="failed-title">
@@ -524,9 +753,9 @@
               </dd>
               <dt>More numbers</dt>
               <dd>
-                In 12 hours with a lot of hail, always saying 1¼ inches was off by 7.6 mm, NOAA's map by 15.3 and ours by 26.5. In 10 hours with little
-                hail it was 7.8, 15.9 and 27.1. In 12 earlier hours, with 280 reports and more giant hail, it was 12.6, 16.9 and 24.2. Where the hail fell
-                works better: in the 12 new hours, with the same small area marked, our map held 158 of 204 reports of 1 inch and more and NOAA's 146, a
+                In the new hours, NOAA's map was off by about 15 mm and ours by about 27. Always saying 1¼ inches came closer than both. In 12 earlier
+                hours, with 280 reports and more giant hail, that guess was off by 12.6 mm, NOAA's map by 16.9 and ours by 24.2. Where the hail fell works
+                better: in the 12 new hours, with the same small area marked, our map held 158 of 204 reports of 1 inch and more and NOAA's 146, a
                 little more. In the hours with little hail the two were about level.
               </dd>
               <dt>What it doesn't tell you</dt>
@@ -586,6 +815,343 @@
           </details>
         </article>
 
+        <article class="find" id="lightning-jump" aria-labelledby="lightning-jump-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 247 days kept closed until the end</span></p>
+            <h3 id="lightning-jump-t">Half of the tornadoes we could compare came without a sudden jump in lightning</h3>
+            <p>
+              When a storm's lightning suddenly shoots up, that's called a lightning jump, and it's said to come before severe weather. We
+              counted it with the flashes a weather satellite sees. About 3 in 10 tornadoes could be compared. Of those, 49 of 100 had such a jump in the
+              half hour before, and 51 had not. Other storms with rotation had one at the same minutes in 40 of 100 cases.
+            </p>
+            <p>
+              So jumps are a little more common before tornadoes, but they hardly help to tell which storm makes one. After rotation and a jump
+              together, a tornado of that storm followed within 30 minutes about 4 times in 100. Simply looking for stronger rotation did as well, and
+              NOAA's own tornado chance for each storm reached about 8 in 100.
+            </p>
+            <p class="find-note">
+              No jump never means no tornado. In a tornado warning, take shelter, whatever the lightning does.
+            </p>
+            <p class="find-known">
+              The rule for a jump isn't ours. Researchers made it for severe weather of all kinds.
+              <a href="https://www.weather.gov/media/rnk/research/2015-JOM8.pdf">A test in the central Appalachians</a>, published in 2015, found that
+              almost 9 in 10 of its alarms were wrong. NOAA had a jump on its
+              <a href="https://repository.library.noaa.gov/view/noaa/43217/noaa_43217_DS1.pdf">list of possible signs</a> for its hail, wind
+              and tornado chances, and for tornadoes took the amount of lightning instead. We found no published number for what a jump adds to the rotation, so we counted.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Did the lightning suddenly jump in the half hour before?</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>Before a tornado: no jump</span> <b>51 of 100</b><i style="--w: 51.3%"></i></li>
+              <li><span>Before a tornado: a jump</span> <b>49 of 100</b><i style="--w: 48.7%"></i></li>
+              <li><span>Other storms with rotation, same minutes: a jump</span> <b>40 of 100</b><i style="--w: 40.4%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: lightning jumps</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We drew days of all kinds from October 2020 to August 2026, from days without a tornado to the biggest ones. 78 were for working it out, 247
+                stayed closed until the rules were final. On those there were 3,377 official tornadoes, and 993 could be compared: on a storm
+                with rotation on radar that was at least half an hour old and had no other tornado in the hour before. A jump is the published
+                rule, unchanged: the flashes per minute rise by more than twice their usual ups and downs, at more than 10 a minute. Each tornado's storm
+                was compared with the other rotating storms of the same minutes.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                With the same rotation, the odds of a jump were 1.22 times as high before a tornado (95% range 1.01 to 1.48). Storms without a tornado that
+                resembled the tornado's storm in rotation, lightning, size and age gave as much: 1.27 (1.04 to 1.51). Compared with its own earlier half hours,
+                a storm jumped more often just before the tornado, 1.32 times the odds (1.07 to 1.65). But that comes with having more lightning:
+                with the amount accounted for it's 0.88 (0.72 to 1.11).
+              </dd>
+              <dd>
+                Over whole days, right means a tornado of that storm began within 30 minutes. Of 100 marks: rotation and jump 3.9 (3.2 to 4.8), equally
+                many marks for stronger rotation 4.0 (3.3 to 4.9), equally many for NOAA's tornado chance (ProbTor) 7.7 (6.3 to 9.2).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                On the days we worked it out on, the jump looked much better: 1.77 times the odds (1.31 to 2.36). The closed days didn't confirm
+                that. Compared with other storms, a small effect is still possible, a large one (1.5 times or more) isn't. A second AI
+                reader checked the rules and the program, worked the answers out again from the result tables, and counted one of the four, the whole
+                days, again from the daily numbers.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                About seven of ten tornadoes couldn't be compared: young storms, storms without rotation on radar, or a second tornado of the same storm.
+                Most of the 993 came on days with 15 tornadoes or more. The satellite misses many flashes, mostly on the Plains and in storms with
+                hail, and networks on the ground may see more. We didn't test hail or wind, which the rule was also made for. And a forecaster looks at much
+                more than one sign.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="damage-photo" aria-labelledby="damage-photo-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, judged once on 1,119 photos</span></p>
+            <h3 id="damage-photo-t">One photo of the damage wasn't enough to rate a tornado</h3>
+            <p>
+              A damaged building only shows the least a tornado must have been. So a small AI model looked at one photo and said &ldquo;at least
+              EF1&rdquo; or &ldquo;at least EF2&rdquo;. We wanted it to be right 95 times in 100. It was right 88 times for EF1, and it noticed only 11
+              of 100 cases of strong damage.
+            </p>
+            <p class="find-note">Storm Central doesn't rate tornadoes. The official ratings come from the National Weather Service.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>How often &ldquo;at least EF1&rdquo; was true, of 100 times it was said</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>The AI, from one photo</span> <b>88</b><i style="--w: 87.7%"></i></li>
+              <li><span>What we wanted</span> <b>95</b><i style="--w: 95%"></i></li>
+              <li><span>No AI: the damage picked from the surveyors' list, half of the picks one step too bad</span> <b>98</b><i style="--w: 97.7%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: damage photos</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The photos and ratings are from the weather service's damage surveys, on storm days the model hadn't learned from. The surveyor's own
+                entry told it what kind of building or tree was hit; how badly, it had to see for itself. The marks were written down before the count.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The 95% range of the 88 is 73 to 97. &ldquo;At least EF2&rdquo; was said only 22 times, too few to trust its 82 of 100. With the photos
+                turned, darkened and cropped it was 88 and 80. Strong damage means EF3 or more.
+              </dd>
+              <dt>What works better</dt>
+              <dd>
+                Picking what was hit, and how badly, from the list the surveyors use. It stays silent about most damage, and surveyors rate from that same
+                list, so the two agree partly by design. The wrong picks were made up by us: with half of them two steps too bad, 87 of 100 were
+                right.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>Nobody without training has tried the list yet. Bigger AI models, several photos at once, and fake pictures weren't tested here.</dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="storm-twins" aria-labelledby="storm-twins-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, stopped by our own rules</span></p>
+            <h3 id="storm-twins-t">Storm twins: we couldn't make the comparison fair</h3>
+            <p>
+              Two storms rotate on the same day. One makes a tornado, the other doesn't. What was different before? We looked for true twins: same day,
+              same radar, same time, same rotation. On 213 days with 1,515 tornadoes we found none under our strictest rules, and six under the loosest.
+            </p>
+            <p>
+              So we compared each tornado storm with the other rotating storms of its day. But half of the storms without a tornado that the radars'
+              lists call strongly rotating showed hardly any rotation near the ground. Our rules, written beforehand, said stop. We never looked at the
+              four warning signs we had in mind, so we can't say whether they work.
+            </p>
+            <p class="find-note">Don't guess from a radar picture which storm is the dangerous one. In a tornado warning, take shelter.</p>
+            <p class="find-known">
+              It stays an open question for the experts too: the National Severe Storms Laboratory studies
+              <a href="https://www.nssl.noaa.gov/research/tornadoes/">&ldquo;why some rotating thunderstorms produce tornadoes and others do not&rdquo;</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Storms the radars' list calls strongly rotating: how many showed hardly any rotation near the ground, half an hour before the tornado?</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>Storms without a tornado</span> <b>25 of 50</b><i style="--w: 50%"></i></li>
+              <li><span>Storms that made one</span> <b>9 of 50</b><i style="--w: 18%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: storm twins</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                Weather radars keep a list of storms and how strongly each one turns. An AI looked at the radar pictures of 100 storms from that list
+                without knowing which ones had made a tornado. The rules, and when to stop, were written down before the first storm was looked at.
+              </dd>
+              <dt>Why that isn't fair</dt>
+              <dd>
+                If the tornado storms rotate more strongly from the start, almost anything that comes with strong rotation will look like a warning sign.
+                With made-up storms, and rotation measured a little inaccurately, a sign that meant nothing still looked real in about one of five tries.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                The lists aren't simply wrong: they also count rotation higher up in the cloud. And the pictures weren't looked at by a meteorologist.
+              </dd>
+              <dt>What a better test needs</dt>
+              <dd>
+                Measuring the rotation ourselves instead of trusting a list, and comparing single storms only with single storms, and squall lines only
+                with squall lines. More than a thousand storm days stay unopened for it.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="smoke-storms" aria-labelledby="smoke-storms-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 613 days kept closed until the end</span></p>
+            <h3 id="smoke-storms-t">Do storms in wildfire smoke make more hail or lightning? We couldn't tell</h3>
+            <p>
+              We compared storms in smoke with storms in clean air on the same day, at the same energy. The hail size on radar was 4% higher in smoke
+              and the
+              lightning 3% higher. Both differences are small enough to be chance.
+            </p>
+            <p>
+              That doesn't mean smoke does nothing. Our smoke map is sometimes wrong, and that makes any effect look smaller than it is.
+            </p>
+            <p class="find-note">This says nothing about how dangerous a storm in smoke is, and it's no reason to take a warning less seriously.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>Storms in smoke, compared with storms in clean air at the same energy, which count as 100. The pale part is where the true number can lie, if the smoke map is right.</figcaption>
+            <ul class="bars">
+              <li><span>Clean air</span> <b>100</b><i style="--w: 83.3%"></i></li>
+              <li class="hit"><span>Hail size on radar, in smoke</span> <b>99 to 110</b><i style="--w: 92%; --from: 89.9%"></i></li>
+              <li class="hit"><span>Lightning, in smoke</span> <b>95 to 111</b><i style="--w: 92.3%; --from: 86.1%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: storms in smoke</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                NOAA's HRRR model says where the smoke is. For each storm we took the smoke in the air flowing toward it, two to three hours earlier.
+                Then
+                we compared storms in smoke with storms in clean air on the same day, within 500 miles and 2 hours, and allowed for differences in
+                energy,
+                wind and moisture. Hail size is NOAA's estimate from radar, the lightning is counted by satellite. We ran everything again with
+                fake smoke: tomorrow's, and that of the same date in other years. The rules were written down first, a second AI went through them,
+                and
+                about two thirds of the days were opened only at the end, once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                On the days kept closed, 4,251 storms in smoke could be compared, on 164 days. Hail size: 4.3% more (95% range 0.7% less to 10.4%
+                more).
+                Lightning: 2.6% more (4.6% less to 10.8% more). Tomorrow's smoke gave 0.1% less hail (4.9% less to 4.9% more) and 2.0% less lightning
+                (11.0% less to 7.7% more). On the 299 days we worked with before, it was 3.9% more hail (2% less to 11% more) and 3.8% more lightning
+                (9%
+                less to 17% more).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                By our own rules, hail is undecided. For lightning, there's no difference that we could have seen. We think the errors of the smoke
+                map
+                leave only about 41% of a real effect. Allowing for that, and for asking four questions at once, hail could be anywhere from 5% less
+                to
+                33% more, and lightning from 15% less to 35% more. The hail number also leans on the summer of 2021: without its smoke it's 0.9% more
+                (4%
+                less to 8% more).
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Smoke dims the sun, so it may change how much energy there is, or keep storms from forming at all. We didn't test either. 46% of the
+                storms in smoke had fewer than five storms in clean air to compare with, so they aren't in this. They were in thicker smoke and
+                smaller. &ldquo;Clean&rdquo; means no smoke, not no haze. Real hail on the ground, what the smoke is made of, and the months October
+                to
+                April weren't tested.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="thick-smoke" aria-labelledby="thick-smoke-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, tried again on new days</span></p>
+            <h3 id="thick-smoke-t">Thick smoke looked like it makes more lightning. On new days that was gone</h3>
+            <p>
+              On the first days we looked at, storms in thick smoke had 30% more lightning than storms in clean air at the same energy. But where the
+              thick smoke only arrived the <em>next</em> day, storms already had 37% more, and tomorrow's smoke can't cause today's lightning.
+            </p>
+            <p>
+              So it was probably the weather that comes with such smoke, or chance. On the days we had kept closed, storms in thick smoke had 6% less
+              lightning, which can be chance too.
+            </p>
+            <p class="find-note">This says nothing about how dangerous a storm in smoke is.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>Lightning, compared with storms in clean air at the same energy, which count as 100</figcaption>
+            <ul class="bars">
+              <li><span>Thick smoke, first days</span> <b>130</b><i style="--w: 94.9%"></i></li>
+              <li><span>Thick smoke only tomorrow, first days</span> <b>137</b><i style="--w: 100%"></i></li>
+              <li class="hit"><span>Thick smoke, new days</span> <b>94</b><i style="--w: 68.6%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: thick smoke</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The same as for <a href="#smoke-storms">all storms in smoke</a>, only with at least twice as much smoke above the ground (60
+                milligrams per square meter instead of 30). &ldquo;Only tomorrow&rdquo; means that the storm itself grew in clean air. It was a side
+                look from the start. After the first days we wrote down that it decides nothing,
+                because tomorrow's smoke did just as well.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Lightning, first days: 30% more (95% range 4% to 59% more), from only 277 storms on 31 days. Thick smoke only tomorrow: 37% more (11%
+                to
+                73% more), 159 storms on 22 days. New days: 6% less (16.9% less to 7.5% more), 1,048 storms on 70 days, and 3% less (17% less to 15%
+                more) with
+                tomorrow's thick smoke.
+              </dd>
+              <dt>Hail is less tidy</dt>
+              <dd>
+                The hail size on radar was 16% higher in thick smoke on the first days (0.1% less to 37% more), and 27% higher where the smoke came
+                tomorrow (9% to 65% more). On the new days it was 6.4% higher (0.3% to 14% more), and tomorrow's smoke showed nothing (1.4% less; 10%
+                less to 6% more). That's just above zero, and it was one of many side looks. With that many, one or two come out like this by chance,
+                so
+                we don't count it.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Whether thick smoke changes lightning a little. The new days leave room for that in both directions. Storms without
+                enough clean air near them to compare with are missing here too, and those were in thicker smoke on average.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="more-days" aria-labelledby="more-days-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, tried on made-up storms</span></p>
+            <h3 id="more-days-t">More days would only have made us surer of a wrong answer</h3>
+            <p>
+              Does wet ground help the <a href="#first-storm">first storm of the day</a>? We wanted to try again with soil moisture instead of rain. First we
+              tested the method on made-up storms, where we knew the truth. When the ground did nothing and the weather just stayed stormy in one region, the
+              method still said &ldquo;wet ground helps&rdquo; in 15 of 100 tries with 324 days, and in 59 of 100 with 918 days.
+            </p>
+            <p>So we stopped before using a single new day.</p>
+            <p class="find-known">More data makes chance smaller. It doesn't fix a comparison that's unfair. That is basic statistics, not our discovery.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>How often the method said &ldquo;wet ground helps&rdquo; although it did nothing</figcaption>
+            <ul class="bars whole">
+              <li><span>With 324 days</span> <b>15 of 100</b><i style="--w: 15%"></i></li>
+              <li class="hit"><span>With 918 days</span> <b>59 of 100</b><i style="--w: 59%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: more days</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We put made-up storms on real soil maps of NOAA's HRRR model and let them wet the ground. The method compared each day's soil map with the one
+                of the same date in other years, and with one 8 to 24 days older, because today's storm can't have touched those. The goal, set beforehand,
+                was to find a real effect of 1.25 times in 80 of 100 tries.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                A false yes in 15 of 100 tries with 324 days (95% range 11 to 21, 200 tries) and 59 of 100 with 918 days (49 to 68, 100 tries). A real effect
+                of 1.25 was found in 9 of 100 tries with 324 days (6 to 14). For 80 of 100 it took about 3,700 days, or 24 summers.
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                That it fails is clear. The exact numbers rest on our assumptions about how good the soil map is, how fast soil dries and how strong the
+                weather pattern is.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>These storms are made up, so this says nothing about real ground and real storms. Other methods weren't tried.</dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="also-failed" aria-labelledby="also-failed-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026</span></p>
@@ -601,35 +1167,6 @@
 
       <section class="disc-group" aria-labelledby="testing-title">
         <h2 id="testing-title">What we're testing now</h2>
-
-        <article class="find" id="storm-twins" aria-labelledby="storm-twins-t">
-          <div class="find-text">
-            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>Started in December 2026</span></p>
-            <h3 id="storm-twins-t">Storm twins: why does one make a tornado and the next one not?</h3>
-            <p>
-              Two storms on the same day can look the same on radar, spin just as hard, and only one makes a tornado. We compare each tornado storm with the other rotating storms of its day, half an hour before the tornado. There is no result yet.
-            </p>
-            <p class="find-known">
-              An open question for the experts too: the National Severe Storms Laboratory studies
-              <a href="https://www.nssl.noaa.gov/research/tornadoes/">&ldquo;why some rotating thunderstorms produce tornadoes and others do not&rdquo;</a>.
-            </p>
-          </div>
-          <details>
-            <summary>How we test it<span class="sr">: storm twins</span></summary>
-            <dl>
-              <dt>The test</dt>
-              <dd>
-                Exact twins turned out to be rare. So every tornado storm is compared with all the other rotating storms of the same day, and differences in rotation and in distance from the radar are taken out by calculation. Our ideas are written down first, and most of the days stay closed until the final check.
-              </dd>
-              <dt>What is known</dt>
-              <dd>
-                By the Laboratory's count,
-                <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/types/">&ldquo;as few as 20 percent&rdquo;</a> of rotating storms
-                (supercells) make a tornado.
-              </dd>
-            </dl>
-          </details>
-        </article>
 
         <article class="find" id="phone-videos" aria-labelledby="phone-videos-t">
           <div class="find-text">
@@ -677,6 +1214,19 @@
               </dd>
             </dl>
           </details>
+        </article>
+
+        <article class="find" id="next-questions" aria-labelledby="next-questions-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>Started on December 24, 2026</span></p>
+            <h3 id="next-questions-t">One more question we're working on</h3>
+            <p>
+              We write down first what would count as a yes, and keep some days closed until the final check. A clear no goes on this page too.
+            </p>
+          </div>
+          <ul class="also">
+            <li><b>Why does one storm drop giant hail and its neighbor doesn't?</b> Both on the same day, in the same air.</li>
+          </ul>
         </article>
       </section>
 

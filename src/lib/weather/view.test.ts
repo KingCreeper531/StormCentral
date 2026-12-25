@@ -16,6 +16,17 @@ const plain = (tz: string) => new Intl.DateTimeFormat(undefined, { hour: "numeri
 // A zone whose clock never matches the device's (offsets differ by 5:45 or 5:30).
 const elsewhere = plain("Asia/Kathmandu") === plain(device) ? "Asia/Kolkata" : "Asia/Kathmandu";
 
+describe("clockIn's zone names", () => {
+  it("are the ones people use on Guam and in Newfoundland, winter and summer", () => {
+    const at = (zone: string, iso: string) => clockIn(zone, iso, "en-US").replace(/\s/g, " ");
+    expect(at("Pacific/Guam", "2026-12-24T04:25:00Z")).toBe("2:25 PM ChST");
+    expect(at("America/St_Johns", "2026-12-24T04:25:00Z")).toBe("12:55 AM NST");
+    expect(at("America/St_Johns", "2026-07-24T04:25:00Z")).toBe("1:55 AM NDT");
+    // No short name in English: the offset stays whole.
+    expect(at("Europe/Berlin", "2026-12-24T04:25:00Z")).toBe("5:25 AM GMT+1");
+  });
+});
+
 describe("clockIn", () => {
   it("formats in the given zone and omits the zone when the device clock agrees", () => {
     expect(clockIn(device, at)).toBe(plain(device));
@@ -54,7 +65,7 @@ describe("clockIn", () => {
 
 describe("withReading", () => {
   const T = s("2026-12-22T19:00Z");
-  const of = (temp: number | null, time: number) => ({ current: { temp, time }, hourly: { time: [T - 3600, T, T + 3600], temp: [18.9, 19.4, 20.6] } }) as unknown as Forecast;
+  const of = (temp: number | null, time: number) => ({ current: { temp, time }, hourly: { time: [T - 3600, T, T + 3600], temp: [18.9, 19.4, 20.6], feelsLike: [18, 9, 20], wind10: [1, 2, 3], dir10: [10, 20, 30], gust10: [4, 5, 6] } }) as unknown as Forecast;
   const late = (T + 59 * 60) * 1000;
 
   it("puts the reading in the hour that is running, and changes nothing else", () => {
@@ -62,6 +73,19 @@ describe("withReading", () => {
     expect(withReading(f, late).hourly.temp).toEqual([18.9, 21.1, 20.6]);
     expect(withReading(f, late).hourly.time).toBe(f.hourly.time);
     expect(f.hourly.temp).toEqual([18.9, 19.4, 20.6]);
+  });
+
+  it("and what it feels like and the wind, as the big figures above have them", () => {
+    const f = of(17.2, T + 45 * 60);
+    Object.assign(f.current, { feelsLike: 17.2, windSpeed: 7, windDir: 200, windGust: 12 });
+    // This hour's strongest gust stands at its end.
+    expect(withReading(f, late).hourly).toMatchObject({ feelsLike: [18, 17.2, 20], wind10: [1, 7, 3], dir10: [10, 200, 30], gust10: [4, 5, 12] });
+    // The hour's figure is its strongest: a lull now doesn't take it away.
+    f.hourly.gust10[2] = 20;
+    expect(withReading(f, late).hourly.gust10).toEqual([4, 5, 20]);
+    // A cold front: 23° when the hour began.
+    Object.assign(f.current, { temp: -5, feelsLike: -14 });
+    expect(withReading(f, late).hourly).toMatchObject({ temp: [18.9, -5, 20.6], feelsLike: [18, -14, 20] });
   });
 
   it("leaves the forecast alone without a recent reading, or outside its hours", () => {

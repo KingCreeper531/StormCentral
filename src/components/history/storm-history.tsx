@@ -1,15 +1,19 @@
 "use client";
 
+import { searchState } from "@/lib/none";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
-import Link from "next/link";
+import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
+import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStormHistory } from "@/hooks/queries";
+import { useFocusAfter } from "@/hooks/use-focus-after";
+import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
+import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
@@ -17,10 +21,15 @@ import { useLang, useT } from "@/lib/i18n/use-t";
 import { getSite } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
-import { useAppStore } from "@/store/app-store";
+import { useAppStore, type AppLocation } from "@/store/app-store";
+import { useShowsPlace } from "../shell/page-place";
+import { PlaceCredit } from "../ui/place-credit";
 import { Button } from "../ui/button";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
+import { Told } from "../ui/told";
+import { PastWarnings } from "./past-warnings";
+import { WhatCameOpener } from "./what-came";
 
 const INPUT = "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
 
@@ -56,22 +65,64 @@ function today(): string {
 
 /** Address or place → a report query; date picker; the report below. */
 export function StormHistoryReport() {
+  const t = useT();
   const sp = useSearchParams();
   const query = useMemo(() => readQuery(new URLSearchParams(sp.toString())), [sp]);
   const history = useStormHistory(query);
-  const t = useT();
+  const router = useRouter();
+  const pathname = usePathname();
+  const location = useAppStore((s) => s.location);
+  const [place, setPlace] = useState<Choice>(() => (query ? choiceOf(query) : hereOf(location)));
+  const [date, setDate] = useState(query?.date ?? "");
+  // Back and forward go from report to report: the form says what the page shows.
+  const [last, setLast] = useState(query);
+  if (query !== last) {
+    setLast(query);
+    if (query) {
+      setPlace(choiceOf(query));
+      setDate(query.date);
+    }
+  }
+  useShowsPlace(isSame(place, location) ? null : place.label);
+  // Another place's report doesn't stay under the new one's name. "Back" leads to it.
+  const choose = (next: Choice) => {
+    setPlace(next);
+    if (query && !isSame(next, query)) router.push(pathname, { scroll: false });
+  };
+  // The search at the top selects a place for the whole app: then this page is about that one too. Not while the saved
+  // settings come in, and moving along with My location doesn't take away what somebody looks up.
+  const follow = useEffectEvent((next: AppLocation, chosen: boolean) => {
+    if (chosen && next.source !== "gps") choose(hereOf(next));
+    else if (place.key === "here") setPlace(hereOf(next));
+  });
+  useEffect(() => useAppStore.subscribe((s, was) => s.location !== was.location && follow(s.location, was.hydrated)), []);
+  const address = (day: string) => `${pathname}?${new URLSearchParams({ lat: place.lat.toFixed(4), lon: place.lon.toFixed(4), name: place.label, date: day })}`;
+  // The list moves below the report it opened, and the pressed day with it: the keyboard goes on at the report, unless it's somewhere else by then.
+  const box = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
+  const ready = !!query && !history.isPending;
+  useEffect(() => {
+    if (!ready || !asked.current) return;
+    asked.current = false;
+    const at = document.activeElement;
+    if (!at || at === document.body) box.current?.querySelector<HTMLElement>("[data-report]")?.focus({ preventScroll: true });
+  }, [ready, query]);
+  // Not for the moment either until the address has changed.
+  const shown = query && isSame(place, query) ? query : null;
+  const told = !query ? null : history.isPending ? t("Loading…") : history.isError ? t("Couldn't load {what}.", { what: t("the storm history") }) : t("The report for {name} is ready.", { name: query.name });
+  const openDay = (day: string) => {
+    asked.current = true;
+    router.push(address(day));
+  };
+  // From the list a new page, so that "back" leads to the list again; and up to where the report begins.
+  const past = <PastWarnings place={place} picked={query?.date} onPick={openDay} />;
 
   return (
-    <div>
-      <QueryForm query={query} />
-      {!query ? (
-        <Sections className="print:hidden">
-          <Section>
-            <EmptyState icon={<CalendarDays className="size-6 text-ink-2" aria-hidden />} title={t("Pick a place and a day")}>
-              {t("Search an address, town or city, choose the date of the storm, and make the report.")}
-            </EmptyState>
-          </Section>
-        </Sections>
+    <div ref={box}>
+      <Told>{told}</Told>
+      <QueryForm place={place} setPlace={choose} date={date} setDate={setDate} onSubmit={() => router.replace(address(date), { scroll: false })} />
+      {!shown ? (
+        <Sections className="print:hidden">{past}</Sections>
       ) : history.isPending ? (
         <div className="space-y-3" aria-busy="true">
           <Skeleton className="h-24 w-full" />
@@ -79,10 +130,13 @@ export function StormHistoryReport() {
           <Skeleton className="h-40 w-full" />
         </div>
       ) : history.isError ? (
-        <ErrorNote error={history.error} what="the storm history" />
+        <div data-report tabIndex={-1} className="outline-none">
+          <ErrorNote error={history.error} what="the storm history" />
+        </div>
       ) : (
-        <Report query={query} h={history.data} />
+        <Report query={shown} h={history.data} />
       )}
+      {shown && <Sections className="print:hidden">{past}</Sections>}
     </div>
   );
 }
@@ -96,25 +150,24 @@ interface Choice {
   lon: number;
 }
 
-function QueryForm({ query }: { query: Query | null }) {
+const hereOf = (l: { name: string; lat: number; lon: number }): Choice => ({ key: "here", label: l.name, lat: l.lat, lon: l.lon });
+/** As near as the lists are asked for. */
+const isSame = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+const choiceOf = (q: Query): Choice => ({ key: "q", label: q.name, lat: q.lat, lon: q.lon });
+
+function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice; setPlace: (p: Choice) => void; date: string; setDate: (d: string) => void; onSubmit: () => void }) {
   const t = useT();
-  const router = useRouter();
-  const pathname = usePathname();
-  const location = useAppStore((s) => s.location);
-  const [place, setPlace] = useState<Choice | null>(() =>
-    query
-      ? { key: "q", label: query.name, lat: query.lat, lon: query.lon }
-      : {
-          key: "here",
-          label: location.name,
-          lat: location.lat,
-          lon: location.lon,
-        },
-  );
-  const [editing, setEditing] = useState(!place);
+  const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [term, setTerm] = useState("");
-  const [date, setDate] = useState(query?.date ?? "");
+  const box = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusAfter(box);
+  /** Back to the button with the place, which says which one it is now. */
+  const close = (detail: number) => {
+    setText("");
+    setEditing(false);
+    focusOn({ detail }, "#history-place");
+  };
   // The page is built ahead of time: today is only known in the browser.
   const max = useSyncExternalStore(noSubscribe, today, () => undefined);
 
@@ -123,9 +176,11 @@ function QueryForm({ query }: { query: Query | null }) {
     return () => clearTimeout(timer);
   }, [text]);
 
+  const near = useAppStore((s) => `${Math.round(s.location.lat)},${Math.round(s.location.lon)}`);
   const places = useQuery({
-    queryKey: ["place-search", term],
-    queryFn: ({ signal }) => searchPlaces(term, signal),
+    // The order goes by the place on the screen.
+    queryKey: ["place-search", term, near],
+    queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location),
     enabled: term.length >= 2,
     staleTime: 60_000,
   });
@@ -150,42 +205,40 @@ function QueryForm({ query }: { query: Query | null }) {
     })),
     ...(places.data ?? []).map((r) => ({
       key: r.id,
-      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", "),
+      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ") + (r.beside ? ` (${t("near {place}", { place: r.beside })})` : ""),
       lat: r.lat,
       lon: r.lon,
     })),
   ];
-  const searching = term.length >= 2 && (places.isLoading || (addressQuery && addresses.isLoading));
+  const state = searchState([places, ...(addressQuery ? [{ ...addresses, data: addresses.data?.matches }] : [])]);
+  const [searching, lost] = [term.length >= 2 && state === "waits", state === "failed"];
+  const found = !editing || term.length < 2 || searching ? null : choices.length ? t.plural(choices.length, "{n} place found", "{n} places found") : lost ? t("The search didn't work just now. Check your connection and try again.") : t("No places match “{term}”.", { term });
   const validDate = /^\d{4}-\d\d-\d\d$/.test(date) && date >= FIRST_DATE && !!max && date <= max;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!place || !validDate) return;
-    const next = new URLSearchParams({
-      lat: place.lat.toFixed(4),
-      lon: place.lon.toFixed(4),
-      name: place.label,
-      date,
-    });
-    router.replace(`${pathname}?${next}`, { scroll: false });
+    if (validDate) onSubmit();
   };
 
   return (
     <Sections className="print:hidden">
       <form onSubmit={submit} className="page-section" aria-label={t("Storm history report")}>
         <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
-          <div className="min-w-0">
-            <label htmlFor="history-place" className="note mb-1.5 block">
+          <div ref={box} className="min-w-0">
+            <Told>{found}</Told>
+            <label id="history-place-label" htmlFor="history-place" className="note mb-1.5 block">
               {t("Address or place")}
             </label>
-            {place && !editing ? (
+            {!editing ? (
               <button
+                id="history-place"
                 type="button"
+                aria-labelledby="history-place-label history-place"
                 onClick={() => setEditing(true)}
-                className="flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong pointer-coarse:h-11"
+                className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong max-[17rem]:flex-wrap max-[17rem]:py-2 pointer-coarse:min-h-11"
               >
                 <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{place.label}</span>
+                <span className="min-w-0 flex-1 truncate max-[17rem]:flex-auto max-[17rem]:whitespace-normal">{place.label}</span>
                 <span className="shrink-0 note">{t("Change")}</span>
               </button>
             ) : (
@@ -193,13 +246,18 @@ function QueryForm({ query }: { query: Query | null }) {
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden />
                 <input
                   id="history-place"
-                  autoFocus={!!place}
+                  autoFocus
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Escape" && place) {
-                      setText("");
-                      setEditing(false);
+                    if (e.key === "Escape") close(0);
+                    if (e.key !== "Enter") return;
+                    // Never a report for the place that was there before: the first match, once there is one.
+                    e.preventDefault();
+                    const first = !searching && text.trim() === term && choices[0];
+                    if (first) {
+                      setPlace(first);
+                      close(0);
                     }
                   }}
                   placeholder={t("123 Main St, Springfield, IL, or a town")}
@@ -217,7 +275,7 @@ function QueryForm({ query }: { query: Query | null }) {
                 )}
                 {!searching && choices.length === 0 && (
                   <li className="px-3 py-2 note">
-                    {t("No places match “{term}”.", { term })} {addressQuery ? null : t("For a street address, start with the house number.")}
+                    {found} {addressQuery || lost ? null : t("For a street address, start with the house number.")}
                   </li>
                 )}
                 {choices.map((c) => (
@@ -225,10 +283,9 @@ function QueryForm({ query }: { query: Query | null }) {
                     <button
                       type="button"
                       className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
-                      onClick={() => {
+                      onClick={(e) => {
                         setPlace(c);
-                        setText("");
-                        setEditing(false);
+                        close(e.detail);
                       }}
                     >
                       <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
@@ -238,6 +295,7 @@ function QueryForm({ query }: { query: Query | null }) {
                 ))}
               </ul>
             )}
+            {editing && !!places.data?.length && <PlaceCredit className="mt-1.5" />}
           </div>
           <div>
             <label htmlFor="history-date" className="note mb-1.5 block">
@@ -247,7 +305,7 @@ function QueryForm({ query }: { query: Query | null }) {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button type="submit" variant="primary" disabled={!place || !validDate}>
+          <Button type="submit" variant="primary" disabled={!validDate}>
             {t("Make the report")}
           </Button>
           <p className="note">{t("Any day since {year}. A storm day runs from 12:00 to 12:00 UTC, early morning to early morning in the U.S.", { year: FIRST_DATE.slice(0, 4) })}</p>
@@ -267,6 +325,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
   const locale = localeFor(lang);
   const zone = h.timeZone ?? undefined;
   const [copied, setCopied] = useState(false);
+  const now = useNow();
 
   const time = (iso: string, withDay = false) =>
     new Intl.DateTimeFormat(
@@ -336,7 +395,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
       <Sections className="print:border-t-0">
         <header className="page-section">
           <p className="note">{t("Storm history report")}</p>
-          <h2 id="history-title" className="mt-0.5 text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
+          <h2 id="history-title" data-report tabIndex={-1} className="mt-0.5 outline-none text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
             {query.name}
           </h2>
           <p className="mt-0.5 text-sm text-ink-2">
@@ -405,7 +464,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                   className="pointer-events-none absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgb(0_0_0/0.6)]"
                 />
               </div>
-              <figcaption className="mt-2 note">{t("NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.")}</figcaption>
+              <figcaption className="mt-2 note">{t("NEXRAD base reflectivity and the warnings in effect, about {distance} across. The circle marks the place.", { distance: formatters(units).distanceKm(110) })}</figcaption>
             </figure>
             {radarLink && (
               <Link href={radarLink} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline print:hidden">
@@ -454,8 +513,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                     </span>
                   </div>
                   <p className="note">
-                    {[r.place, r.county && `${r.county} ${t("County")}`, r.state].filter(Boolean).join(", ")}
-                    {r.source ? `, ${r.source}` : ""}
+                    {[placeName(r.place), reportCounty(r.county) && t("{county} County", { county: reportCounty(r.county)! }), reportRegion(r.state, t), r.source && t(sourceLabel(r.source))].filter(Boolean).join(", ")}
                   </p>
                   {r.remark && <p className="mt-0.5 note">{r.remark}</p>}
                 </li>
@@ -487,6 +545,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                       .filter(Boolean)
                       .join(", ")}
                   </p>
+                  {w.key && Date.parse(w.expires) < now && <WhatCameOpener warning={w.key} name={t("{warning}, {time}", { warning: eventName(lang, w.name), time: time(w.issued) })} />}
                   {w.url && (
                     <a href={w.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent hover:underline print:hidden">
                       {t("The warning's text and map")} <ExternalLink className="size-3" aria-hidden />

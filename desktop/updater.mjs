@@ -1,6 +1,7 @@
 // @ts-check
 import { app, BrowserWindow, dialog } from "electron";
 import updaterPkg from "electron-updater";
+import { appImage, canReplace } from "./linux.mjs";
 import { checkReleasesFromMenu, checkReleasesFromPage, initReleaseChecks, openReleaseDownload } from "./release-check.mjs";
 
 /**
@@ -12,12 +13,13 @@ import { checkReleasesFromMenu, checkReleasesFromPage, initReleaseChecks, openRe
  * The Mac app can't install updates (see release-check.mjs), so on macOS
  * every entry point here hands over to release-check.mjs, which tells the
  * user about a new version instead, and electron-updater is never started.
+ * On Linux an AppImage replaces its own file; the .deb gets the notice.
  */
 const CHECK_EVERY_MS = 4 * 3_600_000;
 /** The Microsoft Store version: the Store installs updates, so this updater stays off. */
 export const storeBuild = !!process.windowsStore;
-/** The Mac app: update notices only. */
-const noticeOnly = process.platform === "darwin";
+/** The Mac app, and on Linux all but an AppImage that may replace its own file: update notices only. */
+const noticeOnly = process.platform === "darwin" || (process.platform === "linux" && !canReplace(appImage()));
 
 /** @type {(m: string) => void} */
 let log = () => {};
@@ -125,7 +127,7 @@ export function checkForUpdatesFromMenu() {
 }
 
 /**
- * "available" (macOS only): a newer version is out, and downloadUrl is its .dmg or release page.
+ * "available" (macOS, and Linux's .deb): a newer version is out, and downloadUrl is its file or release page.
  * @typedef {{ state: "current" | "downloading" | "ready" | "available" | "error" | "unsupported" | "store", current: string, latest: string | null, downloadUrl?: string }} UpdateStatus
  */
 

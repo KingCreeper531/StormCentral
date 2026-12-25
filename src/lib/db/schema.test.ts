@@ -5,7 +5,7 @@ import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { afterAll, describe, expect, it } from "vitest";
-import { automodHolds, blocks, chaserPositions, comments, flags, liveDrawing, media, passwordResets, posts, reportChecks, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, pushRegistrations, reportChecks, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sc-db-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -24,9 +24,6 @@ describe("schema drift", () => {
     ).rejects.toThrow(); // usernames are case-insensitively unique
 
     await db.insert(sessions).values({ id: "s1", userId: "u1", expiresAt: now + 1000, createdAt: now });
-    await db.insert(liveDrawing).values({ id: "live", shapes: "[]", userId: "u1", updatedAt: now });
-    await db.insert(liveDrawing).values({ id: "live", shapes: "[1]", userId: "u1", updatedAt: now + 1 }).onConflictDoUpdate({ target: liveDrawing.id, set: { shapes: "[1]", updatedAt: now + 1 } });
-    expect((await db.select().from(liveDrawing))[0]?.shapes).toBe("[1]");
     await db.insert(userSettings).values({ userId: "u1", data: "{}", changedAt: now, updatedAt: now });
     await db.insert(userSettings).values({ userId: "u1", data: '{"v":1}', changedAt: now + 1, updatedAt: now + 1 }).onConflictDoUpdate({ target: userSettings.userId, set: { data: '{"v":1}', changedAt: now + 1, updatedAt: now + 1 } });
     expect((await db.select().from(userSettings)).map((r) => r.data)).toEqual(['{"v":1}']);
@@ -56,6 +53,11 @@ describe("schema drift", () => {
 
     await db.insert(chaserPositions).values({ userId: "u1", lat: 35.2, lon: -97.4, heading: null, updatedAt: now, expiresAt: now + 3_600_000 });
     await expect(db.insert(chaserPositions).values({ userId: "u1", lat: 35, lon: -97, updatedAt: now, expiresAt: now })).rejects.toThrow(); // one position per person
+    const registration = { endpoint: "https://fcm.googleapis.com/fcm/send/1", p256dh: "p", auth: "a", squares: '["135:-325"]', kinds: 511, level: 1, seenDay: 20_810 };
+    await db.insert(pushRegistrations).values({ id: "r1", ...registration });
+    await expect(db.insert(pushRegistrations).values({ id: "r2", ...registration })).rejects.toThrow(); // one per phone
+    expect(await db.select().from(pushRegistrations)).toEqual([{ id: "r1", ...registration }]);
+
     const [c] = await db.select().from(chaserPositions).where(eq(chaserPositions.userId, "u1"));
     expect(c?.heading).toBeNull();
     expect(c?.speedKmh).toBeNull();

@@ -2,21 +2,22 @@
 
 import { CircleAlert } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
+import { alertMeaning } from "@/lib/alert-meaning";
 import { whenLine } from "@/lib/alert-when";
+import type { NearAlert } from "@/lib/abroad";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
+import { isExample } from "@/lib/first-visit";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
 import { EmptyState } from "../ui/misc";
 import { sentenceCase } from "./radar-legend";
 
-export interface RankedAlert {
-  alert: WeatherAlert;
-  distanceKm: number;
-  inside: boolean;
-}
+/** A warning in the list of those nearby. */
+export type RankedAlert = NearAlert;
 
 /** Hazard colour as the 8 px square swatch (the one hazard-colour encoding in lists, peek and details). */
 export function HazardSwatch({ color, className }: { color: string; className?: string }) {
@@ -60,11 +61,13 @@ export function AlertList({
 }) {
   const fmt = useFormat();
   const t = useT();
+  const example = useAppStore((s) => (isExample(s.location) ? s.location.name : null));
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     <ul className="divide-y divide-line">
       {items.map(({ alert: a, distanceKm, inside }) => {
         const selected = selectedId === a.id;
+        const meaning = alertMeaning(a, now, t);
         return (
           <li key={a.id}>
             <button
@@ -84,9 +87,10 @@ export function AlertList({
                     <AlertTag key={tag}>{tagLabel(tag)}</AlertTag>
                   ))}
                 </span>
+                {meaning && <span className="block text-xs leading-[1.125rem] text-ink-2">{meaning}</span>}
                 <span className="mt-0.5 block truncate text-xs text-ink-3">{a.areaDesc}</span>
                 <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular">
-                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? t("Over your location") : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
+                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? (example ? t("Over {place}", { place: example }) : t("Over your location")) : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
                   <span className="min-w-0 text-ink-3">{whenLine(a, timeZone, now, t)}</span>
                 </span>
               </span>

@@ -207,7 +207,7 @@ export const COMMUNITY: Record<string, string> = {
   "half a mile": "media milla",
   "By posting, you agree to follow the {guidelines}.": "Al publicar, aceptas seguir las {guidelines}.",
   "community guidelines": "normas de la comunidad",
-  "Couldn't post your report": "No se pudo publicar tu reporte",
+  "Couldn't post your report. Try again.": "No se pudo publicar tu reporte. Inténtalo de nuevo.",
 
   // ─── Moderation queue ──────────────────────────────────────────────────────
   "Weather report": "Reporte del tiempo",
@@ -277,6 +277,9 @@ export const COMMUNITY: Record<string, string> = {
   "Accounts and reports need the Storm Central server, and this version runs without one. Weather, radar and every mode work as usual.":
     "Las cuentas y los reportes necesitan el servidor de Storm Central, y esta versión funciona sin él. El tiempo, el radar y todos los modos funcionan como siempre.",
   "Back to weather": "Volver al tiempo",
+  "This profile can't be loaded right now.": "Este perfil no se puede cargar en este momento.",
+  "The moderation page can't be loaded right now.": "La página de moderación no se puede cargar en este momento.",
+  "The spotter network isn't answering. Weather and radar work as usual.": "La red de observadores no responde. El tiempo y el radar funcionan como siempre.",
   "Accounts on this server are stored only on this computer. Update the app to use the shared spotter network.":
     "Las cuentas de este servidor se guardan solo en esta computadora. Actualiza la app para usar la Red de observadores compartida.",
   "Account server: {host}": "Servidor de cuentas: {host}",

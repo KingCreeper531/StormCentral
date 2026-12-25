@@ -21,6 +21,7 @@ import { DEFAULT_LOOK, DEFAULT_TAGLINE, isDefault, OWN_BOX_KEYS } from "./look";
 import { placeLines, warnedPlaces } from "./places";
 import { radarKey, type RadarKey } from "./radar-key";
 import { radarAge, type AirSign } from "./sign";
+import { midnightWords } from "../midnight";
 
 /** Whether an empty list of warnings means there are none ("ready"), or only that they haven't loaded or couldn't be. */
 export type WarningsState = "ready" | "loading" | "failed";
@@ -120,6 +121,8 @@ export function airClock(now: number, zone: string | undefined, t: Translator, y
 /** "20 min left", "2 h 35 min left". */
 export function leftText(end: number, now: number, t: Translator): string {
   const min = Math.floor((end - now) / 60_000);
+  // Long over by this clock and still in effect: that clock is wrong, and its end says enough.
+  if (min < -2) return "";
   if (min < 1) return t("Ending now");
   if (min < 60) return t("{n} min left", { n: min });
   const h = Math.floor(min / 60);
@@ -178,7 +181,7 @@ export interface AirInput {
   station: { name: string; tagline: string; accent: string; /** Its picture as a data: URL; without one the app's icon. */ logo?: string | null };
   parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
   look: BroadcastLook;
-  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean } | null;
+  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean; /** Canada's radars are in it (NOAA's mosaic has them). */ canada?: boolean } | null;
   /** The warnings in effect (broadcastWarnings). */
   warnings: readonly WeatherAlert[];
   state: WarningsState;
@@ -190,7 +193,7 @@ export interface AirInput {
   /** A scene is on: its name takes the place of the person's own title. */
   scene?: boolean;
   /** What's known about the place itself when no warning leads. */
-  nearby: { warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
+  nearby: { /** The list is an archive's (AlertsResponse.from), so none doesn't mean there are none. */ standsIn?: boolean; /** The list is old, which means the same. */ old?: boolean; warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
   /** Whose turn it is in the ticker, and its text when it arrived without. */
   turn: number;
   turnText?: string | null;
@@ -201,6 +204,8 @@ export interface AirInput {
 export interface AirFrame {
   time: number;
   kind: "radar" | "forecast" | "extrapolated";
+  /** Some of it is striped: what gets there comes from beyond the radar. */
+  striped?: boolean;
   /** Its time is only about right. */
   approximate?: boolean;
 }
@@ -210,13 +215,23 @@ const zoneBeside = (i: AirInput, before: boolean) => (i.parts.clock || !before ?
 
 const frameLabel = (f: AirFrame, i: AirInput) => {
   const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
-  return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t("Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
+  return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t(f.striped ? "Extrapolated {time}. Striped: unknown" : "Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
 };
 
 /** Said shorter in the line's own words: the basemap and the radar. */
-const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|^NEXRAD via|^Radar: NOAA/;
-const creditLine = (credits: readonly string[], t: Translator) =>
-  [t("Map © {map}, radar NOAA", { map: credits.some((c) => c.includes("MapTiler")) ? "OpenStreetMap, MapTiler" : "OpenStreetMap, CARTO" }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
+const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|Overture|^NEXRAD via|^Radar: NOAA/;
+/** Who made what is on the map: our own has no company's name on it, only with some of CARTO's tiles in it. Before the map says anything, today's usual one. */
+function mapMakers(credits: readonly string[]): string {
+  const by = (who: string) => credits.some((c) => c.includes(who));
+  if (by("MapTiler")) return "OpenStreetMap, MapTiler";
+  return ["OpenStreetMap", by("Overture") && "Overture", (by("CARTO") || !by("OpenStreetMap")) && "CARTO"].filter(Boolean).join(", ");
+}
+const CANADA_CREDIT = "Environment and Climate Change Canada";
+const creditLine = (credits: readonly string[], canada: boolean, archive: boolean, t: Translator) => {
+  const others = credits.filter((c) => !OWN_CREDIT.test(c));
+  // NOAA's credit names Canada everywhere; here only with its radars in the picture, and once.
+  return [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...(archive ? [t("warnings from the Iowa State University archive")] : []), ...(canada && !others.some((c) => c.includes(CANADA_CREDIT)) ? [CANADA_CREDIT] : []), ...others].join(", ");
+};
 
 /** The article Spanish puts before a time: "hasta la 1:00", "hasta las 5:45". Nothing in English. */
 const article = (time: string, t: Translator) => (t.lang !== "es" ? "" : /^1\D/.test(time) ? "la" : "las");
@@ -234,16 +249,27 @@ function meets(a: WeatherAlert, b: WeatherAlert): boolean {
   return cornerIn(a, b) || cornerIn(b, a);
 }
 
+/** For an end at midnight, the day that ends with it: "today", "Friday"; null for any other time. */
+export function midnightOf(end: number, now: number, zone: string | undefined, t: Translator): string | null {
+  if (!Number.isFinite(end) || format(zone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, "en-US").format(end) !== "00:00") return null;
+  return dayKey(end - 1, zone) === dayKey(now, zone) ? "today" : format(zone, { weekday: "long" }, t.locale).format(end - 1);
+}
+
 function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const { t, now, timeZone } = i;
   const begins = startsAt(a, now);
   const end = Date.parse(a.ends ?? a.expires);
   const at = begins ?? end;
+  const midnight = begins == null ? midnightOf(end, now, timeZone, t) : null;
+  // "Until midnight" over a large "tonight" or "Friday".
+  const [untilMidnight, night] = t.lang === "es" ? ["Hasta la medianoche", midnight === "today" ? "de hoy" : `del ${midnight}`] : ["Until midnight", midnight === "today" ? "tonight" : midnight];
   const until = openEnded(a) && begins == null
     ? { label: t("Until further notice"), time: null }
-    : Number.isFinite(at)
-      ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) + zoneBeside(i, !i.radar) }
-      : null;
+    : midnight
+      ? { label: untilMidnight!, time: night + zoneBeside(i, !i.radar) }
+      : Number.isFinite(at)
+        ? { label: beforeTime(begins == null ? t("Until") : t("From"), dayKey(at, timeZone) === dayKey(now, timeZone) ? "" : weekday(at, timeZone, t), airTime(at, timeZone, t), t), time: airTime(at, timeZone, t) + zoneBeside(i, !i.radar) }
+        : null;
   const known = a.event in CODES;
   return {
     id: a.id,
@@ -262,11 +288,13 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
 function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null): AirTick {
   const { t, timeZone } = i;
   const end = Date.parse(a.ends ?? a.expires);
-  const time = airTime(end, timeZone, t) + zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
+  const time = airTime(end, timeZone, t) + beside;
   const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
-  const when = !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const midnight = midnightOf(end, i.now, timeZone, t);
+  const when = midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {
@@ -298,6 +326,7 @@ function statusRuns(i: AirInput): Run[] {
   if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
   if (state === "loading") return runs(t("Loading warnings"));
   if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
+  if ((nearby.standsIn || nearby.old) && nearby.covered && !nearby.other && !nearby.all) return runs(t("**Warnings unavailable,** check weather.gov"));
   // A view may reach over the border, where we know of no warnings.
   if (i.scene && nearby.covered) return runs(t("No U.S. storm warnings in view"));
   if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
@@ -396,7 +425,7 @@ export function airModel(i: AirInput): AirModel {
       key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: creditLine(i.credits ?? [], t),
+    credit: creditLine(i.credits ?? [], !!i.radar?.canada, !!i.nearby.standsIn, t),
     boxAt: look.boxAt,
   };
 }

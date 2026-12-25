@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 export type Detent = "peek" | "half" | "full";
 const ORDER: Detent[] = ["peek", "half", "full"];
-/** How much taller the drag handle is on touch screens (pointer-coarse:h-7 vs h-5). */
+/** The drag handle's height, and how much taller it is on touch screens (h-5, pointer-coarse:h-7). */
+export const HANDLE = 20;
 export const TOUCH_HANDLE_EXTRA = 8;
 
 interface SheetProps {
@@ -124,7 +125,6 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
 
   return (
     <motion.div
-      data-off-air
       className="fixed right-0 left-[var(--rail-w)] z-30"
       style={{ y, height: full, bottom }}
       drag="y"
@@ -164,6 +164,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
           {header}
         </div>
         <div
+          data-sheet-body
           className={cn("min-h-0 overflow-y-auto overscroll-contain border-t border-line", detent === "peek" && "invisible")}
           style={{ height: Math.max(0, heights[detent] - headerSize.height) }}
         >

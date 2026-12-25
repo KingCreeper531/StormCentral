@@ -1,3 +1,4 @@
+import colors from "./noaa-colors.json";
 import { describe, expect, it, vi } from "vitest";
 import { destination, haversineKm } from "../geo";
 import { FAMILIES } from "../radar/products";
@@ -265,21 +266,44 @@ describe("model profiles", () => {
 describe("value scales", () => {
   it("pins NOAA's ramps to their legend values", async () => {
     const { NOAA_ECHO_TOPS, NOAA_REFLECTIVITY, NOAA_VELOCITY, scaleForTiles } = await import("./scales");
-    expect(NOAA_REFLECTIVITY.stops.length).toBe(100);
     expect(NOAA_ECHO_TOPS.stops.length).toBe(100);
     for (const s of [NOAA_REFLECTIVITY, NOAA_ECHO_TOPS, NOAA_VELOCITY]) {
       expect(s.stops.every((x, i) => i === 0 || x.value > s.stops[i - 1]!.value)).toBe(true);
     }
-    // Yellow starts NOAA's 35–40 dBZ band; the first green near 20 dBZ.
-    expect(valueFromColor([0xff, 0xe1, 0x01], NOAA_REFLECTIVITY.stops)!.value).toBeCloseTo(37.6, 0);
-    expect(valueFromColor([0x0e, 0xd5, 0x14], NOAA_REFLECTIVITY.stops)!.value).toBeCloseTo(22.6, 0);
     expect(Math.abs(valueFromColor([0x03, 0xb3, 0x03], NOAA_VELOCITY.stops)!.value + 20)).toBeLessThan(1);
     expect(Math.abs(valueFromColor([0x8b, 0x00, 0x00], NOAA_VELOCITY.stops)!.value - 20)).toBeLessThan(1);
     expect(valueFromColor([0xf5, 0xf6, 0x3c], NOAA_ECHO_TOPS.stops)!.value).toBeCloseTo(47.3, 0);
     expect(scaleForTiles("https://opengeo.ncep.noaa.gov/geoserver/conus/ows?layers=conus_neet_v18", null)).toBe(NOAA_ECHO_TOPS);
     expect(scaleForTiles("https://opengeo.ncep.noaa.gov/geoserver/ktlx/ows?layers=ktlx_sr_bvel", "velocity")).toBe(NOAA_VELOCITY);
     expect(scaleForTiles("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::TLX-N0C-202610191800/{z}/{x}/{y}.png", "cc")!.unit).toBe("ρhv");
+    // IEM's pictures: the pointer reads the super-res ones by NOAA's colours, only the old N0R by the bright ones.
+    const iem = (what: string) => `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::${what}/{z}/{x}/{y}.png`;
+    for (const x of ["USCOMP-N0Q-202612241800", "USCOMP-N0Q-m05m", "TLX-N0B-202610191800"]) expect(scaleForTiles(iem(x), x.startsWith("US") ? null : "reflectivity")).toBe(NOAA_REFLECTIVITY);
+    expect(scaleForTiles(iem("USCOMP-N0R-200505122200"), null)!.stops[0]!.color).toBe("#04e9e7");
     expect(scaleForTiles("https://gibs.earthdata.nasa.gov/wms", null)).toBeNull();
+  });
+});
+
+describe("NOAA's reflectivity colours", () => {
+  // Read off its pictures beside its own files of the same scans. The table was 2.5 dBZ off once.
+  const measured = Object.entries(colors).map(([dbz, c]) => ({ dbz: Number(dbz), color: c as [number, number, number] }));
+  it("are read as the values they stand for", async () => {
+    const { NOAA_REFLECTIVITY } = await import("./scales");
+    expect(measured.length).toBeGreaterThan(200);
+    for (const { dbz, color } of measured) {
+      const m = valueFromColor(color, NOAA_REFLECTIVITY.stops)!;
+      expect(Math.abs(m.value - dbz), `${dbz} dBZ`).toBeLessThan(0.25);
+      expect(m.distance).toBeLessThan(3);
+    }
+  });
+  it("are the ones the app paints the values in", async () => {
+    const { NOAA_REFLECTIVITY } = await import("./scales");
+    for (const { dbz, color } of measured) {
+      const stop = NOAA_REFLECTIVITY.stops.find((s) => s.value === dbz);
+      if (!stop) continue;
+      const painted = [1, 3, 5].map((i) => parseInt(stop.color.slice(i, i + 2), 16));
+      painted.forEach((v, i) => expect(Math.abs(v - color[i]!), `${dbz} dBZ`).toBeLessThanOrEqual(2));
+    }
   });
 });
 

@@ -1,7 +1,9 @@
 /**
  * Per-hour mode scores shared by the UI and the alert engine, so a custom
- * alert ("bite index above 70") fires on exactly the number the Angler mode
- * shows. Pure: no Intl, no DOM; it also runs in the Android background runner.
+ * alert ("bite index above 70") goes by the number the Angler mode shows (what
+ * the gauges say comes from lib/water-here). Only Android's check while the
+ * app is closed has no gauges, and says that it estimated the water. Pure: no
+ * Intl, no DOM; it also runs in the Android background runner.
  */
 import type { Forecast } from "../api/open-meteo";
 import { solunarForecast, type SolunarForecast, type SolunarPeriod } from "../astro/solunar";
@@ -13,6 +15,7 @@ import { biteIndex, droneFlyability, type BiteIndex, type DroneProfile, type Sco
 import { windAtHeight, type WindSample } from "../science/wind";
 import { mean } from "../utils";
 import { currentHourIndex, hourRange } from "./view";
+import { fallsIn } from "./hour-row";
 
 /** Heights (m) with model wind levels. */
 export const WIND_LEVELS = [10, 80, 120, 180] as const;
@@ -38,9 +41,9 @@ export interface FlyabilityInputs {
   profile: DroneProfile;
   lat: number;
   lon: number;
-  /** Planetary Kp for the hour, when known. */
+  /** Planetary Kp for the hour; null when nobody could say, left out when it isn't asked about. */
   kp?: number | null;
-  /** Satellites above the 10° mask, when known. */
+  /** Satellites above the 10° mask, the same way. */
   satellitesVisible?: number | null;
   /** Language of the factor text; English when omitted. */
   t?: Translator;
@@ -52,29 +55,33 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
   const prof = windProfileAt(f, i);
   const atAlt = windAtHeight(prof, o.altitudeM);
   // Missing gusts or rain chances (some models have none) stay unknown: a caution, not calm.
-  const gust = f.hourly.gust10[i] ?? null;
-  // Gusts scale up with height roughly like the mean wind does.
-  const gustAtAlt = gust != null && atAlt && prof[0] ? gust * Math.max(1, atAlt.speedMs / Math.max(0.5, prof[0].speedMs)) : gust;
-  const ceiling = estimateCeiling({
-    tempC: f.hourly.temp[i] ?? 15,
-    dewPointC: f.hourly.dewPoint[i] ?? 5,
-    lowPct: f.hourly.cloudLow[i] ?? 0,
-    midPct: f.hourly.cloudMid[i] ?? 0,
-    highPct: f.hourly.cloudHigh[i] ?? 0,
-  });
+  const gust = f.hourly.gust10[fallsIn(f, i)] ?? null;
+  // Up there it gusts as far above the wind as it does near the ground. On Iowa State's two 120 m towers (2017 and 2018,
+  // 23,664 hours) that's 0.7 m/s off on average; growing the gust as much as the wind grows was 2.3 off, nearly always too high.
+  const ground = prof.find((p) => p.heightM === WIND_LEVELS[0]);
+  const gustAtAlt = gust != null && atAlt && ground ? Math.max(gust, atAlt.speedMs + Math.max(0, gust - ground.speedMs)) : gust;
+  const [low, mid, high, all] = [f.hourly.cloudLow[i], f.hourly.cloudMid[i], f.hourly.cloudHigh[i], f.hourly.cloud[i]];
+  // Without the layers (the National Weather Service) all there's to know is that few clouds make no ceiling: null then,
+  // for unknown. So is a layer that's missing under the lowest one with a ceiling: it could be the ceiling.
+  const ceiling =
+    [low, mid, high].some((x, k, l) => x == null && !l.slice(0, k).some((y) => y != null && y >= 50)) && !(all != null && all < 50)
+      ? null
+      : estimateCeiling({ tempC: f.hourly.temp[i] ?? 15, dewPointC: f.hourly.dewPoint[i] ?? 5, lowPct: low ?? 0, midPct: mid ?? 0, highPct: high ?? 0 });
   const result: ScoreResult = droneFlyability(
     {
-      windAtAltitudeMs: atAlt?.speedMs ?? f.hourly.wind10[i] ?? 0,
+      windAtAltitudeMs: atAlt?.speedMs ?? null,
+      // The National Weather Service, which stands in for Open-Meteo, has no wind above the ground.
+      windEstimated: !prof.some((p) => p.heightM > WIND_LEVELS[0]) && o.altitudeM > WIND_LEVELS[0],
       gustMs: gustAtAlt,
-      precipProbPct: f.hourly.precipProb[i] ?? null,
-      precipMm: f.hourly.precip[i] ?? 0,
+      precipProbPct: f.hourly.precipProb[fallsIn(f, i)] ?? null,
+      precipMm: f.hourly.precip[fallsIn(f, i)] ?? 0,
       visibilityM: f.hourly.visibility[i] ?? null,
-      ceilingM: ceiling.baseM,
+      ceilingM: ceiling ? ceiling.baseM : "unknown",
       flightAltitudeM: o.altitudeM,
-      tempC: f.hourly.temp[i] ?? 15,
-      kp: o.kp ?? null,
+      tempC: f.hourly.temp[i] ?? null,
+      kp: o.kp,
       skyPhase: skyPhase(sunPosition(new Date(t + 1_800_000), o.lat, o.lon).altitude),
-      satellitesVisible: o.satellitesVisible ?? null,
+      satellitesVisible: o.satellitesVisible,
     },
     o.profile,
     o.t,
@@ -114,10 +121,10 @@ export function anglerModel(
       inMinorPeriod: inPeriod(t + 1_800_000, "minor"),
       solunarDayRating: solunar.dayRating,
       hoursFromSunEvent: hoursFromSunEvent(t + 1_800_000, sunEvents),
-      cloudPct: f.hourly.cloud[i] ?? 0,
-      windMs: f.hourly.wind10[i] ?? 0,
+      cloudPct: f.hourly.cloud[i] ?? null,
+      windMs: f.hourly.wind10[i] ?? null,
       waterTempC: waterTemp,
-      weatherCode: f.hourly.code[i] ?? 0,
+      weatherCode: f.hourly.code[fallsIn(f, i)] ?? null,
       flowChange24h: opts.flowChange24h ?? null,
     }, opts.t);
     return { i, t, bite };

@@ -10,6 +10,7 @@
  * Served as WMS with a time dimension; anything NOAA doesn't carry (higher
  * tilts, dual-pol, storm-relative velocity) stays on the IEM tiles.
  */
+import { takeEarly } from "../early";
 import { MOSAIC_AREAS, type MosaicAreaId } from "./areas";
 import { loopTimes, type RadarFrame } from "./frames";
 
@@ -19,6 +20,9 @@ export const NOAA_ATTRIBUTION = "Radar: NOAA/NWS (MRMS, NEXRAD)";
 export const NOAA_TILE = 512;
 /** How far back its list of scans goes, in minutes (measured: just under two hours). */
 export const NOAA_KEEPS_MIN = 120;
+
+/** The mosaic of the lower 48 has Canada's radars in it, up to 55° north. */
+const MOSAIC_ATTRIBUTION = `${NOAA_ATTRIBUTION}, Environment and Climate Change Canada`;
 
 export interface NoaaLayer {
   workspace: string;
@@ -52,7 +56,7 @@ export function noaaLayerFor(site: string | null, product: string, area: MosaicA
  * with see-through parts GeoServer leaves one colour out and uses the nearest
  * it kept. What that does to each layer (measured pixel by pixel):
  *  - reflectivity is drawn in half dBZ steps, so it always fits. The colour
- *    left out is 26 dBZ's green, which moves by half a dBZ; a picture without
+ *    left out is 28.5 dBZ's green, which moves by half a dBZ; a picture without
  *    that green loses a weak echo's colour instead, off by a dBZ at most.
  *    The mosaics of all five areas share these colours;
  *  - velocity can lose a strong wind's colour (69 kt read as 65 in one
@@ -127,7 +131,7 @@ export function noaaFrame(l: NoaaLayer, iso: string): RadarFrame {
     time: Date.parse(iso),
     tileUrl: noaaTileUrl(l, iso),
     maxzoom: l.maxzoom,
-    attribution: NOAA_ATTRIBUTION,
+    attribution: l.workspace === "conus" ? MOSAIC_ATTRIBUTION : NOAA_ATTRIBUTION,
     tileSize: NOAA_TILE,
     ...(l.bounds && { bounds: l.bounds }),
   };
@@ -139,16 +143,21 @@ export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number
   return loopTimes([...iso.keys()], count, spanMs).map((ms) => noaaFrame(l, iso.get(ms)!));
 }
 
+/** Whether it can be reached is asked with a tiny picture. The small format unless told otherwise. */
+export const noaaCheckUrl = (format = SMALL) =>
+  noaaTileUrl({ workspace: "conus", layer: "conus_bref_qcd" }, "current")
+    .replace("time=current", "")
+    .replace(/format=[^&]*/, `format=${format}`)
+    .replace(`width=${NOAA_TILE}`, "width=8")
+    .replace(`height=${NOAA_TILE}`, "height=8")
+    .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
+
 /** One tiny picture in a format. The server answers a format it doesn't have with an error page, not an error status. */
 async function tryFormat(format: string): Promise<"picture" | "refused" | "unreachable"> {
   try {
-    const url = noaaTileUrl({ workspace: "conus", layer: "conus_bref_qcd" }, "current")
-      .replace("time=current", "")
-      .replace(/format=[^&]*/, `format=${format}`)
-      .replace(`width=${NOAA_TILE}`, "width=8")
-      .replace(`height=${NOAA_TILE}`, "height=8")
-      .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
-    const res = await fetch(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(8000) });
+    const url = noaaCheckUrl(format);
+    const signal = AbortSignal.timeout(8000);
+    const res = (await takeEarly(url, signal)) ?? (await fetch(url, { mode: "cors", credentials: "omit", signal }));
     return res.ok && (res.headers.get("content-type") ?? "").startsWith("image/") ? "picture" : "refused";
   } catch {
     return "unreachable";

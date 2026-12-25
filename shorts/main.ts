@@ -71,11 +71,12 @@ import { weeklyKind } from "./kinds/weekly";
 import { narration, type Cue } from "./narration";
 import { isAnother, outcome, replaces, shortDay, upToday } from "./post";
 import { renderShort, renderStill } from "./render";
+import { stillNews } from "./retry";
 import { livelyNarration } from "./script";
 import type { Kind, Video } from "./video";
 import { chooseVariety, freshTitle, readMemory, repeatOf, varietyData, writeMemory } from "./variety";
 import { addVoice, BREAKING, DEFAULT_VOICE, readyOffline, seconds, USUAL } from "./voice";
-import { accessToken, addToPlaylist, credentialsFromEnv, makePrivate, setThumbnail, uploadVideo, videoId, YouTubeError, type VideoMeta } from "./youtube";
+import { accessToken, addToPlaylist, credentialsFromEnv, makePrivate, passing, setThumbnail, uploadVideo, videoId, YouTubeError, type VideoMeta } from "./youtube";
 
 const env = process.env;
 const KINDS: Record<string, Kind> = { outlook: outlookKind, recap: recapKind, weekly: weeklyKind, tropical: tropicalKind, fire: fireKind, breaking: breakingKind, lesson: lessonKind, seasonal: seasonalKind, snow: snowKind, review: reviewKind, history: historyKind };
@@ -120,39 +121,10 @@ async function main() {
   // The one the run started on, like the workflow's markers: a recap that's up a minute after 12Z is still last night's.
   const itsDay = env.SHORTS_DAY || shortDay(kind, Date.now());
 
-  const made = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
-  // What this kind posted lately: the same news isn't posted again (manual runs make it anyway), and each post
-  // looks and reads a little differently from the last (variety.ts).
-  const stateDir = env.SHORTS_STATE_DIR || "shorts/.state";
-  const memory = readMemory(stateDir, kind);
   const manual = env.SHORTS_LATEST === "1";
   const creds = credentialsFromEnv();
   const voiced = env.SHORTS_VOICE !== "false";
   const upload = env.SHORTS_UPLOAD === "1" && !!creds && voiced;
-  const videos = made.filter((v) => {
-    const seen = upToday(v, kind, memory, itsDay) ?? repeatOf(v, memory);
-    if (!seen) return true;
-    console.log(`${v.key}: the same news went up ${Math.round((Date.now() - seen.at) / 3_600_000)} h ago ("${seen.title}")${manual ? "; making it anyway (manual run)" : "; skipping it"}.`);
-    return manual;
-  });
-  const old = replaces(env, videos.length, videoId);
-  if (!videos.length) {
-    // The other storm went up and this one is gone: nothing left to do today.
-    if (upload && made.length && made.every((v) => upToday(v, kind, memory, itsDay))) setOutput("posted", "true");
-    return console.log(`No ${kind} video this time.`);
-  }
-  const day = new Date().toISOString().slice(0, 10);
-  const chosen = new Map(
-    videos.map((v) => {
-      const c = chooseVariety(v, memory, day);
-      v.data = { ...v.data, variety: varietyData(v, c) };
-      v.title = freshTitle(v, c.titleStyle) ?? v.title;
-      return [v, c] as const;
-    }),
-  );
-
-  // Asked for now, so a login that no longer works stops the run before the rendering.
-  if (upload) await accessToken(creds!);
   let failed: unknown = null;
   const breaking = kind === "breaking";
   const another = isAnother(kind, env);
@@ -170,6 +142,61 @@ async function main() {
     tell();
     if (!again) failed = err;
   };
+
+  // GitHub starts some runs ten hours late. Today's risk isn't news at night: the run would wait an hour for tomorrow's
+  // outlook, and then count as a video that never went up, also on a day that had none.
+  if (ran.scheduled && (kind === "outlook" || kind === "weekly") && !stillNews(kind, itsDay, Date.now())) {
+    return console.log(`Too late for the ${kind} of ${itsDay}: nothing is made.`);
+  }
+
+  let made: Video[];
+  try {
+    made = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
+  } catch (err) {
+    // A source that doesn't answer. Nobody knows yet whether there is any news today; the next try finds out.
+    miss(`Loading what ${kind} is made from failed`, err);
+    if (failed) throw failed;
+    return;
+  }
+  // What this kind posted lately: the same news isn't posted again (manual runs make it anyway), and each post
+  // looks and reads a little differently from the last (variety.ts).
+  const stateDir = env.SHORTS_STATE_DIR || "shorts/.state";
+  const memory = readMemory(stateDir, kind);
+  const videos = made.filter((v) => {
+    const seen = upToday(v, kind, memory, itsDay) ?? repeatOf(v, memory);
+    if (!seen) return true;
+    console.log(`${v.key}: the same news went up ${Math.round((Date.now() - seen.at) / 3_600_000)} h ago ("${seen.title}")${manual ? "; making it anyway (manual run)" : "; skipping it"}.`);
+    return manual;
+  });
+  const old = replaces(env, videos.length, videoId);
+  if (!videos.length) {
+    // The other storm went up and this one is gone: nothing left to do today.
+    if (upload && made.length && made.every((v) => upToday(v, kind, memory, itsDay))) setOutput("posted", "true");
+    // Loaded, and no news: what an earlier try today couldn't find out is known now, so nothing is made again (retry.ts).
+    else if (ran.scheduled) setOutput("quiet", "true");
+    return console.log(`No ${kind} video this time.`);
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  const chosen = new Map(
+    videos.map((v) => {
+      const c = chooseVariety(v, memory, day);
+      v.data = { ...v.data, variety: varietyData(v, c) };
+      v.title = freshTitle(v, c.titleStyle) ?? v.title;
+      return [v, c] as const;
+    }),
+  );
+
+  // Asked for now, so a login that no longer works stops the run before the rendering.
+  if (upload) {
+    try {
+      await accessToken(creds!);
+    } catch (err) {
+      if (!passing(err)) throw err;
+      miss("Google didn't answer the login", err);
+      if (failed) throw failed;
+      return;
+    }
+  }
 
   for (const v of videos) {
     const out = join(outDir, `${v.key}.mp4`);

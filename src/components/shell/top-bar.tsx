@@ -1,15 +1,16 @@
 "use client";
 
 import { Megaphone, Search, Settings } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import Link from "../ui/link";
 import { fitName } from "./fit";
+import { useLinkAhead } from "./mode-parts";
 import { useFrameEdges, usePhoneBarTone } from "./frame-tone";
-import { PlaceHeader, usePlaceName } from "./place-header";
+import { PlaceHeader, useTopPlace } from "./place-header";
 import { UserMenu } from "./user-menu";
 
 const ICON_BUTTON = "grid size-11 shrink-0 place-items-center rounded-lg";
@@ -24,7 +25,7 @@ const ICON_BUTTON = "grid size-11 shrink-0 place-items-center rounded-lg";
  */
 export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; /** The rule under the phone bar; not above a page that goes on in the frame's colours. */ line?: boolean }) {
   const t = useT();
-  const placeName = usePlaceName();
+  const placeName = useTopPlace().name;
   const sky = usePhoneBarTone() === "sky";
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const setComposerOpen = useAppStore((s) => s.setComposerOpen);
@@ -54,7 +55,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
           aria-label={t("Location: {name}. Search places", { name: placeName })}
           className="@container flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-0.5 text-left leading-[1.2] font-[650] tracking-[-0.01em]"
         >
-          <span className="line-clamp-2 min-w-0" style={{ fontSize: fitName(placeName, "18.5px", "5vw", "25px") }}>
+          <span data-place-name="bar" className="line-clamp-2 min-w-0" style={{ fontSize: fitName(placeName, "18.5px", "5vw", "25px") }}>
             {placeName}
           </span>
           <Search className="size-[17px] shrink-0 text-ink-2" aria-hidden />
@@ -66,6 +67,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
         )}
         <Link
           href="/settings"
+          prefetch={useLinkAhead()}
           aria-label={t("Settings")}
           title={t("Settings")}
           aria-current={onSettings ? "page" : undefined}

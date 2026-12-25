@@ -6,7 +6,7 @@
 import type { WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import type { Translator } from "./i18n/core";
-import { untilIn } from "./weather/view";
+import { endIn, untilIn } from "./weather/view";
 
 /** When an alert sent ahead of time begins, in epoch ms; null once it has, or when it never said. */
 export function startsAt(a: Pick<WeatherAlert, "onset">, now: number): number | null {
@@ -29,7 +29,7 @@ const OPEN_ENDED = /until further notice/i;
 export const openEnded = (a: Pick<WeatherAlert, "ends" | "headline" | "description">) => !a.ends && (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description));
 
 /**
- * "until 8:00 PM", "until Wed 12:00 PM", "from Wed 6:00 AM until 6:00 PM",
+ * "until 8:00 PM", "until Wed 12:00 PM", "until midnight tonight", "from Wed 6:00 AM until 6:00 PM",
  * "until further notice"; null when it gives no usable time.
  */
 export function whenText(a: Pick<WeatherAlert, "onset" | "ends" | "expires" | "headline" | "description">, zone: PlaceZone, now: number, t: Translator): string | null {
@@ -39,7 +39,7 @@ export function whenText(a: Pick<WeatherAlert, "onset" | "ends" | "expires" | "h
   const end = endAfter(a, begins ?? -Infinity);
   if (end == null) return start ? t("from {start}", { start }) : null;
   // The end's day is only said when it isn't the day it begins.
-  return begins != null && start ? t("from {start} until {when}", { start, when: untilIn(zone, end, begins, t) }) : t("until {when}", { when: untilIn(zone, end, now, t) });
+  return begins != null && start ? t("from {start} until {when}", { start, when: endIn(zone, end, now, t, begins) }) : t("until {when}", { when: endIn(zone, end, now, t) });
 }
 
 /** The same, to stand on its own: "Until 8:00 PM". */

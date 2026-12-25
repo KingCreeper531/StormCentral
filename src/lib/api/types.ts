@@ -50,6 +50,8 @@ export interface WeatherAlert {
   area?: boolean;
   /** Only the summary was sent: fetch the full text with `/api/alerts?id=` when it's opened. */
   lean?: boolean;
+  /** A spotter's warning whose text can't be put together (lib/warngen/on-map): the code for it didn't load, or this version's is gone. */
+  noText?: "failed" | "gone";
   /** The full product on the issuer's site. */
   url?: string | null;
   /** Earlier messages this one updates (NWS gives each update of a warning a new id). */
@@ -66,9 +68,20 @@ export type AlertSource = "nws" | "spc" | "wpc" | "eccc" | "dwd" | "spotter";
 export interface AlertsResponse {
   alerts: WeatherAlert[];
   updated: string;
+  /** How many seconds old this list already was when our server gave it out, while the NWS doesn't answer. Else left out. */
+  old?: number;
+  /** The storm-based warnings are from Iowa State University's archive, because the NWS doesn't answer (feeds/archive-list.ts). It never says there are none. */
+  from?: "iem";
+  /**
+   * For a place whose own list couldn't be had: only the warnings of the national list that hold it (`inNationalList`).
+   * Watches and what is out for a whole county or zone may be missing, so an empty one never says there are no warnings.
+   */
+  partial?: true;
+  /** With `partial`, on a page: the alerts of other kinds in it are from the place's last own list, of this time (epoch ms). */
+  othersAt?: number;
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
-  /** For a place: when the NWS's own list last changed, by its clock (`clockOff`). */
+  /** When the NWS's own list last changed, by its clock (`clockOff`). */
   listChanged?: string;
 }
 

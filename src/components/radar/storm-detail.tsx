@@ -1,30 +1,24 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
-import { compassWord } from "@/lib/alerting/extras";
+import { compassWord } from "@/lib/geo";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import {
-  cellEta,
-  cellHeading,
-  cellSeverity,
-  placeName,
-  reportCounty,
-  REPORT_GROUPS,
-  reportGroup,
-  reportRegion,
-  reportTitle,
-  sourceLabel,
-  type ReportGroup,
-} from "@/lib/feeds/storm-parse";
+import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-track";
+import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
+import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
+import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
-import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
+import { TVS_CAUTION, TVS_WARNED, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -32,8 +26,9 @@ import { clockIn, untilIn } from "@/lib/weather/view";
 import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
 import { TvsIcon } from "../map/layers/mark-icons";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
-import { IconButton } from "../ui/button";
+import { Button, IconButton } from "../ui/button";
 import { EmptyState } from "../ui/misc";
+import { Segmented } from "../ui/segmented";
 import { HazardSwatch } from "./alert-list";
 
 const NO_CELLS: readonly StormCell[] = [];
@@ -80,7 +75,7 @@ export function StormReportDetail({
 }: {
   report: StormReport;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
@@ -88,7 +83,7 @@ export function StormReportDetail({
   const t = useT();
   const magnitude = useMagnitude()(r);
   const county = reportCounty(r.county);
-  const where = [placeName(r.place), county && t("{county} County", { county }), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
+  const where = [placeName(r.place), county && t("{county} County", { county }), reportRegion(r.state, t)].filter(Boolean).join(", ");
   return (
     <div className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
@@ -122,7 +117,7 @@ const FAR_FROM_PLACE_KM = 500;
  * Where the radar found a storm, from the person's place: "8 mi southwest of Culbertson at 5:32 PM". With the time, as
  * storm tracking says where our estimate has it now. One far away is told from the radar's town: "40 mi south of Kohala, HI".
  */
-function useWhere(location: LatLon & { name: string }, timeZone: string | undefined, now: number) {
+function useWhere(location: LatLon & { name: string }, timeZone: PlaceZone, now: number) {
   const fmt = useFormat();
   const t = useT();
   const own = placeInSentence(location.name);
@@ -137,16 +132,29 @@ function useWhere(location: LatLon & { name: string }, timeZone: string | undefi
 
 const minutes = (eta: number) => Math.max(1, Math.round(eta));
 
+/**
+ * Where a tornado is, seen from the triangle: that stands at the middle of the storm, as the radar last saw it. Counted
+ * on 44 tornado days of 2022 to 2025 (some 600 tornadoes, NOAA's tracks): 5 miles away in the middle, more than 2 in 9
+ * of 10, to the right of the storm's way in 3 of 4 or more. Not "behind", though it was behind in 8 of 10 at the
+ * moment of the scan: the storm moves on under a triangle that stands still, and after 9 minutes it was in 1 of 4.
+ * Only tornadoes that had a TVS near them are in it; many never have one. In 1 of 5 it was not on the right, so the
+ * sentence ends with the warned area: nobody is safe for being beside the mark or on its other side.
+ * For a TVS only; the archive has too few of the other kind.
+ */
+const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves. In a warning, the whole warned area counts.";
+const TVS_WHERE_KM = 8;
+
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
-function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: string | undefined; onSelect?: (c: StormCell) => void }) {
+function Rotation({ cell: c, calm, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; calm: boolean; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
   const t = useT();
   const near = tvsNear(c, tvsCells(others));
   return (
     <div className="space-y-2 text-sm leading-[1.375rem] text-ink">
       <p>
-        {t(TVS_MEANING[c.tvs])} {t(TVS_CAUTION)}
+        {t(TVS_MEANING[c.tvs])} {t(calm ? TVS_CAUTION : TVS_WARNED)}
       </p>
+      {c.tvs === "TVS" && <p>{t(TVS_WHERE, { distance: fmt.distanceKm(TVS_WHERE_KM).replace(/[.,]0/, "") })}</p>}
       {c.rangeKm != null && (
         <p className="text-ink-2">
           {t("It's {distance} from the {radar} radar.", { distance: fmt.distanceKm(c.rangeKm), radar: radarTown(c.radar) })}
@@ -185,6 +193,8 @@ export function StormCellDetail({
   timeZone,
   location,
   cells = NO_CELLS,
+  warned,
+  at,
   onSelect,
   onClose,
   hideTitle = false,
@@ -194,10 +204,14 @@ export function StormCellDetail({
   /** It was opened as a rotation, and the newest scan no longer shows one. */
   ended?: boolean;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   location: { lat: number; lon: number; name: string };
   /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
   cells?: readonly StormCell[];
+  /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
+  warned: Warned;
+  /** The official warnings at the storm's own place (lib/storm-course `atStorm`): whether it may calm about the rotation. */
+  at: AtStorm;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -207,7 +221,11 @@ export function StormCellDetail({
   const t = useT();
   const where = useWhere(location, timeZone, now);
   const level = cellSeverity(c);
-  const eta = cellEta(c, location, { now });
+  const going = stormCourse(c, location, now);
+  // With a slow one overhead already, the minutes until its middle comes would say it's still on its way.
+  const eta = going?.kind === "over" ? null : cellEta(c, location, { now });
+  const course = courseUnder(going, warned);
+  const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
   // The minutes are bold: split the sentence around them.
   const reach = t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
@@ -223,9 +241,20 @@ export function StormCellDetail({
           closeLabel={t("Close storm cell")}
         />
       )}
-      <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
+      <div>
+        {comes && <p className="mb-0.5 text-lg leading-6 font-semibold text-ink tabular">{comes.line}</p>}
+        <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
+        {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
+      </div>
+      {at === "warned" && <p className="text-sm leading-[1.375rem] font-semibold text-ink">{t("An official warning is in effect where this storm is.")}</p>}
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
-      {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
+      {tvs && <Rotation cell={{ ...c, tvs }} calm={at === "calm"} others={cells} timeZone={timeZone} onSelect={onSelect} />}
+      {level >= 3 && (
+        <p className="text-sm leading-[1.375rem] text-ink">
+          {!tvs && `${at === "calm" ? t("The radar sees this storm spinning. That doesn't mean a tornado.") : t("The radar sees it spinning.")} `}
+          {t("When a tornado warning covers your place, take cover at once.")}
+        </p>
+      )}
       {eta != null && (
         <p className="rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
           {reach[0]}
@@ -237,7 +266,7 @@ export function StormCellDetail({
         <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
         <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
         <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : sentence(t("none")))}</Fact>
-        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : t("Stationary")}</Fact>
+        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)} dBZ` : "—"}</Fact>
         <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
         <Fact label={t("VIL")}>{c.vil != null ? `${Math.round(c.vil)} kg/m²` : "—"}</Fact>
@@ -248,32 +277,54 @@ export function StormCellDetail({
   );
 }
 
-/** Report counts by kind and the newest reports. */
+const REPORTS_SHOWN = 40;
+
+/** Report counts by kind, and the reports: the nearest first, or the newest in the whole country. With none near, a sentence and the list behind a button. */
 export function StormReportsList({
   reports,
   hours,
   now,
   timeZone,
+  location,
   selectedId,
+  waits,
   onSelect,
 }: {
+  /** What stands in place of "none" while that isn't known. Without it the list is a recent answer, and may say so. */
+  waits?: React.ReactNode;
   reports: StormReport[];
   hours: number;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
+  location: LatLon & { name: string };
   selectedId: string | null;
   onSelect: (r: StormReport) => void;
 }) {
   const t = useT();
+  const fmt = useFormat();
   const magnitude = useMagnitude();
+  const [shown, setShown] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusAfter(box);
+  const [order, setOrder] = useState<"nearest" | "newest">("nearest");
+  const { lat, lon } = location;
+  const byDistance = useMemo(() => reports.map((r) => ({ r, km: haversineKm({ lat, lon }, r) })).sort((a, b) => a.km - b.km || Date.parse(b.r.time) - Date.parse(a.r.time)), [reports, lat, lon]);
+  if (waits && !(byDistance[0] && byDistance[0].km <= NEAR_CELL_KM) && !shown) return waits;
   if (!reports.length) {
     return <EmptyState title={t("No storm reports")}>{t.plural(hours, "No NWS local storm reports in the last hour.", "No NWS local storm reports in the last {n} hours.")}</EmptyState>;
   }
+  if (byDistance[0]!.km > NEAR_CELL_KM && !shown) {
+    return (
+      <Folded onShow={(e) => (focusOn(e, "[role=radio][aria-checked=true], li button"), setShown(true))} n={Math.min(REPORTS_SHOWN, reports.length)}>
+        {t("No storm reports near {place}. The list covers the whole US.", { place: placeInSentence(location.name) ?? t("your place") })}
+      </Folded>
+    );
+  }
   const counts = new Map<ReportGroup, number>();
   for (const r of reports) counts.set(reportGroup(r.kind), (counts.get(reportGroup(r.kind)) ?? 0) + 1);
-  const newest = [...reports].sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, 40);
+  const listed = (order === "nearest" ? byDistance : [...byDistance].sort((a, b) => Date.parse(b.r.time) - Date.parse(a.r.time))).slice(0, REPORTS_SHOWN);
   return (
-    <div>
+    <div ref={box}>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3">
         {REPORT_GROUPS.filter((g) => counts.get(g)).map((g) => (
           <span key={g} className="flex items-center gap-1.5 text-xs text-ink-2 tabular">
@@ -282,8 +333,21 @@ export function StormReportsList({
           </span>
         ))}
       </div>
+      {reports.length > 1 && (
+        <Segmented
+          ariaLabel={t("Order of the reports")}
+          size="sm"
+          value={order}
+          onChange={setOrder}
+          className="mx-4 mb-3 w-fit"
+          options={[
+            { value: "nearest", label: t("Nearest first") },
+            { value: "newest", label: t("Newest first") },
+          ]}
+        />
+      )}
       <ul className="divide-y divide-line border-t border-line">
-        {newest.map((r) => {
+        {listed.map(({ r, km }) => {
           const m = magnitude(r);
           return (
             <li key={r.id}>
@@ -300,7 +364,8 @@ export function StormReportsList({
                     {m && <span className="text-ink-2"> · {m}</span>}
                   </span>
                   <span className="block truncate text-xs text-ink-3">
-                    {[placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ")}
+                    {km <= NEAR_CELL_KM && `${sentence(t("{distance} away", { distance: fmt.distanceKm(km) }))} · `}
+                    {[placeName(r.place), reportRegion(r.state, t)].filter(Boolean).join(", ")}
                   </span>
                 </span>
                 <span className="shrink-0 text-xs text-ink-3 tabular" title={clockIn(timeZone, r.time, t.locale)}>
@@ -311,71 +376,120 @@ export function StormReportsList({
           );
         })}
       </ul>
-      {reports.length > newest.length && (
-        <p className="label border-t border-line px-4 py-3">{t("Newest {n} of {total}; all are on the map.", { n: newest.length, total: reports.length })}</p>
+      {reports.length > listed.length && (
+        <p className="label border-t border-line px-4 py-3">{t(order === "nearest" ? "Nearest {n} of {total}; all are on the map." : "Newest {n} of {total}; all are on the map.", { n: listed.length, total: reports.length })}</p>
       )}
     </div>
   );
 }
 
-/** The strongest radar cells, those heading for the location first, and every radar-detected rotation. */
+/** Beyond this, some 300 miles, a storm isn't near anybody. */
+const NEAR_CELL_KM = 480;
+
+/** Instead of a list with nothing near: that there's nothing, and the button to the rest. */
+function Folded({ n, onShow, children }: { n: number; onShow: (e: React.MouseEvent) => void; children: React.ReactNode }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3 text-xs leading-[1.125rem] text-ink-2">
+      <p>{children}</p>
+      {n > 0 && (
+        <Button size="sm" onClick={onShow}>
+          {t("Show the list ({n})", { n })}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** The severe radar cells near the place first (lib/storm-list), and every radar-detected rotation. */
 export function StormCellList({
   cells,
   now,
   timeZone,
   location,
   rotationsOnly = false,
+  abroad = false,
   selectedId,
+  waits,
   onSelect,
 }: {
+  /** What stands in place of "none" while that isn't known. Without it the list is a recent answer, and may say so. */
+  waits?: React.ReactNode;
   cells: readonly StormCell[];
   now: number;
   /** The place's zone, which the scans' times read in. */
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   location: LatLon & { name: string };
   /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
   rotationsOnly?: boolean;
+  /** The place is outside the lower 48 states, or the National Weather Service doesn't cover it: storms a continent away wait behind a button. */
+  abroad?: boolean;
   selectedId: string | null;
   onSelect: (c: StormCell) => void;
 }) {
   const fmt = useFormat();
   const t = useT();
+  const [shown, setShown] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusAfter(box);
+  const [order, setOrder] = useState<StormOrder>("nearest");
   const where = useWhere(location, timeZone, now);
-  const all = cells
-    .map((c) => ({ c, level: cellSeverity(c), eta: cellEta(c, location, { now }) }))
-    .filter((x) => x.level >= 2 || x.eta != null)
-    .sort((a, b) => Number(b.eta != null) - Number(a.eta != null) || b.level - a.level || (a.eta ?? 0) - (b.eta ?? 0));
-  // Everything the map marks with a triangle can be reached here with the keyboard and a screen reader.
-  const top = all.filter((x, i) => i < 12 || x.c.tvs);
+  const top = listedCells(cells, location, now, order);
+  // Of those the list has: a weak storm nearby is on the map only.
+  const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
+  const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
+  if (waits && (!top.length || (far && !shown))) return waits;
+  if (far && !shown) {
+    return (
+      <Folded onShow={(e) => (focusOn(e, "[role=radio][aria-checked=true], li button"), setShown(true))} n={top.length}>
+        {t(rotationsOnly ? "No detected rotation near {place}. The list covers US radars." : weak ? "Only weak storms near {place}; they are on the map. The list covers US radars." : "No storm cells near {place}. The list covers US radars.", { place: placeInSentence(location.name) ?? t("your place") })}
+      </Folded>
+    );
+  }
   if (!top.length) return <p className="px-4 py-3 text-xs text-ink-3">{rotationsOnly ? t("No radar has detected this kind of rotation right now.") : t("No radar cells with rotation or severe hail right now.")}</p>;
   return (
-    <ul className="divide-y divide-line">
-      {top.map(({ c, level, eta }) => (
-        <li key={c.id}>
-          <button
-            type="button"
-            onClick={() => onSelect(c)}
-            aria-current={selectedId === c.id || undefined}
-            className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2", selectedId === c.id && "bg-surface-2")}
-          >
-            {c.tvs ? <TvsIcon kind={c.tvs} size={18} className="-mx-1 shrink-0 text-ink" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.8125rem] font-medium text-ink">{t(c.tvs ? TVS_TITLE[c.tvs] : CELL_LEVEL_LABEL[level])}</span>
-              <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">{sentence(where(c))}</span>
-              <span className="block truncate text-xs leading-[1.125rem] text-ink-3 tabular">
-                {c.radar} {c.stormId}
-                {c.maxHailIn ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : ""}
+    <div ref={box}>
+      {top.length > 1 && (
+        <Segmented
+          ariaLabel={t("Order of the storms")}
+          size="sm"
+          value={order}
+          onChange={setOrder}
+          className="mx-4 mt-0.5 mb-1.5 w-fit"
+          options={[
+            { value: "nearest", label: t("Most important first") },
+            { value: "strongest", label: t("Strongest first") },
+          ]}
+        />
+      )}
+      <ul className="divide-y divide-line">
+        {top.map(({ c, level, eta }) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(c)}
+              aria-current={selectedId === c.id || undefined}
+              className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2", selectedId === c.id && "bg-surface-2")}
+            >
+              {c.tvs ? <TvsIcon kind={c.tvs} size={18} className="-mx-1 shrink-0 text-ink" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[0.8125rem] font-medium text-ink">{t(c.tvs ? TVS_TITLE[c.tvs] : CELL_LEVEL_LABEL[level])}</span>
+                <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">{sentence(where(c))}</span>
+                <span className="block truncate text-xs leading-[1.125rem] text-ink-3 tabular">
+                  {c.radar} {c.stormId}
+                  {c.maxHailIn ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : ""}
+                </span>
               </span>
-            </span>
-            {eta != null && (
-              <span className="shrink-0 text-xs font-medium text-ink tabular">
-                <span aria-hidden>{minutes(eta)} min</span>
-                <span className="sr-only">{t("arrives in about {n} min", { n: minutes(eta) })}</span>
-              </span>
-            )}
-          </button>
-        </li>
-      ))}
-    </ul>
+              {eta != null && (
+                <span className="shrink-0 text-xs font-medium text-ink tabular">
+                  <span aria-hidden>{minutes(eta)} min</span>
+                  <span className="sr-only">{t("arrives in about {n} min", { n: minutes(eta) })}</span>
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Storm Central for Windows and macOS. An Electron window around the app's
+ * Storm Central for Windows, macOS and Linux. An Electron window around the app's
  * own Next.js server, which runs locally (server.mjs), so every feature works
  * with no hosting: radar, all modes, and accounts and reports stored on this PC.
  *
@@ -12,6 +12,7 @@
  * A tray (macOS: menu bar) icon shows the current temperature. Closing the
  * window can hide it instead of quitting, so the page keeps watching for
  * warnings, and the app can start hidden at sign-in (settings.mjs, tray.mjs).
+ * Linux: linux.mjs (which desktops have a tray, opening at login).
  * On macOS the app also behaves as Mac apps do: the app menu, staying in the
  * Dock with no window, and the Dock icon bringing the window back.
  */
@@ -19,13 +20,15 @@ import { app, autoUpdater as nativeUpdater, BrowserWindow, dialog, ipcMain, Menu
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { appImage, followProgram, opensAtLogin, setOpensAtLogin, trayHost, trayHostSoon } from "./linux.mjs";
 import { createLog } from "./log.mjs";
 import { isOutside, openOutsidePage } from "./outside.mjs";
 import { parseOutsideRequest } from "./outside-url.mjs";
 import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
+import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
-import { appIcon, createTray, parseTrayStatus } from "./tray.mjs";
+import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
 import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
 import { loadWindowState, trackWindowState } from "./window-state.mjs";
 
@@ -35,6 +38,7 @@ const meta = require("./package.json");
 
 const APP_ID = "io.github.kingcreeper531.stormcentral";
 const IS_MAC = process.platform === "darwin";
+const IS_LINUX = process.platform === "linux";
 const REPO = meta.stormcentral?.repo || "KingCreeper531/StormCentral";
 const REMOTE_URL = httpsUrl(meta.stormcentral?.remoteUrl);
 /** Permissions the UI may use: "Use my location", copying share links, map fullscreen, warning notifications. */
@@ -63,6 +67,8 @@ let mainWindow = null;
 let tray = null;
 /** Set once a real quit starts (tray Quit, File → Quit, an update install, sign-out), so closing isn't turned into hiding and nothing is asked twice. */
 let isQuitting = false;
+/** Linux: this desktop shows tray icons. Asked again whenever the window comes to the front, so a change counts before it's closed. */
+let trayShown = !IS_LINUX;
 /** Origin the UI is served from; anything else opens in the default browser. */
 let appOrigin = "";
 /** The UI's URL, once the server is up. */
@@ -106,33 +112,6 @@ function openExternal(url) {
   }
 }
 
-// ─── Static pages shown before the app loads ────────────────────────────────
-
-/** The app's dark frame colour (FRAME_COLOR in src/lib/theme.ts): the window while the page loads, and these pages. */
-const FRAME = "#101c34";
-
-/** branding/icon-small.svg on its rounded tile; inline, because these pages may not load anything. */
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-512 -512 1024 1024" width="56" height="56"><defs><linearGradient id="upper" gradientUnits="userSpaceOnUse" x1="-385" y1="-585" x2="385" y2="585"><stop stop-color="#3b78ec"/><stop offset="1" stop-color="#1f53c6"/></linearGradient><linearGradient id="lower" gradientUnits="userSpaceOnUse" x1="-385" y1="-585" x2="385" y2="585"><stop stop-color="#285ece"/><stop offset="1" stop-color="#1e50b5"/></linearGradient><clipPath id="tile"><path transform="translate(-512 -512)" d="M368.64 0L655.36 0C784.396 0 848.914 0 898.199 25.112A230.4 230.4 0 0 1 998.888 125.801C1024 175.086 1024 239.604 1024 368.64L1024 655.36C1024 784.396 1024 848.914 998.888 898.199A230.4 230.4 0 0 1 898.199 998.888C848.914 1024 784.396 1024 655.36 1024L368.64 1024C239.604 1024 175.086 1024 125.801 998.888A230.4 230.4 0 0 1 25.112 898.199C0 848.914 0 784.396 0 655.36L0 368.64C0 239.604 0 175.086 25.112 125.801A230.4 230.4 0 0 1 125.801 25.112C175.086 0 239.604 0 368.64 0Z"/></clipPath></defs><g clip-path="url(#tile)"><rect x="-512" y="-512" width="1024" height="1024" fill="url(#lower)"/><path fill="url(#upper)" d="M-865 -213C-817 -33 -727 105 -627 200C-527 294 -418 347 -318 368A348 348 0 0 0 -196.1 294.9A420 420 0 1 1 318 -368C418 -347 527 -294 627 -200C727 -105 817 33 865 213V-900H-900Z"/><path fill="#133072" d="M318 -368A420 420 0 1 0 -196.1 294.9A348 348 0 0 1 -318 368A420 420 0 1 0 196.1 -294.9A348 348 0 0 1 318 -368Z"/><path fill="#07122e" d="M189.3 -364.1A346.2 346.2 0 0 0 -142.8 241.6L-189.3 364.1A346.2 346.2 0 0 0 142.8 -241.6Z"/><path fill="#ffdd3d" stroke="#ffdd3d" stroke-width="28" stroke-linejoin="bevel" d="M318 -368A534 534 0 0 0 -252 50H-48A446 446 0 0 1 -318 368A534 534 0 0 0 252 -50H48A446 446 0 0 1 318 -368Z"/></g></svg>`;
-
-/** @param {string} body */
-const page = (body) =>
-  "data:text/html;charset=utf-8," +
-  encodeURIComponent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Storm Central</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<style>html,body{height:100%;margin:0;background:${FRAME};color:#b1bed5;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 24px}
-h1{margin:0;font-size:15px;font-weight:600;color:#fff}p{margin:0;max-width:420px}
-a{display:inline-block;margin-top:6px;padding:7px 14px;border:1px solid #2b3c5e;border-radius:6px;background:#1d2d4e;color:#fff;text-decoration:none}
-a:hover{background:#2b3c5e}</style></head><body><main>${ICON}${body}</main></body></html>`);
-
-const SPLASH = page(`<p>Starting Storm Central…</p>`);
-
-/** @param {string} url @param {string} reason */
-const offlinePage = (url, reason) =>
-  page(
-    `<h1>Can't reach Storm Central</h1><p>Check your internet connection. (${reason.replace(/[<>&"]/g, "")})</p><a href="${encodeURI(url)}">Try again</a>`,
-  );
-
 // ─── Window, menu and security ──────────────────────────────────────────────
 
 /** @param {{ hidden: boolean }} opts */
@@ -147,6 +126,8 @@ function createWindow({ hidden }) {
     backgroundColor: FRAME,
     title: "Storm Central",
     autoHideMenuBar: true,
+    // Windows and macOS take it from the program. An AppImage has nobody else to say it.
+    ...(IS_LINUX && { icon: windowIcon() }),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
@@ -182,12 +163,13 @@ function createWindow({ hidden }) {
   win.on("hide", () => popouts.forEach((w) => !w.isDestroyed() && w.hide()));
   win.on("show", () => popouts.forEach((w) => !w.isDestroyed() && w.showInactive()));
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));
+  if (IS_LINUX) win.on("focus", () => void trayHost().then((is) => (trayShown = is)));
   // Windows sign-out or shutdown: let the window close, or it would hold up the session ending.
   win.on("query-session-end", () => (isQuitting = true));
   win.on("session-end", () => (isQuitting = true));
   win.webContents.on("did-fail-load", (_e, code, description, url, isMainFrame) => {
     // -3 is ERR_ABORTED: a navigation replaced by another, not a failure.
-    if (isMainFrame && code !== -3 && isAppUrl(url)) void win.loadURL(offlinePage(url, description));
+    if (isMainFrame && code !== -3 && isAppUrl(url)) void win.loadURL(offlinePage(url, description, app.getPreferredSystemLanguages()[0]));
   });
   win.webContents.on("render-process-gone", (_e, details) => {
     log(`renderer gone: ${details.reason}`);
@@ -230,7 +212,7 @@ function loadApp(win, url) {
 
 function keepsRunningInTray() {
   // On macOS the Dock icon brings a hidden window back, menu bar icon or not.
-  return (tray !== null || IS_MAC) && settings.get().closeToTray;
+  return ((tray !== null && trayShown) || IS_MAC) && settings.get().closeToTray;
 }
 
 /** @type {Notification | null} Held so its click handler outlives the call. */
@@ -275,27 +257,30 @@ function staysOnAir() {
 }
 
 /**
- * Packaged Windows/macOS builds only: a dev build would register the bare
- * Electron binary, and a Store (MSIX) app can't add itself to startup.
+ * Packaged builds only: a dev build would register the bare Electron binary,
+ * and a Store (MSIX) app can't add itself to startup.
  */
-const loginItemSupported = () => app.isPackaged && !process.windowsStore && (process.platform === "win32" || process.platform === "darwin");
+const loginItemSupported = () => app.isPackaged && !process.windowsStore && (process.platform === "win32" || process.platform === "darwin" || IS_LINUX);
+/** Linux: what starts the app. The AppImage itself, not the folder it's unpacked in while it runs. */
+const program = () => appImage() ?? process.execPath;
 
 function currentSettings() {
-  /** @type {import("./settings.mjs").PublicSettings & { launchAtLoginSupported?: boolean }} */
-  const s = { ...publicSettings(settings.get()), launchAtLoginSupported: loginItemSupported() || !app.isPackaged };
-  // Windows owns the truth: the user may have removed the entry in Task Manager or Settings.
-  if (loginItemSupported()) s.launchAtLogin = app.getLoginItemSettings(LOGIN_ITEM).openAtLogin;
+  /** @type {import("./settings.mjs").PublicSettings & { launchAtLoginSupported?: boolean, closeToTraySupported?: boolean }} */
+  const s = { ...publicSettings(settings.get()), launchAtLoginSupported: loginItemSupported() || !app.isPackaged, closeToTraySupported: trayShown };
+  // The system owns the truth: the user may have removed the entry in Task Manager or Settings.
+  if (loginItemSupported()) s.launchAtLogin = IS_LINUX ? opensAtLogin() : app.getLoginItemSettings(LOGIN_ITEM).openAtLogin;
   return s;
 }
 
 /** @param {Partial<import("./settings.mjs").PublicSettings>} patch */
 function applySettings(patch) {
   if (patch.launchAtLogin !== undefined) {
-    if (loginItemSupported()) {
+    if (loginItemSupported() && IS_LINUX) setOpensAtLogin(patch.launchAtLogin, program());
+    else if (loginItemSupported()) {
       app.setLoginItemSettings({ openAtLogin: patch.launchAtLogin, ...LOGIN_ITEM });
       // macOS may hold a new login item until it's approved in System Settings → General → Login Items.
       if (IS_MAC) log(`settings: login item ${app.getLoginItemSettings().status}`);
-    } else log("settings: launch at sign-in only applies to installed Windows builds");
+    } else log("settings: launch at sign-in only applies to installed builds");
   }
   settings.update(patch);
   log(`settings: ${JSON.stringify(patch)}`);
@@ -595,6 +580,13 @@ function onServerCrash(code) {
   });
 }
 
+/** Linux: whether this desktop shows the icon. At login its own parts may come after this app, and without a tray the window can't stay hidden. @param {boolean} startHidden */
+async function lookForTray(startHidden) {
+  trayShown = tray !== null && (await (startHidden ? trayHostSoon() : trayHost()));
+  log(`tray: ${trayShown ? "shown by this desktop" : "this desktop shows none"}`);
+  if (startHidden && !trayShown && mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+}
+
 // ─── Lifecycle ──────────────────────────────────────────────────────────────
 
 async function start() {
@@ -611,6 +603,14 @@ async function start() {
     // No tray (some Linux desktops): closing quits, and a hidden start would leave no way back in.
     log(`tray unavailable: ${err instanceof Error ? err.message : err}`);
     if (startHidden && !IS_MAC) mainWindow.show();
+  }
+  if (IS_LINUX) {
+    void lookForTray(startHidden);
+    try {
+      if (loginItemSupported() && followProgram(program())) log("settings: opening at login follows the app's new place");
+    } catch (err) {
+      log(`settings: opening at login couldn't be corrected: ${err instanceof Error ? err.message : err}`);
+    }
   }
   started = true;
 
@@ -636,7 +636,8 @@ async function start() {
 // notifications to; overriding it there can stop warning toasts from showing.
 if (process.platform === "win32" && !process.windowsStore) app.setAppUserModelId(APP_ID);
 // stormcentral:// opens the app (the installer registers it too; this covers portable runs).
-if (app.isPackaged) app.setAsDefaultProtocolClient("stormcentral");
+// On Linux the .deb brings that along, and an AppImage has no entry the system knows of.
+if (app.isPackaged && !IS_LINUX) app.setAsDefaultProtocolClient("stormcentral");
 // Let Chromium fall back to software WebGL when the GPU is missing or blocklisted
 // (VMs, remote desktop), so the radar map still renders. Chrome gates this for the
 // open web; it's fine here because the app's windows only show its own UI, and the

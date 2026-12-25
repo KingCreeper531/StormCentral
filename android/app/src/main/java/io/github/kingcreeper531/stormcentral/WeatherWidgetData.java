@@ -33,7 +33,8 @@ import java.util.TimeZone;
  *   "unit": "F",
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
- *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },   (and "from" while it's still ahead)
+ *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },   (and "from" while it's still ahead,
+ *            "fast" with how many ms the phone's clock was ahead)
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
  *   "updated": "2026-10-07T19:05:00Z" }
@@ -271,12 +272,14 @@ final class WeatherWidgetData {
         JSONObject stored = storedForecast(context, lat, lon, now);
         JSONObject fresh = fetchChosen(context, lat, lon, stored != null);
         if (stored != null) {
+            JSONObject conditions = fresh.optJSONObject("now");
+            if (conditions != null) StoredForecast.blend(conditions, stored, now);
             // The snapshot's own reading too: the app may have written it since the last refresh.
             JSONObject last = read(context);
             double[] place = coordinates(last);
             boolean same = place != null && Math.abs(place[0] - lat) <= 1e-4 && Math.abs(place[1] - lon) <= 1e-4;
             JSONObject seen = StoredForecast.seen(pref(context, SEEN), stored, now,
-                    same ? last.optJSONObject("now") : null, fresh.optJSONObject("now"));
+                    same ? last.optJSONObject("now") : null, conditions);
             prefs(context).edit().putString(SEEN, seen.toString()).apply();
             StoredForecast.fill(fresh, stored, seen, now);
         }
@@ -529,7 +532,9 @@ final class WeatherWidgetData {
             JSONObject hour = new JSONObject();
             hour.put("time", formatIso(local - offset));
             hour.put("tempC", round1(temp));
-            double code = at(hourly, "weather_code", i);
+            // An hour's code is for what falls up to its time: the hour that begins here has the next one (lib/weather/hour-row.ts).
+            double code = at(hourly, "weather_code", i + 1);
+            if (Double.isNaN(code)) code = at(hourly, "weather_code", i);
             if (!Double.isNaN(code)) hour.put("code", (int) code);
             out.put(hour);
         }

@@ -1,5 +1,6 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -10,14 +11,34 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  */
 const dir = mkdtempSync(path.join(tmpdir(), "app-deploy-"));
 const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as [string, string, string];
-const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
+const env = { ...process.env, NODE_OPTIONS: "", PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
+
+/** As a settings file can have them, and what the app gets of them. The first is a key. */
+const SECRET = randomUUID();
+const SETTINGS = {
+  DATABASE_AUTH_TOKEN: [`"${SECRET}  two spaces "`, `${SECRET}  two spaces `],
+  NEXT_PUBLIC_X: ["1", "1"],
+  NEXT_PUBLIC_PLAIN: ["$HOME `id` $(id) \\n a=b * “ñ”", "$HOME `id` $(id) \\n a=b * “ñ”"],
+  NEXT_PUBLIC_SINGLE: [`'has "inner" ones'`, `has "inner" ones`],
+  NEXT_PUBLIC_HALF: [`"half`, `"half`],
+  NEXT_PUBLIC_EMPTY: ["", ""],
+};
+const TOKEN = SETTINGS.DATABASE_AUTH_TOKEN[1]!;
 
 const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
-/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up. */
-function commit(version: string, extra?: "broken" | "sick") {
-  for (const f of ["broken", "sick"]) rmSync(path.join(repo, f), { force: true });
+/**
+ * A new commit on main. `extra` names a file: "broken" doesn't build, "mistyped" has a type error, "sick" doesn't come
+ * up, "mapless" has no radar map that builds. `places`: a new list.
+ */
+function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless" | "off-while-packed", places?: string) {
+  for (const f of ["broken", "mistyped", "sick", "mapless", "off-while-packed"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
+  if (places) {
+    rmSync(path.join(repo, "public/places"), { recursive: true, force: true });
+    mkdirSync(path.join(repo, "public/places"), { recursive: true });
+    for (const name of ["same", places]) writeFileSync(path.join(repo, "public/places", `${name}.bin`), name);
+  }
   git("add", "-A");
   git("commit", "-qm", version);
   return git("rev-parse", "HEAD");
@@ -31,17 +52,18 @@ const filesOf = (folder: string) =>
     .map((f) => f.replace(".js", ""))
     .sort();
 const served = (sha = running()) => filesOf(path.join(app, "releases", sha, ".next/static"));
-const daysAgo = (sha: string, days: number) => {
+const daysAgo = (kept: string, days: number, folder = "static") => {
   const at = Date.now() / 1000 - days * 86_400;
-  utimesSync(path.join(app, "static", sha), at, at);
+  utimesSync(path.join(app, folder, kept), at, at);
 };
+const placesOf = (sha = running()) => readdirSync(path.join(app, "releases", sha, "public/places")).sort();
 
 describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every version's files for three days", () => {
   const sha: Record<string, string> = {};
 
   beforeAll(() => {
     for (const d of [repo, bin]) mkdirSync(d);
-    writeFileSync(path.join(dir, "app.env"), "");
+    writeFileSync(path.join(dir, "app.env"), `# note\nPUSH_PRIVATE_KEY=another\n${Object.entries(SETTINGS).map(([name, [written]]) => `${name}=${written}`).join("\n")}\n`);
     let script = readFileSync(path.resolve(import.meta.dirname, "../vps/app-deploy.sh"), "utf8");
     for (const [from, to] of [
       ["APP=/opt/stormcentral/app", `APP=${app}`],
@@ -54,10 +76,13 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     }
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
-      runuser: 'shift 3; exec "$@"',
-      npm: "exit 0",
-      npx: 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
-      systemctl: "exit 0",
+      // As the real one, it stays while what it started runs.
+      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; AS_USER=1 "$@"',
+      npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      // Our own radar map is there when a test says so.
+      systemctl:
+        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; }; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -66,6 +91,11 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`);
       chmodSync(path.join(bin, name), 0o755);
     }
+    // What changes files, noted when root does it itself (without runuser).
+    for (const tool of ["chmod", "chown", "cp", "install", "ln", "mkdir", "mv", "rm", "tee", "touch"]) {
+      const real = spawnSync("bash", ["-c", `type -P ${tool}`], { encoding: "utf8" }).stdout.trim();
+      writeFileSync(path.join(bin, tool), `#!/bin/bash\n[ -n "$AS_USER" ] || echo "${tool} $*" >>${dir}/as-root\nexec ${real} "$@"\n`, { mode: 0o755 });
+    }
     git("init", "-q", "-b", "main");
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -73,6 +103,21 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
   it("takes in the version an older script left running", () => {
     sha.v1 = commit("v1");
     expect(deploy().status).toBe(0);
+    // Outside packages run nothing and see no keys; the build has the settings, but for the key it has no use for.
+    expect(readFileSync(path.join(dir, "ran"), "utf8").trim().split("\n")).toEqual([
+      "npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error []",
+      "npm run --silent postinstall []",
+      `npx next typegen [${TOKEN}||1|production|${sha.v1}]`,
+      "npx tsc -p tsconfig.build.json --noEmit --incremental false [|||production|]",
+      `npx next build [${TOKEN}||1|production|${sha.v1}]`,
+    ]);
+    // Every setting as the file has it, and none for other users of the server to see: they can list the processes.
+    const got = readFileSync(path.join(dir, "got"), "utf8").split("\0");
+    expect(got).toEqual(expect.arrayContaining(Object.entries(SETTINGS).map(([name, [, value]]) => `${name}=${value}`)));
+    const processes = readFileSync(path.join(dir, "processes"), "utf8");
+    expect(processes.match(/runuser .* next (typegen|build)$/gm)).toHaveLength(2);
+    // Not with the whole list in the message: this machine's other processes are nobody's business.
+    expect(processes.includes(SECRET)).toBe(false);
     rmSync(path.join(app, "static"), { recursive: true });
     rmSync(path.join(app, "releases", sha.v1, ".kept"));
 
@@ -85,6 +130,17 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(statSync(path.join(app, "static", sha.v1, "chunks/v1.js")).ino).toBe(statSync(path.join(app, "releases", sha.v2, ".next/static/chunks/v1.js")).ino);
   });
 
+  it("waits while Ubuntu installs its updates, but not for somebody who asks for it", () => {
+    writeFileSync(path.join(dir, "updating"), "");
+    const next = commit("v2b");
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(sha.v2);
+    rmSync(path.join(dir, "updating"));
+    // (The version goes back to what the tests below count on.)
+    git("reset", "-q", "--hard", sha.v2!);
+    expect(next).not.toBe(sha.v2);
+  });
+
   it("changes nothing with --force or after a build that failed", () => {
     expect(deploy("--force").status).toBe(0);
     expect(served()).toEqual(["v1", "v2"]);
@@ -95,11 +151,71 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(existsSync(path.join(app, "static", broken))).toBe(false);
   });
 
+  /** What was started to build, in order, since the last look. */
+  const steps = () => {
+    const file = path.join(dir, "npx");
+    const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+    rmSync(file, { force: true });
+    return lines;
+  };
+
+  it("checks the types before the build, not in it, and doesn't build a version with a type error", () => {
+    const before = running();
+    steps();
+    const mistyped = commit("v3b", "mistyped");
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining(`Build of ${mistyped} failed`) as string });
+    expect(steps().map((l) => l.split(" ", 2).join(" "))).toEqual(["next typegen", "tsc -p"]);
+    expect(running()).toBe(before);
+    expect(existsSync(path.join(app, "releases", mistyped))).toBe(false);
+
+    commit("v3c", "broken");
+    expect(deploy().status).toBe(1);
+    const [types, check, build] = steps();
+    expect(types).toContain("next typegen types=0");
+    expect(check).toContain("tsc -p tsconfig.build.json --noEmit");
+    // Its limit is for the check alone.
+    expect(check).toContain("--max-old-space-size=");
+    expect(build!.trim()).toBe("next build types=1");
+  });
+
+  it("only leaves the types out of a build when they were checked", () => {
+    const config = readFileSync(path.resolve(import.meta.dirname, "../next.config.ts"), "utf8");
+    expect(config.match(/ignoreBuildErrors/g)).toHaveLength(1);
+    expect(config).toContain('process.env.TYPES_CHECKED === "1" && { typescript: { ignoreBuildErrors: true } }');
+    expect(existsSync(path.resolve(import.meta.dirname, "../tsconfig.build.json"))).toBe(true);
+  });
+
+  it("tries a commit that wouldn't build once more, an hour later", () => {
+    const failed = path.join(app, "failed");
+    const hourAgo = () => utimesSync(failed, Date.now() / 1000 - 3_700, Date.now() / 1000 - 3_700);
+    const broken = git("rev-parse", "HEAD");
+    const before = running();
+    expect(readFileSync(failed, "utf8").trim()).toBe(broken);
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    hourAgo();
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining("failed") as string });
+    hourAgo();
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(before);
+  });
+
   it("has the files of a version that didn't come up after going back", () => {
     commit("v4", "sick");
     expect(deploy().status).toBe(1);
     expect(running()).toBe(sha.v2);
     expect(served()).toEqual(["v1", "v2", "v4"]);
+  });
+
+  it("gets a commit the next time when it couldn't be fetched, and says when --force finds another update running", () => {
+    const next = commit("v4b");
+    writeFileSync(path.join(dir, "no-clone"), "");
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining(`Couldn't get ${next}`) as string });
+    expect(existsSync(path.join(app, "releases", next))).toBe(false);
+    rmSync(path.join(dir, "no-clone"));
+    const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env: { ...env, WAIT_SECONDS: "1" }, encoding: "utf8" });
+    expect(locked("--force")).toMatchObject({ status: 1, stdout: expect.stringMatching(/already; waiting[^]*so this one did nothing/) as string });
+    expect(locked("")).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(sha.v2);
   });
 
   it("gives the older versions the new one's files, for going back by hand", () => {
@@ -118,5 +234,160 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(served()).not.toContain("v1");
     expect(served()).toEqual(expect.arrayContaining(["v5", "v6"]));
     expect(existsSync(path.join(app, "static", sha.v1!))).toBe(false);
+  });
+
+  it("keeps the place files of an open page as long, one set for all versions with the same lists", () => {
+    const sets = () => readdirSync(path.join(app, "places"));
+    // The versions until now had none.
+    expect(sets()).toEqual([]);
+    commit("v7", undefined, "old");
+    expect(deploy().status).toBe(0);
+    const [old] = sets() as [string];
+    commit("v8");
+    expect(deploy().status).toBe(0);
+    expect([sets(), placesOf()]).toEqual([[old], ["old.bin", "same.bin"]]);
+    // New lists, four days after the old ones were deployed: they were in use until now.
+    daysAgo(old, 4, "places");
+    sha.v9 = commit("v9", undefined, "new");
+    expect(deploy().status).toBe(0);
+    expect(placesOf()).toEqual(["new.bin", "old.bin", "same.bin"]);
+    expect(sets()).toHaveLength(2);
+    // Only its own are kept as its own.
+    expect(sets().map((set) => readdirSync(path.join(app, "places", set)).sort())).toEqual(expect.arrayContaining([["new.bin", "same.bin"], ["old.bin", "same.bin"]]));
+    // Three more versions, and none is left that had the old ones.
+    for (const version of ["v10", "v11", "v12"]) {
+      commit(version);
+      expect(deploy().status).toBe(0);
+    }
+    expect(placesOf()).toEqual(["new.bin", "old.bin", "same.bin"]);
+    daysAgo(old, 4, "places");
+    commit("v13");
+    expect(deploy().status).toBe(0);
+    expect(placesOf()).toEqual(["new.bin", "same.bin"]);
+    expect(sets()).toHaveLength(1);
+  });
+
+  it("takes the compiler's cache along from version to version, and starts from nothing after a build that failed", () => {
+    const cache = (sha: string) => path.join(app, "releases", sha, ".next/cache/turbopack/built");
+    const built = () => readFileSync(cache(running()), "utf8").split("\n").filter(Boolean);
+    const one = commit("cache-one");
+    expect(deploy().status).toBe(0);
+    commit("cache-two");
+    expect(deploy().status).toBe(0);
+    expect(built().slice(-2)).toEqual(["cache-one", "cache-two"]);
+    expect(existsSync(cache(one))).toBe(false);
+
+    commit("cache-three", "broken");
+    expect(deploy().status).toBe(1);
+    commit("cache-four");
+    expect(deploy().status).toBe(0);
+    expect(built()).toEqual(["cache-four"]);
+  });
+
+  const map = (s = running()) => path.join(app, "releases", s, ".mosaic.mjs");
+  /** What systemd was told to restart since the last look, with the version that was in place. */
+  const restarted = () => {
+    const file = path.join(dir, "restarted");
+    const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+    rmSync(file, { force: true });
+    return lines;
+  };
+
+  it("does nothing for our own radar map where it isn't installed", () => {
+    restarted();
+    commit("v27");
+    expect(deploy().status).toBe(0);
+    expect(existsSync(map())).toBe(false);
+    expect(restarted()).toEqual(["stormcentral-app v27"]);
+  });
+
+  /** What the radar map's process is started from. */
+  const program = path.join(app, "mosaic.mjs");
+
+  it("restarts the radar map after the app, and only once the app is up", () => {
+    expect(existsSync(program)).toBe(false);
+    writeFileSync(path.join(dir, "map-installed"), "");
+    commit("v28");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(program, "utf8")).toBe("v28");
+    expect(restarted()).toEqual(["stormcentral-app v28", "stormcentral-mosaic v28"]);
+    commit("v29", "sick");
+    expect(deploy().status).toBe(1);
+    // The one before goes on: the version that didn't come up never got it.
+    expect(readdirSync(path.join(app, "releases")).filter((r) => existsSync(map(r)))).toHaveLength(1);
+    expect(restarted()).toEqual(["stormcentral-app v29", "stormcentral-app v28"]);
+    expect(readFileSync(program, "utf8")).toBe("v28");
+  });
+
+  it("goes over to a version whose radar map doesn't build while the old one runs on, and gives one that was built without it its own", () => {
+    commit("v30", "mapless");
+    const { status, stdout } = deploy();
+    expect(status).toBe(0);
+    expect(stdout).toContain("the one that runs stays");
+    expect(existsSync(map())).toBe(false);
+    // Not restarted, and also after the server starts anew it has its program, however many versions come and go.
+    expect(restarted()).toEqual(["stormcentral-app v30"]);
+    expect(readFileSync(program, "utf8")).toBe("v28");
+    rmSync(path.join(app, "releases", running(), "mapless"));
+    expect(deploy("--force").status).toBe(0);
+    expect(readFileSync(map(), "utf8")).toBe("v30");
+    expect(readFileSync(program, "utf8")).toBe("v30");
+    expect(restarted()).toEqual(["stormcentral-app v30", "stormcentral-mosaic v30"]);
+  });
+
+  it("stops our own radar map while it builds, and lets it go on however that ends", () => {
+    const paused = path.join(dir, "paused");
+    writeFileSync(path.join(dir, "map-installed"), "");
+    for (const how of [undefined, "broken", "sick"] as const) {
+      rmSync(paused, { force: true });
+      commit(`pause ${how}`, how);
+      expect(deploy().status).toBe(how ? 1 : 0);
+      expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\nstormcentral-mosaic goes on\n");
+    }
+    // Nothing new: it isn't touched.
+    rmSync(paused);
+    expect(deploy().status).toBe(0);
+    expect(existsSync(paused)).toBe(false);
+  });
+
+  it("doesn't start our own radar map again when somebody switched it off during the build", () => {
+    const paused = path.join(dir, "paused");
+    rmSync(paused, { force: true });
+    rmSync(path.join(dir, "restarted"), { force: true });
+    // It still ran when the build began; from then on it's off.
+    writeFileSync(path.join(dir, "map-off"), "");
+    commit("switched off");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\n");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of [paused, path.join(dir, "map-off")]) rmSync(f);
+  });
+
+  it("doesn't start it either when it's switched off while its new version is packed", () => {
+    rmSync(path.join(dir, "restarted"), { force: true });
+    commit("off while packed", "off-while-packed");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(program, "utf8")).toBe("off while packed");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of ["paused", "map-off"]) rmSync(path.join(dir, f));
+  });
+
+  it("never writes to the app's folder as root: its user could put a link there to any file of the server", () => {
+    // Through all of the updates above: good and bad ones, rolled back, cleaned up after.
+    expect(readdirSync(path.join(app, "releases")).length).toBeGreaterThan(1);
+    expect(existsSync(path.join(dir, "as-root")) ? readFileSync(path.join(dir, "as-root"), "utf8") : "").toBe("");
+    // Nor does the shell itself.
+    const lines = readFileSync(path.join(dir, "deploy.sh"), "utf8").split("\n");
+    expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l))).toEqual([]);
+  });
+
+  it("waits for another update when somebody asked for one, and then does its own", () => {
+    const next = commit("waited for");
+    const lock = path.join(dir, "lock");
+    const other = spawn("flock", [lock, "sleep", "1"]);
+    spawnSync("bash", ["-c", `until ! flock -n ${lock} true; do sleep 0.02; done`]);
+    expect(deploy("--force")).toMatchObject({ status: 0, stdout: expect.stringMatching(/already; waiting[^]*Now running/) as string });
+    expect(running()).toBe(next);
+    other.kill();
   });
 });
