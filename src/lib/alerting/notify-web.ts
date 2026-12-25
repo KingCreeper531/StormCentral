@@ -55,6 +55,28 @@ const tagOf = (id: number) => `stormcentral-${id}`;
 /** Those this page has showing itself, by id: in the desktop apps, or while there's no service worker. After the page is loaded again they can't be reached. */
 const showing = new Map<number, { note: Notification; since: number }>();
 
+/** How long the service worker may take before the page does it itself. No browser is known that never answers, but every later check would wait for it. */
+const WORKER_MS = 4000;
+/** And where the page can't: then only the worker is left. */
+const ONLY_WORKER_MS = 30_000;
+/** Until when it isn't waited for again: it has just left one waiting. A warning has up to four notifications to look for. */
+let lateUntil = 0;
+function inTime<T, L>(answer: Promise<T>, late: L, ms = Date.now() < lateUntil ? 0 : WORKER_MS): Promise<T | L> {
+  let timer: ReturnType<typeof setTimeout>;
+  const over = new Promise<L>((r) => {
+    timer = setTimeout(() => {
+      lateUntil = Date.now() + 60_000;
+      r(late);
+    }, ms);
+  });
+  return Promise.race([answer, over]).finally(() => clearTimeout(timer));
+}
+
+/** Safari has neither tags nor times: ours are in the notification's data. */
+const about = (note: Notification) => (note.data as { tag?: string; at?: number } | null) ?? {};
+const inWorker = async (reg: ServiceWorkerRegistration | undefined, id: number) => ((await reg?.getNotifications?.()) ?? []).filter((note) => (about(note).tag ?? note.tag) === tagOf(id));
+const registration = async () => navigator.serviceWorker?.getRegistration().catch(() => undefined);
+
 /** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. False when it isn't allowed or nothing can show it. */
 export async function showWebNotification(n: AppNotification, silent = false): Promise<boolean> {
   if (webPermission() !== "granted") return false;
@@ -68,20 +90,27 @@ export async function showWebNotification(n: AppNotification, silent = false): P
     badge: "/notification-96.png",
     requireInteraction: n.kind === "warning",
   };
+  /** The page has shown its own meanwhile: one that comes later is one too many, and nobody would take it down. */
+  let shown = false;
   const show = async () => {
-    const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
-    const note = { title: n.title, body: n.body, silent, stay: n.kind === "warning", data: { tag: tagOf(n.id), at: Date.now() } };
-    if (!reg) return false;
+    const reg = await registration();
+    if (!reg || shown) return false;
+    const at = Date.now();
     // One this page showed itself, before the worker was there: it isn't in the worker's list, and would stay beside the new one.
     showing.get(n.id)?.note.close();
-    return showNote(reg, note).then(() => true, () => false);
+    const done = await showNote(reg, { title: n.title, body: n.body, silent, stay: n.kind === "warning", data: { tag: tagOf(n.id), at } }).then(() => true, () => false);
+    if (shown) for (const note of await inWorker(reg, n.id).catch(() => [])) if (about(note).at === at) note.close();
+    return done;
   };
   // Through the service worker where there is one: it can only take down and replace what it has shown itself, and after the
   // page is loaded again nobody else knows of one from before. Not in the desktop apps: there a click has to bring back the
   // hidden window. (With our server waking this browser, always.)
-  if ((wasSwitchedOn() || !desktopBridge()) && (await show())) return true;
+  // One that doesn't answer in time mustn't cost the warning.
+  const asked = wasSwitchedOn() || !desktopBridge() ? show() : null;
+  if (asked && (await inTime(asked, false))) return true;
   try {
     const note = new Notification(n.title, options);
+    shown = true;
     showing.set(n.id, { note, since: Date.now() });
     note.onclose = () => {
       if (showing.get(n.id)?.note === note) showing.delete(n.id);
@@ -94,31 +123,27 @@ export async function showWebNotification(n: AppNotification, silent = false): P
     return true;
   } catch {
     // Mobile browsers (Chrome on Android) only allow notifications through the service worker.
-    return show();
+    return inTime(asked ?? show(), false, ONLY_WORKER_MS);
   }
 }
 
 /**
  * A notification that's still showing says this from now on, without a sound, or goes away, if it was there before
  * `listAt`, the time of the list that says so: an older one still has an emergency as the warning it was. Without a time
- * it's only changed. Nothing happens to one that was closed. False: one was left up, since it's newer than that list.
+ * it's only changed. Nothing happens to one that was closed. False: one was left up, since it's newer than that list, or nobody can say.
  */
 export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<boolean> {
-  let done = true;
   const mine = showing.get(id);
-  const reg = mine ? undefined : await navigator.serviceWorker?.getRegistration().catch(() => undefined);
-  // Safari has neither tags nor times: ours are in the notification's data.
-  const about = (note: Notification) => (note.data as { tag?: string; at?: number } | null) ?? {};
-  const theirs = ((await reg?.getNotifications?.()) ?? [])
-    .filter((note) => (about(note).tag ?? note.tag) === tagOf(id))
-    .map((note) => ({ note, since: about(note).at ?? (note as { timestamp?: number }).timestamp ?? 0 }));
-  for (const { note, since } of mine ? [mine] : theirs) {
-    if (!n) {
-      if (since < listAt) note.close();
-      else done = false;
-    }
-    // The same tag: it takes the place of the one before.
-    else if (!(since >= listAt) && (note.title !== n.title || note.body !== n.body)) await showWebNotification({ ...n, id }, true);
+  // Both: the worker may have one from before the page was loaded, or that came up late.
+  const theirs = await inTime(registration().then((reg) => inWorker(reg, id)), null);
+  // Nobody can say whether it's still up.
+  if (!mine && !theirs) return false;
+  const up = [...(mine ? [mine] : []), ...(theirs ?? []).map((note) => ({ note, since: about(note).at ?? (note as { timestamp?: number }).timestamp ?? 0 }))];
+  if (!n) {
+    for (const { note, since } of up) if (since < listAt) note.close();
+    return up.every(({ since }) => since < listAt);
   }
-  return done;
+  // The same tag: it takes the place of the one before.
+  if (up.some(({ note, since }) => !(since >= listAt) && (note.title !== n.title || note.body !== n.body))) await showWebNotification({ ...n, id }, true);
+  return true;
 }
