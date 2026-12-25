@@ -245,7 +245,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
           <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
           {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
         </span>
-        {!detail && !named && ranked.length > 1 && <span className={cn("shrink-0 text-xs text-ink-2 tabular", brief && "sr-only")}>{here > 1 ? t.plural(here - 1, "and {n} more", "and {n} more") : t("{n} more nearby", { n: ranked.length - 1 })}</span>}
+        {!detail && !named && ranked.length > 1 && <span className={cn("max-w-[4.5rem] shrink-0 text-right text-xs text-ink-2 tabular", brief && "sr-only")}>{here > 1 ? t.plural(here - 1, "and {n} more", "and {n} more") : t("{n} more nearby", { n: ranked.length - 1 })}</span>}
       </button>
       {!reading && <ReadingLine model={opening} />}
     </>
