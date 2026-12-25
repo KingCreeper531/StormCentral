@@ -348,7 +348,7 @@ With so many rows a few of these differences are chance; none was fixed beforeha
 ## Version 2: the line is frozen before its days are read (2026-12-25, 07:29 UTC)
 The rule is the keeper's `VERSION-2.md` (tornado-look-test, 4d3d5ff5). Path 2 hasn't read any of the 307 days yet, and nothing of them was opened here but their dates.
 - **`version-2-line.json`** (SHA-256 191766f0...): the five lines of this morning's count, learned only on its 232 days. `version2.py say` makes both lists for `gain.py` from what the paths said and reads no truth. On the 232 days it gives this morning's `line` and `one` again, to the last digit.
-- **Path 1's rows** for all 307 days: `storms/late-lists/as-counted.parquet#chance`, one file for the 188 and the 119. On the 232 days compared here with `newer-days-both.parquet#second6`.
+- **Path 1's rows** for all 307 days: `storms/late-lists/as-counted.parquet#chance`, one file for the 188 and the 119. On the 232 days it is the same as `newer-days-both.parquet#second6` (largest difference 0.00005, rounding).
 - **Path 2 delivers** day, t, lat, lon, east, north, id and `blend` for places of 0.01 or more. That is all the join takes; smaller ones were always dropped.
 - **With the lists' real times:** the same frozen lines on path 1's rows from `real.parquet`, not learned again, because one fixed version has to stand both. This morning they were learned again; so this is a little stricter.
 - The days, all 307, are allowed, and none is among the 232.
