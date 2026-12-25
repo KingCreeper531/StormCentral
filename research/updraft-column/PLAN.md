@@ -50,3 +50,19 @@ Too far from the radars, no height near the melting level, or no file in time: t
 
 ## What may be said
 "Goes together with", not "causes". Nothing that lets anybody feel safe. A no for this area in merged grids isn't a no for the column's height in one radar's own scans.
+
+## Tried on made-up storms first (`test_count.py`, before any real number)
+8,820 invented storms in each half on 126 days, three rounds, four numbers each.
+
+| made-up world | more of 100 found | range, to each side | answers (of 12) |
+|---|---|---|---|
+| empty: the column stands for nothing | 0.5 | 2.1 | 12 no |
+| the column only helped shape the growth so far | 1.9 | 3.4 | 5 no, 7 undecided |
+| a small effect | 5.8 | 3.8 | 8 yes, 4 undecided |
+| a clear effect | 12.1 | 3.8 | 12 yes |
+| the same, but the column badly measured | 5.1 | 3.1 | 6 yes, 6 undecided |
+
+- The fake column brings between -0.5 and 0.3 everywhere.
+- **A badly measured column can turn a clear effect into a small one.** So a "no" here is a no for this way of measuring.
+- What can be seen with real storms depends on how many there are; that is written here after the first half has been looked at, before the second is opened.
+- "Nothing" had first given 1.9, because the invented column still knew a little about the growth before. That was the world's mistake, not the count's; both worlds are kept.
