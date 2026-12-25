@@ -287,9 +287,10 @@ function period(f: Forecast, now: number): { night: boolean; morning: boolean; e
 
 const SKY: Record<Exclude<Sky, null>, readonly [day: string, night: string]> = { sunny: ["Sunny", "Clear"], mostly: ["Mostly sunny", "Mostly clear"], partly: ["Partly sunny", "Partly cloudy"], cloudy: ["Cloudy", "Cloudy"] };
 /** "Mostly sunny, little chance of rain today.": where "dry" would be more than the forecast says. */
-function littleSentence(f: Forecast, { t, now }: Say, night: boolean, morning: boolean, end: number, list: readonly Hour[]): string {
+function littleSentence(f: Forecast, { t, now, noDry }: Say, night: boolean, morning: boolean, end: number, list: readonly Hour[]): string {
   // Thunder keeps its name at a small chance (lib/day-chance).
-  if (list.some((h) => isStorm(f, h))) return t(night ? "Thunderstorms possible, little chance of rain tonight." : morning ? "Thunderstorms possible, little chance of rain today." : "Thunderstorms possible, little chance of rain for the rest of the day.");
+  if (list.some((h) => isStorm(f, h))) return t(noDry ? (night ? "Thunderstorms possible tonight." : morning ? "Thunderstorms possible today." : "Thunderstorms possible for the rest of the day.") : night ? "Thunderstorms possible, little chance of rain tonight." : morning ? "Thunderstorms possible, little chance of rain today." : "Thunderstorms possible, little chance of rain for the rest of the day.");
+  if (noDry) return "";
   const all = slots(f, at(f, hourNow(f, now)), end) ?? [];
   const sky = skyOf(f, night ? all : all.filter((i) => f.hourly.isDay[i] === 1));
   const vars = { sky: sky ? t(SKY[sky][night ? 1 : 0]) : "", what: t(NOUN[kindOf(f, riskyOf(list))]) };
@@ -402,13 +403,19 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     } else if (timed || list.every((h) => h.state !== "unknown")) {
       const chance = chanceFrom(f, now, list) ?? 0;
       if (chance >= someChance(f)) first = chanceSentence(chance, t(NOUN[kindOf(f, riskyOf(list))]), night, morning, t);
-      else if (!say.noDry) first = littleSentence(f, say, night, morning, end, list);
+      else first = littleSentence(f, say, night, morning, end, list);
     }
   }
   if (first == null) return null;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
   return [oneStop(first), temp].filter(Boolean).join(" ") || null;
+}
+
+/** Whether the heading says "Thunderstorms possible, little chance of rain": how severe they could be belongs beside it. */
+export function mayThunder(f: Forecast, now: number): boolean {
+  const list = hourNow(f, now) < 0 ? null : hours(f, now, period(f, now).end);
+  return !!list?.some((h) => isStorm(f, h)) && (chanceFrom(f, now, list) ?? 0) < someChance(f);
 }
 
 /** Whether the first whole hour from this time on is likelier wet than dry: then rain that ends in the 15-minute figures isn't over. */
@@ -652,6 +659,9 @@ export interface NextRain {
   line: string;
 }
 
+/** "antes de el domingo" is "antes del domingo". */
+const oneOf = (text: string, t: Translator) => (t.lang === "es" ? text.replace(/\bde el\b/, "del") : text);
+
 /** "Sunday", "tomorrow", "Jan 4"; Spanish with its article, "el domingo". */
 function dayName(f: Forecast, i: number, today: number, t: Translator): string {
   if (i === today + 1) return t("tomorrow");
@@ -721,6 +731,8 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
   let clean = none;
   let dry = 1 - (chanceFrom(f, now, rest) ?? 0) / 100;
   let [flatDays, littleDays] = [0, 0];
+  /** The same of the days after today alone: a next chance after them isn't the first when this adds up. */
+  let before = 1;
   for (let i = today + 1; i < d.time.length; i++) {
     const from = d.time[i]! * 1000;
     const inDay = f.hourly.time.map((_, k) => hourOf(f, k)).filter((h) => h.from >= from && h.to <= (d.time[i + 1] ?? d.time[i]! + 86_400) * 1000);
@@ -738,6 +750,7 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
       const trace = (chance ?? 0) >= NO_CHANCE || inDay.some((h) => (h.chance ?? 0) >= NO_CHANCE) || (mm ?? 0) >= WET_MM || WET_SCENES.has(sceneOf(d.code[i]) ?? "") || inDay.some((h) => h.state === "maybe");
       if (trace) clean = false;
       dry *= 1 - (chance ?? 0) / 100;
+      before *= 1 - (chance ?? 0) / 100;
       const n = i - today;
       if (clean && n <= FLAT_DAYS && 100 * (1 - dry) < NO_CHANCE) flatDays = n;
       if (100 * (1 - dry) < someChance(f)) littleDays = n;
@@ -747,6 +760,11 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
     const day = dayName(f, i, today, t);
     const what = t(NOUN[kind]);
     const amount = finite(mm) && mm >= RAINY_DAY_MM && kind !== "snow" && kind !== "mix" ? formatters(units).precip(mm) : null;
+    if (100 * (1 - before) >= someChance(f) && chance != null && chance >= someChance(f)) {
+      const vars = { what, day, p: chance };
+      const some = oneOf(t("Some chance of {what} before {day}, then {p}%", vars), t);
+      return { title: some, detail: amount, line: `${dryToday} ${kind === "rain" && !snowy ? oneOf(t("Some chance before {day}, then {p}%", vars), t) : some}` };
+    }
     const chanceText = chance != null && chance >= someChance(f) ? t("{p}% chance", { p: chance }) : null;
     // Elsewhere a day's chance is its largest hour's, which runs low.
     const title = chance == null || chance >= (worksOutDays(f) ? LIKELY : 40) ? t("Next {what} {day}", { what, day }) : t("Next chance of {what} {day}", { what, day });
