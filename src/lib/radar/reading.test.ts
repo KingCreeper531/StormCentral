@@ -98,16 +98,72 @@ describe("readPicture", () => {
     }
     expect(told).toMatchInlineSnapshot(`
       [
-        "0: Heavy rain 43 mi west, moving your way. It may pass close by.",
+        "0: Heavy rain, hail likely 46 mi west, moving your way. It may pass close by.",
         "8: Moderate rain 37 mi west, moving toward you. Heavier rain follows.",
         "38: Moderate rain 18 mi west, moving toward you. A strong storm may be here within half an hour (our estimate).",
         "54: Moderate rain 8 mi west, moving toward you, here in about 15 minutes (our estimate). A strong storm may be here within half an hour (our estimate).",
         "66: Moderate rain 1 mi west, about to get here (our estimate). A strong storm may be here about 12:06 PM (our estimate).",
         "70: Moderate rain here now. A strong storm may be here about 12:02 PM (our estimate).",
         "74: Heavy rain, hail likely here now.",
-        "96: Heavy rain 3 mi east, moving away.",
+        "96: Heavy rain, hail likely 6 mi east, moving away.",
       ]
     `);
+  });
+
+  /** A storm of light rain with a heavy part, `minute` km further east each minute: from 0, when its front edge is over the place. */
+  const passing = (minute: number, [front, back]: readonly [number, number], [heavy, last]: readonly [number, number]) => {
+    const box = (from: number, to: number, h: number, v: number) => [Math.floor((2 * minute - from - to) / 2), 0, to - from, h, v] as [number, number, number, number, number];
+    return readPicture(picture(box(front, back, 60, 27), box(heavy, last, 40, 58)), N, moves(1));
+  };
+  const words = (r: Reading, temp: number) => readingWords(r, { clock, ageMin: 0, temp, km: (k) => `${Math.max(1, Math.round(k / 1.609))} mi`, t: translator("en") });
+
+  it("tells each stage of a storm that passes over in five scans once", () => {
+    const film = (temp: number) => {
+      const by = new Told();
+      return [2, 14, 26, 38, 50].map((minute) => {
+        const said = words(passing(minute, [0, 44], [14, 30]), temp);
+        const wait = by.wait(said, minute * 60_000);
+        // The page waits that long with it, if the next scan doesn't come first.
+        const heard = wait !== null && wait < 12 * 60_000;
+        if (heard) by.tell(said, minute * 60_000 + wait);
+        return (heard ? "" : "(not read out) ") + said.text;
+      });
+    };
+    expect(film(12)).toMatchInlineSnapshot(`
+      [
+        "Light rain here now. A strong storm may be here about 12:10 PM (our estimate).",
+        "Heavy rain here now.",
+        "(not read out) Heavy rain here now.",
+        "Light rain here now, ending in about 8 minutes (our estimate). Heavy rain 6 mi east, moving away.",
+        "Heavy rain 13 mi east, moving away.",
+      ]
+    `);
+    expect(film(33)).toMatchInlineSnapshot(`
+      [
+        "Light rain is probably falling here. A strong storm may be here about 12:10 PM (our estimate).",
+        "Heavy rain here now.",
+        "(not read out) Heavy rain here now.",
+        "Light rain is probably falling here. Heavy rain 6 mi east, moving away.",
+        "Heavy rain 13 mi east, moving away.",
+      ]
+    `);
+  });
+
+  it("never lets a storm that moves away come nearer", () => {
+    for (const temp of [12, 33]) for (const heavy of [[14, 30], [18, 36], [26, 40]] as const) {
+      let last = 0;
+      let seen = 0;
+      for (let minute = heavy[0]; minute <= 80; minute++) {
+        const { text } = words(passing(minute, [0, 44], heavy), temp);
+        if (/^Heavy rain here now/.test(text)) expect(text).not.toContain(" mi ");
+        const miles = Number(/(\d+) mi east, moving away/.exec(text)?.[1] ?? NaN);
+        if (Number.isNaN(miles)) continue;
+        expect(miles, `${temp} °C, minute ${minute}: ${text}`).toBeGreaterThanOrEqual(last);
+        expect(text).toContain("Heavy rain");
+        [last, seen] = [miles, seen + 1];
+      }
+      expect(seen).toBeGreaterThan(20);
+    }
   });
 
   it("leaves out what's smaller than 12 square kilometers, and never calls faint echoes nothing", () => {
@@ -428,8 +484,10 @@ describe("readingWords", () => {
     // Slowly on its way: that's danger, and first told as such.
     const beside = { km: 13, deg: 270, strength: 4 as const, going: "here" as const };
     expect(all(null, "rain", { temp: 32, reports: "" }, { here: 1, broad: false, beside })).toMatchObject({ text: "Echoes here: maybe light rain, maybe nothing at the ground. Heavy rain, hail likely 8 mi west, moving your way. It may pass close by.", weather: "storm", danger: { minutes: Infinity, hail: true } });
-    // Told as falling it's as it was.
-    expect(at(null, "rain", { temp: 20, reports: "-RA" }, { here: 1, broad: false, beside })).toBe("Light rain here now.");
+    // Told as falling, the storm is named as well, and that the light rain ends isn't worth a word then; when it leaves, it is.
+    expect(all(null, "rain", { temp: 20, reports: "-RA" }, { here: 1, ends: 6, heavier: true, beside })).toMatchObject({ text: "Light rain here now. Heavy rain, hail likely 8 mi west, moving your way. It may pass close by.", danger: { minutes: Infinity, hail: true } });
+    expect(all(null, "rain", { temp: 20, reports: "-RA" }, { here: 1, ends: 6, beside: { ...beside, deg: 90, going: "away" } })).toMatchObject({ text: "Light rain here now, ending in about 6 minutes (our estimate). Heavy rain, hail likely 8 mi east, moving away.", weather: "rain" });
+    expect(at(null, "rain", { temp: 20, reports: "-RA" }, { here: 1, heavier: true, beside: { ...beside, strength: 3, going: "away" } })).toBe("Light rain here now. Heavier rain follows. Heavy rain 8 mi west, moving away.");
   });
 
   it("makes no rain smaller for a temperature of this morning, or while the weather service tells of storms", () => {

@@ -43,7 +43,7 @@ const STRONG_SHARE = 0.2;
 /** And so much of that circle, within so many minutes, for "may". */
 const MAY_KM2 = 8;
 export const MAY_MIN = 30;
-/** Heavy rain this near is worth a word although something is over the place, when that is told with less certainty (`reaches` in reading-words.ts). */
+/** Heavy rain this near to lighter rain that's here, or that passes, is told instead of it or with it: it's the same storm. */
 const BESIDE_KM = 15;
 /** Dry for this long before the rain has ended. */
 const DRY_MIN = 10;
@@ -84,7 +84,7 @@ export interface Reading {
   strongIn: number | null;
   /** Whether heavy rain comes close enough within half an hour that it may get here: it does 3 to 4 times in 10. */
   strongMay: boolean;
-  /** The nearest, when none is here. */
+  /** The nearest, when none is here. Of a storm it's the heavy part: the edge is nearer, so once that had left the place the storm would seem to come back. */
   nearest: (Echo & { going: Going }) | null;
   /** Heavy rain within `BESIDE_KM`, when lighter rain is here. */
   beside: (Echo & { going: Going }) | null;
@@ -196,17 +196,20 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
       if (timed && part >= STRONG_SHARE && out.strongIn === null) out.strongIn = i + 1;
     }
   };
-  /** The nearest of these pixels within `km`, and where it's going. */
-  const nearestOf = (on: Uint8Array, km: number): Reading["nearest"] => {
+  /** The nearest of these pixels within `km`, or within `km` of the pixel `of`; -1 without one. */
+  const nearestOf = (on: Uint8Array, km: number, of?: number): number => {
     let best = -1;
-    let d2 = km ** 2;
+    let d2 = of === undefined ? km ** 2 : Infinity;
     for (let i = 0; i < on.length; i++) {
-      if (!on[i]) continue;
+      if (!on[i] || (of !== undefined && Math.hypot((i % w) - (of % w), Math.floor(i / w) - Math.floor(of / w)) > km)) continue;
       const d = ((i % w) + 0.5 - cx) ** 2 + (Math.floor(i / w) + 0.5 - cy) ** 2;
       if (d <= d2) [best, d2] = [i, d];
     }
-    if (best < 0) return null;
-    const [x, y] = [(best % w) + 0.5, Math.floor(best / w) + 0.5];
+    return best;
+  };
+  /** The echo at a pixel, and where it's going. */
+  const told = (i: number): NonNullable<Reading["nearest"]> => {
+    const [x, y] = [(i % w) + 0.5, Math.floor(i / w) + 0.5];
     let going: Going = null;
     if (perMin) {
       const [u, v] = motionAt(perMin, x, y);
@@ -217,6 +220,8 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     }
     return { ...echo(x, y, 6), going };
   };
+  /** Heavy rain, but for a spot of it. */
+  const heavy = echoes(dbz, w, STRONG_KM2, (v) => v >= STEPS[1]).map((on, i) => on & wet[i]!);
   if (wetAt(cx, cy)) {
     out.here = strengthAt(cx, cy, HERE_KM + 1);
     let [n, all] = [0, 0];
@@ -226,7 +231,8 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     out.heavier = strongerFrom(0, out.here);
     const end = later.findIndex((_, i) => i < AHEAD_MIN && i + DRY_MIN <= later.length && !later.slice(i, i + DRY_MIN).includes(true));
     if (end >= 0) out.ends = end + 1;
-    if (out.here < 3) out.beside = nearestOf(echoes(dbz, w, STRONG_KM2, (v) => v >= STEPS[1]), BESIDE_KM);
+    const i = out.here < 3 ? nearestOf(heavy, BESIDE_KM) : -1;
+    if (i >= 0) out.beside = told(i);
     return out;
   }
   const faint = echoes(dbz, w, MIN_ECHO_KM2, (v) => v >= FAINT_DBZ);
@@ -251,8 +257,14 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     soon(out.coming.strength);
   }
 
-  out.nearest = nearestOf(wet, AROUND_KM);
-  if (!out.nearest) {
+  const edge = nearestOf(wet, AROUND_KM);
+  if (edge >= 0) {
+    out.nearest = told(edge);
+    // Lighter rain on its way is told of itself; what leaves or passes by its heavy part, wherever that is from the edge.
+    const { strength, going } = out.nearest;
+    const i = strength >= 3 || going !== "here" ? nearestOf(heavy, BESIDE_KM, edge) : -1;
+    if (i >= 0) out.nearest = { ...told(i), ...(going === "here" && { going }) };
+  } else {
     for (let i = 0; i < faint.length && !out.faint; i++) out.faint = faint[i] === 1 && ((i % w) + 0.5 - cx) ** 2 + (Math.floor(i / w) + 0.5 - cy) ** 2 <= AROUND_KM ** 2;
   }
   return out;
