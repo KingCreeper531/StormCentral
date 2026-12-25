@@ -151,6 +151,10 @@ describe("one of Canada's alerts, for somebody who reads French", () => {
     expect(without).toContain("https://meteo.gc.ca/fr/");
     expect(without).not.toContain('lang="fr"');
   });
+  it("keeps each of Canada's lines a line: it breaks none in the middle of a sentence", async () => {
+    const lines = "Quoi :\nQuantité totale de 20 à 40 cm de neige. Accumulations plus élevées possibles par endroits.\nVisibilité considérablement réduite en raison de la neige forte et de la poudrerie.\nDes fermetures de routes sont probables.";
+    expect(await show({ ...FRENCH, text: lines })).toContain(lines);
+  });
   it("stays English for everybody else", async () => {
     const english = await show(FRENCH, ["en-CA", "fr"]);
     expect(english).toContain("Rain, at times heavy.");
