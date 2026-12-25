@@ -15,3 +15,14 @@ Every try, also the failed ones. Times UTC.
 - **The paper's scans, found by counting** (choose.py `mix`): four combinations were counted. A literal hour for the whole country, 90 s for hail and wind, 5 min for tornadoes: 86,700, the paper 86,124. The others: 253,297, 158,983 and 79,692. Strong, but not proof. In this mix the two rounds reach 0.73, all points at once 0.80 to 0.82 (folds 2013 and 2015, 40 trees, 5,200 volumes). **This makes the test easier than the mix written down first**, because there are fewer scans of storms near tornado days without a tornado. The paper's numbers can only be compared on it.
 - **The noise:** the highest shear alone separates badly (0.61), though it's the paper's best predictor. Pictures of twelve strong false objects: about half stand in clear air (insects, cars, clutter), where a few specks pass 20 dBZ. The mask only took out single gates. Now four sizes are kept side by side, chosen on the learning years.
 - Everything is read again, all 86,700, from 04:40 UTC. No result of 2017 or 2018 has been seen.
+- **Conditions of the keeper** (04:42 and 04:43 UTC), all taken over before any count: FAITHFUL.md and settle.py.
+- **Paused at 04:55 UTC on 2026-12-25** by the parent session, until it writes again (after December 28). The reading of the 86,700 volumes runs to its end; nothing is chosen, learned or tested. The choice of mask and learning way had not begun to count.
+
+# What comes next
+1. **Fetch the tables**, if the machine is gone: branch `torp-rebuild-data`, `python pack.py unpack <folder> train <run>` (and `test`). Checked: the same rows and labels as before packing, numbers within 0.03 of 100. Storm Events files newest edition per year (2026-11-19 for 2011, 2012 and 2016 to 2018, 2026-03-23 for 2013 to 2015).
+2. **Choose** the mask and the learning way: `learn.py table` for 2011-2016, then `settle.py <table> 40 15000 <year>` for each year. The rule and the deciding number are in settle.py.
+3. **Learn** on all of 2011 to 2016 in the chosen way and in the paper's, 500 trees each. `learn.py` still has to be given the mask (settle.py `at_mask`) and the learning way.
+4. **Test once** on 2017 and 2018 against FAITHFUL.md, both ways, by region, with the reports that have no row; beside it the 5,000 left-out scans (`rest.jsonl.gz`, 10 minutes of reading).
+5. Only if faithful: the second form, by the keeper's points (TORP.md, version 5), with the two helping machines.
+
+**Known gap to the paper before the pause:** on a small part of the learning years area 0.80 to 0.82 and best CSI 0.26 to 0.27, with the old, too lenient mask; the paper has 0.89 and 0.36 on its test.
