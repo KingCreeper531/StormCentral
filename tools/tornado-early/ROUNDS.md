@@ -315,3 +315,12 @@ Written 2026-12-25 07:09 UTC, before any value was put beside a tornado. The loa
 - **Counted once** on the open days no idea here has been judged on: the 70 new in version 4 of the table and those of the last 137 that are read by then. The list is pushed before the first of their files is loaded.
 - **The one number:** right of 100 at 4 marks a day. Passed when the 99.5% range is above zero and the middle is above zero without the three biggest days. Above zero only at 90%: a lead, which goes to the joining path as columns.
 - **Not passed at the gate:** the idea ends here, no other form of the column is tried, and the 205 days stay unused.
+
+## The join's count, and days for version 2
+
+Written 2026-12-25 07:14 UTC.
+
+- **The join with path 1 didn't pass** (tornado-together, cb45ded8, version 4 of this path's table, 232 shared open days, 2.7 marks a day): both together 43.7 of 100 right, path 1 alone 41.0, +2.7, 90% [0.3 to 4.3], 99% [-1.5 to 5.4]. This path alone 37.2.
+- **Version 2 of the join gets one count of its own** on 307 open days never read here (the keeper's `VERSION-2.md` on `tornado-look-test`): the 188 of path 1's counting days that the join hasn't used, and the 119 reserve days never read here. Checked: none closed, compare or off-limits, none among the 438 days learned from.
+- `to-read/version-2.txt` holds them in the order they are to be read, drawn by lot (start number 20261225) before the first is read. **Reading hasn't begun;** it waits for the go-ahead of the session that leads this work.
+- When it begins: version 4's recipe and folds, learned from the same 438 days; nothing is learned from these days, no outcome on them is looked at, and only places and chances are handed over. They are not days for round 15 or any other idea here.
