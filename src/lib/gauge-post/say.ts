@@ -82,12 +82,13 @@ export function say(p: GaugePost, h: How): Said {
   // Flooding comes first: this line may be all that somebody sees.
   const nowFlood = flood(p.now?.feet);
   const nextFlood = flood(p.crest?.feet);
+  const worse = p.now && p.crest && stageAt(p, p.crest.feet) !== stageAt(p, p.now.feet) && p.crest.feet > p.now.feet;
   const short = !p.now
     ? nextFlood
       ? w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood, level: height(p.crest!.feet, h) })
       : w("No level on this gauge now")
     : nowFlood
-      ? w(p.now.old ? "{stage}, but the level is old: {level} on the gauge" : "{stage} now: {level} on the gauge", { stage: nowFlood, level: height(p.now.feet, h) })
+      ? w(p.now.old ? "{stage}, but the level is old: {level} on the gauge" : "{stage} now: {level} on the gauge", { stage: nowFlood, level: height(p.now.feet, h) }) + (nextFlood && worse ? `. ${w("{stage} in the forecast", { stage: nextFlood })}` : "")
       : nextFlood
         ? w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood, level: height(p.crest!.feet, h) })
         : w("{level} on the gauge, not on the street", { level: height(p.now.feet, h) });

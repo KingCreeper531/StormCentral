@@ -31,6 +31,7 @@ export const GAUGE: Record<string, string> = {
   "{stage} now: {level} on the gauge": "{stage} ahora: {level} en el medidor",
   "{stage}, but the level is old: {level} on the gauge": "{stage}, pero el nivel es viejo: {level} en el medidor",
   "{stage} in the forecast: {level} on the gauge": "{stage} en el pronóstico: {level} en el medidor",
+  "{stage} in the forecast": "{stage} en el pronóstico",
   Forecast: "Pronóstico",
   "Map: river gauge, {name}": "Mapa: medidor de río, {name}",
   "No level on this gauge now": "Medidor sin nivel ahora",

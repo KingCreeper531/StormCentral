@@ -12,8 +12,8 @@ const MIN = 60_000;
 const AROUND_DEG = 0.6;
 
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-/** The gauge a warning names, "Passaic River at Pine Brook": both the river and the place, or none. */
-export function gaugeNamed(raw: unknown, river: string, place: string): string | null {
+/** The gauge a warning names, "Passaic River at Pine Brook": both the river and the place, or none. `how` ("at", "near") tells two apart. */
+export function gaugeNamed(raw: unknown, river: string, place: string, how = ""): string | null {
   const list = (raw as { gauges?: RawGauge[] } | null)?.gauges;
   if (!Array.isArray(list) || !plain(river) || !plain(place)) return null;
   const named = list.filter((g) => {
@@ -21,10 +21,12 @@ export function gaugeNamed(raw: unknown, river: string, place: string): string |
     return name.startsWith(plain(river)) && name.slice(plain(river).length).includes(plain(place));
   });
   // "Olmsted Lock and Dam Headwater" and "… Tailwater": two, and nobody can say which.
-  return named.length === 1 ? (named[0]!.lid ?? null) : null;
+  const whole = named.filter((g) => plain(g.name ?? "") === plain(river + how + place));
+  const one = named.length === 1 ? named : whole;
+  return one.length === 1 ? (one[0]!.lid ?? null) : null;
 }
 
-/** `lid`, or `river` and `place` with `lat` & `lon` near it: one river gauge with its level, forecast and flood stages. */
+/** `lid`, or `river` and `place` (and `how` it lies there) with `lat` & `lon` near it: one river gauge with its level, forecast and flood stages. */
 export const gaugePostFeed: Feed<GaugePost> = {
   path: "/api/gauge",
   maxAge: 300,
@@ -35,7 +37,7 @@ export const gaugePostFeed: Feed<GaugePost> = {
     if (!lid && near && river && place && river.length <= 60 && place.length <= 60) {
       const [lat, lon] = [Math.round(near.lat * 10) / 10, Math.round(near.lon * 10) / 10];
       const q = `bbox.xmin=${(lon - AROUND_DEG).toFixed(2)}&bbox.ymin=${(lat - AROUND_DEG).toFixed(2)}&bbox.xmax=${(lon + AROUND_DEG).toFixed(2)}&bbox.ymax=${(lat + AROUND_DEG).toFixed(2)}&srid=EPSG_4326`;
-      lid = gaugeNamed(await cached(`gauges-near:${lat}:${lon}`, 60 * MIN, () => upstreamJson(`${NWPS}/gauges?${q}`, { timeoutMs: 20_000, picked: true })), river, place) ?? "";
+      lid = gaugeNamed(await cached(`gauges-near:${lat}:${lon}`, 60 * MIN, () => upstreamJson(`${NWPS}/gauges?${q}`, { timeoutMs: 20_000, picked: true })), river, place, (sp.get("how") ?? "").slice(0, 8)) ?? "";
       if (!lid) throw new HttpError("Not found", 404);
     }
     if (!/^[A-Z0-9]{5}$/.test(lid)) throw badParams("lid, or river, place, lat and lon required");
