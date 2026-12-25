@@ -322,10 +322,10 @@ describe("which squares there are", () => {
 });
 
 describe("the switch", () => {
-  it("is off until somebody turns it on here or it's on for all", () => {
+  it("is on for all unless somebody turns it off here, and off for all is off", () => {
     expect(ownMapWanted("", null, false).on).toBe(false);
-    expect(ownMapWanted("?ownmap=on", null, false)).toEqual({ on: true, save: "on" });
-    expect(ownMapWanted("?mode=radar", "on", false)).toEqual({ on: true, save: null });
+    expect(ownMapWanted("?ownmap=on", "off", true)).toEqual({ on: true, save: "on" });
+    expect(ownMapWanted("?mode=radar", "on", false)).toEqual({ on: false, save: null });
     expect(ownMapWanted("?ownmap=yes", null, false)).toEqual({ on: false, save: null });
     expect(ownMapWanted("", null, true).on).toBe(true);
     expect(ownMapWanted("", "off", true).on).toBe(false);

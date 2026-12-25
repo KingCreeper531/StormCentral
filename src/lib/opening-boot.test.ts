@@ -298,8 +298,8 @@ describe("the head's opening script", () => {
       expect(links.includes("https://map.test")).toBe(!theirs);
       return !theirs;
     };
-    expect([own({}), own({ forAll: true }), own({ saved: "on" }), own({ forAll: true, saved: "off" })]).toEqual([false, true, true, false]);
-    expect([own({ search: "&ownmap=on", saved: "off" }), own({ search: "&ownmap=off", forAll: true })]).toEqual([true, false]);
+    expect([own({}), own({ forAll: true }), own({ saved: "on" }), own({ forAll: true, saved: "off" })]).toEqual([false, true, false, false]);
+    expect([own({ search: "&ownmap=on", saved: "off", forAll: true }), own({ search: "&ownmap=off", forAll: true })]).toEqual([true, false]);
     expect(own({ forAll: true, maptilerKey: "k" })).toBe(false);
   });
 
