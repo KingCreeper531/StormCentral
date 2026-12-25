@@ -231,6 +231,9 @@ export function warningKind(a: Named): WarningKind {
 /** Agencies other than the ones that issue warnings for places: outlooks, watch boxes and the unofficial spotter network never lead the page. */
 const NOT_A_WARNING_OFFICE = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);
 
+/** The warnings under which people take cover: with one in effect for the place, nothing speaks of it as still to come. */
+export const toCover = (a: Parameters<typeof warningKind>[0]): boolean => ["tornado", "wind"].includes(warningKind(a));
+
 /**
  * How a warning is shown: red ("take cover now": tornado and extreme wind
  * warnings, emergencies, "particularly dangerous situations" and destructive
