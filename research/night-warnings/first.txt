@@ -27,8 +27,10 @@ Beside it
   1, also first of the day: night 41.9, the same by day 50.2: -8.31 points [-12.70 to -4.05], p 0.0005, 1849 tornadoes on 406 days
   1, warned ones only, 5 or more: night 83.2, the same by day 83.3: -0.10 points [-3.47 to +4.06], p 0.9325, 931 tornadoes on 220 days
   1, only those radar's list noticed: night 46.5, the same by day 54.8: -8.34 points [-13.67 to -3.11], p 0.0005, 1299 tornadoes on 293 days ; not noticed: night 26.8, the same by day 29.3: -2.55 points [-11.47 to +4.57], p 0.3765, 370 tornadoes on 186 days
-  1, late evening only: night 45.3, the same by day 45.4: -0.17 points [-5.21 to +5.06], p 0.9045, 1058 tornadoes on 289 days
-  1, after midnight only: night 37.4, the same by day 45.0: -7.61 points [-14.56 to -1.43], p 0.0005, 791 tornadoes on 234 days
+  1, late evening only (all draws): night 45.3, the same by day 45.4: -0.17 points [-5.34 to +5.73], p 0.9305, 1058 tornadoes on 289 days
+  1, after midnight only (all draws): night 37.4, the same by day 45.0: -7.61 points [-14.34 to -1.32], p 0.0045, 791 tornadoes on 234 days
+  1, after midnight less late evening: -7.44 points [-15.09 to -0.25]
+  3, plain, nothing held equal: 1.58 times [0.93 to 2.60]
   2, tornado mark only: night 36.4, the same by day 33.0: +3.43 points [-1.38 to +7.51], p 0.0845, 1669 tornadoes on 369 days
   1, if all of night's times were written 2 min too early: +0.7
   1, if all of night's times were written 30 min too late: -40.7
@@ -62,3 +64,4 @@ NOTICED by radar's list, and deaths
   after midnight   noticed  76.4 [69.9-81.5], tornado mark  35.0 [30.2-39.0]; killed somebody   3.0 [ 1.9- 4.2], deaths 64, per 100 tornadoes 8.1, without 2011-04-27 8.3; EF2 and more: killed 15.7 of 100
   NIGHT            noticed  77.8 [73.4-81.5], tornado mark  36.4 [32.6-39.6]; killed somebody   2.3 [ 1.4- 3.4], deaths 104, per 100 tornadoes 5.6, without 2011-04-27 4.8; EF2 and more: killed 13.1 of 100
   of the deadly ones, 5 minutes or more: day 69 of 100 (68) night 49 of 100 (43)
+

@@ -1,7 +1,9 @@
 """
 Warnings at night (PLAN.md). The ranges of the three numbers are 98.3% (three questions), those of plain shares 95%.   python count.py <folder> first|second   (the second half is opened once)
 """
+import contextlib
 import datetime as dt
+import io
 import os
 import sys
 
@@ -87,7 +89,7 @@ def equal(a, what, W, held=HELD, ratio=False, many=True):
     r = np.array([f(*number(w[block], b)[1:]) for w in W])
     zero = 1 if ratio else 0
     pv = min(1, 2 * min((r <= zero).mean(), (r >= zero).mean()) + 1 / DRAWS)
-    return dict(night=p1, by_day=p0, number=f(p1, p0), low=np.percentile(r, 100 / 120), high=np.percentile(r, 100 - 100 / 120), p=pv, n=int(n.sum()), days=a.day[n].nunique())
+    return dict(night=p1, by_day=p0, number=f(p1, p0), low=np.percentile(r, 100 / 120), high=np.percentile(r, 100 - 100 / 120), p=pv, n=int(n.sum()), days=a.day[n].nunique(), draws=r)
 
 
 def matched(a, what, W, ratio=False):
@@ -148,8 +150,15 @@ def run(a):
     print("  1, also first of the day:", tell(equal(a, "min5", W[:500], HELD + ["first_of_day"])))
     print("  1, warned ones only, 5 or more:", tell(equal(a[a.before], "min5", W[:500])))
     print("  1, only those radar's list noticed:", tell(equal(s[s.noticed.astype(bool)], "min5", W[:500])), "; not noticed:", tell(equal(s[~s.noticed.astype(bool)], "min5", W[:500])))
-    for p in ("late", "after"):
-        print(f"  1, {NAMES[p]} only:", tell(equal(a[~a.night | (a.part == p)], "min5", W[:500])))
+    two = {p: equal(a[~a.night | (a.part == p)], "min5", W) for p in ("late", "after")}
+    for p, x in two.items():
+        print(f"  1, {NAMES[p]} only (all draws):", tell(x))
+    r = two["after"]["draws"] - two["late"]["draws"]
+    print(f"  1, after midnight less late evening: {two['after']['number'] - two['late']['number']:+.2f} points [{np.percentile(r, 100 / 120):+.2f} to {np.percentile(r, 100 - 100 / 120):+.2f}]")
+    d, m = a[a.part == "day"], a[a.night]
+    k = [(W @ np.bincount(q.block, minlength=W.shape[1]), W @ np.bincount(q.block, q.killed.astype(float), W.shape[1])) for q in (m, d)]
+    r = (k[0][1] / k[0][0]) / (k[1][1] / k[1][0])
+    print(f"  3, plain, nothing held equal: {m.killed.mean() / d.killed.mean():.2f} times [{np.percentile(r, 100 / 120):.2f} to {np.percentile(r, 100 - 100 / 120):.2f}]")
     print("  2, tornado mark only:", tell(equal(s, "tvs", W[:500])))
     for sign, word in ((1, "early"), (-1, "late")):
         for k in range(1, 31):  # night's touchdowns were really k minutes later (or earlier) than written
@@ -215,8 +224,12 @@ if __name__ == "__main__":
     folder, half = sys.argv[1:]
     if half == "second":
         assert not os.path.exists(f"{folder}/opened"), "the closed half has been opened already"
+    keep = io.StringIO()  # all numbers are shown at once, at the end: a run that breaks off has shown none
+    with contextlib.redirect_stdout(keep):
+        out = run(pd.read_parquet(f"{folder}/tornadoes-{half}.parquet"))
+    if half == "second":
         open(f"{folder}/opened", "w").write("yes")
-    out = run(pd.read_parquet(f"{folder}/tornadoes-{half}.parquet"))
+    print(keep.getvalue())
     pd.to_pickle(out, f"{folder}/{half}.pkl")
     if half == "second":
         verdict(pd.read_pickle(f"{folder}/first.pkl"), out)

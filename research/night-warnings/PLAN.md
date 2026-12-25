@@ -96,3 +96,18 @@ What a person can do: be woken. Alerts on the phone that sound at night, a weath
 
 ## Before the closed half
 Scripts and the first half's results are pushed, the keeper looks at that commit, then it is opened once.
+
+# Last changes before the closed half (2026-12-25 10:43 UTC, after the keeper read the first half)
+1. **"Better at night" in question 2** wouldn't mean "radar sees night tornadoes better". Marks lie about more often at night (40 km beside the tornado 13.6 of 100 against 8.6 by day in the first half), and by day there are more weak tornadoes that form without a rotating storm. So the sentence on the kind of storm goes with "better" too, together with the number for chance.
+2. **The two parts of the night:** "after midnight is worse" may be said only if the closed half's own 98.3% range for it lies below 0 (2,000 draws), always with "noticed in the first half, tested in the second", and never as one of the three answers. That the two parts differ may be said only if the range of their difference in the closed half is clear of 0.
+3. **Deaths:** if the range holds 1, it's "not shown", never "gone". The plain ratio stands beside it.
+4. **Beside answer 1 always:** the number with "first of the day" held equal, and by how many minutes night's times would have to be wrong.
+5. **A true 5 points** would be found a bit more than half the time, not 65 of 100: the real range is wider than the made-up ones.
+6. **If the run breaks off:** all numbers are shown at once at the end, and only then it counts as opened. A run that broke off before may be started again, and that is written down.
+
+The code changed only for points 2, 3 (the plain ratio) and 6; the three numbers of the first half came out the same. SHA-256:
+```
+5e7bd980d9468d4ea21af451701a934310713a8b27fc4ffca852ac4466f2ec4d  table.py
+c9f52397ef57a70fb52cffa70f537d9401f99b070207cd8c9c73e94d7cdb1fed  count.py
+a8baa5e9898e47fa584c3191359739e08e7d739e626608a9093fdf54b2fe4ed8  sim.py
+```
