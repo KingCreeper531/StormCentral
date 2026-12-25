@@ -1,6 +1,6 @@
 #!/bin/bash
 # The closed days, once. Needs OPENED.md.   HAIL_WORK=/some/folder bash closed.sh
-set -e
+set -eo pipefail
 cd "$(dirname "$0")"; W=${HAIL_WORK:?}
 [ -s OPENED.md ] || { echo "The closed days are shut: there's no OPENED.md."; exit 1; }
 bash get.sh 2026
