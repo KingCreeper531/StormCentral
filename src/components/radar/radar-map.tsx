@@ -126,7 +126,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         onStatus={onPictures}
         newestOnly={loop.newestOnly}
         going={loop.going}
-        still={!loop.playing && loop.frames.length > 0 && !loop.newestOnly}
+       
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
       {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}

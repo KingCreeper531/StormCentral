@@ -245,12 +245,15 @@ export class RadarLayerManager {
     this.scheduleStatus();
   }
 
-  /** Not for the newest scan and the one our estimate is made with: their squares are needed whole. */
+  /** The scans whose squares were asked for: one that comes back into the loop has them in the browser's cache. */
+  private readonly had = new Set<string>();
+  /** Not for the newest scan, nor for those from the one our estimate is made with on: it moves on to the next of them, and needs their squares whole. */
   private asView(f: RadarFrame) {
     const b = this.opts.views && !this.whole && !f.forecast && !f.sweep ? this.map.getBounds?.() : undefined;
     if (!b) return null;
     const scans = this.frames.filter((x) => !x.forecast);
-    if (f.id === scans.at(-1)?.id || f.id === motionPair(scans)?.[0].id) return null;
+    const from = motionPair(scans)?.[0].time ?? scans.at(-1)?.time ?? Infinity;
+    if (f.time >= from || f.id === scans.at(-1)?.id || this.had.has(f.id)) return null;
     return viewPicture(f, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], this.map.getZoom?.() ?? 0);
   }
 
@@ -375,6 +378,7 @@ export class RadarLayerManager {
       }
     }
     const image = f.image ?? view;
+    if (!image) this.had.add(f.id);
     const sourceId = this.sourceOf(f.id);
     this.map.addSource(
       sourceId,

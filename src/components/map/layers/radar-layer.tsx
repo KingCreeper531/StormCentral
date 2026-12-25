@@ -18,8 +18,6 @@ interface Props {
   onStatus: (s: BufferStatus) => void;
   /** Data is saved: the older scans aren't loaded yet. */
   newestOnly?: boolean;
-  /** The loop stands still. */
-  still?: boolean;
   /** The frame the loop goes to once it's in, or -1. */
   going?: number;
 }
@@ -36,7 +34,7 @@ export const RELEASE_HIDDEN_MS = 20_000;
  * keeps only the frame on screen; shown again, the loop buffers back up (from
  * the service worker's tile cache, so it's quick).
  */
-export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatus, newestOnly = false, going = -1, still = false }: Props) {
+export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatus, newestOnly = false, going = -1 }: Props) {
   const { map } = useMapContext();
   const mgr = useRef<RadarLayerManager | null>(null);
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
@@ -65,8 +63,6 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
   // The first time the country's warnings are on their way (hooks/queries: useHazards), a slow line is theirs.
   const waiting = useFirstAnswerComing(["hazards", "nws"]);
   useEffect(() => mgr.current?.setWaiting(waiting), [waiting, map]);
-
-  useEffect(() => void (still && mgr.current?.setWhole()), [still, map]);
 
   // Before the frames come in (below).
   const goingTo = frames[going]?.id;
