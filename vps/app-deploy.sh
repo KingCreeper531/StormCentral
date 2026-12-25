@@ -30,7 +30,14 @@ SVC_USER=stormcentral
 ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
-exec 9>/run/stormcentral-app-deploy.lock
+# Only root's: whoever can open it can hold it, and no update would ever come. What runs as the app's user doesn't get it
+# either (9>&-), or something left running there would hold it.
+lock=/run/stormcentral-app-deploy.lock
+(umask 077 && : >>"$lock")
+chmod 600 "$lock"
+exec 9>"$lock"
+runuser() { command runuser "$@" 9>&-; }
+nice() { command nice "$@" 9>&-; }
 if ! flock -n 9; then
   [ "${1:-}" = --force ] || exit 0
   echo "Another update is running already; waiting for it to finish (a few minutes, 20 at most)."
@@ -47,9 +54,9 @@ for tool in cat cp du find ln mkdir mv rm touch; do
   eval "$tool() { runuser -u \"\$SVC_USER\" -- $tool \"\$@\"; }"
 done
 # The commit noted in a file there, or nothing. Root reads it: these are asked every five minutes, and each command run as
-# that user is a line in the server's log. So only a plain file, never a link, a pipe would be waited for (5 seconds, should
-# one come in its place just then), and nothing but what a commit's name has, so it can be shown and compared.
-noted() { if [ -f "$1" ] && [ ! -L "$1" ]; then timeout 5 head -c 100 -- "$1" 2>/dev/null | head -n 1 | tr -cd 'a-z0-9 ' || true; fi; }
+# that user is a line in the server's log. Opened once: never through a link, and a pipe isn't waited for. Nothing but what a
+# commit's name has comes out, so it can be shown and compared.
+noted() { dd if="$1" iflag=nofollow,nonblock bs=100 count=1 status=none 2>/dev/null | head -n 1 | tr -cd 'a-z0-9 ' || true; }
 # write FILE "Its one line": put in its place whole, also over one that isn't the user's.
 write() { runuser -u "$SVC_USER" -- sh -c 'printf "%s\n" "$2" >"$1.new" && mv -Tf "$1.new" "$1"' sh "$1" "$2"; }
 if [ ! -d "$APP/releases" ] || [ ! -d "$KEPT" ] || [ ! -d "$PLACES" ]; then mkdir -p "$APP/releases" "$KEPT" "$PLACES"; fi

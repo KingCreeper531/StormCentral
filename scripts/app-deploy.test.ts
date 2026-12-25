@@ -77,7 +77,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
       // As the real one, it stays while what it started runs.
-      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; AS_USER=1 "$@"',
+      runuser: 'if [ -e /proc/self/fd/9 ]; then echo "$*" >>"$APP/../got-lock"; fi; shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; AS_USER=1 "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
@@ -375,10 +375,20 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
   it("never writes to the app's folder as root: its user could put a link there to any file of the server", () => {
     // Through all of the updates above: good and bad ones, rolled back, cleaned up after.
     expect(readdirSync(path.join(app, "releases")).length).toBeGreaterThan(1);
-    expect(existsSync(path.join(dir, "as-root")) ? readFileSync(path.join(dir, "as-root"), "utf8") : "").toBe("");
+    const byRoot = readFileSync(path.join(dir, "as-root"), "utf8").trim().split("\n");
+    expect(byRoot.filter((l) => l !== `chmod 600 ${dir}/lock`)).toEqual([]);
     // Nor does the shell itself.
     const lines = readFileSync(path.join(dir, "deploy.sh"), "utf8").split("\n");
-    expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l))).toEqual([]);
+    expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l) && !/>"\$lock"\)?$/.test(l))).toEqual([]);
+  });
+
+  it("keeps its lock to root: whoever could open it, or was given it, could keep every update away", () => {
+    expect(statSync(path.join(dir, "lock")).mode & 0o777).toBe(0o600);
+    expect(existsSync(path.join(dir, "got-lock")) ? readFileSync(path.join(dir, "got-lock"), "utf8") : "").toBe("");
+    // One from before that everybody can read.
+    chmodSync(path.join(dir, "lock"), 0o644);
+    expect(deploy().status).toBe(0);
+    expect(statSync(path.join(dir, "lock")).mode & 0o777).toBe(0o600);
   });
 
   it("isn't held up by what the app's user puts into its folder: names like options, and pipes", () => {
@@ -397,7 +407,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const { status, stdout } = spawnSync("bash", [path.join(dir, "deploy.sh")], { env, encoding: "utf8", timeout: 20_000, killSignal: "SIGKILL" });
     expect([status, stdout]).toEqual([0, `Now running ${running()}.\n`]);
     expect(readFileSync(pipes[0]!, "utf8")).toBe(`${running()}\n`);
-    // A link isn't followed, whatever it points to.
+    // A link isn't followed, whatever it points to, also when it comes in the file's place just as that is read.
     writeFileSync(path.join(dir, "elsewhere"), `${running()}\n`);
     rmSync(pipes[0]!);
     symlinkSync(path.join(dir, "elsewhere"), pipes[0]!);

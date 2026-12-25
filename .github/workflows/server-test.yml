@@ -230,6 +230,8 @@ jobs:
           test "$before" = "$(sudo find /srv/root -printf '%p %u %s\n' | sort)"
           grep -qx untouched /srv/root/program && grep -qx untouched /srv/root/file
           as rm $app/mosaic.mjs.new $app/places && as mv $app/places.away $app/places
+          # Whoever can open the update's lock can keep every update away.
+          if as test -r /run/stormcentral-app-deploy.lock; then echo "::error::The app's user can hold up every update"; exit 1; fi
           # A folder whose name is an option for grep (it searched the whole server), and pipes that nobody writes into.
           as mkdir "$app/places/-reanything" && as touch -d '4 days ago' "$app/places/-reanything"
           as rm -f $app/deployed $app/failed && as mkfifo $app/deployed $app/failed

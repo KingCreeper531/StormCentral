@@ -33,7 +33,7 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     ];
     const lines = setup.split("\n").map((l) => l.trim());
     expect(lines.filter((l) => /\$\{?BASE\b/.test(l) && !harmless.some((h) => h.test(l)))).toEqual([]);
-    expect(lines.filter((l) => l.includes("$OLD_SRC") && !l.startsWith("#") && !/^(if|before=\$OLD_SRC)/.test(l))).toEqual([]);
+    expect(lines.filter((l) => l.includes("$OLD_SRC") && !l.startsWith("#") && !/^(if|before=\$OLD_SRC|rm -rf "\$OLD_SRC" \|\| warn )/.test(l))).toEqual([]);
     // npx looks for a program in every folder above the one it's in.
     expect(lines.filter((l) => /\bnpx\b/.test(l) && !l.startsWith("#"))).toEqual([]);
     expect(setup).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
@@ -49,12 +49,12 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     const at = (...p: string[]) => path.join(dir, ...p);
     const env = () => readFileSync(at("code/pro-server/.env"), "utf8");
     /** `stat` is a stand-in: these files belong to whoever runs the test. `meanwhile`: what happens while the opened file is looked at. */
-    const run = ({ owner = "0 regular file", meanwhile = "" } = {}) => {
+    const run = ({ owner = "0 regular file", meanwhile = "", rm = "" } = {}) => {
       mkdirSync(at("bin"), { recursive: true });
       writeFileSync(at("bin/stat"), `#!/bin/bash\n${meanwhile}\necho "${owner}"\n`, { mode: 0o755 });
-      return bash(`warn() { echo "!! $*"; }\nif true; then\n${part}`, { SRC: at("code"), OLD_SRC: at("old"), DOMAIN: "pro.test", APP_DOMAIN: "", PRO_LOCAL_PORT: "8081", PATH: `${at("bin")}:${process.env.PATH}` });
+      return bash(`${rm}\nwarn() { echo "!! $*"; }\nif true; then\n${part}`, { SRC: at("code"), OLD_SRC: at("old"), DOMAIN: "pro.test", APP_DOMAIN: "", PRO_LOCAL_PORT: "8081", PATH: `${at("bin")}:${process.env.PATH}` });
     };
-    const HONEST = "DOMAIN=old.test\n# Less memory\nPRO_HTTP=1\nGOES_WIDTH=2000\nPRODUCTS=mrms-mesh,mrms-vil\n";
+    const HONEST = "DOMAIN=old.test\n# Less memory\nPRO_HTTP=1\nGOES_WIDTH=2000\nPRODUCTS=mrms-mesh,mrms-vil   # or all\n";
     const saved = (text: string) => writeFileSync(at("old/pro-server/.env"), text);
     beforeEach(() => {
       for (const d of ["code", "old"]) mkdirSync(at(d, "pro-server"), { recursive: true });
@@ -76,10 +76,19 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
       const { status, stdout } = run();
       expect([status, env()]).toEqual([0, "DOMAIN=pro.test\nGOES_WIDTH=2000\nPRODUCTS=mrms-mesh,mrms-vil\n"]);
       expect(stdout).toContain("this wasn't taken along: COMPOSE_FILE LOG_LEVEL KEEP_FRAMES.");
-      // Until the next run, for whoever still needs them.
-      expect(existsSync(at("old/pro-server/.env"))).toBe(true);
+      // The only copy stays, and is spoken of, until everything of it is there or somebody deletes it.
+      expect(run()).toMatchObject({ status: 0, stdout });
+      writeFileSync(at("code/pro-server/.env"), `${env()}KEEP_FRAMES=6\nLOG_LEVEL=INFO\n`);
+      expect(run().stdout).toContain("along: COMPOSE_FILE.");
+      saved(HONEST);
       expect(run()).toMatchObject({ status: 0, stdout: "" });
-      expect(existsSync(at("old"))).toBe(false);
+      expect([env(), existsSync(at("old"))]).toEqual([expect.stringContaining("KEEP_FRAMES=6\nLOG_LEVEL=INFO\n"), false]);
+    });
+
+    it("don't stop the setup when the old place can't be deleted", () => {
+      saved(HONEST);
+      const { status, stdout } = run({ rm: "rm() { return 1; }" });
+      expect([status, stdout]).toEqual([0, expect.stringContaining("Couldn't delete all of")]);
     });
 
     it("aren't read from a file that isn't root's, through a link, or from a pipe", () => {

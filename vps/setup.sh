@@ -328,6 +328,9 @@ update_own() { # update_own NAME PACKAGE PROGRAM "Its source's host"
     if systemctl is-active -q "$2"; then was_up=yes; fi
     # Not under a build that is running (app-deploy.sh has the same lock). Caddy's package brings a Caddyfile: ours stays.
     # And needrestart isn't to restart the app for it: that's done below, with the app's new version.
+    # (The lock is only root's: app-deploy.sh says why.)
+    (umask 077 && : >>"${RUN:-/run}/stormcentral-app-deploy.lock")
+    chmod 600 "${RUN:-/run}/stormcentral-app-deploy.lock"
     if ! (
       if ! flock -n 8; then
         echo "The app is being updated; $1 waits for that (a few minutes, 20 at most)."
@@ -467,17 +470,19 @@ if [ -n "$DOMAIN" ]; then
   # From the old place only root's own file, no link, and only what the settings are for: the app's user can write there.
   # It's opened once, and what was opened is looked at and read, whatever lies in its place by then.
   before=$OLD_SRC/pro-server/.env left=""
-  if [ ! -e "$SRC/pro-server/.env" ] && [ -e "$before" ]; then
+  if [ -e "$before" ]; then
     names=$(grep -oE '\$\{[A-Z_]+' "$SRC/pro-server/docker-compose.yml" | tr -d '${' | grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)$' | sort -u | paste -sd '|')
     # shellcheck disable=SC2016 # expanded by the inner bash
     if old=$(timeout 5 bash -c '[ -f "$1" ] && [ ! -L "$1" ] && exec <"$1" && [ "$(stat -Lc "%u %F" /dev/stdin)" = "0 regular file" ] && cat' bash "$before" 2>/dev/null); then
+      # Without the remarks behind them (.env.example has some).
+      old=$(sed -E 's/[[:space:]]+#.*//' <<<"$old")
       # A value is one word: with anything more, Docker might not take the file at all.
-      tuning=$(grep -E "^($names)=[A-Za-z0-9_.,:-]*[[:space:]]*$" <<<"$old") || tuning=""
-      left=$(grep -vE '^[[:space:]]*(#|$)|^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' <<<"$old" | grep -vxF -- "$tuning" | cut -d= -f1 | tr -cd 'A-Za-z0-9_\n' | paste -sd ' ') || left=""
+      [ -e "$SRC/pro-server/.env" ] || tuning=$(grep -E "^($names)=[A-Za-z0-9_.,:-]*[[:space:]]*$" <<<"$old") || tuning=""
+      left=$(grep -vE '^[[:space:]]*(#|$)|^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' <<<"$old" | cut -d= -f1 | tr -cd 'A-Za-z0-9_\n' | grep -vxF -- "$(cut -d= -f1 <<<"$tuning")" | paste -sd ' ') || left=""
     else
       left="all of it"
     fi
-    [ -z "$left" ] || warn "Of the Pro data server's settings in $before, this wasn't taken along: $left. That file stays until this setup runs again; what you still need goes into $SRC/pro-server/.env."
+    [ -z "$left" ] || warn "Of the Pro data server's settings in $before, this wasn't taken along: $left. What you still need of it goes into $SRC/pro-server/.env; then delete that file."
   fi
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
@@ -493,7 +498,9 @@ else
   warn "No domain: skipping the Pro data server."
 fi
 # (A Pro data server that isn't asked for any more may still run, with a file from there.)
-if { [ -n "$DOMAIN" ] && [ -z "$left" ]; } || [ ! -e "$OLD_SRC/pro-server/.env" ]; then rm -rf "$OLD_SRC"; fi
+if { [ -n "$DOMAIN" ] && [ -z "$left" ]; } || [ ! -e "$OLD_SRC/pro-server/.env" ]; then
+  rm -rf "$OLD_SRC" || warn "Couldn't delete all of $OLD_SRC. Nothing uses it any more."
+fi
 
 # ── Web app ─────────────────────────────────────────────────────────────────
 if [ -n "$APP_DOMAIN" ]; then
@@ -824,8 +831,12 @@ EOF
   # When memory runs out, the build goes first, as when the timer starts it.
   # (It runs in this terminal, as the app's user. On older kernels a program can type into its terminal, so somebody who is
   # already inside the app could type here as root. From Linux 6.2 on that can be forbidden: dev.tty.legacy_tiocsti = 0.)
+  # (90 minutes: 20 may go by waiting for another update.)
   UPDATED=yes
-  choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || UPDATED=""
+  choom -n 800 -- timeout --foreground -k 30 5400 /usr/local/bin/stormcentral-app-deploy --force || {
+    case $? in 124 | 137) echo "The update wasn't through after 90 minutes and was ended." ;; esac
+    UPDATED=""
+  }
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
   /usr/local/bin/stormcentral-trouble || true
 fi
