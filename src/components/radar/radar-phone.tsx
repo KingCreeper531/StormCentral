@@ -46,6 +46,8 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; br
   );
 }
 
+/** The browser's text size against a phone's width: twice the usual size on 430 px. */
+const LARGE_TEXT = "(max-width: 13.5rem), (max-height: 13.5rem)";
 /** The sheet's one line at rest: a row to press (min-h-14). */
 const PEEK_LINE = 56;
 /** What the sheet takes at rest until it has measured itself. It must be right at the usual text size, or the sheet and the time bar above it jump. */
@@ -81,6 +83,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const t = useT();
   const { loop } = useLoop();
   const coarse = useMediaQuery("(pointer: coarse)");
+  const large = useMediaQuery(LARGE_TEXT);
   // The sheet at rest is as tall as its handle and what's under it, whatever the text size.
   const [peekRef, peekH] = useHeight<HTMLDivElement>();
   const [handle, setHandle] = useState(HANDLE + (coarse ? TOUCH_HANDLE_EXTRA : 0));
@@ -96,7 +99,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const peek = (
     <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
-      <div className="flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2">
+      {/* Two of them are taller than the words with large text: they stand up beside the handle, which is in the middle. */}
+      <div className={cn("flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2", large && barCovered && "-mt-6")}>
         {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
         <button
           type="button"
@@ -155,6 +159,22 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
 const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
   !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
 
+/**
+ * The storm times in as few words as they go: when the next one is here, or closest where none comes. In the colour of
+ * our estimates; that it's one, and what to follow instead, stands in the open sheet and is told to screen readers here.
+ */
+function firstStorm({ opening, tracks }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
+  // The one that leads the page has its time up there.
+  const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
+  const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from && l.storm.id !== lead).sort((a, b) => a.at - b.at)[0];
+  const l = soonest("arriving") ?? soonest("passing");
+  if (!l) return { title: t("Storm tracking") };
+  const n = l.minutes;
+  const title = l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
+  // The number stays with its unit.
+  return { title: title.replace(/ (?=min$)/, "\u00a0"), sub: t("Our estimate. Follow official warnings."), estimate: true };
+}
+
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
   const fmt = useFormat();
@@ -170,10 +190,13 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
   const top = ranked[0];
-  // A 360-pixel phone at twice the text size: even one storm would lie over "What to do". The open sheet has them.
-  const tiny = useMediaQuery("(max-width: 11.75rem)");
+  // Under a warning, or a storm that leads the page, more than one line would leave no map. The open sheet has the rest.
+  const large = useMediaQuery(LARGE_TEXT);
+  const low = useMediaQuery("(max-height: 24rem)");
   const storms = stormsLead(d, opening, detail);
-  const named = storms && tiny && !!opening.opening.warning;
+  const led = !!opening.opening.warning || opening.opening.kind === "storm";
+  const named = storms && large && led;
+  const brief = large && (low || led || !!top);
 
   if (storms && !named) {
     return (
@@ -186,8 +209,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   }
   // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
   const { notice } = opening.opening;
-  let line: { color?: string; title: string; sub?: string; press: () => void };
-  if (named) line = { title: t("Storm tracking"), press: () => onOpen("alerts") };
+  let line: { color?: string; title: string; sub?: string; estimate?: boolean; press: () => void };
+  if (named) line = { ...firstStorm(opening, t), press: () => onOpen("alerts") };
   else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
@@ -211,10 +234,10 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
         {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
         {/* With large text the count goes under these lines, so their words stay whole. */}
         <span className="min-w-0 flex-1 basis-[6.5rem]">
-          <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">{line.title}</span>
-          {line.sub && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>}
+          <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
+          {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
         </span>
-        {!detail && !named && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+        {!detail && !named && ranked.length > 1 && <span className={cn("shrink-0 text-xs text-ink-2 tabular", brief && "sr-only")}>{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
       </button>
       {!reading && <ReadingLine model={opening} />}
     </>
