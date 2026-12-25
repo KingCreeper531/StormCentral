@@ -313,13 +313,18 @@ function turned({ x0, y0, every, w, h, unknown, inside }: ReturnType<typeof area
   }
   return known > 0 && likely / known > NEARLY_ALL;
 }
-/** For the key, which has to say what the map does: whether it marks what is less likely, and whether there's a part without an estimate. */
-export function keyFor(cells: Uint8Array, kind: NextHourKind, view: BBox): { less: boolean; blind: boolean } {
+/** For the key, which has to say what the map does: whether it marks what is less likely, and whether a part or all of it is without an estimate. */
+export function keyFor(cells: Uint8Array, kind: NextHourKind, view: BBox): { less: boolean; blind: boolean; all: boolean } {
   const areas = areasFor(cells, kind, around(view));
   const { x0, y0, every, w, h, unknown } = areas;
-  let blind = 0;
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (unknown[i] && inside(view, GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell)) blind++;
-  return { less: turned(areas, kind, around(view)), blind: blind > 4 || beyond(view).length > 0 };
+  let [blind, seen] = [0, 0];
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i++) {
+      if (!inside(view, GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell)) continue;
+      if (unknown[i]) blind++;
+      else seen++;
+    }
+  return { less: turned(areas, kind, around(view)), blind: blind > 4 || beyond(view).length > 0, all: !seen };
 }
 const inside = (b: BBox, lon: number, lat: number) => lon > b.west && lon < b.east && lat > b.south && lat < b.north;
 

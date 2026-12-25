@@ -14,8 +14,8 @@ import type { RadarData } from "./use-radar-data";
 
 const INSTEAD = { loading: "Loading", missing: "It isn't running on this server yet.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", warned: "Not shown while a warning is in effect for this place. Follow the warning." } as const;
 
-/** `all`: it's likely nearly everywhere, and the map marks where it's less likely. `far`: too much on the map for storms' lines. */
-type LineState = "all" | "some" | "far";
+/** `all`: it's likely nearly everywhere, and the map marks where it's less likely. `far`: too much on the map for storms' lines. `none`: no estimate anywhere on it. */
+type LineState = "all" | "some" | "far" | "none";
 
 /** What it says about the place, or why it says nothing. `scan` and `until`: the times it's about. `lines`: what the map's lines go around. `blind`: a part of the map has no estimate. `past`: they don't show now. */
 function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: RadarData): { text: string; scan: string | null; until: string | null; cold: boolean; lines: LineState; blind: boolean; past: boolean } | null {
@@ -24,14 +24,14 @@ function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: Radar
   const cold = maySnow(useForecast().data?.current.temp, now);
   const map = nextHour.map;
   const kind = radar.nextHourKind;
-  const key = useMemo(() => (map && bbox ? keyFor(map.cells, kind, bbox) : { less: false, blind: false }), [map, kind, bbox]);
+  const key = useMemo(() => (map && bbox ? keyFor(map.cells, kind, bbox) : { less: false, blind: false, all: false }), [map, kind, bbox]);
   if (nextHour.status === "off") return null;
   if (!nextHour.map) return { text: t(INSTEAD[nextHour.status]), scan: null, until: null, cold, lines: "some", blind: false, past: false };
   const { cells, time } = nextHour.map;
   const [scan, until] = [time, time + HOUR_MS].map((at) => untilIn(timeZone, at, now, t)) as [string, string];
   const here = toldAt(cells, radar.nextHourKind, loc.lat, loc.lon);
   const told = toldWords(here, { kind: radar.nextHourKind, cold, place: placeName, until, scan, t });
-  const lines = kind === "storms" && bbox && tooWideForStorms(bbox) ? "far" : key.less ? "all" : "some";
+  const lines = kind === "storms" && bbox && tooWideForStorms(bbox) ? "far" : key.all ? "none" : key.less ? "all" : "some";
   const everywhere = here.state === "there" || (here.state === "chance" && here.tenths >= 5) ? t("Likely on most of this map.") : t("Likely on most of the rest of this map.");
   return { text: lines === "all" ? `${told} ${everywhere}` : told, scan, until, cold, lines, blind: key.blind, past: !!nextHour.past };
 }
@@ -70,6 +70,7 @@ function Lines({ state, blind, past, storms, brief = false, className }: { state
       {brief ? t("Hatched: no estimate") : t("Hatched: no estimate, too little radar data")}
     </span>
   );
+  if (state === "none") return <span className={cn("block", className)}>{hatched}</span>;
   if (state === "far")
     return (
       <span className={cn("block", className)}>

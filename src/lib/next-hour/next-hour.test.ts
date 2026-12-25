@@ -202,6 +202,7 @@ describe("on the map", () => {
     const [alaska, north, east] = [{ west: -170, east: -160, south: 60, north: 65 }, { west: -121, east: -116, south: 53, north: 57 }, { west: -63, east: -57, south: 44, north: 49 }];
     expect([hatched(alaska, 62, -165), hatched(north, 56, -118), hatched(north, 54, -118), hatched(east, 47, -58), hatched(east, 47, -62)]).toEqual([true, true, false, true, false]);
     expect([alaska, north, east, view].map((v) => keyFor(square(1, 9), "rain", v).blind)).toEqual([true, true, true, false]);
+    expect([alaska, north].map((v) => keyFor(square(1, 9), "rain", v).all)).toEqual([true, false]);
     expect(reaches(box, view)).toBe(true);
     expect(reaches(box, { ...view, west: -104 })).toBe(false);
   });
