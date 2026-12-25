@@ -516,6 +516,8 @@ export interface OpeningInput {
   canada?: "none" | "loading" | "unknown";
   /** When that list was loaded, epoch ms: the last one that came from Environment Canada, not one we kept since. */
   canadaAt?: number;
+  /** It may lack some, or has an entry nobody can place (HazardsResponse.unsure): said beside an alert it does list, too. */
+  canadaUnsure?: boolean;
   /** How many messages for the place nobody could read (AlertsResponse.unread). */
   unread?: number;
   /** The NWS doesn't cover the place, and it is in Mexico. */
@@ -733,6 +735,9 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
             : // Some of its warnings are listed, from an older list. A leading one says so itself.
               !level && canadaChecked
               ? { about: "uncovered", title: t("Check Environment Canada"), detail: `${canadaChecked} ${newer}` }
+            : // Beside one of its alerts, or a warning that leads.
+              input.canadaUnsure && !covered
+              ? { about: "uncovered", title: t("Check Environment Canada"), detail: t("There may be another alert that we can't show."), link: { label: "weather.gc.ca", href: "https://weather.gc.ca/" } }
             : // Beside a warning that leads too: a watch may be missing.
               input.unread && (fresh || level)
               ? { about: "partial", title: t("A weather alert is out that this app can't read"), detail: t("See weather.gov."), link: { label: t("See weather.gov."), href: weatherGov(place) } }

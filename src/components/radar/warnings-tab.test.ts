@@ -111,7 +111,7 @@ describe("Radar's list near the border", () => {
 
   const statement = (lat: number, lon: number): WeatherAlert => ({ ...warning, id: "ca", source: "eccc", event: "Special Weather Statement", severity: "Minor", rank: 5, sent: "2026-12-24T01:00:00Z", expires: "2026-12-24T18:00:00Z", ends: "2026-12-25T06:00:00Z", areaDesc: "Metro", geometry: { type: "Polygon", coordinates: [box(lat, lon)] } });
   /** `canada`: Environment Canada's list; "failed" when it couldn't be had. */
-  function near(at: { lat: number; lon: number }, canada: WeatherAlert[] | "failed", view: "list" | "squares", covered: boolean) {
+  function near(at: { lat: number; lon: number }, canada: WeatherAlert[] | "failed", view: "list" | "squares", covered: boolean, unsure = false) {
     vi.useFakeTimers({ now, toFake: ["Date"] });
     const store = useAppStore.getInitialState();
     store.location = { ...at, name: "Here", source: "search" };
@@ -120,7 +120,7 @@ describe("Radar's list near the border", () => {
     const updated = new Date(now).toISOString();
     client.setQueryData(qk.localAlerts(store.location), { alerts: [], updated, covered });
     client.setQueryData(qk.nationalAlerts, { alerts: [], updated });
-    client.setQueryData(["hazards", "eccc"], canada === "failed" ? { alerts: [], updated, failed: ["eccc"] } : { alerts: canada, updated, failed: [] });
+    client.setQueryData(["hazards", "eccc"], canada === "failed" ? { alerts: [], updated, failed: ["eccc"] } : { alerts: canada, updated, failed: [], ...(unsure && { unsure: true }) });
     const Page = () => createElement(WarningsTab, { data: useRadarData({ map: null, chasersOpen: false }), selectedId: null, onFocus: () => {} });
     return renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
   }
@@ -141,6 +141,12 @@ describe("Radar's list near the border", () => {
         const failed = near(at, "failed", view, covered);
         expect(failed).toMatch(noneUs);
         expect(failed).not.toMatch(none);
+        // One on Canada's list that nobody can read: said beside another, and never "none".
+        expect(over).not.toContain("may be missing some");
+        expect(near(at, [statement(at.lat, at.lon)], view, covered, true)).toContain("The map may be missing some warnings.");
+        const alone = near(at, [], view, covered, true);
+        expect(alone).toContain("The map may be missing some warnings.");
+        expect(alone).not.toMatch(/No (US )?storm warnings/);
       });
     }
     it(`${view}: a phone whose clock is wrong still counts Canada's list as new`, () => {
