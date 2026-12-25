@@ -232,7 +232,10 @@ final class StoredForecast {
     /** From this chance (%) on an hour is likely (lib/day-code.ts). */
     private static final int LIKELY = 50;
 
-    /** Ice or thunder that's likely in no hour of the day; rain between the thunder doesn't make it so (dayCourse in lib/day-course.ts). */
+    /**
+     * Ice or thunder that's likely in no hour of the day; rain between the thunder doesn't make it so (dayCourse in
+     * lib/day-course.ts). The page adds the hours up as its own chance does; the chance beside these words is the largest hour's.
+     */
     private static boolean maybe(String kind, List<Hour> wet) {
         if (!"ice".equals(kind) && !"storm".equals(kind)) return false;
         for (Hour h : wet) if (kind.equals(h.kind) && h.chance >= LIKELY && ("ice".equals(kind) || h.code >= 95)) return false;
@@ -326,11 +329,14 @@ final class StoredForecast {
         int code = -1;
         for (Hour h : wet) if (main.equals(h.kind) && (code < 0 || rank(h.code) > rank(code))) code = h.code;
         if (code >= 0 || left.isEmpty()) return code >= 0 ? code : own;
+        // An hour or two of ice at under 10% among dry ones don't name the day either.
+        int ice = -1;
         for (Hour h : left) {
             if (h.code < 0) return own;
-            code = Math.max(code, h.code);
+            if (isIce(h.code)) ice = Math.max(ice, h.code);
+            else code = Math.max(code, h.code);
         }
-        return code;
+        return code >= 0 ? code : ice;
     }
 
     /** The day's code, what falls and what comes after what, from its hours (dayCourse in lib/day-course.ts). After the high is known. */
@@ -353,7 +359,14 @@ final class StoredForecast {
         t.runFaint = new boolean[runs.size()];
         t.runMaybe = new boolean[runs.size()];
         t.runLater = new boolean[runs.size()];
-        String falls = falls(t.code, t.hiC);
+        double mm = 0;
+        double cm = 0;
+        for (Hour h : left) {
+            mm += h.mm;
+            cm += h.cm;
+        }
+        // Where the code names nothing the amounts do, however unlikely: "Little chance of snow".
+        String falls = t.code < WET_CODE && cm / 0.7 > 0.2 * mm ? "snow" : falls(t.code, t.hiC);
         boolean rain = falls.startsWith("rain");
         boolean snow = falls.endsWith("snow");
         boolean ice = "freezing rain".equals(falls);

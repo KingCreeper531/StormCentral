@@ -299,15 +299,18 @@ describe("what a day is called", () => {
       const f = withDayChances(forecast(hours, { daily }), null, at7);
       return [title(hours, { daily }, at7), ...(["en", "es"] as const).map((lang) => briefingText(f, { ...cfg, lang }, at7).replace(/\s/g, " ").replace(/ (High|Máxima).*/, ""))];
     };
-    const snowy = both([...times(8, DRY), ...times(7, [66, 35, 0.5]), ...times(9, [75, 90, 2.2, 2.2])], 75);
-    expect(snowy.slice(0, 2)).toEqual(["Today: Freezing rain possible, then heavy snow from 3 PM", "Freezing rain possible, then heavy snow from 3 PM."]);
-    expect(snowy[2]).toMatch(/^Posible lluvia helada, luego nieve fuerte desde las 3 p\. ?m\.$/);
-    const storm = both([...times(9, DRY), ...times(5, [95, 35, 1]), ...times(6, [61, 90, 1])], 95);
+    const snowy = both([...times(8, DRY), ...times(5, DRY), ...times(2, [66, 32, 0.5]), ...times(9, [75, 90, 2.2, 2.2])], 75);
+    expect(snowy.slice(0, 2)).toEqual(["Today: Freezing rain possible from 1 PM, then heavy snow from 3 PM", "Freezing rain possible from 1 PM, then heavy snow from 3 PM."]);
+    expect(snowy[2]).toMatch(/^Posible lluvia helada desde la 1 p\. ?m\., luego nieve fuerte desde las 3 p\. ?m\.$/);
+    const storm = both([...times(9, DRY), ...times(2, [95, 30, 1]), ...times(3, DRY), ...times(6, [61, 90, 1])], 95);
     expect(storm.slice(0, 2)).toEqual(["Today: Thunderstorms possible from 9 AM, then rain from 2 PM", "Thunderstorms possible from 9 AM, then rain from 2 PM."]);
-    expect(both([...times(9, DRY), ...times(5, [95, 35, 1])], 95).slice(0, 2)).toEqual(["Today: Thunderstorms possible from 9 AM", "Thunderstorms possible from 9 AM."]);
+    // Unlikely each, likely together: 80% by the heading, so nothing is just "possible" here.
+    expect(both([...times(8, DRY), ...times(7, [66, 35, 0.5]), ...times(9, [75, 90, 2.2, 2.2])], 75)[1]).toBe("Freezing rain, then heavy snow from 3 PM.");
+    expect(both([...times(9, DRY), ...times(5, [95, 35, 1])], 95)[1]).toBe("Thunderstorm.");
+    expect(both([...times(9, DRY), ...times(2, [95, 30, 1])], 95).slice(0, 2)).toEqual(["Today: Thunderstorms possible from 9 AM", "Thunderstorms possible from 9 AM."]);
     // Rain after likely thunder is the storm's; an hour of likely rain before unlikely thunder is rain.
     expect(both([...times(9, DRY), ...times(2, [95, 70, 1]), ...times(2, [61, 90, 1])], 95).slice(0, 2)).toEqual(["Today: Thunderstorm", "Thunderstorm."]);
-    expect(both([...times(9, DRY), [61, 90, 1], ...times(2, [95, 35, 1])], 95)[1]).toBe("Thunderstorms possible from 10 AM. Rain from 9 AM.");
+    expect(both([...times(9, DRY), [61, 90, 1], ...times(2, [95, 30, 1])], 95)[1]).toBe("Thunderstorms possible from 10 AM. Rain from 9 AM.");
   });
   it("and what only the day itself has stays possible behind it", () => {
     const notice = (daily: number, hours: HourOf[], lang: "en" | "es" = "en") => briefingText(withDayChances(forecast(hours, { daily }), null, at7), { ...cfg, lang }, at7).replace(/\s/g, " ").replace(/ (High|Máxima).*/, "");
