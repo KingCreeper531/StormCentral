@@ -362,7 +362,13 @@ const dangersIn = (f: Forecast, list: readonly Hour[], lead: Kind | null): Hour[
 const isDangerKind = (k: Kind) => k === "storm" || k === "freezing";
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
-const fromThen = (f: Forecast, h: Hour, t: Translator) => t((h.chance ?? 100) >= LIKELY ? "{what} from {time}" : "{what} possible from {time}", { what: t(NOUN[kindOf(f, [h])]), time: atHour(f.timezone, h.from, t) });
+function fromThen(f: Forecast, h: Hour, t: Translator): string {
+  const kind = kindOf(f, [h]);
+  const time = atHour(f.timezone, h.from, t);
+  if ((h.chance ?? 100) >= LIKELY) return t("{what} from {time}", { what: t(NOUN[kind]), time });
+  // Only dangers are said when they're unlikely. Two sentences, for the Spanish "posibles" and "posible".
+  return kind === "storm" ? t("thunderstorms possible from {time}", { time }) : t("freezing rain possible from {time}", { time });
+}
 
 /**
  * "Freezing rain from 3 PM, 99% chance of rain from about 9 AM.": the dangers first, each with its own time. With large text

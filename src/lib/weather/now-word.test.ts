@@ -111,6 +111,8 @@ it("the heading names ice and thunder to come, with their time, before it says t
   expect(head(61, 66, 30)).toBe("Freezing rain possible from 1 AM, light rain now.");
   expect(head(63, 95)).toBe("Thunderstorms from 1 AM, rain now.");
   expect(head(66, 95)).toBe("Freezing rain now, thunderstorms from 1 AM.");
+  expect(head(61, 66, 30, "es")).toMatch(/^Posible lluvia helada desde la 1 a\. ?m\., lluvia ligera ahora\./);
+  expect(head(61, 95, 30, "es")).toMatch(/^Posibles tormentas eléctricas desde la 1 a\. ?m\., /);
   expect(head(61, 66, 90, "es")).toMatch(/^Lluvia helada desde la 1 a\. ?m\., lluvia ligera ahora\./);
   // Rain that turns to snow isn't "over" at the end of both.
   expect(head(63, 73)).toBe("Rain now, snow from 1 AM.");
