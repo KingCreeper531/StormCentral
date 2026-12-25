@@ -277,7 +277,7 @@ function DroneMode() {
         <Section title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")}>
           <ul aria-label={t("Wind by height")} className="divide-y divide-line">
             {cur.prof.map((p, k) => (
-              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
+              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0 max-[17rem]:gap-1.5">
                 <span className="text-ink-2 tabular">{fmt.height(p.heightM)}</span>
                 <span className="relative h-2 rounded-[2px] bg-surface-3">
                   <span
