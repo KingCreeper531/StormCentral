@@ -11,7 +11,8 @@ import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
 import { barePage } from "./test-page";
 import { useOpening, type OpeningModel } from "./use-opening";
-import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
+import { lookAtStorms } from "./storms-overhead";
+import { setOverhead, useCame } from "./use-overhead";
 
 const said = vi.hoisted(() => ({ now: null as ReadingSaid | null }));
 vi.mock("./use-radar-reading", () => ({ useRadarReading: () => said.now }));
@@ -310,12 +311,12 @@ describe("on the device", () => {
     kept.clear();
     full = false;
   });
-  type Page = typeof import("./use-overhead");
+  type Page = typeof import("./use-overhead") & typeof import("./storms-overhead");
   /** The app as it starts, or another tab: its modules have nothing in them yet. */
   const start = async (): Promise<Page> => {
     vi.resetModules();
     vi.stubGlobal("localStorage", storage);
-    return await import("./use-overhead");
+    return { ...(await import("./use-overhead")), ...(await import("./storms-overhead")) };
   };
   const NO_LIST = -1;
   /** What is kept of storms and rain, apart from when a place's list was made. */

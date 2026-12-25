@@ -8,6 +8,8 @@ import type { WeatherAlert } from "../api/types";
 import { canadaColor } from "../canada";
 import { geometryContains } from "../geo";
 import type { Translator } from "../i18n/core";
+import { alertName } from "../i18n/alert-name";
+import { nameAlone } from "../i18n/name-alone";
 import { eventName } from "../i18n/nws-events";
 import type { ProductFamily } from "../radar/products";
 import { fullPlaceName } from "../us-states";
@@ -146,11 +148,8 @@ export function ageText(time: number, now: number, t: Translator): string {
 
 /** The name to show: emergencies and particularly dangerous situations by their own names. */
 export function airName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "source" | "severity">>, t: Translator): string {
-  if (a.source === "eccc") return colored(canadaColor(a), a.event, t);
-  if (a.tags.includes("TORNADO EMERGENCY")) return eventName(t.lang, "Tornado Emergency");
-  if (a.tags.includes("FLASH FLOOD EMERGENCY")) return eventName(t.lang, "Flash Flood Emergency");
-  if (a.tags.includes("PDS")) return t("PDS {event}", { event: eventName(t.lang, a.event) });
-  return eventName(t.lang, a.event);
+  const name = nameAlone(a, t);
+  return a.tags.includes("PDS") && !a.tags.includes("TORNADO EMERGENCY") ? t("PDS {event}", { event: name }) : name;
 }
 
 /** "Red: Tornado Warning": Canada's color in words too. */
@@ -380,7 +379,7 @@ function acrossWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">): str
   const a = nearby.across;
   if (!a || ["failed", "loading", "abroad"].includes(quietOf(i))) return null;
   const color = canadaColor(a);
-  const event = eventName(t.lang, a.event);
+  const event = alertName(t.lang, a);
   const area = a.areaDesc.split(/;| - /)[0]!.trim();
   const place = placeLines({ ...warnedPlaces(a), areas: area ? [area] : [] }, t, { max: 1 })[0] || "Canada";
   return t("Across the border: **{event},** {place}", { event: color ? `${t(color).toLowerCase()}, ${event}` : event, place });

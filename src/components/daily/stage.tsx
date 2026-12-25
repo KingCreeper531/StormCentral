@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { lookAtStorms, useOverhead } from "@/hooks/use-overhead";
+import { lookAtStorms, useOverhead } from "@/hooks/storms-overhead";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
