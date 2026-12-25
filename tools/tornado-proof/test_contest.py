@@ -39,6 +39,7 @@ x = r["main"]["right"]
 assert r["verdict"] == C.WORDS[1] and x["range"][0] > 0 and r["marks"]["ours"] == r["marks"]["rebuild"]
 assert r["main"]["ahead"]["ours"] + r["main"]["now"]["ours"] == x["ours"] and r["main"]["now"]["ours"] == 0  # all stand 15 minutes before
 assert x["ours"] == r["main"]["found"]["ours"] == r["main"]["at 5 km"]["ours"] == r["main"]["within 15 minutes"]["ours"]
+assert "recipe, with one change (it learns from all objects), " in C.sentence(r, change="it learns from all objects") and "change" not in C.sentence(r)
 assert "better" not in C.sentence(r) and "is better than our rebuild" in C.sentence(r, True)
 
 # The other way round, and with itself.

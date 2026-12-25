@@ -68,6 +68,13 @@ Also not for it: compare days, the builders' 120 closed days, anything off limit
 | area under the ROC curve | 0.87 or more | 0.89 |
 | most important input | largest AzShear | largest AzShear |
 
+**One departure from the paper is allowed** (2026-12-25 04:43 UTC, before any result of 2017 or 2018). The paper learns in two rounds and leaves out every quiet object that the first forest had right. With the rebuild's noisier objects that broke down on the learning years. If it still does with the cleaner ones, the forest may learn from all objects at once.
+- It is decided on 2011 to 2016 alone, whole years left out in turn, and written down before the test. Then both ways are tested in the same run: the chosen one is held against the limits, the other is shown.
+- Another learning mix moves the scale of the chances, and the contest only needs their order. So for such a forest the two rows of 50% and 80% are met if they are met *somewhere* on its curve: found 50 or more with 45 or more right of those said and a CSI of 0.33 or more; and found 22 or more with 70 or more right. The values at 50% and 80% are shown as well.
+- Every sentence then says "a rebuild of TORP's published recipe, with one change: it learns from all objects".
+
+**The scans of the test** are the paper's mix as its number of scans gives it: 86,700 volumes, the paper 86,124, with hail and wind only from hours without a tornado anywhere in the country. That leaves out most quiet storms of tornado days and is easier than what the contest asks. So the test is also shown on a random part of the scans left out by it; that decides nothing.
+
 Better than the paper is good for the opponent, but above a CSI of 0.42 a leak is looked for first. One repair, with its reason written down before; then no contest under TORP's name.
 
 ## Fair to the recipe

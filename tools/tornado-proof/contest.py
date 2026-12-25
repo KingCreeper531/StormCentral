@@ -1,12 +1,13 @@
 """
 Ours against the rebuild of TORP's published recipe: right marks at the same number of marks (RULES.md, "The second opponent").
 
-  python contest.py <work> <days.txt> <ours.parquet> <rebuild.parquet> <out.json> [--level 0.25] [--listed] [--also name=file …] [--secret] [--show]
+  python contest.py <work> <days.txt> <ours.parquet> <rebuild.parquet> <out.json> [--level 0.25] [--listed] [--also name=file …] [--secret] [--show] [--change text]
 
 Rows as judge.py wants them (day, t, lat, lon, east, north, score, id). --listed: OUR places are the storm list's and are moved with
 at_tornado first; the rebuild's never are, they stand at the rotation. Ours marks at --level, the rebuild's level is set so that it
 makes as many marks on all days together. --also: other counts of ours that have to say the same, at the same number of marks.
-<work> needs events/ and warn/. The result goes to <out.json>; only its SHA-256 is printed, unless --show. No day is ever named.
+<work> needs events/ and warn/. The result goes to <out.json>; only its SHA-256 is printed, unless --show. No day is ever named. --change: where the rebuild
+departs from the paper, for the sentence (TORP.md).
 
 "Right" is the judge's. Its parts: ahead = a tornado still to come when the mark begins, now = all others. Beside it the same marks
 judged at 5 km instead of 10 and at 15 minutes instead of 30, tornadoes found, right marks before or without a warning, and both sides
@@ -121,10 +122,10 @@ def contest(ours, theirs, days, tor, war, level, also=()):
     return out
 
 
-def sentence(r, secret=False):
+def sentence(r, secret=False, change=None):
     m, x = r["main"], r["main"]["right"]
     days = f"{r['days']} secret days" if secret else f"{r['days']} days open to us"
-    s = f"On {days}, at {r['marks']['ours']:,} marks each, our system had {x['ours']} right marks, a rebuild of TORP's published recipe {x['rebuild']} (95% range of the difference {x['range'][0]:+.0f} to {x['range'][1]:+.0f}). "
+    s = f"On {days}, at {r['marks']['ours']:,} marks each, our system had {x['ours']} right marks, a rebuild of TORP's published recipe{f', with one change ({change}),' if change else ''} {x['rebuild']} (95% range of the difference {x['range'][0]:+.0f} to {x['range'][1]:+.0f}). "
     s += (SECRET if secret else OPEN)[next(k for k, v in WORDS.items() if v == r["verdict"])] + " "
     s += f"{m['ahead']['ours']} of our {x['ours']} came before the tornado, {m['ahead']['rebuild']} of its {x['rebuild']}. We found {m['found']['ours']} of {r['tornadoes']:,} tornadoes, it found {m['found']['rebuild']}. "
     if r["points the other way"]:
@@ -150,13 +151,14 @@ def main():
     a.add_argument("--level", type=float, default=0.25), a.add_argument("--also", action="append", default=[])
     for x in ("--listed", "--secret", "--show"):
         a.add_argument(x, action="store_true")
+    a.add_argument("--change")
     a = a.parse_args()
     days = sorted(set(open(a.days).read().split()))
     theirs = load(a.rebuild, days, False)
     still = float((np.hypot(theirs.east, theirs.north) < 1).mean())
     r = contest(load(a.ours, days, a.listed), theirs, days, prepare.tornadoes(a.work), prepare.warnings(a.work), a.level, [(n, load(f, days, a.listed)) for n, f in (x.split("=", 1) for x in a.also)])
     r["rows of the rebuild that stand still"] = round(still, 4)
-    r["sentence"], r["salt"] = sentence(r, a.secret), secrets.token_hex(16)
+    r["sentence"], r["salt"] = sentence(r, a.secret, a.change), secrets.token_hex(16)
     text = json.dumps(r, indent=1)
     open(a.out, "w", encoding="utf-8").write(text)
     print("SHA-256 of the result:", hashlib.sha256(text.encode()).hexdigest())
