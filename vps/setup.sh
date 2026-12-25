@@ -4,6 +4,7 @@
 #   • the Pro data server (MESH, rotation tracks, VIL, GOES RGBs for Professional mode), behind HTTPS
 #   • the web app itself, behind Cloudflare, updating itself from main (app-deploy.sh)
 #   • with it, our own radar map of the whole country (mosaic/)
+#   • with it, the chance of rain in the next hour, an experiment (research/next-hour/)
 #   • with the web app, our own US forecast (forecast-server/), while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR
 #   • the failover watcher: on another server, points the app's address at a backup copy if the app server stops
 #     answering (failover.sh)
@@ -67,7 +68,7 @@ trap stopped EXIT
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
-DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
+DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" NEXT_HOUR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
 # shellcheck disable=SC1090
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 
@@ -134,8 +135,10 @@ if [ -n "$APP_DOMAIN" ]; then
   # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
   ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
+  ask NEXT_HOUR "The chance of rain in the next hour, an experiment, on this server (one processor core for about 20 seconds every 10 minutes, up to 700 MB of memory while it runs, 1 GB of disk, 0.2 to 0.5 GB of downloads a day)? yes/no"
 fi
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
+case "${NEXT_HOUR,,}" in y | yes) NEXT_HOUR=yes ;; *) NEXT_HOUR=no ;; esac
 ask_for host WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
   # Without these two it would find the app down for good, or have nothing to switch to.
@@ -194,7 +197,7 @@ remove_old_stream() {
 remove_old_stream
 
 umask 077
-for v in DOMAIN APP_DOMAIN OWN_RADAR WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
+for v in DOMAIN APP_DOMAIN OWN_RADAR NEXT_HOUR WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
 
 if [ -z "$DOMAIN$APP_DOMAIN$WATCH_DOMAIN" ]; then
@@ -302,6 +305,10 @@ if [ -n "$DOMAIN" ] && ! command -v docker >/dev/null; then apt-get install -y -
 if [ -n "$APP_DOMAIN" ] && { ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; }; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null
+fi
+
+if [ -n "$APP_DOMAIN" ] && [ "$NEXT_HOUR" = yes ]; then
+  apt-get install -y -qq python3-venv >/dev/null || warn "Couldn't install python3-venv, which the chance of rain in the next hour needs. Everything else goes on."
 fi
 
 # Node and Caddy have sources of their own, which Ubuntu's daily updates leave alone. Each run of this brings them up to
@@ -746,6 +753,7 @@ OOMPolicy=continue
 # Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
 # map goes on, unless somebody switched it off (disable).
 ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-mosaic && systemctl start --no-block stormcentral-mosaic'
+ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-next-hour.timer && systemctl start --no-block stormcentral-next-hour.timer'
 # One that was cut off for its time is told at once (trouble.sh), and noted here: the next one starts in the same moment, so
 # nobody who looks once a minute would ever see that this one failed.
 ExecStopPost=-/bin/sh -c 'if [ "$SERVICE_RESULT" = timeout ]; then touch -d "1 hour ago" /var/lib/stormcentral/trouble/update-fails; fi'
@@ -829,8 +837,68 @@ EOF
     # (As its user: "app" could be a link of theirs.)
     runuser -u "$SVC_USER" -- rm -f "$BASE/app/mosaic.mjs" || true
   fi
+  # The chance of rain in the next hour (research/next-hour/): one short run for each new scan, every 10 minutes, that
+  # leaves files for the app to hand out. Everything else on this server comes before it, an update's build too, and
+  # systemd never starts a second run beside the first. app-deploy.sh installs it with the app and pauses it for a build.
+  NEXT_HOUR_UNIT=/etc/systemd/system/stormcentral-next-hour
+  if [ "$NEXT_HOUR" = yes ]; then
+    cat >"$NEXT_HOUR_UNIT.service" <<EOF
+[Unit]
+Description=Storm Central's chance of rain in the next hour
+After=network-online.target
+Wants=network-online.target
+# app-deploy.sh puts it there with the first version that has it.
+ConditionPathExists=$BASE/app/next-hour/current/country.py
+
+[Service]
+Type=oneshot
+User=$SVC_USER
+# /var/lib/stormcentral/next-hour, where the app looks for it (src/lib/server/next-hour.ts).
+StateDirectory=stormcentral/next-hour
+Environment=MALLOC_ARENA_MAX=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=$BASE/app/next-hour/current/venv/bin/python $BASE/app/next-hour/current/country.py now /var/lib/stormcentral/next-hour
+# It ends by itself after 3 minutes or above 500 MB and leaves nothing half done. These are for when it can't.
+TimeoutStartSec=200
+# Stopped for an update's build: that's no fault.
+SuccessExitStatus=SIGTERM
+MemoryMax=700M
+MemorySwapMax=0
+OOMScoreAdjust=900
+Nice=19
+CPUWeight=5
+CPUQuota=100%
+IOSchedulingClass=idle
+IOWeight=5
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+EOF
+    cat >"$NEXT_HOUR_UNIT.timer" <<'EOF'
+[Unit]
+Description=The chance of rain in the next hour, every 10 minutes
+
+[Timer]
+# NOAA has a scan every 2 minutes and needs about 1 for it.
+OnCalendar=*:3/10
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
+EOF
+  elif [ -f "$NEXT_HOUR_UNIT.timer" ]; then
+    say "Turning the chance of rain in the next hour off"
+    systemctl disable --now stormcentral-next-hour.timer >/dev/null 2>&1 || true
+    systemctl stop stormcentral-next-hour.service >/dev/null 2>&1 || true
+    # Without its files the app is as if it had never been there.
+    rm -rf "$NEXT_HOUR_UNIT.service" "$NEXT_HOUR_UNIT.timer" /var/lib/stormcentral/next-hour
+    # (As its user: "app" itself could be a link of whoever got into the app.)
+    runuser -u "$SVC_USER" -- rm -rf "$BASE/app/next-hour" || true
+  fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
+  [ "$NEXT_HOUR" = yes ] && systemctl enable --now stormcentral-next-hour.timer >/dev/null
   [ "$OWN_RADAR" = yes ] && systemctl enable stormcentral-mosaic >/dev/null
   say "Building the web app (a few minutes the first time)"
   # When memory runs out, the build goes first, as when the timer starts it.
@@ -850,6 +918,16 @@ EOF
   trap - INT TERM HUP
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
   /usr/local/bin/stormcentral-trouble || true
+  # Whether it's really there: it's installed last, and what goes wrong with it stops nothing else.
+  NEXT_HOUR_FAULT=""
+  if [ "$NEXT_HOUR" = yes ]; then
+    # (Not as root: that folder belongs to the user the web app runs as.)
+    if ! runuser -u "$SVC_USER" -- test -f "$BASE/app/next-hour/current/country.py"; then
+      NEXT_HOUR_FAULT="it isn't installed (a line above says why)"
+    elif ! runuser -u "$SVC_USER" -- "$BASE/app/next-hour/current/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial' 2>/dev/null; then
+      NEXT_HOUR_FAULT="its Python doesn't start"
+    fi
+  fi
 fi
 
 # ── Our own forecast ────────────────────────────────────────────────────────
@@ -1094,6 +1172,20 @@ Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "
   Stop:     sudo systemctl disable --now stormcentral-mosaic (the app then shows NOAA's map; a plain "stop" ends at the next look for updates)
   Go on:    sudo systemctl enable --now stormcentral-mosaic (running this setup does it too, unless you answer no to the map)
             Updates of the app don't renew the map while it's off, so it goes on as it was until the app's next one.
+EOF
+  fi
+  if [ "$NEXT_HOUR" = yes ] && [ -n "$NEXT_HOUR_FAULT" ]; then
+    warn "The chance of rain in the next hour doesn't run: $NEXT_HOUR_FAULT. Everything else does. To try again: the same command as now."
+  elif [ "$NEXT_HOUR" = yes ]; then
+    if [ "$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)" -lt 900 ]; then
+      warn "Little memory is free right now. The chance of rain in the next hour leaves out a run whenever it's under 900 MB."
+    fi
+    if [ "$(df --output=avail -BM /opt | tail -n 1 | tr -dc 0-9)" -lt 2000 ]; then warn "Less than 2 GB of disk is free: the next version of the chance of rain in the next hour may not fit."; fi
+    cat <<EOF
+Chance of rain in the next hour (an experiment):  every 10 minutes, in /var/lib/stormcentral/next-hour; "nextHour" at https://$APP_DOMAIN/api/health says how new it is.
+  Logs:     journalctl -u stormcentral-next-hour
+  Stop:     sudo systemctl disable --now stormcentral-next-hour.timer (it's gone from the map 15 minutes after its last scan; a plain "stop" ends at the next look for updates)
+  Go on:    sudo systemctl enable --now stormcentral-next-hour.timer (running this setup does it too, unless you answer no to it)
 EOF
   fi
 fi
