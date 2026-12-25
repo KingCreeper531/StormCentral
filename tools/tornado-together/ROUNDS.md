@@ -212,9 +212,12 @@ Since 00:49 UTC idea 6 is path 1's only candidate, decided by the main session. 
 
 
 ## Pause (2026-12-25, 05:02 UTC)
+*Lifted by the main session at 05:05 UTC: the join is counted before path 1 freezes. What holds now stands at the end.*
+
 On the main session's word, nothing runs here until it writes again, after December 28. The join (ideas 2 and 3) is **not counted**, and no result of it has been seen on any day. When it goes on: take path 2's version 4 from tornado-tables, all days that both lists of days share then, path 1 as `newer-days-both.parquet#second6`, and count once by the rules above. Path 1 freezes its version 1 only after that date; the measured delays of the storm lists are in `../tornado-live/TRY.md`.
 
 ## Going on, and path 1 with the lists' real delays (2026-12-25, 05:06 UTC, before any result)
+*Replaced by the next part, before any result: the keeper's plan and this one crossed. The keeper's holds.*
 The pause is lifted the same morning. The main session asks that the join be counted once, before path 1 freezes, and with the delays the live try measured. No result of the join has been seen on any day.
 - **Path 1:** the chance of idea 6 from `storms/late-lists/real-plus-1-minute.parquet#chance` (SHA-256 66704db6...) in place of `newer-days-both.parquet#second6`. In it each storm list counts from the upload of the radar's own file plus one minute. The loop read them 58 seconds after that in the middle, at most 121 (`../tornado-live/TRY.md`). That holds for the join and for path 1 alone, which may be the base.
 - **It is still one count.** The same count with the old file isn't made beside it.
@@ -223,3 +226,12 @@ The pause is lifted the same morning. The main session asks that the join be cou
 - **Everything else stays** as written before: days, base, line and trees, 99% with 99.5% beside it, without the three biggest days, three kinds of right marks, the reserve.
 - If the join passes, the later count with idea 6's own inputs needs those inputs with the same delays, from path 1.
 - If version 4 isn't there by 12:00 UTC, the keeper is told before anything is done.
+
+## The count as the keeper has settled it (2026-12-25, 05:07 UTC, before version 4 is opened and before any result)
+1. **The count, once, by the fixed rule:** all open days that both sessions list as shared when version 4 is there; path 1 is idea 6, `newer-days-both.parquet#second6`; path 2 is `blend` of version 4; the base is the better of the two alone at 2.7 marks a day; 99% decides with 99.5% beside it; above zero also without the three biggest days; right marks in three kinds.
+2. **It also has to hold with the storm lists' real times,** as the main session asks. The same version is counted again on the same days with path 1's rows from `storms/late-lists/real.parquet#chance`, learned in the same folds. It holds if the difference to the better path alone is above zero in the middle, also without the three biggest days. This can only take a pass away, never give one. `real-plus-1-minute`, the closest to how the loop reads the lists, is shown beside it and decides nothing.
+3. `line` first. `trees 1` and `trees 2` only against `line`, both needed.
+4. A pass isn't the version yet. It then needs its own hand-over (raw files in, rows out, 170 days in at most six hours on 4 cores) and the keeper's run from the raw files before path 1 freezes. Without a pass, path 1 freezes idea 6 alone.
+5. The keeper gets the written files (old, new, days) and counts them again with `gain.py`.
+
+The late-list files hold reserve days. Only the shared days are taken from them, the rest is dropped while loading. The 140 days beside the exam stay out of everything.
