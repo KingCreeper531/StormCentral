@@ -5,6 +5,7 @@ import type { Forecast } from "./api/forecast-shape";
 import type { WatchConfig } from "./alerting/types";
 import { isIce, isStorm, withDayChances } from "./day-chance";
 import { isHeavySnow } from "./day-code";
+import { dayCourse } from "./day-course";
 import { translator } from "./i18n/core";
 import "./i18n/all";
 import { madeUpDays, MIDNIGHT, type MadeUp } from "./made-up-days";
@@ -15,9 +16,13 @@ import { mixUs } from "./us-mix";
 import { UNIT_PRESETS } from "./weather/units";
 
 const cfg = (lang: "en" | "es") => ({ units: { temp: "F", wind: "mph" }, lang }) as unknown as WatchConfig;
-const days = madeUpDays(600, 20261225);
+const SEED = Number(process.env.DAYS_SEED ?? 20261225);
+const days = madeUpDays(Number(process.env.DAYS ?? 600), SEED);
 /** The hours the day still has, by their codes in the finished forecast; without ice under 10%, and under 20% where an hour is unknown. */
 const left = ({ f, now, k, hole }: MadeUp) => f.hourly.code.filter((c, i) => c != null && (!isIce(c) || (f.hourly.precipProb[i] ?? 100) >= (hole ? 20 : 10)) && f.hourly.time[i]! > f.daily.time[k]! && f.hourly.time[i]! <= f.daily.time[k + 1]! && f.hourly.time[i]! * 1000 > now) as number[];
+
+/** Its hours left with heavy snow under the chance from which an hour has it. */
+const faint = ({ f, now, k }: MadeUp) => f.hourly.code.filter((c, i) => (c ?? 0) < 51 && isHeavySnow(f.codes?.[i] ?? 0) && f.hourly.time[i]! > f.daily.time[k]! && f.hourly.time[i]! <= f.daily.time[k + 1]! && f.hourly.time[i]! * 1000 > now).length;
 
 describe("600 made-up days with everything in them", () => {
   it("no ice, thunder or heavy snow to come is missing from the day's words, on the page or in the briefing", () => {
@@ -29,6 +34,9 @@ describe("600 made-up days with everything in them", () => {
         const where = `day ${n} (${d.source}): ${codes.join(" ")}`;
         if (codes.some(isIce)) expect(words, where).toMatch(/freezing/i);
         if (codes.some(isStorm)) expect(words, where).toMatch(/thunder/i);
+        if (codes.some((c) => c > 95)) expect(words, where).toMatch(/hail/i);
+        // Heavy snow that's too unlikely to show for its hours, when there's much of it.
+        if (codes.some((c) => c > 50) && faint(d) >= 3 && !d.hole) expect(words, where).toMatch(/heavy (snow|from)/i);
         if (codes.some(isHeavySnow) && !d.hole) expect(words, where).toMatch(/heavy snow|snow[^,]*, heavy from/i);
       }
       if (codes.some(isIce)) expect(lines[0]).toMatch(/freezing rain|^Little|^High/);
@@ -41,7 +49,7 @@ describe("600 made-up days with everything in them", () => {
 
   it("briefing, widget and stored forecast are the same when the code for the days came too late and the app works them out itself (alert-checks)", () => {
     // The forecast as it was read, without its days worked out; the mix always works them out itself.
-    const raw = madeUpDays(600, 20261225, { withDayChances: (f) => f, mixUs });
+    const raw = madeUpDays(days.length, SEED, { withDayChances: (f) => f, mixUs });
     days.forEach((d, n) => {
       if (d.k || d.source === "mix") return;
       const late = withDayChances(raw[n]!.f, null, d.now);
@@ -62,7 +70,7 @@ describe("600 made-up days with everything in them", () => {
       const words = (when: number, lang: "en" | "es") => briefingText(withDayChances(f, null, when), cfg(lang), when).split(/ (?=High|Máxima)/)[0]!;
       const { kind } = dayFalls(f, 0, now);
       return JSON.stringify({
-        now: Math.round(now), later: Math.round(later), code: f.daily.code[0], what: kind, en: words(now, "en"), es: words(now, "es"), then: words(later, "en"), entonces: words(later, "es"),
+        now: Math.round(now), ...(dayCourse(f, 0, now)?.runs.some((r) => r.faint) && { faint: true }), later: Math.round(later), code: f.daily.code[0], what: kind, en: words(now, "en"), es: words(now, "es"), then: words(later, "en"), entonces: words(later, "es"),
         // From when (seconds after midnight), code, chance, mm, cm.
         hours: at.map((i) => [f.hourly.time[i]! - MIDNIGHT - 3600, f.hourly.code[i] ?? -1, f.hourly.precipProb[i], f.hourly.precip[i], f.hourly.snowfall[i]]),
         stored: { utcOffsetSeconds: s.utcOffsetSeconds, days: s.days.slice(0, 1), hours: s.hours.filter((h) => Date.parse(h.time) <= later) },

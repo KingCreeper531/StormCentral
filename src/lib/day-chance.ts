@@ -16,7 +16,7 @@ import { withDayCodes } from "./day-code";
 import { in48 } from "./us-outline";
 
 /** What this takes of a forecast. */
-type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo"> & {
+type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes"> & {
   hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code"> & Partial<Pick<Forecast["hourly"], "cloud" | "precip" | "snowfall" | "temp">>;
   daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;
 };
@@ -49,8 +49,9 @@ const WET_CODE = 51;
 /** Freezing drizzle and rain: an hour keeps it whatever the chance. */
 export const isIce = (code: number) => [56, 57, 66, 67].includes(code);
 export const isSnow = (code: number) => [71, 73, 75, 77, 85, 86].includes(code);
-/** An hour of ice under this chance (%) isn't in the day's name or words. */
+/** An hour or two of ice under this chance (%) aren't in the day's name or words. */
 export const ICE_SAID = 10;
+const SLIGHT_HOURS = 2;
 /**
  * Thunderstorms: named whatever the chance too. At 60 US airports in July 2025 and 2026 thunder came within an hour of 26 of
  * 101 hours that had such a code and a chance of rain under 20%; without the code of 9 in 100 on the same days.
@@ -141,10 +142,21 @@ export function hoursOf(f: { hourly: Pick<Forecast["hourly"], "time">; daily: Pi
   return f.hourly.time.flatMap((t, i) => (t > start && t <= end && t * 1000 > now ? [i] : []));
 }
 
-const slightIce = (f: Chances, i: number) => isIce(f.hourly.code[i] ?? 0) && (f.hourly.precipProb[i] ?? 100) < ICE_SAID;
+/** The hours of ice among these that are too few and unlikely to tell of. */
+export function slightIce(f: { hourly: Pick<Forecast["hourly"], "code" | "precipProb"> }, hours: readonly number[]): number[] {
+  const slight = hours.filter((i) => isIce(f.hourly.code[i] ?? 0) && (f.hourly.precipProb[i] ?? 100) < ICE_SAID);
+  return slight.length > SLIGHT_HOURS ? [] : slight;
+}
 
+type OfDays = { hourly: Pick<Forecast["hourly"], "time" | "code">; daily: Pick<Forecast["daily"], "time" | "code"> };
 /** Whether any hour of day `k` has thunder or ice, also one that's over, and the one that ends as the day begins: its code can be in the day's. */
-export const hadDanger = (f: Pick<Chances, "daily"> & { hourly: Pick<Forecast["hourly"], "time" | "code"> }, k: number) => f.hourly.time.some((t, i) => t >= f.daily.time[k]! && t <= (f.daily.time[k + 1] ?? f.daily.time[k]! + 24 * HOUR) && danger(f.hourly.code[i] ?? 0));
+const hadDanger = (f: OfDays, k: number) => f.hourly.time.some((t, i) => t >= f.daily.time[k]! && t <= (f.daily.time[k + 1] ?? f.daily.time[k]! + 24 * HOUR) && danger(f.hourly.code[i] ?? 0));
+/** Whether day `k` has thunder or ice of its own that none of its hours has: "thunderstorms possible". Not once every hour left of it is dry. */
+export function ownDanger(f: OfDays, k: number, now: number): boolean {
+  const left = hoursOf(f, k, now);
+  const dry = f.daily.time[k]! * 1000 <= now && left.length > 0 && left.every((i) => (f.hourly.code[i] ?? WET_CODE) < WET_CODE);
+  return danger(f.daily.code[k] ?? 0) && !hadDanger(f, k) && !dry;
+}
 
 const todayOf = (f: Chances, now: number) => f.daily.time.reduce((k, t, i) => (t * 1000 <= now ? i : k), 0);
 
@@ -153,7 +165,7 @@ const todayOf = (f: Chances, now: number) => f.daily.time.reduce((k, t, i) => (t
  * rain", which come from different models. In the mix (lib/us-mix) it's the same. Ice and thunder keep their name, but not a
  * day whose thunder or ice is over, or has only a slight chance of ice.
  */
-function skyWhereUnlikely<F extends Chances>(f: F, now: number, own = f.hourly.code): F {
+function skyWhereUnlikely<F extends Chances>(f: F, now: number, own: Forecast["codes"]): F {
   const { precipProb, cloud } = f.hourly;
   const some = someChance(f);
   const unlikely = (code: number | null, chance: number | null | undefined) => code != null && code >= WET_CODE && !danger(code) && chance != null && chance < some;
@@ -164,12 +176,14 @@ function skyWhereUnlikely<F extends Chances>(f: F, now: number, own = f.hourly.c
   });
   const today = todayOf(f, now);
   const days = f.daily.code.map((was, k) => {
-    const over = k >= today && danger(was) && hadDanger(f, k) && !hoursOf(f, k, now).some((i) => code[i] == null || (danger(code[i]!) && !slightIce(f, i)));
+    const left = hoursOf(f, k, now);
+    const slight = slightIce(f, left);
+    const over = k >= today && danger(was) && !ownDanger(f, k, now) && !left.some((i) => code[i] == null || (danger(code[i]!) && !slight.includes(i)));
     if (!unlikely(over ? WET_CODE : was, f.daily.precipProbMax[k])) return was;
     const sky = hoursOf(f, k, 0).flatMap((i) => code[i] ?? []).filter((c) => c < WET_CODE);
     return sky.length ? Math.max(...sky) : 3;
   });
-  return withDayCodes({ ...f, hourly: { ...f.hourly, code }, daily: { ...f.daily, code: days } }, now, some, own);
+  return withDayCodes({ ...f, codes: own, hourly: { ...f.hourly, code }, daily: { ...f.daily, code: days } }, now, some);
 }
 
 /** Today's figure for the hours still to come at `now`, where it's the largest hour's: rain that's over isn't a chance any more. */
@@ -183,9 +197,9 @@ function restOfToday<F extends Chances>(f: F, now: number): F {
 /**
  * The forecast with each day's chance of rain worked out from its hours, today's from those still to come at `now`:
  * a page that stays open, or shows a saved forecast, asks again as the hours pass. Elsewhere in the world, and with
- * models that have chances of their own, it stays the largest hour's, as Open-Meteo has it: nobody has measured those. `own`: the hours' codes, where unlikely ones have the sky's already.
+ * models that have chances of their own, it stays the largest hour's, as Open-Meteo has it: nobody has measured those. `own`: the hours' codes, where unlikely ones have the sky's already (`Forecast.codes`).
  */
-export function withDayChances<F extends Chances>(f: F, model: string | null = null, now = f.fetchedAt, own = f.hourly.code): F {
+export function withDayChances<F extends Chances>(f: F, model: string | null = null, now = f.fetchedAt, own = f.codes ?? f.hourly.code): F {
   if (!WITH_BLEND.has(model) || !worksOutDays(f)) return skyWhereUnlikely(restOfToday(f, now), now, own);
   const sixHourly = sixHourlyFrom(f);
   const today = todayOf(f, now);
@@ -197,8 +211,9 @@ export function withDayChances<F extends Chances>(f: F, model: string | null = n
     if (chance == null) continue;
     precipProbMax[k] = chance;
     // Rain that's over goes with its chance: no "heavy rain" beside "little chance of rain". A day's code is its severest hour's.
-    const codes = hours.flatMap((i) => (slightIce(f, i) ? [] : (f.hourly.code[i] ?? [])));
-    if (k === today && chance < SOME_CHANCE && (code[k] ?? 0) >= WET_CODE && codes.length) code[k] = Math.max(...codes);
+    const slight = slightIce(f, hours);
+    const codes = hours.flatMap((i) => (slight.includes(i) ? [] : (f.hourly.code[i] ?? [])));
+    if (k === today && chance < SOME_CHANCE && (code[k] ?? 0) >= WET_CODE && codes.length && hours.every((i) => f.hourly.code[i] != null)) code[k] = Math.max(...codes);
   }
   return skyWhereUnlikely({ ...f, daily: { ...f.daily, precipProbMax, code } }, now, own);
 }
