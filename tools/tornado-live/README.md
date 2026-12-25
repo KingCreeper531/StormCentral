@@ -56,7 +56,7 @@ Whole days replayed as if live with path 1's own learned files (tornado-tables, 
 
 - On the biggest day 1 of about 1,020 rows lies on the other side of the strong level (0.25), none at the weaker one (0.189).
 - 39 rows differ there, nearly all at seven storms within 40 minutes after midnight UTC. Both sides chose the same 1,098 scans and the same Level III files for them, so it isn't the date. Unexplained; perhaps which of two storms close together a cut-out is centred on.
-- Peak memory: loop 791 MB, decoder 468 MB. 6.9 GB over the line, 3.4 seconds a file, at most 14.2.
+- **Memory together: at most 0.80 GB** (0.90 as a simple sum), measured by path 1's session on its machine at full speed, 20 to 2 UTC, 610 scans; it doesn't grow (`../tornado-ai/server.md` on tornado-ai-2). Here the single peaks, which needn't coincide, were 791 MB for the loop and 468 MB for the decoder. 6.9 GB over the line, 3.4 seconds a file, at most 14.2.
 - net-line replayed again with this version of the loop: as before, all 1,151 rows of the middle day the same.
 
 ## A replay on another machine
