@@ -658,6 +658,8 @@ export const RADAR: Record<string, string> = {
   "Updating…": "Actualizando…",
   "The model map couldn't load. Open-Meteo may be busy.": "No se pudo cargar el mapa del modelo. Puede que Open-Meteo esté saturado.",
   "The wave forecast couldn't load. Trying again.": "No se pudo cargar el pronóstico de oleaje. Se reintentará.",
+  "Loading the map key": "Cargando la leyenda del mapa",
+  "The map key couldn't load. Trying again.": "No se pudo cargar la leyenda del mapa. Se reintentará.",
   "The model map couldn't load. Trying again.": "No se pudo cargar el mapa del modelo. Se reintentará.",
 
   // ─── the radar page: legend, tools, time bar, reports (components/radar) ───
