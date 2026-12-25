@@ -17,6 +17,8 @@ import { IconButton } from "../ui/button";
 import { drawingScale } from "./drawing-layer";
 
 type Pt = { x: number; y: number };
+/** On a phone's drawing bar the buttons share its width, as tall as a finger needs: at their full width the last one lay outside a small phone. */
+const SHARED = "pointer-coarse:min-w-0! pointer-coarse:flex-1";
 const loadKeys = () => import("./draw-keys").then((m) => m.DrawKeys);
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -229,7 +231,7 @@ export function DrawToolbar({ map, wide = false }: { map: MlMap | null; /** Two 
   const row = wide ? "flex items-center justify-between gap-0.5" : "contents";
   const line = !wide && <span className="my-1 h-px w-6 bg-line" aria-hidden />;
   const close = (
-    <IconButton size="sm" label={t("Stop drawing")} onClick={() => s.setOpen(false)}>
+    <IconButton size="sm" label={t("Stop drawing")} onClick={() => s.setOpen(false)} className={cn(wide && SHARED)}>
       <X className="size-4" aria-hidden />
     </IconButton>
   );
@@ -247,12 +249,12 @@ export function DrawToolbar({ map, wide = false }: { map: MlMap | null; /** Two 
           // Small maps: at the top (under a phone's alerts), clear of the zoom buttons.
           wide ? "top-[calc(var(--slab-h,0px)+6px)]" : "top-1/2 -translate-y-1/2",
           "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col outline-none",
-          wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
+          wide ? "max-w-[calc(100%-20px)] px-1.5 pointer-coarse:w-[336px]" : "w-11 items-center",
         )}
       >
         <div className={row}>
           {DRAW_TOOLS.map(({ id, label, Icon, key }) => (
-            <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-(--map-card-on) text-ink")}>
+            <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(wide && SHARED, s.tool === id && "bg-(--map-card-on) text-ink")}>
               <Icon className="size-4" aria-hidden />
             </IconButton>
           ))}
@@ -267,27 +269,28 @@ export function DrawToolbar({ map, wide = false }: { map: MlMap | null; /** Two 
               aria-label={t("Color {c}", { c: t(colorName(c)) })}
               aria-pressed={s.color === c}
               onClick={() => s.setColor(c)}
-              className={cn("m-0.5 shrink-0 rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")}
-              style={{ background: c }}
-            />
+              className={cn("grid shrink-0 place-items-center rounded-[var(--radius-control)] p-0.5", wide && "pointer-coarse:h-11 pointer-coarse:flex-1 pointer-coarse:p-0")}
+            >
+              <span className={cn("rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")} style={{ background: c }} />
+            </button>
           ))}
           <button
             type="button"
             aria-label={s.width === DRAW_WIDTHS[1] ? t("Thick lines") : t("Thin lines")}
             title={t("Line width")}
             onClick={() => s.setWidth(s.width === DRAW_WIDTHS[0] ? DRAW_WIDTHS[1] : DRAW_WIDTHS[0])}
-            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] hover:bg-surface-2"
+            className={cn("flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] hover:bg-surface-2", wide && "pointer-coarse:h-11 pointer-coarse:flex-1")}
           >
             <span className="w-5 rounded-full" style={{ height: s.width === DRAW_WIDTHS[1] ? 6 : 3, background: s.color }} />
           </button>
           {line}
-          <IconButton size="sm" label={t("Undo")} disabled={!s.past.length} onClick={s.undo}>
+          <IconButton size="sm" label={t("Undo")} disabled={!s.past.length} onClick={s.undo} className={cn(wide && SHARED)}>
             <Undo2 className="size-4" aria-hidden />
           </IconButton>
-          <IconButton size="sm" label={t("Redo")} disabled={!s.future.length} onClick={s.redo}>
+          <IconButton size="sm" label={t("Redo")} disabled={!s.future.length} onClick={s.redo} className={cn(wide && SHARED)}>
             <Redo2 className="size-4" aria-hidden />
           </IconButton>
-          <IconButton size="sm" label={t("Clear the drawing")} disabled={!s.shapes.length} onClick={s.clear}>
+          <IconButton size="sm" label={t("Clear the drawing")} disabled={!s.shapes.length} onClick={s.clear} className={cn(wide && SHARED)}>
             <Eraser className="size-4" aria-hidden />
           </IconButton>
         </div>
