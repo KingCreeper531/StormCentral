@@ -49,9 +49,11 @@ export function floodLevel(a: Pick<WeatherAlert, "event" | "description">): 0 | 
 /**
  * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable or
  * major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more: that's told
- * about too when it's added later, whatever its wind and hail.
+ * about too when it's added later, whatever its wind and hail. Canada's: 1 orange, 2 red.
  */
 export function dangerLevel(a: WeatherAlert): number {
+  // Canada says it by color. Only for its notifications: `said`.
+  if (a.said) return a.severity === "Extreme" ? 2 : a.severity === "Severe" ? 1 : 0;
   const has = (tag: string) => a.tags.includes(tag);
   if (has("TORNADO EMERGENCY") || has("FLASH FLOOD EMERGENCY")) return 3;
   // A thunderstorm has "destructive" above "considerable", still to be told about.
@@ -112,8 +114,8 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
   return [...news.values()];
 }
 
-/** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-const LISTED_TO_THE_END = /^\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
+/** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
 
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's

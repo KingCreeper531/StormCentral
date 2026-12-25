@@ -17,14 +17,13 @@ import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
+import { canadaList, type CanadaList, type EcccProps } from "./canada-list";
 import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
-// All of it: there are 500 areas on a winter evening, and "no warnings" is said of a place that isn't in the list.
-const ECCC = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=10000&lang=en";
 const DWD = "https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden_vereinigt&outputFormat=application/json&srsName=EPSG:4326";
 
 type Position = [number, number];
@@ -378,23 +377,6 @@ export function parseWatchOutlines(fc: FeatureCollection<WatchOutlineProps>, now
 
 /* ---------- Canada: Environment and Climate Change Canada ---------- */
 
-interface EcccProps {
-  alert_code?: string;
-  alert_type?: string;
-  alert_name_en?: string;
-  alert_text_en?: string;
-  feature_name_en?: string;
-  province?: string;
-  publication_datetime?: string;
-  expiration_datetime?: string;
-  event_end_datetime?: string | null;
-  risk_colour_en?: string | null;
-  /** "issued", "continued", "changed_from", or "ended": over, though its times may say it goes on. */
-  status_en?: string | null;
-  impact_en?: string | null;
-  confidence_en?: string | null;
-}
-
 /** Short stable hash (FNV-1a) for ids built from text. */
 function hash(s: string): string {
   let h = 0x811c9dc5;
@@ -585,6 +567,16 @@ export const restoreShapes = (alerts: readonly WeatherAlert[]) =>
     }),
   );
 
+/** The list as the map has it, worked out once for each: the same list gives the very same answer. */
+const drawn = new WeakMap<CanadaList, WeatherAlert[]>();
+function mapOf(list: CanadaList): WeatherAlert[] {
+  const known = drawn.get(list);
+  if (known) return known;
+  const alerts = parseEccc({ features: list.features });
+  drawn.set(list, alerts);
+  return alerts;
+}
+
 const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[]> }[] = [
   {
     id: "spc",
@@ -599,7 +591,8 @@ const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: num
     },
   },
   { id: "wpc", ttl: 120_000, every: 60_000, load: async () => parseDiscussions(checked(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`)), "wpc") },
-  { id: "eccc", ttl: 180_000, every: 60_000, load: async () => parseEccc(checked(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 }))) },
+  // Loaded once for this map and the notifications together (canada-list.ts).
+  { id: "eccc", ttl: 180_000, every: 60_000, load: async () => mapOf(await canadaList()) },
   { id: "dwd", ttl: 200_000, every: 180_000, load: async () => parseDwd(checked(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 }))) },
 ];
 
