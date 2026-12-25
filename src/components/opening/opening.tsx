@@ -2,9 +2,11 @@
 
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { usePart } from "@/hooks/use-part";
+import { useQuiet } from "@/hooks/use-soon";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { ApproachingRow, OtherAlerts } from "./alert-rows";
+import { AlertRow, ApproachingRow, OtherAlerts } from "./alert-rows";
 import { CheckLine, StormLead, UnknownNote } from "./notes";
 import { PAD } from "./parts";
 import type { Mapped } from "./rotation-key";
@@ -14,6 +16,8 @@ import { WarningSlab } from "./warning-slab";
 
 /** A phone on its side: the full slab would take the whole screen. */
 export const useShortScreen = () => useMediaQuery("(max-height: 499px)");
+
+const loadNear = () => import("./near-warning").then((m) => m.NearWarning);
 
 type Size = "full" | "bar" | "auto";
 
@@ -45,6 +49,7 @@ export function OpeningLead({
   const short = useShortScreen();
   const as = size === "auto" ? (short ? "bar" : "full") : size;
   const o = m.opening;
+  const { Part: Near } = usePart(loadNear, useQuiet() && as === "full" && m.around.length > 0);
   const press = as === "bar" ? { onPress, pressLabel } : {};
   return (
     <>
@@ -58,6 +63,7 @@ export function OpeningLead({
       ) : null}
       <OtherAlerts opening={o} say={m.say} show={as === "bar" ? 1 : 2} inline={as === "bar"} {...(!o.warning && o.kind !== "storm" && press)} />
       {o.storm && o.kind !== "storm" && <ApproachingRow storm={o.storm} />}
+      {as === "full" && Near && <Near model={m} Row={AlertRow} />}
     </>
   );
 }
