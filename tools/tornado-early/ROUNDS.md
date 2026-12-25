@@ -215,3 +215,16 @@ Written 2026-12-25 02:21 UTC, before anything is learned.
 **Gate:** the 102 open days above, trees alone with and without the columns, four runs each, both learned from the same 368 days. It goes on when right of 100 at 4 marks a day is higher by 1.0 or more, and not lower without the three biggest days.
 
 **The one count, only if the gate is passed:** the 150 days of `to-read/try-2.txt` and all days of the reading list that are read by then (up to 358 in all), learned again with those days. Right of 100 at 4 marks a day; passed when the 99.5% range is above zero and the middle stays above zero without the three biggest days (GAIN.md since 22:11 UTC). Between 90% and 99.5% it is a lead and goes to the joining path as columns.
+
+**Result at the gate (2026-12-25 05:01 UTC)**, 102 open days, right of 100 with 90% ranges:
+
+| Marks a day | Without | With the radars' view | Difference | Without the three biggest days |
+|---|---|---|---|---|
+| 2 | 28.9 | 29.4 [22 to 36] | +0.5 [-0.9 to 3.4] | +2.5 [-0.5 to 4.3] |
+| **4** | 22.3 | 22.6 [17 to 28] | **+0.3 [-0.4 to 2.5]** | **+1.9 [0.4 to 3.2]** |
+| 7 | 16.7 | 18.2 [13 to 23] | +1.5 [0.0 to 2.3] | +0.8 [0.2 to 2.3] |
+| 13 | 11.5 | 12.2 [8 to 16] | +0.7 [0.0 to 1.2] | +0.4 [-0.1 to 0.9] |
+
+- **Gate not passed:** +0.3 where 1.0 was asked. Dropped, and the 150 days weren't counted for it.
+- Nothing got worse, and a few more tornadoes are found (30.6 of 100 against 29.5 at 4 marks a day, 39.6 against 36.2 at 7). If it helps, then by about one mark of 100, which these days can't show. The trees use the four columns little (5.8 of 100 of what they gain in learning).
+- Path 1 has had the distance as an input from the beginning, so there is nothing to pass on.
