@@ -476,10 +476,12 @@ function chanceOfAll(f: Forecast, now: number, list: readonly Hour[], chance: nu
   const [rest, icy] = [false, true].map((x) => risky.filter((h) => ["storm", "freezing"].includes(kindOf(f, [h])) === x)) as [Hour[], Hour[]];
   const apart = rest.length > 0 && chance - (chanceIn(f, icy.map((h) => h.i)) ?? 0) >= SOONER;
   const kind = kindOf(f, apart ? rest : risky);
-  const soon = !apart && isDangerKind(kind) && quarters(f, now).some((x) => x.mm >= WET_MM);
-  // Of each that counts its first hour, also a less likely one; ice always.
+  const wet = quarters(f, now).filter((x) => x.mm >= WET_MM);
+  const soon = !apart && isDangerKind(kind) && wet.length > 0;
+  // Of each that counts its first hour, also a less likely one; ice, and what the 15-minute figures have already, always.
   const named = risky.map((h) => dangerOf(f, h));
-  const dangers = dangersIn(f, now, list.filter((h) => named.includes(dangerOf(f, h)) || kindOf(f, [h]) === "freezing"), apart || soon ? null : kind);
+  const counts = (h: Hour) => named.includes(dangerOf(f, h)) || kindOf(f, [h]) === "freezing" || wet.some((x) => x.from < h.to && x.to > h.from);
+  const dangers = dangersIn(f, now, list.filter(counts), apart || soon ? null : kind);
   return soon && dangers.length ? upper(`${dangers.map((h) => fromThen(f, now, h, t)).join(", ")}.`) : withDangers(say(t(NOUN[kind])), f, now, dangers, t);
 }
 
