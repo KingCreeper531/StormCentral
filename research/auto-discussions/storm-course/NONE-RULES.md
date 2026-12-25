@@ -11,3 +11,12 @@
 **Ranges.** B: whole days drawn again, 2000 times, 95%. A: the starting hours drawn again within the day; one region on two days says little about others, and that is said.
 **What would follow.** If "none" is wrong at 10 km by a storm of kind (1) in more than 2 of 100, the rule for "none" is too bold and needs work. If it's wrong at all in more than 10 of 100 the words need to say more than "new ones form". Below both the sentence stays.
 **Not seen by this.** Official warnings (under one the sentence isn't said at all), the radar picture, rain weaker than the radars' storm list, what the storms did to people. The truth is the same radars' list, not a gauge.
+
+# Second question: may a brand-new storm farther than 50 miles leave "none" standing? Rules, written before the proof (2026-12-25)
+
+**The change, fixed.** In `stormsNear` a storm whose motion isn't known yet makes the answer "it isn't known where it goes" only within 80 km (50 miles) of the place, not 160. One last seen too long ago ("old") and a slow one count as before. Nothing else changes. 80 km was chosen on the 12 find days and Florida's 23 and 24 December 2026; it isn't moved after this count.
+**Proof days.** The other 55 archived days, not looked at with this change (with the old rule they were in the count above). Same list, places, "came" (a strong entry within 10 km, in 60 minutes) and seeds as above; the changed app code itself is run.
+**1. The US:** 300 stretches a day. "None" must be wrong at most 2 times in 100, and the upper end of the 95% range (whole days drawn again) must be at most 2 as well.
+**2. Florida's worst hours:** places around strong storms in Florida (the same box) on the same 55 days, 300 stretches on each day that has any. All answers are put in eight blocks of three hours by the UTC time they were asked at. In each block with at least 500 "none" from at least 5 days, "none" must be wrong at most 5 times in 100. Blocks with fewer are listed, and not judged.
+**If either fails** the app stays as it is, with no second try at another distance on these days.
+**Also reported, not judged:** how often each sentence stands there before and after; how often a storm already listed was the one that came; the "none" that the change adds, alone.
