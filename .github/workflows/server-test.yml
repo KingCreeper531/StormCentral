@@ -21,12 +21,23 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - name: Port 443 is free on this runner
-        # On some of GitHub's machines a program of theirs (egress-outbound-proxy) has it from the start, on 127.0.0.2, and
-        # Caddy can't have it then. That's theirs to run, so it stays: another machine, by running the failed job again.
+      - name: Caddy leaves 127.0.0.2 alone where GitHub needs it
+        # Since Dec 9, 2026 a proxy of GitHub's own holds 127.0.0.2:443 on some of its machines (actions/runner-images#15496),
+        # and Caddy, which listens on every address, can't start there. On those it runs with the settings that setup.sh
+        # writes and one more line: listen on 127.0.0.1 only. Everything below is tested on every machine.
         run: |
           held=$(sudo ss -Hltnp 'sport = :443')
-          if [ -n "$held" ]; then echo "$held"; echo "::error::This runner uses port 443 itself, so Caddy can't start. Nothing is wrong with the code: run the failed job again."; exit 1; fi
+          if [ -z "$held" ]; then echo "Nobody has port 443: Caddy runs as on a real server."; exit 0; fi
+          echo "$held"
+          sudo tee /usr/local/bin/caddy-beside > /dev/null <<'EOF'
+          #!/bin/sh
+          # caddy-beside run|reload [more]: Caddy with /etc/caddy/Caddyfile, on 127.0.0.1 only
+          sed '0,/^{$/s//{\n\tdefault_bind 127.0.0.1/' /etc/caddy/Caddyfile > /run/caddy-beside/Caddyfile
+          exec /usr/bin/caddy "$@" --adapter caddyfile --config /run/caddy-beside/Caddyfile
+          EOF
+          sudo chmod 755 /usr/local/bin/caddy-beside
+          sudo mkdir -p /etc/systemd/system/caddy.service.d
+          printf '[Service]\nRuntimeDirectory=caddy-beside\nExecStart=\nExecStart=/usr/local/bin/caddy-beside run --environ\nExecReload=\nExecReload=/usr/local/bin/caddy-beside reload --force\n' | sudo tee /etc/systemd/system/caddy.service.d/beside.conf > /dev/null
       - name: Answers for setup.sh (there's no terminal in CI)
         run: |
           sudo mkdir -p /etc/stormcentral
@@ -55,7 +66,7 @@ jobs:
           systemctl show -p After --value apt-daily-upgrade.service | grep -qw stormcentral-app-deploy.service
           for u in caddy stormcentral-app; do test "$(systemctl show -p StartLimitIntervalUSec --value $u)" = 0; done
       - name: Running it again updates the server, and takes away the live stream older versions installed
-        # Before Caddy keeps to 127.0.0.1 (below): setup.sh writes its settings again. The stream's parts are stand-ins.
+        # The stream's parts are stand-ins.
         run: |
           set -o pipefail
           units=/etc/systemd/system
@@ -126,14 +137,6 @@ jobs:
           sudo sed -i 's/^WATCHER_IP=.*/WATCHER_IP=1::2::3/' /etc/stormcentral/setup.env
           refused "Run the same command again"
           sudo cp /tmp/setup.env /etc/stormcentral/setup.env
-      - name: Caddy listens on 127.0.0.1 only
-        # Since Dec 9, 2026 a proxy of GitHub's own holds 127.0.0.2:443 on some of its machines (actions/runner-images#15496),
-        # and Caddy, which listens on every address, can't start there.
-        run: |
-          sudo ss -Hltnp 'sport = :443' || true
-          sudo sed -i '0,/^{$/s//{\n\tdefault_bind 127.0.0.1/' /etc/caddy/Caddyfile
-          # Where it couldn't start, it's still trying, and may have tried too often for systemd by now.
-          sudo systemctl reload caddy || { sudo systemctl reset-failed caddy; sudo systemctl restart caddy; }
       - name: It answers through Caddy, and an update with nothing new is a no-op
         run: |
           curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | tee /dev/stderr | grep -q '"ok":true'
@@ -227,7 +230,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Start it the way vps/setup.sh does (plain HTTP here, no domain)
         working-directory: pro-server
-        # Not 443: see "Caddy listens on 127.0.0.1 only". Nothing here uses HTTPS.
+        # Not 443: see "Caddy leaves 127.0.0.2 alone". Nothing here uses HTTPS.
         env: { PRO_HTTPS: "8443" }
         run: docker compose up -d --build
       - name: The processor can write its output, and Caddy serves it
