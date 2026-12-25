@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildClimate, climateSlot, isoDateIn, normalPrecipOver, normalPrecipToDate, rankStations, slotOf, type AcisStation } from "./climate";
+import type { AcisStation } from "./climate";
+import { buildClimate, climateSlot, isoDateIn, normalPrecipOver, normalPrecipToDate, rankStations, slotOf } from "./climate-normals";
 
 // Shapes as served by data.rcc-acis.org (sampled October 2026).
 const NOW = Date.UTC(2026, 9, 12);

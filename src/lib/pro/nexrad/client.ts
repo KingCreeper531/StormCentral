@@ -10,7 +10,8 @@ import { volumeName, type VolumeFiles } from "./aws";
 import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
 import { deriveKey, type DecodeRequest, type DecodeResponse, type CutPart, type DeriveSpec, type PartsResponse, type PatternResponse, type TrailResponse, type VolumeResponse } from "./protocol";
-import { azimuthIndex, levelAt, type Sweep } from "./sweep";
+import { azimuthIndex, type Sweep } from "./sweep";
+import { levelAt } from "./sweep-read";
 
 export interface DecodedFrame {
   key: string;

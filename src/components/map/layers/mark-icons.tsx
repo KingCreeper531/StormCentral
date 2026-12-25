@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 import { GLYPHS, type GlyphId } from "@/lib/map-glyphs";
 import type { StormMarkKind } from "@/lib/map-marks";
-import { POST_GLYPH, REPORT_GLYPH } from "@/lib/map-reports";
+import { POST_GLYPH, REPORT_GLYPH } from "@/lib/report-glyphs";
 import type { Category } from "@/lib/community";
 import type { StormReportKind } from "@/lib/feeds/storm-reports";
 import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-shape";

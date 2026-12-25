@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
-import { getFreshPosition, NO_FIX_ON_LINUX, PositionError } from "@/lib/device-position";
+import { getFreshPosition, NO_FIX_ON_LINUX, PositionError } from "@/lib/fresh-position";
 import { haversineKm } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
 

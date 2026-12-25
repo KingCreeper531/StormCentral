@@ -8,7 +8,7 @@ import { MapNotes } from "./map-notes";
 const page = vi.hoisted(() => ({ lang: "en" }));
 const frame = { time: 1_760_000_000_000, nowcast: true, forecast: true, unknown: 0.2 };
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
-vi.mock("@/hooks/queries", () => ({ useIntlTimes: () => [] }));
+vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: () => [] }));
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ satImage: null, loop: { frames: [frame], index: 0, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [] } }) }));
 vi.mock("./ground-note", () => ({ GroundNote: () => null }));

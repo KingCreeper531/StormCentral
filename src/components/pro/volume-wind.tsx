@@ -14,7 +14,7 @@ import { COARSE_KM, FULL_KM, type NoWind } from "@/lib/pro/wind/radars";
 import type { Strongest } from "@/lib/pro/wind/storm-wind";
 import { ARROW_DARK, ARROW_KM, ARROW_LIGHT, ARROW_MS, arrowHeight, arrowMesh, RISING, roughly, SINKING, STORM_KM, TURNING, WEAKEST_AIR } from "@/lib/pro/wind/wind-look";
 import type { Volume3dSettings } from "@/store/pro-store";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 import type { SceneSurface } from "./volume-canvas";
 

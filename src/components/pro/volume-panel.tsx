@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { usePalette } from "@/store/palette-store";
 import { useProStore, VOLUME_RADII } from "@/store/pro-store";
 import { IconButton } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 import { Told } from "../ui/told";
 import { usePro } from "./pro-context";

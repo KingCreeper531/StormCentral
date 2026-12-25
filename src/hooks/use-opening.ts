@@ -15,7 +15,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import type { IncomingStorm, PassingStorm } from "@/lib/storm-eta";
 import { stormPosition } from "@/lib/storm-position";
-import { PATH_EVENTS } from "@/lib/storm-path";
+import { PATH_EVENTS } from "@/lib/storm-path-values";
 import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";

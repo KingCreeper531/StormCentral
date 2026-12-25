@@ -1,7 +1,8 @@
 import type { WeatherAlert } from "./api/types";
 import type { PolygonalGeometry } from "./geo";
 import { PLACE_KINDS } from "./place-words";
-import { SHOWN_KINDS, type AreaAnswer, type Gap } from "./places/places";
+import type { AreaAnswer, Gap } from "./places/places";
+import { SHOWN_KINDS } from "./places/kinds";
 
 /** The kinds of warnings drawn around one storm. Emergencies are these too, with a tag. */
 const STORM_WARNINGS: ReadonlySet<string> = new Set(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning"]);

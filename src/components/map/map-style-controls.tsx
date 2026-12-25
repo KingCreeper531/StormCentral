@@ -12,7 +12,7 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
 import { PhotoChoice } from "./photo-choice";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 
 const RANGE = "block h-9 w-full accent-[var(--color-accent)] pointer-coarse:h-11";

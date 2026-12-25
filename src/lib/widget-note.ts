@@ -5,7 +5,7 @@
  */
 import type { Forecast } from "./api/open-meteo";
 import type { ClimateTable } from "./climate";
-import { isoDateIn, slotOf } from "./climate";
+import { isoDateIn, slotOf } from "./climate-normals";
 import type { ForecasterNotesResponse } from "./feeds/forecaster-notes";
 import { translator, type Translator } from "./i18n/core";
 import { todayIndex } from "./weather/view";

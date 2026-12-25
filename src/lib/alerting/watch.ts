@@ -4,7 +4,8 @@
 import { haversineKm } from "../geo";
 import { isSameSpot } from "../same-spot";
 import { isPast } from "../feeds/true-time";
-import { spotTold, type Spots, type Told } from "./told";
+import type { Spots, Told } from "./told";
+import { spotTold } from "./told-more";
 import { CURRENT_PLACE_ID, type SavedPlace, type WatchConfig } from "./types";
 
 type Watching = Pick<WatchConfig, "settings" | "places">;

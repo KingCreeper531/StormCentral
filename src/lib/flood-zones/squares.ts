@@ -1,4 +1,5 @@
-import { cellsOf, femaMaps, MASK_ZOOM, packZones, unmapped } from "./mask";
+import { MASK_ZOOM } from "./mask";
+import { cellsOf, femaMaps, packZones, unmapped } from "./mask-pack";
 
 /**
  * The squares of FEMA's map that the map on screen needs: each asked for once, dropped when nothing on screen wants it

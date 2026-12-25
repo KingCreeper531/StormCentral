@@ -2,7 +2,8 @@
 
 import { ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
-import { useHazards, useOutlook, usOnly } from "@/hooks/queries";
+import { useHazards, usOnly } from "@/hooks/queries";
+import { useOutlook } from "@/hooks/radar-queries";
 import { useFormat } from "@/hooks/use-format";
 import type { OutlookResponse, WeatherAlert } from "@/lib/api/types";
 import { inForce, officialFor, spcRisk } from "@/lib/auto-outlook/official";

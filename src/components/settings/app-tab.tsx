@@ -9,7 +9,7 @@ import { desktopBridge, type DesktopUpdateStatus } from "@/lib/native/desktop";
 import { GITHUB_REPO } from "@/lib/platform";
 import { UpdateButton } from "../shell/update-button";
 import { Button, buttonClass } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section } from "../ui/section";
 import { DesktopSettings } from "./desktop-settings";
 import { hostSnapshot, type Host } from "./host";

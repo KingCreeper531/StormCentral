@@ -7,7 +7,8 @@
  */
 import { iemSiteId } from "./frames";
 import { xToLon, yToLat, type Grid } from "./nowcast-view";
-import { azimuthIndex, levelAt, slantRange, type Sweep } from "../pro/nexrad/sweep";
+import { azimuthIndex, slantRange, type Sweep } from "../pro/nexrad/sweep";
+import { levelAt } from "../pro/nexrad/sweep-read";
 
 /** Strong echo, in dBZ. */
 export const STRONG_DBZ = 35;

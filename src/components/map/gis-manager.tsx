@@ -12,7 +12,7 @@ import { symbolsUsed, type SymbolId } from "@/lib/gis/symbols";
 import { timeAgo } from "@/lib/time";
 import { MAX_GIS_LAYERS, useGisStore, type GisLayerConfig } from "@/store/gis-store";
 import { Button, IconButton } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useGisData } from "./layers/gis-layers";
 

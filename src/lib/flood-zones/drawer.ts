@@ -1,7 +1,8 @@
 import { LruCache } from "../lru";
 import { gunzipIfNeeded } from "../pro/nexrad/gzip";
 import { drawTile, TILE, type Square } from "./draw";
-import { cellsOf, MASK_SIZE, MASK_ZOOM, unpackZones, type Look } from "./mask";
+import { MASK_SIZE, MASK_ZOOM, type Look } from "./mask";
+import { cellsOf, unpackZones } from "./mask-pack";
 
 /**
  * Keeps the squares and draws tiles from them. Runs in the worker, or on the page where that can't start. Unpacked, a

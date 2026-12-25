@@ -3,7 +3,8 @@
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { ChevronDown, CloudRain } from "lucide-react";
 import { useContext, useMemo } from "react";
-import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
+import { useAlertsHere } from "@/hooks/queries";
+import { useFloodGauges, useRecentPrecip } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { flowing } from "@/lib/alert-flowing";
