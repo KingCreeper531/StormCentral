@@ -115,4 +115,5 @@ def compare(truth, places, a, b, app):
             print("    ", x[:420])
 
 
-read(*sys.argv[2:]) if sys.argv[1] == "read" else compare(*sys.argv[2:])
+if __name__ == "__main__":
+    read(*sys.argv[2:]) if sys.argv[1] == "read" else compare(*sys.argv[2:])

@@ -25,3 +25,19 @@ Written on 2026-12-25, before any of these days was run. Days: April 27, 2011; M
 - What the old bulletins didn't have yet (tags for "observed" came in 2012 and later) and the app therefore can't know.
 - Mistakes in the bulletins themselves. If a mistake could come again today and the app does something dangerous with it, it counts.
 - What my own translation into messages may get wrong. The real server's messages of those days don't exist.
+
+## Hurricane Ian, September 28, 2022 (written before the first run)
+
+What goes by zones (hurricane, tropical storm and storm surge, warnings and watches), river and areal floods, and special
+weather statements. Texts only, September 26 to 30. It's a fault when, at any five minutes:
+
+- something the weather service's list holds for a place is missing from the page's list there, or something is in it that isn't on that list;
+- a watch, an advisory or a statement stands above a warning;
+- an end is said that isn't the bulletin's, or any end for a warning that has none;
+- a beginning is said that isn't there, or a warning that is still to begin reads as if it were on;
+- a warning is told about twice at a place, or not at all. Due once: every warning. Due again: a river flood that is raised to moderate or major. Not due with the usual settings: watches, advisories and statements;
+- a warning that runs out and comes back with the next bulletin is told about again;
+- the notification says of a river flood what the bulletin's own code for its severity doesn't.
+
+The weather service's list drops such a message when the bulletin's own time runs out, though the warning goes on. That is
+counted, not called a fault. The Hurricane Center's own bulletins (KNHC), which repeat the offices' for the coast, are left out.

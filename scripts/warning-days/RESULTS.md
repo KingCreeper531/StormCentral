@@ -25,3 +25,35 @@ On a slowed phone (6 times) most of the first call's extra time is building the 
 
 ## Not tested
 The map's drawing, Special Weather Statements, river floods, hurricane and storm surge warnings by zones, Canada, browsers' push, Spanish, a phone. Of Android only `NightRulesTest`, run with plain Java and not in the app. In the winter run, how the real server lists a bulletin that has run out before its warning (5,043 of the 229,008 looks): I took it as still listed.
+
+## Hurricane Ian, September 26 to 30, 2022
+
+What goes by zones, river and areal floods, special weather statements: 5,200 messages, 225 places, looked at every five
+minutes from the 26th, 12:00Z to the 30th, 12:00Z. 99,919 times something was in effect at a place.
+
+**One fault, and it's in every hurricane message: an end that isn't there.** Hurricane, tropical storm and storm surge
+warnings and watches have no end. Their event line says so (`-000000T0000Z/`), and the weather service's server sends
+`ends: null`. What it does send is when the *bulletin* runs out, some hours later, and the app takes that for the warning's
+end, because it knows "no end" only by the words "until further notice", which these bulletins don't have.
+
+- The page said an end for all of them, at every place: hurricane warnings at 17 of 17 places, tropical storm warnings at 90 of 90, storm surge warnings at 7 of 7, and the watches. "Hurricane Warning, until 10:30 AM EDT" in Tampa Bay's zones, while it went on.
+- All 114 notifications of these warnings said one: "Hurricane Warning: … Until 1:15 PM. HURRICANE WARNING IN EFFECT".
+- River floods without an end read right on the page, which has their words. Their notifications don't: 39 of 51 said both, "Until Fri 2:15 AM. FLOOD WARNING IN EFFECT FROM THIS MORNING UNTIL FURTHER NOTICE". By the code Android does the same (`WarningText.body`); it wasn't run on these days.
+
+Not changed: it's wording. The cure would be to know "no end" by the event line too, and to say "until further notice" in
+the notifications as the page does.
+
+Everything else held: nothing missing from the page's lists and nothing too much, no watch or statement above a warning, all
+8,003 ends that do exist right, and with them every beginning, every warning told once. Two differences aren't the app's:
+
+- St. Johns River near Sanford, the 30th, 02:13Z: the bulletin's code says moderate, its words say minor. The app goes by the words, and tells of moderate flooding when they do.
+- One test place lies exactly on the line of an advisory (KMFL.FA.Y.0258).
+
+219 looks fell in the hours between a bulletin that had run out and the next one. The weather service's list has no such
+warning then, and neither has the page. None was told about again when it came back.
+
+Not looked at: when hurricane warnings and other ones without an end begin, whether an end is said of the statements rightly, the Hurricane Center's own bulletins, the local statements
+(HLS), Spanish. The messages are put together from the bulletins as the weather service's server sends them today: that
+`ends` is null is taken from a recorded flood message without an end, not from a recorded hurricane warning.
+
+    tropical.py read <folder> 2022-09-26 truth.json places.json, tropical.ts, tropical.py compare
