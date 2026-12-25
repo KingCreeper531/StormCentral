@@ -57,3 +57,33 @@ beginnings, told once), it's a fault when:
 
 What the weather service's list does with a message that has run out before its warning isn't known for sure. So each week
 is run both ways: it stays listed, and it's dropped until the next bulletin.
+
+## Snow squalls on phones asleep (written before the first run)
+
+Every snow squall warning from November 2018 to December 2022. Each one stands for a place in the middle of its first
+outline, and is told in two ways: by our server's message to a browser, and by a phone's own look every so often.
+
+By our server's message. The device sleeps from before the warning for 0, 3, 10, 20, 40, 60 or 120 minutes; its push
+service hands it the last message of each warning that hasn't run out. A fault is:
+- it wakes while the warning is on at the place, and nothing says so with a sound;
+- it wakes after the warning was cancelled or has left the place, and something sounds as if it were on;
+- the end it says isn't the bulletin's; or it says nothing at all for a message it got;
+- a second sound for the same warning.
+
+By the phone's own look, every 15 minutes, and every 30 and 60 for a phone that dozes: how many warnings it never tells of,
+and how long after the beginning it does. That's told, not a fault: it's what a look every so often can do.
+
+## Special Weather Statements on phones asleep (written before the first run)
+
+June 13 and 14, 2022 (summer storms), February 17 and 18, 2022 (a cold front) and December 22 and 23, 2022 (the arctic
+outbreak): every statement with an outline or for zones. Only who asked for "everything" is told of them. Each stands for
+a place in the middle of it, that also gets every later one that covers it. The device sleeps from before the first for 0,
+10, 30, 60 or 120 minutes. The weather service's server sends each as a message of its own, without a number or a link to
+the one before. A fault is:
+- it wakes while a statement is on, and that one isn't told with a sound, or it's told twice;
+- one that has run out sounds as if it were on;
+- the end it says isn't the bulletin's;
+- one is taken for a warning: told to somebody with the usual settings, or by our server to such a phone;
+- one is told as an emergency, or as more dangerous than a statement is.
+
+Counted, not called a fault: how many sounds a place gets for one storm, as each new statement about it is news.

@@ -95,3 +95,65 @@ Not the app's: eight places had two warnings of one name at once, and this tool 
 
 Not looked at: Special Weather Statements, snow squalls in these weeks (three bulletins), frost and fog, watches as
 notifications ("everything" in the settings), Spanish. Android by its rule classes only, not on these weeks.
+
+## Snow squalls on phones asleep, November 2018 to December 2022
+
+892 warnings, each at a place in the middle of its first outline. They last 48 minutes in the middle, 16 to 127.
+
+**By our server's message, no fault.** Whatever the browser had slept, everyone who woke while the warning was on heard it
+once, with the right end; nobody heard a sound for one that was over or had left the place.
+
+| asleep from before the warning | still on when it wakes | told with a sound | over or gone when it wakes, and said so without one |
+|---|---|---|---|
+| 3 minutes | 892 | 892 | 0 |
+| 10 | 890 | 890 | 2 |
+| 20 | 877 | 877 | 11 |
+| 40 | 552 | 552 | 49 |
+| 60 | 128 | 128 | 41 |
+| 120 | 1 | 1 | 0 |
+
+The others who slept past the end got nothing: the message runs out with the warning.
+
+**By the phone's own look** (Android without our server's message):
+
+| looks every | told after, in the middle | at most | never told | not told in the warning's first half |
+|---|---|---|---|---|
+| 15 minutes | 6 | 12 | 0.1% | 1% |
+| 30 | 12 | 24 | 1.9% | 16% |
+| 60 | 24 | 48 | 19.6% | 50% |
+
+Android lets the app look every 15 minutes at best, and a phone that lies still less often. So for squalls it's our
+server's message that counts.
+
+The tool's own mistake first: it had dated the last days of each month a month early, which looked like 100 wrong ends.
+
+Not looked at: a real phone or browser asleep, how often Android really lets the app look, and a push service that is slow
+or drops a message; a phone that moves; places at the edge of a warning; warnings whose outline is only drawn over the
+place later.
+
+## Special Weather Statements on phones asleep
+
+912 statements: 482 on June 13 and 14, 2022, 280 on February 17 and 18, 2022, 150 on December 22 and 23, 2022. 702 have an
+outline, 210 go by zones. Each at a place in the middle of it, with every later one there in the next four hours.
+
+**None of the faults written down before.** Whoever woke while a statement was on heard it once, with the right end. None
+sounded after it had run out. None was told to somebody with the usual settings, and none was called more than it is.
+
+| asleep from before the first | statements still on when it wakes | told with a sound |
+|---|---|---|
+| 10 minutes | 925 | all |
+| 30 | 758 | all |
+| 60 | 358 | all |
+| 120 | 241 | all |
+
+A phone's own look every 15 minutes told every statement that was on at one of its looks, once: 1,130.
+
+Counted: 702 places with an outlined statement. 566 heard one sound in the four hours, 112 two, 24 three to five. In 55
+cases the second came while the first was still on: the weather service links none of them to the one before, so each is news.
+
+**One thing that wasn't on the list: the notification doesn't say what the statement is about.** By our server's message,
+and by Android's own look, it reads "Until 9 AM. Special Weather Statement issued December 25 at 4:06AM EST by NWS
+Greenville-Spartanburg SC". The weather service's own headline, which the page has, says "PATCHY BLACK ICE THIS MORNING".
+Left as it is until the wording is decided.
+
+Not looked at: a real phone or browser asleep, statements for a place that moves, Spanish.
