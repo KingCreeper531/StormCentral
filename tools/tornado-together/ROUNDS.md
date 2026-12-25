@@ -213,3 +213,13 @@ Since 00:49 UTC idea 6 is path 1's only candidate, decided by the main session. 
 
 ## Pause (2026-12-25, 05:02 UTC)
 On the main session's word, nothing runs here until it writes again, after December 28. The join (ideas 2 and 3) is **not counted**, and no result of it has been seen on any day. When it goes on: take path 2's version 4 from tornado-tables, all days that both lists of days share then, path 1 as `newer-days-both.parquet#second6`, and count once by the rules above. Path 1 freezes its version 1 only after that date; the measured delays of the storm lists are in `../tornado-live/TRY.md`.
+
+## Going on, and path 1 with the lists' real delays (2026-12-25, 05:06 UTC, before any result)
+The pause is lifted the same morning. The main session asks that the join be counted once, before path 1 freezes, and with the delays the live try measured. No result of the join has been seen on any day.
+- **Path 1:** the chance of idea 6 from `storms/late-lists/real-plus-1-minute.parquet#chance` (SHA-256 66704db6...) in place of `newer-days-both.parquet#second6`. In it each storm list counts from the upload of the radar's own file plus one minute. The loop read them 58 seconds after that in the middle, at most 121 (`../tornado-live/TRY.md`). That holds for the join and for path 1 alone, which may be the base.
+- **It is still one count.** The same count with the old file isn't made beside it.
+- **That file holds reserve days too.** Only days that both sessions list as shared are taken from it; the others are dropped while loading, before anything is calculated.
+- **Path 2** stays as it is: version 4, `blend`. The live try measured nothing about its delays.
+- **Everything else stays** as written before: days, base, line and trees, 99% with 99.5% beside it, without the three biggest days, three kinds of right marks, the reserve.
+- If the join passes, the later count with idea 6's own inputs needs those inputs with the same delays, from path 1.
+- If version 4 isn't there by 12:00 UTC, the keeper is told before anything is done.

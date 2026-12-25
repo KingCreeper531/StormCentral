@@ -120,4 +120,16 @@ With stand-in models, and only times, sizes and errors kept. No errors in 145 sc
 
 ## Not known yet
 - How it goes on a big storm day on the live stores, and on other days than this one.
-- How much asking for the lists more often helps, and what it costs. The version that is frozen must be tested with the delays it will really have.
+- Whether asking for the lists more often helps on real days (calculated below, not tried). The version that is frozen must be tested with the delays it will really have.
+
+## Would asking every minute help? (2026-12-25, calculated from the try's delays, nothing changed)
+| Asked every | Middle delay | Later than 7.5 minutes, of 100 | Later than 8 |
+|---|---|---|---|
+| 2 minutes, as now (measured: 384 s, 23, 15) | 383 s | 25 | 15 |
+| 1 minute | 356 s | 13 | 6 |
+| 30 seconds | 341 s | 8 | 4 |
+
+- **What it would bring for the marks: next to nothing.** The keeper counted path 1 with every list one minute after the radar's own file: 33.1 of 100 right and 30.1 found on the 560 open days, against 33.4 and 30.3 as tested before; with three minutes 33.9 and 29.4. Half a minute less can't matter much.
+- A chance is only calculated when a ProbSevere file comes, about every 2 minutes. So a list read in between waits for the next one anyway. The better change would be to ask right before each calculation, with no more requests than now.
+- **Cost of every minute:** twice the requests to a university's server, about 0.4 MB each on that night, so some 11 MB an hour more, or half of that if each asks for a shorter stretch. On a big storm day the answers are larger; not measured. Memory shouldn't change, since the same hours are kept.
+- So the loop stays as it is. Asking before each calculation is worth a try after the freeze, with the three replays again.
