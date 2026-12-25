@@ -60,6 +60,15 @@ describe("the list of storms", () => {
   });
 });
 
+describe("a storm too far from its radar to tell", () => {
+  it("isn't said to have no rotation; one that was found is told", () => {
+    const at = (rangeKm: number, more: Partial<StormCell> = {}) => detail({ ...near, tvs: null, meso: null, rangeKm, ...more });
+    expect(at(260)).toContain("Rotation Not known Too far from the radar to tell.");
+    expect(at(230)).toContain("Rotation None");
+    expect(at(260, { meso: 7 })).toContain("Rotation Yes Meso, rank 7");
+  });
+});
+
 describe("the list of storm reports", () => {
   const report = (id: string, km: number, minutesAgo: number) => ({ id, kind: "hail", typeText: "HAIL", ...destination(CULBERTSON, 90, km), time: new Date(NOW - minutesAgo * 60_000).toISOString(), place: `1 N ${id}`, state: "NE" }) as unknown as StormReport;
   const say = (reports: StormReport[]) => words(renderToString(createElement(StormReportsList, { reports, hours: 6, now: NOW, timeZone: "America/Chicago", location: CULBERTSON, selectedId: null, onSelect: () => {} })));
@@ -210,7 +219,11 @@ describe("what the radar found, in plain words", () => {
     expect(text).toContain("Hail Not known Too far from the radar to tell hail.");
     expect(text).toContain("Rotation Not known Too far from the radar to tell.");
     expect(text).toContain("Rain Heavy 66 dBZ");
+    expect(text).toContain("Rain and ice inside the storm Not known Too far from the radar to tell.");
     expect(text).not.toMatch(/None|hail likely|0%/);
+    // Close to the radar its highest beam goes through the storm, not over it.
+    expect(detail({ ...near, topKft: 16, rangeKm: 18 })).toContain("Height of the storm At least 16,000 ft");
+    expect(detail({ ...near, topKft: 41, rangeKm: 31 })).toContain("Height of the storm 41,000 ft");
   });
   it("tells small hail without the list's stand-in for it, and no chance that's missing", () => {
     expect(detail({ ...near, maxHailIn: 0.01, hailProb: 60, severeHailProb: null })).toContain("Hail Small, under 0.50 in 60% chance of hail in this storm Rotation");

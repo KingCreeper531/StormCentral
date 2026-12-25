@@ -2,7 +2,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
-import { MapTool } from "./on-demand";
+import { FloatingDetail, MapTool } from "./on-demand";
 
 // Drawn without a browser: effects run right away, and what they'd do to the page is noted.
 vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useEffect: (run: () => void) => void run() }));
@@ -32,4 +32,12 @@ it("leaves both to the tool once it's there, and to the map while none is open",
   page.Part = () => "the tool";
   expect(draw(true)).toBe("the tool");
   expect([page.keys, page.claimed]).toEqual([{}, []]);
+});
+
+it("shows the card of what's selected without the fade's code too", () => {
+  const card = (id: string | null) => renderToStaticMarkup(createElement(FloatingDetail, { id }, "the storm"));
+  expect(card("cell-1")).toContain("the storm");
+  expect(card(null)).toBe("");
+  page.Part = () => "fading";
+  expect(card("cell-1")).toBe("fading");
 });

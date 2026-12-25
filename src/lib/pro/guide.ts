@@ -188,22 +188,22 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
     look: ["Compare storms at a glance: the tallest are usually the strongest."],
   },
   "mrms-mesh": {
-    what: "Maximum expected size of hail (MRMS): the biggest hail likely at the ground, estimated from how much strong echo sits above the freezing level. Needs the Pro data server.",
+    what: "Maximum expected size of hail (MRMS): the biggest hail likely at the ground, estimated from how much strong echo sits above the freezing level.",
     read: "Hail diameter. The color bar shows the sizes.",
     look: ["It's an estimate: reports from the ground confirm it."],
   },
   "mrms-mesh60": {
-    what: "The biggest MESH at each spot over the last hour: the path a storm's hail has taken. Needs the Pro data server.",
+    what: "The biggest MESH at each spot over the last hour: the path a storm's hail has taken.",
     read: "Hail diameter.",
     look: ["Long, wide swaths mark long-lived hail storms."],
   },
   "mrms-rotation": {
-    what: "Rotation track (MRMS): the strongest low-level rotation at each spot over the last hour, from every radar. Needs the Pro data server.",
+    what: "Rotation track (MRMS): the strongest low-level rotation at each spot over the last hour, from every radar.",
     read: "Brighter colors mean stronger rotation.",
     look: ["A long, narrow track is where a mesocyclone, and possibly a tornado, has travelled."],
   },
   "mrms-vil": {
-    what: "Vertically integrated liquid for the whole country (MRMS). Needs the Pro data server.",
+    what: "Vertically integrated liquid for the whole country (MRMS).",
     read: "In kg/m².",
     look: ["Compare storms across states at once."],
   },
@@ -247,25 +247,22 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
     read: "Red is a cooler fire; orange, yellow and white are hotter and more intense.",
   },
   "goes-dcp": {
-    what: "Day Cloud Phase Distinction: tells water clouds from ice clouds in daylight. Needs the Pro data server.",
+    what: "Day Cloud Phase Distinction: tells water clouds from ice clouds in daylight.",
     read: "Water clouds look cyan or lavender; ice clouds green, yellow or orange.",
     look: ["A cumulus tower turning from cyan to green and yellow is freezing at the top: a new storm going up."],
   },
   "goes-nightmicro": {
-    what: "Night Fog (nighttime microphysics): picks out fog and low cloud at night. Needs the Pro data server.",
+    what: "Night Fog (nighttime microphysics): picks out fog and low cloud at night.",
     read: "Fog and low cloud look aqua; high, cold clouds red; thin high cloud dark.",
   },
   "goes-sandwich": {
-    what: "IR Sandwich: the detail of visible with infrared colors on top. Daytime only. Needs the Pro data server.",
+    what: "IR Sandwich: the detail of visible with infrared colors on top. Daytime only.",
     look: ["The texture of storm tops (overshooting tops, waves) together with how cold they are."],
   },
 };
 
-/** Whether a product only shows on a desktop (Level II) or with the Pro data server, for a badge. */
-export function productNeeds(id: ProProductId): "desktop" | "server" | null {
-  const kind = PRO_PRODUCTS[id].kind;
-  return kind === "l2" ? "desktop" : kind === "server" ? "server" : null;
-}
+/** Whether a product only shows on a desktop (Level II), for a badge. */
+export const desktopOnly = (id: ProProductId): boolean => PRO_PRODUCTS[id].kind === "l2";
 
 export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
   inspect: {
@@ -476,7 +473,7 @@ export const BASICS: readonly { title: string; body: string }[] = [
   },
   {
     title: "Where the data comes from",
-    body: "Single-site radar comes from NOAA and the Iowa Environmental Mesonet, plus Level III and Level II data decoded in the app. National products come from NOAA's MRMS, satellite from GOES-East and -West. Level II volumes need a desktop; a few products need the Pro data server, and they're only listed when one is connected.",
+    body: "Single-site radar comes from NOAA and the Iowa Environmental Mesonet, plus Level III and Level II data decoded in the app. National products come from NOAA's MRMS, satellite from GOES-East and -West. Level II volumes need a desktop.",
   },
   {
     title: "Color tables",
