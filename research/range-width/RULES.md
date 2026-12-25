@@ -55,3 +55,22 @@ forecast than the others: about one test in five would say no to a good range.
 - A range missed because it's too wide is told as that.
 - Airports, not towns; one forecast, not every app's. Places near a border between regions get a jump in width; how large the jump is wasn't asked.
 - The Blend changes over the years; 2026 is the one the app shows.
+
+# The second part (written December 25, 2026, after `STOPPED.md` and before any forecast made after May 5, 2026 was downloaded)
+Decided by the keeper of the days: go on, but **the unseen part is judged by itself.** The first part (January to the middle of May) had been seen, so it decides nothing: 12 of its 14 numbers inside, better than both
+one widths, the old version of the Blend.
+
+**The Blend itself changed.** Around May 5, 2026 NOAA brought in version 5.0; daily highs and lows are made in another way there, and the spread with them. Until a fix of June 18 a step was missing in the bulletin,
+the high of day 8. On July 28 came 5.0.14 against wrong temperatures, "notably in coastal areas": that's the version of today (the weather service's notices scn26-24, scn26-58, scn26-70, as the keeper read them).
+The widths come from the older versions. So this part asks what matters now: do they fit the new one?
+
+**The test, once.** Run of 00 UTC from May 6 on, for days from May 14 to November 30. Widths and score as above. `width.py second` prints the answer.
+0. The days first: what came, moved by a day either way, has to fit worse, for highs on day 9 (day 8 is missing for six weeks), for lows on day 8. How many cases each day ahead has is told.
+1. **It fits:** 14 numbers (5 regions, summer and fall, high and low), 75 to 85 of 100. The regions over all these days; the rest of spring is shown only. **One may miss:**
+   on 2021 to 2025, with the days from May 14 to November 30 and widths from the other four years, 0, 0, 1, 1, 0 missed. With none allowed 3 of 5 years hold, with one all five on this point, and four of five
+   the whole verdict (2022 wasn't surely better than the old width: -0.18, -0.41 to 0.08).
+2. **It's better:** the score lower than both one widths, the whole 95% range of the difference below 0.
+3. **On today's version:** for runs from July 29 on it has to be ahead of both in the middle value; the range is shown.
+4. All of it holds: ranges by region, for summer and fall. For winter and spring they rest on the old version only, and that's said plainly. Else the one width stays.
+
+Known beforehand: one summer and one fall. The app's own number from day 8 on is a mix, mostly the Blend, not the bulletin; a range around that mix isn't tested here.
