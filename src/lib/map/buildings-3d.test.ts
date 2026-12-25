@@ -45,19 +45,34 @@ describe("buildings in 3D", () => {
     expect(validateStyleMin({ ...style, layers: [layer] } as never).map((e) => e.message)).toEqual([]);
     expect(buildings3dLayer(base.filter((l) => l["source-layer"] !== "buildings"), { dark: true, satellite: false, terrain: false, level: "full" })).toBeNull();
   });
-  it("hide no warning: under it, and on 3D terrain, where they would cover it, over it and thinner", () => {
+  const layersWith = (...more: { id: string; type: string; before: string }[]) => {
     const look = { ...DEFAULT_MAP_STYLE, buildings3d: true, terrain3d: true };
-    const order = dressStyle(ownStyle({ look: "dark", lang: "en", origin: "https://example.com" }), { style: look, dark: true }).style.layers.map((l) => l.id);
-    const at = (terrain: boolean) => order.indexOf(buildings3dBefore(order, terrain)!);
-    expect(at(false)).toBeLessThan(order.indexOf(SLOTS.warnings));
-    expect(at(true)).toBe(order.indexOf(SLOTS.warnings) + 1);
-    // Names stay over them either way.
-    expect(at(true)).toBeLessThan(order.indexOf("place_city"));
+    const layers = dressStyle(ownStyle({ look: "dark", lang: "en", origin: "https://example.com" }), { style: look, dark: true }).style.layers.map(({ id, type }) => ({ id, type: type as string }));
+    for (const { before, ...l } of more) layers.splice(layers.findIndex((x) => x.id === before), 0, l);
+    return layers;
+  };
+  it("lie under signs and warnings on flat ground", () => {
+    const layers = layersWith();
+    expect(buildings3dBefore(layers, false)).toBe(SLOTS.buildings);
+  });
+  it("hide no area and no line on 3D terrain, whatever slot it is in: they come right over the last one, and are thinner", () => {
+    const slots = Object.values(SLOTS);
+    for (const slot of slots) for (const type of ["fill", "line"]) {
+      const layers = layersWith({ id: "it", type, before: slot });
+      const at = layers.findIndex((l) => l.id === buildings3dBefore(layers, true));
+      expect(at === -1 ? layers.length : at, `${type} in ${slot}`).toBeGreaterThan(layers.findIndex((l) => l.id === "it"));
+    }
     const opacity = (terrain: boolean) => buildings3dPaint({ dark: true, satellite: false, terrain })["fill-extrusion-opacity"] as number;
-    expect(opacity(true)).toBeLessThanOrEqual(0.35);
+    expect(opacity(true)).toBeLessThanOrEqual(0.25);
     expect(opacity(false)).toBeGreaterThan(opacity(true));
   });
+  it("leave signs alone that no area or line lies over", () => {
+    const layers = layersWith({ id: "warning", type: "fill", before: SLOTS.warnings }, { id: "path", type: "line", before: SLOTS.tracks }, { id: "tornado", type: "symbol", before: SLOTS.debris });
+    const at = layers.findIndex((l) => l.id === buildings3dBefore(layers, true));
+    expect(at).toBeGreaterThan(layers.findIndex((l) => l.id === "path"));
+    expect(at).toBeLessThan(layers.findIndex((l) => l.id === "tornado"));
+  });
   it("find the same place again once they are there", () => {
-    expect(buildings3dBefore([SLOTS.warnings, "buildings-3d", "name"], true)).toBe("name");
+    expect(buildings3dBefore([{ id: SLOTS.warnings, type: "background" }, { id: "buildings-3d", type: "fill-extrusion" }, { id: "name", type: "symbol" }], true)).toBe("name");
   });
 });

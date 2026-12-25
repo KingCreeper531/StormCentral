@@ -1,7 +1,7 @@
-import { addProtocol, type Map as MlMap, type StyleSpecification } from "maplibre-gl";
+import { addProtocol, type Map as MlMap, type StyleSpecification, type VectorTileSource } from "maplibre-gl";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl } from "@/lib/map/style";
-import { MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
+import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
 import { OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -72,7 +72,7 @@ function ask(own: OwnTiles, url: string): Asked {
   const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
   const stop = new AbortController();
   const drop = () => asked.get(url) === tile && asked.delete(url);
-  const answer = own.get(what as What, Number(z), Number(x), Number(y), stop.signal).then(
+  const answer = own.get(what === HOUSES_AGAIN ? "houses" : (what as What), Number(z), Number(x), Number(y), stop.signal).then(
     ({ data, from }) => {
       someCame = true;
       if (from === "carto" && !cartoUsed) {
@@ -146,11 +146,14 @@ export function startOwnMap() {
   addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
 }
 
-/** 3D buildings were switched on: true when houses abroad that are on the map already came from CARTO and ours are to be had now. */
-export function housesAbroadChanged(): boolean {
-  if (!tiles?.tookCartosAbroad()) return false;
-  for (const url of asked.keys()) if (url.startsWith(`${SCHEME}://houses/`)) asked.delete(url);
-  return true;
+/** The same houses under another address. */
+const HOUSES_AGAIN = "houses-again";
+/**
+ * 3D buildings were switched on: where the houses on the map were left to CARTO, ours take their place. Under an address
+ * of their own, because MapLibre keeps what it cut out of a tile by its address and would show CARTO's again.
+ */
+export function ownHousesAbroad(map: MlMap) {
+  if (tiles?.tookCartosAbroad()) map.getSource<VectorTileSource>(HOUSES_SOURCE)?.setTiles([`${SCHEME}://${HOUSES_AGAIN}/{z}/{x}/{y}`]);
 }
 
 /** One tile of the whole world: true when there's a map to be had again. */

@@ -203,6 +203,7 @@ export function StormCellDetail({
   cells = NO_CELLS,
   warned,
   at,
+  look,
   onSelect,
   onClose,
   hideTitle = false,
@@ -223,6 +224,8 @@ export function StormCellDetail({
   more?: React.ReactNode;
   /** The official warnings at the storm's own place (lib/storm-course `atStorm`): whether it may calm about the rotation. */
   at: AtStorm;
+  /** Where it stands in the sky (lib/where-to-look). */
+  look?: string | null;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -256,6 +259,7 @@ export function StormCellDetail({
         {comes && <p className="mb-0.5 text-lg leading-6 font-semibold text-ink tabular">{comes.line}</p>}
         <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
         {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
+        {look && <p className="mt-1 text-sm leading-[1.375rem] text-ink">{look}</p>}
       </div>
       {at === "warned" && <p className="text-sm leading-[1.375rem] font-semibold text-ink">{t("An official warning is in effect where this storm is.")}</p>}
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}

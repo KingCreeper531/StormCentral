@@ -39,8 +39,8 @@ final class WarningRules {
     private static final Pattern MAJOR = Pattern.compile("\\b(?:MAJOR|RECORD)(?: TO [A-Z]+)? FLOODING");
     private static final Pattern MODERATE = Pattern.compile("\\bMODERATE(?: TO [A-Z]+)? FLOODING");
 
-    /** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-    static final Pattern LISTED_TO_THE_END = Pattern.compile("^\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.");
+    /** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+    static final Pattern LISTED_TO_THE_END = Pattern.compile("^(?:\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.|eccc:)");
 
     /** The levels there are ({@link #dangerLevel}), as the notifications' ids have them. */
     static final double[] LEVELS = {0, 0.5, 1, 1.5, 2, 2.5, 3};
@@ -71,8 +71,17 @@ final class WarningRules {
 
     /** NWS event → the muteable category the settings use (mirrors alertCategory in lib/alerting/engine.ts). */
     static String category(String event) {
+        return category(event, false);
+    }
+
+    /** {@code canada}: one of Environment Canada's, which has names of its own. */
+    private static String category(String event, boolean canada) {
         String e = event.toLowerCase(Locale.US);
         if (e.contains("tornado")) return "tornado";
+        if (canada) {
+            if (e.matches("(?!freezing).*rain.*|.*(storm surge|coastal flood).*")) return "flood";
+            if (e.matches(".*(squall|flash freeze|arctic outflow).*")) return "winter";
+        }
         if (e.matches(".*(hurricane|tropical|typhoon|storm surge).*")) return "tropical";
         if (e.contains("severe thunderstorm")) return "severe";
         if (e.contains("flood")) return "flood";
@@ -125,7 +134,7 @@ final class WarningRules {
     static boolean leads(JSONObject props) {
         String event = str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
-        if (tornadoEmergency(props) || floodEmergency(props)) return true;
+        if (tornadoEmergency(props) || floodEmergency(props) || (!CanadaText.is(props) && AlertReader.unknownDanger(event))) return true;
         return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || ACT_NOW.matcher(event).find());
     }
 
@@ -153,9 +162,11 @@ final class WarningRules {
 
     /**
      * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable
-     * or major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more.
+     * or major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more. Canada's: 1 orange, 2 red.
      */
     static double dangerLevel(JSONObject props) {
+        // Canada says it by color: orange, red.
+        if (CanadaText.is(props)) return "Extreme".equals(str(props, "severity")) ? 2 : "Severe".equals(str(props, "severity")) ? 1 : 0;
         if (tornadoEmergency(props) || floodEmergency(props)) return 3;
         double level = floodLevel(props);
         if (dangerousSituation(props) || is(props, "flashFloodDamageThreat", "CONSIDERABLE") || is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) level = 2;
@@ -169,7 +180,7 @@ final class WarningRules {
         boolean all = "all".equals(settings.optString("level", "warnings"));
         if (!all && !event.matches("(?i).*(warning|emergency|evacuation).*") && !tornadoEmergency(props) && !floodEmergency(props)) return false;
         JSONObject categories = settings.optJSONObject("categories");
-        return categories == null || categories.optBoolean(category(event), true);
+        return categories == null || categories.optBoolean(category(event, CanadaText.is(props)), true);
     }
 
     /** When it ends (else when its message does), as the NWS writes it. */
@@ -184,7 +195,7 @@ final class WarningRules {
     }
 
     /** The event line of a message (VTEC, "/O.EXT.KTAE.FF.W.0062.…/"): of several, the first still going. */
-    private static String eventLine(JSONObject props) {
+    static String eventLine(JSONObject props) {
         JSONObject params = props.optJSONObject("parameters");
         JSONArray lines = params == null ? null : params.optJSONArray("VTEC");
         for (int i = 0; lines != null && i < lines.length(); i++) if (!OVER.matcher(lines.optString(i)).find()) return lines.optString(i);
