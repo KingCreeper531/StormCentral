@@ -6,7 +6,7 @@ import type { WeatherAlert } from "./api/types";
 import { setTimePrefs } from "./clock";
 import { translator } from "./i18n/core";
 import { arrivingWords, trackingRows, type Speaking } from "./opening";
-import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
+import { announceLonger, announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { UNIT_PRESETS } from "./weather/units";
@@ -139,6 +139,22 @@ describe("announceNew", () => {
   const alert = (id: string, event: string, o: Partial<WeatherAlert> = {}): WeatherAlert => ({
     id, event, headline: null, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: new Date(NOW).toISOString(), effective: new Date(NOW).toISOString(),
     expires: new Date(NOW + 25 * MIN).toISOString(), ends: new Date(NOW + 25 * MIN).toISOString(), areaDesc: "", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 100, motion: null, geometry: AROUND, ...o,
+  });
+
+  it("says once, for each later end, that a warning lasts longer, in both languages", () => {
+    const until = (min: number) => ({ expires: new Date(NOW + min * MIN).toISOString(), ends: new Date(NOW + min * MIN).toISOString() });
+    const said: Said = { ends: {}, levels: {} };
+    const both = (a: WeatherAlert, s = say) => [announceNew([a], said, NORMAN, s), announceLonger([a], said, NORMAN, s)].map((x) => x && plain(x));
+    expect(both(alert("1", "Tornado Warning"))).toEqual([expect.stringMatching(/until 8:00 PM/), null]);
+    expect(both(alert("2", "Tornado Warning", { references: ["1"], ...until(40) }))).toEqual([null, "Tornado Warning now until 8:15 PM."]);
+    expect(both(alert("2", "Tornado Warning", { references: ["1"], ...until(40) }))).toEqual([null, null]);
+    // Its next update names only the last message. A shorter end isn't said, nor the same one again.
+    expect(both(alert("3", "Tornado Warning", { references: ["2"], ...until(30) }))).toEqual([null, null]);
+    expect(both(alert("4", "Tornado Warning", { references: ["3"], ...until(40) }))).toEqual([null, null]);
+    expect(both(alert("5", "Tornado Warning", { references: ["4"], ...until(55) }), { ...say, t: translator("es") })[1]).toMatch(/^Aviso de tornado: ahora hasta .*8:30/);
+    // Worse and longer: the alarm says the new end, and that's enough.
+    expect(both(alert("6", "Tornado Warning", { references: ["5"], tags: ["TORNADO EMERGENCY"], ...until(70) }))).toEqual([expect.stringMatching(/Emergency until 8:45 PM/), null]);
+    expect(announceLonger([alert("9", "Tornado Warning", until(90))], said, NORMAN, say)).toBeNull();
   });
 
   it("says a new warning once: name, end, what to do and where", () => {

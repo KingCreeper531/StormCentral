@@ -3,6 +3,7 @@ export const OPENING: Record<string, string> = {
   // ─── opening.ts: a warning ─────────────────────────────────────────────────
   // {when} and {time} come with their article: "las 8:00 p. m.", "el mié a las 12:00 p. m."
   "until {when}": "hasta {when}",
+  "{warning} now {until}.": "{warning}: ahora {until}.",
   // ─── lib/alert-meaning.ts ─────────────────────────────────────────────────
   "{what} is possible": "puede haber {what}",
   "{what} now or soon": "{what} ahora o pronto",

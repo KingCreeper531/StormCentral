@@ -10,8 +10,6 @@ import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
 import { nearestSites } from "./site-utils";
 import { AROUND_KM, MAY_MIN, TIMED_MIN, type Echo, type Going, type Faint, type Reading, type Strength } from "./reading";
 
-/** Older than this, in minutes, the picture doesn't say what's here now. */
-export const OLD_MIN = 20;
 /** The nearest radar has sent nothing for this long, in minutes: what's near it can be missing from the picture. Every radar sends one within ten. */
 export const SILENT_MIN = 20;
 /** The US radar whose silence can leave rain at a place out of the picture: the nearest, up to 300 km away; from 200 km on only where none of Canada's sees the place as well. Winnipeg is 264 km from the nearest of these. */
