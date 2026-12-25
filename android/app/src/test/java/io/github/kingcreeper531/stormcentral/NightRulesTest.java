@@ -7,15 +7,31 @@ import static org.junit.Assert.assertTrue;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.TimeZone;
 
 /** What the alarm for tornado warnings rings for, how long, and what it says. */
 public class NightRulesTest {
+
+    private final TimeZone machine = TimeZone.getDefault();
+
+    /** A phone on the place's own time, as most are. */
+    @Before
+    public void phoneThere() {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Chicago"));
+    }
+
+    @After
+    public void machineAgain() {
+        TimeZone.setDefault(machine);
+    }
 
     private static final long MINUTE = 60_000L;
     /** 2:15 AM in Oklahoma. */
@@ -492,6 +508,10 @@ public class NightRulesTest {
         // A flash flood warning comes, whether or not the person wants to be told about those.
         night.check(NOW + 2 * MINUTE, NOW + 2 * MINUTE, tornado("CON", ends), flood("NEW", ends));
         assertFalse(night.text(NOW).contains(basement));
+        // Nor where the sea comes in.
+        Night coast = new Night();
+        coast.check(NOW, NOW, tornado("NEW", ends), new JSONObject().put("event", "Storm Surge Warning").put("sent", "2026-05-19T01:00:00-05:00").put("expires", ends));
+        assertTrue(coast.text(NOW).contains("lowest floor that stays dry"));
         assertEquals(1, night.rang);
         // Only an older list knows of one.
         night = new Night();

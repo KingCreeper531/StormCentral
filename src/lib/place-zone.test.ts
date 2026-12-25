@@ -43,6 +43,19 @@ describe("the zone in an alert's own times", () => {
     expect(ownZone("America/New_York", { lat: 25.76, lon: -80.19 })).toBe("America/New_York");
   });
 
+  it("is told by where a place lies where the weather service names one that nobody there lives by", () => {
+    expect(ownZone("America/Los_Angeles", { lat: 40.739, lon: -114.073 })).toBe("America/Denver");
+    expect(ownZone("America/Phoenix", { lat: 35.68, lon: -109.05 })).toBe("America/Denver");
+    expect(ownZone("America/Phoenix", { lat: 36.135, lon: -111.24 })).toBe("America/Denver");
+    expect(ownZone("America/Chicago", { lat: 32.471, lon: -85.001 })).toBe("America/New_York");
+    // One that shows the same keeps its name, which has the place's own past; and across the border nothing is put right.
+    expect(ownZone("America/Indiana/Indianapolis", { lat: 39.77, lon: -86.16 })).toBe("America/Indiana/Indianapolis");
+    expect(ownZone("America/Phoenix", { lat: 33.45, lon: -112.07 })).toBe("America/Phoenix");
+    expect(ownZone("America/Moncton", { lat: 45.96, lon: -66.64 })).toBe("America/Moncton");
+    expect(ownZone("America/Hermosillo", { lat: 29.07, lon: -110.96 })).toBe("America/Hermosillo");
+    expect(ownZone(undefined, { lat: 35.22, lon: -97.44 })).toBeUndefined();
+  });
+
   it("isn't told in the hour when a zone that has gone back reads like the next one, which hasn't yet", () => {
     const denver = { lat: 39.7, lon: -105 };
     const seattle = { lat: 47.6, lon: -122.3 };
@@ -136,8 +149,8 @@ describe("the zone by where a place lies", () => {
     expect(is(61.22, -149.9)).toBe("America/Anchorage");
     expect(is(18.4, -66.1)).toBe("America/Puerto_Rico");
   });
-  it("isn't guessed near a zone's border, in the Navajo Nation, or in another country", () => {
-    for (const [lat, lon] of [[41.6, -87.34], [37.98, -86.76], [44.37, -100.35], [36.7, -110.2], [45.93, -116.12], [34.77, -114.48], [43.65, -79.38], [32.52, -117.04], [28.63, -106.07], [51.05, -114.07], [51.88, -176.66], [58.3, -134.42], [51.5, -0.12]] as const) expect(zoneByPlace({ lat, lon }), `${lat}`).toBeUndefined();
+  it("isn't guessed near a zone's border, among the Hopi, or in another country", () => {
+    for (const [lat, lon] of [[41.6, -87.34], [37.98, -86.76], [44.37, -100.35], [35.84, -110.4], [45.93, -116.12], [34.77, -114.48], [43.65, -79.38], [32.52, -117.04], [28.63, -106.07], [51.05, -114.07], [58.3, -134.42], [51.5, -0.12]] as const) expect(zoneByPlace({ lat, lon }), `${lat}`).toBeUndefined();
   });
 });
 
