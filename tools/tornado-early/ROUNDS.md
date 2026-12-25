@@ -288,3 +288,30 @@ Written 2026-12-25 06:46 UTC, before any of them is loaded or tried. Best chance
 **Which days would decide.** Gate for each: at the same chance of this path, does the place with a tornado ahead have the higher number, on the 252 open days already judged on? Only what passes is learned. The count: the 70 days new in version 4 of the table and those of the last 137 that get read, about 205 days that no idea has been judged on here. None of the reserve, none closed. Path 1 found the column on days that are now the reserve, so these are other days.
 
 **What such a count can see.** On try 2's 150 days the 99% range was about 3.6 of 100 to each side at 4 marks a day. With 205 days, many of them quiet, a gain must be near 3 to 4 of 100 to have an even chance at 99.5%. That is more than any single idea has brought since round 10, so a no is likelier than a yes for each. The days also serve one count well, not five: only the best should use them.
+
+## Round 15: the updraft's ZDR column (try 4 of 10), the gate
+
+Written 2026-12-25 07:09 UTC, before any value was put beside a tornado. The loader was tried on two open days (2024-05-08 and 2021-01-28); only the values themselves were looked at.
+
+**The gap:** wrong marks where rotation never touches down, and tornadoes far from a radar or small, whose low rotation says little.
+
+**The number:** `column` in `updraft.py`. Km² within 10 km of the place where ZDR is 1 dB or more above the storm's own middle at that height, with 25 dBZ or more, at the level nearest to 1 km above the melting level (0.3 to 2 km above). As tornado-volume had it, but from MRMS's merged grids, around the rotation itself, and without the correlation coefficient. It is one number; there is no second to pick from.
+- **Live:** every file counts from its real upload plus 30 s, at most 15 minutes old. Where the upload time is lost (before March 2023) 180 s are assumed. The melting level comes from MRMS's hourly file (above sea level, checked against HRRR), there about 85 minutes after its hour in the one file looked at; 90 are assumed where the time is lost.
+
+**The gate** (`gate.py`):
+- **Days:** the 252 open days that ideas have been judged on here (`updraft-days/gate-1.txt` to `gate-3.txt`). No reserve, compare or closed day; `updraft.py` checks each day against the lists right before its first file. Nothing is counted before all 252 are there.
+- **Pairs:** places of version 4 of the shared table with a chance (`blend`) of 0.01 or more. One with a tornado beginning 3 to 30 minutes later, one that isn't right at all, both in the same step of chance (0.3 in the logit) and at the same distance from a radar (under 60, 60 to 120, over 120 km), from any day. Every tornado counts once. Equal values count half.
+- **Passed only if all five hold:**
+  1. the place with the tornado has the larger column in 55 of 100 pairs or more;
+  2. the 99% range (10,000 draws of blocks of 5 days) lies above 50;
+  3. 53 or more without the three days with the most tornadoes;
+  4. 52 or more in pairs of the same day;
+  5. there is a value for 70 of 100 places with a tornado ahead.
+- Shown beside it, deciding nothing: 10 minutes or more ahead, the three distances, the change over 10 minutes.
+- **What it can see:** made-up numbers on the same pairs come out at 50.8 with no difference, 55.1 at 0.2 standard deviations and 58.8 at 0.3, with 99% ranges of about 2 to each side. Real ones will be wider, because storms of one day are alike.
+
+**A pass allows exactly one count, no more:**
+- The trees (idea `few`, four runs) with `column` and `column_old` against the same without them, both learned from the same open days only (no compare days), in the usual folds.
+- **Counted once** on the open days no idea here has been judged on: the 70 new in version 4 of the table and those of the last 137 that are read by then. The list is pushed before the first of their files is loaded.
+- **The one number:** right of 100 at 4 marks a day. Passed when the 99.5% range is above zero and the middle is above zero without the three biggest days. Above zero only at 90%: a lead, which goes to the joining path as columns.
+- **Not passed at the gate:** the idea ends here, no other form of the column is tried, and the 205 days stay unused.
