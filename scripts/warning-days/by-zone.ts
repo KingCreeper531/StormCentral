@@ -8,9 +8,9 @@ const iso = (ms: number, h: number) => (Number.isFinite(ms) ? `${new Date(ms + h
 const stamp = (s: string) => (s.startsWith("000000") ? NaN : Date.UTC(2000 + +s.slice(0, 2), +s.slice(2, 4) - 1, +s.slice(4, 6), +s.slice(7, 9), +s.slice(9, 11)));
 const onDay = (near: number, d: number, h: number, m: number) => { for (let k = -2; k < 9; k++) { const x = new Date(near + k * 86_400_000); if (x.getUTCDate() === d) return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), d, h, m); } return NaN; };
 
-export interface Msg { at: number; key: string; over: boolean; until: number; codes: string[]; ring: number[][]; raw: any }
+export interface Msg { at: number; key: string; over: boolean; until: number; codes: string[]; ring: number[][]; raw: any; /** Of a river: 1 minor, 2 moderate, 3 major by the gauge's line for machines. */ bad: number; river: string }
 /** `stays`: a message that has run out before its warning stays listed. */
-export function byZone(folder: string, day: string, stays: string): Msg[] {
+export function byZone(folder: string, day: string, stays: string, today = false): Msg[] {
   const all: Msg[] = [], had = new Set<string>();
   for (const f of readdirSync(folder).filter((x) => x.startsWith(day)))
     for (const text of readFileSync(`${folder}/${f}`, "latin1").split("\u0003")) {
@@ -34,11 +34,14 @@ export function byZone(folder: string, day: string, stays: string): Msg[] {
         for (let k = 0; k + 1 < n.length; k += 2) ring.push([-(n[k + 1]! < 3000 ? 100 + n[k + 1]! / 100 : n[k + 1]! / 100), n[k]! / 100]);
         if (ring.length) ring.push(ring[0]!);
         const body = lines.slice(last + 1).filter((l) => !l.startsWith("/")).join("\n").split(/^&&|^LAT\.\.\.LON|^PRECAUTIONARY\/PREPAREDNESS/m)[0]!.trim(), headline = /^\.\.\.([\s\S]+?)\.\.\.\s*$/m.exec(body)?.[1]?.replace(/\s+/g, " ");
-        const add = (key: string, event: string, action: string, begins: number, ends: number, line?: string) => {
+        // How bad a river gets, by the worst of its gauges here, and the river's name; `today`: said in the lines that today's bulletins have.
+      const bad = Math.max(0, ...[...part.matchAll(/^\/\w{5}\.([0-3NU])\.\w\w\./gm)].map((m) => Number(m[1]) || 0)), river = (/Flood Warning for\s+(?:the )?([^.*]+?)\s*\.?\s*\n/i.exec(part)?.[1] ?? "").replace(/\s+/g, " ").replace(/\bNEAR\w?\b/, "near");
+      const lead = today && bad && !/^\* WHAT\.\.\./m.test(part) ? `* WHAT...${["", "Minor", "Moderate", "Major"][bad]} flooding is forecast.\n* WHERE...${river}.\n\n` : "";
+      const add = (key: string, event: string, action: string, begins: number, ends: number, line?: string) => {
           const over = /CAN|EXP|UPG/.test(action), id = `${head[5]}-${head[2]}${head[3]}${head[4]}-${all.length}.${s}`, earlier = key.startsWith("SPS") ? [] : all.filter((m) => m.key === key && m.codes.some((c) => codes.includes(c))).slice(-5);
-          all.push({ at, key, over, until: stays ? (Number.isNaN(ends) ? purge : ends) : Math.min(purge, Number.isNaN(ends) ? Infinity : ends), codes, ring, raw: { type: "Feature", geometry: ring.length > 3 ? { type: "Polygon", coordinates: [ring] } : null, properties: {
+          all.push({ at, key, over, until: stays ? (Number.isNaN(ends) ? purge : ends) : Math.min(purge, Number.isNaN(ends) ? Infinity : ends), codes, ring, bad, river, raw: { type: "Feature", geometry: ring.length > 3 ? { type: "Polygon", coordinates: [ring] } : null, properties: {
             id, status: "Actual", messageType: over ? "Cancel" : earlier.length ? "Update" : "Alert", event, sent: iso(at, off), effective: iso(at, off), onset: iso(Number.isNaN(begins) ? at : begins, off), expires: iso(purge, off), ends: iso(ends, off), severity: event.endsWith("Warning") ? "Severe" : "Moderate", urgency: "Expected", certainty: "Likely",
-            senderName: `NWS ${head[1]!.slice(1)}`, areaDesc: codes.join("; "), geocode: { UGC: codes }, affectedZones: codes.map((c) => `https://api.weather.gov/zones/${c[2] === "C" ? "county" : "forecast"}/${c}`), headline: `${event} issued by NWS ${head[1]!.slice(1)}`, description: body, instruction: null, references: earlier.map((m) => ({ identifier: m.raw.properties.id, sent: m.raw.properties.sent })), parameters: { ...(line && { VTEC: [line] }), ...(headline && { NWSheadline: [headline] }) },
+            senderName: `NWS ${head[1]!.slice(1)}`, areaDesc: codes.join("; "), geocode: { UGC: codes }, affectedZones: codes.map((c) => `https://api.weather.gov/zones/${c[2] === "C" ? "county" : "forecast"}/${c}`), headline: `${event} issued by NWS ${head[1]!.slice(1)}`, description: lead + body, instruction: null, references: earlier.map((m) => ({ identifier: m.raw.properties.id, sent: m.raw.properties.sent })), parameters: { ...(line && { VTEC: [line] }), ...(headline && { NWSheadline: [headline] }) },
           } } });
         };
         if (head[5]!.startsWith("SPS")) return add(`SPS ${head[1]} ${all.length}`, "Special Weather Statement", "NEW", NaN, NaN);

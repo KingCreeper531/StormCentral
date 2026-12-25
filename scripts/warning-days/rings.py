@@ -13,7 +13,7 @@ for arg in sys.argv[1:]:
     d = json.load(open(file))
     tz = {p: ZoneInfo(z) for p, z in d["days"]}
     # What was on already at the start isn't a ring of that moment.
-    r = [x for x in d["rings"] if x["t"] > U(start) + 180_000]
+    r = [x for x in d["rings"] if not x.get("silent") and x["t"] > U(start) + 180_000]
     n = collections.Counter((x["p"], dt.datetime.fromtimestamp(x["t"] / 1000, tz[x["p"]]).date()) for x in r)
     v = sorted(n.values())
     s = collections.Counter(x["says"] for x in r)
