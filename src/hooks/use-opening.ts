@@ -141,7 +141,12 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const timeZone = usePlaceZone();
   const local = useLocalAlerts();
   const { here, around, answered, latest, othersAt: othersTold } = useKnownAlerts(local);
-  const national = useNationalAlerts();
+  // A storm may lead here: then the page says whether a warning is out, and only the country's list knows of one whose
+  // edge is right beside the place. (The storms are asked for below; this only looks at the answer.)
+  const mode = usePageMode();
+  const coming = useIncomingStorms(false).data;
+  const example = isExample(loc);
+  const national = useNationalAlerts(mode === "daily" && estimate && !example && !!(coming?.storms.length || coming?.passing?.length));
   const lookingBack = useAppStore((s) => s.archiveAt != null);
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
   const hazards = useHazards(false);
@@ -155,7 +160,6 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
-  const example = isExample(loc);
   const { storms, passing, turning, over, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
 
   const unknown = usePlaceUnknown(local, answered, now);
@@ -184,14 +188,18 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   const checkedAt = trueTime(knownAt(local));
   const old = useListOld(local, now);
+  const nationalOld = useListOld(national, now);
+  const nationalAt = national.data ? trueTime(knownAt(national)) : 0;
+  // Not from the archive that stands in for it, which may lack one.
+  const country = useMemo(() => ({ at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from }), [nationalAt, nationalOld, national.data]);
   const canadaAt = trueTime(canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, elsewhere, country, unknown, storms, passing, turning, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
@@ -224,7 +232,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   return {
     opening,
-    known: isAnswered(opening) && canada !== "loading" && canada !== "unknown",
+    known: isAnswered(opening) && opening.notice?.about !== "beside" && canada !== "loading" && canada !== "unknown",
     tone: opening.calm ? "sky" : "frame",
     tracks,
     unshown,

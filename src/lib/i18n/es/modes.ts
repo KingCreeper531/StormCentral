@@ -81,8 +81,6 @@ export const MODES: Record<string, string> = {
     "No hay barridos recientes de {site}. Es posible que el radar esté en mantenimiento.",
   "Show national mosaic": "Mostrar mosaico nacional",
   "NEXRAD mosaic, {product}": "Mosaico NEXRAD, {product}",
-  "Warnings missing on the map": "Faltan avisos en el mapa",
-  "The list for the whole country could not be loaded": "No se pudo cargar la lista de todo el país",
   "Warnings and radar layers": "Avisos y capas del radar",
   "Warnings & layers": "Avisos y capas",
 

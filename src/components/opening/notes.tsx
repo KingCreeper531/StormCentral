@@ -221,12 +221,12 @@ export function StormLead({
  * "we can't check warnings" already leads, or a watch is shown.
  */
 export function CheckLine({ model: m, className }: { model: Pick<Model, "opening">; className?: string }) {
-  const { noWarnings, notice, kind } = m.opening;
+  const { noWarnings, notice, kind, official } = m.opening;
   // Said beside the storm that leads (officialNow).
-  if (kind === "storm" && noWarnings) return null;
+  if (kind === "storm" && (noWarnings || official?.is === "ran")) return null;
   const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
   if (!line) return null;
-  const Icon = noWarnings ? ShieldCheck : notice?.about === "uncovered" ? Globe : notice?.about === "partial" ? Info : Clock;
+  const Icon = noWarnings ? ShieldCheck : notice?.about === "beside" ? TriangleAlert : notice?.about === "uncovered" ? Globe : notice?.about === "partial" ? Info : Clock;
   return (
     <div {...WARNING_LINE} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem] md:pt-[13px] md:pb-3.5", className)}>
       <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />

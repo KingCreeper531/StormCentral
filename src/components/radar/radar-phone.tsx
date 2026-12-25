@@ -194,9 +194,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
-  else if ((notice?.about === "uncovered" || notice?.about === "partial") && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
-  // The place's own answer is fine, and stands at the top: only the map's list is missing.
-  else if (warningsFailed && opening.opening.official) line = { title: t("Warnings missing on the map"), sub: t("The list for the whole country could not be loaded"), press: () => onOpen("alerts") };
+  else if ((notice?.about === "uncovered" || notice?.about === "partial" || notice?.about === "beside") && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else if (!national.data || warningsOld || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
   // Nor from an archive that stands in for the NWS's list.
