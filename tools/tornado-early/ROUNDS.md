@@ -357,3 +357,9 @@ The chance itself wins 50.7 in the same pairs. 1,121 tornadoes on 138 days.
 - **Not tested:** the column's height, several numbers together, ZDR near the ground, a network on the ZDR picture.
 - **Empty values:** 4,636 of 133,862 places. 2,630 of them are from the first 90 minutes after 12 UTC, before the day's first melting level is there; 1,347 because the radars didn't see that height or a file was missing; 659 because no file, or no melting level, was there in time.
 - The values for the 252 days are in `updraft/` on `tornado-tables`. Three machines made them; one day made on two of them is the same in every value.
+
+## Version 4's models, kept, and the 188 days begun
+
+2026-12-25 09:51 UTC. Learned again from the same 438 days (20 tree models, 10 networks, 10 curves). On 20 days drawn from version 4's own they give its chances again, farthest apart 2e-12, so they are version 4's. Their hashes: `results/models-4.sha256`; the files themselves (14 MB packed) aren't in git.
+
+Then the reading of the 188 days began (`to-read/version-2.txt` without the reserve, in the drawn order). Their tables are made without the truth. The 119 reserve days stay unread.
