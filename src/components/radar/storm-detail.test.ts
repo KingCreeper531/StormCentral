@@ -69,6 +69,13 @@ describe("a storm too far from its radar to tell", () => {
   });
 });
 
+describe("where to look", () => {
+  it("stands on the card only when there is something to say", () => {
+    expect(detail(far, { look: "From a window in Culbertson, look east." })).toContain("From a window in Culbertson, look east.");
+    expect(detail(far)).not.toContain("window");
+  });
+});
+
 describe("the list of storm reports", () => {
   const report = (id: string, km: number, minutesAgo: number) => ({ id, kind: "hail", typeText: "HAIL", ...destination(CULBERTSON, 90, km), time: new Date(NOW - minutesAgo * 60_000).toISOString(), place: `1 N ${id}`, state: "NE" }) as unknown as StormReport;
   const say = (reports: StormReport[]) => words(renderToString(createElement(StormReportsList, { reports, hours: 6, now: NOW, timeZone: "America/Chicago", location: CULBERTSON, selectedId: null, onSelect: () => {} })));
