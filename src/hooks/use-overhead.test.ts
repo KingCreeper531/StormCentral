@@ -110,6 +110,7 @@ it("a look without an answer doesn't say that the storm has turned away, nor doe
   await again.close();
 });
 
+let tone = "";
 /** Daily with the storm tracking's own answers: until when nothing dry is said with this one, made then, or null. `wrong`: how many minutes the device's clock is fast, which nobody has said yet. */
 function dailyAsked(wrong = 0) {
   vi.setSystemTime(NOW + wrong * MIN);
@@ -126,15 +127,17 @@ function dailyAsked(wrong = 0) {
     seen = { m, until: useDoubt(m) };
     return null;
   };
-  const at = async (minutes: number, { storms, made, estimate = true }: { storms?: number[]; made?: number; estimate?: boolean } = {}, place = useAppStore.getState().location) => {
+  const at = async (minutes: number, { storms, made, national, estimate = true }: { storms?: number[]; made?: number; national?: object[]; estimate?: boolean } = {}, place = useAppStore.getState().location) => {
     const { lat, lon } = place;
     await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + (minutes + wrong) * MIN - Date.now())));
     await act(async () => {
       useAppStore.setState({ location: place });
       client.setQueryData(qk.localAlerts(place), { alerts: [], updated: "" });
       if (storms) client.setQueryData(["stormEta", Math.round(lat * 100) / 100, Math.round(lon * 100) / 100], { storms: storms.map((x) => ({ id: "a", arrivesAt: NOW + x * MIN, level: 2, lat, lon: lon - 0.3, headingDeg: 90, speedKt: 30, tvs: null })), updated: new Date(NOW + (made ?? minutes) * MIN).toISOString() });
+      if (national) client.setQueryData(qk.nationalAlerts, { alerts: national, updated: new Date(NOW + minutes * MIN).toISOString() });
       root.render(createElement(QueryClientProvider, { client }, createElement(Page, { estimate })));
     });
+    tone = seen!.m.tone;
     return [seen!.m.trackStatus, seen!.until && Math.floor((seen!.until - NOW) / MIN)];
   };
   return { at, close: () => act(async () => (root.unmount(), client.clear())) };
@@ -168,6 +171,26 @@ it("an old list's storm counts where nobody had a newer one; where another tab h
   expect(await at(116, { storms: [] })).toEqual(["ready", null]);
   await close();
   useAppStore.setState({ location: HERE });
+});
+
+it("a storm that isn't shown at the example's place is remembered there for its hour too", async () => {
+  const { at, close } = dailyAsked();
+  expect(await at(0, { storms: [16] })).toEqual(["ready", 76]);
+  for (const minutes of [18, 75]) expect(await at(minutes, { storms: [] }), `minute ${minutes}`).toEqual(["ready", 76]);
+  expect(await at(77, { storms: [] })).toEqual(["ready", null]);
+  await close();
+});
+
+it("the storm of a neighbour's Tornado Warning that heads for the example's place counts there, also when the tracking doesn't have it", async () => {
+  // The warned area ends 9 miles west of the place; the storm in it moves east at 40 knots.
+  const ring = [[-97.9, 35.1], [-97.6, 35.1], [-97.6, 35.35], [-97.9, 35.35], [-97.9, 35.1]];
+  const [sent, ends] = [-2, 40].map((minutes) => new Date(NOW + minutes * MIN).toISOString());
+  const warning = { id: "n", event: "Tornado Warning", headline: null, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent, effective: sent, expires: ends, ends, areaDesc: "", sender: "NWS", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 120, source: "nws", geometry: { type: "Polygon", coordinates: [ring] }, motion: { time: sent, headingDeg: 90, speedKt: 40, positions: [[-97.8, HERE.lat]] } };
+  const { at, close } = dailyAsked();
+  expect([await at(0, { storms: [], national: [warning] }), tone]).toEqual([["ready", 84], "frame"]);
+  // It has arrived, and the warning was cancelled.
+  expect(await at(26, { storms: [], national: [] })).toEqual(["ready", 84]);
+  await close();
 });
 
 it("customizing the page, which leaves the tracking out, doesn't say that the storm has turned away", async () => {
