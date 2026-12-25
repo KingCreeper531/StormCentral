@@ -6,14 +6,21 @@ Learned on 2011 to 2016 only, tested once on 2017 and 2018. Forest, predictors a
 
 **The same mix.** The false share depends on how many objects without a tornado are in the test. Not all volumes without a tornado are read, only a random part, and each stands for as many as were left out. On top of that every number is given twice: as our mix comes out, and with the objects without a tornado weighted so that 7.4 of 100 are tornadic. **The second one is held against the limits.**
 
-| | Faithful: all of them | Fallen short: any of them |
-|---|---|---|
-| CSI at 50% | 0.33 or more | under 0.30 |
-| Found of 100 at 50% | 50 or more | under 45 |
-| False of 100 at 50% | 55 or less | over 60 |
-| Area under the ROC curve | 0.87 or more | under 0.85 |
+| At a probability of | Found of 100 | Right of 100 of those said | CSI | The paper (found, right) |
+|---|---|---|---|---|
+| 50% | 50 to 63 | 45 to 58 | 0.33 or more | 57, 50 |
+| 70% | 30 or more | 62 or more | | 37, 68 |
+| **80%** | **22 or more** | **70 or more** | | 28, 76 |
+| 90% | 8 or more | 80 or more | | 13, 88 |
 
-In between: "nearly", with the reasons looked for before the next step.
+And the area under the ROC curve 0.87 or more, and the highest shear the most important predictor.
+
+- **Faithful:** the rows of 50% and 80%, the area and the predictor, all with their middle values. The rows of 70% and 90% are read off a small chart and hang on few cases; missing one of them is reported and looked into, but doesn't decide.
+- **Better than a row's upper end** isn't a failure. A CSI over 0.42 means: look for a leak first.
+- The higher levels matter most, because at a few marks a day only the highest probabilities make marks.
+- One repair is allowed. If it still falls short after that, there is no contest under TORP's name.
+
+(Changed at 03:40 UTC on 2026-12-25, before anything had been learned: the levels above 50% and the upper ends, after the keeper's notes and the second reader. The first version is in this file's history.)
 
 **Signs that it is the same kind of model** (looked at, not decisive): the highest shear is the most important predictor by far; the Weather Service's Western Region is much weaker (paper: 17 found, 85 false of 100); tornadoes of EF2 and more get higher probabilities.
 
@@ -23,4 +30,4 @@ In between: "nearly", with the reasons looked for before the next step.
 - The years are apart, so no storm is on both sides.
 - Tornadic points *are* placed by the report, in the paper too: the strongest shear within 10 km of it. The automatic objects aren't. So the numbers are also given for the automatic objects alone.
 
-**If it falls short,** the reason is looked for on 2011 to 2016 by cross-validation with whole days left out. The test years aren't used for choosing anything; they are counted again only after a change that has been written down here with its reason.
+**What the paper leaves open** is settled on 2011 to 2016 only, in folds by year. If it falls short, the reason is looked for there too. The test years aren't used for choosing anything; they are counted again only after a change that has been written down here with its reason.

@@ -6,6 +6,11 @@ Our rebuild of TORP's published recipe: from one lowest scan to objects with the
   nearest_peak(work, lat, lon, km)          the strongest shear around a place, for reports
   predictors(work, ray, gate)               NAMES' values
 """
+import os
+import struct
+import subprocess
+import threading
+
 import numpy as np
 from numba import njit
 
@@ -28,165 +33,37 @@ TABLE2 = (
 # ---- unfolding ----
 
 
-@njit(cache=True)
-def _root(up, i):
-    while up[i] != i:
-        up[i] = up[up[i]]
-        i = up[i]
-    return i
+class Unfolder:
+    """The app's own unfolding (unfold.ts) in a Node process. A scan it fails on is None."""
+
+    def __init__(self):
+        self.p = subprocess.Popen(["node", f"{os.path.dirname(os.path.abspath(__file__))}/unfold.cjs"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+    def __call__(self, v, nyq, first, el):
+        ok = np.isfinite(v)
+        vn = np.where(np.isfinite(nyq) & (nyq > 4), nyq, np.nanmedian(nyq)).astype("<f4")
+        level = np.where(ok, np.clip(np.round(np.nan_to_num(v) * 2) + 129, 2, 255), 0).astype(np.uint8)
+        # Written beside the reading, or both sides wait for each other.
+        t = threading.Thread(target=lambda: (self.p.stdin.write(struct.pack("<HHff", *v.shape, first, el) + vn.tobytes() + level.tobytes()), self.p.stdin.flush()))
+        t.start()
+        b = self.p.stdout.read(v.size)
+        t.join()
+        if len(b) < v.size:
+            raise RuntimeError("the unfolding stopped")
+        k = np.frombuffer(b, np.int8).reshape(v.shape)
+        if k[0, 0] == -128:
+            raise ValueError("couldn't be unfolded")
+        return np.where(ok, v + 2 * k * vn[:, None], np.nan).astype(np.float32)
 
 
-@njit(cache=True)
-def _regions(v, vn):
-    """Neighbouring gates under 0.4 Vn apart are one region."""
-    na, ng = v.shape
-    up = np.arange(na * ng)
-    for a in range(na):
-        b = (a + 1) % na
-        for g in range(ng):
-            x = v[a, g]
-            if np.isnan(x):
-                continue
-            if g + 1 < ng and abs(v[a, g + 1] - x) < 0.4 * vn[a]:
-                i, j = _root(up, a * ng + g), _root(up, a * ng + g + 1)
-                if i != j:
-                    up[max(i, j)] = min(i, j)
-            if abs(v[b, g] - x) < 0.4 * vn[a]:
-                i, j = _root(up, a * ng + g), _root(up, b * ng + g)
-                if i != j:
-                    up[max(i, j)] = min(i, j)
-    lab = np.full((na, ng), -1, np.int64)
-    ids = np.full(na * ng, -1, np.int64)
-    n = 0
-    for a in range(na):
-        for g in range(ng):
-            if np.isnan(v[a, g]):
-                continue
-            r = _root(up, a * ng + g)
-            if ids[r] < 0:
-                ids[r] = n
-                n += 1
-            lab[a, g] = ids[r]
-    return lab, n
+_unfolder = None
 
 
-@njit(cache=True)
-def _edges(v, vn, lab, reach):
-    """Pairs of neighbouring gates of different regions, also across up to `reach` empty gates: (region, region, folds between them)."""
-    na, ng = v.shape
-    P, Q, D = [], [], []
-    for a in range(na):
-        b = (a + 1) % na
-        for g in range(ng):
-            p = lab[a, g]
-            if p < 0:
-                continue
-            for k in range(1, reach + 2):
-                if g + k >= ng:
-                    break
-                q = lab[a, g + k]
-                if q >= 0:
-                    if q != p:
-                        P.append(p); Q.append(q); D.append((v[a, g + k] - v[a, g]) / (2 * vn[a]))
-                    break
-            for k in range(1, 3):
-                c = (a + k) % na
-                q = lab[c, g]
-                if q >= 0:
-                    if q != p:
-                        P.append(p); Q.append(q); D.append((v[c, g] - v[a, g]) / (2 * vn[a]))
-                    break
-    return np.array(P), np.array(Q), np.array(D)
-
-
-def _join(n, size, P, Q, D):
-    """The folds of each region: rounds in which every group joins the neighbour it shares the longest border with."""
-    fold, group = np.zeros(n, np.int64), np.arange(n)
-    for _ in range(40):
-        p, q = group[P], group[Q]
-        d = D + fold[Q] - fold[P]
-        keep = p != q
-        if not keep.any():
-            break
-        P, Q, D, p, q, d = P[keep], Q[keep], D[keep], p[keep], q[keep], d[keep]
-        swap = p > q
-        p, q, d = np.where(swap, q, p), np.where(swap, p, q), np.where(swap, -d, d)
-        key, inv, cnt = np.unique(p * n + q, return_inverse=True, return_counts=True)
-        # The number of folds most of the border asks for.
-        k = np.round(np.bincount(inv, d) / cnt).astype(np.int64)
-        order = np.argsort(-cnt, kind="stable")
-        fold, group, moved = _merge(n, key[order], k[order], fold, group, size)
-        if not moved:
-            break
-    return fold, group
-
-
-@njit(cache=True)
-def _merge(n, key, k, fold, group, size):
-    """One round, longest border first; a group takes part in at most one joining a round, so that borders are counted anew after it."""
-    busy, to, by = np.zeros(n, np.bool_), np.arange(n), np.zeros(n, np.int64)
-    big = np.zeros(n)
-    for r in range(n):
-        big[group[r]] += size[r]
-    moved = 0
-    for i in range(len(key)):
-        p, q = key[i] // n, key[i] % n
-        if busy[p] or busy[q]:
-            continue
-        busy[p] = busy[q] = True
-        # q's folds are to be lowered by k to fit p.
-        if big[p] >= big[q]:
-            to[q], by[q] = p, -k[i]
-        else:
-            to[p], by[p] = q, k[i]
-        moved += 1
-    for r in range(n):
-        g = group[r]
-        fold[r] += by[g]
-        group[r] = to[g]
-    return fold, group, moved
-
-
-def unfold(v, nyq):
-    """The velocity plus whole folds: regions joined along their borders, then every group against the wind of the whole sweep."""
-    vn = np.where(np.isfinite(nyq) & (nyq > 4), nyq, np.nanmedian(nyq) if np.isfinite(nyq).any() else 1e6).astype(np.float64)
-    lab, n = _regions(v, vn)
-    if not n:
-        return v
-    size = np.bincount(lab[lab >= 0], minlength=n).astype(np.float64)
-    P, Q, D = _edges(v, vn, lab, 4)
-    fold, group = _join(n, size, P, Q, D) if len(P) else (np.zeros(n, np.int64), np.arange(n))
-    a, g = np.nonzero(lab >= 0)
-    r = lab[a, g]
-    u = v[a, g] + 2 * vn[a] * fold[r]
-    big = np.bincount(group, size, minlength=n)
-    # The wind: a cosine around the radar for each 20 km of range, from the groups as they are, a few times over.
-    az, band = np.radians((a + 0.5) * 360 / v.shape[0]), np.minimum(((R0 + g * DR) // 20000).astype(int), 7)
-    X = np.stack([np.cos(az), np.sin(az)], 1)
-    gr = group[r]
-    move = np.zeros(n, np.int64)
-    for _ in range(4):
-        w = u + 2 * vn[a] * move[gr]
-        fit, had = np.zeros(len(u)), None
-        for b in range(8):
-            m = band == b
-            use = m & (big[gr] > 200)
-            if use.sum() < 500:
-                if had is not None:
-                    fit[m] = X[m] @ had
-                continue
-            c = np.linalg.solve(X[use].T @ X[use] + 1e-3 * use.sum() * np.eye(2), X[use].T @ w[use])
-            speed = np.hypot(*c)
-            had = c * min(1, 45 / max(speed, 1e-6))
-            fit[m] = X[m] @ had
-        off = np.bincount(gr, (w - fit) / (2 * vn[a]), minlength=n) / np.maximum(big, 1)
-        step = -np.round(off).astype(np.int64)
-        if not step.any():
-            break
-        move += step
-    out = np.full(v.shape, np.nan, np.float32)
-    out[a, g] = u + 2 * vn[a] * move[gr]
-    return out
+def unfold(v, nyq, first=R0 / 1000, el=0.5):
+    global _unfolder
+    if _unfolder is None or _unfolder.p.poll() is not None:
+        _unfolder = Unfolder()
+    return _unfolder(v, nyq, first, el)
 
 
 # ---- medians, slopes ----
@@ -336,7 +213,7 @@ def _objects(az, m, least, thr):
 
 def prepare(s, need=2 / 3):
     w = {k: median3(s[k]) for k in ("SW", "REF", "ZDR", "PHI", "RHO")}
-    w["raw"] = unfold(s["VEL"], s["nyq"])
+    w["raw"] = unfold(s["VEL"], s["nyq"], el=s["el"])
     w["VEL"] = median3(w["raw"])
     w["need"], w["naz"] = need, s["naz"]
     w["shear"] = shear(w["VEL"], need)

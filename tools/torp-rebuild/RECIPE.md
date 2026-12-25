@@ -14,7 +14,7 @@ TORP is NOAA NSSL's Tornado Probability Algorithm. Its trained model isn't publi
 |---|---|---|
 | Radar | Level II, one radar, 0.5° tilt; "very limited testing" from 0.3 to 1.9° [P 3a1, 4] | The lowest scan, 0 to 0.75°; velocity from the Doppler cut, the rest from the surveillance cut before it |
 | Cleaning | 3 × 3 median on every field [P 3a1], where at least 5 of the 8 gates around are there [M 2] | The same |
-| Unfolding | The radar network's own two-dimensional method (Build 19) [P 3a1] | Our own in two dimensions: regions joined along their longest borders, then set against the wind of the whole sweep. **Open:** theirs differs, and the paper calls bad velocity its biggest source of false alarms |
+| Unfolding | The radar network's own two-dimensional method (Build 19) [P 3a1] | The app's own, `unfoldSweep` on main, lowest tilt only, the same for all years (unfold.ts). **Open:** theirs differs, and the paper calls bad velocity its biggest source of false alarms |
 | Azimuthal shear | Least squares plane, 2,500 m across and 750 m deep, equal weights, at least 3 × 3 gates, at most 51 rays [M 3] | The same. Our rule for the number of rays gives [M]'s own turning points (3 rays from 72 km on, 51 rays to 6 km) |
 | Range shear ("DivShear") | 750 m across, 1,500 m deep [M 3] | The same |
 | Slopes of the other fields | Azimuth, range and total, "following Mahalik" [P 3a1]. **Open:** kernel | The two kernels above, total = length of both |
