@@ -1,0 +1,90 @@
+Medians, and the share that couldn't be measured
+  cell_km    giant     74.08  small     74.08   missing   0%   0%
+  people     giant   9593.00  small  11149.00   missing   0%   0%
+  age        giant     70.49  small     67.75   missing   0%   0%
+  sun        giant     29.69  small     27.89   missing   0%   0%
+  mesh       giant      1.67  small      1.15   missing   0%   0%
+  std        giant     35.93  small     27.08   missing   1%   2%
+  wide       giant      3.79  small      3.90   missing   1%   1%
+  rot        giant     13.53  small     11.61   missing   1%   1%
+  mincc      giant     -0.97  small     -0.98   missing   1%   1%
+  right      giant      5.15  small      3.52   missing   1%   2%
+  wide40     giant      3.18  small      3.14   missing   1%   1%
+  rot_early  giant     13.00  small     11.12   missing   1%   1%
+  lowcc      giant      0.40  small      0.00   missing   1%   1%
+  off        giant      7.63  small      6.74   missing   1%   2%
+  volumes    giant      6.00  small      6.00   missing   1%   1%
+  bias       giant      0.12  small      0.11   missing   1%   1%
+  cape       giant   1680.00  small   1420.00   missing   1%   1%
+  shear      giant     21.79  small     20.65   missing   1%   1%
+  srh3       giant    159.00  small    155.00   missing   1%   1%
+  error of mesh: 0.12, 0.22 of the difference between storms of one set
+  error of std: 2.71, 0.26 of the difference between storms of one set
+
+The tools alone (distance, people, age accounted for)
+  mesh   2.93 (2.30 to 3.74), p 4.8e-18, 336 sets, 114 spells
+  std    2.05 (1.59 to 2.65), p 3.4e-08, 332 sets, 111 spells
+
+== wide
+  without the tools  0.98 (0.77 to 1.23), p 0.84, 332 sets, 111 spells
+  BESIDE THE TOOLS   0.72 (0.53 to 0.97), p 0.03, 332 sets, 111 spells | Holm 0.06 | redrawn [0.5  0.96]
+  just stronger      1.15 (0.94 to 1.40), p 0.18, 346 sets, 134 spells | redrawn [0.96 1.41]
+  real / fake        0.63 [0.42 0.88]
+  just watched       0.96 (0.78 to 1.17), p 0.68, 382 sets, 140 spells
+  tools' error out   0.67 (0.49 to 0.92), p 0.013, 332 sets, 111 spells
+  second: wide40     0.67 (0.50 to 0.89), p 0.0067, 332 sets, 111 spells
+  without 2024-05-08  0.75 (0.55 to 1.01), p 0.062, 321 sets, 111 spells
+  days nobody used    0.91 (0.56 to 1.49), p 0.71, 99 sets, 47 spells
+  2.5 in or more      0.86 (0.59 to 1.27), p 0.45, 178 sets, 72 spells
+  2 places or more    0.77 (0.53 to 1.13), p 0.19, 208 sets, 83 spells
+  45 to 90 km         0.66 (0.46 to 0.95), p 0.026, 165 sets, 75 spells
+  with the air        0.69 (0.50 to 0.93), p 0.017, 332 sets, 111 spells
+  150 km and 1 hour   0.77 (0.47 to 1.28), p 0.32, 148 sets, 72 spells
+
+== rot
+  without the tools  2.17 (1.68 to 2.80), p 3.6e-09, 332 sets, 111 spells
+  BESIDE THE TOOLS   1.51 (1.14 to 2.00), p 0.0037, 332 sets, 111 spells | Holm 0.015 | redrawn [1.14 1.98]
+  just stronger      0.92 (0.72 to 1.17), p 0.48, 346 sets, 134 spells | redrawn [0.71 1.21]
+  real / fake        1.65 [1.04 2.56]
+  just watched       0.89 (0.70 to 1.12), p 0.32, 382 sets, 140 spells
+  tools' error out   1.43 (1.08 to 1.89), p 0.013, 332 sets, 111 spells
+  second: rot_early  1.25 (0.94 to 1.67), p 0.13, 331 sets, 111 spells
+  without 2024-05-08  1.44 (1.11 to 1.88), p 0.0071, 321 sets, 111 spells
+  days nobody used    1.34 (0.78 to 2.28), p 0.29, 99 sets, 47 spells
+  2.5 in or more      1.75 (1.11 to 2.78), p 0.017, 178 sets, 72 spells
+  2 places or more    1.54 (1.07 to 2.21), p 0.019, 208 sets, 83 spells
+  45 to 90 km         1.14 (0.76 to 1.71), p 0.51, 165 sets, 75 spells
+  with the air        1.50 (1.15 to 1.95), p 0.0027, 332 sets, 111 spells
+  150 km and 1 hour   1.30 (0.86 to 1.95), p 0.21, 148 sets, 72 spells
+
+== mincc
+  without the tools  2.20 (1.75 to 2.77), p 1.4e-11, 331 sets, 111 spells
+  BESIDE THE TOOLS   1.41 (1.08 to 1.83), p 0.011, 331 sets, 111 spells | Holm 0.034 | redrawn [1.08 1.83]
+  just stronger      0.97 (0.77 to 1.24), p 0.82, 346 sets, 134 spells | redrawn [0.75 1.29]
+  real / fake        1.45 [1.03 2.05]
+  just watched       1.03 (0.85 to 1.24), p 0.77, 382 sets, 140 spells
+  tools' error out   1.36 (1.04 to 1.77), p 0.022, 331 sets, 111 spells
+  second: lowcc      1.17 (0.96 to 1.43), p 0.12, 331 sets, 111 spells
+  without 2024-05-08  1.46 (1.13 to 1.89), p 0.0036, 320 sets, 111 spells
+  days nobody used    2.04 (1.30 to 3.21), p 0.0021, 98 sets, 47 spells
+  2.5 in or more      1.42 (1.01 to 2.00), p 0.041, 178 sets, 72 spells
+  2 places or more    1.24 (0.89 to 1.73), p 0.21, 207 sets, 83 spells
+  45 to 90 km         1.47 (1.09 to 1.98), p 0.012, 165 sets, 75 spells
+  with the air        1.33 (1.00 to 1.76), p 0.049, 331 sets, 111 spells
+  150 km and 1 hour   1.44 (0.97 to 2.15), p 0.073, 148 sets, 72 spells
+
+== right
+  without the tools  1.22 (0.99 to 1.49), p 0.058, 328 sets, 110 spells
+  BESIDE THE TOOLS   1.07 (0.85 to 1.35), p 0.56, 328 sets, 110 spells | Holm 0.56 | redrawn [0.84 1.32]
+  just stronger      1.02 (0.86 to 1.21), p 0.82, 335 sets, 133 spells | redrawn [0.86 1.23]
+  real / fake        1.05 [0.74 1.41]
+  just watched       0.85 (0.71 to 1.01), p 0.062, 370 sets, 138 spells
+  tools' error out   1.06 (0.84 to 1.33), p 0.61, 328 sets, 110 spells
+  second: off        0.76 (0.56 to 1.03), p 0.078, 328 sets, 110 spells
+  without 2024-05-08  1.00 (0.82 to 1.21), p 0.96, 317 sets, 110 spells
+  days nobody used    1.11 (0.83 to 1.48), p 0.48, 97 sets, 46 spells
+  2.5 in or more      1.30 (0.88 to 1.92), p 0.2, 175 sets, 72 spells
+  2 places or more    1.28 (0.96 to 1.71), p 0.094, 205 sets, 82 spells
+  45 to 90 km         0.91 (0.67 to 1.25), p 0.56, 164 sets, 75 spells
+  with the air        1.05 (0.83 to 1.33), p 0.66, 328 sets, 110 spells
+  150 km and 1 hour   1.25 (0.82 to 1.89), p 0.29, 147 sets, 72 spells

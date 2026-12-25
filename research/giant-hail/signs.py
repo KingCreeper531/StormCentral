@@ -132,9 +132,9 @@ def storm(r):
             ok = np.isfinite(a)
             # A sign needs 3 volumes. The two halves (every other volume) show how large its error is.
             o[k] = np.median(a[ok]) if ok.sum() >= 3 else np.nan
-            if k == "rot":  # the second measure: only 42 to 25 minutes before
+            if k in ("rot", "mincc"):  # the same from 42 to 25 minutes before only
                 e = a[ok & np.array([v["t"] <= r["t"] - 1500 for v in V], bool)]
-                o["rot_early"] = np.median(e) if len(e) >= 2 else np.nan
+                o[k + "_early"] = np.median(e) if len(e) >= 2 else np.nan
             if k in ("std", "rot", "wide", "mincc"):
                 b = a[ok]
                 o[k + "_1"], o[k + "_2"] = (np.median(b[0::2]), np.median(b[1::2])) if ok.sum() >= 4 else (np.nan, np.nan)
