@@ -1,7 +1,7 @@
 /**
  * NWS event names in Spanish, as the NWS itself words them (Warning = Aviso,
  * Watch = Vigilancia, Advisory = Advertencia, Statement = Declaración).
- * Unknown events stay in English. Keep in step with Lang.java EVENTS (nws-events.test.ts checks).
+ * Its own dictionary: https://www.weather.gov/mfl/EngSpaDict. Unknown events stay in English. Keep in step with Lang.java EVENTS (nws-events.test.ts checks).
  */
 import type { Lang } from "./lang";
 
@@ -32,7 +32,7 @@ const ES: Record<string, string> = {
   "Winter Storm Watch": "Vigilancia de tormenta invernal",
   "Winter Weather Advisory": "Advertencia de tiempo invernal",
   "Blizzard Warning": "Aviso de ventisca",
-  "Snow Squall Warning": "Aviso de chubasco de nieve",
+  "Snow Squall Warning": "Aviso de turbonada de nieve",
   "Lake Effect Snow Warning": "Aviso de nieve por efecto de lago",
   "Avalanche Warning": "Aviso de avalancha",
   "Ice Storm Warning": "Aviso de tormenta de hielo",
@@ -66,8 +66,8 @@ const ES: Record<string, string> = {
   "Severe Weather Statement": "Declaración de tiempo severo",
   "Small Craft Advisory": "Advertencia para embarcaciones pequeñas",
   "Special Marine Warning": "Aviso marítimo especial",
-  "Gale Warning": "Aviso de vendaval",
-  "Gale Watch": "Vigilancia de vendaval",
+  "Gale Warning": "Aviso de vientos de galerna",
+  "Gale Watch": "Vigilancia de vientos de galerna",
   "Storm Warning": "Aviso de tormenta",
   "Beach Hazards Statement": "Declaración de peligros en la playa",
   "Rip Current Statement": "Declaración de corrientes de resaca",
@@ -83,7 +83,7 @@ const ES_OF: Record<string, string> = {
   "Air Quality": "calidad del aire",
   "Arctic Outflow": "viento ártico",
   Blizzard: "ventisca",
-  "Blowing Snow": "nieve levantada por el viento",
+  "Blowing Snow": "nieve impulsada por el viento",
   "Coastal Flooding": "inundación costera",
   Cold: "frío",
   "Dust Storm": "tormenta de polvo",
@@ -92,9 +92,9 @@ const ES_OF: Record<string, string> = {
   Fog: "niebla",
   "Freezing Drizzle": "llovizna helada",
   "Freezing Rain": "lluvia helada",
-  "Freezing Spray": "rocío helado",
+  "Freezing Spray": "rocío marino congelado",
   Frost: "escarcha",
-  Gale: "vendaval",
+  Gale: "vientos de galerna",
   Heat: "calor",
   "High Water Level": "nivel alto del agua",
   Hurricane: "huracán",
@@ -103,7 +103,7 @@ const ES_OF: Record<string, string> = {
   Rainfall: "lluvia intensa",
   "Severe Thunderstorm": "tormenta eléctrica severa",
   Smog: "esmog",
-  "Snow Squall": "chubasco de nieve",
+  "Snow Squall": "turbonada de nieve",
   Snowfall: "nevada",
   Squall: "turbonada",
   Storm: "tormenta",
