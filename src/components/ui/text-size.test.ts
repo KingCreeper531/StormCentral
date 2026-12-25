@@ -33,3 +33,21 @@ it("keeps the button beside a section's heading on the page: its box can't be wi
   // The button wraps, but only in a box that ends: "Guardar el actual" made the alerts page wider than a small phone.
   expect(readFileSync(path.join(root, "ui/section.tsx"), "utf8")).toContain('{action && <div className="max-w-full shrink-0">');
 });
+
+it("keeps a credit's link off the one in the line above it: a finger's tap there opened the wrong site", () => {
+  // 12 px letters in 16 px lines, or 13 in 20: more than half a line of padding covers the middle of the next line.
+  const padding = readFileSync(path.join(root, "ui/open-meteo-links.tsx"), "utf8").match(/pointer-coarse:py-([\d.]+)/)![1];
+  expect(Number(padding) * 4).toBeLessThan(8);
+});
+
+it("keeps titles, verdicts and rows on a small phone at twice the text size", () => {
+  // "Configuración" and "Vuela con precaución" ran off a 320 px page and made it wider; "Hide these buttons" ran out of
+  // its button, "Open radar" out of the map, and a detail's first line was cut in the middle of a word.
+  const has = (f: string, c: string) => expect(readFileSync(path.join(root, f), "utf8"), f).toContain(c);
+  has("ui/section.tsx", "max-[12rem]:text-[min(1.4375rem,12vw)]");
+  has("ui/status.tsx", "whitespace-nowrap max-[17rem]:whitespace-normal");
+  has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
+  has("daily/radar-bar.tsx", "size-[0.9375rem] max-[12rem]:hidden");
+  has("daily/chapter.tsx", "break-words hyphens-auto");
+  has("broadcast/one-window.tsx", "flex gap-[7px] max-[17rem]:flex-wrap");
+});
