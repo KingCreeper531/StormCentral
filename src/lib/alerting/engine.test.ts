@@ -694,7 +694,7 @@ describe("widget snapshot", () => {
     const top = (a: WeatherAlert) => widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", null, [flood, a], NOW).alert!.event;
     expect(top(tor)).toBe("Tornado Warning");
     // Only seen by radar: the emergency.
-    expect(top({ ...tor, tags: [] })).toBe("Flash Flood Warning");
+    expect(top({ ...tor, tags: [] })).toBe("Flash Flood Emergency");
   });
 
   it("carries the top unexpired alert without a forecast", () => {

@@ -9,7 +9,7 @@ import { lacksOutline, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { isExample } from "@/lib/first-visit";
-import { eventName } from "@/lib/i18n/nws-events";
+import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -82,8 +82,8 @@ export function AlertList({
               <HazardSwatch color={a.color} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
-                  {a.tags.slice(0, 2).map((tag) => (
+                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{alertName(t.lang, a)}</span>
+                  {tagsBeside(a).slice(0, 2).map((tag) => (
                     <AlertTag key={tag}>{tagLabel(tag)}</AlertTag>
                   ))}
                 </span>

@@ -34,7 +34,7 @@ const ready = (...areas: AutoArea[]): AutoOutlookState => ({ status: "ready", ou
 /** A small warning at the western edge of where the first area lies. */
 const [lat, lon] = middleOf(START + 4 * COLS + 1);
 const box = (d: number) => [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]];
-const tornado = { id: "tor", event: "Tornado Warning", rank: 120, source: "nws", color: "#f00", sent: iso(1), expires: iso(2), ends: iso(2), geometry: { type: "Polygon", coordinates: box(0.1) } } as unknown as WeatherAlert;
+const tornado = { id: "tor", event: "Tornado Warning", tags: [], rank: 120, source: "nws", color: "#f00", sent: iso(1), expires: iso(2), ends: iso(2), geometry: { type: "Polygon", coordinates: box(0.1) } } as unknown as WeatherAlert;
 
 describe("an official warning stays in the open text while it's in force", () => {
   const show = (step: ReturnType<typeof follow>, state: AutoOutlookState, at = now) =>

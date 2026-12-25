@@ -10,12 +10,12 @@
  */
 import { endsAt } from "./alerting/told";
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, calledEvent, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
+import { alertCategory, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import { eventName } from "./i18n/nws-events";
+import { alertName } from "./i18n/alert-name";
 import { isOfficialWarning, NEAR_KM, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
@@ -212,7 +212,7 @@ export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, 
 
 /** The name on the slab or row: an emergency goes by that name. */
 export function warningName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
-  return eventName(t.lang, calledEvent(a));
+  return alertName(t.lang, a);
 }
 
 /** Longer than this, "until" goes on a line of its own under the name. */

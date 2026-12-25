@@ -12,7 +12,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { canadaLangOf, canadaPage } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
 import { deviceLangs } from "@/lib/i18n/lang";
-import { eventName } from "@/lib/i18n/nws-events";
+import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
 import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/lib/geo";
@@ -159,11 +159,11 @@ export function AlertDetail({
   const today = useNow();
   const over = endsAt(a) < today;
   const past = over ? keyOfAlert(a) : null;
-  const event = eventName(t.lang, a.event);
+  const event = alertName(t.lang, a);
   const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
-  const tags = a.hazards.tornado ? a.tags.filter((tag) => tag !== "OBSERVED") : a.tags;
+  const tags = tagsBeside(a).filter((tag) => !a.hazards.tornado || tag !== "OBSERVED");
   const issued = (
     <>
       <p className="text-xs text-ink-3">{a.sender}</p>

@@ -8,7 +8,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
 import type { PlaceZone } from "@/lib/clock";
 import type { Translator } from "@/lib/i18n/core";
-import { eventName } from "@/lib/i18n/nws-events";
+import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
@@ -65,7 +65,7 @@ export function WarningSquares({
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6.375rem),1fr))] gap-2 p-3" aria-label={t("Warnings")}>
       {items.map((a) => {
         const r = reportsFor(a);
-        const event = eventName(t.lang, a.event);
+        const event = alertName(t.lang, a);
         const facts = [
           r.tornadoes ? t.plural(r.tornadoes, "{n} tornado", "{n} tornadoes") : null,
           r.maxHailIn ? t("{size} hail", { size: fmt.precip(r.maxHailIn * 25.4) }) : null,
@@ -74,7 +74,8 @@ export function WarningSquares({
         const selected = selectedId === a.id;
         const reports = r.reports.length > 0;
         // Canada's color is its word for how bad it will be.
-        const tag = a.tags[0] ? tagLabel(a.tags[0]) : canadaColor(a);
+        const [first] = tagsBeside(a);
+        const tag = first ? tagLabel(first) : canadaColor(a);
         return (
           // The square is the least it is: a tile with more to say is taller, with the others in its row.
           <li key={a.id} className="grid min-w-0 before:col-start-1 before:row-start-1 before:pb-[100%] before:content-['']">

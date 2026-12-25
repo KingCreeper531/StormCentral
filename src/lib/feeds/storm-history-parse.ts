@@ -133,6 +133,13 @@ export interface PointWarning {
   key: WarningKey | null;
 }
 
+/** An emergency by that name, as everywhere (i18n/alert-name): one that began as such has a "catastrophic" damage tag. The archive doesn't say here of one that became so later. */
+function named(w: Record<string, unknown>): string {
+  if (w.phenomena === "TO" && [w.issue_tornadodamagetag, w.issue_damagetag].includes("CATASTROPHIC")) return "Tornado Emergency";
+  if (w.phenomena === "FF" && w.issue_damagetag === "CATASTROPHIC") return "Flash Flood Emergency";
+  return typeof w.name === "string" && w.name ? w.name : `${w.phenomena} Warning`;
+}
+
 /** IEM's sbw_by_point JSON → the warnings in effect at some point of [start, end), earliest first. */
 export function parsePointWarnings(raw: unknown, start: number, end: number): PointWarning[] {
   const list = (raw as { sbws?: unknown })?.sbws;
@@ -152,7 +159,7 @@ export function parsePointWarnings(raw: unknown, start: number, end: number): Po
     const hail = num(w.issue_hailtag);
     const wind = num(w.issue_windtag);
     out.push({
-      name: typeof w.name === "string" && w.name ? w.name : `${w.phenomena} Warning`,
+      name: named(w),
       phenomena: String(w.phenomena ?? ""),
       issued,
       expires,

@@ -1,0 +1,71 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { warningNotification, widgetSnapshot } from "../alerting/engine";
+import type { WatchConfig } from "../alerting/types";
+import type { WeatherAlert } from "../api/types";
+import { airName } from "../broadcast/model";
+import { parsePointWarnings } from "../feeds/storm-history-parse";
+import { warningName } from "../opening";
+import { alertName, nameAlone, tagsBeside } from "./alert-name";
+import "./all";
+import { translator } from "./core";
+
+const NOW = Date.parse("2026-05-20T21:00:00Z");
+const alert = (event: string, tags: string[] = [], over: Partial<WeatherAlert> = {}): WeatherAlert => ({
+  id: event, event, tags, headline: null, description: "", instruction: null, severity: "Severe", certainty: "", urgency: "", areaDesc: "Cleveland, OK", sender: "NWS Norman",
+  sent: "2026-05-20T20:50:00Z", effective: "2026-05-20T20:50:00Z", onset: null, expires: "2026-05-20T21:45:00Z", ends: null, hazards: {}, color: "#f00", rank: 1, geometry: null, ...over,
+} as WeatherAlert);
+const canada = (event: string, severity: string) => alert(event, [], { source: "eccc", severity } as Partial<WeatherAlert>);
+
+describe("the name of a warning", () => {
+  const place = { id: "a", name: "Norman", lat: 35.22, lon: -97.44, enabled: true };
+  /** What each place in the app that names it calls it, without what it says besides. */
+  const names = (a: WeatherAlert, lang: "en" | "es") => {
+    const t = translator(lang);
+    const cfg = { lang, places: [place], settings: { level: "all" } } as unknown as WatchConfig;
+    return [alertName(lang, a), warningName(a, t), airName(a, t), widgetSnapshot(place, "F", null, [a], NOW, null, lang).alert!.event, warningNotification({ a, event: a.id, level: 0 }, [a], place, "a", NOW, cfg).title.replace(": Norman", "")];
+  };
+  it.each([
+    [alert("Flash Flood Warning", ["FLASH FLOOD EMERGENCY"]), "Flash Flood Emergency", "Emergencia de inundaciones repentinas"],
+    [alert("Tornado Warning", ["TORNADO EMERGENCY", "OBSERVED"]), "Tornado Emergency", "Emergencia de tornado"],
+    [alert("Tornado Warning", ["TORNADO EMERGENCY", "PDS"]), "Tornado Emergency", "Emergencia de tornado"],
+    [alert("Flash Flood Warning", ["CONSIDERABLE"]), "Flash Flood Warning", "Aviso de inundaciones repentinas"],
+    [alert("Tornado Warning", ["FLASH FLOOD EMERGENCY"]), "Tornado Warning", "Aviso de tornado"],
+  ])("is the same everywhere", (a, en, es) => {
+    expect(new Set(names(a, "en"))).toEqual(new Set([en]));
+    expect(new Set(names(a, "es"))).toEqual(new Set([es]));
+  });
+
+  it("has a particularly dangerous situation beside it, or on the air in it", () => {
+    const a = alert("Tornado Warning", ["PDS"]);
+    expect([alertName("en", a), tagsBeside(a), airName(a, translator("en"))]).toEqual(["Tornado Warning", ["PDS"], "PDS Tornado Warning"]);
+  });
+
+  it("isn't said twice: the tags beside it leave out what it says", () => {
+    expect(tagsBeside(alert("Tornado Warning", ["TORNADO EMERGENCY", "OBSERVED"]))).toEqual(["OBSERVED"]);
+    expect(tagsBeside(alert("Tornado Warning", ["FLASH FLOOD EMERGENCY"]))).toEqual(["FLASH FLOOD EMERGENCY"]);
+  });
+
+  it("has Canada's color where nothing else says it", () => {
+    const [en, es] = [translator("en"), translator("es")];
+    const red = canada("Rainfall Warning", "Extreme");
+    expect([nameAlone(red, en), airName(red, en), alertName("en", red)]).toEqual(["Red: Rainfall Warning", "Red: Rainfall Warning", "Rainfall Warning"]);
+    expect(nameAlone(red, es)).toMatch(/^Rojo: Aviso de lluvia/);
+    expect(widgetSnapshot(place, "C", null, [red], NOW, null, "en").alert!.event).toBe("Red: Rainfall Warning");
+  });
+
+  it("is an emergency in the archive too, when it began as one", () => {
+    // Mayfield, Kentucky, on December 10, 2021, as Iowa State's archive has it.
+    const was = (eventid: number, tag: string, more = {}) => ({ phenomena: "TO", eventid, significance: "W", wfo: "PAH", issue: `2021-12-11T03:${eventid}Z`, expire: "2021-12-11T03:55Z", name: "Tornado Warning", issue_tornadotag: "OBSERVED", issue_damagetag: tag, issue_tornadodamagetag: tag, ...more });
+    const flood = was(40, "CATASTROPHIC", { phenomena: "FF", name: "Flash Flood Warning", issue_tornadodamagetag: null });
+    expect(parsePointWarnings({ sbws: [was(36, "CONSIDERABLE"), was(38, "CATASTROPHIC"), flood] }, NOW - 1e12, NOW).map((w) => w.name)).toEqual(["Tornado Warning", "Tornado Emergency", "Flash Flood Emergency"]);
+  });
+
+  it("comes from here in every place that shows one: never from the event alone", () => {
+    const files = ["src", "shorts"].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/\.test\.|i18n/.test(f)).map((f) => `${dir}/${f}`));
+    // A report's check keeps the name it was given, which is this one (server/report-evidence).
+    const alone = files.filter((f) => f !== "src/lib/report-check-text.ts").filter((f) => /eventName\([\w.]+, [\w.![\]]+\.event\)|\bt\([\w.]*(?:alert|\ba|warning)\.event\)|>\s*\{[\w.]*(?:alert|\ba|warning)\.event\}/.test(readFileSync(f, "utf8")));
+    expect(files.length).toBeGreaterThan(500);
+    expect(alone).toEqual([]);
+  });
+});
