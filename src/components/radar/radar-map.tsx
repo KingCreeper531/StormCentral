@@ -107,8 +107,13 @@ function MarksNow(props: React.ComponentProps<typeof StormMarksLayer>) {
   return <Marks {...props} marks={useLater() ? NO_MARKS : props.marks} />;
 }
 const Cells = memo(StormCellsLayer);
-function CellsNow(props: Omit<React.ComponentProps<typeof StormCellsLayer>, "tracks">) {
-  return <Cells {...props} tracks={!useLater()} />;
+function CellsNow(props: Omit<React.ComponentProps<typeof StormCellsLayer>, "later">) {
+  return <Cells {...props} later={useLater()} />;
+}
+// Faint, not away: nobody may miss a rotation, and it would blink with every round of the loop.
+const Rotations = memo(TvsLayer);
+function RotationsNow(props: Omit<React.ComponentProps<typeof TvsLayer>, "faint">) {
+  return <Rotations {...props} faint={useLater()} />;
 }
 
 const nextHourMap = () => import("./next-hour-map").then((m) => m.NextHourMap);
@@ -389,7 +394,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onSelect={(u) => onSelect("chaser", u)} />
       )}
       {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
-      {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
+      {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <MarksNow marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
