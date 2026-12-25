@@ -71,7 +71,7 @@ news minute by minute, for every zone.
 middle and up to 51, 3,321 hours in all.
 
 - Hartford, January 28, 2022: "Winter Storm Warning" beside the Blizzard Warning that had replaced it, for 33 hours.
-- Oklahoma, February 15, 2021: a winter storm warning cancelled in the evening stood there until the next one's evening.
+- Oklahoma, February 14, 2021: a winter storm warning cancelled in the evening stood there until the next evening.
 - And the other side of it: a warning put back in force after it was cancelled was told to nobody, for it still counted as told (TXZ183, February 17, 2021).
 
 Why: a message drops off the weather service's list when it runs out, hours before its warning ends. So the app leaves up
@@ -87,7 +87,7 @@ what is missing, since the next bulletin may be late, and it couldn't tell that 
 The 17: the cancellation came after the last bulletin had run out already. By the list that's the same as a late one. A
 phone that looks every six hours has more of these left (106 before, 83 after), since between two looks the message has often run out.
 
-Everything else held: nothing missing from the page's lists and nothing too much in 690,107 looks, every end and beginning
+Everything else held: nothing missing from the page's lists and nothing too much in 690,153 looks, every end and beginning
 right, no watch above a warning, every warning told once, on the sleeping phone too; our server named each of 6,628 pairs
 of a zone and a warning once, within a minute. It's the same whether a message that has run out stays listed or not.
 
