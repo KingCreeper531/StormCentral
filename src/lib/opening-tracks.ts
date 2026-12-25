@@ -10,7 +10,7 @@ import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
-import { stormPosition } from "./storm-eta";
+import { stormPosition } from "./storm-position";
 import { slabLevel } from "./warning-advice";
 import { atSide, oneStop, withArticle } from "./weather/say-time";
 import { formatters } from "./weather/units";
@@ -108,6 +108,9 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
     .slice(0, max)
     .sort((a, b) => a.at - b.at);
 }
+
+/** What to do about a storm that spins and leads the page: its heading says it, for all of them. */
+export const actOfLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]): string | null => (o.kind === "storm" && lines.find((l) => l.storm.id === o.storm?.storm?.id)?.plain.act) || null;
 
 /** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
 export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm.id === o.storm?.storm?.id;
