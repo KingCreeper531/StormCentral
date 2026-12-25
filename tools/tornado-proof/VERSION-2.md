@@ -23,6 +23,7 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 - idea 6 as frozen, its chance by the usual folds; path 2's `blend` as in version 4 of its table, from models that haven't learned from the judged day or the 3 days around it. Path 2 learns nothing from the new days before the count;
 - no trees, no other number of marks, no other setting. They may be shown afterwards.
 - *Frozen, 07:30 UTC:* the line stands in `tools/tornado-together/version-2-line.json` (a0378372, SHA-256 191766f0bf05a1518c4fde07c0e49ab477a2bb67ef2cc6fd7684ccccb72ab6f8), read by the keeper. Path 1's rows come from `storms/late-lists/as-counted.parquet`; for condition 4 `real.parquet` goes through the same line, which isn't learned again.
+- *Path 2's models are kept too* (`tools/tornado-early/results/models-4.sha256`, 3ef92bb6c, that list's own SHA-256 a70d5229f8e1248717f9a5e0b0ee840405c6149d22db159031904afee3674dfa). Learned again from the same 438 days, they give version 4's chances on 20 days exactly. The reading of the 188 days began on 2026-12-25 at 09:50 UTC, in the drawn order and without the truth; the 119 stay unread.
 
 **Once.** tornado-together counts, the keeper counts again. Nobody looks at outcomes on these days with path 2's or the joined chances before that.
 
