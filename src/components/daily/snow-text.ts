@@ -13,7 +13,7 @@ import { formatters, type UnitPrefs } from "@/lib/weather/units";
 export function useSnow(f: Forecast, now: number): SnowRange[] {
   const local = useLocalAlerts();
   const { here } = useKnownAlerts(local);
-  return !local.data || local.data.partial ? [] : besideWarnings(snowRanges(f, now), here, f);
+  return !local.data || local.data.partial || local.data.unread ? [] : besideWarnings(snowRanges(f, now), here, f);
 }
 
 /** "About 7 in of snow tomorrow (2 to 10)", or "About 2 in of snow tomorrow (up to 4)" when it may be next to nothing. Beside an alert's own amount without our range: "5 to 9" there and "(2 to 10)" here would read as two forecasts. */

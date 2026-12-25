@@ -31,8 +31,8 @@ const MAP = { on: () => {}, off: () => {}, getBounds: () => ({}), getZoom: () =>
 let root: Root;
 let loop: RadarLoop;
 const on = (l: RadarLoop) => void (loop = l);
-function Loop() {
-  const l = useRadarLoop({ site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
+function Loop({ saves = false }: { saves?: boolean }) {
+  const l = useRadarLoop({ saves, site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
   useEffect(() => on(l));
   return null;
 }
@@ -152,4 +152,42 @@ it("takes an estimate of rain away with its scan's age: its times are over", asy
   await draw();
   expect(loop.frames.some((f) => f.nowcast)).toBe(false);
   expect(loop.gap).toBe("failed");
+});
+
+it("stands on the newest scan where data is saved, and plays with the older ones once somebody asks for that", async () => {
+  await act(async () => root.render(null));
+  await act(async () => root.render(createElement(Loop, { saves: true })));
+  const newest = (f: RadarFrame) => f.time === NOW;
+  await status(newest);
+  await pass(10_000);
+  expect(loop).toMatchObject({ playing: false, newestOnly: true });
+  expect(at().time).toBe(NOW);
+  // Looking at one older scan doesn't bring them all. The newest stays, under its own time, until that one is in.
+  await act(async () => loop.step(-1));
+  expect(loop).toMatchObject({ playing: false, newestOnly: true, going: 4, index: 5 });
+  await act(async () => loop.step(-1));
+  expect(loop).toMatchObject({ going: 3, index: 5 });
+  await status((f) => newest(f) || f === loop.drawn.frames[4]);
+  expect(loop).toMatchObject({ going: 3, index: 5 });
+  // Canada's picture of the same time is still on its way.
+  await act(async () => loop.onWait("canada", true));
+  await status((f) => newest(f) || f === loop.drawn.frames[3]);
+  expect(loop).toMatchObject({ going: 3, index: 5 });
+  await act(async () => loop.onWait("canada", false));
+  expect(loop).toMatchObject({ playing: false, newestOnly: true, going: -1, index: 3 });
+  // Back to one that's in: at once.
+  await act(async () => loop.setIndex(5));
+  expect(loop).toMatchObject({ going: -1, index: 5 });
+  // One that fails doesn't leave an empty map either.
+  await act(async () => loop.setIndex(0));
+  await act(async () => loop.onStatus({ ready: loop.drawn.frames.map(newest), failed: loop.drawn.frames.map((_, i) => i === 0), loaded: 1, total: loop.drawn.frames.length, pictures: true }));
+  expect(loop).toMatchObject({ going: 0, goingFailed: true, index: 5 });
+  await act(async () => loop.toggle());
+  expect(loop).toMatchObject({ playing: true, newestOnly: false, going: -1 });
+  await status(() => true);
+  const before = loop.drawn.index;
+  await pass(1_500);
+  expect(loop.drawn.index).not.toBe(before);
+  await act(async () => loop.pause());
+  expect(loop).toMatchObject({ playing: false, newestOnly: false });
 });

@@ -24,6 +24,7 @@ import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
 import { MAX_VIEW_POSTS } from "@/lib/community";
+import { dataSaver } from "@/lib/connection";
 import type { BBox, LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
@@ -170,6 +171,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const found = useSickNow((s) => s.radar);
   const sick = found && found.icao === product.site?.icao ? found : null;
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
+  const [saver] = useState(dataSaver);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
@@ -185,11 +187,12 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     archiveEnd: archiveAt,
     // Paused on air: viewers keep the scan the presenter talks about.
     stays: onAir,
+    saves: saver && !archived && !onAir,
   };
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
   const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
@@ -212,13 +215,13 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
   const abroad = !archived && local.data?.covered === false;
   const nobody = abroad && !warnedByCanada(loc, warningZone);
-  const asked = archived || (!nobody && allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS));
+  const asked = archived || (!nobody && allAsked(reach, canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS));
   const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
   const allAlerts = useMemo(() => {
-    const drawn = [...warnings, ...localAlerts, ...hazards, ...spotter];
+    const drawn = [...warnings, ...localAlerts, ...noOutline.filter((a) => !localAlerts.some((b) => b.id === a.id)), ...hazards, ...spotter];
     const have = new Set(drawn.map((a) => a.id));
     return [...drawn, ...canadian.filter((a) => !have.has(a.id))];
-  }, [warnings, localAlerts, hazards, spotter, canadian]);
+  }, [warnings, noOutline, localAlerts, hazards, spotter, canadian]);
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
@@ -303,7 +306,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, noOutline, lacking: lacking || (!archived && !!local.data?.unread), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
     lsr,
