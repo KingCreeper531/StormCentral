@@ -1,4 +1,6 @@
+import { HttpError } from "../api/http";
 import type { LatLon } from "../geo";
+import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "../platform";
 import { squaresNear, unpack, type Packed, type PastTornado } from "./format";
 import { lengths, nearestOn, plane } from "./line";
 
@@ -6,16 +8,24 @@ export const NEAR_KM = 40;
 /** Where the well-known ones lie. */
 export const KNOWN_FILE = "known";
 
+/** The installed apps don't carry the files (scripts/build-native): there they come from the web app's address. */
+const FROM = IS_STATIC_BUNDLE ? [PUBLIC_APP_URL] : ["", PUBLIC_APP_URL];
+
 const loaded = new Map<string, Promise<unknown>>();
 
 /** A file that doesn't come is an error, never "none": nobody may read that no tornado came near because a file is missing. */
 function get<T>(name: string): Promise<T> {
   let p = loaded.get(name) as Promise<T> | undefined;
   if (!p) {
-    p = fetch(`/tornadoes/${name}.json`, { signal: AbortSignal.timeout(20_000) }).then((res) => {
-      if (!res.ok) throw new Error(`${res.status} for the past tornadoes`);
-      return res.json() as Promise<T>;
-    });
+    p = (async () => {
+      let res: Response | undefined;
+      for (const from of FROM) {
+        res = await fetch(`${from}/tornadoes/${name}.json`, { signal: AbortSignal.timeout(20_000) });
+        if (res.ok) return (await res.json()) as T;
+        if (res.status !== 404) break;
+      }
+      throw new HttpError(`${res!.status} for the past tornadoes`, res!.status);
+    })();
     loaded.set(name, p);
     p.catch(() => loaded.delete(name));
   }

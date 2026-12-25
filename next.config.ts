@@ -175,9 +175,12 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
     },
     {
-      // Past tornadoes (lib/past-tornadoes), made anew a few times a year.
+      // Past tornadoes (lib/past-tornadoes), made anew a few times a year. The installed apps read them from here.
       source: "/tornadoes/:path*",
-      headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      headers: [
+        { key: "Cache-Control", value: "public, max-age=86400" },
+        { key: "Access-Control-Allow-Origin", value: "*" },
+      ],
     },
     {
       source: "/sw.js",

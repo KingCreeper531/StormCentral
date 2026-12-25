@@ -117,8 +117,10 @@ describe("the files in public/tornadoes", () => {
     const squares = JSON.parse(readFileSync(path.join(dir, "squares.json"), "utf8")) as string[];
     expect(readdirSync(dir).filter((f) => !/^(known|squares)/.test(f)).sort()).toEqual(squares.map((s) => `${s}.json`).sort());
     let there = false;
-    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(there || url.endsWith("squares.json") ? new Response(readFileSync(path.join("public", url))) : new Response("", { status: 404 }))));
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(url.startsWith("/") && (there || url.endsWith("squares.json")) ? new Response(readFileSync(path.join("public", url))) : new Response("", { status: 404 }))));
     await expect(tornadoesNear({ lat: 35.34, lon: -97.49 })).rejects.toThrow("404");
+    // An installed app has none of them: the web app does.
+    expect(vi.mocked(fetch).mock.calls.map(([u]) => u)).toContain("https://app.stormcentralwx.com/tornadoes/34_-98.json");
     there = true;
     const near = await tornadoesNear({ lat: 35.34, lon: -97.49 });
     expect(near.find((n) => n.tornado.i === 451537)!.km).toBeLessThan(2);

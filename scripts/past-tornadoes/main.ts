@@ -95,7 +95,7 @@ for (let year = BEFORE; year <= LAST; year++) {
       z: e.zone,
       d: [min(o.from), min(o.to)],
       r: o.rating,
-      l: Math.round(o.miles * 10) / 10,
+      l: o.miles < 0.1 ? o.miles : Math.round(o.miles * 10) / 10,
       w: o.yards,
       a: [o.start.lat, o.start.lon, o.end.lat, o.end.lon].map((v) => Math.round(v * 1e5)) as Packed["a"],
       k: [],

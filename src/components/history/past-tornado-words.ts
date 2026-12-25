@@ -17,6 +17,9 @@ export function tornadoName(x: PastTornado, t: Translator): string {
 
 export const ratingName = (x: { r: number }, t: Translator) => (x.r < 0 ? t("couldn't be rated") : `EF${x.r}`);
 
+/** Where nobody could measure one, the record says a hundredth of a mile and 0 or 1 yard. */
+export const measured = (x: PastTornado) => ({ length: x.l > 0.01 || x.w > 1, width: x.w > 1 });
+
 export function tornadoWords(x: PastTornado, t: Translator, units: Parameters<typeof formatters>[0]) {
   const show = formatters(units);
   const metric = units.distance === "km";
@@ -24,7 +27,8 @@ export function tornadoWords(x: PastTornado, t: Translator, units: Parameters<ty
   const width = (yards: number) => (metric ? `${Math.round(yards * 0.9144).toLocaleString(t.locale)}\u00a0m` : t.plural(yards, "{n} yard", "{n} yards", { n: yards.toLocaleString(t.locale) }));
   return {
     width,
-    length: show.distanceKm(x.l * KM),
+    // "0 mi" says nothing.
+    length: x.l < 0.1 ? width(Math.round(x.l * 1760)) : show.distanceKm(x.l * KM),
     date: dateFormat(t.locale, { timeZone: zone, dateStyle: "long" }).format(x.d[0] * 60_000),
     clock: (minute: number) => dateFormat(t.locale, withClock({ timeZone: zone, hour: "numeric", minute: "2-digit" })).format(minute * 60_000),
     zone: dateFormat(t.locale, { timeZone: zone, timeZoneName: "short" }).formatToParts(x.d[0] * 60_000).find((p) => p.type === "timeZoneName")?.value ?? "",

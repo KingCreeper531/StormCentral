@@ -21,7 +21,7 @@ import { OutsideLink } from "../news/outside-link";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { PageHead, Section, Sections } from "../ui/section";
-import { ratingName, tornadoName, tornadoWords } from "./past-tornado-words";
+import { measured, ratingName, tornadoName, tornadoWords } from "./past-tornado-words";
 
 const loadMap = () => import("./past-tornado-map").then((m) => m.default);
 const TEXT = "max-w-[68ch] text-[0.9375rem] leading-relaxed text-ink";
@@ -35,7 +35,7 @@ export function PastTornadoPage() {
   const t = useT();
   const sp = useSearchParams();
   const [file, id] = [sp.get("f") ?? "", Number(sp.get("i"))];
-  const found = useQuery({ queryKey: ["past-tornado", file, id], queryFn: () => oneTornado(file, id), staleTime: Infinity });
+  const found = useQuery({ queryKey: ["past-tornado", file, id], queryFn: () => oneTornado(file, id), staleTime: Infinity, networkMode: "always", retry: 1 });
   const { check } = useRealWarnings(GO_ON_MS);
   const real = check.kind === "real" && !/ Watch$/.test(check.alert.event) ? check : null;
   const [closed, setClosed] = useState(false);
@@ -87,6 +87,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
   const moment = momentAt(x, minute);
   const time = moment ? (moment.known ? w.clock(moment.minute) : t("about {time}", { time: w.clock(moment.minute) })) : "";
   const top = strongest(x);
+  const known = measured(x);
   const km = formatters(units).distanceKm;
   const pieces = x.path ? ribbon(x) : [];
   const parts = x.outlines.length ? null : pieces.some((p) => p.rating >= 0);
@@ -99,11 +100,15 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
       </PageHead>
       <Sections>
         <Section>
+          {/* The people first, and not between two measurements. How many is in the official entry. */}
+          {x.h && <p className={cn(TEXT, "mb-2")}>{x.h === 3 ? t("People lost their lives in this tornado.") : x.h === 2 ? t("A person lost their life in this tornado.") : t("People were hurt in this tornado.")}</p>}
           <p className={TEXT}>
-            {t("This tornado touched down at {from} and ended at {to} ({zone}). Its path was {length} long and up to {width} wide.", { from: w.clock(x.d[0]), to: w.clock(x.d[1]), zone: w.zone, length: w.length, width: w.width(x.w) })}{" "}
-            {x.h === 3 && t("People lost their lives in it.")}
-            {x.h === 2 && t("A person lost their life in it.")}
-            {x.h === 1 && t("People were hurt.")}{" "}
+            {x.d[1] > x.d[0] ? t("This tornado touched down at {from} and ended at {to} ({zone}).", { from: w.clock(x.d[0]), to: w.clock(x.d[1]), zone: w.zone }) : t("This tornado touched down at {from} ({zone}) and ended within the minute.", { from: w.clock(x.d[0]), zone: w.zone })}{" "}
+            {known.length && known.width
+              ? t("Its path was {length} long and up to {width} wide.", { length: w.length, width: w.width(x.w) })
+              : known.length
+                ? t("Its path was {length} long. The record has no width for it.", { length: w.length })
+                : t("The record has no length for its path.")}{" "}
             {x.r < 0 ? t("It met nothing it could be rated by.") : t("The strongest damage was rated {rating}.", { rating: ratingName(x, t) })}{" "}
             {top && x.path && top.rating > 0 && t("{rating} damage was found between {from} and {to} from its start.", { rating: `EF${top.rating}`, from: km(top.from * x.l * 1.609344), to: km(top.to * x.l * 1.609344) })}
           </p>
@@ -141,7 +146,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
                   ? t("This place was under no tornado warning when the tornado came.")
                   : moment.warned === 0
                     ? t("The tornado warning for this place was issued in the same minute.")
-                    : t("This place had been under a tornado warning for {minutes} when the tornado came.", { minutes: w.minutes(moment.warned) })}
+                    : t(moment.known ? "The tornado warning for this place was issued {minutes} before the tornado came." : "The tornado warning for this place was issued about {minutes} before the tornado came.", { minutes: w.minutes(moment.warned) })}
               </p>
             )}
           </Section>
