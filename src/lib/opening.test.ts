@@ -466,7 +466,7 @@ describe("openingState", () => {
     expect(open({ storms: core, local: [alert("Tornado Watch")] })).toMatchObject({ kind: "storm", noWarnings: null, notice: null });
     // Beside the storm: whether a warning is out now, "none" only from a recent answer, and never as an all-clear.
     const official = (o: Partial<OpeningInput>) => officialNow(open({ storms: core, ...o }), NORMAN, en);
-    expect(official({})).toEqual({ now: "No official warning for Norman right now.", more: "A warning can come any minute." });
+    expect(official({})).toEqual({ now: "An official warning can come any minute. None is out for Norman right now.", more: "" });
     expect(official({ answered: false })).toEqual({ now: "Checking warnings.", more: "Follow official warnings." });
     expect(official({ old: true })!.now).toBe("Checking warnings.");
     expect(official({ covered: false })!.now).toBe("Check your national weather service.");

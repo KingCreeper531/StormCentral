@@ -5,6 +5,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { HAIL_IN, officialNow, whole, type StormWords } from "@/lib/opening";
+import { actOfLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
@@ -159,6 +160,7 @@ export function StormLead({
   const turns = own?.asRain ? own.plain : null;
   // The time stays on one line, so it counts as one word: with its zone and large text it was wider than a phone.
   const time = hourIn(m.say.timeZone, s.at, m.say.t);
+  const act = actOfLead(m.opening, m.tracks);
   const official = officialNow(m.opening, m.place, t);
   const read = warned && (
     <button type="button" onClick={() => openWarningText(warned)} className={slabButton("line", null, size === "bar" ? "relative z-[1] text-sm" : "relative z-[1] mt-4")}>
@@ -175,7 +177,7 @@ export function StormLead({
               {title}
             </PlainHeading>
             <p className="text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
-              {s.detail} {turns?.risk} {!official && s.note}
+              {s.detail} {turns?.risk} {act} {!official && s.note}
             </p>
             {official && (
               <p className="mt-0.5 text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
@@ -195,7 +197,7 @@ export function StormLead({
         </h1>
       </div>
       <p className={TEXT}>
-        <b className="font-semibold text-ink">{first}</b> {rest} {turns?.risk} {!listed && turns?.act} {extras(s, m.say)}
+        <b className="font-semibold text-ink">{first}</b> {rest} {turns?.risk} {act} {extras(s, m.say)}
       </p>
       {official && (
         <p className={cn(TEXT, "mt-2.5")}>
@@ -205,7 +207,7 @@ export function StormLead({
       {!listed && (mapped || !official) && (
         <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">
           {mapped && !warned && <EstimateArrowIcon className="shrink-0 text-ink" />}
-          <span>{mapped && !warned ? (official ? t("Its path is dashed on the map.") : t("Dashed on the map. Follow official warnings.")) : s.note}</span>
+          <span>{mapped && !warned ? (official ? t("The storm's path is dashed on the map.") : t("Dashed on the map. Follow official warnings.")) : s.note}</span>
         </p>
       )}
       {!listed && <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2" />}

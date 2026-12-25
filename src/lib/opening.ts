@@ -592,7 +592,8 @@ export const isAnswered = (o: Pick<Opening, "stale" | "notice"> & Partial<Pick<O
 export function officialNow({ noWarnings, notice }: Pick<Opening, "noWarnings" | "notice">, place: Place, t: Speaking["t"]): { now: string; more: string } | null {
   if (noWarnings) {
     const name = placeInSentence(place.name);
-    return { now: name ? t("No official warning for {place} right now.", { place: name }) : t("No official warning for your area right now."), more: t("A warning can come any minute.") };
+    // In this order, and both alike: with "none" first a hurried reader relaxed, with it in thinner letters one was thought to be out.
+    return { now: `${t("An official warning can come any minute.")} ${name ? t("None is out for {place} right now.", { place: name }) : t("None is out for your area right now.")}`, more: "" };
   }
   if (!notice) return null;
   return { now: notice.about === "partial" ? t("We can't check all warnings right now.") : `${notice.title}.`, more: t("Follow official warnings.") };
