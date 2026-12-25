@@ -108,6 +108,8 @@ PARTS = {
     "on ground": lambda m: m.kind == "on ground",
     "over": lambda m: m.kind == "over",
     "early": lambda m: m.early,
+    "over 80 km": lambda m: m.right & (m.km > 80),
+    "up to 80 km": lambda m: m.right & (m.km <= 80),
     "under 60 km": lambda m: m.right & (m.km < 60),
     "60 to 100 km": lambda m: m.right & (m.km >= 60) & (m.km < 100),
     "over 100 km": lambda m: m.right & (m.km >= 100),
@@ -184,7 +186,7 @@ def main(folder, out, tried=False):
             if a in got and b in got:
                 r = difference(c, got[a][0], got[b][0])
                 res[f"{a} - {b} @{goal}"] = r
-                show = PARTS if len(a) == 1 else ["all"]
+                show = PARTS if len(a) == 1 else ["all", "over 80 km", "up to 80 km"]
                 for k in show:
                     q = r[k]
                     print(f"  {goal} {a} - {b} {k:15s} {q['new']:4d} {q['old']:4d} {q['diff']:+4d}  90% {q['r90'][0]:+.0f} to {q['r90'][1]:+.0f}  99.5% {q['r995'][0]:+.0f} to {q['r995'][1]:+.0f}  without three {q['without']:+d} ({q['without90'][0]:+.0f} to {q['without90'][1]:+.0f})")

@@ -60,6 +60,8 @@ The step is tornado-ahead's own (`second.py`): a line of two numbers, idea 6's l
 4. "to come" isn't lower than with idea 6 alone;
 5. it isn't paid for elsewhere: within 60 km of the radar not more than 3 right marks fewer than the better one of L and W.
 
+**The second number** (added 2026-12-25 06:48 UTC, asked for by the parent session, before any network was learned): the same right marks at 2.7 a day, but only those at storms more than 80 km from the nearest radar, M against idea 6, L and W, with ranges and without the three biggest days. That is where the changed storms should help. Beside it always stands the same for storms up to 80 km: what the far ones gain and the near ones lose is told in one breath. The second number doesn't open the count and can't save a gate that isn't passed; a gain only there is a lead.
+
 One change moves the right marks on these days by about 9 up or down by chance, so a pass here proves nothing. It only opens the count.
 
 ### The count (280 days, once)
