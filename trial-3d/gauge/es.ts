@@ -41,6 +41,7 @@ export const es: Record<string, string> = {
   "Its sentence today for the highest level it lists up to the recorded one.": "Su frase de hoy para el nivel más alto de su lista, sin pasar del registrado.",
   "Highest then": "Lo más alto entonces",
   "The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the highest level then.": "El poste a rayas está en el medidor, tan alto como sus marcas. Cada franja es un pie. El azul es el nivel más alto de entonces.",
+  "Building heights come from Overture Maps, not from a measurement of ours. A building with no known height is drawn {level} high.": "Las alturas de los edificios son de Overture Maps, no de una medición nuestra. Un edificio sin altura conocida se dibuja con {level} de alto.",
   North: "Norte",
   "3D view": "Vista en 3D",
   "3D is on": "3D activado",

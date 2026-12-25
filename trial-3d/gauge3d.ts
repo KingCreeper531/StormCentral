@@ -80,6 +80,7 @@ function text(p: GaugePost, h: How) {
     }
   }
   const legend = put("p", word(h.replay ? "The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the highest level then." : "The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the level now."), { cls: "small" });
+  legend.textContent += ` ${word("Building heights come from Overture Maps, not from a measurement of ours. A building with no known height is drawn {level} high.", { level: height(4 / FT, h) })}`;
   legend.id = "legend";
   legend.hidden = true;
   const src = put("p", "", { cls: "small" });
