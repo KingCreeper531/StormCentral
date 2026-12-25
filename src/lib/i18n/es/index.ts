@@ -36,6 +36,7 @@ import { ALERTS } from "./alerts";
 import { AUTO_OUTLOOK } from "./auto-outlook";
 import { AVIATION } from "./aviation";
 import { BROADCAST } from "./broadcast";
+import { CAMERA } from "./camera";
 import { CANADA_EVENTS } from "./canada-events";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
@@ -68,6 +69,7 @@ import { WHAT_CAME } from "./what-came";
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
   ...EVENTS,
+  ...CAMERA,
   ...CANADA_EVENTS,
   ...COMMON,
   ...SHELL,

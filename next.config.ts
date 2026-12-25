@@ -152,6 +152,11 @@ async function headers() {
       ],
     },
     {
+      // The camera view on trial: the only page that may ask for the camera.
+      source: "/camera-trial",
+      headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self)" }],
+    },
+    {
       source: "/icons/weather/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
     },
