@@ -1,6 +1,6 @@
 # The Android app as a phone shows it: builds it from this version, puts it on an emulator and takes pictures of its first
 # page, its warnings on the lock screen, its widgets in English and Spanish, and Broadcast. For a look before a release:
-# Actions, "Android, seen", Run workflow. The pictures are on the android-pictures branch, and with the run as a download.
+# Actions, "Android, seen", Run workflow. The pictures are on the android-seen-pictures branch, and with the run as a download.
 # It never fails for what it finds; what stopped is said beside the pictures. Nothing here gets into a release: the debug
 # build alone trusts the stand-in for the weather service (scripts/android-seen).
 name: Android, seen
@@ -107,10 +107,10 @@ jobs:
           cd "$RUNNER_TEMP/seen"
           # Not a version of the site: Vercel leaves it alone, as it does the other branches with data.
           echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
-          git init -q -b android-pictures
+          git init -q -b android-seen-pictures
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Android as seen, from ${GITHUB_SHA:0:9}"
           # Only the newest: each run's pictures take the place of the last ones.
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-pictures
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-seen-pictures
