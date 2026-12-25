@@ -22,9 +22,11 @@ let cameAt: number | null = null;
 const FOR_ONE = "signed in as";
 /** What the server says its answers are. */
 let kind: string;
-const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
+/** The rules our server sends with everything (next.config.ts): how the worker knows its answers. */
+const OURS = { "Content-Security-Policy": "default-src 'self'; connect-src 'self' https://api.open-meteo.com" };
+const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ ...OURS, "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
 /** Cloudflare's answer while the server is gone, or none at all until `comes` is called. */
-let gone: { status: number } | "hangs" | null;
+let gone: { status: number; body?: string; type?: string; headers?: Record<string, string> } | "hangs" | null;
 let comes: () => void;
 /** How long the worker has waited for it, ms (here a second takes 5). */
 let waits: number[] = [];
@@ -34,7 +36,11 @@ let askedHow: [url: string, cache: string | undefined][];
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
   askedHow.push([address(request), typeof request === "string" ? undefined : request.cache]);
   if (gone === "hangs") await new Promise<void>((r) => (comes = r));
-  else if (gone) return { ...answer("Web server is down", address(request), "text/html"), ok: false, status: gone.status };
+  else if (gone) {
+    const { status, body = "Web server is down", type = "basic", headers = {} } = gone;
+    const theirs = (): object => ({ ...answer(body, address(request), "text/html"), ok: status >= 200 && status < 300, status, type, headers: new Headers({ "Content-Type": "text/html", ...headers }), clone: theirs });
+    return theirs() as ReturnType<typeof answer>;
+  }
   if (server === null) throw new TypeError("Failed to fetch");
   const mode = init?.cache ?? (typeof request === "string" ? undefined : request.cache);
   if (mode === "reload" || mode === "no-cache") browser = server;
@@ -227,6 +233,50 @@ describe("the app without its server", () => {
     gone = { status: 521 };
     waits = [];
     expect([await open(), waits]).toEqual(["monday's app", [4000]]);
+  });
+
+  describe("with another's page in its place", () => {
+    it.each<[string, Exclude<typeof gone, "hangs" | null>]>([
+      ["a host's, for an app that's switched off", { status: 402, body: "Payment required" }],
+      ["a host's, for an app it doesn't have", { status: 404, body: "DEPLOYMENT_NOT_FOUND" }],
+      ["one that says all is well", { status: 200, body: "<html>This deployment is paused</html>" }],
+      ["Cloudflare's, for a name it can't find", { status: 530 }],
+      ["a refusal that isn't a page", { status: 429, headers: { "Content-Type": "text/plain" } }],
+    ])("opens as it was kept, and keeps nothing of it: %s", async (_, theirs) => {
+      await open();
+      gone = theirs;
+      expect(await open()).toBe("monday's app");
+      expect([...stores.get("app-shell-v1")!.values()]).toEqual(["monday's app"]);
+      // As soon as our server is back, it's the server's.
+      gone = null;
+      server = browser = "tuesday's app";
+      expect(await open()).toBe("tuesday's app");
+      // Without a kept one, ours that says so.
+      stores.delete("app-shell-v1");
+      gone = theirs;
+      expect(await open()).toContain("the server isn't answering");
+    });
+
+    it.each<[string, Exclude<typeof gone, "hangs" | null>]>([
+      ["a page of ours that isn't there", { status: 404, body: "Page not found", headers: OURS }],
+      ["our server's refusal", { status: 429, body: "Too many", headers: OURS }],
+      ["our page without its rules, which an extension took away", { status: 200, body: '<script src="/_next/static/chunks/start.js"></script>tuesday' }],
+      ["the same for one that isn't there", { status: 404, body: '<script src="/_next/static/chunks/start.js"></script>Page not found' }],
+      ["a redirect, of which a worker sees nothing", { status: 0, type: "opaqueredirect", body: "", headers: { "Content-Type": "" } }],
+      ["Cloudflare's question whether it's a person", { status: 403, body: "Just a moment...", headers: { "cf-mitigated": "challenge" } }],
+      ["a file that isn't a page", { status: 200, body: "disk", headers: { "Content-Type": "text/plain" } }],
+    ])("never opens as it was kept in front of a server that's well: %s", async (_, ours) => {
+      await open();
+      gone = ours;
+      expect(await open()).toBe(ours.body);
+    });
+
+    it("knows our server by rules it really sends with everything", () => {
+      const config = readFileSync("next.config.ts", "utf8");
+      expect(config).toMatch(/source: "\/:path\*",\s*headers: \[\s*\{ key: "Content-Security-Policy", value: csp \}/);
+      expect(config).toContain('"https://api.open-meteo.com"');
+      expect(config).toMatch(/`connect-src \$\{CONNECT\.join\(" "\)\}/);
+    });
   });
 
   const START = `${ORIGIN}/_next/static/chunks/start.js`;
