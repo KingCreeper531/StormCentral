@@ -13,19 +13,22 @@ const FRAME = 16;
 interface Canvas {
   style: Record<string, string>;
   on: string[];
+  /** Tiles of land drawn in all, also those that were cleared away since. */
+  tiles: number;
   ends: (() => void)[];
 }
 const canvases: Record<string, Canvas> = {};
 
 function canvas() {
   const dataset = { set openingPicture(part: string) { canvases[part] = c; } };
-  const c = { dataset, style: {} as Record<string, string>, width: 0, height: 0, on: [] as string[], ends: [] as (() => void)[] };
+  const c = { dataset, style: {} as Record<string, string>, width: 0, height: 0, on: [] as string[], tiles: 0, ends: [] as (() => void)[] };
   const own: Record<string, unknown> = {
     globalAlpha: 1,
     clearRect: () => (c.on.length = 0),
     drawImage: (t: { name: string }) => c.on.push(`${t.name} ${own.globalAlpha}`),
     stroke: () => c.on.push("line"),
     fill: () => c.on.push("area"),
+    clip: () => c.tiles++,
   };
   const ctx = new Proxy(own, { get: (o, k: string) => o[k] ?? (() => {}), set: (o, k: string, v) => ((o[k] = v), true) });
   return Object.assign(c, {
@@ -347,4 +350,27 @@ it("lets go of what was asked for a view the map has left", async () => {
   await settle();
   expect(stopped.length).toBeGreaterThan(0);
   expect(stopped.every((u) => /land\.test\/[56]\//.test(u))).toBe(true);
+});
+
+it("adds each tile of land that comes later to those there are, and draws it all anew only for another view", async () => {
+  const { p, map } = open();
+  const land = () => canvases.land!.tiles;
+  p.setStyle(DRESSED);
+  await tiles(/6\/16\/25/);
+  expect(land()).toBe(0);
+  // A slow line: after a second it shows what's there.
+  await pass(1100);
+  expect(land()).toBe(1);
+  await tiles(/6\/16\/26/);
+  expect(land()).toBe(2);
+  // Something else happens to the map: what's drawn stays.
+  map.fires("moveend");
+  expect(land()).toBe(2);
+  await tiles(/./);
+  expect(land()).toBe(4);
+  Object.assign(map, { getCanvas: () => ({ before: () => {}, after: () => {}, clientWidth: 390, clientHeight: 440 }) });
+  map.fires("resize");
+  // Cleared, and all four again.
+  expect(land()).toBe(8);
+  expect(canvases.land!.style.height).toBe("440px");
 });
