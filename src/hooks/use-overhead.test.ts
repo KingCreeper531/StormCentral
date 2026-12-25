@@ -524,6 +524,8 @@ it("a strong storm overhead is never a calm day, and is said also while another 
   expect(await look({})).toEqual(["sky", null, 0, true]);
   // Its radar has stopped sending: a new answer without it doesn't say that it's gone.
   expect(await look({ lost: { due: NOW + 25 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was due here about .* Its radar has gone silent, so we can't see it now\. If you hear thunder/), 0, true]);
+  // For one line: the time, and that nobody sees it.
+  expect(m.trackNoteBrief).toMatch(/^A storm was due here about [^.]*\. We can't see it now\.$/);
   expect(await look({ lost: { over: NOW - 12 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was over you at .* We can't see where it is now\./), 0, true]);
   expect(await look({ lost: {} })).toEqual(["frame", null, 0, true]);
   await act(async () => root.unmount());

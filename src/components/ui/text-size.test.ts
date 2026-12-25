@@ -112,3 +112,10 @@ it("keeps an opened warning's X in reach, and gives the lines under it the whole
   // An X of 88 px was a quarter of a small phone.
   expect(sheet).toMatch(/sticky top-0 [^"]*\[--spacing:min\(0\.25rem,6px\)\]/);
 });
+
+it("keeps a storm report's facts whole, and the tabs their room beside the play button, when the text is very large", () => {
+  // Two columns wide in a grid of one makes a second one: "43 mp / h" and "Red de est / aciones" stood in half the width.
+  for (const f of ["radar/storm-detail.tsx", "radar/buoy-detail.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("col-span-2");
+  // At 88 px it covered half of the tabs.
+  expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('"ml-auto flex shrink-0 items-center gap-2 pr-1.5 [--spacing:4px]"');
+});

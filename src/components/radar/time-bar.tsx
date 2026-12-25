@@ -271,7 +271,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
           const words = `${when}${why ? ":" : ","} ${what}`;
           return (
             <span key={p.kind} className="absolute truncate text-ink-2" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
-              <span className="font-semibold text-ink" style={small(when, 1.07)}>{size === "row" && !fits(words) ? (why ? what : t(SLIM[p.kind][0]!)) : when}</span>
+              <span className="font-semibold text-ink" style={small(when, 1.07)}>{size === "row" && !fits(words) ? (why ? what : (SLIM[p.kind].map((n) => t(n)).find(fits) ?? t(SLIM[p.kind].at(-1)!))) : when}</span>
               {size === "phone" ? <span className="block truncate" style={small(what)}>{what}</span> : fits(words) && words.slice(when.length)}
               {size === "wide" && p.kind === "scans" && loading && fits(`${words}   ${loading}`) && <span className="ml-3 tabular">{loading}</span>}
             </span>

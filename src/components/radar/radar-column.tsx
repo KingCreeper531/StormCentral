@@ -151,6 +151,8 @@ export function HiddenColumn({ opening, mapped, count, onShow, className }: { op
         }
       />
       <OpeningLead model={opening} size="bar" mapped={mapped && "keyed"} />
+      {/* A storm lost from sight, or due and not seen, has nothing on the map: here it would go unsaid. Under a warning the slab says what to do. */}
+      {opening.trackNote && !opening.opening.warning && <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} className="border-t border-line" />}
     </div>
   );
 }
