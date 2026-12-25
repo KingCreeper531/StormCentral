@@ -301,7 +301,15 @@ const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, a
 /** A river's flood, by floodLevel: the worst first, and a major one before every watch. */
 const FLOOD_RANK = [0, 2, 28] as const;
 
-export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
+/**
+ * The watches that the weather service itself puts below every advisory of their kind (weather.gov/help-map, 82 to 96 of its
+ * 111): what may come in a day or two after what is there now. Those for tornadoes, thunderstorms, flash floods and
+ * tropical storms stay above. Severity doesn't lift them over it: most watches are "Severe".
+ */
+const LATER = /^(?:Winter Storm|Avalanche|(?:Coastal |Lakeshore )?Flood|High Wind|(?:Extreme|Excessive) Heat|Extreme Cold|Wind Chill|(?:Hard )?Freeze|Fire Weather|Gale|Hazardous Seas|Heavy Freezing Spray) Watch$/;
+const ofLater = (event: string) => (alertCategory(event) === "marine" ? CATEGORY_RANK.marine : CATEGORY_RANK.advisory) - 0.5;
+
+export const baseRank = (event: string) => BASE_RANK[event] ?? (LATER.test(event) ? ofLater(event) : CATEGORY_RANK[alertCategory(event)]);
 
 /** What the weather service gives storm-based warnings as severity, for lists that come without. */
 export const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
@@ -577,7 +585,8 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   });
   // With an outline it's about a storm. For whole counties, "patchy black ice", the weather service puts it below its advisories.
   const base = p.event === "Special Weather Statement" && !f.geometry ? CATEGORY_RANK.statement : baseRank(p.event);
-  const rank = base + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus + FLOOD_RANK[floodLevel({ event: p.event, description })];
+  const severity = LATER.test(p.event) ? SEVERITY_RANK.Minor! : (SEVERITY_RANK[p.severity ?? ""] ?? 0);
+  const rank = base + severity + bonus + FLOOD_RANK[floodLevel({ event: p.event, description })];
   const vtec = eventLine(params?.VTEC);
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);
   const firstSent = (p.references ?? [])

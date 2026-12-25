@@ -25,29 +25,29 @@ final class AlertReader {
 
     /** Every name there is, the most serious first (HAZARD_COLORS and baseRank in alerts.ts; alert-reader.test.ts holds the two together). */
     static final String[] NAMES = {
-            "Tornado Warning", "Tsunami Warning", "Extreme Wind Warning", "Hurricane Warning", "Typhoon Warning", "Storm Surge Warning", "Flash Flood Warning",
-            "Severe Thunderstorm Warning", "Snow Squall Warning", "Blizzard Warning", "Tornado Watch", "Severe Thunderstorm Watch",
-            "Special Marine Warning", "Dust Storm Warning", "Ice Storm Warning", "Winter Storm Warning", "Extreme Heat Warning",
-            "Excessive Heat Warning", "Flood Warning", "High Wind Warning", "Red Flag Warning", "Shelter In Place Warning", "Evacuation Immediate",
-            "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Fire Warning",
-            "Law Enforcement Warning", "Lake Effect Snow Warning", "Blowing Dust Warning", "Tropical Storm Warning",
-            "Avalanche Warning", "Earthquake Warning", "Volcano Warning", "Ashfall Warning", "Coastal Flood Warning", "Lakeshore Flood Warning",
-            "High Surf Warning", "Extreme Cold Warning", "Wind Chill Warning", "Freeze Warning", "Hard Freeze Warning", "Local Area Emergency",
-            "Child Abduction Emergency", "Mesoscale Discussion", "Mesoscale Precipitation Discussion", "Tsunami Watch", "Flash Flood Watch",
-            "Storm Surge Watch", "Hurricane Watch", "Typhoon Watch", "Tropical Storm Watch", "Winter Storm Watch", "Avalanche Watch", "Flood Watch",
-            "Coastal Flood Watch", "Lakeshore Flood Watch", "High Wind Watch", "Extreme Heat Watch", "Excessive Heat Watch", "Extreme Cold Watch",
-            "Wind Chill Watch", "Freeze Watch", "Hard Freeze Watch", "Fire Weather Watch", "Special Weather Statement", "Tsunami Advisory",
-            "Ashfall Advisory", "Winter Weather Advisory", "Avalanche Advisory", "Cold Weather Advisory", "Wind Chill Advisory", "Heat Advisory",
-            "Flood Advisory", "Coastal Flood Advisory", "Lakeshore Flood Advisory", "High Surf Advisory", "Dense Fog Advisory",
+            "Tornado Warning", "Tsunami Warning", "Extreme Wind Warning", "Hurricane Warning", "Typhoon Warning", "Storm Surge Warning",
+            "Flash Flood Warning", "Severe Thunderstorm Warning", "Snow Squall Warning", "Blizzard Warning", "Tornado Watch",
+            "Severe Thunderstorm Watch", "Special Marine Warning", "Dust Storm Warning", "Ice Storm Warning", "Winter Storm Warning",
+            "Extreme Heat Warning", "Excessive Heat Warning", "Flood Warning", "High Wind Warning", "Red Flag Warning", "Shelter In Place Warning",
+            "Evacuation Immediate", "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning",
+            "Hazardous Materials Warning", "Fire Warning", "Law Enforcement Warning", "Lake Effect Snow Warning", "Blowing Dust Warning",
+            "Tropical Storm Warning", "Avalanche Warning", "Earthquake Warning", "Volcano Warning", "Ashfall Warning", "Coastal Flood Warning",
+            "Lakeshore Flood Warning", "High Surf Warning", "Extreme Cold Warning", "Wind Chill Warning", "Freeze Warning", "Hard Freeze Warning",
+            "Local Area Emergency", "Child Abduction Emergency", "Mesoscale Discussion", "Mesoscale Precipitation Discussion", "Tsunami Watch",
+            "Flash Flood Watch", "Storm Surge Watch", "Hurricane Watch", "Typhoon Watch", "Tropical Storm Watch", "Special Weather Statement",
+            "Tsunami Advisory", "Ashfall Advisory", "Winter Weather Advisory", "Avalanche Advisory", "Cold Weather Advisory", "Wind Chill Advisory",
+            "Heat Advisory", "Flood Advisory", "Coastal Flood Advisory", "Lakeshore Flood Advisory", "High Surf Advisory", "Dense Fog Advisory",
             "Dense Smoke Advisory", "Dust Advisory", "Blowing Dust Advisory", "Lake Wind Advisory", "Wind Advisory", "Frost Advisory",
-            "Freezing Fog Advisory", "Extreme Fire Danger", "Air Quality Alert", "Air Stagnation Advisory", "Flash Flood Statement",
+            "Freezing Fog Advisory", "Extreme Fire Danger", "Air Quality Alert", "Air Stagnation Advisory", "Winter Storm Watch", "Avalanche Watch",
+            "Flood Watch", "Coastal Flood Watch", "Lakeshore Flood Watch", "High Wind Watch", "Extreme Heat Watch", "Excessive Heat Watch",
+            "Extreme Cold Watch", "Wind Chill Watch", "Freeze Watch", "Hard Freeze Watch", "Fire Weather Watch", "Flash Flood Statement",
             "Severe Weather Statement", "Civil Emergency Message", "Flood Statement", "Hurricane Local Statement", "Typhoon Local Statement",
             "Tropical Cyclone Local Statement", "Rip Current Statement", "Beach Hazards Statement", "911 Telephone Outage",
             "Coastal Flood Statement", "Lakeshore Flood Statement", "Hazardous Weather Outlook", "Hydrologic Outlook", "Short Term Forecast",
             "Blue Alert", "Administrative Message", "Test", "Hurricane Force Wind Warning", "Heavy Freezing Spray Warning", "Storm Warning",
-            "Gale Warning", "Hurricane Force Wind Watch", "Storm Watch", "Heavy Freezing Spray Watch", "Small Craft Advisory", "Brisk Wind Advisory",
-            "Hazardous Seas Warning", "Freezing Spray Advisory", "Low Water Advisory", "Gale Watch", "Hazardous Seas Watch",
-            "Marine Weather Statement"
+            "Gale Warning", "Hurricane Force Wind Watch", "Storm Watch", "Small Craft Advisory", "Brisk Wind Advisory", "Hazardous Seas Warning",
+            "Freezing Spray Advisory", "Low Water Advisory", "Marine Weather Statement", "Heavy Freezing Spray Watch", "Gale Watch",
+            "Hazardous Seas Watch"
     };
 
     /** Storms' kinds, and the watches and long dangers that count most, by the weather service's code and by that of weather radios. */

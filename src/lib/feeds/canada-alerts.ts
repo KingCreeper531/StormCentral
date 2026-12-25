@@ -11,6 +11,9 @@ import { isPast, trueNow } from "./true-time";
 import type { Feed } from "./types";
 import { badParams, parseLatLon } from "./upstream";
 
+/** Every watch of Canada's stands above its advisories and statements, unlike some of the weather service's (LATER in alerts.ts). */
+const WATCH = 24;
+
 const capital = (s: string) => s.replace(/^\p{L}/u, (c) => c.toUpperCase());
 /** "Snow Squall Warning": English, for the rules that go by a kind's name. What people read is `said`. */
 const kindOf = (name: string) => name.trim().replace(/(^|\s)(\p{L})/gu, (_, space: string, c: string) => space + c.toUpperCase());
@@ -57,7 +60,7 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     hazards: {},
     tags: [],
     color: "",
-    rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
+    rank: canadaRank(event, p.alert_type, severity, Math.max(baseRank(event), p.alert_type === "watch" ? WATCH : 0)),
     motion: null,
     geometry: null,
     said: {

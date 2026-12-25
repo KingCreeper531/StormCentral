@@ -31,13 +31,21 @@ const roughly = {
   },
 };
 
+/** The hazard map's colors stand beside the names of all alerts, and this page has no map of its own: 125 of them, close to a KB. */
+const uncolored = {
+  name: "uncolored",
+  setup(b) {
+    b.onLoad({ filter: /\/src\/lib\/alerts\.ts$/ }, ({ path: file }) => ({ contents: readFileSync(file, "utf8").replace(/"#[0-9a-f]{6}"/g, "0"), loader: "ts" }));
+  },
+};
+
 async function code(spanish) {
   const { outputFiles } = await build({
     entryPoints: [path.join(root, "src/lifeboat/main.ts")],
     bundle: true, format: "iife", minify: true, charset: "utf8", write: false, logLevel: "warning",
     // Phones from 2018 on: iOS 12, Android's own browser of that year. What they lack is in src/lifeboat/old-phones.ts.
     target: "es2018",
-    plugins: [roughly],
+    plugins: [roughly, uncolored],
     alias: { "@": path.join(root, "src") },
     // `globalThis` is one of them.
     define: { globalThis: "window", __SPANISH__: JSON.stringify(spanish), "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
@@ -45,13 +53,16 @@ async function code(spanish) {
   return outputFiles[0].text;
 }
 
+/** Words in the code that are data there, and never on the page. */
+const DATA = /^(?:[A-Z]|none|action|Cancel|Extreme|Unknown|Polygon|PDS|forecast)$/;
+
 export async function lifeboat() {
   const all = await words();
   const page = readFileSync(path.join(root, "src/lifeboat/page.html"), "utf8");
   const bare = (await code({})) + page;
   // A word is in the code as it is, with its quotes escaped or not.
   const says = (en) => [en, JSON.stringify(en).slice(1, -1), en.replace(/\n/g, "\\n")].some((w) => ['"', "'", "`"].some((q) => bare.includes(q + w + q)));
-  const spanish = Object.fromEntries(Object.entries(all).filter(([en]) => says(en)));
+  const spanish = Object.fromEntries(Object.entries(all).filter(([en]) => says(en) && !DATA.test(en)));
   const script = (await code(spanish)).trim().replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
   return { html: page.replace("<!--CODE-->", () => script), spanish };
 }

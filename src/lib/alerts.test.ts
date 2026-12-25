@@ -111,6 +111,14 @@ describe("normalizeAlert", () => {
     expect(storm!.rank).toBeGreaterThan(flood!.rank);
   });
 
+  it("puts what is there now above a watch for later, as the weather service does, but no advisory above a storm's watch", () => {
+    const rank = (event: string, severity: string) => normalizeAlert(feature(event, {}, { id: `urn:${event}`, severity })).rank;
+    for (const [advisory, watch] of [["Flood", "Flood"], ["Winter Weather", "Winter Storm"], ["Wind", "High Wind"], ["Coastal Flood", "Coastal Flood"], ["Frost", "Freeze"], ["Cold Weather", "Extreme Cold"], ["Heat", "Extreme Heat"], ["Small Craft", "Gale"]])
+      expect(rank(`${advisory} Advisory`, "Minor"), advisory).toBeGreaterThan(rank(`${watch} Watch`, "Severe"));
+    for (const watch of ["Tornado", "Severe Thunderstorm", "Flash Flood", "Tropical Storm", "Hurricane"]) expect(rank(`${watch} Watch`, "Severe"), watch).toBeGreaterThan(rank("Winter Weather Advisory", "Moderate"));
+    expect(rank("Flood Watch", "Severe")).toBeGreaterThan(rank("Coastal Flood Statement", "Minor"));
+  });
+
   it("follows the storm", () => {
     expect(b!.motion).toMatchObject({ headingDeg: 128, speedKt: 28, positions: [[-111.93, 41.19], [-112.22, 40.94], [-112.74, 40.7]] });
   });

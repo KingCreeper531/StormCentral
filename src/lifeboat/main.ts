@@ -4,6 +4,7 @@ import { alertCategory } from "../lib/alerts";
 import type { WeatherAlert } from "../lib/api/types";
 import { trueNow } from "../lib/feeds/true-time";
 import { addWords, translator } from "../lib/i18n/core";
+import { headlineOf } from "../lib/statement-headline";
 import { US_STATES } from "../lib/us-states";
 import { actionFor, BOTH_ADVICE, bothDangers, creditLine, inEnglish, isFlashFlooding, shortInstruction, slabLevel, stepsFor, warningKind } from "../lib/warning-advice";
 import { untilIn } from "../lib/weather/view";
@@ -96,7 +97,7 @@ function slab(a: WeatherAlert, level: string, flooding: boolean, both: boolean):
   }
   return el("article", { class: `slab ${level}` }, el("h2", {}, nameOf(a, t)), el("p", { class: "until" }, until(a)), el("p", { class: "action" }, actionFor(a, t)), !said && el("p", {}, creditLine(short, t)), list, official(a));
 }
-const row = (a: WeatherAlert) => el("article", { class: "row" }, el("h3", {}, nameOf(a, t)), el("p", {}, until(a)), means(a) ? el("p", {}, means(a)) : a.headline && el("p", english(a), a.headline), official(a));
+const row = (a: WeatherAlert) => el("article", { class: "row" }, el("h3", {}, nameOf(a, t)), el("p", {}, until(a)), means(a) ? el("p", {}, means(a)) : a.headline && el("p", english(a), headlineOf(a)), official(a));
 
 const checked = (from: number) => t("{agency}, checked at {time}", { agency: t("National Weather Service"), time: at(from) });
 const note = (kind: string, title: string, ...lines: string[]) => el("div", { class: `note ${kind}` }, el("h2", {}, title), ...lines.map((l) => el("p", {}, l)));

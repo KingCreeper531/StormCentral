@@ -8,8 +8,8 @@ import { US_STATES } from "./us-states";
 
 /** Names wherever they stand. Not "may" and "march", which are mostly no months. */
 const NAMES = new RegExp(`\\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|april|june|july|august|september|october|november|december|christmas(?: eve| day)?|thanksgiving|new year(?:'s)?(?: eve| day)?|${Object.values(US_STATES).join("|").toLowerCase()})\\b`, "gi");
-const CAPITALS =
-  /\b(?:am|pm|[aecmph][sd]t|ak[sd]t|chst|utc|nws|noaa|us|[ns][ew]|ak|al|ar|az|ca|co|ct|dc|fl|ga|ia|il|ks|ky|la|md|mi|mn|mo|ms|mt|nc|nd|nh|nj|nm|nv|ny|pa|ri|sc|sd|tn|tx|ut|va|vt|wa|wi|wv|wy|i(?=-\d))\b/g;
+/** The states' letters, without those that are words or parts of names ("in", "me"). */
+const CAPITALS = new RegExp(`\\b(?:am|pm|[aecmph][sd]t|ak[sd]t|chst|utc|nws|noaa|us|[ns][ew]|(?!as|de|gu|hi|i[dn]|m[aep]|o[hkr]|pr|vi)(?:${Object.keys(US_STATES).join("|").toLowerCase()})|i(?=-\\d))\\b`, "g");
 /** In the names of areas, and mostly no name in a headline: "Lake" is a county too. */
 const PLAIN = /^(?:(?:north|south)?(?:east|west)?(?:ern)?|north|south|central|inland|coastal|interior|upper|lower|greater|lake|valley|valleys|mountains|hills|foothills|counties|areas?)$/;
 
@@ -23,19 +23,36 @@ function namesIn(text: string, areas: string): Map<string, string> {
   return names;
 }
 
+const MOST = 120;
+/**
+ * Not more than a glance takes, and never cut within a sentence: of several those that fit; of a storm's, which goes on
+ * with up to a dozen counties, what it is ("A line of strong thunderstorms"). Any other long one stays whole.
+ */
+function shortened(line: string): string {
+  const [first, ...more] = line.split(/\.{2,} +\.{2,}/).map((s) => s.trim().replace(/^[a-z]/, (c) => c.toUpperCase()));
+  let out = first!;
+  for (const s of more) {
+    if (out.length + 2 + s.length > MOST) break;
+    out += `. ${s}`;
+  }
+  return (out.length > MOST && /^(.{4,70}?) will (?:impact|affect) /i.exec(out)?.[1]) || out;
+}
+
 export function statementHeadline(nws: string, text: string, areas: string): string {
   const line = nws.replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "");
-  if (/[a-z]/.test(line)) return line;
+  if (/[a-z]/.test(line)) return shortened(line);
   const names = namesIn(text.replace(/\s+/g, " "), areas);
   const calm = line
     .toLowerCase()
     .replace(/[a-z']+/g, (word) => names.get(word) ?? word)
     .replace(NAMES, (name) => name.replace(/(^| )[a-z]/g, (c) => c.toUpperCase()))
     .replace(CAPITALS, (word) => word.toUpperCase());
-  return calm.replace(/^[^a-zA-Z0-9]*[a-z]/, (c) => c.toUpperCase());
+  return shortened(calm.replace(/^[^a-zA-Z0-9]*[a-z]/, (c) => c.toUpperCase()));
 }
 
 export const isStatement = (a: Pick<WeatherAlert, "event">) => /^special weather statement$/i.test(a.event);
+/** What it's about, for a line in a list; null when the office gave it no headline of its own. */
+export const statementAbout = (a: Pick<WeatherAlert, "event" | "headline" | "description" | "areaDesc">): string | null => (isStatement(a) && a.headline && !/^special weather statement issued /i.test(a.headline) ? headlineOf(a) : null);
 /** The alert's headline as a notification says it: of a Special Weather Statement in normal letters, of any other as it came. */
 export const headlineOf = (a: Pick<WeatherAlert, "event" | "headline" | "description" | "areaDesc">): string =>
   isStatement(a) ? statementHeadline(a.headline ?? "", a.description, a.areaDesc) : (a.headline ?? "");
