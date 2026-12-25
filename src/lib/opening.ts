@@ -577,6 +577,8 @@ export interface Opening {
   example: string | null;
   /** With `example`, which has no notice: whether its warnings aren't known in full. */
   unsure: boolean;
+  /** With `example`: the storm that would lead, were the place the reader's. */
+  unled: StormWords | null;
 }
 
 const MAX_ROWS = 2;
@@ -674,7 +676,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const alerts = alertsFor(place, input.local, input.national ?? [], now);
   const level = alerts[0] && !example ? slabLevel(alerts[0]) : null;
   const fresh = !input.unknown && answered && !input.old && checkedAt > 0 && !isOldList(checkedAt, now);
-  const storm = example ? null : leadingStorm(input, alerts, say);
+  const coming = leadingStorm(input, alerts, say);
+  const storm = example ? null : coming;
   const name = placeInSentence(place.name);
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
@@ -724,7 +727,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   return {
     kind,
-    calm: kind === "quiet" && covered && !storm && !input.turning?.length && !(example && (alerts.length || !fresh)),
+    calm: kind === "quiet" && covered && !coming && !input.turning?.length && !(example && (alerts.length || !fresh)),
     warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
     more,
@@ -741,5 +744,6 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     alerts,
     example,
     unsure: example != null && (!fresh || !!input.partial || !covered),
+    unled: example ? coming : null,
   };
 }

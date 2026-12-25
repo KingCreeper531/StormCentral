@@ -7,6 +7,8 @@ import { qk } from "@/hooks/queries";
 import { barePage } from "@/hooks/test-page";
 import { useOpening } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { StormCell } from "@/lib/feeds/storm-cells";
+import { destination } from "@/lib/geo";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 // Loaded with the first look otherwise.
 import "./radar-reading";
@@ -23,6 +25,9 @@ const tornado = {
   areaDesc: "", sender: "NWS", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: null,
 } as WeatherAlert;
 
+/** 20 miles west of the place, coming at 40 knots. */
+const storm = { id: "a", radar: "TLX", stormId: "A1", ...destination(DEFAULT_LOCATION, 270, 32), time: "2026-12-24T19:58:00Z", maxHailIn: 1, severeHailProb: 60, maxDbz: 60, tvs: null, meso: null, motion: { fromDeg: 270, speedKt: 40 } } as StormCell;
+
 beforeEach(() => void vi.useFakeTimers({ now: NOW }));
 afterEach(() => {
   vi.useRealTimers();
@@ -34,7 +39,7 @@ function Radar() {
   return [createElement(RadarReading, { key: 1, archived: false, model }), createElement(ReadingLine, { key: 2, model })];
 }
 /** What Radar draws and tells a screen reader of the picture, at the example's place or at somebody's own. */
-async function says(source: "default" | "search", { alerts = [] as WeatherAlert[] } = {}) {
+async function says(source: "default" | "search", { alerts = [], cells = [] }: { alerts?: WeatherAlert[]; cells?: StormCell[] } = {}) {
   const page = barePage();
   Object.assign(document, { visibilityState: "visible" });
   const told: string[] = [];
@@ -43,6 +48,7 @@ async function says(source: "default" | "search", { alerts = [] as WeatherAlert[
   useAppStore.setState({ hydrated: false, location: { ...DEFAULT_LOCATION, source } });
   const client = new QueryClient();
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: "" });
+  client.setQueryData(qk.stormCells, { cells, updated: new Date(NOW).toISOString() });
   const root = createRoot(page);
   await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "severe" }, createElement(Radar)))));
   await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
@@ -56,4 +62,9 @@ it("says what the picture shows, but not beside a warning to act on: at the exam
     expect(await says(source), source).toEqual([`p: ${RAIN}`, `div: ${RAIN}`]);
     expect(await says(source, { alerts: [tornado] }), source).toEqual([]);
   }
+});
+
+it("nor with a storm on its way: at the example's place, where its time isn't shown, a screen reader isn't told either", async () => {
+  expect(await says("search", { cells: [storm] })).toEqual([`p: ${RAIN}`, `div: ${RAIN}`]);
+  expect(await says("default", { cells: [storm] })).toEqual([]);
 });

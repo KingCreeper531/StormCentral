@@ -686,6 +686,11 @@ describe("the example: a place nobody chose", () => {
     expect(o).toMatchObject({ kind: "quiet", calm: false, warning: null, storm: null });
     expect(o.rows.map((r) => [r.name, r.level])).toEqual([["Norman, OK: Tornado Warning", null], ["Norman, OK: Tornado Watch", null]]);
   });
+  it("isn't calm with a storm on its way or going by, which isn't shown", () => {
+    for (const near of [{ storms: core }, { passing }, { turning: passing }]) expect(open({ example: true, ...near })).toMatchObject({ kind: "quiet", calm: false, storm: null });
+    expect(open({ example: true, storms: core }).unled).toEqual(open({ storms: core }).storm);
+    expect(open({ storms: core }).unled).toBeNull();
+  });
   it("is the reader's own as soon as they choose it", () => {
     expect(open({ local: [tornado] })).toMatchObject({ kind: "red", example: null });
     expect(open().noWarnings?.title).toBe("No warnings for Norman");

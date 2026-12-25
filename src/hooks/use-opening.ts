@@ -9,7 +9,7 @@ import { isExample } from "@/lib/first-visit";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { FRESH_MS, isAnswered, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking } from "@/lib/opening";
+import { FRESH_MS, isAnswered, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, stormPosition, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
@@ -27,6 +27,7 @@ import { usePlaceUnknown } from "./use-place-unknown";
 import { usePlaceZone } from "./use-place-zone";
 
 const NO_ALERTS: readonly WeatherAlert[] = [];
+const NO_STORMS: TrackLine[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
 const TRACK_MS = 20 * 60_000;
 /** This near a warned area counts as in it when it's about saying there's no warning. */
@@ -48,6 +49,8 @@ export interface OpeningModel {
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
   tracks: TrackLine[];
+  /** The storms at the example's place, where they aren't shown. They count all the same: beside them nothing dry is said, nor how hard it rains now. */
+  unshown: readonly Pick<StormWords, "at" | "from" | "passes">[];
   trackStatus: TrackStatus;
   /** Shown in place of the list, when a storm warning leads and there's no arrival time. */
   trackNote: string | null;
@@ -149,7 +152,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
   const example = isExample(loc);
-  const { storms, passing, turning, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate && !example, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
+  const { storms, passing, turning, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
 
   const unknown = usePlaceUnknown(local, answered, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
@@ -190,10 +193,13 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
   // The list's words may be some minutes older than the warnings here: both have to know of none.
   const calmly = isAnswered(opening) && !aboutStorm && opening.storm?.from !== "warning";
-  const tracks = useMemo(() => {
+  const lines = useMemo(() => {
     const { clear } = stormWarned(elsewhere, now, true);
     return trackLines(trackingRows(storms ?? [], passing, place, say, turning, opening), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
   }, [storms, passing, turning, opening, place, say, calmly, elsewhere, now]);
+  const tracks = example ? NO_STORMS : lines;
+  const { unled } = opening;
+  const unshown = useMemo(() => (example ? [...lines, ...(unled ? [unled] : [])] : NO_STORMS), [example, lines, unled]);
 
   // The map only hears of it when a storm, a word or a time changed: the minute ticking by isn't a reason to draw.
   const fresh = useMemo(() => ({ marks: stormMarks(mainTracks(tracks), place, now), at: now }), [tracks, place, now]);
@@ -216,6 +222,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     known: isAnswered(opening) && canada !== "loading" && canada !== "unknown",
     tone: opening.calm ? "sky" : "frame",
     tracks,
+    unshown,
     trackStatus: status,
     trackNote,
     marks: drawn.marks,

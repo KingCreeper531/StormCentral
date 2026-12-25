@@ -17,7 +17,7 @@ const MIN = 60_000;
 const NOW = Date.parse("2026-12-24T20:00:00Z");
 const HERE = useAppStore.getState().location;
 const AWAY = { ...HERE, lat: HERE.lat + 1 };
-const NO_STORM = { place: HERE, say: { now: NOW }, tracks: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+const NO_STORM = { place: HERE, say: { now: NOW }, tracks: [], unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
 
 beforeEach(() => void vi.useFakeTimers({ now: NOW }));
 afterEach(() => {
@@ -34,7 +34,7 @@ function daily() {
   const Page = ({ m }: { m: OpeningModel }) => ((until = useDoubt(m)), null);
   const at = async (minutes: number, storms: { at: number; from?: string }[], place = HERE, trackStatus = "ready") => {
     const tracks = storms.map((s) => ({ from: "arriving", ...s, at: NOW + s.at * MIN }));
-    const m = { place, trackStatus, say: { now: NOW + minutes * MIN }, tracks, opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+    const m = { place, trackStatus, say: { now: NOW + minutes * MIN }, tracks, unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
     await act(async () => root.render(createElement(Page, { m })));
     return until === null ? null : (until - NOW) / MIN;
   };
