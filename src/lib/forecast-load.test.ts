@@ -150,6 +150,27 @@ describe("the National Blend beside the best match", () => {
     expect((await loadForecast(45.81, -111.13, "auto", "")).deep).toBeGreaterThan(0.33);
   });
 
+  it("takes the weather of a square as high as the place, not of the nearest when that's far above: Lookout Point Dam, Oregon", async () => {
+    // On December 31, 2026 the nearest square, on the slope above, made snow of six hours of drizzle.
+    const weather = (temp: number, code: number, o: object) => {
+      const f = full(temp);
+      return { ...f, ...o, hourly: { ...f.hourly, weather_code: f.hourly.time.map(() => code), precipitation_probability: f.hourly.time.map(() => 90), snowfall: f.hourly.time.map(() => (code === 73 ? 0.5 : 0)), precipitation: f.hourly.time.map(() => 0.5) } };
+    };
+    const answers = (slope: number) => (url: string) =>
+      Promise.resolve(new Response(url.includes("/valleys/") ? "" : JSON.stringify(!isBlend(url) ? { ...full(3), elevation: 210 } : url.includes("elevation=nan") ? weather(0, 73, { elevation: slope, latitude: 43.92 }) : weather(3, 53, { elevation: 210, latitude: 43.9 }))));
+    const asked = () => vi.mocked(fetch).mock.calls.map(([u]) => String(u)).filter(isBlend).map((u) => u.includes("elevation=nan"));
+    vi.stubGlobal("fetch", vi.fn(answers(434)));
+    const f = await loadForecast(43.914, -122.753, "auto", "");
+    expect(new Set(f.hourly.code.slice(2, 40))).toEqual(new Set([53]));
+    expect(Math.max(...f.hourly.snowfall.slice(2, 40).map((v) => v!))).toBe(0);
+    expect(f.deep).toBe(0);
+    expect(asked()).toEqual([true, false]);
+    // One that's about as high as the place needs no second question.
+    vi.stubGlobal("fetch", vi.fn(answers(300)));
+    expect(new Set((await loadForecast(43.95, -122.753, "auto", "")).hourly.code.slice(2, 40))).toEqual(new Set([73]));
+    expect(asked()).toEqual([true]);
+  });
+
   it("is mixed in when it's there, in the 48 states only", async () => {
     serve([full(10)]);
     const f = await loadForecast(35.5, -97.5, "auto", "");

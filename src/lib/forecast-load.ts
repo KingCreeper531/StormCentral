@@ -158,10 +158,12 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
       return (elevation: number) => v?.valleyDepth(elevation, around) ?? 0;
     })
     .catch(() => null);
+  const steady = fetchSteady(lat, lon, signal, t);
+  const height = steady.then((f) => f.elevation, () => null);
   const asked = firstAnswer<Blend>(
     [
-      { after: 0, run: (s) => fetchBlend(lat, lon, s) },
-      { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, s, "no-store"), onlyIfSlow: true },
+      { after: 0, run: (s) => fetchBlend(lat, lon, height, s) },
+      { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, height, s, "no-store"), onlyIfSlow: true },
     ],
     signal,
   )
@@ -173,7 +175,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
       return blend;
     })
     .catch(() => null);
-  const base = await fetchSteady(lat, lon, signal, t);
+  const base = await steady;
   if (standsIn(base) || !(await knownIn48(lat, lon))) return base;
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);

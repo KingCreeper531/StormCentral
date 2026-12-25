@@ -97,7 +97,7 @@ describe("a run", () => {
     expect(wait.mock.calls.map(([ms]) => ms).filter((ms) => ms >= 60_000)).toEqual([60_000, 120_000, 60_000, 60_000]);
   });
 
-  it("asks again for a square on land where the nearest is the sea, and only there", async () => {
+  it("asks again where the nearest square is the sea or far above the place, and only there", async () => {
     const many = (airports as Station[]).slice(0, 3);
     const lats = (url: URL) => url.searchParams.get("latitude")!.split(",");
     const asked: string[] = [];
@@ -105,12 +105,12 @@ describe("a run", () => {
       meteo: (url) => {
         const sea = url.searchParams.get("elevation")?.includes("nan");
         if (url.searchParams.get("models")) asked.push(`${sea ? "own" : "land"} ${lats(url).length}`);
-        return lats(url).map((_, i) => (sea && i === 1 ? { ...place, elevation: 0, latitude: 1 } : place));
+        return lats(url).map((_, i) => (sea && i ? { ...place, elevation: [0, 0, 310][i], latitude: i } : place));
       },
     });
     const r = await runOnce(many, empty(), tools);
     expect(Object.keys(r.forecasts!.ours)).toHaveLength(3);
-    expect(asked).toEqual(["own 3", "land 1"]);
+    expect(asked).toEqual(["own 3", "land 2"]);
     expect(r.forecasts!.calls).toBe(calls());
   });
 

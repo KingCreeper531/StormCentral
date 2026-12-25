@@ -196,13 +196,22 @@ export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
   };
 }
 
-/** Whether the square an answer to `blendUrl` is for may be open water: it has no height then. */
-export const maybeSea = (raw: unknown) => (raw as Partial<RawForecast> | null)?.elevation === 0;
+/** Where Open-Meteo itself looks for a square like the place among those around the nearest one. */
+const FAR_M = 100;
+/**
+ * Whether the square an answer to `blendUrl` is for may not have the place's weather: it's open water (which has no
+ * height), or more than 100 m above or below. It would bring its rain or snow, its wind and its highs along: a dam in
+ * Oregon at 210 m got the snow of a slope at 434 m. `height`: the place's, when it's known.
+ */
+export const unlikePlace = (raw: unknown, height?: number | null) => {
+  const ground = (raw as Partial<RawForecast> | null)?.elevation;
+  return ground === 0 || (ground != null && height != null && Math.abs(ground - height) > FAR_M);
+};
 
 /**
  * An answer to `blendUrl`, with how high its grid square lies: its temperatures are the square's own (lib/us-mix moves them).
- * `land`: the answer to `blendUrl(…, true)`, asked for where the first may be open water. When that is another square, it's
- * the one taken, without a height, as its temperatures are moved already: over the sea a shore's highs came out 1.6 °F cooler.
+ * `land`: the answer to `blendUrl(…, true)`, asked for where the first is `unlikePlace`. When that is another square, it's
+ * the one taken, without a height, as its temperatures are moved already.
  */
 export function parseBlend(input: unknown, fetchedAt = trueNow(), land?: unknown): Pick<Forecast, "hourly" | "daily"> & { ground?: number } {
   const [own, other] = [input, land] as Partial<RawForecast>[];
