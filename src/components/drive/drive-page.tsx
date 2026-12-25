@@ -235,9 +235,9 @@ export function TripView({ trip, from, to, now, aged, onLeave, onAgain }: { trip
     if (trip.now.length) return t("A warning to act on is out on this way right now, so no time is called better. Look again when it's over.");
     if (unsure.length) return t("Not all warnings are known, so no time is called better.");
     const mine = trip.times[0]!;
-    if (trip.over.length) return t("Not everything out on this way now is sure to be over by then. The bars show the forecast alone.");
     if (trip.times.some((x, i) => i > 0 && x.score !== null && x.score <= mine.score! * 0.5) && mine.score! >= 8) return t("Later the forecast has less of it, but warnings, watches or advisories are still in effect on the way.");
     if (mine.warned) return t("Warnings, watches or advisories are in effect when you'd be there. The bars show the forecast alone.");
+    if (trip.over.length) return t("Not everything out on this way now is sure to be over by then. The bars show the forecast alone.");
     return trip.times.some((x) => x.score === null) ? t("None of the times the forecast reaches is clearly better.") : t("No other time in the next 12 hours is clearly better.");
   };
 
