@@ -53,7 +53,7 @@ def one(a):
     if r is None:
         return dict(end=c["end"], vrot=0.0)
     r, (q, v, s) = r
-    out = dict(end=c["end"], vrot=r["vrot"], shear=r["az"] * 1000, wide=r["wide"], area=r["area"], off=float(np.hypot(r["x"] - x0, r["y"] - y0)))
+    out = dict(end=c["end"], vrot=r["vrot"], shear=r["az"] * 1000, wide=r["wide"], area=r["area"], off=float(np.hypot(r["x"] - x0, r["y"] - y0)), x=r["x"], y=r["y"], cut=c["t"])
     near = lambda q: np.hypot(q.x - r["x"], q.y - r["y"]) <= 2.5
     if "SW" in c:
         out["sw"] = float(np.nanpercentile(np.where(near(q), q.other("SW"), np.nan), 90))
