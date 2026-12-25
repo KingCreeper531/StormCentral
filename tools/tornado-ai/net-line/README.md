@@ -44,6 +44,6 @@ About 2 seconds of one core for a scan. 40 days with 8,120 scans took 48 minutes
 
 **The final model stays with the 420 days.** The 140 days beside the exam days could be learned from, but twice the days bring next to nothing (`../ROUNDS.md`, "Would more days help?"), and so it stays the model that was checked.
 
-**Open before it's frozen:** the joined version's count comes first. The new ProbSevere (since August 2025) has only 37 of the counted days, so its proof needs days with it, or the text has to say "compared with the version used until August 2025". The 30 and 40 seconds aren't measured in live use.
+**Open before it's frozen:** the joined version's count comes first. The strong level: on all 420 days that chose nothing it finds only 20.9 of 100 tornadoes (limit 20); about 3.3 to 3.7 marks a day would leave more room (`../ROUNDS.md`, "The last look at early marks"). The new ProbSevere (since August 2025) has only 37 of the counted days, so its proof needs days with it, or the text has to say "compared with the version used until August 2025". The 30 and 40 seconds aren't measured in live use.
 
 `python freeze.py <net folder>` writes `frozen.json`; until then it says "draft".

@@ -421,3 +421,36 @@ Nearly flat: about 2 of 100 more right marks for a doubling, within the noise. M
 
 ### The hand-over (prepared, not frozen)
 `net-line/` has the models for the exam and for a proof block, the level, `marks.py` and what it takes: `net-line/README.md`. By the parent session no block is spent before the joining session's first count on the shared days.
+
+### The last look at early marks, and a warning about our own numbers (2026-12-25, 00:18 UTC)
+**The one number: passed.** 140 days beside the exam days, 391 tornadoes, only counted. Early right marks at 5 a day: idea 6 ("2net-turn") 35, "net-line" 23, ProbTor 15. Difference +12 (90% range 6 to 19), without the three biggest days +12 (6 to 19). With the common `gain.py` 35 to 22, +13 (99.5% range 3 to 25). So by the rule idea 6 is taken for the level of about 5 marks a day; at 2.7 "net-line" stays.
+
+Shown beside it (`gain.py`, "net-line" → idea 6):
+
+| at | right | to come | on the ground | over | early | tornadoes found |
+|---|---|---|---|---|---|---|
+| 2.7 a day | 55 → 65 | 26 → 35 | 19 → 17 | 10 → 13 | 15 → 21 | 55 → 62 |
+| 5 a day | 89 → 99 | 50 → 57 | 22 → 22 | 17 → 20 | 22 → 35 | 89 → 99 |
+
+**The warning.** These 140 days are calmer (2.8 tornadoes a day instead of 3.9, 22 of EF2 or more, none above EF3), and "net-line" is much worse on them. At its fixed strong level (0.2674):
+
+| days | marks a day | right of 100 | found of 100 | EF2+ found | early of 100 right |
+|---|---|---|---|---|---|
+| the 280 counted before | 2.2 | 41 (36 to 46) | 25 (19 to 30) | 79 of 127 | 14 (10 to 21) |
+| these 140 | 1.5 | 17 (13 to 25) | 10 (7 to 13) | 4 of 22 | 22 (10 to 38) |
+| **both, 420 days that chose nothing** | 2.0 | 35 (30 to 41) | **20.9 (16.6 to 25.4)** | 83 of 149 | 15 (11 to 21) |
+
+It isn't a fault: ProbTor falls as much (at 2.7 a day from 19 to 7 of 100 right), and the warnings find 33 instead of 48 of 100. But the numbers for the 280 days alone were on the friendly side. **On all 420 days the limit of 20 found is only just met.**
+
+**Which level would pass a proof block?** 3,000 made-up blocks of 170 days, drawn from the 560 open days in blocks of 5; of 100 such blocks so many meet all limits (ProbTor at listed storms only; TVS and ProbTor at all storms not counted here):
+
+| marks a day on these days | "net-line" | idea 6 |
+|---|---|---|
+| 2.4 (the strong level as it is) | 54 | 62 |
+| 2.7 | 69 | 80 |
+| 3.0 | 80 (at 2.9) | 90 |
+| 3.4 | 82 (at 3.3) | 95 |
+| 3.8 | 85 (at 3.7) | 92 |
+| 5.0 | 59 | 79 (at 4.8) |
+
+The strong level is too strict: too few tornadoes are found there. About 3.3 to 3.7 marks a day leaves room on both sides. This is a look at the same days that the level would be chosen by, so it is a little too good, and it knows nothing of 2026 or of ProbSevere's new version. The level in `net-line/` isn't changed until the keeper and the parent session have decided.
