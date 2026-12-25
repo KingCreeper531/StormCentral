@@ -25,7 +25,7 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     // What root does with $BASE itself: only these, which follow no link and run nothing.
     const harmless = [
       /^(# |BASE=|OLD_SRC=)/,
-      /^(User|WorkingDirectory|ConditionPathExists|EnvironmentFile|ExecStart)=/, // (all with User=)
+      /^(User|WorkingDirectory|ConditionPathExists|ExecStart)=/, // (all with User=; not EnvironmentFile, which systemd reads as root)
       /^for f in .*"\$BASE"\/\{stream,/, // taken away with rm -rf
       /^rm -rf /,
       /useradd .*--home-dir "\$BASE"/,
@@ -54,6 +54,15 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     writeFileSync(path.join(src, "pro-server/.env"), `${env()}LIGHTNING=0\n`);
     expect(run()).toMatchObject({ status: 0, stderr: "" });
     expect(env()).toBe("DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\nLIGHTNING=0\n");
+  });
+
+  it("starts the app with its version from the version's own folder, and without one too", () => {
+    const start = /^ExecStart=\/bin\/sh -c '(.*next start.*)'$/m.exec(setup)![1]!.replace("$(command -v node)", "node").replace("node_modules/next/dist/bin/next", "say.cjs");
+    writeFileSync(path.join(dir, "say.cjs"), "console.log(process.env.DEPLOYMENT_VERSION ?? 'none', ...process.argv.slice(2))");
+    const run = () => spawnSync("sh", ["-c", start], { encoding: "utf8", cwd: dir, env: { PATH: process.env.PATH } as unknown as NodeJS.ProcessEnv }).stdout;
+    expect(run()).toBe("none start -H 127.0.0.1 -p 3000\n");
+    writeFileSync(path.join(dir, ".deploy.env"), "DEPLOYMENT_VERSION=0a1b2c\n");
+    expect(run()).toBe("0a1b2c start -H 127.0.0.1 -p 3000\n");
   });
 
   it("takes both of Cloudflare's lists or those of the last time, never half: visitors would be turned away", () => {

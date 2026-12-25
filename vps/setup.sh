@@ -689,12 +689,13 @@ StartLimitIntervalSec=0
 User=$SVC_USER
 WorkingDirectory=$BASE/app/current
 EnvironmentFile=$APP_ENV
-EnvironmentFile=-$BASE/app/current/.deploy.env
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # /var/lib/stormcentral-push: which warnings phones were told about, kept from one version of the app to the next.
 StateDirectory=stormcentral-push
 StateDirectoryMode=0700
-ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+# Which version it is comes from a file in the version's own folder. It's read here, as the app's user: systemd would read
+# it as root, and a link there would hand the app what only root may see.
+ExecStart=/bin/sh -c 'set -a; if [ -f .deploy.env ]; then . ./.deploy.env; fi; exec $(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000'
 Restart=always
 RestartSec=3
 # Nobody is answered while the old version stops. In a rush, 5 seconds is enough for every answer under way (10,365 of
@@ -807,6 +808,8 @@ EOF
   [ "$OWN_RADAR" = yes ] && systemctl enable stormcentral-mosaic >/dev/null
   say "Building the web app (a few minutes the first time)"
   # When memory runs out, the build goes first, as when the timer starts it.
+  # (It runs in this terminal, as the app's user. On older kernels a program can type into its terminal, so somebody who is
+  # already inside the app could type here as root. From Linux 6.2 on that can be forbidden: dev.tty.legacy_tiocsti = 0.)
   UPDATED=yes
   choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || UPDATED=""
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
