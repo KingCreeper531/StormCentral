@@ -2,10 +2,10 @@
 import numpy as np
 import pandas as pd
 
+from choose import quiet_hour
 from reports import km
 
 MIN, KM = 5, 20  # an automatic object is tornadic within this of a tornado's point
-NEAR_HOUR, NEAR_KM = 3600, 100  # hail and wind reports this near to any tornado aren't used as "no tornado"
 
 
 def near(t, lat, lon, p, minutes, dist):
@@ -34,5 +34,6 @@ def label(rows, rep, pts):
     surveyed = rows.kind.where(~auto).map(r.surveyed).fillna(False).to_numpy(bool)
     y[k == 0] = 1
     other = (k > 0).to_numpy()
-    y[other] = np.where(near(t[other], lat[other], lon[other], tor, NEAR_HOUR / 60, NEAR_KM), -1, 0)
+    # Hail and wind reports within an hour of a tornado aren't used as "no tornado".
+    y[other] = np.where(rows.kind[other].isin(set(rep.id[quiet_hour(rep)])), 0, -1)
     return rows.assign(y=y, src=np.where(auto, "auto", "report"), surveyed=surveyed, rkind=k.fillna(-1).astype(int))

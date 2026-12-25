@@ -176,11 +176,47 @@ def _dilate(m, metres):
     return out
 
 
-def mask(ref, metres=1000.0):
-    """Median-filtered reflectivity of 20 dBZ and more, despeckled twice, grown by a kilometre."""
+@njit(cache=True)
+def _areas(m):
+    """For every gate of the mask the size (km2) of the connected area it belongs to."""
+    na, ng = m.shape
+    out = np.zeros((na, ng), np.float32)
+    seen = np.zeros((na, ng), np.bool_)
+    P, Q = np.empty(na * ng, np.int64), np.empty(na * ng, np.int64)
+    gate = DR * 2 * np.pi / na / 1e6
+    for a in range(na):
+        for g in range(ng):
+            if not m[a, g] or seen[a, g]:
+                continue
+            n, k, size = 1, 0, 0.0
+            P[0], Q[0] = a, g
+            seen[a, g] = True
+            while k < n:
+                p, q = P[k], Q[k]
+                k += 1
+                size += (R0 + q * DR) * gate
+                for da in (-1, 0, 1):
+                    i = (p + da) % na
+                    for j in range(max(0, q - 1), min(ng, q + 2)):
+                        if m[i, j] and not seen[i, j]:
+                            seen[i, j] = True
+                            P[n], Q[n] = i, j
+                            n += 1
+            for k in range(n):
+                out[P[k], Q[k]] = size
+    return out
+
+
+SIZES = (0, 10, 50, 200)  # km2
+SIZE = 0  # the one in use
+
+
+def masks(ref, metres=1000.0):
+    """Median-filtered reflectivity of 20 dBZ and more, despeckled twice (single gates, then areas under a size), grown by a kilometre. One mask for each size."""
     with np.errstate(invalid="ignore"):
-        m = ref >= 20
-    return _dilate(_despeckle(_despeckle(m, 4), 4), metres)
+        m = _despeckle(_despeckle(ref >= 20, 4), 4)
+    a = _areas(m)
+    return {k: _dilate(m & (a >= k), metres) for k in SIZES}
 
 
 @njit(cache=True)
@@ -217,7 +253,8 @@ def prepare(s, need=2 / 3):
     w["VEL"] = median3(w["raw"])
     w["need"], w["naz"] = need, s["naz"]
     w["shear"] = shear(w["VEL"], need)
-    w["mask"] = mask(w["REF"])
+    w["masks"] = masks(w["REF"])
+    w["mask"] = w["masks"][SIZE]
     return w
 
 
@@ -226,9 +263,9 @@ def xy(w, a, g):
     return r * np.sin(t), r * np.cos(t)
 
 
-def objects(w, thr=SHEAR, least=LEAST, merge=MERGE, far=FAR):
+def objects(w, thr=SHEAR, least=LEAST, merge=MERGE, far=FAR, size=None):
     """The strongest first; a weaker one within `merge` metres of a stronger one belongs to that one. merge=None: the paper's text, twice the beam spacing where that is less than 9 km."""
-    found = sorted(_objects(w["shear"], w["mask"], least, thr), key=lambda o: -o[2]) if np.isfinite(w["shear"]).any() else []
+    found = sorted(_objects(w["shear"], w["mask"] if size is None else w["masks"][size], least, thr), key=lambda o: -o[2]) if np.isfinite(w["shear"]).any() else []
     out, at = [], []
     for o in found:
         if R0 + o[1] * DR > far:

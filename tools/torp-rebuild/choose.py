@@ -1,10 +1,9 @@
 """
 Which volumes to read for the published form.
 
-  python choose.py <storm events> <jobs folder> <out.jsonl> <years> <how many without a tornado> [--dual]
+  python choose.py <storm events> <jobs folder> <out.jsonl> <years> [--dual]
 
-All volumes with a tornado's point within 5 minutes and 230 km of the radar, and a random part of the others, each with
-"w": how many volumes it stands for. --dual: only from the day on which the radar sends dual-polarisation data (found by halving, dual.json).
+All volumes of the paper's mix (see mix). --dual: only from the day on which the radar sends dual-polarisation data (found by halving, dual.json).
 """
 import json
 import os
@@ -16,6 +15,30 @@ import numpy as np
 
 import level2
 from reports import km, points, radars, reports
+
+
+def quiet_hour(rep):
+    """Hail and wind reports with no tornado anywhere in the country within an hour. The paper names no distance; read this way, its number of scans comes out (LOG.md)."""
+    tor = rep[rep.kind == 0].sort_values("t0")
+    b, last = tor.t0.to_numpy(), np.maximum.accumulate(tor.t1.to_numpy())
+    i = np.searchsorted(b, rep.t1.to_numpy() + 3600, "right")
+    return (rep.kind > 0).to_numpy() & ~((i > 0) & (last[np.maximum(i - 1, 0)] >= rep.t0.to_numpy() - 3600))
+
+
+def mix(js, rep):
+    """The volumes of the paper's mix: within 5 minutes of a tornado's point, or with a scan within 90 seconds of another report from a quiet hour."""
+    names, at = zip(*radars().items())
+    keep = {}
+    # The Doppler cut's middle is about 35 seconds after the volume's begin.
+    for kind, r, lo, hi in (("tor", rep[rep.kind == 0], 300, 300), ("other", rep[quiet_hour(rep)], 55, 125)):
+        p = points(r)
+        near = np.array(names)[np.stack([km(la, lo_, p.lat.to_numpy(), p.lon.to_numpy()) for la, lo_ in at], 1).argmin(1)]
+        ts = {k: np.sort(v.to_numpy()) for k, v in p.t.groupby(near)}
+        for j in js:
+            t = ts.get(j["key"][11:15], np.array([]))
+            if np.searchsorted(t, j["t"] + hi, "right") > np.searchsorted(t, j["t"] - lo):
+                keep.setdefault(j["key"], set()).add(kind)
+    return [j | {"tor": "tor" in keep[j["key"]], "w": 1.0} for j in js if j["key"] in keep]
 
 
 def has_dual(key):
@@ -47,7 +70,7 @@ def since(js):
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
-    folder, where, out, years, many = a[0], a[1], a[2], a[3].split("-"), int(a[4])
+    folder, where, out, years = a[0], a[1], a[2], a[3].split("-")
     years = range(int(years[0]), int(years[-1]) + 1)
     js = [json.loads(l) for y in years for l in open(f"{where}/{y}.jsonl")]
     if "--dual" in sys.argv:
@@ -64,23 +87,10 @@ if __name__ == "__main__":
         n = len(js)
         js = [j for j in js if j["key"][:4] >= "2014" or (first.get(j["key"][11:15]) or 9e9) <= j["t"]]
         print("since dual polarisation:", len(js), "of", n)
-    p = points(reports(folder, years))
-    p = p[p.kind == 0].sort_values("t")
-    t, la, lo, at = p.t.to_numpy(), p.lat.to_numpy(), p.lon.to_numpy(), radars()
-    for j in js:
-        s = slice(np.searchsorted(t, j["t"] - 300), np.searchsorted(t, j["t"] + 390))
-        j["tor"] = bool(s.stop > s.start and (km(*at[j["key"][11:15]], la[s], lo[s]) <= 230).any())
-    yes, no = [j for j in js if j["tor"]], [j for j in js if not j["tor"]]
-    random.Random(7).shuffle(no)
-    many = min(many, len(no))
-    for j in yes:
-        j["w"] = 1.0
-    for j in no[:many]:
-        j["w"] = len(no) / many
-    js = yes + no[:many]
+    js = mix(js, reports(folder, years))
     # In a mixed order, so that the first pieces are already a fair sample.
     random.Random(8).shuffle(js)
     with open(out, "w") as f:
         for j in js:
             f.write(json.dumps(j) + "\n")
-    print(len(yes), "with a tornado,", many, "of", len(no), "without")
+    print(len(js), "volumes,", sum(j["tor"] for j in js), "of them near a tornado")

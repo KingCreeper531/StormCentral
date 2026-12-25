@@ -5,7 +5,7 @@ Reads a list of volumes and writes every object with its predictors. It knows no
 
 Jobs: {"key", "points": [[id, lat, lon, t, off]…]}; the points are places to measure as well (only for learning the published form).
 --every: all lowest scans of a volume, not only the first.
-<out>/<n>.parquet  pieces of 100 volumes, one row per object: key, scan (0, 1…), t0, t1, lat, lon, kind (0 automatic, else a report's id), away, gates, shear, first, nrays and the predictors
+<out>/<n>.parquet  pieces of 100 volumes, one row per object: key, scan (0, 1…), t0, t1, lat, lon, kind (0 automatic, else a report's id), away, gates, shear, first, nrays, sizes (bits: under which sizes of the rain mask it is found) and the predictors
 <out>/<n>.csv      one row per volume: key, scans, objects, MB, seconds, what went wrong
 A piece that is there isn't made again.
 """
@@ -51,7 +51,13 @@ def look(job, scans):
             continue
         w = T.prepare(s)
         t = (s["t0"] + s["t1"]) / 2
-        found = [(0, 0.0, *o) for o in T.objects(w)]
+        # The objects under each size of the rain mask, every place once; `sizes` holds a bit for each size it is found with.
+        found, bits = [], {}
+        for b, size in enumerate(T.SIZES):
+            for o in T.objects(w, size=size):
+                if o[:2] not in bits:
+                    found.append((0, 0.0, *o))
+                bits[o[:2]] = bits.get(o[:2], 0) | 1 << b
         # A report's nearest minute within 90 seconds, and the strongest shear within 10 km of it, 25 m more a minute from its ends.
         best = {}
         for i, la, lo, tp, off in job.get("points", ()):
@@ -68,7 +74,7 @@ def look(job, scans):
             if (a, g) not in done:
                 done[a, g] = T.predictors(w, a, g)
             la, lo = place(s["lat"], s["lon"], *T.xy(w, a, g))
-            rows.append((job["key"], n, s["t0"], s["t1"], la, lo, i, away, size, z, s["start"], s["nrays"]))
+            rows.append((job["key"], n, s["t0"], s["t1"], la, lo, i, away, size, z, s["start"], s["nrays"], bits.get((a, g), 0)))
             X.append(done[a, g])
     return rows, X
 
@@ -102,7 +108,7 @@ def piece(a):
             more()
             log.append((j["key"], len(scans), k, round(size / 1e6, 2), round(time.time() - t, 2), why, int(bool(scans) and bool(np.isfinite(scans[0]["RHO"]).any()))))
     if rows:
-        d = pd.DataFrame(rows, columns="key scan t0 t1 lat lon kind away gates shear first nrays".split())
+        d = pd.DataFrame(rows, columns="key scan t0 t1 lat lon kind away gates shear first nrays sizes".split())
         d = pd.concat([d, pd.DataFrame(np.stack(X), columns=T.NAMES)], axis=1)
         d.to_parquet(name + ".parquet", compression="zstd")
     with open(name + ".tmp", "w", newline="") as f:
