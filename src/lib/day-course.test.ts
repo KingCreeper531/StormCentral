@@ -260,4 +260,20 @@ describe("what a day is called", () => {
     expect(codeOfDay(times(24, DRY), 95, MIDNIGHT + 20 * H)).toBeLessThan(51);
     expect(codeOfDay(times(24, RAIN), 95, MIDNIGHT + 20 * H)).toBe(95);
   });
+  it("past Google's own hours the day keeps Google's name", () => {
+    const f = forecast([], { daily: 3 });
+    for (const code of [95, 75, 65]) {
+      const g = { ...f, source: "google", hoursTo: MIDNIGHT / 1000 + 86_400, daily: { ...f.daily, code: [3, code], precipProbMax: [2, 80] } } as Forecast;
+      expect(withDayChances(g, null, NOW).daily.code[1]).toBe(code);
+    }
+  });
+  it("Google's own thunder stays in a morning whose hours are dry but have a chance", () => {
+    const at = (p: number) => withDayChances({ ...forecast(times(24, [3, p]), { daily: 95 }), source: "google" } as Forecast, null, at7).daily.code[0];
+    expect(at(35)).toBe(95);
+    expect(at(5)).toBeLessThan(51);
+  });
+  it("likely snow stands before a chance of heavy snow", () => {
+    const day = [...times(8, DRY), ...times(3, [75, 15, 1, 1]), ...times(4, [71, 95, 0.4, 0.3])];
+    expect(title(day, { daily: 75 }, at7)).toBe("Today: Snow from 11 AM, a chance of heavy snow from 8 AM");
+  });
 });

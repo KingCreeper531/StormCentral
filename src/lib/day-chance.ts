@@ -148,13 +148,13 @@ export function slightIce(f: { hourly: Pick<Forecast["hourly"], "code" | "precip
   return slight.length > SLIGHT_HOURS ? [] : slight;
 }
 
-type OfDays = { hourly: Pick<Forecast["hourly"], "time" | "code">; daily: Pick<Forecast["daily"], "time" | "code"> };
+type OfDays = { hourly: Pick<Forecast["hourly"], "time" | "code" | "precipProb">; daily: Pick<Forecast["daily"], "time" | "code"> };
 /** Whether any hour of day `k` has thunder or ice, also one that's over, and the one that ends as the day begins: its code can be in the day's. */
 const hadDanger = (f: OfDays, k: number) => f.hourly.time.some((t, i) => t >= f.daily.time[k]! && t <= (f.daily.time[k + 1] ?? f.daily.time[k]! + 24 * HOUR) && danger(f.hourly.code[i] ?? 0));
-/** Whether day `k` has thunder or ice of its own that none of its hours has: "thunderstorms possible". Not once every hour left of it is dry. */
+/** Whether day `k` has thunder or ice of its own that none of its hours has: "thunderstorms possible". Not once every hour left of it is dry, by its weather and its chance. */
 export function ownDanger(f: OfDays, k: number, now: number): boolean {
   const left = hoursOf(f, k, now);
-  const dry = f.daily.time[k]! * 1000 <= now && left.length > 0 && left.every((i) => (f.hourly.code[i] ?? WET_CODE) < WET_CODE);
+  const dry = f.daily.time[k]! * 1000 <= now && left.length > 0 && left.every((i) => (f.hourly.code[i] ?? WET_CODE) < WET_CODE && (f.hourly.precipProb[i] ?? 0) < SOME_ELSEWHERE);
   return danger(f.daily.code[k] ?? 0) && !hadDanger(f, k) && !dry;
 }
 
