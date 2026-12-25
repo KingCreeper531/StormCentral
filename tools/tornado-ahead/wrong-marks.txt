@@ -1,0 +1,49 @@
+378 marks, right 199, wrong 179; rotation from path 1's table instead of the scan: 30, unknown 0
+
+SORTED, each wrong mark once
+  wrong neighbour             19   90% 7 to 33   99% 3 to 42   days 9
+  just outside in place        8   90% 3 to 13   99% 1 to 17   days 7
+  just too early               4   90% 1 to 7   99% 0 to 10   days 4
+  tornado before              33   90% 18 to 50   99% 11 to 61   days 16
+  nothing near, warned        56   90% 30 to 87   99% 19 to 109   days 23
+      rotation strong           32   90% 16 to 50   99% 10 to 63   days 16
+      rotation middling         24   90% 10 to 40   99% 6 to 52   days 14
+      rotation none              0   90% 0 to 0   99% 0 to 0   days 0
+  nothing near, not warned    59   90% 31 to 92   99% 21 to 117   days 21
+      rotation strong           23   90% 11 to 37   99% 6 to 48   days 13
+      rotation middling         32   90% 15 to 51   99% 9 to 65   days 13
+      rotation none              4   90% 1 to 8   99% 0 to 11   days 3
+
+EVERY SIGN, whatever the kind: of the wrong marks | of the right marks
+  tornado in time, another storm's         19 of 179 |   55 of 199
+  tornado in time, 10 to 20 km off         17 of 179 |   83 of 199
+  tornado within 10 km, 30 to 60 min on     5 of 179 |   33 of 199
+  tornado before                           50 of 179 |  164 of 199
+  warned                                  110 of 179 |  198 of 199
+  strong rotation                          80 of 179 |  120 of 199
+  no rotation                               8 of 179 |    5 of 199
+  radar farther than 100 km                45 of 179 |   52 of 199
+
+right marks by distance to the radar and rotation
+far   (0, 50]             (50, 100]             (100, 150]            
+turn middling none strong  middling none strong   middling none strong
+size       43    3     32        84    5    113         37    5     55
+sum        26    3     22        32    1     62         15    1     36
+
+IN HOW MANY OF 100 PAIRS IS THE NUMBER HIGHER AT THE RIGHT MARK (99% range), against each kind
+                             all wrong         neighbour/outside            tornado before           nothing, warned       nothing, not warned
+  vrot                   61 (54 to 73)             70 (61 to 89)             54 (40 to 68)             54 (45 to 69)             67 (56 to 79)
+  shear                  57 (48 to 68)             74 (55 to 88)             52 (37 to 68)             53 (43 to 70)             55 (42 to 69)
+  wide                   41 (32 to 49)             32 (23 to 41)             40 (26 to 53)             40 (29 to 50)             45 (29 to 62)
+  area                   45 (35 to 59)             57 (32 to 83)             33 (18 to 47)             42 (32 to 57)             49 (38 to 68)
+  sw                     54 (43 to 64)             59 (45 to 67)             51 (30 to 70)             54 (39 to 70)             52 (41 to 65)
+  cc                     38 (26 to 50)             43 (24 to 60)             43 (30 to 61)             35 (21 to 49)             34 (16 to 58)
+  ref                    52 (42 to 61)             47 (28 to 64)             41 (24 to 59)             51 (37 to 59)             63 (46 to 75)
+  rise                   59 (52 to 68)             59 (51 to 77)             71 (62 to 85)             47 (36 to 56)             60 (51 to 73)
+  v                      61 (52 to 72)             67 (49 to 86)             56 (43 to 70)             55 (46 to 68)             65 (51 to 77)
+  probtor10              57 (48 to 66)             51 (36 to 65)             50 (38 to 60)             55 (40 to 73)             66 (55 to 81)
+  score                  64 (56 to 70)             59 (46 to 73)             60 (44 to 73)             69 (59 to 80)             63 (53 to 72)
+  net_place              59 (49 to 67)             62 (47 to 83)             63 (52 to 76)             60 (48 to 71)             54 (41 to 67)
+  A                      63 (52 to 71)             60 (47 to 68)             50 (32 to 65)             59 (41 to 71)             75 (60 to 86)
+  km                     44 (35 to 51)             46 (25 to 57)             47 (29 to 60)             46 (33 to 58)             39 (26 to 54)
+  around                 52 (44 to 59)             36 (23 to 53)             57 (38 to 69)             56 (44 to 63)             53 (40 to 64)
