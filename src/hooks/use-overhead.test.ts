@@ -11,7 +11,7 @@ import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
 import { barePage } from "./test-page";
 import { useOpening, type OpeningModel } from "./use-opening";
-import { lookAtStorms, setOverhead } from "./use-overhead";
+import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
 
 const said = vi.hoisted(() => ({ now: null as ReadingSaid | null }));
 vi.mock("./use-radar-reading", () => ({ useRadarReading: () => said.now }));
@@ -457,4 +457,33 @@ describe("on the device", () => {
     await look(page, 1, [30]);
     expect(await look(page, 31)).toBe(90);
   });
+});
+
+it("says when a storm got here, until it's dry again, and not of one that turned away or at another place", async () => {
+  const root = createRoot(barePage());
+  let came = 0;
+  const Page = ({ place, now }: { place: typeof HERE; now: number }) => ((came = useCame(place, now)), null);
+  const look = async (minutes: number, place = HERE) => {
+    await act(async () => root.render(createElement(Page, { place, now: NOW + minutes * MIN })));
+    return came && (came - NOW) / MIN;
+  };
+  const list = (minutes: number, ...times: number[]) => {
+    vi.setSystemTime(NOW + minutes * MIN);
+    lookAtStorms(HERE, times.map((m) => ({ at: NOW + m * MIN, from: "arriving" })), NOW + minutes * MIN, NOW + minutes * MIN);
+  };
+  list(0, 16);
+  expect(await look(0)).toBe(0);
+  list(20);
+  expect(await look(20)).toBe(16);
+  expect(await look(20, AWAY)).toBe(0);
+  // Radar reads rain here: that says nothing else of when it came. Then it's dry.
+  setOverhead(HERE, NOW + 90 * MIN);
+  expect(await look(20)).toBe(16);
+  setOverhead(HERE, 0);
+  expect(await look(20)).toBe(0);
+  // Gone from a fresh list long before its time: it turned away.
+  list(21, 60);
+  list(30);
+  expect(await look(61)).toBe(0);
+  await act(async () => root.unmount());
 });

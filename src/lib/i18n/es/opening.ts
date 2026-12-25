@@ -106,6 +106,8 @@ export const OPENING: Record<string, string> = {
   "Rotation passes {side}": "La rotación pasa {side} de aquí",
   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",
   "No arrival time right now. Storm tracking couldn't be updated.": "Sin hora de llegada por ahora. No se pudo actualizar el seguimiento de tormentas.",
+  "A storm is over you or right beside you now.": "Hay una tormenta sobre ti o justo a tu lado ahora.",
+  "A storm got here about {time}. It may still be over you.": "Una tormenta llegó a eso de {time}. Puede que siga sobre ti.",
   "No arrival time right now. The radar track is not clear enough.": "Sin hora de llegada por ahora. La trayectoria en el radar no es lo bastante clara.",
 
   // ─── components/opening: the slab, the rows and the storm list ─────────────

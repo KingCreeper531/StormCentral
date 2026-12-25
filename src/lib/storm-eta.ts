@@ -4,9 +4,9 @@
  * (/api/storm-eta) so phones never download the whole country's cells.
  */
 import type { StormCell } from "./feeds/storm-cells";
-import { cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/cell-track";
+import { CELL_OLD_MS, cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/cell-track";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
-import { isClear, isRotating, rotationTold, type StormWarned } from "./rotation-rule";
+import { isClear, isRotating, placeNow, rotationTold, type StormWarned } from "./rotation-rule";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
@@ -14,6 +14,8 @@ export const STRONG_DBZ = 50;
 export const CORRIDOR_KM = 10;
 /** A rotating cell that misses that corridor but comes this close (10 miles) is told as passing nearby. */
 export const PASS_KM = 16;
+/** The middle of a storm this near (3 miles) is over the place or right beside it: "moving away" would sound like the all-clear. */
+export const OVER_KM = 5;
 
 export interface IncomingStorm {
   id: string;
@@ -87,6 +89,8 @@ export interface StormEtaResponse {
    * of its own: the notifications, on phones with older versions too, read `storms` and mustn't tell of these.
    */
   turning?: (IncomingStorm | PassingStorm)[];
+  /** A strong storm is over the place or right beside it now (`stormOver`): it has no arrival any more. */
+  over?: boolean;
   /** When the radar data was fetched. */
   updated: string;
 }
@@ -100,6 +104,10 @@ function worth<T extends { level: CellLevel }>(soonest: readonly T[], limit: num
   const kept = new Set([...soonest.slice(0, 1), ...soonest.slice(1).sort((a, b) => b.level - a.level)].slice(0, limit));
   return soonest.filter((s) => kept.has(s));
 }
+
+/** Whether a notable cell, moved on to where it is now, is over the place or right beside it. */
+export const stormOver = (cells: readonly StormCell[], p: LatLon, now: number): boolean =>
+  cells.some((c) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= OVER_KM);
 
 /** Notable cells arriving within the hour, soonest first (strongest first on ties). `warned`: see lib/rotation-rule. */
 export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned, limit = 5): IncomingStorm[] {

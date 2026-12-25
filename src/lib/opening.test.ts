@@ -333,12 +333,25 @@ describe("storms in words", () => {
     expect(trackingRows([], passing, NORMAN, { ...say, now: passing[0]!.passesAt + 2 * MIN })).toEqual([]);
   });
   it("gives the real reason when there's no arrival time", () => {
-    const why = (tracksAt: number, failing = false) => noArrivalLine(en, { tracksAt, failing, now: NOW }).replace("No arrival time right now. ", "");
+    const why = (tracksAt: number, failing = false) => noArrivalLine(say, { tracksAt, failing }).replace("No arrival time right now. ", "");
     expect(why(NOW - MIN)).toBe("The radar track is not clear enough.");
     // Offline, or not refreshed for a while: the time of the last answer went by, the radar has nothing to do with it.
     expect(why(NOW - MIN, true)).toBe("Storm tracking couldn't be updated.");
     expect(why(NOW - 14 * MIN)).toBe("Storm tracking couldn't be updated.");
     expect(why(0, true)).toBe("Storm tracking couldn't be loaded.");
+  });
+  it("says that a storm is here, not that its track is unclear, while one is", () => {
+    const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>) => plain(noArrivalLine(say, { tracksAt: NOW - MIN, failing: false, ...o }));
+    const OVER = "A storm is over you or right beside you now.";
+    expect(line({ over: true, byWarning: "The storm is arriving now." })).toBe(OVER);
+    // By an old answer nobody knows that any more.
+    expect(line({ over: true, failing: true })).toContain("couldn't be updated");
+    expect(line({ over: true, tracksAt: NOW - 14 * MIN })).toContain("couldn't be updated");
+    expect(line({ came: NOW - 12 * MIN })).toBe("A storm got here about 7:23 PM. It may still be over you.");
+    expect(line({ came: NOW - 12 * MIN, failing: true })).toContain("got here about");
+    expect(line({ came: NOW - 12 * MIN, byWarning: "The storm is arriving now." })).toBe("The storm is arriving now.");
+    expect(line({ came: NOW - 31 * MIN })).toContain("not clear enough");
+    expect(plain(noArrivalLine({ ...say, t: es }, { tracksAt: NOW, failing: false, came: NOW - 12 * MIN }))).toMatch(/^Una tormenta llegó a eso de las 7:23 p\.\s?m\. Puede que siga sobre ti\.$/);
   });
   it("has the warning's own time for its storm when the radar has none", () => {
     // 20 km west, moving east at 40 km/h: half an hour.

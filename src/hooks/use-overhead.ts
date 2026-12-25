@@ -109,3 +109,6 @@ export const useOverhead = (place: LatLon, now: number) =>
     const atMost = clockIsSure() || surely !== null ? Math.max(now, Date.now() + (surely ?? -Infinity)) + AT_MOST_MS : Infinity;
     return Math.max(0, ...ends.filter((end) => end > now && end < atMost));
   });
+
+/** When a storm that Daily saw on its way was to get here, the last one whose time has passed; 0 for none (lib/opening `noArrivalLine`). */
+export const useCame = (place: LatLon, now: number) => useStore(({ seen }) => Math.max(0, ...seen.filter((s) => same(s.place, place)).flatMap((s) => s.times).filter((at) => at <= now)));
