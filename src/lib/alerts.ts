@@ -375,8 +375,8 @@ function eventName(p: Record<string, unknown>, params: Record<string, string[]>,
     return within.filter(([name]) => !within.some(([longer]) => longer !== name && longer.includes(name))).map(([, name]) => name);
   });
   const best = [...coded, ...named].sort((a, b) => baseRank(b) - baseRank(a))[0];
-  // "Flood Watch, now a Warning": the watch in it isn't all it says.
-  if (sent && isUnknownDanger(sent) && !(best && /Warning$|Emergency$/.test(best))) return sent;
+  // "Flood Watch, now a Warning": the watch in it isn't all it says. Nor is "Thunderstorm Warning" the "Storm Warning" at sea.
+  if (sent && isUnknownDanger(sent) && !(best && alertCategory(best) === "warning")) return sent;
   return best ?? (sent || headline || undefined);
 }
 

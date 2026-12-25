@@ -63,6 +63,8 @@ final class AlertReader {
 
     /** Not one of danger, whatever else its name says ("PRACTICE/DEMO WARNING"). */
     private static final Pattern PRACTICE = Pattern.compile("\\b(?:tests?|practice|demo|exercise|drill)\\b", Pattern.CASE_INSENSITIVE);
+    /** Warnings at sea (MARINE_EVENTS in alerts.ts). */
+    private static final Pattern AT_SEA = Pattern.compile("(?:Gale|Storm|Hurricane Force Wind|Hazardous Seas|Heavy Freezing Spray) Warning");
     private static final Pattern DANGER = Pattern.compile("warning|emergency", Pattern.CASE_INSENSITIVE);
     /** Not a real one: only a question that can't leave them out brings these. */
     private static final Pattern NOT_ACTUAL = Pattern.compile("test|exercise|draft|system", Pattern.CASE_INSENSITIVE);
@@ -154,8 +156,8 @@ final class AlertReader {
         List<String> own = texts(params.opt("NWSheadline"));
         if (sent.isEmpty() && !own.isEmpty()) best = named(own.get(0), best);
         String name = best < NAMES.length ? NAMES[best] : "";
-        // "Flood Watch, now a Warning": the watch in it isn't all it says.
-        if (unknownDanger(sent) && !name.endsWith("Warning") && !name.endsWith("Emergency")) return sent;
+        // "Flood Watch, now a Warning": the watch in it isn't all it says. Nor is "Thunderstorm Warning" the "Storm Warning" at sea.
+        if (unknownDanger(sent) && ((!name.endsWith("Warning") && !name.endsWith("Emergency")) || AT_SEA.matcher(name).matches())) return sent;
         return first(name, sent, headline);
     }
 
