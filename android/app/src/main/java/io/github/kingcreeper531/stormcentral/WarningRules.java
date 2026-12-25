@@ -360,9 +360,10 @@ final class WarningRules {
     /**
      * What there is to say now about the events told about at a place, for notifications that are still showing: the
      * event's message among all that are listed there, or none ({@code props} null) when it's over or has left the place.
-     * One that isn't listed and may still go on is left out.
+     * One that isn't listed and may still go on is left out ({@code runs}, by {@code listNow}, the time where the list
+     * comes from: on a phone whose clock is slow, a late bulletin would look taken back).
      */
-    static List<News> sinceTold(JSONObject told, JSONObject levels, List<JSONObject> alerts, String place, long now) {
+    static List<News> sinceTold(JSONObject told, JSONObject levels, List<JSONObject> alerts, String place, long now, JSONObject runs, long listNow) {
         List<News> out = new ArrayList<>();
         for (Iterator<String> it = told.keys(); it.hasNext(); ) {
             String key = it.next();
@@ -375,7 +376,7 @@ final class WarningRules {
                 listed = true;
                 if (inEffect(props, now) && (latest == null || above(props, latest))) latest = props;
             }
-            if (!listed && told.optLong(key, 0) > now && !listedStill(event, told.optLong(key, 0), now)) continue;
+            if (!listed && told.optLong(key, 0) > now && !LISTED_TO_THE_END.matcher(event).find() && runs.optLong(key, 0) <= listNow) continue;
             News n = new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0));
             n.gone = !listed && n.ends > now;
             out.add(n);
@@ -383,11 +384,20 @@ final class WarningRules {
         return out;
     }
 
-    /** Never with an end of their own. Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
-    private static final Pattern TAKEN_BACK = Pattern.compile("^\\d+\\.\\w{4}\\.(?:HU|TY|TR|SS)\\.[WA]\\.");
+    /** For a message that lasts as long as its warning: nothing has to come after it. */
+    private static final long TO_THE_END = 8_640_000_000_000_000L;
 
-    private static boolean listedStill(String event, long ends, long now) {
-        return LISTED_TO_THE_END.matcher(event).find() || (TAKEN_BACK.matcher(event).find() && ends - HOLD_MS > now);
+    /**
+     * Notes from a place's whole list until when the last message about each event stays there. Missing before that, it was
+     * cancelled, replaced or lowered; after that, the next bulletin may only be late (noteRuns in told.ts).
+     */
+    static void noteRuns(JSONObject runs, JSONObject told, List<JSONObject> alerts, String place, long now) throws JSONException {
+        for (JSONObject props : alerts) {
+            long until = IsoTime.parse(str(props, "expires"));
+            if (!inEffect(props, now) || until == IsoTime.NONE) continue;
+            String key = namesOf(props, told, place).get(0) + "@" + place;
+            if (told.has(key)) runs.put(key, !openEnded(props) && endOf(props) <= until ? TO_THE_END : until);
+        }
     }
 
     /** Notes that this was told. Its earlier end and danger give way to these. */
@@ -560,7 +570,7 @@ final class WarningRules {
      * Whether a warning has really left the place, now that the list of {@code listAt} lacks it (goneForGood in told.ts):
      * cancelled for a part and continued for the rest, it can be missing between the two messages. {@code missing}: the
      * time of the first list without it, by the NWS's clock. Below zero: none has been yet, and those from before that
-     * time don't count, since our server told this phone of the warning then ({@link #pushed}).
+     * time don't count: a list of that time had it ({@link #stillListed}), or our server told this phone of it then ({@link #pushed}).
      */
     static boolean goneForGood(JSONObject missing, String event, String place, long listAt) throws JSONException {
         String key = event + "@" + place;
@@ -572,6 +582,28 @@ final class WarningRules {
         }
         missing.put(key, listAt);
         return false;
+    }
+
+    /** Notes that the list of {@code listAt} has the warning. One of the NWS's servers can be minutes behind the others: a list from before that isn't missing it (stillListed in told.ts). */
+    static void stillListed(JSONObject missing, String event, String place, long listAt) throws JSONException {
+        String key = event + "@" + place;
+        if (listAt == IsoTime.NONE) missing.remove(key);
+        else if (Math.abs(missing.optLong(key, 0)) <= listAt) missing.put(key, -listAt);
+    }
+
+    /** {@code down}: the first list without a warning whose notification was taken down for that, by event and the place's spot. A list from before it still has the warning, and that's no news (wasTakenDown in told.ts). */
+    static boolean wasTakenDown(JSONObject down, String event, String spot, long listAt) {
+        return listAt != IsoTime.NONE && listAt < down.optLong(event + "@" + spot, 0);
+    }
+
+    /** Drops those no server can be behind by. */
+    static void forgetDown(JSONObject down, long now) {
+        List<String> old = new ArrayList<>();
+        for (Iterator<String> it = down.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (down.optLong(key, 0) + KEEP_MS < now) old.add(key);
+        }
+        for (String key : old) down.remove(key);
     }
 
     /** Notes that our server told of this at {@code now}: the NWS's lists from before that can't know of it. */
