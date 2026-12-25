@@ -6,6 +6,7 @@ import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { alertsUnknown } from "@/lib/alerts";
 import { isCanadianZone, warnedByCanada } from "@/lib/canada";
+import { canadaZone } from "@/lib/canada-details";
 import { trueTime } from "@/lib/feeds/true-time";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { FRESH_MS } from "@/lib/opening";
@@ -36,6 +37,8 @@ export interface AirWarnings {
   local: { other: string | null; /** Of one of Canada's: "Orange". */ color?: string; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; /** Whether the NWS warns there. */ covered: Nearby["covered"]; /** Something is out for it that nobody can read: it never says that there are none. */ unread: boolean; /** Its own that came without an outline, by id. */ bare: ReadonlySet<string> };
   /** For a place or a scene in Canada: whether its weather service's list is here and new. */
   canada?: WarningsState;
+  /** The zone of a place in Canada that one of its alerts holds, until the forecast has named it: by the province. */
+  zone?: string;
 }
 
 /**
@@ -80,14 +83,15 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
     // At the edge of a warned area, whose outline is rounded off: not for us to say that there's none.
     const beside = all.some((a) => a.geometry && !geometryContains(a.geometry, loc) && distanceToGeometryKm(a.geometry, loc) < EDGE_KM);
     const here = placeAlerts(all.filter((a) => geometryContains(a.geometry, loc)), now);
-    return { ...here, none: here.none && !beside };
+    const province = all.filter((a) => geometryContains(a.geometry, loc)).map((a) => /^eccc-([A-Z]{2})/.exec(a.id)?.[1]).find(Boolean);
+    return { ...here, none: here.none && !beside, zone: province && canadaZone(loc, province) };
   }, [theirs, loc, now]);
   const bare = useMemo(() => new Set((own?.alerts ?? []).filter((a) => !a.geometry).map((a) => a.id)), [own]);
   if (inCanada) {
     // Kept from before, late, cut short or left out: it can't say that there are none.
     const fresh = !!theirs && !theirs.failed.length && !theirs.unsure && clock - trueTime(theirs.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
     const canada: WarningsState = fresh ? "ready" : canadaList.isLoading ? "loading" : "failed";
-    return { now, clock, archived, warnings, state, standsIn, old: past, canada, local: { other: fresh ? there.other : null, color: there.color, all: fresh && there.none, covered, unread: false, bare } };
+    return { now, clock, archived, warnings, state, standsIn, old: past, canada, zone: there.zone, local: { other: fresh ? there.other : null, color: there.color, all: fresh && there.none, covered, unread: false, bare } };
   }
   return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial && !own?.unread, covered, unread: !!own?.unread, bare } };
 }

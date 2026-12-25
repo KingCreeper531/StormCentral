@@ -160,6 +160,11 @@ describe("warnings", () => {
     const list: Seed = [...abroad, [["hazards", "eccc"], { alerts: [], updated: "", failed: [] }]];
     expect(read(useAirWarnings, list, 0)).toMatchObject({ canada: "ready", local: { all: true } });
     expect(read(useAirWarnings, list, 11)).toMatchObject({ canada: "failed", local: { all: false } });
+    // Its province tells the zone before the forecast does.
+    const squall = { id: "eccc-ON-SQW-1", source: "eccc", category: "warning", event: "Snow Squall Warning", severity: "Severe", rank: 60, tags: [], expires: new Date(NOW + 60 * MIN).toISOString(), ends: null, areaDesc: "Toronto", geometry: { type: "Polygon", coordinates: [[[-80, 43], [-80, 44], [-79, 44], [-79, 43], [-80, 43]]] } };
+    const over: Seed = [...abroad, [["hazards", "eccc"], { alerts: [squall], updated: "", failed: [] }]];
+    expect(read(useAirWarnings, over, 0)).toMatchObject({ zone: "America/Toronto", local: { other: "Snow Squall Warning", color: "Orange" } });
+    expect(read(useAirWarnings, list, 0).zone).toBeUndefined();
     // It may lack some.
     const cut: Seed = [...abroad, [["hazards", "eccc"], { alerts: [], updated: "", failed: [], unsure: true }]];
     expect(read(useAirWarnings, cut, 0)).toMatchObject({ canada: "failed", local: { all: false } });

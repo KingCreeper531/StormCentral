@@ -163,6 +163,8 @@ export interface Air {
   warnings: WeatherAlert[];
   state: WarningsState;
   nearby: Nearby;
+  /** The place's, as far as it is known. */
+  timeZone?: string;
   /** The leading warning's motion line and the towns its text names. */
   motion: WeatherAlert["motion"];
   named: string[];
@@ -185,7 +187,7 @@ export interface Air {
  * picture says (lib/broadcast/model.ts) and where that stands (layout.ts),
  * for the window's size. Also brings the map to the warning that leads.
  */
-export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone, dark, size, below = 0, holds = true }: AirOptions): Air {
+export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone: known, dark, size, below = 0, holds = true }: AirOptions): Air {
   const t = useT();
   const times = useTimePrefs();
   const { name, tagline, accent, logo, live, look: chosen } = useBroadcastStore();
@@ -198,7 +200,8 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const held = holding && holds && !!loop;
   const [kept, setKept] = useState<AirInput | null>(null);
   const still = held && !!kept;
-  const { now, clock, archived, warnings, state, standsIn, old, local, canada } = useAirWarnings(scene);
+  const { now, clock, archived, warnings, state, standsIn, old, local, canada, zone } = useAirWarnings(scene);
+  const timeZone = known ?? zone;
   const { measure, family: letters } = useAirMeasure();
   const credits = useCredits(map);
   const view = useBounds(map, !!scene);
@@ -307,5 +310,5 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   );
 
   const moved = still && frame?.time !== kept.radar?.frame?.time;
-  return { lead, warnings, state, nearby, motion, named, now, archived, still, moved, format, layout, measure, overlay };
+  return { lead, warnings, state, nearby, timeZone, motion, named, now, archived, still, moved, format, layout, measure, overlay };
 }
