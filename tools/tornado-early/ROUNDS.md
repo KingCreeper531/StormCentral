@@ -263,3 +263,28 @@ Written 2026-12-25 06:42 UTC. The trees alone, learned from 368 and from 438 day
 - **At 4 marks a day the curve is nearly flat:** on the 102 days 20.3, 21.9, 22.3, 22.6 with 200, 285, 368 and 438 days. From 7 marks a day on there is no gain either. At 2 a day the surest marks still get a little better, but that is one of five numbers looked at, not one named beforehand.
 - **So more days won't bring the next step; new inputs have to.** The rest of the list is still read, but mainly as fresh days to decide later ideas on, and because the joining path shares many of them.
 - Version 4 of the shared table (`tornado-tables`) has these 438 days. With pictures and against ProbTor it isn't counted yet.
+
+## Which new input could move it: five candidates
+
+Written 2026-12-25 06:46 UTC, before any of them is loaded or tried. Best chance first.
+
+**Already looked at by others, so not on the list** (no gain, stopped at a gate or not passed): measured wind below 1 km, lightning and cloud tops, debris, a second or an airport radar, nine numbers on the shape of a line, motion and mergers, the storm's own past, radar distance.
+
+| | Input | Which misses it is for | To load, a day | Live delay |
+|---|---|---|---|---|
+| 1 | **The updraft's ZDR column from MRMS's merged ZDR grids** (large drops lifted above the melting level: area, height, growth), with ZDR near the ground beside it | Far: it sits 4 to 6 km up, which a radar still sees at 150 km, when low rotation is under the beam. Small: it tells a strong updraft from a weak one at the same rotation | 4 levels, about 1 to 1.5 GB, every 5 minutes | 1 to 2 minutes, measured on four days |
+| 2 | **Boundaries near the ground from NOAA's quarter-hour analysis** (RTMA-RU, 2.5 km: temperature, dew point, wind): is the storm crossing or following a sharp edge, how cold is the air behind it | Small and in lines: weak rotation that finds turning air at the ground | 4 fields, about 2.3 GB, half with every second file | 14 to 26 minutes after its time, middle 16 to 18, on four days |
+| 3 | **The wind along a line as the nearest radar measures it:** jump of the wind across the front edge, strength and place of the jet behind it | In lines. The lines path had wind only from an hourly model and names this as not measured | Lowest velocity scan of the radars near lines; size not measured, some hundreds of MB by estimate, and by far the most work | 2 to 3 minutes by path 1's measurement |
+| 4 | **Several HRRR runs instead of one:** do the last four agree on rotating storms and turning air here, and is it rising | Not single storms but quiet days: 52 of 176 wrong marks had neither tornado nor warning near | About 4 times today's air columns, 1 to 2 minutes | As today, an hour or more |
+| 5 | **The ground under the path:** height, slope, roughness, water | Small ones, if any | Once, under 1 GB | None |
+
+**What speaks against each.**
+1. Path 1's storm-volume work found the column in 61 of 100 pairs at the same chance (99%: 52 to 66), the only one of its ten numbers that also held against storms of the same day. As one of three inputs it gave 8 more right marks where 9 were needed, on the days that had chosen it. So it is open, not proven. The merged grid is coarser than a radar's own scan and may smear small columns.
+2. It comes late, and stations are far apart, so narrow edges may be missing. Wind measured at stations and radars has already failed at a gate.
+3. Path 1's network sees velocity close to the storm, so part of it is known there. Folded velocities must be put right first.
+4. The air is already in the trees, and storms of one day share it: it can hardly choose between two of them.
+5. The weakest evidence. **People and roads stay out:** they tell where tornadoes get reported, not where they happen.
+
+**Which days would decide.** Gate for each: at the same chance of this path, does the place with a tornado ahead have the higher number, on the 252 open days already judged on? Only what passes is learned. The count: the 70 days new in version 4 of the table and those of the last 137 that get read, about 205 days that no idea has been judged on here. None of the reserve, none closed. Path 1 found the column on days that are now the reserve, so these are other days.
+
+**What such a count can see.** On try 2's 150 days the 99% range was about 3.6 of 100 to each side at 4 marks a day. With 205 days, many of them quiet, a gain must be near 3 to 4 of 100 to have an even chance at 99.5%. That is more than any single idea has brought since round 10, so a no is likelier than a yes for each. The days also serve one count well, not five: only the best should use them.
