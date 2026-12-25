@@ -3,21 +3,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
+import { inEffect } from "@/lib/alerts";
 import { getJson } from "@/lib/api/http";
 import { reportsNear, type AirportsNowResponse } from "@/lib/aviation/now";
 import type { LatLon } from "@/lib/geo";
-import type { StormWords } from "@/lib/opening";
+import type { PageStorm } from "@/lib/radar/reading-storm";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
 import { motionPair, type NowcastSource } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
-import { iceAlone, OLD_MIN, radarToMiss, readingWords, SILENT_MIN, withIce, type ReadingSaid } from "@/lib/radar/reading-words";
+import { iceAlone, OLD_MIN, radarToMiss, readingWords, SILENT_MIN, tellsOfRain, withIce, type ReadingSaid } from "@/lib/radar/reading-words";
+import { measuredNow } from "@/lib/weather/view";
 import { atHour, oneStop } from "@/lib/weather/say-time";
 import { convertDistanceKm } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
-import { useForecast, useNoaaTimes, useRadarScans } from "./queries";
+import { useAlertsHere, useForecast, useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { usePlaceZone } from "./use-place-zone";
 import type { RadarLoop } from "./use-radar-loop";
@@ -44,13 +46,16 @@ function useAirportsNow({ lat, lon }: LatLon, enabled: boolean) {
  * What the radar shows around the place, in words. From NOAA's mosaic, whichever radar or moment the map shows: its
  * newest scan and one about a quarter of an hour older. Null while there's nothing to say yet, and for a past date.
  */
-export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: StormWords | null = null): ReadingSaid | null {
+export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: PageStorm | null = null): ReadingSaid | null {
   const t = useT();
   const now = useNow(60_000);
   const timeZone = usePlaceZone();
   const units = useAppStore((s) => s.units);
   const { lat, lon } = useAppStore((s) => s.location);
-  const { temp, code } = useForecast().data?.current ?? {};
+  const { temp, code, time: tempAt } = useForecast().data?.current ?? {};
+  const tempOld = !measuredNow(tempAt, now);
+  const alerts = useAlertsHere();
+  const rainAlert = useMemo(() => inEffect(alerts, now).some((a) => tellsOfRain(a.event)), [alerts, now]);
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
   // Further away there's no sentence about the picture; from 200 km on it says what can be missing (`far`).
   const near = useMemo(() => areaAt({ lat, lon }, SEES_WELL_KM) !== null, [lat, lon]);
@@ -122,8 +127,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Sto
     // The temperature is the place's own: the forecast corrects it for the height.
     // To five minutes: it's an estimate, and shouldn't change with every scan.
     const clock = (minutes: number) => atHour(timeZone, Math.round((now + minutes * 60_000) / 300_000) * 300_000, t);
-    const track = arrives && { title: arrives.from === "warning" ? null : arrives.title, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
-    const around = { temp, code, airports: reports, km, t };
+    const track = arrives && { title: arrives.from === "warning" ? null : arrives.title, turns: arrives.turns, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
+    const around = { temp, tempOld, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
     if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: t("No radar here that can be told in words."), meaning: "blind", weather: "unknown", spoken: true };
@@ -133,6 +138,6 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Sto
     if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
-    return full(readingWords(last.reading, { ...around, ageMin, silent, far, island: area === "hawaii" || area === "carib" || area === "guam", clock, track }));
-  }, [archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, code, reports, waiting, silent, arrives, t]);
+    return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
+  }, [archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, t]);
 }

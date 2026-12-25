@@ -1119,6 +1119,7 @@ Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "
   Logs:     journalctl -u stormcentral-mosaic -f
   Stop:     sudo systemctl disable --now stormcentral-mosaic (the app then shows NOAA's map; a plain "stop" ends at the next look for updates)
   Go on:    sudo systemctl enable --now stormcentral-mosaic (running this setup does it too, unless you answer no to the map)
+            Updates of the app don't renew the map while it's off, so it goes on as it was until the app's next one.
 EOF
   fi
   if [ "$NEXT_HOUR" = yes ] && [ -n "$NEXT_HOUR_FAULT" ]; then

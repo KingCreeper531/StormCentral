@@ -11,7 +11,8 @@ import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
-import { legendOf } from "@/lib/radar/safe-colors";
+import { scaleOf } from "@/lib/radar/picture-colors";
+import { legendOf, type LegendColors } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
@@ -33,7 +34,7 @@ import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 
 /**
- * What the colours mean, in words, from the stop each word starts at. (Hydrometeor classes have names of their own.)
+ * What the colours mean, in words, from the stop each word starts at: for rain 35, 50 and 65 dBZ, as in the sentence under the map (STEPS in lib/radar/reading.ts). (Hydrometeor classes have names of their own.)
  * "Light" alone is the light theme's name to the translations: they go by "Light rain".
  */
 const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, string, string?])[]> = {
@@ -44,10 +45,24 @@ const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, st
   zdr: [[0, "Round"], [3, "Flat"], [6, "Very flat"]],
 };
 
+/** The colours of the picture on screen: only the archive's oldest years have the bright ones. */
+function useLegendColors(): LegendColors {
+  const { loop } = useLoop();
+  const safe = useSafeColors();
+  return safe ? "safe" : scaleOf(loop.frames[loop.index]?.tileUrl ?? "") === "classic" ? "classic" : "noaa";
+}
+
+/** The scale in words, for the picture on screen. */
+export function ScaleWords({ family, className }: { family: ProductFamily; className?: string }) {
+  return <Scale family={family} colors={useLegendColors()} className={className} />;
+}
+
 /** The product's colours in equal steps, with what they mean under them. */
-export const ScaleWords = memo(function ScaleWords({ family, safe = false, className }: { family: ProductFamily; /** In the colour-blind safe colours. */ safe?: boolean; className?: string }) {
+const Scale = memo(function Scale({ family, colors, className }: { family: ProductFamily; colors: LegendColors; className?: string }) {
   const t = useT();
-  const stops = legendOf(family, safe);
+  const stops = legendOf(family, colors);
+  // These pictures have a colour of their own for every half dBZ, so each step goes over into the next; the others come in steps.
+  const runs = family === "reflectivity" && colors !== "classic";
   const name = sentenceCase(t(FAMILIES[family].label));
   if (family === "hc") {
     return (
@@ -68,7 +83,7 @@ export const ScaleWords = memo(function ScaleWords({ family, safe = false, class
       <span className="sr-only">{name}</span>
       <div aria-hidden className="flex h-[var(--scale-h,10px)]">
         {stops.map((s, i) => (
-          <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: s.color }} />
+          <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: runs && stops[i + 1] ? `linear-gradient(90deg,${s.color},${stops[i + 1]!.color})` : s.color }} />
         ))}
       </div>
       {/* Each word starts under its first colour, or a little on where the word before needs the room; enlarged text goes on to a second line. */}
@@ -181,7 +196,7 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
     <section {...MAP_OVERLAY} data-chrome aria-label={t("Radar legend")} className={cn("on-frame map-card pointer-events-auto w-[max(436px,min(27.25rem,540px))] max-w-full min-w-0", className)}>
       <ProductSwitch product={data.product} archived={data.archived} onChange={data.setRadar} />
       <div className="px-3.5 pt-[13px] pb-[7px]">
-        <ScaleWords family={data.product.family} safe={useSafeColors()} />
+        <ScaleWords family={data.product.family} />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[min(0.8125rem,18px)] leading-[1.3] text-ink-2">
           <Caption data={data} />
           <KeyButton open={keyOpen} onClick={onKey} className="-mr-2 inline-flex min-h-7 shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] px-2 text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink pointer-coarse:-my-1.5 pointer-coarse:min-h-11">
@@ -232,7 +247,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
   const box = useRef<HTMLElement>(null);
   usePanelFocus(box, "key");
   const def = FAMILIES[product.family];
-  const stops = legendOf(product.family, useSafeColors());
+  const stops = legendOf(product.family, useLegendColors());
   const newest = loop.liveCount > 0 ? loop.frames[loop.liveCount - 1]?.time : undefined;
   const age = newest ? Math.max(0, Math.round((now - newest) / 60_000)) : null;
   const caption = useCaption(product, now, data.timeZone);

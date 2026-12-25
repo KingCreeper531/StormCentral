@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
 import type { WeatherAlert } from "@/lib/api/types";
 import { DEFAULT_LOCATION } from "@/store/app-store";
@@ -9,12 +9,14 @@ import { preloadPart } from "@/hooks/use-part";
 import { useOpening } from "@/hooks/use-opening";
 import { OpeningLead } from "../opening";
 import { AlertBanner } from "./alert-banner";
+import { PlaceHeader } from "./place-header";
 import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
-const page = vi.hoisted(() => ({ path: "/news", late: false }));
+const page = vi.hoisted(() => ({ path: "/news", late: false, about: null as string | null }));
 vi.mock("@/hooks/use-lasting", () => ({ useLasting: (on: boolean) => on && page.late }));
+vi.mock("./page-place", () => ({ usePagePlace: (pick: (s: { name: string | null }) => unknown) => pick({ name: page.about }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.path, useRouter: () => ({ push: () => {} }) }));
 
 // The clock stands at noon: near midnight the bar names the day too ("until Thu 12:10 AM").
@@ -32,13 +34,26 @@ const draw = (el: React.ReactNode, alerts?: WeatherAlert[]) => {
 const Daily = () => createElement(OpeningLead, { model: useOpening({ estimate: false }), size: "bar" });
 
 describe("the red warning's bar", () => {
+  // Around midnight the times come with their day.
+  beforeEach(() => void vi.useFakeTimers({ now: Date.parse("2026-05-20T18:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => void vi.useRealTimers());
+
   const bar = (...alerts: WeatherAlert[]) => draw(createElement(RedBar), alerts);
 
   it("says what to do and until when", () => {
     const html = bar(alert("Tornado Warning"));
     expect(html).toContain("Take cover now");
-    expect(html).toMatch(/Tornado Warning until \d/);
+    expect(html).toMatch(/Tornado Warning until (\w{3} )?\d/);
     expect(html).toContain("Open radar");
+  });
+
+  it("names its place where the page's top names another one", () => {
+    expect(bar(alert("Tornado Warning"))).not.toContain("Norman, OK: ");
+    page.about = "Moore, Oklahoma";
+    expect(draw(createElement(PlaceHeader))).toMatch(/Moore, Oklahoma/);
+    expect(draw(createElement(PlaceHeader))).not.toMatch(/Norman/);
+    expect(bar(alert("Tornado Warning"))).toMatch(/Norman, OK: Tornado Warning until (\w{3} )?\d/);
+    page.about = null;
   });
 
   it("says that warnings can't be checked where the page is about warnings, not on News and Settings", () => {
@@ -68,6 +83,11 @@ describe("the red warning's bar", () => {
       expect(on(path), path).toMatch(/Checking warnings\. Last checked /);
       expect(on(path, false), path).not.toContain("Checking warnings");
     }
+    // The history of another town: whose warnings.
+    page.about = "Moore, Oklahoma";
+    expect(on("/history").replace(/<[^>]*>/g, "")).toContain(`${DEFAULT_LOCATION.name}: Checking warnings. Last checked `);
+    page.about = null;
+    expect(on("/history")).not.toContain(DEFAULT_LOCATION.name);
     for (const path of ["/settings", "/news", "/news/read", "/login", "/pro", "/privacy"]) expect(on(path), path).not.toContain("Checking warnings");
   });
 

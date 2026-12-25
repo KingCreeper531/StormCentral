@@ -10,6 +10,7 @@ import { readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
 import { cellOf, CELLS, KIND, pack, WORD, type Kind, type Region } from "../../src/lib/place-search/format";
+import { FLIGHTS } from "../../src/lib/place-search/flights";
 import { fold, nameKey } from "../../src/lib/place-search/text";
 import { censusName } from "./census-names";
 import { readLand, readTowns } from "./land";
@@ -368,7 +369,8 @@ function landmark(f: string[], cc: string, region: number) {
   if (code === "AIRP") {
     kind = KIND.airport;
     const codes = names(list).filter((n) => /^[A-Z]{3}$/.test(n));
-    if (/terminal/i.test(name) || (!codes.length && (!home || !/airport/i.test(name) || /private|ranch|farm|airstrip/i.test(name)))) return;
+    // A terminal is a part of an airport (Heathrow has five here), but one with a code is the airport: "Boise Air Terminal".
+    if ((/terminal/i.test(name) && !names(list).some((n) => /^(?:[A-Z]{3}|K[A-Z]{3})$/.test(n))) || (!codes.length && (!home || !/airport/i.test(name) || /private|ranch|farm|airstrip/i.test(name)))) return;
     weight = Math.min(180, byFame(known) + (codes.length ? 10 : -10) + (/international|intercontinental/i.test(name) ? 15 : 0));
   } else if (home) {
     if (/ Dam$|^Dam | Pit$|Sewage|Stock ?pond|Tailings|Wastewater|Site |Church|Cemetery/i.test(name)) return;
@@ -483,6 +485,32 @@ for (const f of kept) {
       e.people = 0;
       e.weight = UNCOUNTED;
     }
+}
+
+/*
+ * The airports with scheduled flights are where the FAA has them, with their codes: GeoNames has St. George's old one,
+ * closed since 2011, lacks the codes of twenty, and two airports altogether.
+ */
+{
+  const LACKING: Record<string, [name: string, state: string]> = { HEF: ["Manassas Regional Airport", "VA"], INL: ["Falls International Airport", "MN"] };
+  for (const flights of new Set(FLIGHTS.values())) {
+    const codes = [...FLIGHTS].filter(([, f]) => f === flights).map(([c]) => c);
+    const ours = (e: Entry) => e.kind === KIND.airport && regions[e.region]?.cc === "US";
+    const known = landmarks.find(flights.lat, flights.lon, 12, (e) => ours(e) && codes.some((c) => e.also.has(c))) ?? landmarks.find(flights.lat, flights.lon, 1.5, ours);
+    if (known) {
+      for (const c of codes) known.also.add(c);
+      const km = flatKm(known, flights);
+      if (km <= 1.5) continue;
+      console.log(`airport moved: ${known.name} (${flights.code}) ${km.toFixed(1)} km to ${flights.lat}, ${flights.lon}`);
+      known.lat = flights.lat;
+      known.lon = flights.lon;
+      continue;
+    }
+    const [name, state] = LACKING[flights.code] ?? [];
+    if (!name) throw new Error(`No airport for ${flights.code}: name it in LACKING`);
+    places.push({ name, lat: flights.lat, lon: flights.lon, weight: 80, kind: KIND.airport, region: regionOf.get(`US.${state}`)!, county: 0, also: new Set(codes) });
+    console.log(`airport added: ${name} (${flights.code})`);
+  }
 }
 
 /* "London Heathrow Airport" is Heathrow: an airport's name without the city it begins with, too. */

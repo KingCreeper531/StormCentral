@@ -21,6 +21,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - name: Port 443 is free on this runner
+        # On some of GitHub's machines a program of theirs (egress-outbound-proxy) has it from the start, on 127.0.0.2, and
+        # Caddy can't have it then. That's theirs to run, so it stays: another machine, by running the failed job again.
+        run: |
+          held=$(sudo ss -Hltnp 'sport = :443')
+          if [ -n "$held" ]; then echo "$held"; echo "::error::This runner uses port 443 itself, so Caddy can't start. Nothing is wrong with the code: run the failed job again."; exit 1; fi
       - name: Answers for setup.sh (there's no terminal in CI)
         run: |
           sudo mkdir -p /etc/stormcentral
