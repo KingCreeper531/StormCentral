@@ -128,6 +128,7 @@ def main(work, listed, out, one, two, *more):
     want = open(listed).read().split()
     more = dict(m.split("=", 1) for m in more)
     one, two = rows.load(one, want), rows.load(two, want)
+    assert set(one.day) | set(two.day) <= set(want), "a day that wasn't asked for"
     truth, days = C.Truth(work), rows.allowed(want)
     q = table(one, two, truth, days, {k: rows.load(v, want) for k, v in more.items()})
     w = rows.day_weights(days, work)
