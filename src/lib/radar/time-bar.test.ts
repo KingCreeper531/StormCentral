@@ -87,12 +87,15 @@ describe("a pull to Now", () => {
       // The newest scan is up to ten minutes old.
       for (const age of [0, 3, 6, 9]) {
         const now = { x: at(bar, age), hold: hold / px };
-        for (const off of [-hold, -hold / 2, 0, hold / 4]) expect(frameAt(bar, now.x + (off * 0.99) / px, now), `${age} min, ${off} px`).toBe(n - 1);
+        for (const off of [-hold / 4, 0, hold / 4]) expect(frameAt(bar, now.x + (off * 0.99) / px, now), `${age} min, ${off} px`).toBe(n - 1);
         // The estimate begins to the right of it, and older scans stay in reach.
         expect(frameAt(bar, Math.max(now.x + (hold + 1) / px, bar.parts[1]!.x0), now)).toBeGreaterThanOrEqual(n);
         // The estimate's first frame can still be pulled to, unless the scan is nearly as old as it reaches. With six
         // hours on a phone it's 8 px wide, less than a finger can aim at: there the catch goes first, and the arrows lead to it.
         if (age < 7 && !(n === 72 && px === 330)) expect(Array.from({ length: 200 }, (_, i) => frameAt(bar, now.x + (i / 200) * 0.1, now))).toContain(n);
+        // So can the scan before the newest; with six hours on a phone, 3 px a scan, at least one of the two before it (in steps this coarse).
+        const seen = Array.from({ length: 2000 }, (_, i) => frameAt(bar, now.x - (i / 2000) * 0.2, now)!);
+        expect(Math.max(...seen.filter((i) => i < n - 1))).toBeGreaterThanOrEqual(n === 72 && px === 330 ? n - 3 : n - 2);
         // On the way there from the left nothing of the estimate comes first.
         for (let x = bar.cells[n - 1]!.x0; x < now.x; x += 1 / px) expect(frameAt(bar, x, now)).toBe(n - 1);
         const older = bar.cells[n - 1]!.x0 - (hold + 1) / px;

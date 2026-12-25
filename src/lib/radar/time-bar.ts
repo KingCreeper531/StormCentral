@@ -124,10 +124,12 @@ export function frameAt(bar: TimeBar, x: number, now?: { x: number; hold: number
   const scan = now && newestScan(bar);
   const next = bar.parts.find((p) => p.kind === "estimate");
   // Not where "Now" is farther on: then the scans are old, and the model's frames are what's there.
-  // Of the block "Now" stands in a third stays in reach.
+  // Of the block "Now" stands in a third stays in reach, and of the scan before the newest.
   const inside = now && bar.cells.find((c) => c.kind === "estimate" && now.x >= c.x0 && now.x < c.x1);
   const end = now && Math.min(now.x + now.hold, inside ? Math.max(now.x + now.hold / 4, inside.x1 - (inside.x1 - inside.x0) / 3) : Infinity);
-  if (scan && now.x >= scan.x0 && now.x <= (next?.x1 ?? scan.x1) && x >= Math.min(scan.x0, now.x - now.hold) && x <= end!) return scan.i;
+  const before = scan && bar.cells.findLast((c) => c.x0 < scan.x0);
+  const start = now && Math.max(now.x - now.hold, before ? Math.min(now.x - now.hold / 4, before.x0 + (before.x1 - before.x0) / 3) : 0);
+  if (scan && now.x >= scan.x0 && now.x <= (next?.x1 ?? scan.x1) && x >= Math.min(scan.x0, start!) && x <= end!) return scan.i;
   let best: BarCell | null = null;
   let dist = Infinity;
   for (const c of bar.cells) {
