@@ -10,7 +10,7 @@ import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
-import { stormPosition } from "./storm-eta";
+import { stormPosition } from "./storm-position";
 import { slabLevel } from "./warning-advice";
 import { atSide, oneStop, withArticle } from "./weather/say-time";
 import { formatters } from "./weather/units";

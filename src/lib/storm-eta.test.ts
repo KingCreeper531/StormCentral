@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
 import { bearingDeg, destination, haversineKm } from "./geo";
 import { oneEach } from "./one-each";
-import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormOver, stormPosition, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
+import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormOver, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
+import { stormPosition } from "./storm-position";
 
 /** No official warning at any storm. */
 const NONE = { inside: () => false, clear: () => true };
