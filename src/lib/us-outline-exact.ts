@@ -80,11 +80,13 @@ export const ALSO = [
   [46.338, -84.124, 0.7], // Homestead
   // Along the rest of the line with Canada
   [44.957, -67.043, 0.7], // Pleasant Point, Maine
+  [44.978, -67.052, 0.5], // the road north of it
   [45.267, -67.477, 0.4], // Kelleyland
   [47.188, -67.959, 0.4], // Keegan and Kennedy Terrace
   [45.005, -72.141, 0.3], // Beebe Plain, Vermont
   [45.005, -72.171, 0.3], // North Derby
   [45.01, -71.794, 0.3], // Norton
+  [45.004, -72.222, 0.3], // the shore of Lake Memphremagog, up to the line
   [48.009, -89.71, 0.4], // Pigeon River, Minnesota
   [48.051, -91.44, 0.4], // Prairie Portage
   [48.626, -93.837, 0.4], // Indus

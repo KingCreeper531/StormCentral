@@ -76,7 +76,7 @@ export function SelectionBody({
       return (
         <>
           <LoopStands />
-          <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.warnings, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />
+          <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />
         </>
       );
     }

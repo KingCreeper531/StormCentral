@@ -44,7 +44,12 @@ const NONE = { bug: false, clock: false, counts: false, lower: false, ticker: fa
 const LONG_STATION = { name: "Southwest Nebraska Storm Watch Network 1", tagline: "Weather for the whole valley, day and night", accent: "#e5162b" };
 const quiet: Partial<AirInput> = { warnings: [], lead: null, sign: "live", nearby: { warnings: 0, other: null, all: true, covered: true } };
 
+const windsor = alert({ id: "eccc-ON-w", source: "eccc", event: "Tornado Warning", severity: "Extreme", color: "#dc2626", areaDesc: "Windsor - Essex - Chatham-Kent", geometry: null, description: "" });
+const border: Partial<AirInput> = { ...quiet, place: "Detroit, MI", nearby: { ...quiet.nearby!, across: windsor } };
+
 const CASES: Record<string, Partial<AirInput>> = {
+  "a red warning across the border": border,
+  "the same in Spanish, beside a long name and an own box": { ...border, t: es, place: "Rancho Santa Margarita y Las Flores, CA", look: cleanLook({ lowerSize: "l" }) },
   "a tornado warning": {},
   "a severe storm with 13 towns and a long station name": { lead: severe, station: LONG_STATION },
   "the same in Spanish": { t: es, lead: severe, station: LONG_STATION },
@@ -121,6 +126,33 @@ describe("on a phone, whose clock lies over the picture", () => {
 
   it("stays as it was where no clock is", () => {
     for (const p of Object.values(CASES)) expect(layoutAir(airModel(input(p)), { ...airFormat(1080, 1920), clear: 0 }, measure)).toEqual(draw(p, [1080, 1920]));
+  });
+});
+
+describe("a warning across the border", () => {
+  const rows = (p: Partial<AirInput>, wh: readonly [number, number]) => {
+    const by = new Map<number, string[]>();
+    const all = words(draw(p, wh));
+    const from = all.findIndex((w) => /No warnings for/.test(w.text));
+    for (const w of all.slice(from)) by.set(w.y, [...(by.get(w.y) ?? []), w.text]);
+    return [...by.values()].map((r) => r.join(" "));
+  };
+  it("comes after the place's own words, on the same line where there's room", () => {
+    expect(rows(border, [1920, 1080])[0]).toBe("No warnings for Detroit. Across the border: red, Tornado Warning, Windsor, Ontario");
+  });
+  it("breaks before the radar's card", () => {
+    for (const wh of [[1920, 1080], [1366, 768], [1000, 900]] as const) {
+      const tick = { ...border, warnings };
+      const l = draw(tick, wh);
+      const at = (part: string) => l.parts.find((p) => p.part === part)!.box;
+      expect(at("place").x + at("place").w).toBeLessThanOrEqual(at("radar").x);
+      expect(rows(tick, wh).slice(0, 2)).toEqual(["No warnings for Detroit", "Across the border: red, Tornado Warning, Windsor, Ontario"]);
+    }
+  });
+  it("has lines of its own on an upright picture", () => {
+    const l = rows(border, [390, 844]);
+    expect(l[0]).toBe("No warnings for Detroit");
+    expect(l.slice(1, 3).join(" ")).toContain("Across the border: red, Tornado Warning, Windsor, Ontario");
   });
 });
 
