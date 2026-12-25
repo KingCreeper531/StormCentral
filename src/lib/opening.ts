@@ -464,10 +464,23 @@ export const whole = (size: string) => size.replace(/[.,]0+(?=\D|$)/, "");
 /** Storm tracks are asked for every other minute: older than this, they couldn't be. */
 const TRACKS_DUE_MS = 5 * MIN;
 
-/** Why a storm warning leads and the tracking has no time for its storm, from the last answer: `tracksAt` (0 for never) and whether asking again fails. */
-export function noArrivalLine(t: Translator, { tracksAt, failing, now }: { tracksAt: number; failing: boolean; now: number }): string {
+/** This long after its time a storm may well still be overhead: its rain and hail go on behind its middle. */
+export const STAYS_MS = 30 * MIN;
+
+/**
+ * Why a storm warning leads and the tracking has no time for its storm, from the last answer: `tracksAt` (0 for never)
+ * and whether asking again fails. A storm that is here has no arrival any more: `over`, one is overhead by that answer;
+ * `came`, when one was to get here that has left the tracking since (0 for none);
+ * `byWarning`: `warningArrivalLine`.
+ */
+export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, byWarning }: { tracksAt: number; failing: boolean; over?: boolean; came?: number; byWarning?: string | null }): string {
+  const { t, now } = say;
+  const late = failing || now - tracksAt > TRACKS_DUE_MS;
+  if (over && !late) return t("A storm is over you or right beside you now.");
+  if (byWarning) return byWarning;
+  if (came && now - came <= STAYS_MS) return oneStop(t("A storm got here about {time}. It may still be over you.", { time: aboutTime(came, say) }));
   if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
-  return failing || now - tracksAt > TRACKS_DUE_MS ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
+  return late ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
 }
 
 /**

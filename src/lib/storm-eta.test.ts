@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
 import { bearingDeg, destination, haversineKm } from "./geo";
-import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormPosition, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
+import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormOver, stormPosition, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
 
 /** No official warning at any storm. */
 const NONE = { inside: () => false, clear: () => true };
@@ -177,5 +177,19 @@ describe("stormPosition", () => {
     const s = { ...incomingStorms([cell], HOME, Date.parse(SCAN), NONE)[0]!, speedKt: 0 } as IncomingStorm;
     expect(Number.isFinite(stormPosition(s, HOME, Date.parse(SCAN)).distanceKm)).toBe(true);
     expect(bearingDeg(HOME, stormPosition(s, HOME, Date.parse(SCAN)))).not.toBeNaN();
+  });
+});
+
+describe("a storm that is here", () => {
+  // 17 km west, moving east at 26 kt: overhead some 21 minutes after the scan.
+  const minutes = (min: number, c = cell) => stormOver([c], HOME, Date.parse(SCAN) + min * 60_000);
+  it("is over the place from where it has moved to since the scan", () => {
+    expect([0, 10, 17].map((m) => minutes(m))).toEqual([false, false, true]);
+  });
+  it("isn't a weak one, nor one nobody has seen for a while", () => {
+    const here = { ...cell, ...HOME };
+    expect(minutes(0, here)).toBe(true);
+    expect(minutes(0, { ...here, tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, maxDbz: 40 })).toBe(false);
+    expect(minutes(30, { ...here, motion: null })).toBe(false);
   });
 });

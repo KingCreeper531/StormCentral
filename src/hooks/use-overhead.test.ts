@@ -7,7 +7,7 @@ import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
 import { useAppStore } from "@/store/app-store";
 import { barePage } from "./test-page";
 import type { OpeningModel } from "./use-opening";
-import { lookAtStorms, setOverhead } from "./use-overhead";
+import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
 
 const said = vi.hoisted(() => ({ now: null as ReadingSaid | null }));
 vi.mock("./use-radar-reading", () => ({ useRadarReading: () => said.now }));
@@ -161,4 +161,29 @@ it("a page loaded anew remembers what was here, and what was on its way, for an 
   expect(await until(await start(), 85, AWAY)).toBe(140);
   kept.set("stormcentral:overhead", "{");
   expect(await until(await start(), 90)).toBeNull();
+});
+
+it("says when a storm got here, until it's dry again, and not of one that turned away or at another place", async () => {
+  const root = createRoot(barePage());
+  let came = 0;
+  const Page = ({ place }: { place: typeof HERE }) => ((came = useCame(place)), null);
+  const look = async (place = HERE) => {
+    await act(async () => root.render(createElement(Page, { place })));
+    return came && (came - NOW) / MIN;
+  };
+  lookAtStorms(HERE, [NOW + 16 * MIN], NOW, true);
+  expect(await look()).toBe(0);
+  vi.setSystemTime(NOW + 20 * MIN);
+  lookAtStorms(HERE, [], NOW + 20 * MIN, true);
+  expect(await look()).toBe(16);
+  expect(await look(AWAY)).toBe(0);
+  // Radar reads rain here: that says nothing else of when it came. Then it's dry.
+  setOverhead(HERE, NOW + 90 * MIN);
+  expect(await look()).toBe(16);
+  setOverhead(HERE, 0);
+  expect(await look()).toBe(0);
+  lookAtStorms(HERE, [NOW + 60 * MIN], NOW + 20 * MIN, true);
+  lookAtStorms(HERE, [], NOW + 30 * MIN, true);
+  expect(await look()).toBe(0);
+  await act(async () => root.unmount());
 });

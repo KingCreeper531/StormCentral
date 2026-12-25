@@ -5,7 +5,7 @@ import { trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
 
 /** Where a storm has arrived, or where Radar read rain or snow over the place, and until when (ms) that counts. */
-const useStore = create<{ at: LatLon | null; until: number }>(() => ({ at: null, until: 0 }));
+const useStore = create<{ at: LatLon | null; until: number; /** When a storm of the tracking got here (ms), 0 for none. */ came: number }>(() => ({ at: null, until: 0, came: 0 }));
 
 /** A step on the road is the same place. */
 const same = (a: LatLon | null, b: LatLon) => a != null && Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
@@ -20,17 +20,17 @@ function restore() {
   if (read) return;
   read = true;
   try {
-    const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as { at: LatLon | null; until: number; due: typeof due } | null;
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as { at: LatLon | null; until: number; came?: number; due: typeof due } | null;
     due = kept?.due?.times.length ? kept.due : null;
-    if (kept && kept.until > trueNow()) useStore.setState({ at: kept.at, until: kept.until });
+    if (kept && kept.until > trueNow()) useStore.setState({ at: kept.at, until: kept.until, came: kept.came ?? 0 });
   } catch {
     // No storage, or something else in it: then only this page's own looks count.
   }
 }
 function keep() {
-  const { at, until } = useStore.getState();
+  const { at, until, came } = useStore.getState();
   try {
-    if (due?.times.length || until > trueNow()) localStorage.setItem(KEY, JSON.stringify({ at, until, due }));
+    if (due?.times.length || until > trueNow()) localStorage.setItem(KEY, JSON.stringify({ at, until, came, due }));
     else localStorage.removeItem(KEY);
   } catch {
     // As above.
@@ -38,10 +38,13 @@ function keep() {
 }
 
 /** Of two the later counts; 0: nothing falls here any more, and what was to have arrived by now is forgotten. */
-export function setOverhead(place: LatLon, until: number) {
+export function setOverhead(place: LatLon, until: number, came = 0) {
   restore();
   if (!until && due) due.times = due.times.filter((at) => at > trueNow());
-  useStore.setState((s) => (!until || !same(s.at, place) || until > s.until ? { at: place, until } : s));
+  useStore.setState((s) => {
+    if (!until || !same(s.at, place)) return { at: place, until, came };
+    return { at: until > s.until ? place : s.at, until: Math.max(until, s.until), came: Math.max(came, s.came) };
+  });
   keep();
 }
 
@@ -59,7 +62,7 @@ export function lookAtStorms(place: LatLon, times: readonly number[], now: numbe
   const all = [...new Set([...before, ...times])];
   const arrived = Math.max(0, ...all.filter((at) => at - now < SOON_MS));
   due = { place, times: (known ? [...times] : all).filter((at) => at - now >= SOON_MS) };
-  if (arrived) setOverhead(place, arrived + HOUR_MS);
+  if (arrived) setOverhead(place, arrived + HOUR_MS, arrived);
   else keep();
 }
 
@@ -68,3 +71,6 @@ export function lookAtStorms(place: LatLon, times: readonly number[], now: numbe
  * 0 when nothing is known of it. Nothing is asked for: Daily remembers the storms it saw arrive, Radar what it read.
  */
 export const useOverhead = (place: LatLon, now: number) => useStore((s) => (same(s.at, place) && s.until > now ? s.until : 0));
+
+/** When a storm got here that has left the tracking since, 0 for none (lib/opening `noArrivalLine`). */
+export const useCame = (place: LatLon) => useStore((s) => (same(s.at, place) ? s.came : 0));

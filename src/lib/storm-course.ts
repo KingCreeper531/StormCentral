@@ -15,7 +15,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/cell-track";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import { CORRIDOR_KM, PASS_KM } from "./storm-eta";
+import { CORRIDOR_KM, OVER_KM, PASS_KM } from "./storm-eta";
 import { warningKind } from "./warning-advice";
 import { atSide } from "./weather/say-time";
 
@@ -25,8 +25,6 @@ const SLOW_KT = 10;
 const NEAR_KM = 24;
 /** Up to 10 miles off, "passes close by": 1 in 4 came right over the place. */
 const CLOSE_KM = 16;
-/** The middle of a storm this near (3 miles) is over the place or right beside it: "moving away" would sound like the all-clear. */
-const OVER_KM = 5;
 /** Not counted farther out than 150 miles, and nobody there asks. */
 const REACH_KM = 240;
 
