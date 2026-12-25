@@ -11,7 +11,7 @@ import { canadaLate, lastCanadaCheck, looksCanadian, type CanadaCheck } from "@/
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertRule, type AlertSettings, type RuleMetric, type RuleOp, type SavedPlace } from "@/lib/alerting/types";
-import { CANADA_LICENCE, canadaLangOf } from "@/lib/canada";
+import { CANADA_LICENCE, canadaLangOf } from "@/lib/canada-details";
 import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";
 import { deviceLangs } from "@/lib/i18n/lang";

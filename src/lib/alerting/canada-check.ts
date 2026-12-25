@@ -1,7 +1,8 @@
 /** Asking Environment Canada for the places it warns for, and when that last worked: for the checks in the page and what Settings says of them. */
 import { getJson, HttpError } from "../api/http";
 import type { AlertsResponse } from "../api/types";
-import { warnedByCanada, type CanadaLang } from "../canada";
+import { warnedByCanada } from "../canada";
+import { type CanadaLang } from "../canada-details";
 import type { LatLon } from "../geo";
 import { in48 } from "../us-outline";
 

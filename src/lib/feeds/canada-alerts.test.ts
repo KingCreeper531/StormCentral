@@ -6,7 +6,7 @@ import { dangerLevel } from "../alerting/told";
 import { HttpError } from "../api/http-error";
 import type { WeatherAlert } from "../api/types";
 import { canadaNotification, frenchTime } from "../alerting/canada-words";
-import { canadaLangOf, canadaZone } from "../canada";
+import { canadaLangOf, canadaZone } from "../canada-details";
 import "../i18n/all";
 import { alertsAt, canadaAlertsFeed, inZone } from "./canada-alerts";
 import { readCanadaList, type CanadaList, type EcccFeature } from "./canada-list";
