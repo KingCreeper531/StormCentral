@@ -1,0 +1,25 @@
+# Does the size of the rotation tell anything new at the marks' level?
+
+Try 9 of ten. Rule written 2026-12-25 03:14 UTC and pushed before any size on these days was measured or any outcome read. The hint came from WRONG-MARKS.md: right marks had tighter circulations in 59 of 100 pairs (99% 51 to 68), one of 75 comparisons, on the 140 choosing days.
+
+## Days and rows
+- **The 663 open days of October 2020 to December 2022** (`older-days`; no closed, compare, exam or reserve day). The hint has never seen them. The 420 newer days stay out: 140 of them made the hint, 280 stay shut.
+- **Rows at the marks' level only:** the marks that path 1's first chance makes there at 2.7 a day (level 0.1733): 1,790 marks on 177 days, 1,762 with a scan. That is the lesson of the last gate. One row a mark.
+- Rows without a fitted rotation in the newest scan are left out; their number is given.
+
+## Opponent
+Idea 6's chance doesn't exist on these days, and TorNet may have learned from them. So a **stand-in**: a logistic line learned in the usual folds (3 days clear) from what idea 6 knows as far as it can be had cleanly: first chance, ProbTor, vrot, shear, lowest correlation, change of vrot over the last looks, km to the radar, and network A's score from the one of its five networks that hasn't learned from that fold. A stands in for TorNet. **The stand-in is weaker or at least different from idea 6. So a pass here says "worth taking along when the next version is made", not "adds to idea 6".**
+
+## The new thing: two numbers
+`wide`, the distance in km between the fastest winds on both sides of the rotation in the lowest scan, and its change since the look about 12 minutes before (6 if there is none; none at all: 0, and both lines are told so). The same measurement as in WRONG-MARKS.md, nothing tuned. The new line is the stand-in's line with these two beside its inputs.
+
+## The one number
+Pairs of one right and one wrong mark (common judge) with the stand-in's log odds within 0.2: in how many of 100 is the new line's chance higher at the right one? 50 says nothing. Both lines on days they haven't learned from. **Passed** if all hold:
+1. the 99.5% range lies above 50 (10,000 draws of blocks of 5 days);
+2. above 50 without the three days with the most tornadoes;
+3. above 50 when only the right marks with a tornado still to come count as right;
+4. smaller is the more dangerous one in the line of every fold, as the hint said. If it points the other way it isn't the hint that passed.
+
+**How small an effect can be seen** is worked out with made-up sizes on the same rows before the real ones meet an outcome, and written here. Between 50 and what can be seen, the answer is "not shown", with the largest effect that the range still allows.
+
+Shown beside it, deciding nothing: `wide` alone, by distance to the radar, the kinds of right marks, and the share of all pairs won by either line. If it passes, nothing is counted on marks now: it is for the version after this one.
