@@ -243,6 +243,12 @@ describe("quietHeading", () => {
     expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0.4, 0.4, 0, 0, 0, 0]] })).toBe("Rain now, over by 10 AM. 72° by 3 PM.");
     expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0, 0, 0.4, 0, 0, 0]] })).toMatch(/^Rain from about 10 AM\./);
   });
+  it("light rain that turns to snow for two hours and back: the snow with its time, and no end before it", () => {
+    // Little Falls, New Jersey, December 25, 2026, 5:47 AM: rain, snow at 68% from 7 to 9, rain until 10.
+    const wet: Record<number, number> = { 6: 61, 7: 61, 8: 71, 9: 71, 10: 61 };
+    const f = { hourly: { code: (h: number) => wet[h] ?? 3, precip: (h: number) => (wet[h] ? 0.5 : 0), precipProb: (h: number) => (wet[h] ? 68 : 3), snowfall: (h: number) => (wet[h] === 71 ? 0.3 : 0), temp: (h: number) => fToC(wet[h] === 71 ? 36 : 40) }, current: { precip: 0.2, code: 61 } };
+    expect(q(5.78, f)).toMatch(/^Light rain now, snow from 7 AM\. /);
+  });
   it("says when it's dry again only once little is left to come", () => {
     // Rain until 11 AM, then small chances that add up until late in the afternoon.
     const f = { hourly: { ...wetHours(9, 11), precipProb: (h: number) => (h >= 9 && h <= 11 ? 90 : h <= 17 ? 12 : 1) } };

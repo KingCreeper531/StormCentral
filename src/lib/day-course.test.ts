@@ -287,4 +287,14 @@ describe("what a day is called", () => {
     expect(notice([...times(12, RAIN), ...times(5, ICE)])).toBe("Rain, then freezing rain from 12 PM.");
     expect(notice([...times(9, ICE), ...times(4, F), ...times(5, RAIN)])).toBe("Freezing rain, then snow from 9 AM, then rain from 1 PM.");
   });
+  it("and what only the day itself has stays possible behind it", () => {
+    const notice = (daily: number, hours: HourOf[], lang: "en" | "es" = "en") => briefingText(withDayChances(forecast(hours, { daily }), null, at7), { ...cfg, lang }, at7).replace(/\s/g, " ").replace(/ (High|Máxima).*/, "");
+    const day = [...times(9, DRY), ...times(3, RAIN), ...times(3, [68, 90, 1]), ...times(4, [75, 90, 2, 2])] as HourOf[];
+    expect(notice(63, day)).toBe("Heavy snow from 3 PM. Rain from 9 AM, then rain and snow from 12 PM.");
+    expect(notice(95, day)).toBe("Heavy snow from 3 PM. Rain from 9 AM, then rain and snow from 12 PM, thunderstorms possible.");
+    expect(notice(66, day)).toBe("Heavy snow from 3 PM. Rain from 9 AM, then rain and snow from 12 PM, freezing rain possible.");
+    expect(notice(95, day, "es")).toMatch(/, con posibilidad de tormentas eléctricas\.$/);
+    // Thunder that the first sentence has isn't "possible" too.
+    expect(notice(95, [...times(9, DRY), ...times(3, RAIN), ...times(3, F), ...times(4, [95, 90, 3])])).toBe("Thunderstorms from 3 PM. Rain from 9 AM, then snow from 12 PM.");
+  });
 });

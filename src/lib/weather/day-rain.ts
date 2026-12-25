@@ -104,7 +104,9 @@ export function noticeWords(code: number | null, course: DayCourse | null, name:
   const inOrder = runs.length === 3 && new Set(runs.map((r) => r.kind)).size === 3;
   if (!last || !inOrder || (code ?? 0) < 51 || !isDanger(last) || runs.slice(0, 2).some((r) => r.kind === "ice" || r.kind === "storm")) return dayWords(code, course, name, t, clock, since);
   const from = t("{first} from {time}", { first: t(title(last)), time: clock(last.at) });
-  const rest = dayWords(61, { code: 61, runs: runs.slice(0, 2) }, name, t, clock, since);
+  // Thunder or ice that only the day has stays "possible" behind the rest; what the sentence before has named isn't told twice.
+  const named = last.kind === "storm" ? isStorm(code) : last.kind === "ice" && isIce(code!);
+  const rest = dayWords(named ? 61 : code, { code: 61, runs: runs.slice(0, 2) }, name, t, clock, since);
   // A Spanish hour ends in a dot of its own.
   return `${heavier(from, last, t, clock)}.`.replace(/\.\.$/, ".") + ` ${rest}`;
 }

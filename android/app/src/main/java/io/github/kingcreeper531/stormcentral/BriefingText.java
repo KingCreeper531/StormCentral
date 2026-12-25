@@ -109,11 +109,10 @@ final class BriefingText {
         if (n == 3 && kinds.size() == 3 && Part.of(t, 2).danger(t.runHeavy[2] >= 0) && !Part.of(t, 0).danger(false) && !Part.of(t, 1).danger(false)) {
             // Closed, a notification shows some forty letters: a danger that would come third stands first (noticeWords).
             String last = Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", title(Part.of(t, 2).name(es)), "time", fromHour(t.runHours[2], es, h24));
-            String two = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
-            two = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), two, Part.of(t, 1), es, h24), t, 1, es, h24);
-            return heavier(last, t, 2, es, h24) + ". " + two;
-        }
-        if (n <= 3 && kinds.size() == n) {
+            text = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
+            text = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, Part.of(t, 1), es, h24), t, 1, es, h24);
+            text = heavier(last, t, 2, es, h24) + ". " + text;
+        } else if (n <= 3 && kinds.size() == n) {
             text = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
             for (int i = 1; i < n; i++) {
                 text = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, Part.of(t, i), es, h24), t, i, es, h24);
