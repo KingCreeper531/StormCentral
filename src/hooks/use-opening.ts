@@ -66,6 +66,8 @@ export interface OpeningModel {
   /** The warning that leads, for `useWarningFrame` and the map's `area`. */
   lead: WeatherAlert | null;
   place: Place;
+  /** Warnings around the place, as recent as those for it. */
+  around: readonly WeatherAlert[];
   /** The time, language, units and zone the words were made with. */
   say: Speaking;
   /** Asks for the place's warnings (and storm tracks) again: "Try again". */
@@ -198,7 +200,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const nationalOld = useListOld(national, now);
   const nationalAt = national.data ? trueTime(knownAt(national)) : 0;
   // Not from the archive that stands in for it, which may lack one; nor with a warning in it that nobody can read, or whose place it doesn't say.
-  const country = useMemo(() => ({ at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
+  const country = useMemo(() => ({ all: national.data?.alerts, at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
   const opening = useMemo(
     () =>
@@ -252,6 +254,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     marksAt: drawn.at,
     lead: opening.warning?.alert ?? null,
     place,
+    around: elsewhere,
     say,
     retry,
     retrying: local.isFetching || (inCanada && canadaList.isFetching),

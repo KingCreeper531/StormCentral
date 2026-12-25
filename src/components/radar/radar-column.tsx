@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useHeight } from "@/hooks/use-height";
 import { useT } from "@/lib/i18n/use-t";
-import { alertRow } from "@/lib/opening";
+import { alertRow, type Speaking, type WarningWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { AlertRow, CheckLine, OpeningLead, StormTracking } from "../opening";
@@ -40,6 +40,9 @@ export interface RadarColumnProps {
   width: string;
 }
 
+/** The warning that leads, in one line: what to do comes first here too. */
+export const lineOf = (w: WarningWords, say: Speaking) => ({ ...alertRow(w.alert, say), name: w.action, until: `${w.name} ${w.until ?? ""}` });
+
 /**
  * Desktop: the page's left column in the frame's colour. The place, what leads, the storms on their way and the tabs,
  * all in one box that scrolls; the tabs stay in view, and so does the warning, as one line, once its slab is gone.
@@ -53,6 +56,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
   const [gone, setGone] = useState(false);
   const [lineRef, measured] = useHeight<HTMLDivElement>();
   const warning = opening.opening.warning;
+  const line = warning && <AlertRow row={lineOf(warning, opening.say)} inline className="min-h-11 shrink-0 md:px-6" />;
 
   // Whether the slab is still in view.
   const leads = !!warning;
@@ -111,14 +115,14 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
             <TabBody tab={tab} data={d} selection={selection} actions={actions} />
           </div>
         </div>
-        {warning && gone && !detail && (
+        {line && gone && !detail && (
           <div ref={lineRef} className="absolute inset-x-0 top-0 z-[3]">
-            <AlertRow row={alertRow(warning.alert, opening.say)} inline className="min-h-11 md:px-6" />
+            {line}
           </div>
         )}
         {detail && (
           <div className="on-frame absolute inset-0 flex min-h-0 flex-col">
-            {warning && <AlertRow row={alertRow(warning.alert, opening.say)} inline className="min-h-11 shrink-0 md:px-6" />}
+            {line}
             <div className="shrink-0 border-b border-line">
               <DetailHeader active={detail} onBack={onBack} />
             </div>

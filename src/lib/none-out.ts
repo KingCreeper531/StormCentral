@@ -16,6 +16,8 @@ export const NOW_MS = 2 * MIN;
 const LAST_MS = 10 * MIN;
 /** A place this near to a warned area's edge isn't told that there's none: a phone's own position can be off by as much. */
 export const BESIDE_KM = 2;
+/** Ten miles: from here a warning's edge is told of (components/opening/near-warning). */
+export const NEAR_KM = 16;
 
 /** A list of warnings as a page has it. */
 export interface WarningList {

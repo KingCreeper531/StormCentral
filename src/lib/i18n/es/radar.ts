@@ -320,6 +320,7 @@ export const RADAR: Record<string, string> = {
   "Moving slowly: where it goes isn't certain": "Se mueve despacio: no es seguro hacia dónde va",
   "Which way it moves isn't known yet": "Aún no se sabe hacia dónde se mueve",
   "On course to pass {side} of you, in more than an hour": "Va camino de pasar {side} de ti, en más de una hora",
+  "In the whole US:": "En todo EE. UU.:",
   "Passes close by, about {distance} {side} of you": "Pasa próxima, a cerca de {distance} {side} de ti",
   "Passes about {distance} {side} of you": "Pasa a cerca de {distance} {side} de ti",
   "By its motion now, and for this storm only. Storms turn, and new ones form.": "Según su movimiento actual, y solo para esta tormenta. Las tormentas giran y se forman otras nuevas.",

@@ -952,10 +952,10 @@ export function AlertsSettings({ inside = false }: { inside?: boolean }) {
   return (
     <Frame>
       <NotificationsPanel notifications={notifications} />
+      <PracticePanel />
       <MoreAlertsPanel notifications={notifications} />
       <PlacesPanel />
       <RulesPanel notifications={notifications} />
-      <PracticePanel />
       <p className="page-section note pt-4">{synced
           ? t("Places and alerts are synced with your account. Notifications can be late or missed; always follow official warnings.")
           : t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>

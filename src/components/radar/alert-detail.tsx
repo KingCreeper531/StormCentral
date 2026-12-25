@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { flowing } from "@/lib/alert-flowing";
 import { firstWords, withoutCodes } from "@/lib/alert-text";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
@@ -137,7 +138,7 @@ export function AlertDetail({
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
   // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
-  const words = useMemo(() => (a.source === "spotter" ? a.description : (expanded ? withoutCodes : firstWords)(a.description)), [a.source, a.description, expanded]);
+  const words = useMemo(() => (a.source === "spotter" ? a.description : flowing((expanded ? withoutCodes : firstWords)(a.description))), [a.source, a.description, expanded]);
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
@@ -264,7 +265,7 @@ export function AlertDetail({
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
               {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
-              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
+              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
             </div>
           )}
         </div>
