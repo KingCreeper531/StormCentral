@@ -9,7 +9,7 @@ import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/geo";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-track";
+import { cellEta, cellHeading, cellSeverity, MESO_RANK } from "@/lib/feeds/cell-track";
 import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
@@ -38,11 +38,14 @@ const compass = (deg: number) => COMPASS[Math.round(((deg % 360) + 360) / 45) % 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const GROUP_LABEL: Record<ReportGroup, string> = { tornado: "Tornado", hail: "Hail", wind: "Wind", flood: "Flood", other: "Other" };
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+function Fact({ label, tech, children }: { label: string; /** What the radar calls it, for who knows that. */ tech?: string | false | null; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="label">{label}</dt>
-      <dd className="mt-0.5 text-lg leading-6 font-medium break-words text-ink tabular">{children}</dd>
+      <dd className="mt-0.5 text-lg leading-6 font-medium break-words text-ink tabular">
+        {children}
+        {tech && <span className="block text-xs leading-4 font-normal text-ink-2">{tech}</span>}
+      </dd>
     </div>
   );
 }
@@ -185,6 +188,9 @@ function Rotation({ cell: c, calm, others, timeZone, onSelect }: { cell: StormCe
   );
 }
 
+/** The radar scale's own words for its colors (legend-card `WORDS`), so that card and scale say the same. */
+const rainWord = (dbz: number) => (dbz >= 65 ? "Heavy, hail likely" : dbz >= 50 ? "Heavy" : dbz >= 35 ? "Moderate" : "Light rain");
+
 /** One NEXRAD storm cell: where it is, signatures, hail, motion and arrival at the selected location. */
 export function StormCellDetail({
   cell: c,
@@ -263,14 +269,17 @@ export function StormCellDetail({
         </p>
       )}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-        <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
-        <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
-        <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : sentence(t("none")))}</Fact>
+        <Fact label={t("Rain")} tech={c.maxDbz != null && t("{n} dBZ at its strongest", { n: Math.round(c.maxDbz) })}>{c.maxDbz != null ? t(rainWord(c.maxDbz)) : "—"}</Fact>
         <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
-        <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)} dBZ` : "—"}</Fact>
-        <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
-        <Fact label={t("VIL")}>{c.vil != null ? `${Math.round(c.vil)} kg/m²` : "—"}</Fact>
-        <Fact label={t("Hail chance")}>{c.hailProb != null ? `${c.hailProb}%` : "—"}</Fact>
+        <div className="col-span-2">
+          <Fact label={t("Hail")} tech={c.hailProb != null && t("{n}% chance of hail, {m}% of severe hail", { n: c.hailProb, m: c.severeHailProb ?? 0 })}>
+            {c.maxHailIn != null && c.maxHailIn > 0 ? t("Up to {size}", { size: fmt.precip(c.maxHailIn * 25.4) }) : c.hailProb === 0 ? sentence(t("none")) : "—"}
+          </Fact>
+        </div>
+        <Fact label={t("Rotation")} tech={c.tvs ?? (c.meso != null && t("Meso, rank {n}", { n: c.meso }))}>{c.tvs || c.meso != null ? t(c.tvs ? "Tight and fast" : c.meso! >= MESO_RANK ? "Yes" : "Weak") : sentence(t("none"))}</Fact>
+        <Fact label={t("Height of the storm")} tech={c.topKft != null && t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
+        {/* A kilogram on a square meter is a millimeter of rain. */}
+        <Fact label={t("Water in the storm")} tech={c.vil != null && t("If it all fell at once. VIL {n} kg/m²", { n: Math.round(c.vil) })}>{c.vil != null ? fmt.precip(c.vil) : "—"}</Fact>
       </dl>
       <p className="label">{t("Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.")}</p>
     </div>
