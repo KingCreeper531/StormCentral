@@ -1,6 +1,6 @@
 {
- "state": "frozen",
- "utc": "2026-12-25 05:26",
+ "state": "draft, not frozen",
+ "utc": "2026-12-25 01:16",
  "sha256": {
   "tornado-ai/both-places/README.md": "21314e0d703ad23e2f0a382eab62ac73cea74faa2d92ec9224f3ee0f63e2c7e7",
   "tornado-ai/both-places/files.json": "5b1a16e8c79039febac239db6a83742fce590611ce0c7756248081699f2f1030",
