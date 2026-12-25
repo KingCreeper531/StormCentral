@@ -82,7 +82,7 @@ export function useDoubt(m: OpeningModel): number | null {
   const { tracksAsOf } = m;
   useEffect(() => {
     const coming = [...m.tracks, ...m.unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
-    lookAtStorms(m.place, coming.map((s) => s.at), Math.max(now, tracksAsOf), tracksAsOf > 0);
+    lookAtStorms(m.place, coming, now, tracksAsOf);
   }, [m.tracks, m.unshown, storm, m.place, now, tracksAsOf]);
   const here = useOverhead(m.place, now);
   const until = doubt(m);

@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { clockIsSure, isPast, surelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
 import { saveHere } from "@/lib/make-room";
+import { NONE_MS } from "@/lib/none";
 import { useAppStore } from "@/store/app-store";
 
 /** What was seen at a place. */
@@ -15,6 +16,8 @@ interface Seen {
   until: number;
   /** When the storms arrive that Daily saw on their way, also once they have: each counts until an hour after. */
   times: number[];
+  /** When the newest list of storms was made that any tab went by here. */
+  asOf: number;
 }
 
 /** The last places, the newest first. Not in the page: somebody may be on Radar when a storm arrives. */
@@ -29,13 +32,15 @@ const HOUR_MS = 3_600_000;
 const SOON_MS = 2 * 60_000;
 /** Nothing counts longer than this: a time further off was noted while the device's clock was wrong. */
 const AT_MOST_MS = 3 * HOUR_MS;
+/** No page goes by a list of storms for longer than this. */
+const LIST_MS = 20 * 60_000;
 
 /** Nothing is let go of by a clock that nobody has told the right time yet: fast, it would forget a storm that is here. */
 const gone = (at: number) => (clockIsSure() ? at <= trueNow() : isPast(at, trueNow()));
 
 /** On the device too: phones load an app anew that was put away, and another tab may be at another place. */
 const KEY = "stormcentral:overhead";
-const sound = (s: Seen | null) => [s?.place?.lat, s?.place?.lon, s?.until, ...(Array.isArray(s?.times) ? s.times : [NaN])].every(Number.isFinite);
+const sound = (s: Seen | null) => [s?.place?.lat, s?.place?.lon, s?.until, s?.asOf, ...(Array.isArray(s?.times) ? s.times : [NaN])].every(Number.isFinite);
 /** What lies there; without that, or with something else in it, what this page knows. */
 function kept(): Seen[] {
   try {
@@ -53,11 +58,13 @@ function change(place: LatLon, to: (was: Seen) => Partial<Seen>) {
   const gps = useAppStore.getState().location.source === "gps";
   const all = kept();
   const near = all.filter((s) => same(s.place, place));
-  const own = near.find((s) => !!s.moves === gps) ?? { until: 0, times: [], ...near[0], place: here, moves: gps && near.length > 0 };
+  const own = near.find((s) => !!s.moves === gps) ?? { until: 0, times: [], asOf: 0, ...near[0], place: here, moves: gps && near.length > 0 };
   const seen = [own.moves ? { ...own, place: here } : own, ...all.filter((s) => s !== own)]
     .map((s) => (same(s.place, place) ? { ...s, ...to(s) } : s))
-    .map((s) => ({ ...s, times: s.times.filter((at) => !gone(at + HOUR_MS)) }))
-    .filter((s) => s.times.length || (s.until && !gone(s.until)))
+    .map((s) => ({ ...s, until: gone(s.until) ? 0 : s.until, times: s.times.filter((at) => !gone(at + HOUR_MS)) }))
+    .filter((s) => s.times.length || s.until || (s.asOf && !gone(s.asOf + LIST_MS)))
+    // Those with nothing but a list don't push out one with a storm.
+    .sort((a, b) => +!(a.times.length || a.until) - +!(b.times.length || b.until))
     .slice(0, PLACES);
   useStore.setState({ seen });
   try {
@@ -73,13 +80,21 @@ function change(place: LatLon, to: (was: Seen) => Partial<Seen>) {
 export const setOverhead = (place: LatLon, until: number) => change(place, ({ times }) => ({ until, times: until ? times : times.filter((at) => !gone(at)) }));
 
 /**
- * Daily's look at the times storms arrive here: one that is due counts for an hour. On a phone that was asleep, or with
- * Radar open, it's gone from the list by the next look, and has arrived too. `known`: the list could be had, so one that
- * isn't in it any more has turned away. `now`: at least when that list was made, or a slow clock takes one that has
- * arrived for one that has turned away.
+ * Daily's look at the storms that arrive here: one that is due counts for an hour. On a phone that was asleep, or with
+ * Radar open, it's gone from the list by the next look, and has arrived too. `made`: when the list was, 0 without one.
+ * One that a fresh list doesn't have any more has turned away. Where another tab went by a newer list, only the storms
+ * of official warnings count from this one's look.
  */
-export const lookAtStorms = (place: LatLon, coming: readonly number[], now: number, known: boolean) =>
-  change(place, ({ times }) => ({ times: [...new Set([...coming, ...times.filter((at) => !known || at - now < SOON_MS)])] }));
+export const lookAtStorms = (place: LatLon, coming: readonly { at: number; from: string }[], clock: number, made: number) => {
+  // A slow clock would take one that has arrived for one that has turned away.
+  const now = Math.max(clock, made);
+  change(place, ({ times, asOf }) => {
+    // A list from the future was dated by a wrong clock.
+    const older = made < asOf && asOf - now < SOON_MS;
+    const known = !older && now - made <= NONE_MS.cells;
+    return { asOf: older ? asOf : made, times: [...new Set([...coming.filter((s) => !older || s.from === "warning").map((s) => s.at), ...times.filter((at) => !known || at - now < SOON_MS)])] };
+  });
+};
 
 /**
  * Until when something may be falling here although the tracking doesn't have the storm: it has left it, which only has

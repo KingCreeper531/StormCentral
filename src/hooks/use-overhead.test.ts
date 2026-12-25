@@ -33,7 +33,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   for (const place of [HERE, AWAY]) {
-    lookAtStorms(place, [], 0, true);
+    lookAtStorms(place, [], NOW, NOW);
     setOverhead(place, 0);
   }
 });
@@ -152,6 +152,21 @@ it("an old list without the storm, which the server gives out while its source f
   expect(await again.at(52, { storms: [], made: 50 })).toEqual(["ready", 91]);
   expect(await again.at(92, { storms: [] })).toEqual(["ready", null]);
   await again.close();
+  useAppStore.setState({ location: HERE });
+});
+
+it("an old list's storm counts where nobody had a newer one; where another tab had, one it no longer has stays gone", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked();
+  await at(0, { storms: [] });
+  // From a server whose source fails.
+  expect(await at(15, { storms: [30], made: 4 })).toEqual(["ready", 90]);
+  expect(await at(32, { storms: [], made: 4 })).toEqual(["ready", 90]);
+  await at(100, { storms: [114] });
+  lookAtStorms(HERE, [], NOW + 103 * MIN, NOW + 103 * MIN);
+  for (const minutes of [104, 113]) await at(minutes);
+  expect(await at(116, { storms: [] })).toEqual(["ready", null]);
+  await close();
   useAppStore.setState({ location: HERE });
 });
 
@@ -279,13 +294,16 @@ describe("on the device", () => {
     vi.stubGlobal("localStorage", storage);
     return await import("./use-overhead");
   };
-  /** Daily's look with these storms, and until when nothing dry is said there after it. */
-  const look = async (page: Page, minutes: number, storms: number[] = [], { place = HERE, known = true, wrong = 0 } = {}) => {
+  const NO_LIST = -1;
+  /** What is kept of storms and rain, apart from when a place's list was made. */
+  const left = () => (JSON.parse(kept.get(KEY)!) as { until: number; times: number[] }[]).filter((s) => s.until || s.times.length);
+  /** Daily's look with these storms, in a list made then, and until when nothing dry is said there after it. */
+  const look = async (page: Page, minutes: number, storms: number[] = [], { place = HERE, made = minutes, from = "arriving", wrong = 0 } = {}) => {
     vi.setSystemTime(NOW + (minutes + wrong) * MIN);
     const now = trueNow();
     const root = createRoot(barePage());
     vi.stubGlobal("localStorage", storage);
-    page.lookAtStorms(place, storms.map((at) => NOW + at * MIN), now, known);
+    page.lookAtStorms(place, storms.map((at) => ({ at: NOW + at * MIN, from })), now, made === NO_LIST ? 0 : NOW + made * MIN);
     let until = 0;
     const Says = () => ((until = page.useOverhead(place, now)), null);
     await act(async () => root.render(createElement(Says)));
@@ -300,7 +318,7 @@ describe("on the device", () => {
     expect(await look(await start(), 60)).toBe(76);
     // Then nothing is left of it on the device.
     expect(await look(await start(), 77)).toBeNull();
-    expect(kept.get(KEY)).toBe("[]");
+    expect(left()).toEqual([]);
     // A look at another place in between doesn't clear it, nor does the other place get it.
     await look(await start(), 79, [80]);
     expect(await look(await start(), 85, [], { place: AWAY })).toBeNull();
@@ -310,9 +328,9 @@ describe("on the device", () => {
   it("a page loaded anew knows of the one on its way before the tracking answers, until it says that it has turned away", async () => {
     await look(await start(), 0, [42]);
     const page = await start();
-    expect(await look(page, 5, [], { known: false })).toBe(102);
+    expect(await look(page, 5, [], { made: NO_LIST })).toBe(102);
     expect(await look(page, 6)).toBeNull();
-    expect(await look(await start(), 7, [], { known: false })).toBeNull();
+    expect(await look(await start(), 7, [], { made: NO_LIST })).toBeNull();
   });
 
   it("a clock that is fast forgets nothing until somebody has told the time, however often the page is loaded", async () => {
@@ -321,15 +339,15 @@ describe("on the device", () => {
     setClock(0, false);
     for (const minutes of [20, 21]) {
       const page = await start();
-      await look(page, minutes, [], { known: false, wrong });
+      await look(page, minutes, [], { wrong });
       page.setOverhead(HERE, 0);
     }
     const page = await start();
-    await look(page, 22, [], { known: false, wrong });
+    await look(page, 22, [], { wrong });
     setClock(-wrong * MIN, true);
     expect(await look(page, 23, [], { wrong })).toBe(76);
     expect(await look(page, 77, [], { wrong })).toBeNull();
-    expect(kept.get(KEY)).toBe("[]");
+    expect(left()).toEqual([]);
   });
 
   it("what was noted by a clock a day fast doesn't keep the page from saying dry", async () => {
@@ -358,6 +376,39 @@ describe("on the device", () => {
     expect(await look(norman, 43, [], { place: AWAY })).toBe(100);
   });
 
+  it("a tab with an older list changes nothing where another went by a newer one, except for the storm of an official warning", async () => {
+    const [older, newer] = [await start(), await start()];
+    // One that the older list doesn't have yet.
+    await look(older, 0);
+    await look(newer, 3, [14]);
+    expect(await look(older, 4, [], { made: 0 })).toBe(74);
+    expect(await look(newer, 17)).toBe(74);
+    expect(await look(await start(), 18)).toBe(74);
+    // One that the newer list has taken back.
+    await look(older, 100, [114]);
+    expect(await look(newer, 103)).toBeNull();
+    for (const minutes of [104, 113]) expect(await look(older, minutes, [114], { made: 100 }), `minute ${minutes}`).toBeNull();
+    expect(await look(newer, 116)).toBeNull();
+    expect(await look(older, 117, [118], { made: NO_LIST, from: "warning" })).toBe(178);
+  });
+
+  it("a list dated by a server's wrong clock doesn't keep later ones from counting", async () => {
+    const page = await start();
+    await look(page, 0, [], { made: 600 });
+    expect(await look(page, 1, [14])).toBe(74);
+    expect(await look(page, 2)).toBeNull();
+  });
+
+  it("a place without a storm is let go of before one with a storm, and soon", async () => {
+    const page = await start();
+    await look(page, 0, [16]);
+    for (let i = 1; i < 8; i++) await look(page, i, [], { place: { ...HERE, lat: HERE.lat - i } });
+    expect(JSON.parse(kept.get(KEY)!)).toHaveLength(5);
+    expect(await look(page, 20)).toBe(76);
+    await look(page, 41, [], { place: AWAY });
+    expect(JSON.parse(kept.get(KEY)!)).toHaveLength(2);
+  });
+
   it("keeps a few places at most, the last ones", async () => {
     const page = await start();
     for (let i = 0; i < 8; i++) await look(page, i, [50], { place: { ...HERE, lat: HERE.lat - i } });
@@ -367,10 +418,10 @@ describe("on the device", () => {
   it("drops what an earlier version kept, and what is broken", async () => {
     const at = NOW + 60 * MIN;
     const place = { lat: HERE.lat, lon: HERE.lon };
-    for (const other of [{ at: place, until: at, due: { place, times: [at] } }, [{ place, until: at }], [{ until: at, times: [] }], [null, 5, { place, until: "x", times: [at] }], [{ place, until: 0, times: [null] }], "x"]) {
+    for (const other of [{ at: place, until: at, due: { place, times: [at] } }, [{ place, until: at, asOf: at }], [{ until: at, times: [], asOf: at }], [null, 5, { place, until: "x", times: [at], asOf: at }], [{ place, until: 0, times: [null], asOf: at }], [{ place, until: at, times: [at] }], "x"]) {
       kept.set(KEY, JSON.stringify(other));
       expect(await look(await start(), 0), JSON.stringify(other)).toBeNull();
-      expect(kept.get(KEY)).toBe("[]");
+      expect(left()).toEqual([]);
     }
     kept.set(KEY, "{");
     expect(await look(await start(), 0)).toBeNull();
