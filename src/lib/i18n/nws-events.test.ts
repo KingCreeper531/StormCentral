@@ -20,7 +20,7 @@ describe("NWS event names in Spanish", () => {
     expect(names.filter((n) => eventName("es", n) === n)).toEqual([]);
     expect(eventName("es", "Rainfall Warning")).toBe("Aviso de lluvia intensa");
     expect(eventName("es", "Les Suêtes Wind Warning")).toBe("Aviso de viento Les Suêtes");
-    expect(eventName("es", "Special Air Quality Statement")).toBe("Declaración especial de calidad del aire");
+    expect(eventName("es", "Special Air Quality Statement")).toBe("Comunicado especial de calidad del aire");
   });
 
   it("stay as sent when unknown, and in English", () => {

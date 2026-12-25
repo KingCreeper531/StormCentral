@@ -292,6 +292,18 @@ describe("notifications that are still showing", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("take on another name for the same kind of alert without telling anew, as after an update of the app that words it differently", async () => {
+    const { io, sent } = phone([]);
+    const names = new Map<number, string[]>();
+    io.replace = (id, n) => void (n && names.set(id, [...(names.get(id) ?? []), n.title]));
+    io.fetchAlerts = async () => [at("1")];
+    const place = { ...cfg(), places: cfg().places.slice(0, 1) };
+    await checkWarnings(place, io);
+    await checkWarnings({ ...place, lang: "es" }, io);
+    expect(sent.map((n) => n.title)).toEqual(["Tornado Warning: Norman, OK"]);
+    expect(names.get(sent[0]!.id)).toEqual(["Tornado Warning: Norman, OK", "Aviso de tornado: Norman, OK"]);
+  });
+
   it("go away when the warning is over or has left the place, but not because it couldn't be asked about", async () => {
     const { check, sent } = phone([]);
     await check([at("1")]);

@@ -1,6 +1,6 @@
 /**
  * NWS event names in Spanish, as the NWS itself words them (Warning = Aviso,
- * Watch = Vigilancia, Advisory = Advertencia, Statement = Declaración).
+ * Watch = Vigilancia, Advisory = Advertencia, Statement = Comunicado).
  * Its own dictionary: https://www.weather.gov/mfl/EngSpaDict. Unknown events stay in English. Keep in step with Lang.java EVENTS (nws-events.test.ts checks).
  */
 import type { Lang } from "./lang";
@@ -17,8 +17,8 @@ const ES: Record<string, string> = {
   "Flood Warning": "Aviso de inundación",
   "Flood Watch": "Vigilancia de inundación",
   "Flood Advisory": "Advertencia de inundación",
-  "Flood Statement": "Declaración de inundación",
-  "Flash Flood Statement": "Declaración de inundación repentina",
+  "Flood Statement": "Comunicado de inundación",
+  "Flash Flood Statement": "Comunicado de inundación repentina",
   "Coastal Flood Warning": "Aviso de inundación costera",
   "Coastal Flood Watch": "Vigilancia de inundación costera",
   "Coastal Flood Advisory": "Advertencia de inundación costera",
@@ -62,15 +62,15 @@ const ES: Record<string, string> = {
   "Air Quality Alert": "Alerta de calidad del aire",
   "Evacuation Immediate": "Evacuación inmediata",
   "Civil Emergency Message": "Mensaje de emergencia civil",
-  "Special Weather Statement": "Declaración especial del tiempo",
-  "Severe Weather Statement": "Declaración de tiempo severo",
+  "Special Weather Statement": "Comunicado especial del tiempo",
+  "Severe Weather Statement": "Comunicado de tiempo severo",
   "Small Craft Advisory": "Advertencia para embarcaciones pequeñas",
   "Special Marine Warning": "Aviso marítimo especial",
   "Gale Warning": "Aviso de vientos de galerna",
   "Gale Watch": "Vigilancia de vientos de galerna",
   "Storm Warning": "Aviso de tormenta",
-  "Beach Hazards Statement": "Declaración de peligros en la playa",
-  "Rip Current Statement": "Declaración de corrientes de resaca",
+  "Beach Hazards Statement": "Comunicado de peligros en la playa",
+  "Rip Current Statement": "Comunicado de corrientes de resaca",
   "High Surf Advisory": "Advertencia de oleaje alto",
   "High Surf Warning": "Aviso de oleaje alto",
 };
@@ -118,7 +118,7 @@ const ES_OF: Record<string, string> = {
   "Winter Weather": "tiempo invernal",
   "Wreckhouse Wind": "viento Wreckhouse",
 };
-const ES_KIND: Record<string, string> = { Warning: "Aviso", Watch: "Vigilancia", Advisory: "Advertencia", Statement: "Declaración" };
+const ES_KIND: Record<string, string> = { Warning: "Aviso", Watch: "Vigilancia", Advisory: "Advertencia", Statement: "Comunicado" };
 
 /** The event's name in `lang` (NWS wording), or as sent. */
 export function eventName(lang: Lang, event: string): string {
