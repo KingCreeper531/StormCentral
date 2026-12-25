@@ -30,5 +30,5 @@ it("keeps a storm's minutes while the warnings aren't known", () => {
     return renderToString(createElement(SelectionBody, { active: { kind: "cell", id: cell.id, cell }, data, opening: {} } as unknown as React.ComponentProps<typeof SelectionBody>)).replace(/<[^>]+>/g, "");
   };
   expect(card(true)).toMatch(/reaches Culbertson, NE in about \d+ min/);
-  expect(card(false)).toMatch(/comes near Culbertson, NE within the hour/);
+  expect(card(false)).toMatch(/comes near Culbertson, NE within the hour, maybe soon, if it holds its course\./);
 });

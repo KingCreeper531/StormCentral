@@ -298,7 +298,7 @@ export function StormCellDetail({
       {eta != null && (
         <p className="rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
           {reach[0]}
-          <span className="font-semibold tabular">{vague ? t(maybeSoon(minutes(eta)) ? "within the hour, maybe soon" : "within the hour") : `${minutes(eta)} min`}</span>
+          <span className="font-semibold tabular">{vague ? (maybeSoon(minutes(eta)) ? `${t("within the hour, maybe soon")},` : t("within the hour")) : `${minutes(eta)} min`}</span>
           {reach[1]}
         </p>
       )}

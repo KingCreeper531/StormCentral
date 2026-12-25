@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aleutian, writtenElsewhere, zoneByPlace, zoneOfAlerts } from "./place-zone";
+import { aleutian, writtenElsewhere, zoneOfAlerts } from "./place-zone";
+import { zoneByPlace } from "./zone-by-place";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const zone = (sent: string, place = NORMAN, source?: "nws" | "eccc") => zoneOfAlerts([{ sent, source }], place);

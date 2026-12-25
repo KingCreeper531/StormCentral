@@ -3,7 +3,8 @@
 import { useEffect, useMemo } from "react";
 import { deviceZone } from "@/lib/clock";
 import { geometryContains } from "@/lib/geo";
-import { keepZone, keptZone, writtenElsewhere, zoneByPlace, zoneOfAlerts } from "@/lib/place-zone";
+import { keepZone, keptZone, writtenElsewhere, zoneOfAlerts } from "@/lib/place-zone";
+import { zoneByPlace } from "@/lib/zone-by-place";
 import { useAppStore } from "@/store/app-store";
 import { useForecast, useLocalAlerts, useNationalAlerts } from "./queries";
 
