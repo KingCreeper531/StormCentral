@@ -7,7 +7,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import {
-  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrivalLine, warningName, whatToDo,
+  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, officialNow, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrivalLine, warningName, whatToDo,
   type OpeningInput, type Speaking,
 } from "./opening";
 import { incomingStorms, passingStorms } from "./storm-eta";
@@ -464,6 +464,15 @@ describe("openingState", () => {
     expect(old).toMatchObject({ kind: "storm", noWarnings: null, notice: { about: "checking", title: "Checking warnings" } });
     expect(open({ storms: core, covered: false })).toMatchObject({ kind: "storm", noWarnings: null, notice: { title: "Check your national weather service" } });
     expect(open({ storms: core, local: [alert("Tornado Watch")] })).toMatchObject({ kind: "storm", noWarnings: null, notice: null });
+    // Beside the storm: whether a warning is out now, "none" only from a recent answer, and never as an all-clear.
+    const official = (o: Partial<OpeningInput>) => officialNow(open({ storms: core, ...o }), NORMAN, en);
+    expect(official({})).toEqual({ now: "No official warning for Norman right now.", more: "A warning can come any minute." });
+    expect(official({ answered: false })).toEqual({ now: "Checking warnings.", more: "Follow official warnings." });
+    expect(official({ old: true })!.now).toBe("Checking warnings.");
+    expect(official({ covered: false })!.now).toBe("Check your national weather service.");
+    expect(official({ partial: true })!.now).toBe("We can't check all warnings right now.");
+    // A watch stands below and speaks for itself.
+    expect(official({ local: [alert("Tornado Watch")] })).toBeNull();
   });
 
   it("leads with a warned storm heading here, as the banner always did", () => {

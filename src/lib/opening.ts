@@ -584,6 +584,20 @@ const MAX_ROWS = 2;
 /** The place's own list is there and recent: what isn't in it isn't in effect here any more. */
 export const isAnswered = (o: Pick<Opening, "stale" | "notice"> & Partial<Pick<Opening, "unsure">>) => !o.unsure && !o.stale && !["unknown", "checking", "partial"].includes(o.notice?.about ?? "");
 
+/**
+ * Beside a storm that leads: whether an official warning is out for the place now, for "Follow official warnings" reads as
+ * if one were. "None" only from the place's own recent answer, and never as an all-clear. Null when its other alerts (a
+ * watch) stand below and say more.
+ */
+export function officialNow({ noWarnings, notice }: Pick<Opening, "noWarnings" | "notice">, place: Place, t: Speaking["t"]): { now: string; more: string } | null {
+  if (noWarnings) {
+    const name = placeInSentence(place.name);
+    return { now: name ? t("No official warning for {place} right now.", { place: name }) : t("No official warning for your area right now."), more: t("A warning can come any minute.") };
+  }
+  if (!notice) return null;
+  return { now: notice.about === "partial" ? t("We can't check all warnings right now.") : `${notice.title}.`, more: t("Follow official warnings.") };
+}
+
 /** "Last checked 7:21 PM, 14 min ago." */
 function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string | null {
   if (!(checkedAt > 0)) return null;
