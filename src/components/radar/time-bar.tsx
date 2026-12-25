@@ -117,7 +117,7 @@ function frameNote(loop: RadarLoop, now: number, own: OwnMap, t: Translator, arc
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
   if (f.nowcast) return t("our estimate");
-  if (f.forecast) return t("forecast, HRRR model");
+  if (f.forecast) return t("forecast, HRRR");
   return ageOnScreen(f, now, own, t);
 }
 
@@ -263,14 +263,16 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
         bar.parts.map((p, i) => {
           const room = (bar.parts[i + 1]?.x0 ?? 1) - p.x0;
           const fits = (s: string) => (measure?.(s) ?? s.length * 0.56) + 0.4 < room * em;
+          // On a small phone the words get smaller before one is cut: "our estimate" and "forecast" say that nobody measured it.
+          const small = (s: string, wider = 1) => (size === "phone" && em ? { fontSize: `${Math.max(0.7, Math.min(1, (room * em) / ((measure?.(s) ?? s.length * 0.56) * wider + 0.4))).toFixed(2)}em` } : undefined);
           const when = t(NAMES[p.kind].when);
           const why = p.kind === "estimate" && gap;
           const what = why ? (why.find((w) => fits(size === "phone" ? w : `${when}: ${w}`)) ?? why.at(-1)!) : size === "phone" && !fits(t(NAMES[p.kind].what)) ? t(SLIM[p.kind].at(-1)!) : t(NAMES[p.kind].what);
           const words = `${when}${why ? ":" : ","} ${what}`;
           return (
             <span key={p.kind} className="absolute truncate text-ink-2" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
-              <span className="font-semibold text-ink">{size === "row" && !fits(words) ? (why ? what : t(SLIM[p.kind][0]!)) : when}</span>
-              {size === "phone" ? <span className="block truncate" style={why ? { fontSize: `${Math.max(0.7, Math.min(1, (room * em) / ((measure?.(what) ?? what.length * 0.56) + 0.4))).toFixed(2)}em` } : undefined}>{what}</span> : fits(words) && words.slice(when.length)}
+              <span className="font-semibold text-ink" style={small(when, 1.07)}>{size === "row" && !fits(words) ? (why ? what : t(SLIM[p.kind][0]!)) : when}</span>
+              {size === "phone" ? <span className="block truncate" style={small(what)}>{what}</span> : fits(words) && words.slice(when.length)}
               {size === "wide" && p.kind === "scans" && loading && fits(`${words}   ${loading}`) && <span className="ml-3 tabular">{loading}</span>}
             </span>
           );
@@ -432,14 +434,15 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arc
           <PlayButton loop={loop} className="size-[calc(52*var(--u))]" />
           <StepButton loop={loop} by={1} />
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[20.6em]:ml-1">
-            <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
+            {/* What the frame is has a line of its own: beside the time "forecast" and "our estimate" were cut, and they say that nobody measured it. */}
+            <p className="overflow-hidden">
               <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[20.6em]:text-[min(calc(21*var(--u)),23px)] @max-[20.6em]:whitespace-normal" />
-              <span className="truncate tabular @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden">{frameNote(loop, now, own, t, archived, timeZone)}</span>
+              <span className="block tabular @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden">{frameNote(loop, now, own, t, archived, timeZone)}</span>
             </p>
-            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden" />
+            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(2*var(--u))] pointer-coarse:mt-0 ml-[calc(-9*var(--u))] @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden" />
             <p className="hidden items-center gap-2 @max-[20.6em]:flex pointer-coarse:@max-[22.4em]:flex">
               <SpeedButton speed={speed} onSpeed={onSpeed} className="h-[calc(32*var(--u))] shrink-0 rounded-[var(--radius-control)] bg-surface-3 px-[calc(8*var(--u))] font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
-              <span className="truncate tabular">{frameNote(loop, now, own, t, archived, timeZone)}</span>
+              <span className="min-w-0 break-words tabular">{frameNote(loop, now, own, t, archived, timeZone)}</span>
             </p>
           </div>
         </div>
