@@ -120,17 +120,18 @@ function dailyAsked(wrong = 0) {
   Object.assign(document, { visibilityState: "visible" });
   const client = new QueryClient();
   const root = createRoot(page);
-  const { lat, lon } = HERE;
   let seen: { m: OpeningModel; until: number | null } | undefined;
   const Page = ({ estimate }: { estimate: boolean }) => {
     const m = useOpening({ estimate });
     seen = { m, until: useDoubt(m) };
     return null;
   };
-  const at = async (minutes: number, { storms, made, estimate = true }: { storms?: number[]; made?: number; estimate?: boolean } = {}) => {
+  const at = async (minutes: number, { storms, made, estimate = true }: { storms?: number[]; made?: number; estimate?: boolean } = {}, place = useAppStore.getState().location) => {
+    const { lat, lon } = place;
     await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + (minutes + wrong) * MIN - Date.now())));
     await act(async () => {
-      client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: "" });
+      useAppStore.setState({ location: place });
+      client.setQueryData(qk.localAlerts(place), { alerts: [], updated: "" });
       if (storms) client.setQueryData(["stormEta", Math.round(lat * 100) / 100, Math.round(lon * 100) / 100], { storms: storms.map((x) => ({ id: "a", arrivesAt: NOW + x * MIN, level: 2, lat, lon: lon - 0.3, headingDeg: 90, speedKt: 30, tvs: null })), updated: new Date(NOW + (made ?? minutes) * MIN).toISOString() });
       root.render(createElement(QueryClientProvider, { client }, createElement(Page, { estimate })));
     });
@@ -161,6 +162,22 @@ it("customizing the page, which leaves the tracking out, doesn't say that the st
   expect(await at(5, { estimate: false })).toEqual(["off", 76]);
   expect(await at(25, { estimate: false })).toEqual(["off", 76]);
   expect(await at(77, { estimate: false })).toEqual(["off", null]);
+  await close();
+  useAppStore.setState({ location: HERE });
+});
+
+it.each([30, 65])("on the road at %i mph the storm that arrives goes along, and where it was first seen keeps it too", async (mph) => {
+  const on = (minutes: number) => ({ ...HERE, source: "gps" as const, lat: HERE.lat + (minutes * mph) / 60 / 69 });
+  const { at, close } = dailyAsked();
+  // Past 0.1 degree from where it began, before and after it arrived.
+  for (let i = 0; i <= 26; i++) expect(await at(i, { storms: i <= 13 ? [13] : [] }, on(i)), `minute ${i}`).toEqual(["ready", 73]);
+  expect(await at(27, { storms: [] }, { ...HERE, source: "search" })).toEqual(["ready", 73]);
+  expect(await at(74, { storms: [] }, on(26))).toEqual(["ready", null]);
+  expect(await at(75, { storms: [] }, on(0))).toEqual(["ready", null]);
+  // One that turns away after a step is gone at once, also from where it was first seen.
+  expect(await at(80, { storms: [120] }, on(200))).toEqual(["ready", 180]);
+  expect(await at(81, { storms: [120] }, on(201))).toEqual(["ready", 180]);
+  expect(await at(82, { storms: [] }, on(202))).toEqual(["ready", null]);
   await close();
   useAppStore.setState({ location: HERE });
 });
@@ -230,6 +247,19 @@ it("a look or a reading at another place leaves what's known of this one alone",
   expect(await at(40, [])).toBe(76);
   await act(async () => setOverhead(HERE, 0));
   expect(await at(45, [])).toBeNull();
+  await close();
+});
+
+it("a look at one neighbouring place after the other leaves the storm where it is, and one that turned away is gone from all of them", async () => {
+  const [next, farther] = [0.08, 0.16].map((by) => ({ ...HERE, lat: HERE.lat + by }));
+  const { at, close } = daily();
+  await at(0, [{ at: 1 }, { at: 30 }]);
+  await at(5, [], next);
+  await at(6, [], farther);
+  expect(await at(7, [])).toBe(61);
+  await act(async () => (vi.setSystemTime(NOW + 8 * MIN), setOverhead(HERE, 0)));
+  expect(await at(9, [])).toBeNull();
+  expect(await at(10, [], next)).toBeNull();
   await close();
 });
 

@@ -4,10 +4,13 @@ import { create } from "zustand";
 import { clockIsSure, isPast, surelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
 import { saveHere } from "@/lib/make-room";
+import { useAppStore } from "@/store/app-store";
 
 /** What was seen at a place. */
 interface Seen {
   place: LatLon;
+  /** My location's goes along on the road. Where it was first keeps its own. */
+  moves?: boolean;
   /** Until when (ms) it counts that Radar read rain or snow over it. */
   until: number;
   /** When the storms arrive that Daily saw on their way, also once they have: each counts until an hour after. */
@@ -18,7 +21,7 @@ interface Seen {
 const useStore = create<{ seen: Seen[] }>(() => ({ seen: [] }));
 const PLACES = 5;
 
-/** A step on the road is the same place. */
+/** This near it's the same place. */
 const same = (a: LatLon, b: LatLon) => Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
 
 const HOUR_MS = 3_600_000;
@@ -46,9 +49,13 @@ function kept(): Seen[] {
 
 /** Changes what is known of this place alone, and lets go of what no longer counts. */
 function change(place: LatLon, to: (was: Seen) => Partial<Seen>) {
+  const here = { lat: place.lat, lon: place.lon };
+  const gps = useAppStore.getState().location.source === "gps";
   const all = kept();
-  const was = all.find((s) => same(s.place, place)) ?? { place: { lat: place.lat, lon: place.lon }, until: 0, times: [] };
-  const seen = [{ ...was, ...to(was) }, ...all.filter((s) => s !== was)]
+  const near = all.filter((s) => same(s.place, place));
+  const own = near.find((s) => !!s.moves === gps) ?? { until: 0, times: [], ...near[0], place: here, moves: gps && near.length > 0 };
+  const seen = [own.moves ? { ...own, place: here } : own, ...all.filter((s) => s !== own)]
+    .map((s) => (same(s.place, place) ? { ...s, ...to(s) } : s))
     .map((s) => ({ ...s, times: s.times.filter((at) => !gone(at + HOUR_MS)) }))
     .filter((s) => s.times.length || (s.until && !gone(s.until)))
     .slice(0, PLACES);
@@ -81,9 +88,9 @@ export const lookAtStorms = (place: LatLon, coming: readonly number[], now: numb
  */
 export const useOverhead = (place: LatLon, now: number) =>
   useStore(({ seen }) => {
-    const { until = 0, times = [] } = seen.find((s) => same(s.place, place)) ?? {};
+    const ends = seen.filter((s) => same(s.place, place)).flatMap(({ until, times }) => [until, ...times.map((at) => at + HOUR_MS)]);
     // By a slow clock nothing is far off: the time is at least what the weather service's list says, and unknown without it.
     const surely = surelyPast();
     const atMost = clockIsSure() || surely !== null ? Math.max(now, Date.now() + (surely ?? -Infinity)) + AT_MOST_MS : Infinity;
-    return Math.max(0, ...[until, ...times.map((at) => at + HOUR_MS)].filter((end) => end > now && end < atMost));
+    return Math.max(0, ...ends.filter((end) => end > now && end < atMost));
   });
