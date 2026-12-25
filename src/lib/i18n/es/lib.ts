@@ -318,7 +318,7 @@ export const LIB: Record<string, string> = {
   Unhealthy: "Dañina a la salud",
   "Very Unhealthy": "Muy dañina a la salud",
   Hazardous: "Peligrosa",
-  "Air quality is satisfactory. Great day to be outside.": "La calidad del aire es satisfactoria. Es un gran día para estar afuera.",
+  "Air quality is satisfactory.": "La calidad del aire es satisfactoria.",
   "Unusually sensitive people should consider reducing prolonged or heavy exertion.":
     "Las personas inusualmente sensibles deberían considerar reducir el esfuerzo prolongado o intenso.",
   "Sensitive groups (asthma, heart disease, children, older adults) should limit prolonged exertion.":

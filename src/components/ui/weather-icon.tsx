@@ -5,6 +5,17 @@ import { usePart } from "@/hooks/use-part";
 import { iconUrl } from "@/lib/weather/wmo";
 import { cn } from "@/lib/utils";
 
+/** One that didn't come leaves its room empty, not a broken picture, and is asked for again. `alt` stays for screen readers. */
+const AGAIN_MS = 30_000;
+function lost({ currentTarget: img }: React.SyntheticEvent<HTMLImageElement>) {
+  img.style.opacity = "0";
+  const { src } = img;
+  setTimeout(() => {
+    if (img.isConnected && img.src === src) img.src = src;
+  }, AGAIN_MS);
+}
+const found = ({ currentTarget: img }: React.SyntheticEvent<HTMLImageElement>) => void (img.style.opacity = "");
+
 /** Only the Dot Matrix themes need them. The grid they fill is 15 x 11 (DOT_COLS, DOT_ROWS). */
 const loadDots = () => import("./dots").then((m) => m.Dots);
 
@@ -67,6 +78,8 @@ export function WeatherIcon({
       aria-hidden={label ? undefined : true}
       draggable={false}
       decoding="async"
+      onError={lost}
+      onLoad={found}
       className={cn("pointer-events-none shrink-0 select-none", className)}
       style={fluid ? { height: "auto" } : { width: size, height: "auto" }}
     />

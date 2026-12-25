@@ -110,8 +110,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       navigator.serviceWorker.register(pushConcerns() ? "/sw.js?push" : "/sw.js").catch(() => {
         /* radar still works, just without the persistent tile cache */
       });
-      // A first visit: by then it has loaded what it needs.
-      if (!navigator.serviceWorker.controller) setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles()).catch(() => {}), 5000);
+      const first = !navigator.serviceWorker.controller;
+      // By then a first visit has loaded what it needs.
+      setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles(first)).catch(() => {}), 5000);
     }
   }, [queryClient]);
 

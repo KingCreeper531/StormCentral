@@ -3,14 +3,17 @@
 import { ArrowUp, ChevronDown } from "lucide-react";
 import { Fragment, useId, useMemo } from "react";
 import { densityAltitudeM } from "@/lib/science/atmosphere";
-import { DRONE_PROFILES } from "@/lib/science/scores";
+import { DRONE_PROFILES, underWarning } from "@/lib/science/scores";
 import { bulkShear } from "@/lib/science/wind";
 import { convertWind } from "@/lib/weather/units";
+import { whenText } from "@/lib/alert-when";
+import { dangerAt } from "@/lib/danger-here";
+import { warningName } from "@/lib/opening";
 import { flyabilityAt, WIND_LEVELS } from "@/lib/weather/hourly-scores";
 import { fmtIn, hourRange } from "@/lib/weather/view";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { useForecast, useGnss, useSpaceWeather } from "@/hooks/queries";
+import { useAlertsHere, useForecast, useGnss, useSpaceWeather } from "@/hooks/queries";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -56,6 +59,7 @@ function DroneMode() {
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const kp = useSpaceWeather();
   const gnss = useGnss();
+  const alerts = useAlertsHere();
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: panels share rows and stretch to their tallest neighbour.
@@ -84,7 +88,8 @@ function DroneMode() {
       const kpRaw = k === 0 ? kpCurrent : kpAt(kpSeries, time);
       const kpHour = kpRaw != null ? roundKp(kpRaw) : null;
       const tl = skyTimeline?.find((s) => Math.abs(s.time - time) < 1_800_000);
-      const { prof, atAlt, gustAtAlt, ceiling, result: scored } = flyabilityAt(f, i, {
+      const danger = dangerAt(alerts, time, now);
+      const { prof, atAlt, gustAtAlt, ceiling, result } = flyabilityAt(f, i, {
         altitudeM,
         profile,
         lat: loc.lat,
@@ -93,11 +98,12 @@ function DroneMode() {
         satellitesVisible: tl?.count ?? null,
         t,
       });
+      const scored = danger ? underWarning(result, t("Warning"), [warningName(danger, t), whenText(danger, f.timezone, now, t)].filter(Boolean).join(" ")) : result;
       // Describe Kp with the same words as the Kp panel (the status already agrees:
       // both use the 5 / 7 thresholds on the rounded value).
       // Cloud clearance in the user's height unit (the scorer works in metres).
       const clearance = ceiling?.baseM != null ? ceiling.baseM - altitudeM : null;
-      const result = {
+      const shown = {
         ...scored,
         factors: scored.factors.map((fa) =>
           fa.unknown && ((fa.key === "kp" && kpLoading) || (fa.key === "gnss" && skyLoading))
@@ -109,9 +115,9 @@ function DroneMode() {
               : fa,
         ),
       };
-      return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
+      return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result: shown };
     });
-  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t]);
+  }, [f, now, alerts, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)

@@ -14,7 +14,7 @@ export interface AqiCategory {
 }
 
 export const US_AQI_CATEGORIES: readonly (AqiCategory & { max: number })[] = [
-  { level: 0, max: 50, label: "Good", short: "Good", color: "#00e400", advice: "Air quality is satisfactory. Great day to be outside." },
+  { level: 0, max: 50, label: "Good", short: "Good", color: "#00e400", advice: "Air quality is satisfactory." },
   { level: 1, max: 100, label: "Moderate", short: "Moderate", color: "#ffff00", advice: "Unusually sensitive people should consider reducing prolonged or heavy exertion." },
   { level: 2, max: 150, label: "Unhealthy for Sensitive Groups", short: "Sensitive groups", color: "#ff7e00", advice: "Sensitive groups (asthma, heart disease, children, older adults) should limit prolonged exertion." },
   { level: 3, max: 200, label: "Unhealthy", short: "Unhealthy", color: "#ff0000", advice: "Everyone should reduce prolonged or heavy exertion; sensitive groups should avoid it." },

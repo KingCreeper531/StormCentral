@@ -149,6 +149,7 @@ export const MODES: Record<string, string> = {
   "Good to fly": "Apto para volar",
   "Fly with caution": "Vuela con precaución",
   Grounded: "En tierra",
+  "Stay off the water and away from the shore until it's over.": "No entres al agua y aléjate de la orilla hasta que termine.",
   "Flight windows": "Ventanas de vuelo",
   "Hourly flight status": "Estado de vuelo por hora",
   "Score {n}": "Puntuación {n}",

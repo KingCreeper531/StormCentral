@@ -69,6 +69,10 @@ export function iconName(code: number | null | undefined, isDay: boolean, opts?:
   return info.icon.replace("~", isDay ? "day" : "night");
 }
 
+/** The files of every icon a forecast can show. */
+export const forecastIcons = (): string[] =>
+  [...new Set(["wind", ...Object.values(CODES).flatMap(({ icon }) => [icon.replace("~", "day"), icon.replace("~", "night")])])].map((name) => iconUrl(name));
+
 export function iconUrl(name: string, animated = true) {
   return `/icons/weather/${animated ? "animated" : "static"}/${name}.svg`;
 }
