@@ -16,7 +16,7 @@ Written 2026-12-25 05:35 UTC, before anything was counted. Seen before this: the
 **None of them knows** flash floods, small streams, rain that can't drain, broken levees, ice or debris, nor what was built since.
 
 ## The two counts
-**1. Automatic against engineers' (possible now).** 135 gauges have both. For each: the engineers' depth picture for the height of the flood stages "minor", "moderate" and "major", against the automatic outline for the same stage. Only inside the engineers' study boundary. On a grid of 5 m.
+**1. Automatic against engineers' (possible now).** 135 gauges have both. For each: the engineers' depth picture for the height of the flood stages "minor", "moderate" and "major", against the automatic outline for the same stage. Only inside the engineers' study boundary. On a grid of 5 m. *(Added at the first run: where the boundary is only a line across the river at each end, ground counts if its nearest river water is more than 100 m from such an end.)*
 - *Land* is what the engineers' map shows wet at that stage and not yet at its lowest picture (that is mostly the river itself).
 - **Missed:** land the engineers show wet and that lies more than 30 m outside the automatic outline.
 - **Too much:** ground in the automatic outline, more than 30 m outside the engineers' water, compared with all of its ground outside the river.
@@ -26,6 +26,14 @@ Written 2026-12-25 05:35 UTC, before anything was counted. Seen before this: the
 **2. Both against water marks people measured (needs stn.wim.usgs.gov, asked for).** After floods, USGS measures how high the water stood, by mud lines and seeds on walls. River floods only, marks rated at least fair, within 5 miles of a gauge whose highest level in that flood is known. The map for that level, rounded up to the next foot, as a careful app would.
 - **Missed:** marks where the water stood at least 1 foot above the ground, more than 30 m outside the outline. Near (up to 1 mile from the gauge) and far apart.
 - **Height:** the water's height by the map minus the mark's.
+
+**2a. Both against outlines drawn from such marks** *(added 05:55 UTC, before any overlap was looked at, because stn.wim.usgs.gov is allowed now but USGS' server gives no answer).* HighWaterFIM (Munasinghe and others 2026, zenodo.org/records/19394049, CC BY 4.0): 56 outlines of 18 floods, 2010 to 2025, made from filtered high-water marks and the ground's height, 10 m cells. Marks alone only show where water was; these outlines also show where it wasn't, so both mistakes can be counted.
+- Every gauge with an automatic outline that lies in one of the 56. Its highest level in that flood is from the gauge's own list of crests at NOAA, with a date inside the flood. No crest listed: left out and counted as left out.
+- **A crest between two whole feet: the higher outline,** the careful one. Above the highest outline there is (5 feet above "major"): left out, because then the map has no answer, and counted as that. Below the lowest: left out.
+- Only within 3 miles of the gauge (the outlines reach 5 miles along the river) and at most 1 km from the automatic outline, so that other rivers don't count.
+- *Land:* all ground but the automatic outline for "action", which is mostly the river. Missed and too much as in count 1, also more than 30 m away. The same for the engineers' picture where there is one, on the same ground.
+- The limits below are the same. With so few gauges the ranges will be wide: a source passes only if the whole range fits. The height in 3D can't be tested with it, only with the marks themselves.
+- These outlines aren't the truth either: between the marks they are computed, from the same ground heights the automatic ones use. So they flatter the automatic outline, if anything.
 
 ## When it may be shown, fixed now
 **An outline** (each source by itself):
