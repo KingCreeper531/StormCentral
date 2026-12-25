@@ -11,7 +11,7 @@ A page of its own, nothing in the app changes. It stands on the trial of the 3D 
 
 ## Where things sit
 
-The ground, then shadows and tint, then the app's own slots (radar, warnings), the buildings, the windows, the names. Drops are on a canvas over the map.
+In the page: the ground, shadows and tint, the buildings, the windows, the names. Planned in the app (to be agreed with who builds the buildings in): the ground, shadows and tint, then the slots of radar and warnings, the buildings, the windows, the names. Drops are on a canvas over the map.
 
 ## Measured (25 December 2026)
 
