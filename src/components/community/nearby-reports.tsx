@@ -141,6 +141,8 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const radius = fmt.distanceKm(Math.round(radiusKm));
   const feed = useFeed(nearbyFeed(loc, radiusKm));
   const official = useOfficialNear(loc, radiusKm);
+  // The page's minute can be older than the answer: that isn't from the future.
+  const checked = trueTime(official.dataUpdatedAt);
   // Another place starts with the few again.
   const here = `${loc.lat},${loc.lon}`;
   const [opened, setOpened] = useState<string | null>(null);
@@ -204,7 +206,7 @@ export function NearbyReports({ now, className }: { now: number; className?: str
                 <div className="min-w-0">
                   <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{t("No reports within {radius} in the last {n} hours", { radius, n: OFFICIAL_HOURS })}</p>
                   <p className="note mt-1">
-                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(trueTime(official.dataUpdatedAt), now, t) })}
+                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(checked, Math.max(now, checked), t) })}
                   </p>
                   {COMMUNITY_ENABLED && (
                     <button type="button" onClick={() => setComposerOpen(true)} className={TEXT_LINK}>
