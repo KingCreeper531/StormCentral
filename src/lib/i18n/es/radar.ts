@@ -206,6 +206,8 @@ export const RADAR: Record<string, string> = {
   Netherlands: "Países Bajos",
   Japan: "Japón",
   "No U.S. radar here": "Aquí no hay radar de EE. UU.",
+  "Mariana Islands": "Islas Marianas",
+  "U.S. Virgin Islands": "Islas Vírgenes de EE. UU.",
   "No radar here": "No hay radar aquí",
   "No radar sees this part of the map.": "Ningún radar cubre esta parte del mapa.",
   "No radar sees {place}.": "Ningún radar cubre {place}.",

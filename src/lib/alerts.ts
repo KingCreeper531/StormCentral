@@ -542,12 +542,6 @@ function zoneStates(areaDesc: string | undefined, codes: readonly string[] | und
   return [...new Set(codes.map((c) => c.slice(0, 2)))].filter((s) => s in US_STATES);
 }
 
-/** Where an alert is, for a small card: its first county or forecast zone, with the state, which zones come without. */
-export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">): string {
-  const area = a.areaDesc.split(";")[0]!.trim();
-  return a.states?.length ? [area, a.states.join("/")].filter(Boolean).join(", ") : area;
-}
-
 /** One message, read with care; throws when nothing says what it is. */
 export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const read = readable(f);

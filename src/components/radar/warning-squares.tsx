@@ -3,7 +3,9 @@
 import { Radio } from "lucide-react";
 import { canadaColor } from "@/lib/canada";
 import { openEnded, startsAt, whenLine, whenText } from "@/lib/alert-when";
-import { firstPlace, lacksOutline, tagLabel } from "@/lib/alerts";
+import { lacksOutline, tagLabel } from "@/lib/alerts";
+import { useAppStore } from "@/store/app-store";
+import { firstPlace } from "@/lib/first-place";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
 import type { PlaceZone } from "@/lib/clock";
@@ -58,6 +60,7 @@ export function WarningSquares({
 }) {
   const fmt = useFormat();
   const t = useT();
+  const near = useAppStore((s) => s.location);
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     // As many columns as the panel's own width and the text size allow: two at least, unless the text is so large that
@@ -92,7 +95,7 @@ export function WarningSquares({
               <span className="absolute inset-x-0 top-0 h-1" style={{ background: a.color }} aria-hidden />
               <span className="mt-1 text-[0.8125rem] leading-[0.9375rem] font-semibold [overflow-wrap:anywhere] text-ink">{event}</span>
               {tag && <span className="mt-0.5 text-[0.625rem] leading-[0.8125rem] font-medium tracking-wide text-ink-2 uppercase">{t(tag)}</span>}
-              <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstPlace(a)}</span>
+              <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstPlace(a, near, t)}</span>
               {lacksOutline(a) && <span className="text-[0.6875rem] leading-[0.875rem] text-ink-2">{t("no outline")}</span>}
               <span className="text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular">{timeLeft(a, now, t, timeZone)}</span>
               {reports && (
