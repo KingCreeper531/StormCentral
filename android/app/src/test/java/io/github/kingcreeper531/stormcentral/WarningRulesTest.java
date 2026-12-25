@@ -163,6 +163,43 @@ public class WarningRulesTest {
         assertEquals(1, WarningRules.newsFor(told, levels, worse, "home", now).size());
     }
 
+    /** With no-end.test.ts, on the same messages. */
+    @Test
+    public void saysNoEndOfAWarningUntilFurtherNotice() throws Exception {
+        JSONObject ian = checks().getJSONArray("real").getJSONObject(1).getJSONObject("messages");
+        JSONObject hurricane = ian.getJSONObject("hurricane");
+        long now = IsoTime.parse("2022-09-27T21:28:00Z");
+        long ranOut = IsoTime.parse(hurricane.getString("expires"));
+        for (String ends : new String[] {null, hurricane.getString("expires")}) {
+            JSONObject sent = new JSONObject(hurricane.toString()).put("ends", ends == null ? JSONObject.NULL : ends);
+            assertTrue(WarningRules.openEnded(sent));
+            assertTrue(WarningRules.inEffect(sent, ranOut + HOUR));
+            assertTrue(WarningText.body(sent, new ArrayList<JSONObject>(), now, false, false).startsWith("Until further notice. "));
+            assertTrue(WarningText.body(sent, new ArrayList<JSONObject>(), now, true, false).startsWith("Hasta nuevo aviso. "));
+        }
+        assertFalse(WarningRules.openEnded(new JSONObject(hurricane.toString()).put("ends", hurricane.getString("expires")).put("parameters", new JSONObject())));
+        assertFalse(WarningRules.openEnded(checks().getJSONArray("real").getJSONObject(0).getJSONObject("messages").getJSONObject("new")));
+
+        // Gone from the list while its message still runs: taken back. After that the next bulletin is only late, for six hours.
+        JSONObject told = new JSONObject();
+        JSONObject levels = new JSONObject();
+        List<JSONObject> here = new ArrayList<>();
+        here.add(hurricane);
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, here, "home", now)) WarningRules.remember(told, levels, n);
+        List<JSONObject> none = new ArrayList<>();
+        assertEquals("taken back", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut - HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 5 * HOUR)));
+        assertEquals("over", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 7 * HOUR)));
+    }
+
+    /** Of the event itself: each message is noted too. */
+    private static int count(List<WarningRules.News> since) {
+        int n = 0;
+        for (WarningRules.News x : since) if (x.event.equals("2022.KTBW.HU.W.1009")) n++;
+        return n;
+    }
+
     @Test
     public void forgetsTwoDaysAfterTheEnd() throws Exception {
         long end = IsoTime.parse("2026-05-18T22:30:00Z");
@@ -347,11 +384,11 @@ public class WarningRulesTest {
         List<JSONObject> both = new ArrayList<>();
         both.add(tornado);
         both.add(flood);
-        assertEquals("Hasta las 4:45 p. m. También vigente: Emergencia de inundación repentina. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Hasta las 4:45 p. m. También vigente: Emergencia de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Aviso de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         tornado.put("description", "This is a TORNADO EMERGENCY for Norman.");
         flood.put("description", "");
-        assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundación repentina. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Emergencia de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         // An emergency inside another kind of alert counts, a watch never does (as slabLevel and warningKind on the page).
         flood.put("event", "Hurricane Local Statement").put("description", "A FLASH FLOOD EMERGENCY is in effect.");
@@ -481,7 +518,7 @@ public class WarningRulesTest {
                 String spot = WarningRules.spotTold(spots, n.event, p.getKey(), here);
                 if (!n.gone) missing.remove(n.event + "@" + p.getKey());
                 else if (!WarningRules.isAt(spot, p.getValue()[0], p.getValue()[1]) || !WarningRules.goneForGood(missing, n.event, p.getKey(), now)) continue;
-                if (n.props == null && !WarningRules.isAnothers(spots, n.event, p.getKey(), watched)) WarningRules.untell(told, levels, spots, n.event, spot, p.getKey(), n.gone ? null : watched, now);
+                if (n.props == null && !WarningRules.isAnothers(spots, n.event, p.getKey(), watched)) WarningRules.untell(told, levels, spots, n, spot, p.getKey(), watched, now);
             }
         }
         for (String key : WarningRules.leftBehind(told, spots, watched, now)) {
@@ -541,6 +578,23 @@ public class WarningRulesTest {
         boolean[] on = {true, false, true, false, false, true, true};
         String[] rung = {"[home]", "[]", "[]", "[]", "[]", "[home]", "[]"};
         for (int i = 0; i < on.length; i++) assertEquals("check " + i, rung[i], check(notes, home, on[i] ? tornado : null, start + 2 * i * MINUTE).toString());
+    }
+
+    /** As on the page (engine.test.ts): a list that's a minute old still had it ending. */
+    @Test
+    public void tellsAgainWhenAWarningIsExtendedAsItEnds() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:30:00Z");
+        JSONObject flood = new JSONObject().put("id", "f").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T21:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0063.260520T2050Z-260520T2145Z/")));
+        JSONObject longer = new JSONObject(flood.toString()).put("id", "g").put("sent", "2026-05-20T21:45:00Z").put("expires", "2026-05-20T23:30:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.EXT.KOUN.FF.W.0063.000000T0000Z-260520T2330Z/")));
+        Map<String, double[]> home = at("home", new double[] {35.2226, -97.4392});
+        JSONObject[] notes = noNotes();
+        assertEquals("[home]", check(notes, home, flood, start).toString());
+        assertEquals("[]", check(notes, home, flood, start + 15 * MINUTE).toString());
+        assertEquals("[home]", check(notes, home, longer, start + 20 * MINUTE).toString());
+        // One of the servers may still be behind: what's known here to go on isn't news each time the other one says so.
+        for (int i = 5; i < 12; i++) assertEquals("[]", check(notes, home, i % 2 == 0 ? longer : flood, start + 5 * i * MINUTE).toString());
     }
 
     /** Also there: of two older notes for one spot the worse one counts, whichever comes first. */

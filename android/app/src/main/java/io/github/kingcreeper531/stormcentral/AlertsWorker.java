@@ -531,7 +531,7 @@ public final class AlertsWorker extends Worker {
                     }
                 }
                 // Should it cover the place again, that's news.
-                if (n.props == null && down) WarningRules.untell(told, levels, spots, n.event, spot, p.id, n.gone ? null : watched, now);
+                if (n.props == null && down) WarningRules.untell(told, levels, spots, n, spot, p.id, watched, now);
             }
             WarningRules.forget(told, levels, now);
             WarningRules.forgetOthers(spots, told);
@@ -626,10 +626,10 @@ public final class AlertsWorker extends Worker {
      */
     private static boolean checkLightning(Context ctx, JSONObject cfg, Place p, double radiusKm, long now) throws Exception {
         JSONObject last = readJson(ctx, LIGHTNING_AT);
-        if (now - last.optLong(p.id, 0) < LIGHTNING_COOLDOWN_MS) return false;
+        if (StormRules.told(last, p.id, p.lat, p.lon, "", 0, now - LIGHTNING_COOLDOWN_MS) >= 0) return false;
         Double nearest = nearestLightningKm(p.lat, p.lon, radiusKm);
         if (nearest == null) return false;
-        last.put(p.id, now);
+        last.put(p.id, StormRules.note(now, 0, spot(p)));
         writeJson(ctx, LIGHTNING_AT, last);
         boolean mi = Units.miles(cfg);
         boolean es = Lang.spanish(cfg);
@@ -937,12 +937,12 @@ public final class AlertsWorker extends Worker {
                 // This place's request failed; the others' storms, and what's been told, still count.
                 continue;
             }
-            JSONObject s = StormRules.toAnnounce(storms, seen, p.id, now);
+            JSONObject s = StormRules.toAnnounce(storms, seen, p.id, p.lat, p.lon, now);
             if (s == null) continue;
             // The soonest may be here before the next check: one notification names both.
-            JSONObject first = StormRules.toldFirst(storms, s, seen, p.id, now);
-            StormRules.tell(seen, p.id, s, now);
-            if (first != null) StormRules.tell(seen, p.id, first, now);
+            JSONObject first = StormRules.toldFirst(storms, s, seen, p.id, p.lat, p.lon, now);
+            StormRules.tell(seen, p.id, spot(p), s, now);
+            if (first != null) StormRules.tell(seen, p.id, spot(p), first, now);
 
             boolean tvs = !str(s, "tvs").isEmpty();
             int level = s.optInt("level", 0);

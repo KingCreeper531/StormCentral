@@ -415,7 +415,7 @@ final class NightRules {
             case "Extreme Wind Warning":
                 return "Aviso de vientos extremos";
             case "Flash Flood Emergency":
-                return "Emergencia de inundación repentina";
+                return "Emergencia de inundaciones repentinas";
             default:
                 return "Aviso de tornado";
         }

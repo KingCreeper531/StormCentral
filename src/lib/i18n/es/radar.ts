@@ -244,15 +244,12 @@ export const RADAR: Record<string, string> = {
   "Big drops": "Gotas grandes",
   Graupel: "Granizo blando",
 
-  // ─── outlook-legend.tsx ("moderate" and "high" are in lib.ts) ──────────────
+  // ─── outlook-legend.tsx (the levels are in lib.ts) ──────────────
   "Categorical risk": "Riesgo por categoría",
   "Tornado probability": "Probabilidad de tornado",
   "Hail probability": "Probabilidad de granizo",
   "Wind probability": "Probabilidad de viento",
   "SPC Day 1": "SPC día 1",
-  marginal: "marginal",
-  slight: "ligera",
-  enhanced: "mejorada",
   "level {n} of 5": "nivel {n} de 5",
   "below level 1": "por debajo del nivel 1",
   "No risk areas today": "Sin áreas de riesgo hoy",
@@ -325,6 +322,7 @@ export const RADAR: Record<string, string> = {
   "Moving slowly: where it goes isn't certain": "Se mueve despacio: no es seguro hacia dónde va",
   "Which way it moves isn't known yet": "Aún no se sabe hacia dónde se mueve",
   "On course to pass {side} of you, in more than an hour": "Va camino de pasar {side} de ti, en más de una hora",
+  "In the whole US:": "En todo EE. UU.:",
   "Passes close by, about {distance} {side} of you": "Pasa próxima, a cerca de {distance} {side} de ti",
   "Passes about {distance} {side} of you": "Pasa a cerca de {distance} {side} de ti",
   "By its motion now, and for this storm only. Storms turn, and new ones form.": "Según su movimiento actual, y solo para esta tormenta. Las tormentas giran y se forman otras nuevas.",

@@ -86,7 +86,7 @@ export const BROADCAST: Record<string, string> = {
   "Turn around, don't drown": "Vire, no se ahogue",
   "when encountering flooded roads.": "cuando se encuentre con carreteras inundadas.",
   "Move to higher ground now.": "Muévase ahora a un lugar alto.",
-  "Act quickly to protect your life.": "Su vida está en peligro.",
+  "Act quickly to protect your life.": "Actúe de inmediato para proteger su vida.",
   "{n} mph wind": "viento de {n} mph",
   "{n} inch hail": "granizo de {n} pulgadas",
   "penny size hail": "granizo de 0.75 pulgadas",
