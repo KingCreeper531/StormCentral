@@ -2,7 +2,7 @@
  * Our forecast for many airports at once, by the app's own code. The app's whole request has about 50 figures, which
  * Open-Meteo counts as five calls; a high, a low and a chance of rain need nine of them, which is one.
  */
-import { blendUrl, BLEND_RUN_URL, forecastUrl, maybeSea, parseBlend, parseBlendRun, parseForecast, type Forecast, type RawForecast } from "../src/lib/api/forecast-shape";
+import { blendUrl, BLEND_RUN_URL, forecastUrl, parseBlend, parseBlendRun, parseForecast, unlikePlace, type Forecast, type RawForecast } from "../src/lib/api/forecast-shape";
 import { withDayChances } from "../src/lib/day-chance";
 import { LEADS, type Airport, type Said } from "../src/lib/forecast-record";
 import { mixUs, runTooOld } from "../src/lib/us-mix";
@@ -61,4 +61,4 @@ export function answers(raw: unknown, count: number): RawForecast[] {
   return list;
 }
 
-export { BLEND_RUN_URL, maybeSea, parseBlendRun };
+export { BLEND_RUN_URL, parseBlendRun, unlikePlace };

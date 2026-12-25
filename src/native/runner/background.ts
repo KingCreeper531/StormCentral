@@ -20,7 +20,7 @@ import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseBlend, pars
 import { checkRules, checkWarnings, forPhoneClock, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
 import { homePlace } from "../../lib/alerting/watch";
-import { BLEND_RUN_URL, maybeSea, parseBlendRun, type Forecast } from "../../lib/api/forecast-shape";
+import { BLEND_RUN_URL, parseBlendRun, unlikePlace, type Forecast } from "../../lib/api/forecast-shape";
 import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
@@ -129,10 +129,11 @@ function deepAt(lat: number, lon: number): number {
 async function fetchMixed(lat: number, lon: number) {
   if (!in48(lat, lon)) return fetchSteady(lat, lon);
   const ask = (land?: boolean) => getJson(blendUrl(lat, lon, land));
-  const blend = within(BLEND_MS, ask().then(async (r) => parseBlend(r, undefined, maybeSea(r) ? await ask(true) : undefined)));
+  const own = within(BLEND_MS, ask());
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);
-  const nbm = await blend;
+  const raw = await own;
+  const nbm = raw == null ? null : await within(BLEND_MS, (async () => parseBlend(raw, undefined, unlikePlace(raw, base.elevation) ? await ask(true) : undefined))());
   return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, io.now()) ? mixUs(base, nbm, undefined, deepAt(lat, lon)) : base;
 }
 

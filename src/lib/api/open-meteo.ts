@@ -9,7 +9,7 @@
 import { trueNow } from "../feeds/true-time";
 import type { BBox, LatLon } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
-import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, maybeSea, parseBlend, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
+import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlend, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series, unlikePlace } from "./forecast-shape";
 import { getJson, HttpError, isTimeout, qs } from "./http";
 import { withDayChances } from "../day-chance";
 import { in48, knownIn48 } from "../us-outline";
@@ -40,10 +40,11 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
   return withDayChances({ ...parseForecast(raw), us: await knownIn48(lat, lon) }, model);
 }
 
-export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<ReturnType<typeof parseBlend>> {
+/** `height`: how high the place is, once the best match has said it. */
+export async function fetchBlend(lat: number, lon: number, height: Promise<number | null>, signal?: AbortSignal, cache?: RequestCache): Promise<ReturnType<typeof parseBlend>> {
   const ask = (land?: boolean) => getJson<RawForecast>(blendUrl(lat, lon, land), { signal, timeoutMs: 15_000, cache });
   const raw = await ask();
-  return parseBlend(raw, undefined, maybeSea(raw) ? await ask(true) : undefined);
+  return parseBlend(raw, undefined, unlikePlace(raw, await height) ? await ask(true) : undefined);
 }
 
 /** When the National Blend's newest run at Open-Meteo began (epoch ms). */
