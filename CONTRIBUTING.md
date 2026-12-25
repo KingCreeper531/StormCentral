@@ -1,6 +1,6 @@
 # Contributing to Storm Central
 
-Thanks for helping with Storm Central, a free weather app with live radar, warnings and forecasts for the web, Windows, Mac and Android. Its code is under the [MIT license](LICENSE).
+Thanks for helping with Storm Central, a free weather app with live radar, warnings and forecasts for the web, Windows, Mac, Linux and Android. Its code is under the [MIT license](LICENSE).
 
 ## Set it up
 
