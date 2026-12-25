@@ -12,7 +12,7 @@ The second cure misses one point (5, too strong). By the bar's own words that is
    and its range                                       has 0    -0.33    +0.03    -0.07    yes, barely
                                                                 +0.89    +1.76    +1.63
 5. cores of 45+ kept, by cell (toostrong.py)           99.8 %   99.86 %  99.89 %  99.89 %  yes
-   cores of 45+ kept, by area (wintest.py)             99.8 %   99.76 %  99.76 %  99.82 %  yes
+   cores of 45+ kept, by area (wintest.py)             99.8 %   99.76 %  99.82 %  99.82 %  yes
    shown too strong against NOAA's base map            8.0 %    7.42 %   8.88 %   8.08 %   NO, by 0.08
 
 *  A look that can't be cured is to be named:
