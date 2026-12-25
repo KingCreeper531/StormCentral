@@ -1,6 +1,6 @@
 """The fields of RULES.md for each run and day ahead, every member, on the half-degree points of a box around the lower 48.
 usage, in the data folder: get.py days.txt 3,5,7    (one date a line; what is there already isn't loaded again)"""
-import concurrent.futures as cf, datetime as dt, os, sys, time, urllib.error, urllib.request
+import concurrent.futures as cf, datetime as dt, multiprocessing as mp, os, sys, time, urllib.error, urllib.request
 import eccodes as ec, numpy as np
 
 B = "https://noaa-gefs-retrospective.s3.amazonaws.com/GEFSv12/reforecast"
@@ -41,7 +41,12 @@ def decode(message):
     return (sum(a[np.ix_(IY + i, IX + j)] for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9).astype("f4")
 
 
-def one(day, leads, pool, procs):
+def load(url, a, e):
+    b = get(url, {"Range": f"bytes={a}-{e}"})
+    return (len(b), decode(b)) if b else (0, None)
+
+
+def one(day, leads, pool):
     run = f"{day:%Y%m%d}00"
     todo = [l for l in leads if not os.path.exists(f"d/{day:%Y%m%d}_{l}.npz")]
     if not todo: return None
@@ -57,16 +62,14 @@ def one(day, leads, pool, procs):
                 for i, x in enumerate(lines):
                     if want in x:
                         a, e = int(x.split(":")[1]), int(lines[i + 1].split(":")[1]) - 1 if i + 1 < len(lines) else ""
-                        jobs.append(((l, MEMBERS.index(m), NAMES.index(f[0]), t), pool.submit(get, at(m, f), {"Range": f"bytes={a}-{e}"})))
+                        jobs.append(((l, MEMBERS.index(m), NAMES.index(f[0]), t), pool.submit(load, at(m, f), a, e)))
                         break
     out = {l: np.full((5, len(FIELDS), 3, len(IY), len(IX)), np.nan, "f4") for l in todo}
-    size, decoded = 0, []
-    for key, q in jobs:
-        b = q.result()
-        if b:
-            size += len(b)
-            decoded.append((key, procs.submit(decode, b)))
-    for (l, m, f, t), q in decoded: out[l][m, f, t] = q.result()
+    size = 0
+    for (l, m, f, t), q in jobs:
+        n, a = q.result()
+        size += n
+        if a is not None: out[l][m, f, t] = a
     for l, o in out.items():
         o[:, NAMES.index("msl")] = (o[:, NAMES.index("msl")] - 1e5) / 10  # to fit in 16 bits
         o[:, NAMES.index("q2")] *= 1000
@@ -76,18 +79,22 @@ def one(day, leads, pool, procs):
     return f"{size/1e6:.0f} MB, missing {np.mean([np.isnan(o).mean() for o in out.values()]):.3f}"
 
 
-if __name__ == "__main__":
-    os.makedirs("d", exist_ok=True)
-    days = [dt.date.fromisoformat(x.strip()) for x in open(sys.argv[1]) if x.strip()]
-    leads = [int(x) for x in sys.argv[2].split(",")]
-    with cf.ThreadPoolExecutor(96) as pool, cf.ProcessPoolExecutor(4) as procs, cf.ThreadPoolExecutor(3) as runs:
-
-        def work(day):
+def part(k):
+    """Every fourth run: each process loads and decodes its own."""
+    with cf.ThreadPoolExecutor(24) as pool:
+        for day in DAYS[k::4]:
             t = time.time()
             try:
-                said = one(day, leads, pool, procs)
+                said = one(day, LEADS, pool)
             except Exception as e:
                 said = repr(e)[:200]
             if said: print(day, said, f"{time.time()-t:.0f} s", flush=True)
 
-        list(runs.map(work, days))
+
+if __name__ == "__main__":
+    os.makedirs("d", exist_ok=True)
+    DAYS = [dt.date.fromisoformat(x.strip()) for x in open(sys.argv[1]) if x.strip()]
+    LEADS = [int(x) for x in sys.argv[2].split(",")]
+    jobs = [mp.Process(target=part, args=(k,)) for k in range(4)]
+    for j in jobs: j.start()
+    for j in jobs: j.join()
