@@ -59,6 +59,55 @@ describe("settings with two tabs open", () => {
     expect(saved.get(KEY)).toBe(before);
   });
 
+  // As a browser does it that opens all its tabs again after a restart.
+  it("never saves the defaults over what's stored when another tab saves while this one is opening", async () => {
+    vi.stubGlobal("navigator", { languages: ["en-US"], language: "en-US" });
+    const first = await appTab();
+    first.app.getState().setLocation({ name: "Oroville", admin1: "California", lat: 39.51, lon: -121.56 });
+    const alerts = await tab();
+    alerts.getState().addPlace({ name: "Denver", lat: 39.74, lon: -104.99 });
+    const { app: other } = await appTab();
+
+    vi.resetModules();
+    page = new EventTarget();
+    vi.stubGlobal("window", page);
+    const { useAppStore: opening } = await import("./app-store");
+    const { useAlertsStore: openingAlerts } = await import("./alerts-store");
+    other.getState().setClock("24");
+    alerts.getState().setSettings({ level: "all" });
+    const before = new Map(saved);
+    page.dispatchEvent(Object.assign(new Event("storage"), { key: first.key }));
+    heard();
+    expect(saved).toEqual(before);
+    // Nor may anything else save them before they were read.
+    opening.setState({ clock: "12" });
+    openingAlerts.getState().setSettings({ level: "warnings" });
+    expect(saved).toEqual(before);
+
+    await opening.persist.rehydrate();
+    await openingAlerts.persist.rehydrate();
+    expect(opening.getState()).toMatchObject({ location: { name: "Oroville" }, clock: "24", placeAsked: true });
+    expect(openingAlerts.getState()).toMatchObject({ settings: { level: "all" }, places: [{ name: "Denver" }] });
+    // From here on it saves and follows like any tab.
+    opening.getState().setTheme("dark");
+    other.getState().setClock("12");
+    page.dispatchEvent(Object.assign(new Event("storage"), { key: first.key }));
+    expect(opening.getState().clock).toBe("12");
+    expect(read(first.key)).toMatchObject({ location: { name: "Oroville" }, theme: "dark", clock: "12" });
+  });
+
+  it("saves the first choice of somebody new, and over settings that can't be read", async () => {
+    for (const was of [undefined, "{broken"]) {
+      saved.clear();
+      const key = (await appTab()).key;
+      saved.clear();
+      if (was) saved.set(key, was);
+      const { app } = await appTab();
+      app.getState().setLocation({ name: "Tulsa", lat: 36.15, lon: -95.99 });
+      expect(read(key)).toMatchObject({ location: { name: "Tulsa" } });
+    }
+  });
+
   it("lets each tab keep its own place while units go to all", async () => {
     vi.stubGlobal("navigator", { languages: ["en-US"], language: "en-US" });
     vi.resetModules();
