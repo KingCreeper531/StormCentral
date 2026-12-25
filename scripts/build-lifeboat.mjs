@@ -39,7 +39,8 @@ async function code(spanish) {
     target: "es2018",
     plugins: [roughly],
     alias: { "@": path.join(root, "src") },
-    define: { __SPANISH__: JSON.stringify(spanish), "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
+    // `globalThis` is one of them.
+    define: { globalThis: "window", __SPANISH__: JSON.stringify(spanish), "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
   });
   return outputFiles[0].text;
 }
