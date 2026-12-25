@@ -84,8 +84,8 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
   }, [theirs, loc, now]);
   const bare = useMemo(() => new Set((own?.alerts ?? []).filter((a) => !a.geometry).map((a) => a.id)), [own]);
   if (inCanada) {
-    // Kept from before, late or left out: it can't say that there are none.
-    const fresh = !!theirs && !theirs.failed.length && clock - trueTime(theirs.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
+    // Kept from before, late, cut short or left out: it can't say that there are none.
+    const fresh = !!theirs && !theirs.failed.length && !theirs.unsure && clock - trueTime(theirs.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
     const canada: WarningsState = fresh ? "ready" : canadaList.isLoading ? "loading" : "failed";
     return { now, clock, archived, warnings, state, standsIn, old: past, canada, local: { other: fresh ? there.other : null, color: there.color, all: fresh && there.none, covered, unread: false, bare } };
   }

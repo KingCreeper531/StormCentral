@@ -160,6 +160,9 @@ describe("warnings", () => {
     const list: Seed = [...abroad, [["hazards", "eccc"], { alerts: [], updated: "", failed: [] }]];
     expect(read(useAirWarnings, list, 0)).toMatchObject({ canada: "ready", local: { all: true } });
     expect(read(useAirWarnings, list, 11)).toMatchObject({ canada: "failed", local: { all: false } });
+    // It may lack some.
+    const cut: Seed = [...abroad, [["hazards", "eccc"], { alerts: [], updated: "", failed: [], unsure: true }]];
+    expect(read(useAirWarnings, cut, 0)).toMatchObject({ canada: "failed", local: { all: false } });
     Object.assign(store, { location: was });
   });
 
