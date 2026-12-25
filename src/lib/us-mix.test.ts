@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { parseForecast, type Forecast } from "./api/open-meteo";
 import { isStorm } from "./day-chance";
+import { translator } from "./i18n/core";
 import { mixUs, valleyCold } from "./us-mix";
+import { quietHeading } from "./weather/sentences";
+import { UNIT_PRESETS } from "./weather/units";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -300,5 +303,32 @@ describe("a valley at night", () => {
     agrees(m);
     // Temperatures that were moved to the place's height: nothing was measured on those.
     expect(mixUs(base, { ...own, ground: undefined }, undefined, 1)).toEqual(flat);
+  });
+});
+
+describe("hours that are equally warm", () => {
+  /** What the heading says at every third second of ten minutes, for the same two forecasts. */
+  const said = (temp: (h: number) => number, from: number, shape: Partial<Shape> = {}) => {
+    const all = new Set<string>();
+    for (let s = 0; s < 600; s += 3) {
+      const now = start + from * HOUR + s;
+      const m = mixUs(forecast({ temp, now, ...shape }), forecast({ temp, now, ...shape }), now)!;
+      all.add(quietHeading(m, { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now: now * 1000 }) ?? "none");
+    }
+    return [...all];
+  };
+  const plateau = (h: number) => (h % 24 >= 12 && h % 24 <= 17 ? 24.2 : 12.3 + ((h % 24) % 7) / 10);
+  it("the day's high belongs to the same hour at every opening: rounding took another one every few seconds", () => {
+    for (const from of [6.4, 9.4]) {
+      const words = said(plateau, from);
+      expect(words).toHaveLength(1);
+      expect(words[0]).toMatch(/ by (noon|12 PM)\b/);
+    }
+  });
+  it("a day that's as warm all through, or falls below freezing late, says the same every time", () => {
+    expect(said(() => 1.5, 5.2)).toHaveLength(1);
+    expect(said((h) => (h % 24 > 15 && h % 24 <= 22 ? -1.5 : 1.5), 5.2)).toHaveLength(1);
+    // Rain that turns to freezing rain, as on the day that was made up for the heading.
+    expect(said((h) => (h % 24 > 15 && h % 24 <= 22 ? -1.5 : 1.5), 5.2, { chance: (h) => (h % 24 > 9 && h % 24 <= 22 ? 90 : 0), mm: (h) => (h % 24 > 9 && h % 24 <= 22 ? 2 : 0), code: (h) => (h % 24 > 15 && h % 24 <= 22 ? 66 : h % 24 > 9 ? 63 : 1) })).toHaveLength(1);
   });
 });
