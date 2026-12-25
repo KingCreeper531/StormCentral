@@ -3,18 +3,12 @@
 import { Sunrise, Sunset } from "lucide-react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { moonIllumination } from "@/lib/astro/moon";
-import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { oneStop } from "@/lib/weather/say-time";
 import { fmtIn, todayIndex } from "@/lib/weather/view";
 import { MoonDisc } from "../ui/dials";
 import { Chapter, Fact, type PanelProps } from "./chapter";
-
-export function daylight(sunrise: number | null | undefined, sunset: number | null | undefined, t: Translator) {
-  if (!sunrise || !sunset || sunset <= sunrise) return undefined;
-  const mins = Math.round((sunset - sunrise) / 60);
-  return t("{h} h {m} min of daylight", { h: Math.floor(mins / 60), m: mins % 60 });
-}
+import { daylight } from "./daylight";
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 

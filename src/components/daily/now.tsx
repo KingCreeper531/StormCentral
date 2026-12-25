@@ -19,13 +19,13 @@ import { PAD } from "../opening/parts";
 import { LiveHere } from "../shell/live-here";
 import { NeedsPlacePart } from "../shell/needs-place-part";
 import { useExampleTitle } from "../shell/place-header";
+import { daylight } from "./daylight";
 import { Doubt } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
 import { OutsideLine } from "./outside-when-needed";
 import { useSnow, useSnowText } from "./snow-text";
-import { daylight } from "./sun-moon-panel";
 
 interface Props {
   f: Forecast;
