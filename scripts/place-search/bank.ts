@@ -5,10 +5,11 @@
 import { Areas } from "./land";
 import { shapes } from "./sources";
 
-/** So far to every side the ground has to be the same county's: the app rounds a point to some 70 m before it asks. */
-const ROUND_KM = 0.1;
-/** Where the land is too narrow for that, as on an island. */
-const NARROW_KM = 0.03;
+/**
+ * So far to every side the ground has to be the same county's. The app rounds a point to some 70 m before it asks; with
+ * more room it isn't put on a sliver that an old bend of the river left on the other bank. The last is for islands.
+ */
+const ROOMS_KM = [0.3, 0.1, 0.03];
 const SIDES = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
 const KM = 111.2;
 const moved = (lat: number, lon: number, km: number, way: number): [number, number] => [lat + (km / KM) * Math.cos(way), lon + ((km / KM) * Math.sin(way)) / Math.cos((lat * Math.PI) / 180)];
@@ -43,7 +44,15 @@ export function readBanks({ countyBounds, zones, marine }: Record<"countyBounds"
     onLand(lat: number, lon: number, state: string, county: string | null, most = 3) {
       const own = counties.at(lat, lon);
       const mine = own?.endsWith(`, ${state}`) ? own : null;
-      return (county && nearest(lat, lon, state, county, 1, ROUND_KM)) || (mine && nearest(lat, lon, state, mine, 1, ROUND_KM)) || nearest(lat, lon, state, null, most, ROUND_KM) || nearest(lat, lon, state, null, most, NARROW_KM);
+      // Another county of the state only when there is no room in these.
+      for (const [where, far] of [[county, 1.2], [mine, 1.2], [null, most]] as const) {
+        if (where === null && far !== most) continue;
+        for (const room of where ? ROOMS_KM.slice(0, 2) : ROOMS_KM) {
+          const to = nearest(lat, lon, state, where, far, room);
+          if (to) return to;
+        }
+      }
+      return null;
     },
   };
 }
