@@ -97,6 +97,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /signs-(layer|style)/,
     /lib\/pro\/scales/,
     /radar\/tropical-list/,
+    /radar\/(outlook|snow)-legend/,
   ],
 };
 
