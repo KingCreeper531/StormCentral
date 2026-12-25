@@ -11,7 +11,8 @@
  *
  * A tornado warning isn't in here: it's red whatever its color, by the rule for all countries (lib/warning-advice), as
  * tsunamis and civil orders keep theirs. A thunderstorm warning leads in yellow too, with an "if" in it: it's about the
- * next minutes, and Canada's own yellow one says "Take immediate cover if a thunderstorm approaches."
+ * next minutes, and Canada's own yellow one says "Take immediate cover if a thunderstorm approaches." So does a
+ * hurricane's: whoever has to leave has to hear it. And a warning whose color can't be read leads in orange.
  *
  * The words are ours, and stand under no agency's name. Each says which page it is from (read December 2026); the "may
  * happen" is from what 21 lists of Canada's alerts of December 24 and 25, 2026 say of the kind.
@@ -32,12 +33,13 @@ const SNOW = winter("Snow and wind can take away all sight of the road within mo
 const ICE = winter("Roads and walkways can be coated with ice, and branches and power lines can come down under it.");
 const [STAY_OFF, PUT_OFF] = ["Stay off the roads", "Put off travel if you can"];
 
-// https://www.weather.gov/safety/wind-during
+// https://www.weather.gov/safety/wind-during. The basement that can flood and leaving when told to are from
+// https://www.weather.gov/safety/flood-during: with such storms often come rain and a storm surge.
 const WIND: Advice = {
   action: "Stay indoors, away from windows",
-  short: "Strong wind can bring down trees and power lines. Stay away from any line that is down.",
+  short: "Strong wind can bring down trees and power lines. If officials tell you to leave, leave right away.",
   steps: [
-    { id: "building", title: "In a building", text: "Go to an inside room or a basement, away from windows." },
+    { id: "building", title: "In a building", text: "Go to an inside room, away from windows. Stay out of a basement that can flood." },
     { id: "outside", title: "In a mobile home or outdoors", text: "Go to a sturdy building. Keep away from trees and power lines. A line on the ground can be live." },
     { id: "driving", title: "If you're already driving", text: "Slow down, keep both hands on the wheel, and leave plenty of room beside trucks and trailers." },
   ],
@@ -70,25 +72,37 @@ const AIR: Advice = {
 /** By the first that fits its name. `meaning`: what may happen, and what to look out for. */
 const KINDS: readonly { is: RegExp; meaning: string; orange: Advice; red: Advice }[] = [
   { is: /storm surge|flooding/i, meaning: "High water and waves can flood low shores. Stay back from the water.", orange: ADVICE.surge, red: ADVICE.surge },
-  { is: /hurricane|typhoon/i, meaning: "Strong wind and high water are possible. Follow its updates.", orange: ADVICE.hurricane, red: ADVICE.hurricane },
-  { is: /freez|\bice\b/i, meaning: "Roads and walkways can become icy. Allow extra time.", orange: { action: PUT_OFF, ...ICE }, red: { action: STAY_OFF, ...ICE } },
-  { is: /snow|blizzard|winter/i, meaning: "Travel can become difficult. Allow extra time.", orange: { action: PUT_OFF, ...SNOW }, red: { action: STAY_OFF, ...SNOW } },
+  { is: /^(hurricane|typhoon)(?! force)/i, meaning: "Strong wind and high water are possible. Be ready to leave if you are told to.", orange: ADVICE.hurricane, red: ADVICE.hurricane },
+  { is: /cold|wind chill|arctic outflow/i, meaning: "This cold can harm you outside. Cover bare skin.", orange: COLD, red: COLD },
+  { is: /freez|\bice\b/i, meaning: "Roads and walkways can become icy. Put off travel if you can.", orange: { action: PUT_OFF, ...ICE }, red: { action: STAY_OFF, ...ICE } },
+  { is: /blizzard|squall|blowing snow/i, meaning: "You may suddenly see nothing of the road. Put off travel if you can.", orange: { action: PUT_OFF, ...SNOW }, red: { action: STAY_OFF, ...SNOW } },
+  { is: /snow|winter/i, meaning: "Travel can become difficult. Allow extra time.", orange: { action: PUT_OFF, ...SNOW }, red: { action: STAY_OFF, ...SNOW } },
   { is: /rain/i, meaning: "Water can collect on roads and in low places. Stay out of it.", orange: ADVICE.flood, red: ADVICE.flood },
-  { is: /dust/i, meaning: "You may suddenly see very little on the road. Slow down.", orange: ADVICE.dust, red: ADVICE.dust },
+  { is: /dust/i, meaning: "If dust hides the road, pull well off it and stop.", orange: ADVICE.dust, red: ADVICE.dust },
   { is: /fog/i, meaning: "You may suddenly see very little on the road. Slow down.", orange: { ...ADVICE.other, action: PUT_OFF }, red: { ...ADVICE.other, action: STAY_OFF } },
   { is: /wind|tropical storm/i, meaning: "Branches and power lines can come down. Secure loose things outside.", orange: WIND, red: WIND },
-  { is: /cold|arctic outflow/i, meaning: "This cold can harm you outside. Cover bare skin.", orange: COLD, red: COLD },
   { is: /heat|humidex/i, meaning: "This heat can harm you. Drink water and rest in the shade.", orange: HEAT, red: HEAT },
   { is: /air quality|smoke/i, meaning: "This air can harm people with a weak heart or lungs. Take it easy outside.", orange: AIR, red: AIR },
   // One nobody here has read about: in red whoever is there needs more than a text to read.
   { is: /./, meaning: "Some damage or disruption is possible. Follow its updates.", orange: ADVICE.other, red: ADVICE.official },
 ];
 
-const THUNDER = ADVICE.thunderstorm;
+/** Without the basement: Canada's warnings of rain and high water, which often come with it, aren't "flash floods". */
+const THUNDER: Advice = { ...ADVICE.thunderstorm, steps: ADVICE.thunderstorm.steps.map((s) => ({ ...s, text: s.flooding ?? s.text })) };
 
-/** `severity` stands for the color (feeds/hazards.ts, feeds/canada-alerts.ts); undefined without one, and for what goes by the rule for all countries. */
+/**
+ * Its color as the severity that stands for it everywhere: "Minor" without one, "Unknown" for one nobody here can read.
+ * In French too, should it stand in the wrong field.
+ */
+export function canadaSeverity(color: string | null | undefined): string {
+  const c = color?.trim().toLowerCase();
+  if (!c || c === "none" || c === "aucun") return "Minor";
+  return ({ red: "Extreme", rouge: "Extreme", orange: "Severe", yellow: "Moderate", jaune: "Moderate" } as Record<string, string>)[c] ?? "Unknown";
+}
+
+/** `severity` stands for the color (`canadaSeverity`); undefined without one, and for what goes by the rule for all countries. */
 export function canadaAdvice(event: string, type: string | null | undefined, severity: string): CanadaAdvice | undefined {
-  const color = ({ Extreme: "red", Severe: "orange", Moderate: "yellow" } as const)[severity];
+  const color = ({ Extreme: "red", Severe: "orange", Unknown: "orange", Moderate: "yellow" } as const)[severity];
   if (!color || /tornado/i.test(event) || /tsunami|evacuation|shelter in place|civil|nuclear|radiological|hazardous materials/i.test(event)) return undefined;
   const warns = type === "warning";
   if (/thunderstorm/i.test(event)) {
@@ -97,21 +111,22 @@ export function canadaAdvice(event: string, type: string | null | undefined, sev
     return { ...THUNDER, action, level: color === "red" ? "red" : "orange", meaning: action };
   }
   const kind = KINDS.find(({ is }) => is.test(event))!;
-  const level = warns && color !== "yellow" ? color : null;
-  // A row's text and steps: what's behind it asks no more of anybody than the row does.
+  const level = !warns ? null : color !== "yellow" ? color : kind.orange === ADVICE.hurricane ? "orange" : null;
   const says = level ? kind[level] : ADVICE.other;
   return { ...says, level, meaning: level ? says.action : kind.meaning };
 }
 
 /**
- * Where it stands in every list, on the map and on Android's widget (`rank`): by its kind (`base`, lib/alerts), and by its
+ * Where it stands in every list, on the map and on Android's widget (`rank`): by its kind (`kind`, lib/alerts), and by its
  * color. Any red warning comes before all that isn't red, any orange one before the yellow ones, a yellow storm surge
- * included. Only what is about the next minutes keeps its place in yellow: tornadoes, thunderstorms, tsunamis.
+ * included. Only what leads in yellow too keeps its place: tornadoes, thunderstorms, hurricanes, tsunamis.
  */
-export function canadaRank(event: string, type: string | null | undefined, severity: string, base: number): number {
+export function canadaRank(event: string, type: string | null | undefined, severity: string, kind: number): number {
+  // The sea on the shore is one danger under two names, and may mean leaving: before "stay indoors" for the wind.
+  const base = /flooding/i.test(event) ? Math.max(kind, 78) : kind;
   const advice = canadaAdvice(event, type, severity);
-  if (!advice || type !== "warning") return base;
+  if (!advice || type !== "warning") return kind;
   if (advice.level === "red") return Math.max(base, 80 + base / 10);
-  if (/thunderstorm/i.test(event)) return severity === "Severe" ? base + 1 : base;
+  if (/thunderstorm/i.test(event)) return severity === "Moderate" ? base : base + 1;
   return advice.level ? Math.max(base, 60 + base / 25) : Math.min(base, 44);
 }

@@ -11,6 +11,7 @@ import { widgetSnapshot } from "@/lib/alerting/engine";
 import type { WeatherAlert } from "@/lib/api/types";
 import { parseEccc } from "@/lib/feeds/hazards";
 import { translator } from "@/lib/i18n/core";
+import { eventName } from "@/lib/i18n/nws-events";
 import { openingState, whatToDo, type Speaking } from "@/lib/opening";
 import { announceNew } from "@/lib/opening-tracks";
 import { byDanger } from "@/lib/warning-advice";
@@ -58,9 +59,13 @@ describe.each(["en", "es"] as const)("a red warning of Canada's, in %s", (lang) 
     const all = list(["storm surge", "yellow"], ["severe thunderstorm", "yellow"], ["hurricane", "orange"], ["snow squall", "red", "watch"], ["rainfall", "red"], ["tornado", "yellow"]);
     expect(open(all).alerts.slice(0, 2).map((a) => a.event)).toEqual(["Tornado Warning", "Rainfall Warning"]);
     expect([...all].sort(byDanger).slice(0, 2).map((a) => a.event)).toEqual(["Tornado Warning", "Rainfall Warning"]);
-    for (const other of all.filter((a) => !/Tornado|Rainfall/.test(a.event))) expect(widgetSnapshot({ id: "x", ...place }, "C", null, [other, all.find((a) => a.event === "Rainfall Warning")!], now).alert?.event).toBe("Rainfall Warning");
+    for (const other of all.filter((a) => !/Tornado|Rainfall/.test(a.event))) expect(widgetSnapshot({ id: "x", ...place }, "C", null, [other, all.find((a) => a.event === "Rainfall Warning")!], now, null, lang).alert?.event).toBe(`${t("Red")}: ${eventName(lang, "Rainfall Warning")}`);
     // And an orange one before a yellow one of a kind that sounds worse.
-    expect(widgetSnapshot({ id: "x", ...place }, "C", null, list(["storm surge", "yellow"], ["blizzard", "orange"]), now).alert?.event).toBe("Blizzard Warning");
+    expect(widgetSnapshot({ id: "x", ...place }, "C", null, list(["storm surge", "yellow"], ["blizzard", "orange"]), now, null, lang).alert?.event).toBe(`${t("Orange")}: ${eventName(lang, "Blizzard Warning")}`);
+  });
+
+  it("of the sea comes before one for the wind of the same color: it may mean leaving", () => {
+    for (const color of ["red", "orange"]) for (const sea of ["coastal flooding", "storm surge"]) expect(open(list(["wind", color], [sea, color])).warning!.action).toBe(t("Leave now if you are told to"));
   });
 
   it("under another red one is a red row", () => {

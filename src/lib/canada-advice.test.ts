@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canadaAdvice } from "./canada-advice";
+import { canadaAdvice, canadaSeverity } from "./canada-advice";
 import { parseEccc } from "./feeds/hazards";
 import { EVENTS } from "./i18n/es/events";
 import { OPENING } from "./i18n/es/opening";
@@ -25,7 +25,7 @@ const shown = (...a: Parameters<typeof entry>) => {
 
 describe("Canada's colors", () => {
   it("in yellow say what may happen, in a row of the page and not in its largest letters", () => {
-    for (const name of ["storm surge warning", "coastal flooding warning", "wind warning", "Les Suêtes wind warning", "rainfall warning", "snowfall warning", "winter storm warning", "blizzard warning", "snow squall warning", "freezing rain warning", "hurricane warning", "extreme cold warning"]) expect(shown(name, "yellow"), name).toEqual([null, null]);
+    for (const name of ["storm surge warning", "coastal flooding warning", "wind warning", "Les Suêtes wind warning", "rainfall warning", "snowfall warning", "winter storm warning", "blizzard warning", "snow squall warning", "freezing rain warning", "extreme cold warning"]) expect(shown(name, "yellow"), name).toEqual([null, null]);
     const o = openingState({ place: GASPE, local: [], national: [parsed("storm surge warning", "yellow")], checkedAt: NOW, covered: false, canada: "some", theirAt: NOW } as never, { t: en, now: NOW, timeZone: "America/Toronto", units: {} } as never);
     expect(o.warning).toBeNull();
     expect(o.rows.map((r) => [r.level, r.alert.advice?.meaning])).toEqual([[null, "High water and waves can flood low shores. Stay back from the water."]]);
@@ -61,6 +61,30 @@ describe("Canada's colors", () => {
     }
     expect(shown("severe thunderstorm warning", null)).toEqual(["orange", "Move indoors now"]);
     expect(shown("severe thunderstorm warning", "yellow")).toEqual(["orange", "Go indoors if a thunderstorm comes near"]);
+  });
+  it("let a yellow hurricane lead, for whoever has to leave", () => {
+    expect(shown("hurricane warning", "yellow")).toEqual(["orange", "Leave now if you are told to"]);
+  });
+  it("send nobody driving into snow that hides the road or onto ice, and nobody into a basement that can flood", () => {
+    for (const name of ["blizzard warning", "snow squall warning", "blowing snow advisory", "freezing rain warning", "flash freeze warning"]) expect(parsed(name, "yellow", name.split(" ").at(-1)).advice!.meaning, name).toMatch(/Put off travel if you can\.$/);
+    for (const name of ["wind warning", "tropical storm warning", "severe thunderstorm warning", "hurricane warning"])
+      for (const color of ["yellow", "orange", "red"]) expect(stepsFor(parsed(name, color), en).map((s) => s.text).join(" ").replace("Stay out of a basement that can flood.", ""), name).not.toMatch(/basement/);
+    expect(parsed("wind warning", "red").advice!.short).toMatch(/leave right away/);
+  });
+  it("stay each region's own, though the text is the same", () => {
+    const [a, b] = [entry("blizzard warning", "yellow"), { ...entry("blizzard warning", "red"), id: "1_blizzard warning_fea1-2" }];
+    b.properties = { ...b.properties, feature_name_en: "Percé" };
+    const both = parseEccc({ type: "FeatureCollection", features: [a, b] } as never, NOW);
+    expect(both.map((w) => [w.areaDesc, slabLevel(w)]).sort()).toEqual([["Gaspé", null], ["Percé", "red"]]);
+    expect(new Set(both.map((w) => w.id)).size).toBe(2);
+  });
+  it("that can't be read lead in orange, and are read with a space or in French", () => {
+    expect(["red ", "ROUGE", "Jaune", "None", "", null, "purple"].map(canadaSeverity)).toEqual(["Extreme", "Extreme", "Moderate", "Minor", "Minor", "Minor", "Unknown"]);
+    expect(shown("blizzard warning", "purple")).toEqual(["orange", "Put off travel if you can"]);
+  });
+  it("take cold with wind for cold, and wind of hurricane force for wind", () => {
+    expect(shown("wind chill warning", "red")[1]).toBe("Stay indoors if you can");
+    expect(shown("hurricane force wind warning", "red")[1]).toBe("Stay indoors, away from windows");
   });
   it("of a watch, an advisory or a statement never lead, and an alert without a color stays as it was", () => {
     for (const type of ["watch", "advisory"]) expect(shown(`snow squall ${type}`, "red", type)[0], type).toBeNull();
