@@ -14,7 +14,7 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { inEffect } from "@/lib/alerts";
 import { fireDays, fireSize, FIRE_LEVELS, isRedFlag, smokeOutlook, withFireAlerts } from "@/lib/fire-weather";
 import { compassPoint } from "@/lib/geo";
-import { eventName } from "@/lib/i18n/nws-events";
+import { alertName } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { rainTotals } from "@/lib/rainfall";
 import { usAqiCategory } from "@/lib/science/air";
@@ -66,7 +66,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const longDay = dayFmtIn(f.timezone, { weekday: "long" }, t.locale);
   const name = t("Fire and smoke");
   const first = days[0];
-  const title = redFlag ? [eventName(t.lang, redFlag.event), whenText(redFlag, f.timezone, now, t)].filter(Boolean).join(" ") : first?.level != null ? t("Fire danger is {level}", { level: level(first.level) }) : t("No data on fire danger");
+  const title = redFlag ? [alertName(t.lang, redFlag), whenText(redFlag, f.timezone, now, t)].filter(Boolean).join(" ") : first?.level != null ? t("Fire danger is {level}", { level: level(first.level) }) : t("No data on fire danger");
   const worst = days.reduce((a, b) => ((b.level ?? -1) > (a.level ?? -1) ? b : a), days[0]!);
   const unknown = !days.length || days.some((d) => d.level == null);
   const ahead =
@@ -98,7 +98,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
       className={cn("@min-[62rem]:grid @min-[62rem]:grid-cols-[18.5rem_minmax(0,1fr)] @min-[62rem]:grid-rows-[auto_1fr] @min-[62rem]:gap-x-7", !beside && "@min-[62rem]:[&>header]:col-span-full", className)}
       fold={fold}
       icon={Flame}
-      line={fireAlerts[0] ? eventName(t.lang, fireAlerts[0].event) : redFlag ? (first?.level != null && worst.level! > first.level ? ahead : worst?.level != null && t("Fire danger is {level}", { level: level(worst.level) })) : [ahead, smoke && (smoke.now == null ? t("No data on smoke") : t(smoke.label))].filter(Boolean).join(". ")}
+      line={fireAlerts[0] ? alertName(t.lang, fireAlerts[0]) : redFlag ? (first?.level != null && worst.level! > first.level ? ahead : worst?.level != null && t("Fire danger is {level}", { level: level(worst.level) })) : [ahead, smoke && (smoke.now == null ? t("No data on smoke") : t(smoke.label))].filter(Boolean).join(". ")}
     >
       {fireAlerts.length > 0 && (
         <ul className="col-span-full mb-4 border-t border-line">
@@ -106,7 +106,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
             <li key={a.id} className="flex items-center gap-2.5 border-b border-line py-2">
               <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[0.90625rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
+                <span className="block text-[0.90625rem] leading-5 font-semibold text-ink">{alertName(t.lang, a)}</span>
                 <span className="note block">{whenLine(a, f.timezone, now, t)}</span>
                 <span className="note block empty:hidden">{alertMeaning(a, now, t)}</span>
               </span>

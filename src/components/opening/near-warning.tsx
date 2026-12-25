@@ -72,12 +72,8 @@ export function warningsBeside({ opening: o, around, place, say }: Pick<OpeningM
   return second ? [first, second] : [first];
 }
 
-/** Its line: no color, and "particularly dangerous" by name, or of two tornado warnings nothing would say why the farther one is there too. An emergency has a name of its own. */
-const titled = (near: WeatherAlert, say: OpeningModel["say"]) => {
-  const row = alertRow(near, say);
-  const pds = near.tags.includes("PDS") && !near.tags.some((x) => / EMERGENCY$/.test(x));
-  return { ...row, level: null, name: pds ? `${row.name}: ${say.t("particularly dangerous situation")}` : row.name };
-};
+/** Its line: no color. */
+const titled = (near: WeatherAlert, say: OpeningModel["say"]) => ({ ...alertRow(near, say), level: null });
 
 /**
  * "Flash Flood Warning until 2:45 AM. Its edge is 3 mi west of the point we check for Willimantic." Never that the place

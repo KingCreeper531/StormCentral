@@ -17,7 +17,7 @@ import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { stormTitle } from "@/lib/feeds/tropical-parse";
 import type { Translator } from "@/lib/i18n/core";
 import { withRiver } from "@/lib/flood-part";
-import { eventName } from "@/lib/i18n/nws-events";
+import { alertName } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { placeById } from "@/lib/place-signs";
 import { signOf } from "@/lib/place-words";
@@ -129,7 +129,7 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
 export function selectionTitle(a: ActiveSelection, t: Translator): string {
   switch (a.kind) {
     case "alert":
-      return withRiver(eventName(t.lang, a.alert.event), a.alert, t);
+      return withRiver(alertName(t.lang, a.alert), a.alert, t);
     case "post":
       return t("Spotter report");
     case "lsr":

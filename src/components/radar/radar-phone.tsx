@@ -11,8 +11,8 @@ import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
 import { useRivers, withRiver } from "@/lib/flood-part";
-import { eventName } from "@/lib/i18n/nws-events";
 import { FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
+import { nameInFull } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { maybeSoon } from "@/lib/only-rain";
 import { saidByLead } from "@/lib/opening-tracks";
@@ -225,8 +225,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
-    line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
-  } else if (top) line = { color: top.alert.color, title: withRiver(eventName(t.lang, top.alert.event), top.alert, t), sub: where(top), press: () => actions.focusAlert(top.alert) };
+    line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: detail.kind === "alert" ? withRiver(nameInFull(detail.alert, t), detail.alert, t) : selectionTitle(detail, t), sub, press: () => onOpen() };
+  } else if (top) line = { color: top.alert.color, title: withRiver(nameInFull(top.alert, t), top.alert, t), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
