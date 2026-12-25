@@ -46,8 +46,8 @@ export interface EngineIO {
   notify(n: AppNotification): Shown | Promise<Shown>;
   /**
    * The notification with this id, if it's still showing, says this from now on, without a sound, or goes away (null).
-   * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
-   * Without a place it goes whatever any list says. False: it's still up, so it's to be tried again.
+   * Only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind, and there an
+   * emergency is still the warning it was. Without a place it goes whatever any list says. False: it's still up, so it's to be tried again.
    */
   replace?(id: number, n: AppNotification | null, place: SavedPlace | null): void | boolean | Promise<void | boolean>;
   /**
