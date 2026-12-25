@@ -1,0 +1,25 @@
+# One process that starts again by itself, also after a crash or a restart of the machine. How: START.md
+[Unit]
+Description=Hidden live run of the frozen tornado marks (an experiment, shows nothing to anybody)
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+StartLimitIntervalSec=0
+
+[Service]
+User=tornado
+WorkingDirectory=/opt/stormcentral
+Environment=MALLOC_ARENA_MAX=1 OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1
+ExecStart=/opt/tornado/venv/bin/python -W ignore tools/tornado-live/loop.py live /opt/tornado/model/config.json /var/lib/tornado
+Restart=always
+RestartSec=10
+# One core and less than 1.5 GB for the loop and its decoder together
+CPUQuota=100%
+MemoryMax=1500M
+RuntimeDirectory=tornado
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tornado /dev/shm
+
+[Install]
+WantedBy=multi-user.target

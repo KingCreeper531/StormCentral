@@ -1,0 +1,20 @@
+{
+ "first": "first-final.txt",
+ "second": "second-final.txt",
+ "way": "2net-turn",
+ "network": "more.onnx",
+ "decoder": "decode.cjs",
+ "look_from": 0.0112,
+ "say_from": 0.004,
+ "registration": "registration.json",
+ "files": {
+  "first-final.txt": "7286996306575daa1583dfbce741c68ce1e2b465cdb1a4a4c87132ff34885576",
+  "second-final.txt": "340d173f6cd99aea970f85a202b989eefee5bf4344b0fe292eef31c5be167070",
+  "more.onnx": "d490da7bfae7239ad6c617df22a7bd3e5484870532ca03bf55f665a5a1b8011f",
+  "decode.cjs": "3a1cf6d0cb752ce560a354fccca5c71cb11f41480f6c834ff3b940c61326be85"
+ },
+ "levels": {
+  "strong": 0.25,
+  "weaker": 0.189
+ }
+}
