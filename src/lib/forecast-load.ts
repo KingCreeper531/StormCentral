@@ -7,7 +7,7 @@ import { translator, type Translator } from "./i18n/core";
 import { nwsPoint } from "./nws-point";
 import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
-import { mixUs, runTooOld, type Blend } from "./us-mix";
+import type { Blend } from "./us-mix";
 import { in48, knownIn48 } from "./us-outline";
 import { inTime } from "./in-time";
 
@@ -15,7 +15,8 @@ import { inTime } from "./in-time";
 const googleCode = inTime(() => import("./google-weather"));
 /** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
 const nwsCode = inTime(() => import("./nws-forecast"));
-/** Comes with the first forecast, not with the page. */
+/** These two come with the first forecast, not with the page. */
+const mixCode = inTime(() => import("./us-mix"));
 const valleyCode = inTime(() => import("./valley"));
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
@@ -171,6 +172,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   if (in48(lat, lon) === false) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const began = soon(blendRun(), RUN_WAIT_MS);
+  const mix = mixCode();
   const depth = valleyCode()
     .then(async (v) => {
       const around = v && (await v.heightAround(lat, lon));
@@ -191,7 +193,8 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
     // Once it's there: a slow best match, which says how high the place is, is no reason to ask for it again.
     .then(async (raw): Promise<Blend | null> => {
       const blend = parseBlend(raw, undefined, unlikePlace(raw, await height) ? await ask(true) : undefined);
-      if (runTooOld(await began, trueNow())) return null;
+      const code = await mix;
+      if (!code || code.runTooOld(await began, trueNow())) return null;
       blends.delete(place);
       blends.set(place, { at: Date.now(), blend });
       if (blends.size > 20) blends.delete(blends.keys().next().value!);
@@ -203,7 +206,9 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
-  return blend ? mixUs(base, blend, undefined, (await soon(depth, HEIGHT_WAIT_MS))?.(base.elevation) ?? 0) : base;
+  // There with any Blend: none is kept without it.
+  const code = blend && (await mix);
+  return code ? code.mixUs(base, blend, undefined, (await soon(depth, HEIGHT_WAIT_MS))?.(base.elevation) ?? 0) : base;
 }
 
 /** Our own forecast, or `other` when it fails or takes too long: whichever is there first then. */
