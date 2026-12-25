@@ -114,7 +114,7 @@ export function say(p: GaugePost, h: How): Said {
     short,
     level,
     forecast,
-    care: [w("This is the height on the gauge, not how deep water is at a street or a house."), w("Flash floods don't show on river gauges. Follow official warnings.")],
+    care: [w("This is the height on the gauge, not how deep water is at a street or a house."), w("The river on the map is drawn as it usually lies, not how far its water reaches now."), w("Flash floods don't show on river gauges. Follow official warnings.")],
     words: p.words && {
       intro: w("The weather service on {level}:", { level: height(p.words.feet, h) }),
       text: p.words.text,

@@ -100,6 +100,16 @@ function show(p: GaugePost, h: How) {
   });
   const style = ownStyle({ look, lang, origin: location.origin }) as StyleSpecification;
   style.layers = style.layers.filter((l) => l.id !== "building_3d");
+  // Seen from near, the dark look is black on black: here the ground is lighter, the water lighter still, with a line at its edge.
+  if (look === "dark") {
+    for (const l of style.layers) if (l.type === "background") l.paint = { ...l.paint, "background-color": "#1a2130" };
+    const at = style.layers.findIndex((l) => l.type === "fill" && "source-layer" in l && l["source-layer"] === "water");
+    const water = style.layers[at];
+    if (water?.type === "fill") {
+      water.paint = { ...water.paint, "fill-color": "#24507a", "fill-opacity": 1 };
+      style.layers.splice(at + 1, 0, { id: "water-edge", type: "line", source: water.source, "source-layer": "water", ...(water.filter ? { filter: water.filter } : {}), paint: { "line-color": "#7fb2e0", "line-width": 1.5 } });
+    }
+  }
   const map = new Ml({ container: "map", style, center: [p.lon, p.lat], zoom: 14.5, maxPitch: 75, locale: { "Map.Title": word("Map: river gauge, {name}", { name: p.name }) }, attributionControl: { compact: true }, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true } });
   (window as unknown as { map: Ml }).map = map;
   map.on("error", (e) => console.log("maperr", String(e.error).slice(0, 160)));
@@ -128,36 +138,54 @@ function show(p: GaugePost, h: How) {
     map.addLayer({
       id: "labels",
       type: "custom",
-      render: (_gl, args) => {
-        hang("at-stage", tags.stage, 1, args.defaultProjectionData.mainMatrix as ArrayLike<number>);
-        hang("at-crest", tags.crest, -1, args.defaultProjectionData.mainMatrix as ArrayLike<number>);
-      },
+      render: (_gl, args) => hang(args.defaultProjectionData.mainMatrix as ArrayLike<number>),
     });
   };
   /** What the buttons above and the line below take of the map. */
   const room = () => ({ top: document.querySelector<HTMLElement>(".tops")!.offsetHeight + 12, bottom: $("short").offsetHeight + 38 });
   // The two labels hang at their heights: worked out with each picture the map draws, from the map's own matrix.
   const tags = labels(p, h);
-  const hang = (id: string, tag: { feet: number; text: string } | null, side: -1 | 1, m: ArrayLike<number>) => {
-    const e = $(id);
-    e.hidden = !on || !tag;
-    if (e.hidden) return;
-    e.textContent = tag!.text;
-    const c = MercatorCoordinate.fromLngLat([p.lon, p.lat], tag!.feet * FT);
-    const at = (r: number) => m[r]! * c.x + m[4 + r]! * c.y + m[8 + r]! * c.z + m[12 + r]!;
+  const small = () => map.getContainer().clientWidth < 640;
+  const hang = (m: ArrayLike<number>) => {
     const { clientWidth: W, clientHeight: H } = map.getContainer();
-    const x = ((at(0) / at(3) + 1) / 2) * W;
-    const y = ((1 - at(1) / at(3)) / 2) * H;
-    // Beside the ring's edge, which is 7.4 m wide, seen from its corner.
-    const away = Math.min(W * 0.3, (7.4 / 2) * 1.42 * (2 ** map.getZoom() / (78_271.5 * Math.cos((p.lat * Math.PI) / 180)))) + 6;
-    const left = side > 0 ? x + away : x - away - e.offsetWidth;
-    // Where it would lie over a button, the line below or the map's edge it goes: the list has the same words.
     const free = room();
-    e.hidden = at(3) <= 0 || left < 4 || left + e.offsetWidth > W - 4 || y - e.offsetHeight / 2 < free.top || y + e.offsetHeight / 2 > H - free.bottom;
-    e.style.transform = `translate(${Math.round(left)}px, ${Math.round(y - e.offsetHeight / 2)}px)`;
+    // Beside the ring's edge, which is 7.4 m wide, seen from its corner.
+    const away = (7.4 / 2) * 1.42 * (2 ** map.getZoom() / (78_271.5 * Math.cos((p.lat * Math.PI) / 180))) + 6;
+    const put = [
+      { e: $("at-stage"), tag: tags.stage, side: 1 },
+      // On a phone the post stands to the left, and both labels to its right.
+      { e: $("at-crest"), tag: tags.crest, side: small() ? 1 : -1 },
+    ].flatMap(({ e, tag, side }) => {
+      e.hidden = !on || !tag;
+      if (e.hidden) return [];
+      e.textContent = tag!.text;
+      const c = MercatorCoordinate.fromLngLat([p.lon, p.lat], tag!.feet * FT);
+      const at = (r: number) => m[r]! * c.x + m[4 + r]! * c.y + m[8 + r]! * c.z + m[12 + r]!;
+      const x = ((at(0) / at(3) + 1) / 2) * W;
+      const y = ((1 - at(1) / at(3)) / 2) * H;
+      const wide = side > 0 ? W - 6 - (x + away) : x - away - 6;
+      e.style.maxWidth = `${Math.max(0, Math.floor(wide))}px`;
+      const seen = at(3) > 0 && wide > 60 && e.scrollWidth <= e.clientWidth + 1;
+      return [{ e, side, seen, left: side > 0 ? x + away : x - away - e.offsetWidth, top: y - e.offsetHeight / 2, high: e.offsetHeight }];
+    });
+    // Two on the same side that touch move apart, each by half.
+    const [s, c] = put;
+    if (s && c && s.side === c.side && s.seen && c.seen) {
+      const [up, low] = tags.stage!.feet >= tags.crest!.feet ? [s, c] : [c, s];
+      const over = up.top + up.high + 3 - low.top;
+      if (over > 0) {
+        up.top = Math.max(free.top, up.top - over / 2);
+        low.top = up.top + up.high + 3;
+      }
+    }
+    // Where one would still lie over a button, the line below or the map's edge it goes: the list has the same words.
+    for (const { e, seen, left, top, high } of put) {
+      e.hidden = !seen || left < 4 || top < free.top - 4 || top + high > H - free.bottom + 4;
+      e.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    }
   };
   // So near that the post fills about half of what is free between the buttons and the line.
-  const near = () => Math.min(20, Math.max(17.5, Math.log2((78_271.5 * Math.cos((p.lat * Math.PI) / 180) * Math.max(80, map.getContainer().clientHeight - room().top - room().bottom) * 0.5) / (postHeight(p) * FT))));
+  const near = () => Math.min(20, Math.max(17.5, Math.log2((78_271.5 * Math.cos((p.lat * Math.PI) / 180) * Math.max(80, map.getContainer().clientHeight - room().top - room().bottom) * 0.46) / (postHeight(p) * FT))));
   // Nothing flies: the camera is at its place at once, for everybody.
   const turn = (to: boolean, told = true) => {
     on = to;
@@ -167,7 +195,7 @@ function show(p: GaugePost, h: How) {
     map.setPaintProperty("spot", "circle-opacity", on ? 0 : 1);
     map.setPaintProperty("spot", "circle-stroke-opacity", on ? 0 : 1);
     $("legend").hidden = north.hidden = !on;
-    map.jumpTo(on ? { padding: { ...room(), left: 0, right: 0 }, center: [p.lon, p.lat], zoom: Number(q.get("z") ?? near()), pitch: Number(q.get("p") ?? 74), bearing: Number(q.get("b") ?? 60) } : { padding: { top: 0, bottom: 0, left: 0, right: 0 }, center: [p.lon, p.lat], zoom: 14.5, pitch: 0, bearing: 0 });
+    map.jumpTo(on ? { padding: { top: room().top + 14, bottom: room().bottom, left: 0, right: small() ? map.getContainer().clientWidth * 0.36 : 0 }, center: [p.lon, p.lat], zoom: Number(q.get("z") ?? near()), pitch: Number(q.get("p") ?? 74), bearing: Number(q.get("b") ?? 60) } : { padding: { top: 0, bottom: 0, left: 0, right: 0 }, center: [p.lon, p.lat], zoom: 14.5, pitch: 0, bearing: 0 });
     button.setAttribute("aria-pressed", String(on));
     if (!on) $("at-stage").hidden = $("at-crest").hidden = true;
     if (told) $("told").textContent = word(on ? "3D is on" : "The flat map is on");

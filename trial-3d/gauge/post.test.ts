@@ -51,6 +51,7 @@ describe("a river gauge as a post", () => {
   it("always says what the height isn't, and that flash floods don't show", () => {
     for (const f of [flow([]), flow([[0, 30]], [[6, 35]]), flow([[0, 2]])]) {
       expect(all(f)).toContain("not how deep water is at a street or a house");
+      expect(all(f)).toContain("The river on the map is drawn as it usually lies");
       expect(all(f)).toContain("Flash floods don't show on river gauges. Follow official warnings.");
       expect(all(f)).not.toMatch(/\b(safe|dry|no flooding|all clear)\b/i);
     }
