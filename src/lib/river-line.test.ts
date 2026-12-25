@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import type { PolygonalGeometry } from "./geo";
+import { inside, sameRiver } from "./river-line";
+
+describe("the river a flood warning is about, on the map", () => {
+  it("is known by its whole name, however it's written", () => {
+    for (const [told, drawn] of [["Passaic River", "Passaic River"], ["St Johns River", "Saint Johns River"], ["St. Mary's River", "Saint Marys River"], ["Rio Grande River", "Río Grande River"], ["N Fork Flathead River", "North Fork Flathead River"]] as const) expect(sameRiver(told)([undefined, drawn]), told).toBe(true);
+  });
+  it("is never the nearest one, or one that only sounds like it", () => {
+    for (const drawn of ["Little Red River", "Red River South", "Red", "Red Creek", ""]) expect(sameRiver("Red River")([drawn, undefined]), drawn).toBe(false);
+  });
+  it("is cut where the warned area ends, also where it leaves and comes back", () => {
+    const square: PolygonalGeometry = { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] };
+    expect(inside([[-5, 5], [5, 5], [15, 5]], square)).toEqual([[[0, 5], [5, 5], [10, 5]]]);
+    // One long stretch right across, without a point of its own inside.
+    expect(inside([[-5, 2], [15, 2]], square)).toEqual([[[0, 2], [10, 2]]]);
+    expect(inside([[5, 5], [15, 5], [15, 8], [5, 8]], square)).toEqual([[[5, 5], [10, 5]], [[10, 8], [5, 8]]]);
+    expect(inside([[11, 0], [12, 9]], square)).toEqual([]);
+    expect(inside([[1, 1], [2, 2]], square)).toEqual([[[1, 1], [2, 2]]]);
+    // Two areas, and a hole in one.
+    const two: PolygonalGeometry = { type: "MultiPolygon", coordinates: [[square.coordinates[0]!, [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]], [[[20, 0], [30, 0], [30, 10], [20, 10], [20, 0]]]] };
+    expect(inside([[2, 5], [25, 5]], two).map((l) => l.map(([x]) => x))).toEqual([[2, 4], [6, 10], [20, 25]]);
+  });
+});

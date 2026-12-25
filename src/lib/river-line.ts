@@ -1,0 +1,66 @@
+/**
+ * The river a flood warning is about, on the map's own water lines: whether a line there has its name, and the stretch
+ * of it inside the warned area. Counted on December 25, 2026: of 27 warnings the map had the river by this name in all
+ * of them, twice written "Saint" where the bulletin has "St".
+ */
+import type { Position } from "geojson";
+import { geometryContains, type PolygonalGeometry } from "./geo";
+
+const SHORT: Readonly<Record<string, string>> = { st: "saint", ste: "sainte", mt: "mount", ft: "fort", n: "north", s: "south", e: "east", w: "west", crk: "creek", riv: "river" };
+/** "St. Mary's River" and "Saint Marys River" are one. */
+const plain = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f.'’]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && w !== "the")
+    .map((w) => SHORT[w] ?? w)
+    .join(" ");
+
+/** Only the whole name counts: "Red River" isn't "Little Red River". */
+export function sameRiver(river: string): (names: readonly unknown[]) => boolean {
+  const wanted = plain(river);
+  return (names) => names.some((n) => typeof n === "string" && plain(n) === wanted);
+}
+
+/** How far along a–b, 0 to 1, it crosses c–d; null where it doesn't. */
+function crossing(a: Position, b: Position, c: Position, d: Position): number | null {
+  const [rx, ry, sx, sy] = [b[0]! - a[0]!, b[1]! - a[1]!, d[0]! - c[0]!, d[1]! - c[1]!];
+  const by = rx * sy - ry * sx;
+  if (!by) return null;
+  const [qx, qy] = [c[0]! - a[0]!, c[1]! - a[1]!];
+  const [t, u] = [(qx * sy - qy * sx) / by, (qx * ry - qy * rx) / by];
+  return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
+}
+
+/** The stretches of a line inside an area, cut where its edge is. */
+export function inside(line: readonly Position[], area: PolygonalGeometry): Position[][] {
+  const edges = (area.type === "Polygon" ? [area.coordinates] : area.coordinates).flat();
+  const out: Position[][] = [];
+  let piece: Position[] = [];
+  const end = () => {
+    if (piece.length > 1) out.push(piece);
+    piece = [];
+  };
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1]!, line[i]!];
+    const at = (t: number): Position => (t === 0 ? a : t === 1 ? b : [a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t]);
+    const cuts = [0, 1];
+    for (const ring of edges)
+      for (let k = 1; k < ring.length; k++) {
+        const t = crossing(a, b, ring[k - 1]!, ring[k]!);
+        if (t != null) cuts.push(t);
+      }
+    cuts.sort((x, y) => x - y);
+    for (let k = 1; k < cuts.length; k++) {
+      const [from, to] = [cuts[k - 1]!, cuts[k]!];
+      if (from === to) continue;
+      const middle = at((from + to) / 2);
+      if (!geometryContains(area, { lon: middle[0]!, lat: middle[1]! })) end();
+      else piece.push(...(piece.length ? [] : [at(from)]), at(to));
+    }
+  }
+  end();
+  return out;
+}

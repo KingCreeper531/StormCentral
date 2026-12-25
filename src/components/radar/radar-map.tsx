@@ -90,6 +90,9 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
+/** The river an open flood warning names. */
+const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
+
 /** The way of warned storms: only where one is moving somewhere, which on most days is nowhere. */
 const stormPathLayer = () => import("../map/layers/storm-path-layer").then((m) => m.StormPathLayer);
 const hasPath = (alerts: readonly WeatherAlert[]) => alerts.some((a) => a.motion && PATH_EVENTS.has(a.event));
@@ -258,6 +261,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
+  const flood = d.alerts.all.find((a) => a.id === picked("alert") && a.event === "Flood Warning");
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
@@ -354,6 +358,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           props={{ alerts: d.alerts.national.data?.alerts ?? [], selectedId: picked("alert"), now, timeZone: warningZone, except: marks.length ? opening?.lead?.id : undefined }}
         />
       )}
+      {!broadcasting && flood && <LayerPart load={riverLayer} props={{ alert: flood }} />}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
       {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       {radar.showStormReports && <StormReportsLayer reports={reports} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} rotations={rotations} />}
