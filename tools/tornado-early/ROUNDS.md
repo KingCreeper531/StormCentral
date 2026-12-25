@@ -248,3 +248,18 @@ Trees alone, 102 open days, every day counted once, 2.7 marks a day: 275 marks, 
 - **Where a warning was out and nothing came, the numbers hardly differ from the right marks.** Of 305 numbers, among them ProbSevere's and all 55 of the air, only three of the 22 with the largest differences lie outside even chance at 99%, no more than luck can give (stronger mean low rotation and its rise over 8 minutes at the right marks, more lightning at the wrong ones). Where no warning was out, right marks stand in wider rain with more places around them (ref_min30 72 of 100 pairs, 56 to 83), and ProbTor is higher (69, 55 to 87).
 - **Early marks:** 15 of the 99 right marks came with no warning in effect at the mark's place. Of the others the warning had begun at most 2 minutes before for 5, at most 5 minutes for 10. So reading every 2 minutes in place of every 4 (about 1 minute sooner on average) would turn 2 or 3 of 99 into early ones. Not worth reading every day again for.
 - **What this says about the next idea:** the gap is rotation that never touches down, and nothing in this table tells it. More arithmetic on these columns won't close it. What could is another kind of measurement (the radars' own full scans, which path 1 has), so the joined version is the most hopeful step for this path as well.
+
+## Learning curve, 438 days
+
+Written 2026-12-25 06:42 UTC. The trees alone, learned from 368 and from 438 days, right of 100, 90% ranges. A look at the curve, not a try; it decides nothing about the recipe.
+
+| Days judged on | Marks a day | 368 days | 438 days | Difference | Without the three biggest days |
+|---|---|---|---|---|---|
+| the 102 above | 4 | 22.3 | 22.6 | +0.2 [-0.4 to 3.9] | +1.0 [-0.2 to 1.8] |
+| 252 open days (the 102 and try 2's 150) | 4 | 27.2 | 28.1 | +0.9 [-0.7 to 2.5] | -0.3 [-1.1 to 1.3] |
+| the 102 above | 2 | 28.9 | 32.8 | +3.9 [0.2 to 6.7] | +3.4 [-0.3 to 8.5] |
+| 252 open days | 2 | 35.7 | 37.8 | +2.0 [0.8 to 3.8] | +2.5 [0.7 to 4.0] |
+
+- **At 4 marks a day the curve is nearly flat:** on the 102 days 20.3, 21.9, 22.3, 22.6 with 200, 285, 368 and 438 days. From 7 marks a day on there is no gain either. At 2 a day the surest marks still get a little better, but that is one of five numbers looked at, not one named beforehand.
+- **So more days won't bring the next step; new inputs have to.** The rest of the list is still read, but mainly as fresh days to decide later ideas on, and because the joining path shares many of them.
+- Version 4 of the shared table (`tornado-tables`) has these 438 days. With pictures and against ProbTor it isn't counted yet.
