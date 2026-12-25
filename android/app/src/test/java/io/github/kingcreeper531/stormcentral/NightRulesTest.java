@@ -172,7 +172,10 @@ public class NightRulesTest {
         }
         for (String says : new String[] {
                 "...FLASH FLOOD EMERGENCY FOR SWANNANOA RIVER VALLEY BELOW NORTH FORK RESERVOIR...",
-                "This is a FLASH FLOOD EMERGENCY for Kerrville. This is a PARTICULARLY\nDANGEROUS SITUATION. SEEK HIGHER GROUND NOW!", "This is a FLASH FLOOD\nEMERGENCY for Roswell"}) {
+                "This is a FLASH FLOOD EMERGENCY for Kerrville. This is a PARTICULARLY\nDANGEROUS SITUATION. SEEK HIGHER GROUND NOW!", "This is a FLASH FLOOD\nEMERGENCY for Roswell",
+                // Charleston, September 27, 2024: declared in the words, and tagged only as considerable.
+                "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA.\n\nEmergency management reported thunderstorms producing heavy rain"}) {
+            assertEquals(says, "flood", NightRules.kind(tagged(flood("NEW", ends), "flashFloodDamageThreat", "CONSIDERABLE").put("description", says)));
             assertEquals(says, "flood", NightRules.kind(flood("NEW", ends).put("description", says)));
         }
         JSONObject headline = flood("NEW", ends);

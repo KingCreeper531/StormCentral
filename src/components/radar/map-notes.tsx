@@ -113,8 +113,8 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
                   : null;
   return (
     text && (
-      // Under a warning on the smallest phones with very large text no room is left beside the place: then it's only read out.
-      <p role="status" className={cn(NOTE, brief && "max-[15rem]:px-[10px] max-[15rem]:py-[6px] max-[11rem]:sr-only")}>
+      // Under a warning with very large text, on the smallest phones and held sideways, no room is left beside the place: then it's only read out.
+      <p role="status" className={cn(NOTE, brief && "max-[15rem]:px-[10px] max-[15rem]:py-[6px] max-[11rem]:sr-only [@media(max-height:13.5rem)]:sr-only")}>
         <CircleAlert className={cn("mt-px size-3.5 shrink-0 text-caution", brief && "max-[15rem]:hidden")} aria-hidden />
         <span>{text}</span>
       </p>

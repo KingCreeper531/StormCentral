@@ -1,6 +1,7 @@
 import { crc32, deflateSync, gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MASK_SIZE, unpackZones, ZONE } from "../flood-zones/mask";
+import { MASK_SIZE, unpackZones } from "../flood-zones/mask";
+import { ZONE } from "../flood-zones/shown";
 import { floodZones, savedFloodZones } from "./flood-zones";
 
 /** A picture of one color, as FEMA sends it. */

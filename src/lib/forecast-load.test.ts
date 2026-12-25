@@ -80,7 +80,13 @@ describe("when Open-Meteo doesn't answer", () => {
     return { asked, ...(await import("./forecast-load")), ...(await import("./nws-forecast")) };
   }
   const real = () => vi.importActual<object>("./nws-grid");
-  const undo = () => (vi.doUnmock("./nws-grid"), vi.resetModules(), vi.useRealTimers());
+  /** Code a load asked for and didn't wait for comes in first. Left running, it could take the next test's stand-in away. */
+  const undo = async () => {
+    vi.useRealTimers();
+    await vi.dynamicImportSettled();
+    vi.doUnmock("./nws-grid");
+    vi.resetModules();
+  };
 
   it("the code that reads its answer is asked for once Open-Meteo is slow, before the service is", async () => {
     const { asked, loadForecast: load } = await withCode(real);
@@ -94,7 +100,7 @@ describe("when Open-Meteo doesn't answer", () => {
     await vi.advanceTimersByTimeAsync(20);
     expect(asked).toHaveBeenCalledTimes(1);
     stop.abort();
-    undo();
+    await undo();
   });
 
   it("fetched in a quiet moment, it's there when Open-Meteo and our own server are both gone", async () => {
@@ -105,17 +111,19 @@ describe("when Open-Meteo doesn't answer", () => {
     mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: {} }));
     expect(await load(35.2, -97.4, "auto", "")).toMatchObject({ source: "nws", notice: stands });
     expect(asked).toHaveBeenCalledTimes(1);
-    undo();
+    await undo();
   });
 
   it("a file that never comes doesn't hold the page up for good", async () => {
-    const { loadForecast: load } = await withCode(() => new Promise(() => {}));
+    let come: (code: object) => void = () => {};
+    const { loadForecast: load } = await withCode(() => new Promise((r) => (come = r)));
     vi.useFakeTimers();
     mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: { reason: "Too busy" } }));
     const told = load(35.2, -97.4, "auto", "").then(() => "a forecast", (e: Error) => e.message);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await told).toContain("Too busy");
-    undo();
+    come({});
+    await undo();
   });
 
   it("isn't asked while Open-Meteo answers", async () => {

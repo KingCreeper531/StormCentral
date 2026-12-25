@@ -21,8 +21,8 @@ import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type 
 import { listedCells, NEAR_LIST_KM, type ListedCell, type StormOrder } from "@/lib/storm-list";
 import { stormsNear, stormsNearWords } from "@/lib/storms-near";
 import { timeAgo } from "@/lib/time";
-import { TVS_FAR_KM, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
-import { TVS_CAUTION, TVS_WARNED, TVS_MEANING } from "@/lib/tvs-words";
+import { TVS_FAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
+import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, TVS_NEAR_KM, tvsNear } from "@/lib/tvs-words";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
