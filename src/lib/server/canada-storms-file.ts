@@ -7,7 +7,8 @@ import { keepDir } from "./hazard-packs-file";
 
 /**
  * A record of Environment Canada's thunderstorm and tornado warnings, to learn from: whether one keeps its number
- * through its updates, and how soon it gets here (ARCHITECTURE.md, "Canada" among the notifications). It costs Canada no
+ * through its updates, and how soon it gets here (ARCHITECTURE.md, "Canada" among the notifications). And of its red ones
+ * of any kind, whose first is still to be looked at. It costs Canada no
  * request: it hears of the list that our server loads for the map anyway. Nothing of the app goes by it.
  *
  * One line of JSON for each, not packed: the server can be stopped in the middle of a write, and then only that line is
@@ -23,10 +24,11 @@ const DAY_MS = 24 * 3_600_000;
 type Line =
   /** `list`: when Canada put the list together. `at`: when it got here. `first`: from the first list since the server started, so it may have been out before. */
   | { list: string; at: string; first?: true; alert: EcccFeature }
-  /** No longer on a list that is whole. */
+  /** No longer on a list that is whole, or no longer red. */
   | { list: string; at: string; gone: string };
 
-const isStorm = ({ properties: p }: EcccFeature) => p.alert_type === "warning" && /tornado|thunderstorm/i.test(p.alert_name_en ?? "");
+/** Thunderstorms and tornadoes, and red ones of any kind: none of those has been seen here in real data. */
+const isKept = ({ properties: p }: EcccFeature) => (p.alert_type === "warning" && /tornado|thunderstorm/i.test(p.alert_name_en ?? "")) || p.risk_colour_en?.toLowerCase() === "red";
 
 /** What each list has to say that the one before hadn't. */
 export function stormRecorder(known = new Map<string, string>()): (list: CanadaList, now: number) => Line[] {
@@ -36,7 +38,7 @@ export function stormRecorder(known = new Map<string, string>()): (list: CanadaL
     const lines: Line[] = [];
     const listed = new Set<string>();
     for (const alert of list.features) {
-      if (!alert.id || !isStorm(alert)) continue;
+      if (!alert.id || !isKept(alert)) continue;
       listed.add(alert.id);
       const says = JSON.stringify(alert);
       if (known.get(alert.id) === says) continue;

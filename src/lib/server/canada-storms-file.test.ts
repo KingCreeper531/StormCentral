@@ -32,6 +32,15 @@ it("writes each storm warning once, again when anything of it changes, and when 
   expect(news(list([tornado]), NOW)).toEqual([]);
 });
 
+it("keeps red ones of any kind, from when they turn red until they no longer are", () => {
+  const news = stormRecorder();
+  const rain = (risk_colour_en: string) => alert("r", "rainfall warning", { risk_colour_en });
+  expect(news(list([rain("orange")]), NOW)).toEqual([]);
+  expect(news(list([rain("red")]), NOW)).toMatchObject([{ alert: { id: "r" } }]);
+  expect(news(list([rain("red")]), NOW)).toEqual([]);
+  expect(news(list([rain("orange")]), NOW)).toMatchObject([{ gone: "r" }]);
+});
+
 it("only adds to the file, for nobody else to read, until it's full", async () => {
   const dir = folder();
   const line = { list: "x", at: "y", gone: "a" };
