@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Storm Central for Windows and macOS. An Electron window around the app's
+ * Storm Central for Windows, macOS and Linux. An Electron window around the app's
  * own Next.js server, which runs locally (server.mjs), so every feature works
  * with no hosting: radar, all modes, and accounts and reports stored on this PC.
  *
@@ -12,6 +12,7 @@
  * A tray (macOS: menu bar) icon shows the current temperature. Closing the
  * window can hide it instead of quitting, so the page keeps watching for
  * warnings, and the app can start hidden at sign-in (settings.mjs, tray.mjs).
+ * Linux: linux.mjs (which desktops have a tray, opening at login).
  * On macOS the app also behaves as Mac apps do: the app menu, staying in the
  * Dock with no window, and the Dock icon bringing the window back.
  */
@@ -19,6 +20,7 @@ import { app, autoUpdater as nativeUpdater, BrowserWindow, dialog, ipcMain, Menu
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { appImage, followProgram, opensAtLogin, setOpensAtLogin, trayHost, trayHostSoon } from "./linux.mjs";
 import { createLog } from "./log.mjs";
 import { isOutside, openOutsidePage } from "./outside.mjs";
 import { parseOutsideRequest } from "./outside-url.mjs";
@@ -26,7 +28,7 @@ import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
-import { appIcon, createTray, parseTrayStatus } from "./tray.mjs";
+import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
 import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
 import { loadWindowState, trackWindowState } from "./window-state.mjs";
 
@@ -36,6 +38,7 @@ const meta = require("./package.json");
 
 const APP_ID = "io.github.kingcreeper531.stormcentral";
 const IS_MAC = process.platform === "darwin";
+const IS_LINUX = process.platform === "linux";
 const REPO = meta.stormcentral?.repo || "KingCreeper531/StormCentral";
 const REMOTE_URL = httpsUrl(meta.stormcentral?.remoteUrl);
 /** Permissions the UI may use: "Use my location", copying share links, map fullscreen, warning notifications. */
@@ -64,6 +67,8 @@ let mainWindow = null;
 let tray = null;
 /** Set once a real quit starts (tray Quit, File → Quit, an update install, sign-out), so closing isn't turned into hiding and nothing is asked twice. */
 let isQuitting = false;
+/** Linux: this desktop shows tray icons. Asked again whenever the window comes to the front, so a change counts before it's closed. */
+let trayShown = !IS_LINUX;
 /** Origin the UI is served from; anything else opens in the default browser. */
 let appOrigin = "";
 /** The UI's URL, once the server is up. */
@@ -121,6 +126,8 @@ function createWindow({ hidden }) {
     backgroundColor: FRAME,
     title: "Storm Central",
     autoHideMenuBar: true,
+    // Windows and macOS take it from the program. An AppImage has nobody else to say it.
+    ...(IS_LINUX && { icon: windowIcon() }),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
@@ -156,6 +163,7 @@ function createWindow({ hidden }) {
   win.on("hide", () => popouts.forEach((w) => !w.isDestroyed() && w.hide()));
   win.on("show", () => popouts.forEach((w) => !w.isDestroyed() && w.showInactive()));
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));
+  if (IS_LINUX) win.on("focus", () => void trayHost().then((is) => (trayShown = is)));
   // Windows sign-out or shutdown: let the window close, or it would hold up the session ending.
   win.on("query-session-end", () => (isQuitting = true));
   win.on("session-end", () => (isQuitting = true));
@@ -204,7 +212,7 @@ function loadApp(win, url) {
 
 function keepsRunningInTray() {
   // On macOS the Dock icon brings a hidden window back, menu bar icon or not.
-  return (tray !== null || IS_MAC) && settings.get().closeToTray;
+  return ((tray !== null && trayShown) || IS_MAC) && settings.get().closeToTray;
 }
 
 /** @type {Notification | null} Held so its click handler outlives the call. */
@@ -249,27 +257,30 @@ function staysOnAir() {
 }
 
 /**
- * Packaged Windows/macOS builds only: a dev build would register the bare
- * Electron binary, and a Store (MSIX) app can't add itself to startup.
+ * Packaged builds only: a dev build would register the bare Electron binary,
+ * and a Store (MSIX) app can't add itself to startup.
  */
-const loginItemSupported = () => app.isPackaged && !process.windowsStore && (process.platform === "win32" || process.platform === "darwin");
+const loginItemSupported = () => app.isPackaged && !process.windowsStore && (process.platform === "win32" || process.platform === "darwin" || IS_LINUX);
+/** Linux: what starts the app. The AppImage itself, not the folder it's unpacked in while it runs. */
+const program = () => appImage() ?? process.execPath;
 
 function currentSettings() {
-  /** @type {import("./settings.mjs").PublicSettings & { launchAtLoginSupported?: boolean }} */
-  const s = { ...publicSettings(settings.get()), launchAtLoginSupported: loginItemSupported() || !app.isPackaged };
-  // Windows owns the truth: the user may have removed the entry in Task Manager or Settings.
-  if (loginItemSupported()) s.launchAtLogin = app.getLoginItemSettings(LOGIN_ITEM).openAtLogin;
+  /** @type {import("./settings.mjs").PublicSettings & { launchAtLoginSupported?: boolean, closeToTraySupported?: boolean }} */
+  const s = { ...publicSettings(settings.get()), launchAtLoginSupported: loginItemSupported() || !app.isPackaged, closeToTraySupported: trayShown };
+  // The system owns the truth: the user may have removed the entry in Task Manager or Settings.
+  if (loginItemSupported()) s.launchAtLogin = IS_LINUX ? opensAtLogin() : app.getLoginItemSettings(LOGIN_ITEM).openAtLogin;
   return s;
 }
 
 /** @param {Partial<import("./settings.mjs").PublicSettings>} patch */
 function applySettings(patch) {
   if (patch.launchAtLogin !== undefined) {
-    if (loginItemSupported()) {
+    if (loginItemSupported() && IS_LINUX) setOpensAtLogin(patch.launchAtLogin, program());
+    else if (loginItemSupported()) {
       app.setLoginItemSettings({ openAtLogin: patch.launchAtLogin, ...LOGIN_ITEM });
       // macOS may hold a new login item until it's approved in System Settings → General → Login Items.
       if (IS_MAC) log(`settings: login item ${app.getLoginItemSettings().status}`);
-    } else log("settings: launch at sign-in only applies to installed Windows builds");
+    } else log("settings: launch at sign-in only applies to installed builds");
   }
   settings.update(patch);
   log(`settings: ${JSON.stringify(patch)}`);
@@ -569,6 +580,13 @@ function onServerCrash(code) {
   });
 }
 
+/** Linux: whether this desktop shows the icon. At login its own parts may come after this app, and without a tray the window can't stay hidden. @param {boolean} startHidden */
+async function lookForTray(startHidden) {
+  trayShown = tray !== null && (await (startHidden ? trayHostSoon() : trayHost()));
+  log(`tray: ${trayShown ? "shown by this desktop" : "this desktop shows none"}`);
+  if (startHidden && !trayShown && mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+}
+
 // ─── Lifecycle ──────────────────────────────────────────────────────────────
 
 async function start() {
@@ -585,6 +603,14 @@ async function start() {
     // No tray (some Linux desktops): closing quits, and a hidden start would leave no way back in.
     log(`tray unavailable: ${err instanceof Error ? err.message : err}`);
     if (startHidden && !IS_MAC) mainWindow.show();
+  }
+  if (IS_LINUX) {
+    void lookForTray(startHidden);
+    try {
+      if (loginItemSupported() && followProgram(program())) log("settings: opening at login follows the app's new place");
+    } catch (err) {
+      log(`settings: opening at login couldn't be corrected: ${err instanceof Error ? err.message : err}`);
+    }
   }
   started = true;
 
@@ -610,7 +636,8 @@ async function start() {
 // notifications to; overriding it there can stop warning toasts from showing.
 if (process.platform === "win32" && !process.windowsStore) app.setAppUserModelId(APP_ID);
 // stormcentral:// opens the app (the installer registers it too; this covers portable runs).
-if (app.isPackaged) app.setAsDefaultProtocolClient("stormcentral");
+// On Linux the .deb brings that along, and an AppImage has no entry the system knows of.
+if (app.isPackaged && !IS_LINUX) app.setAsDefaultProtocolClient("stormcentral");
 // Let Chromium fall back to software WebGL when the GPU is missing or blocklisted
 // (VMs, remote desktop), so the radar map still renders. Chrome gates this for the
 // open web; it's fine here because the app's windows only show its own UI, and the

@@ -6,6 +6,7 @@
  *
  *   npm run desktop:dist      → dist/desktop/StormCentral-Setup-<version>.exe (Windows)
  *   npm run desktop:dist:mac  → dist/desktop/StormCentral-<version>.dmg (macOS, on a Mac)
+ *   npm run desktop:dist:linux → dist/desktop/StormCentral-<version>-linux-*.AppImage and .deb (for this computer's processor)
  *
  * Releases are published by .github/workflows/release.yml. The installer and
  * latest.yml go on a GitHub release, which is where installed Windows apps
@@ -21,6 +22,10 @@
  * native libSQL module is built for one architecture, which a universal app
  * can't carry, so a local Mac build without STORMCENTRAL_URL is for this
  * Mac's architecture only.
+ *
+ * Linux has an AppImage and a .deb for x86-64 and for ARM64, each built and tried on a computer of its kind. Released
+ * ones are hosted and leave the server out, like the Mac app. The AppImage updates itself (latest-linux.yml,
+ * latest-linux-arm64.yml), the .deb only tells of a new version (desktop/updater.mjs).
  */
 import { readFileSync } from "node:fs";
 
@@ -113,8 +118,34 @@ const config = {
     capabilities: ["internetClient", "location"],
     artifactName: "StormCentral-${version}-store.${ext}",
   },
-  // Lets contributors on Linux run the packaged app locally (`npm run desktop:dist -- --linux dir`).
-  linux: { target: ["AppImage"], category: "Science", icon: "icon.png", extraResources: serverResources },
+  linux: {
+    target: ["AppImage", "deb"],
+    executableName: "storm-central",
+    // The desktop file's name is the one windows go by (desktopName in desktop/package.json): a dock then knows whose they are.
+    syncDesktopName: true,
+    category: "Science",
+    synopsis: "Weather, NEXRAD radar and warnings",
+    description: "Live radar, every National Weather Service warning, forecasts and a community of spotters. Free and open source.",
+    maintainer: "KingCreeper531 <156556651+KingCreeper531@users.noreply.github.com>",
+    vendor: "KingCreeper531",
+    // Drawn for each size up to 256 px, like the Windows icon they're taken from.
+    icon: "icons",
+    desktop: { entry: { Name: "Storm Central", Keywords: "weather;radar;storm;warnings;forecast;nexrad;" } },
+    extraResources: remoteUrl ? [] : serverResources,
+    // The AppImage's start script, over the one electron-builder makes: that one drops the sandbox without a word.
+    extraFiles: [{ from: "desktop/resources/linux/AppRun", to: "AppRun" }],
+    artifactName: "StormCentral-${version}-linux-${arch}.${ext}",
+  },
+  // With this set an AppImage needs no libfuse2, which Ubuntu no longer brings.
+  toolsets: { appimage: "1.0.3" },
+  deb: {
+    packageName: "storm-central",
+    packageCategory: "science",
+    // Electron talks to the tray itself. gdbus tells whether the desktop has one (desktop/linux.mjs).
+    recommends: ["libglib2.0-bin"],
+    // The AppImage's start script has no business there.
+    fpm: ["--exclude", "opt/StormCentral/AppRun"],
+  },
   // macOS 13 or newer (Electron's minimum). See the header for why it's ad-hoc signed and hosted.
   mac: {
     // One .dmg for Apple silicon and Intel. A local-server build is for this Mac's architecture
