@@ -266,7 +266,20 @@ export function SevereMode() {
   });
 
   // ── The time bar ──────────────────────────────────────────────────────────
-  const onMore = useCallback((barMore: boolean) => setRadar({ barMore }), [setRadar]);
+  const pressed = useRef<{ button: HTMLElement; at: number } | null>(null);
+  const onMore = useCallback(
+    (barMore: boolean, button?: HTMLElement) => {
+      pressed.current = barMore && button ? { button, at: performance.now() } : null;
+      setRadar({ barMore });
+    },
+    [setRadar],
+  );
+  // On a small phone or with large text the rows it brings lie under the sheet, and "Less" with them: the page moves up
+  // to show them. Whether they do is known only once the bar and the sheet are measured, a moment after the press.
+  useEffect(() => {
+    if (!barMore || !barCovered || !pressed.current || performance.now() - pressed.current.at > 1000) return;
+    pressed.current.button.scrollIntoView({ block: "nearest" });
+  }, [barMore, barCovered, barH, sheet?.peek]);
   // Whoever turns the forecast on in Layers wants to see it on a phone's bar too.
   const { future } = radar;
   const hadFuture = useRef(future);

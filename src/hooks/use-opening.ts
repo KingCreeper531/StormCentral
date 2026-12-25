@@ -189,7 +189,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   // While our server can't load it, its answers keep coming with what we had.
   const theirList = inCanada ? canadaList : hazards;
-  const theirAt = trueTime(theirList.data?.kept?.[inCanada ? "eccc" : "dwd"] ?? theirList.dataUpdatedAt);
+  // On the U.S. side of the border a warning of Canada's can hold the place too.
+  const theirAt = trueTime(theirList.data?.kept?.[loc.lon < -30 ? "eccc" : "dwd"] ?? theirList.dataUpdatedAt);
   const canada = useMemo(() => {
     if (!inCanada) return undefined;
     // Kept from before, late or left out, or with one that can't be read: it can't say there's none.

@@ -26,5 +26,5 @@ export function warnedByCanada({ lat, lon }: LatLon, zone: string | null | undef
   if (zone) return isCanadianZone(zone);
   const greenland = lat > 74 ? lon > -74 : lat > 59 && lon > -61.5;
   const french = Math.abs(lat - 46.95) < 0.25 && Math.abs(lon + 56.3) < 0.2;
-  return lat > 41.6 && lat < 83.5 && lon > -141.1 && lon < -52.5 && !greenland && !french;
+  return lat > 41.6 && lat < 83.5 && lon > -141.002 && lon < -52.5 && !greenland && !french;
 }

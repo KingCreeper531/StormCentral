@@ -4,6 +4,7 @@ import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { warnedByCanada } from "../canada";
 import { canadaZone, type CanadaLang } from "../canada-details";
 import { geometryContains, type LatLon } from "../geo";
+import { knownIn48 } from "../us-outline";
 import { canadaListOrLast, holds, type CanadaList, type EcccFeature } from "./canada-list";
 import { isPast, trueNow } from "./true-time";
 import type { Feed } from "./types";
@@ -73,9 +74,16 @@ export function alertsAt(list: CanadaList, at: LatLon, lang: CanadaLang, now: nu
     .sort((a, b) => b.rank - a.rank);
 }
 
+/** In the 48 states and a kilometre from any border: nearer, the outline may be wrong about a Canadian's home, which would never get an answer here. */
+async function wellIn48({ lat, lon }: LatLon): Promise<boolean> {
+  const [y, x] = [1 / 111.2, 1 / (111.2 * Math.cos((lat * Math.PI) / 180))];
+  const around = [[0, 0], [y, 0], [-y, 0], [0, x], [0, -x], [0.7 * y, 0.7 * x], [0.7 * y, -0.7 * x], [-0.7 * y, 0.7 * x], [-0.7 * y, -0.7 * x]] as const;
+  return (await Promise.all(around.map(([dy, dx]) => knownIn48(lat + dy, lon + dx)))).every(Boolean);
+}
+
 /**
  * `lat`, `lon`, `lang=en|fr`: what Environment Canada has out at a place, in its own words, for notifications. 400 where
- * it doesn't warn. `listChanged`: when Canada put the list together. `partial`: it may lack some.
+ * it doesn't warn, 409 well inside the 48 states, where the NWS does. `listChanged`: when Canada put the list together. `partial`: it may lack some.
  */
 export const canadaAlertsFeed: Feed<AlertsResponse> = {
   path: "/api/canada-alerts",
@@ -86,6 +94,8 @@ export const canadaAlertsFeed: Feed<AlertsResponse> = {
     const lang = sp.get("lang") ?? "en";
     if (lang !== "en" && lang !== "fr") throw badParams("lang must be en or fr");
     if (!warnedByCanada(p, null)) throw new HttpError("Environment Canada doesn't warn there", 400);
+    // The phone's check asks here once the NWS has said that it doesn't warn. In the 48 states that was a mistake, and Canada's silence no "no warnings".
+    if (await wellIn48(p)) throw new HttpError("The National Weather Service warns there, not Canada", 409);
     const list = await canadaListOrLast();
     return { alerts: alertsAt(list, p, lang, trueNow()), updated: list.asOf, listChanged: list.asOf, ...((list.partial || list.unread > 0) && { partial: true }) };
   },
