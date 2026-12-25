@@ -86,6 +86,12 @@ def main(work, listed, scores, everything, warnings, lost, out):
             o["best"] = float(np.nanmax(s)) if len(s) and np.isfinite(s).any() else (0.001 if len(k) else np.nan)
             m = pre[np.nanargmax(np.nan_to_num(t.score.to_numpy(float)[pre], nan=-1))] if len(pre) else None
             o["best_before"] = float(np.nan_to_num(t.score.iloc[m], nan=0.001)) if m is not None else np.nan
+            sc = np.nan_to_num(t.score.to_numpy(float), nan=0.001)
+            o["chance_first"] = float(sc[pre[np.argmin(se[pre])]]) if len(pre) else np.nan
+            for u, v in ((20, 30), (10, 20), (5, 10), (0, 5)):
+                k_ = pre[(a["t0"] - se[pre] > u * 60) & (a["t0"] - se[pre] <= v * 60)]
+                o[f"chance_{u}"] = float(sc[k_].max()) if len(k_) else 0.0
+                o[f"rot_{u}"] = r.rot7[(r.before > u) & (r.before <= v)].max()
             o["picture"] = bool(len(pre) and t.net.iloc[pre].notna().any())
             o |= {c: float(t[c].iloc[m]) if m is not None else np.nan for c in NUMBERS}
             # Why no place: a place of the first filter near by at all, and was it known in time?
@@ -165,8 +171,15 @@ def show(m, half, h, days, grid, marks):
     s = lambda v: ((m.t0 - v) / 60).clip(upper=30)
     f = m["first"] < m.t0
     print("  found ones only: as it is", round(s(m["first"])[f].median(), 1), "min, from our first place", round(s(m.first_place)[f].median(), 1), ", from the first column", round(s(pd.Series(lines["perfect from the first column"]))[f].median(), 1))
-    print("  highest chance at that first place, middle:", "found", round(m.best_before[f].median(), 2))
-    print(f"  ordinary half hours of our places: {len(half) / len(days):.0f} a day; with a column {100 * (half.rot >= cols['10']).mean():.0f} of 100; chance of 0.0112 or more {100 * (half.best >= LOW).mean():.0f} of 100; over the level {100 * (half.best >= h).mean():.2f}")
+    print("  middle of the chance at our first place: found before", round(m.chance_first[f].median(), 3), ", all", round(m.chance_first.median(), 3))
+    late = m.kind == "found late"
+    for name, g in (("found before", f), ("found late", late), ("scored low", m.kind == "E scored low")):
+        print(f"  {name:13s} highest chance (middle) 20-30, 10-20, 5-10, 0-5 min before:", *(round(m[f"chance_{u}"][g].median(), 2) for u in (20, 10, 5, 0)), "; rotation", *(round(m[f"rot_{u}"][g].median(), 1) for u in (20, 10, 5, 0)))
+    print("  found late, never over the level before touchdown:", int((late & ~(m.best_before >= h)).sum()), "of", int(late.sum()))
+    g = m[m.kind != "A nothing to read"]
+    for lv in (8, 10, 12):
+        print(f"  rotation of {lv} or more within 7 km before touchdown: {100 * (g.rot7 >= lv).mean():.0f} of 100 tornadoes, {(half.rot >= lv).sum() / len(days):.0f} ordinary half hours a day")
+    print(f"  ordinary half hours of our places: {len(half) / len(days):.0f} a day; with a column {100 * (half.rot >= cols['10']).mean():.0f} of 100; chance of 0.0112 or more {100 * (half.best >= LOW).mean():.1f} of 100; over the level {100 * (half.best >= h).mean():.2f}")
 
     print("\n3. Lowering the level only: marks a day on these days as they are, tornadoes whose highest chance reaches it")
     for x in (h, 0.2, 0.15, 0.1, 0.06, 0.03, LOW):
