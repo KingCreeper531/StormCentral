@@ -100,8 +100,8 @@ export function AirStudio({ asleep = false, children }: { /** Nobody sees the ma
   const mirrors = useMirrors();
   // Fading from scan to scan draws the map many times a second. Viewers see it in their window; the small one beside the controls only changes over, so two maps cost little more than one.
   // While a warning leads, its arrow and "any minute" are about now: the hours ahead only come when somebody picks one.
-  const untilNow = useAirShared((s) => s.lead != null);
-  const options = { ...data.loopOptions, untilNow, ...(mirrors && { crossfade: false }) };
+  const leads = useAirShared((s) => s.lead != null);
+  const options = { ...data.loopOptions, playsTo: leads ? ("now" as const) : null, ...(mirrors && { crossfade: false }) };
   const value = useMemo<Studio>(() => ({ data, map, setMap, overlay, out, exporting, setExporting }), [data, map, exporting]);
   return (
     <LoopProvider options={options}>

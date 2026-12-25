@@ -4,7 +4,7 @@ import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
@@ -28,6 +28,7 @@ import {
   type ExportWidth,
   type LoopExport,
 } from "@/lib/radar/export-loop";
+import { framesTo, type PlaysTo } from "@/lib/radar/playback";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { Button, IconButton } from "../ui/button";
@@ -38,6 +39,8 @@ export interface ExportLoopProps {
   /** The MapLibre map the loop is drawn on (null until it has loaded). */
   map: MlMap | null;
   loop: RadarLoop;
+  /** As far as the loop plays by itself: a clip has no more. */
+  playsTo?: PlaysTo | null;
   /** What the caption says of a frame. */
   shows: ExportLoopOptions["shows"];
   /** Caption second line, e.g. the location name. */
@@ -109,9 +112,18 @@ function useCanvasSize(map: MlMap | null) {
   return w && h ? { w, h } : null;
 }
 
+/** The loop as far as it plays by itself. It's cut at its end, so each frame keeps its place. */
+export function loopTo(loop: RadarLoop, to: PlaysTo | null): RadarLoop {
+  const end = framesTo(loop.frames, to);
+  if (end === loop.frames.length) return loop;
+  const ready = loop.ready.slice(0, end);
+  return { ...loop, frames: loop.frames.slice(0, end), ready, buffered: ready.filter(Boolean).length };
+}
+
 /** Mounted only while the dialog is open, so every open starts fresh. */
-function ExportPanel({ map, loop, shows, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
+function ExportPanel({ map, loop: whole, playsTo = null, shows, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
   const t = useT();
+  const loop = useMemo(() => loopTo(whole, playsTo), [whole, playsTo]);
   const dialogRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   // The export steps the loop and reads it back as it changes; it needs the latest props, not the ones at click time.
