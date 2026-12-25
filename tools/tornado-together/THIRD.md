@@ -11,6 +11,9 @@ Written 2026-12-25, 10:52 UTC, before any chance of a third voice was seen. The 
 - **Back come `row` and `chance`:** what the voice says about that storm from data that was there by t, uploads counted, not scan times. Empty where it says nothing.
 - From a model that hasn't learned from the day or the 3 days around it, and with the days named on which its settings were chosen. **Days it learned from are left out** for everything here, the join included.
 
+- **How the TORP rebuild answers** (agreed 10:53 UTC, before any chance was seen): its strongest object within 10 km of the place, moved on to t with the row's own motion; the last lowest scan whose final ray is at least 45 s before t and not older than 10 minutes. 0 means a scan without an object, empty means no scan. An empty one leaves the join as it is; so does 0.
+- The list holds 39,541 storms on 200 days, 2023 to 2025; the other 32 days have no such place and count as days without marks. None is closed.
+
 ## The rule
 Each half as before: blocks of 14 days, `date.toordinal() // 14`, even and odd. On one half is learned, the other is looked at, then changed over; the result is both looked-at halves together.
 1. **C:** the voice's chance set right by itself on the learning half (a logistic line on its log odds), so that it speaks on the same scale as the join.
