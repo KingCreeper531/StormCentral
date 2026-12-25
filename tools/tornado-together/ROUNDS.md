@@ -204,3 +204,9 @@ Since 00:49 UTC idea 6 is path 1's only candidate, decided by the main session. 
 - **Everything else stays** as written on 2026-12-24 at 22:13 and 22:14 UTC: days, path 2's version, the 99% bar with 99.5% beside it, the three kinds of right marks, the reserve.
 - If the join passes, the second count with path 1's own inputs, learned anew in each fold, takes idea 6's inputs.
 - **Rows with exactly 0** (27,785 of 414,218: storms whose first chance idea 6 puts under 0.004) are dropped while loading. Path 1 says nothing there, as with the older version, whose table has no such rows. The table was picked by the older first step, so it lacks the storms that only idea 6 scores. On 2023-07-08 that is 251 of 1,196 rows, on 2023-03-31 657 of 10,728. Path 1 is asked for the full rows, and the count waits for them, so that the base isn't weaker than the version really sent.
+
+## Path 2's version 3, and how many days there will be (2026-12-25, 02:19 UTC, before any result)
+- 162 open days are shared now. 55 more of path 1's days are still read tonight, so the count will have about 217 days, not the nearly 400 named before: only part of what path 2 still reads is among path 1's newer days. It is still one count, when these 55 are there.
+- **`blend` stays path 2's chance,** as fixed. That session's own test of the pictures against the trees alone wasn't passed (+2.7 of 100, 90% [-0.1 to 4.6]), and it leaves the choice to this one. Changing now would be a second choice, so `trees` is not counted here.
+- The 21 reserve days that version 2 still held are out. None of them was in any count here (checked: neither the 59, the 12 nor the 79 days).
+
