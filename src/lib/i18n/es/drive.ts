@@ -88,6 +88,8 @@ export const DRIVE: Record<string, string> = {
   "Not all warnings for this way are known.": "No se conocen todos los avisos para esta ruta.",
   "The forecast alone has no ice, snow, thick fog, rain or strong wind on it, and it can be wrong.": "El pronóstico por sí solo no muestra hielo, nieve, niebla densa, lluvia ni viento fuerte, y puede equivocarse.",
   "Not all warnings are known: one may also be out where none is shown.": "No se conocen todos los avisos: puede haber uno también donde no aparece ninguno.",
+  "Out on this way now, but set to end before you'd be there: {list}. That can be extended.": "Vigente ahora en esta ruta, pero debería terminar antes de que pases: {list}. Se puede prolongar.",
+  "Not everything out on this way now is sure to be over by then. The bars show the forecast alone.": "No es seguro que todo lo vigente ahora en esta ruta haya terminado para entonces. Las barras muestran solo el pronóstico.",
   "on part of it": "en una parte",
   "right now": "ahora mismo",
   "Worst part in the forecast": "El peor tramo del pronóstico",

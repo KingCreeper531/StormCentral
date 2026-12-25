@@ -156,6 +156,28 @@ describe("a trip", () => {
     });
   });
 
+  describe("what is out now and set to end before they'd be there", () => {
+    const leaving = (alerts: WeatherAlert[], kinds = [[0, 0, 0]]) => makeTrip(answer(kinds), doors(answer(kinds)), LEAVE + 3 * HOUR, { alerts, incomplete: false, checked: LEAVE }, town);
+    const until = (hours: number) => ({ expires: new Date(LEAVE + hours * HOUR).toISOString() });
+    it("is told, a tornado watch and a flood warning alike, and shown at its stretches", async () => {
+      for (const event of ["Tornado Watch", "Flood Warning"]) {
+        const t = await leaving([alert(event, 0, 2, { ...until(2), ends: new Date(LEAVE + 2 * HOUR).toISOString() })]);
+        expect([t.now, t.warnings, t.over.map((w) => [w.event, w.ends])]).toEqual([[], [], [[event, LEAVE + 2 * HOUR]]]);
+        expect(t.stretches![0]!.warned).toEqual([{ event, act: false, then: false, whole: true }]);
+      }
+    });
+    it("isn't told twice, and not when it's elsewhere, over or still to begin", async () => {
+      expect((await leaving([alert("Tornado Watch", 0, 2, until(9))])).over).toEqual([]);
+      expect((await leaving([alert("Tornado Warning", 0, 2, until(1))])).over).toEqual([]);
+      expect((await leaving([alert("Tornado Watch", 30, 40, until(2)), alert("Flood Watch", 0, 2, until(-2)), alert("Wind Advisory", 0, 2, { onset: new Date(LEAVE + 20 * HOUR).toISOString(), ...until(30) })])).over).toEqual([]);
+    });
+    it("lets no time be better while it's a storm watch", async () => {
+      const kinds = [[snow, snow, snow], [0, 0, 0]];
+      expect((await leaving([alert("Severe Thunderstorm Watch", 0, 2, until(2))], kinds)).better).toBeNull();
+      expect((await leaving([alert("Wind Advisory", 0, 2, until(2))], kinds)).better).toBe(1);
+    });
+  });
+
   it("says when the way goes through another country", async () => {
     const angle = await makeTrip(answer([[0, 0]]), [{ lat: 48.9, lon: -95.31 }, { lat: 49.37, lon: -95.15 }], LEAVE, { alerts: [], incomplete: false, checked: LEAVE }, town);
     expect(angle.abroad).toEqual(["Canada"]);

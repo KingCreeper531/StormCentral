@@ -129,6 +129,13 @@ export function DrivePage() {
   const result = useRef<HTMLDivElement>(null);
   // The last answer stays while the same way is looked at again, and when that fails: a warning known to be out is never taken away for "Looking…".
   const [shown, setShown] = useState<{ trip: Trip; q: Question } | null>(null);
+  // How old the list is goes by a timer too: a device's clock that's slow would never make it old.
+  const [aged, setAged] = useState<Trip | null>(null);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setAged(shown.trip), Math.max(0, OLD_MS - shown.trip.age));
+    return () => clearTimeout(timer);
+  }, [shown]);
   const trip = useMutation({ mutationFn: ask, retry: false, gcTime: 0, onSuccess: (got, q) => setShown({ trip: got, q }) });
   // To what was asked for, for the keyboard and for screen readers.
   useEffect(() => {
@@ -143,8 +150,8 @@ export function DrivePage() {
   };
   const again = (q: Question, at: number) => {
     setMissing(false);
-    if (at !== q.leave) setLeave(fieldTime(at));
-    trip.mutate({ ...q, leave: Math.max(at, trueNow()) });
+    // The field changes with the answer: until then, and when none comes, the trip below is the one from before.
+    trip.mutate({ ...q, leave: Math.max(at, trueNow()) }, { onSuccess: () => at !== q.leave && setLeave(fieldTime(at)) });
   };
   const error = missing ? t("Pick both places from the list.") : trip.isError ? t(WRONG[trip.error.message] ?? "The weather and the warnings along the way aren't available right now. Try again later.") : null;
 
@@ -189,14 +196,14 @@ export function DrivePage() {
       )}
       {shown && (
         <div ref={result} tabIndex={-1} className="scroll-mt-20 outline-none">
-          <TripView trip={shown.trip} from={shown.q.from.name} to={shown.q.to.name} now={now} onLeave={(at) => again(shown.q, at)} onAgain={() => again(shown.q, shown.q.leave)} />
+          <TripView trip={shown.trip} from={shown.q.from.name} to={shown.q.to.name} now={now} aged={aged === shown.trip} onLeave={(at) => again(shown.q, at)} onAgain={() => again(shown.q, shown.q.leave)} />
         </div>
       )}
     </>
   );
 }
 
-export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip; from: string; to: string; now: number; onLeave: (at: number) => void; onAgain: () => void }) {
+export function TripView({ trip, from, to, now, aged, onLeave, onAgain }: { trip: Trip; from: string; to: string; now: number; aged: boolean; onLeave: (at: number) => void; onAgain: () => void }) {
   const t = useT();
   const units = useAppStore((s) => s.units);
   const f = formatters(units);
@@ -219,8 +226,8 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
   );
   const top = Math.max(1, ...trip.times.map((x) => x.score ?? 0));
   const checked = trip.checked === null ? null : clock(t, trip.checked, trip.zones[0], now);
-  const old = trip.checked !== null && now - trip.checked > OLD_MS;
-  const alerted = trip.now.length > 0 || trip.warnings.length > 0;
+  const old = trip.checked !== null && (aged || now - trip.checked > OLD_MS);
+  const alerted = trip.now.length > 0 || trip.over.length > 0 || trip.warnings.length > 0;
   /** Why no list here says that there's nothing (more), and no time is called better. */
   const unsure = [trip.checked === null ? t("The warnings couldn't be checked.") : trip.incomplete && t("Some warnings couldn't be checked, so there may be more."), ...trip.abroad.map((c) => t("Part of the way is in {country}, where neither warnings nor the forecast are checked.", { country: t(c) })), old && t("The warnings are from {time}. New ones may be out since.", { time: checked! })].filter((x) => typeof x === "string");
   const better = trip.better === null || unsure.length > 0 ? null : trip.times[trip.better]!;
@@ -228,6 +235,7 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
     if (trip.now.length) return t("A warning to act on is out on this way right now, so no time is called better. Look again when it's over.");
     if (unsure.length) return t("Not all warnings are known, so no time is called better.");
     const mine = trip.times[0]!;
+    if (trip.over.length) return t("Not everything out on this way now is sure to be over by then. The bars show the forecast alone.");
     if (trip.times.some((x, i) => i > 0 && x.score !== null && x.score <= mine.score! * 0.5) && mine.score! >= 8) return t("Later the forecast has less of it, but warnings, watches or advisories are still in effect on the way.");
     if (mine.warned) return t("Warnings, watches or advisories are in effect when you'd be there. The bars show the forecast alone.");
     return trip.times.some((x) => x.score === null) ? t("None of the times the forecast reaches is clearly better.") : t("No other time in the next 12 hours is clearly better.");
@@ -241,8 +249,15 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
           {x}
         </p>
       ))}
+      {trip.over.length > 0 && (
+        <p className={cn("text-sm font-medium text-ink", (trip.warnings.length > 0 || unsure.length > 0) && "mt-2")}>
+          {t("Out on this way now, but set to end before you'd be there: {list}. That can be extended.", {
+            list: new Intl.ListFormat(t.locale, { type: "unit", style: "long" }).format(trip.over.map((w) => (w.ends === null ? eventName(t.lang, w.event) : t("{event} until {time}", { event: eventName(t.lang, w.event), time: clock(t, w.ends, w.zone, now) })))),
+          })}
+        </p>
+      )}
       {!unsure.length && !alerted && <p className="text-sm text-ink">{t("The National Weather Service has no warnings, watches or advisories out now for the places and times of this trip.")}</p>}
-      {!unsure.length && !trip.warnings.length && alerted && <p className="text-sm text-ink">{t("None of those out now should still be in effect when you'd be there, but one can be extended.")}</p>}
+      {!unsure.length && !trip.warnings.length && !trip.over.length && alerted && <p className="text-sm text-ink">{t("None of those out now should still be in effect when you'd be there, but one can be extended.")}</p>}
       <p className="mt-2 text-sm text-ink-2">{t("Not listed here: other statements, and alerts about surf, frost or air quality.")}</p>
       {checked && <p className="mt-1 text-sm text-ink-2">{t("Checked at {time}. New ones can come at any time, also after you leave.", { time: checked })}</p>}
     </Section>
@@ -318,7 +333,7 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
                     </span>
                   ))}
                   <span className="block text-sm text-ink-2">
-                    {[s.kinds === null ? t("No forecast this far ahead") : s.kinds.length ? kindsText(t, s, strong) : !s.warned.length && t("No rain, snow or ice in the forecast"), s.low !== null && s.high !== null && (Math.round(s.high - s.low) < 2 ? f.temp(s.high) : t("{a} to {b}", { a: f.temp(s.low), b: f.temp(s.high) }))].filter(Boolean).join(", ")}
+                    {[s.kinds === null ? t("No forecast this far ahead") : s.kinds.length ? kindsText(t, s, strong) : !s.warned.length && !unsure.length && t("No rain, snow or ice in the forecast"), s.low !== null && s.high !== null && (Math.round(s.high - s.low) < 2 ? f.temp(s.high) : t("{a} to {b}", { a: f.temp(s.low), b: f.temp(s.high) }))].filter(Boolean).join(", ")}
                   </span>
                   {i === trip.worst && (
                     <span className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-ink">

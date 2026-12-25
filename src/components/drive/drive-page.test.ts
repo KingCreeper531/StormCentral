@@ -11,11 +11,11 @@ const HOUR = 3_600_000;
 const stretch = (from: number, warned: StretchAlert[] = []): Stretch => ({ from, to: from + 1800, fromKm: from / 40, toKm: from / 40 + 45, start: "Norman, OK", end: "Moore, OK", zone: "America/Chicago", kinds: [], iceNearby: false, low: 20, high: 24, warned });
 const calm: Trip = {
   leave: NOW, seconds: 3600, km: 90, roads: ["I 35"], off: [0, 0], around: [], unchecked: [], zones: ["America/Chicago", "America/Chicago"], stretches: [stretch(0), stretch(1800)], worst: null, cold: false, thunderUnknown: false, run: NOW - 3 * HOUR,
-  warnings: [], now: [], incomplete: false, abroad: [], checked: NOW, times: Array.from({ length: 13 }, (_, i) => ({ leave: NOW + i * HOUR, score: i ? 0 : 12, warned: false })), better: 1,
+  warnings: [], now: [], over: [], incomplete: false, abroad: [], checked: NOW, age: 0, times: Array.from({ length: 13 }, (_, i) => ({ leave: NOW + i * HOUR, score: i ? 0 : 12, warned: false })), better: 1,
 };
 const warning = (event: string, act: boolean): TripWarning => ({ event, act, ends: NOW + HOUR, zone: "America/Chicago", parts: [{ from: 45, to: 90 }] });
 const on = (event: string, act: boolean, then = true): StretchAlert => ({ event, act, then, whole: true });
-const draw = (trip: Partial<Trip>, now = NOW) => renderToStaticMarkup(createElement(TripView, { trip: { ...calm, ...trip }, from: "Norman, OK", to: "Dallas, TX", now, onLeave: () => {}, onAgain: () => {} })).replace(/&#x27;/g, "'");
+const draw = (trip: Partial<Trip>, now = NOW, aged = false) => renderToStaticMarkup(createElement(TripView, { trip: { ...calm, ...trip }, from: "Norman, OK", to: "Dallas, TX", now, aged, onLeave: () => {}, onAgain: () => {} })).replace(/&#x27;/g, "'");
 /** What may only stand there when every warning is known and none is out. */
 const NONE = /has no warnings, watches or advisories out|The forecast has no ice/;
 const BETTER = /Leaving at .* instead|clearly less bad/;
@@ -34,7 +34,7 @@ describe("the weather along a drive", () => {
         const html = draw({ ...trip, better }, now);
         expect(html).toMatch(why);
         expect(html).toMatch(/one may also be out where none is shown/);
-        for (const calmWords of [NONE, BETTER, GO]) expect(html).not.toMatch(calmWords);
+        for (const calmWords of [NONE, BETTER, GO, /No rain, snow or ice/]) expect(html).not.toMatch(calmWords);
         // Before the forecast.
         expect(html.indexOf("Warnings where you'd be")).toBeLessThan(html.indexOf("Norman, OK to Dallas, TX"));
       }
@@ -42,6 +42,22 @@ describe("the weather along a drive", () => {
     // Nor that warnings are checked on the stretch without a road, when that's the one abroad.
     expect(draw({ off: [0, 40] })).toMatch(/only warnings are checked there/);
     expect(draw({ off: [0, 40], abroad: ["Canada"] })).not.toMatch(/only warnings are checked there/);
+  });
+
+  it("knows an old list also where the device's clock is slow", () => {
+    const html = draw({}, NOW - HOUR, true);
+    expect(html).toMatch(/The warnings are from/);
+    for (const calmWords of [NONE, BETTER, GO]) expect(html).not.toMatch(calmWords);
+  });
+
+  it("names a watch or a flood warning that's out now, though it's set to end before they'd be there", () => {
+    for (const event of ["Tornado Watch", "Flood Warning"]) {
+      const html = draw({ over: [warning(event, false)], stretches: [stretch(0, [on(event, false, false)]), stretch(1800)], better: null });
+      expect(html).toContain(`Out on this way now, but set to end before you'd be there: ${event} until 4:00 PM. That can be extended.`);
+      expect(html).toContain(`${event}, right now`);
+      expect(html).not.toMatch(/Don't drive into it/);
+      for (const calmWords of [NONE, BETTER, GO]) expect(html).not.toMatch(calmWords);
+    }
   });
 
   it("draws a stretch under a warning in its own colour, with its name and without calm words", () => {

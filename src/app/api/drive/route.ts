@@ -62,6 +62,6 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
   const old = alerts.asOf !== undefined && now - alerts.asOf > OLD_MS;
   // Neither the list nor a single warning: nothing was looked at.
   const none = alerts.missing === null && !alerts.alerts.length;
-  const trip = await makeTrip(answer.body, [from, to], leave, { alerts: alerts.alerts, incomplete: old || alerts.missing === null || alerts.missing.length > 0, checked: none ? null : (alerts.asOf ?? now) }, (p) => townNear(p).catch(() => null));
+  const trip = await makeTrip(answer.body, [from, to], leave, { alerts: alerts.alerts, incomplete: old || alerts.missing === null || alerts.missing.length > 0, checked: none ? null : (alerts.asOf ?? now), age: now - (alerts.asOf ?? now) }, (p) => townNear(p).catch(() => null));
   return Response.json(trip, { headers: { "Cache-Control": "no-store" } });
 }

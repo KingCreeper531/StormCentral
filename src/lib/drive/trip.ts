@@ -2,7 +2,7 @@
 import type { WeatherAlert } from "../api/types";
 import { alertCategory, calledEvent } from "../alerts";
 import type { LatLon } from "../geo";
-import { slabLevel } from "../warning-advice";
+import { isStormWatch, slabLevel } from "../warning-advice";
 import { abroadOn } from "./abroad";
 import { alertsAlong, type AlertAlong, type DrivePoint, endOf, hasOutline } from "./alerts-along";
 import type { DriveAnswer } from "./answer";
@@ -75,15 +75,19 @@ export interface Trip {
   warnings: TripWarning[];
   /** To take cover from, out right now anywhere on the way, whenever they'd be there. */
   now: TripWarning[];
+  /** The others out right now on the way that should have ended by the time they're there: a watch can be extended, and a flooded road stays flooded. */
+  over: TripWarning[];
   /** Some warnings couldn't be had: then none of the lists says that there are no others. */
   incomplete: boolean;
   /** Countries the way goes through where nobody's warnings are looked at. As with `incomplete`, no list is the whole one then. */
   abroad: ("Canada" | "Mexico")[];
   /** When the warnings were last looked at (epoch ms); null when they couldn't be at all. */
   checked: number | null;
+  /** How old that was when this was answered (ms). */
+  age: number;
   /** Leaving an hour later each: how bad the forecast is on the way (null where it doesn't reach, or not for thunderstorms when those count), and whether a warning, watch or advisory is in effect. */
   times: { leave: number; score: number | null; warned: boolean }[];
-  /** The first of those that is clearly better and has nothing in effect on the way. None while a warning to take cover from is out on it, or some couldn't be checked. */
+  /** The first of those that is clearly better and has nothing in effect on the way. None while a warning to take cover from or a storm watch is out on it, or some couldn't be checked. */
   better: number | null;
 }
 
@@ -172,6 +176,7 @@ export interface WarningsNow {
   alerts: readonly WeatherAlert[];
   incomplete: boolean;
   checked: number | null;
+  age?: number;
 }
 
 /** The second: the places somebody asked for, which may lie far from the first and last road there is. */
@@ -191,8 +196,11 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   const there = along(leave);
   // As if they were everywhere at once, now.
   const still = whole.map(([lat, lon, , km]) => [lat, lon, 0, km] as DrivePoint);
-  const now = byName(alertsAlong(still, warnings.checked ?? leave, alerts.filter(isAct)), zoneAt);
+  const out = alertsAlong(still, warnings.checked ?? leave, alerts);
+  const now = byName(out.filter((x) => isAct(x.alert)), zoneAt);
   const then = byName(there, zoneAt);
+  const later = new Set(there.map((x) => x.alert));
+  const over = byName(out.filter((x) => !isAct(x.alert) && !later.has(x.alert)), zoneAt);
   const abroad = abroadOn(whole);
 
   const cold = !!weather && (weather.temp.some((v) => v === null || v <= COLD) || weather.kinds[0]!.some((b) => kindsOf(b).some((k) => k === "iceLikely" || k === "icePossible")));
@@ -220,7 +228,7 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
         const [start, end] = await Promise.all([town({ lat: a[0], lon: a[1] }), town({ lat: b[0], lon: b[1] })]);
         const low = temps.length ? Math.min(...temps) : null;
         // Of ice both "likely" and "possible" would say the same twice.
-        return { from, to, fromKm, toKm, start, end, zone: places[first]!.zone, kinds: kinds?.filter((k) => !(k === "icePossible" && kinds.includes("iceLikely")) && !(k === "someSnow" && kinds.includes("snow"))) ?? null, iceNearby: !!kinds?.includes("icePossible") && !kinds.includes("iceLikely") && low !== null && low > TOO_WARM, low, high: temps.length ? Math.max(...temps) : null, warned: alertsOn({ fromKm, toKm }, g === groups.length - 1, then, now) };
+        return { from, to, fromKm, toKm, start, end, zone: places[first]!.zone, kinds: kinds?.filter((k) => !(k === "icePossible" && kinds.includes("iceLikely")) && !(k === "someSnow" && kinds.includes("snow"))) ?? null, iceNearby: !!kinds?.includes("icePossible") && !kinds.includes("iceLikely") && low !== null && low > TOO_WARM, low, high: temps.length ? Math.max(...temps) : null, warned: alertsOn({ fromKm, toKm }, g === groups.length - 1, then, [...now, ...over]) };
       }),
     );
     const badness = groups.map(([first, final]) => bits.slice(first, final + 1).reduce((n, b) => n + weigh(b), 0));
@@ -237,7 +245,7 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
       return { leave: at, score: unknown ? null : all.reduce((n, b) => n + weigh(b), 0), warned: (i ? along(at) : there).length > 0 };
     });
     const mine = times[0]!.score;
-    if (mine !== null && mine >= WORTH && !incomplete && !abroad.length && !now.length) {
+    if (mine !== null && mine >= WORTH && !incomplete && !abroad.length && !now.length && !over.some(isStormWatch)) {
       const found = times.findIndex((t, i) => i > 0 && t.score !== null && t.score <= mine * CLEARLY && !t.warned);
       if (found > 0) better = found;
     }
@@ -260,9 +268,11 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
     run: weather?.run ?? null,
     warnings: then,
     now,
+    over,
     incomplete,
     abroad,
     checked: warnings.checked,
+    age: warnings.age ?? 0,
     times,
     better,
   };
