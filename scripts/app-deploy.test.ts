@@ -77,7 +77,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
       // As the real one, it stays while what it started runs.
-      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; "$@"',
+      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; AS_USER=1 "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
@@ -90,6 +90,11 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     for (const [name, body] of Object.entries(stubs)) {
       writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`);
       chmodSync(path.join(bin, name), 0o755);
+    }
+    // What changes files, noted when root does it itself (without runuser).
+    for (const tool of ["chmod", "chown", "cp", "install", "ln", "mkdir", "mv", "rm", "tee", "touch"]) {
+      const real = spawnSync("bash", ["-c", `type -P ${tool}`], { encoding: "utf8" }).stdout.trim();
+      writeFileSync(path.join(bin, tool), `#!/bin/bash\n[ -n "$AS_USER" ] || echo "${tool} $*" >>${dir}/as-root\nexec ${real} "$@"\n`, { mode: 0o755 });
     }
     git("init", "-q", "-b", "main");
   });
@@ -365,6 +370,15 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(readFileSync(program, "utf8")).toBe("off while packed");
     expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
     for (const f of ["paused", "map-off"]) rmSync(path.join(dir, f));
+  });
+
+  it("never writes to the app's folder as root: its user could put a link there to any file of the server", () => {
+    // Through all of the updates above: good and bad ones, rolled back, cleaned up after.
+    expect(readdirSync(path.join(app, "releases")).length).toBeGreaterThan(1);
+    expect(existsSync(path.join(dir, "as-root")) ? readFileSync(path.join(dir, "as-root"), "utf8") : "").toBe("");
+    // Nor does the shell itself.
+    const lines = readFileSync(path.join(dir, "deploy.sh"), "utf8").split("\n");
+    expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l))).toEqual([]);
   });
 
   it("waits for another update when somebody asked for one, and then does its own", () => {

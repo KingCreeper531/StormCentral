@@ -78,6 +78,8 @@ jobs:
           printf '[Service]\nNice=10\n' | sudo tee $units/ollama.service.d/stormcentral.conf > /dev/null
           echo YT_STREAM_KEY=ci-dummy-key | sudo tee /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env > /dev/null
           printf 'YT_STREAM_KEY=ci-dummy-key\nAI=yes\n' | sudo tee -a /etc/stormcentral/setup.env > /dev/null
+          # Root's code lay among the app user's files.
+          sudo mkdir -p /opt/stormcentral/StormCentral/vps
           sudo -u stormcentral mkdir /tmp/org.chromium.Chromium.old123 /tmp/playwright-artifacts-old123
           sudo systemctl daemon-reload
           sudo systemctl enable --now stormcentral-stream stormcentral-stream-vertical stormcentral-stream-restart.timer ollama
@@ -93,7 +95,7 @@ jobs:
           grep -q 'The live stream is gone from this server' /tmp/again.txt
           grep -q '^Now running' /tmp/again.txt
           test -z "$(systemctl list-unit-files --no-legend 'stormcentral-stream*'; systemctl list-units --all --no-legend 'stormcentral-stream*')"
-          for f in /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env /opt/stormcentral/stream /opt/stormcentral/browsers \
+          for f in /opt/stormcentral/StormCentral /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env /opt/stormcentral/stream /opt/stormcentral/browsers \
             /tmp/org.chromium.Chromium.old123 /tmp/playwright-artifacts-old123 $units/ollama.service.d; do sudo test ! -e "$f"; done
           test "$(systemctl is-enabled ollama) $(systemctl is-active ollama)" = "disabled inactive"
           sudo grep -x APP_DOMAIN=app.test /etc/stormcentral/setup.env
@@ -120,6 +122,9 @@ jobs:
           curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
       - name: Settings that Caddy doesn't take leave the app and Caddy as they are
         run: |
+          # Ubuntu's own updates can hold the installer up for minutes, and by then the timer would have built main and
+          # restarted the app: that's not what is looked at here.
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
           before=$(sudo md5sum /etc/caddy/Caddyfile)
           pid=$(systemctl show -p MainPID --value stormcentral-app)
           refused() { # refused "What it says" (what is wrong is in setup.env)
@@ -200,6 +205,27 @@ jobs:
           # ...and nothing else.
           if ahead | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep a stray piece as a main screen"; exit 1; fi
           if page -o /dev/null -D - -H 'next-router-prefetch: 1' https://app.test/news | grep -iE '^cloudflare-cdn|s-maxage'; then echo "::error::Cloudflare could keep a whole page as a main screen's data"; exit 1; fi
+      - name: What the web app's user puts into its folder doesn't make root write anywhere else
+        # As if somebody had got into the app: links in the places where an update writes.
+        run: |
+          app=/opt/stormcentral/app
+          as() { sudo -u stormcentral "$@"; }
+          sudo mkdir -p /srv/root/folder && echo untouched | sudo tee /srv/root/program /srv/root/file > /dev/null
+          before=$(sudo find /srv/root -printf '%p %u %s\n' | sort)
+          as mv $app/deployed $app/deployed.away; as mv $app/places $app/places.away
+          as ln -sfn /srv/root/program $app/mosaic.mjs.new
+          as ln -s /srv/root/file $app/deployed
+          as ln -s /srv/root/folder $app/places
+          sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
+          test "$before" = "$(sudo find /srv/root -printf '%p %u %s\n' | sort)"
+          grep -qx untouched /srv/root/program && grep -qx untouched /srv/root/file
+          as rm $app/mosaic.mjs.new $app/places && as mv $app/places.away $app/places
+          sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
+          curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | grep -q '"ok":true'
+          # Nor can it put anything beside the code that the setup runs as root, in it or in a folder above it.
+          for d in $(find /usr/local/lib/stormcentral-code -type d -not -path '*/.git/*') /usr/local/lib /usr/local /usr /; do
+            if as test -w "$d"; then echo "::error::The app's user can write to $d"; exit 1; fi
+          done
       - name: Our own radar map stays off after the command that the setup prints for that
         run: |
           # Off for good, not until the next look for updates. (With the lock taken, that look ends at once, as when there's nothing new.)
