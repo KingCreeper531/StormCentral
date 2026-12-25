@@ -29,6 +29,7 @@ import stack
 import train as T
 from network import coordinates, scale
 from truth import km
+from turn import turning
 
 # A scan is looked at when its Level III files are there, at most so long after its start.
 WAIT_S, KDP_S = 900, 300
@@ -63,6 +64,18 @@ def version(folder, conf):
     return marks.sha(json.dumps(parts, sort_keys=True).encode())
 
 
+class Trees:
+    """The second step as small trees, their inputs in the order of stack.USE."""
+
+    def __init__(self, path, way):
+        import lightgbm as lgb
+
+        self.names, self.m = stack.USE[way], lgb.Booster(model_file=path)
+
+    def __call__(self, x):
+        return self.m.predict(x, num_threads=1)
+
+
 class Model:
     def __init__(self, folder, conf):
         import lightgbm as lgb
@@ -73,7 +86,11 @@ class Model:
                 raise SystemExit(f"{f} isn't the frozen file")
         p = lambda k: os.path.join(folder, conf[k])
         self.trees = lgb.Booster(model_file=p("first"))
-        self.line = Line(json.load(open(p("second"))))
+        # "net-line": a line on the first chance, ProbTor and the network. "2net-turn": trees, network and measured rotation at both places.
+        self.way = conf.get("way", "net-line")
+        self.line = Line(json.load(open(p("second")))) if self.way == "net-line" else Trees(p("second"), self.way)
+        # Holds the decoder's memory down (path 1's measurement: the same results, a little slower).
+        os.environ.setdefault("NODE_OPTIONS", "--max-old-space-size=128 --max-semi-space-size=2")
         o = ort.SessionOptions()
         o.intra_op_num_threads = o.inter_op_num_threads = 1
         o.enable_cpu_mem_arena = False  # hands memory back between scans; the results are the same
@@ -121,6 +138,7 @@ class Loop:
         """first: numbers of storms count from here, so that a second start never uses one again."""
         self.feed, self.model, self.book, self.folder = feed, model, book, folder
         self.size = []
+        self.kept = [*netjoin.NAMES] if model.way == "net-line" else [*netjoin.NAMES, *netjoin.TURN, *("2" + k for k in (*netjoin.NAMES, *netjoin.TURN))]
         self.now_, self.storms = W.Now(folder), Storms(first)
         self.since = {}  # storm → when it was first worth a look
         self.on, self.was, self.looks, self.done, self.waits = {}, {}, [], set(), []
@@ -200,10 +218,10 @@ class Loop:
             for k in range(0, len(cells), 8):
                 c = cells[k : k + 8]
                 logit, maps = self.model.net.run(["logit", "heatmap"], {"x": scale(data[k : k + 8]), "coordinates": np.stack([coordinates(b[2] - 30000) for b in c])})
-                for b, z, m in zip(c, logit[:, 0], maps[:, 0]):
+                for b, z, m, x in zip(c, logit[:, 0], maps[:, 0], data[k : k + 8]):
                     # As the batch keeps it: in half precision, and with the time it would have been ready.
                     ready = max(up, end + PIECE_S) + CALC_S if isinstance(self.feed, feeds.Replay) else time.time()
-                    self.looks.append((ready, q, site, b[1], b[2] / 1000, round(float(z), 3), np.asarray(m, "<f2"), None, None))
+                    self.looks.append((ready, q, site, b[1], b[2] / 1000, round(float(z), 3), np.asarray(m, "<f2"), None, np.asarray(turning(x, b[2]), "<f2").reshape(7, 8, 15) if self.model.way != "net-line" else None))
                     self.count["looks"] += 1
             self.feed.finished(site, q)
             self.took("network a scan", a)
@@ -246,24 +264,27 @@ class Loop:
         self.since = {s: t for s, t in self.since.items() if s in self.was}
         # The second step by the batch's own functions, which read a day's files.
         f = self.folder
-        for d in ("table", "first", "nets"):
+        for d in ("table", "first", "nets", "nets2"):
             os.makedirs(f"{f}/{d}", exist_ok=True)
         t = W.pa.Table.from_pandas(q, preserve_index=False).replace_schema_metadata({b"hits": pickle.dumps({}), b"there": b"1"})
         W.pq.write_table(t, f"{f}/table/now.parquet", compression="none")
         np.save(f"{f}/first/all-now.npy", p.astype(np.float32))
-        if os.environ.get("READ") == "tornado":
-            raise SystemExit("this version reads at the list's place")
         day, begins = "now", T.O.begins
         T.O.begins = lambda d: 0 if d == day else begins(d)
         try:
+            os.environ.pop("READ", None)
             netjoin.one((day, self.looks, f"{f}/table", f"{f}/nets"))
+            stack.NETS2 = None
+            if self.model.way[0] == "2":
+                os.environ["READ"], stack.NETS2 = "tornado", f"{f}/nets2"
+                netjoin.one((day, self.looks, f"{f}/table", f"{f}/nets2"))
             x, _, _ = stack.rows(f"{f}/table", f"{f}/first", f"{f}/nets", day)
         finally:
             T.O.begins = begins
         z = self.model.line(np.stack([x[n] for n in self.model.line.names], 1).astype(np.float32))
         z = np.where(p >= self.model.say_from, z, 0)
         self.took("models a file", a)
-        said = q[["_lat", "_lon", "_east", "_north", "_ptor10"]].assign(storm=ids, first=p, second=z, net=x["n_here"], up=up, **{k: x[k] for k in netjoin.NAMES})
+        said = q[["_lat", "_lon", "_east", "_north", "_ptor10"]].assign(storm=ids, first=p, second=z, net=x["n_here"], up=up, **{k: x[k] for k in self.kept})
         return said
 
     def catch_up(self, now):
@@ -281,7 +302,7 @@ class Loop:
         moves them. The marks of any level follow from these."""
         storms = []
         for r in () if said is None else said[said["first"] >= self.model.say_from].to_dict("records"):
-            n = {k[2:]: round(float(r[k]), 4) for k in netjoin.NAMES if np.isfinite(r[k])}
+            n = {k: round(float(r[k]), 4) for k in self.kept if np.isfinite(r[k])}
             storms.append({"id": int(r["storm"]), "lat": round(float(r["_lat"]), 4), "lon": round(float(r["_lon"]), 4), "east": round(float(r["_east"]), 2), "north": round(float(r["_north"]), 2), "first": round(float(r["first"]), 5), "probtor": round(float(r["_ptor10"]), 1), "network": n, "second": round(float(r["second"]), 5)})
         t = self.feed.traffic
         self.size.append(self.book.write(begun, {"ended": round(ended, 1), "clock_off": getattr(self.feed, "off", None), "file": now, "storms": storms, "sources": t.used, "trouble": self.trouble}))
