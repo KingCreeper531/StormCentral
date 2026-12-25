@@ -15,6 +15,8 @@ const GROWN = 14.7;
 export const GUESSED_HEIGHT = 5;
 /** Farther out, a slow phone only gets the ones that stand out. */
 const TALL = 10;
+/** And all of them again where only a few streets fit on the screen: most places have no tall ones. */
+const ALL_FROM = 16;
 /** The radar under them has to be seen: they're a view of a place, never what hides a storm. */
 const OPACITY = 0.6;
 
@@ -50,7 +52,9 @@ export function buildings3dPaint({ dark, satellite }: Pick<Buildings3dLook, "dar
 /** Which ones: not the outline of a building whose parts are drawn, and on a slow phone fewer. */
 export function buildings3dFilter(level: FrameLevel): Json {
   const whole: Json = ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "p"], 1], ["!=", ["get", "hide_3d"], true]];
-  return level === "full" ? whole : ["all", whole, [">=", buildingTop, TALL]];
+  if (level === "full") return whole;
+  const tall: Json = [">=", buildingTop, TALL];
+  return ["all", whole, level === "less" ? ["any", [">=", ["zoom"], ALL_FROM], tall] : tall];
 }
 /** On the slowest they wait for the closer look, where few fit on the screen. */
 export const buildings3dFrom = (level: FrameLevel) => (level === "least" ? 15.5 : BUILDINGS_FROM);

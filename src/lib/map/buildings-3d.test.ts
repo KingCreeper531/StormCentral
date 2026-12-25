@@ -9,7 +9,7 @@ const value = (e: unknown, properties: Record<string, unknown>) => {
   if (made.result !== "success") throw new Error(JSON.stringify(made.value));
   return made.value.evaluate({ zoom: 16 }, { type: "Polygon", properties } as never);
 };
-const drawn = (level: "full" | "less" | "least", properties: Record<string, unknown>) => featureFilter(buildings3dFilter(level) as never, "layers[0].filter").filter({ zoom: 16 } as never, { type: 3, properties } as never);
+const drawn = (level: "full" | "less" | "least", properties: Record<string, unknown>, zoom = 15) => featureFilter(buildings3dFilter(level) as never, "layers[0].filter").filter({ zoom } as never, { type: 3, properties } as never);
 
 describe("buildings in 3D", () => {
   it("are as high as the tile says, ours or CARTO's, and one floor where it doesn't", () => {
@@ -31,6 +31,8 @@ describe("buildings in 3D", () => {
     expect(drawn("less", { h: 9 })).toBe(false);
     expect(drawn("less", {})).toBe(false);
     expect(drawn("less", { h: 10 })).toBe(true);
+    expect(drawn("less", {}, 16)).toBe(true);
+    expect(drawn("least", {}, 16)).toBe(false);
   });
   it("make a valid layer on the source our own basemap has its houses in", () => {
     const style = ownStyle({ look: "dark", lang: "en", origin: "https://example.com" });
