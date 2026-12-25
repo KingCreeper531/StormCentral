@@ -5,7 +5,7 @@ to the full hour, at most 15 minutes from it. In brackets the range by days (95 
 
 ## The nearest airport
 
-38 pairs of airports (two of 40 had no complete data), January, April, July and October 2026, 110,905 hours. So many of 100, January and
+40 pairs of airports, January, April, July and October 2026 (one month's forecast is missing at each of three places), 110,905 hours. So many of 100, January and
 July / April and October:
 
 | Distance | Airport wet, forecast dry: it fell at the place | Airport dry, forecast wet: it was dry at the place |
@@ -54,7 +54,7 @@ By the rule:
 - The place is always an airport. "At the full hour" can be 15 minutes off, and a shower is over by then.
 - Airport machines miss some drizzle and light snow: part of "nothing fell" did fall.
 - Snow is hardly in the radar count, and the temperature isn't in it: Radar's own sentence goes by both (lib/radar/reading-words.ts).
-- 13 of the 18 cases without an echo had only drizzle in the forecast.
+- 14 of the 18 cases without an echo had only drizzle in the forecast.
 
 ## To repeat
 

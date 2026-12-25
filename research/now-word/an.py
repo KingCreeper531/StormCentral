@@ -26,8 +26,8 @@ for a,b,km in P:
             j=bisect.bisect_right(tb,t)-1
             if not near or j<0 or t-tb[j]>3600: continue
             k=min(near,key=lambda k:abs(ta[k]-t))
-            R.append((km,m,D.datetime.fromtimestamp(t,U).date(),wet(wa[k]),c>=51 and mm>=.1,wet(wb[j]),c,wb[j]))
-print(len(R),"hours, pairs",len({r[0] for r in R}))
+            R.append((km,m,D.datetime.fromtimestamp(t,U).date(),wet(wa[k]),c>=51 and mm>=.1,wet(wb[j]),c,a[0]))
+print(len(R),"hours, pairs",len({r[7] for r in R}))
 for lo,hi in((0,10),(10,20),(20,30),(30,41)):
     for nm,ms in(("Jan+Jul",(1,7)),("Apr+Oct",(4,10))):
         q=[r for r in R if lo<=r[0]<hi and r[1] in ms]
