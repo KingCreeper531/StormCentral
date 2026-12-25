@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
@@ -41,6 +42,9 @@ const INPUT =
 const WINDOWS = [6, 12, 24, 48] as const;
 const GROUPS: MetricGroup[] = ["Daily", "UAV pilot", "Angler", "Air quality"];
 const noSubscribe = () => () => {};
+
+/** Only loaded when someone opens it. */
+const PracticeHost = dynamic(() => import("./practice-host"), { ssr: false });
 
 type Permission = NotificationPermission | "unsupported" | "unknown";
 
@@ -782,6 +786,35 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
  * Notification settings, saved places and custom alerts: the /alerts page, and the Alerts part of Settings (`inside` its
  * list of sections). Stored on this device, and on the account when it syncs.
  */
+/** The practice warning: opened by a tap here and by nothing else. */
+function PracticePanel() {
+  const t = useT();
+  const [state, setState] = useState<"closed" | "open" | "bar">("closed");
+  const button = useRef<HTMLButtonElement>(null);
+  // The focus was on the button: what covered the page is gone from it by the next moment, and can't give it back itself.
+  const toButton = useCallback(() => void setTimeout(() => button.current?.focus({ preventScroll: true })), []);
+  const close = useCallback(
+    (back: boolean) => {
+      setState("closed");
+      if (back) toButton();
+    },
+    [toButton],
+  );
+  const bar = useCallback(() => {
+    setState("bar");
+    toButton();
+  }, [toButton]);
+  return (
+    <Section title={t("Practice")}>
+      <p className="note">{t("Try out a tornado warning before a real one comes: a real tornado's radar moves over your town, you go to your safe place, and see how long it took.")}</p>
+      <Button ref={button} size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 whitespace-normal" onClick={() => setState("open")}>
+        {t("Practice a tornado warning")}
+      </Button>
+      {state !== "closed" && <PracticeHost bar={state === "bar"} onBar={bar} onClose={close} />}
+    </Section>
+  );
+}
+
 export function AlertsSettings({ inside = false }: { inside?: boolean }) {
   const hydrated = useAlertsStore((s) => s.hydrated);
   const notifications = usePermission();
@@ -795,6 +828,7 @@ export function AlertsSettings({ inside = false }: { inside?: boolean }) {
       <MoreAlertsPanel notifications={notifications} />
       <PlacesPanel />
       <RulesPanel notifications={notifications} />
+      <PracticePanel />
       <p className="page-section note pt-4">{synced
           ? t("Places and alerts are synced with your account. Notifications can be late or missed; always follow official warnings.")
           : t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>
