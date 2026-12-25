@@ -503,3 +503,21 @@ The parent session has decided (05:33 UTC): the freeze of 78cd3b3c stands. The v
 
 ### The join didn't pass (2026-12-25, 06:55 UTC, counted by tornado-together, cb45ded8 there)
 232 open days that both paths share, 2.7 marks a day: idea 6 alone 41.0 of 100 right, path 2 alone 37.2, the joined line 43.7; +2.7 over idea 6 (99% range -1.5 to 5.4). Not above zero, so there is no version 2 from it. **Version 1 stays idea 6 alone, frozen in 78cd3b3c,** and is the one for the exam. The keeper runs that on the parent session's word.
+
+### The exam of version 1: passed (run once by the keeper, 2026-12-25, 07:05 to 07:44 UTC; noted here 07:46 UTC)
+**22 right marks to ProbTor's 10.2** at listed storms, 89 marks each, strong level, 55 closed days with 126 tornadoes. A fail would mean something is really wrong, and a pass is what's expected anyway and proves little. The result is in `exam/result-8557051497ab.json`, unchanged from the keeper (SHA-256 416c0aa939f8…), its text on tornado-look-test, `tools/tornado-proof/exam/README.md`.
+
+| | exam | the 420 open days that chose nothing |
+|---|---|---|
+| marks a day | 1.6 | 2.9 |
+| right of 100 | 24.7 (9.1 to 33.3) | 31.1 (27.1 to 35.2) |
+| found of 100 | 20.6 (5.3 to 28.8) | 26.9 (22.2 to 31.6) |
+| EF2 and stronger found | 9 of 13 | 92 |
+| early | 3 of 22 right marks | 76 of 382 |
+| warnings, right of 100 | 17.0 | |
+
+**What isn't good:** two of the block's four limits would have been missed (24.7 instead of 25 right with a low end of 9; the range of the lead over ProbTor begins at -0.04 a day). It is late: 13 of the 22 stand while the tornado is on the ground or just over, and in the middle the first right mark comes 4 minutes after touchdown. The warnings have more right ones at the same number of marks, 43 to 35.5.
+
+**Is that worse than expected?** No. Of 4,779 made-up exams of 55 open days with 100 to 155 tornadoes, 32 of 100 have as few right of 100 marks or fewer, 40 of 100 as few found, 13 of 100 as small a share of early ones. Only the warnings were unusually wrong on these days (2 of 100 made-up exams as low): hard days for everybody. So it neither adds to nor takes from what the open days say, about 88 of 100 for a block, and that figure was a little too good from the start.
+
+Nothing is built on these numbers: version and level stay as frozen. The 55 days are used up for this version and small changes of it.
