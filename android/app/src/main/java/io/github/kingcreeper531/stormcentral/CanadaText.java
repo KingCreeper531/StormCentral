@@ -53,7 +53,12 @@ final class CanadaText {
         JSONArray alerts = answer.optJSONArray("alerts");
         if (alerts == null) return out;
         JSONArray features = new JSONArray();
-        for (int i = 0; i < alerts.length(); i++) if (alerts.optJSONObject(i) != null) features.put(new JSONObject().put("properties", alerts.getJSONObject(i)));
+        for (int i = 0; i < alerts.length(); i++) {
+            JSONObject alert = alerts.optJSONObject(i);
+            // One that can't be told is counted as unread, never left out as if there were none (AlertsWorker.checkWarnings).
+            boolean whole = alert != null && is(alert) && !WarningRules.str(alert, "event").isEmpty();
+            features.put(new JSONObject().put("properties", whole ? alert : JSONObject.NULL));
+        }
         out.put("features", features);
         return answer.optBoolean("partial", false) ? out : out.put("updated", WarningRules.str(answer, "listChanged"));
     }

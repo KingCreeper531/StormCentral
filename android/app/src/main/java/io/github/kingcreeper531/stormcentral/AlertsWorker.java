@@ -438,7 +438,7 @@ public final class AlertsWorker extends Worker {
                 continue;
             }
             // The NWS lists it for this very place: without an outline that's all there is to go by at night.
-            if (!props.has(NightRules.AREA)) props.put(NightRules.AREA, NightRules.around(props, p.lat, p.lon));
+            if (!props.has(NightRules.AREA)) NightRules.placeAt(props, p.lat, p.lon);
             all.add(props);
             if (WarningRules.inEffect(props, now) && (WarningRules.leads(props) || WarningRules.watches(props))) leading++;
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);

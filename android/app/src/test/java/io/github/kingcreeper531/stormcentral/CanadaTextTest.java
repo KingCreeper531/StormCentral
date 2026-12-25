@@ -97,9 +97,14 @@ public class CanadaTextTest {
         JSONObject read = AlertReader.read(CanadaText.asNws(new JSONObject().put("alerts", new JSONArray().put(alert))).getJSONArray("features").get(0));
         assertEquals(alert.toString(), read.toString());
         assertEquals("", NightRules.kind(read));
-        assertEquals(null, NightRules.around(read, 46.1, -64.8));
+        NightRules.placeAt(read, 46.1, -64.8);
+        assertFalse(read.has(NightRules.AREA));
         assertTrue(WarningRules.leads(read));
-        assertFalse(WarningRules.leads(alert.put("event", "Arctic Outflow Warning")));
+        for (String event : new String[] {"Arctic Outflow Warning", "Rainfall Warning"}) assertFalse(WarningRules.leads(alert.put("event", event)));
+        // One that can't be told counts as unread.
+        JSONArray broken = CanadaText.asNws(new JSONObject().put("alerts", new JSONArray().put("x").put(new JSONObject(alert.toString()).put("event", "")).put(new JSONObject().put("event", "Rainfall Warning")))).getJSONArray("features");
+        assertEquals(3, broken.length());
+        for (int i = 0; i < 3; i++) assertEquals(null, AlertReader.read(broken.get(i)));
     }
 
     @Test
