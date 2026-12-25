@@ -28,10 +28,19 @@ export interface Facts {
 export const OLD_MIN = 6;
 export const GONE_MIN = 15;
 
+/** Of the Tornado Warnings that hold a place now, the one to go by: one that says the tornado is there, else the newest (they come newest first). */
+export function leadingWarning<W extends Warning>(holding: readonly W[]): W | null {
+  return holding.find((w) => confirmed(w)) ?? holding[0] ?? null;
+}
+
+function confirmed(w: Warning): boolean {
+  const says = `${w.tag ?? ""} | ${w.source ?? ""}`.toUpperCase();
+  return (/\bOBSERVED\b/.test(w.tag?.toUpperCase() ?? "") || /RADAR[ -]CONFIRMED|CONFIRMED TORNADO/.test(says)) && !/\b(NOT|NO|UNCONFIRMED)\b/.test(says);
+}
+
 /** Why the word "tornado" may be used for what's drawn; null: it may not. */
 export function tornadoBy({ warning, debris, found, scanMin }: Facts): "warning" | "debris" | null {
-  const says = `${warning?.tag ?? ""} | ${warning?.source ?? ""}`.toUpperCase();
-  if (warning && (/\bOBSERVED\b/.test(warning.tag?.toUpperCase() ?? "") || /RADAR[ -]CONFIRMED|CONFIRMED TORNADO/.test(says)) && !/\b(NOT|NO|UNCONFIRMED)\b/.test(says)) return "warning";
+  if (warning && confirmed(warning)) return "warning";
   return debris && found && scanMin !== null && scanMin <= OLD_MIN ? "debris" : null;
 }
 
@@ -57,6 +66,14 @@ export interface Said {
 }
 
 export const SHELTER = "Tornado Warning here: take shelter now, whatever this picture shows.";
+export const SHELTER_INSIDE = "Tornado Warning on this map. Anyone inside its red line: take shelter now, whatever this picture shows.";
+export const NO_WARNING = "No Tornado Warning on this map at this minute. That doesn't make it safe.";
+
+/** The line above everything: whether the rotation's place is warned, and how many Tornado Warnings the map shows anywhere. Undefined: they couldn't be read. */
+export function shelterLine(here: boolean, onMap: number | undefined): { text: string; warned: boolean } {
+  if (onMap === undefined) return { text: "The official warnings couldn't be read. Check weather.gov.", warned: false };
+  return here ? { text: SHELTER, warned: true } : onMap ? { text: SHELTER_INSIDE, warned: true } : { text: NO_WARNING, warned: false };
+}
 export const NOT_SAFE = "Outside the area isn't a safe place. It misses about one in ten, and other storms can form.";
 export const MOSTLY = "Most rotating storms never make a tornado, and some tornadoes come without strong rotation on radar.";
 const NOT_NOTHING = "That doesn't mean nothing is there.";

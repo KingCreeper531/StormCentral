@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 /**
  * Follows the rotation through the scans that read.ts wrote and holds it against the surveys (RULES.md).
  *   node count.mjs choose <folder of choose> <out settings.json>

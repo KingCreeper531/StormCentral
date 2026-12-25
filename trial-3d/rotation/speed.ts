@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 /**
  * How long the work for one lowest scan takes on a device: unpack, read, unfold, find, follow, debris. In a browser.
  * Built by speed.sh, which also puts the scan's own pieces of the file beside it.

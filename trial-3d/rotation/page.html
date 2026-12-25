@@ -8,12 +8,12 @@
 #replay{position:absolute;left:.6rem;top:.6rem;z-index:2;background:var(--page);color:var(--ink);border:1px solid var(--ink);border-radius:6px;padding:.3rem .6rem;font-weight:600;font-size:.9rem;max-width:calc(100% - 4.5rem)}
 h1{font-size:1.25rem;line-height:1.25;margin:0 0 .2rem}h2{font-size:1rem;margin:1.3rem 0 .4rem}p{margin:.35rem 0}.q{color:var(--ink2)}.small{font-size:.875rem}
 #now{border:1px solid var(--line);border-radius:6px;padding:.6rem .75rem;margin:.6rem 0;background:var(--s2)}#now h2{margin:0 0 .2rem;font-size:1.1rem}
-#shelter{border:1px solid var(--warn);background:var(--warnbg);border-radius:6px;padding:.55rem .75rem;font-weight:600}#shelter[hidden]{display:none}
+#shelter{border:1px solid var(--warn);background:var(--warnbg);border-radius:6px;padding:.55rem .75rem;font-weight:600}#shelter.none{border-color:var(--line);background:none;font-weight:400;color:var(--ink2)}#shelter{min-height:7.1rem;display:flex;align-items:center;margin:.5rem 0}
 input[type=range]{width:100%;height:2.4rem;accent-color:var(--accent)}#clock{font-size:1.15rem;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}button{font:inherit;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:6px;padding:.4rem .75rem;min-height:2.75rem}button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:.25rem .4rem .25rem 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
 ul.key{list-style:none;padding:0;margin:.3rem 0}ul.key li{display:flex;gap:.6rem;align-items:center;padding:.15rem 0}.key i{width:1.7rem;height:1rem;flex:none;border-radius:3px}
-ol{padding-left:1.4rem;margin:.4rem 0}ol li{margin:.3rem 0}summary{min-height:2.75rem;display:flex;align-items:center;cursor:pointer;font-weight:600}
+ol{padding-left:1.4rem;margin:.4rem 0}ol li{margin:.3rem 0}#side summary{padding:.7rem 0;cursor:pointer;font-weight:600}
 @media(max-width:760px){html,body{height:auto}body{display:block}#stage{height:52vh;height:52svh;position:sticky;top:0;z-index:1}#side{border:0;overflow:visible;padding:.7rem .9rem 2rem}.maplibregl-ctrl-attrib{font-size:10px}}
 </style><body><div id="stage"><div id="replay"></div><div id="map" role="region" aria-label="3D map of the rotation. Everything on it is also written below."></div></div><main id="side"></main>
 <style>@media(min-width:761px){#side{order:-1}}</style>

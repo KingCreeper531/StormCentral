@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 // node shot.js <out.png> <query> [width] [height] [full]: a picture of the trial page, and what it cost to open.
 const { chromium } = require("playwright");
 (async () => {

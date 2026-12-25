@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 /**
  *   node run.mjs choose <folder> <official.json> <settings.json>
  *   node run.mjs count <folder> <official.json> <settings.json> <counted.json>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beamAt, FT_PER_KM, KM_PER_MILE } from "./beam";
-import { beamWords, MOSTLY, NOT_SAFE, say, SHELTER, stateOf, tornadoBy, type Facts } from "./words";
+import { beamWords, leadingWarning, MOSTLY, NOT_SAFE, say, SHELTER, SHELTER_INSIDE, shelterLine, stateOf, tornadoBy, type Facts } from "./words";
 
 const calm: Facts = { ageMin: 0.3, found: true, scanMin: 0.3, debris: false, warning: null };
 const all = (f: Facts) => { const s = say(f); return [s.shelter ?? "", s.title, ...s.lines].join(" "); };
@@ -26,6 +26,12 @@ describe("the word tornado", () => {
   it("is said when the warning says radar confirmed", () => {
     const f = { ...calm, warning: { tag: "OBSERVED", source: "Radar confirmed tornado." } };
     expect(all(f)).toContain("radar confirmed a tornado");
+  });
+  it("goes by the warning that confirms it when two hold the place, else by the newest", () => {
+    const [seen, may, old] = [{ tag: "OBSERVED" }, { tag: "RADAR INDICATED" }, { tag: null }];
+    expect(leadingWarning([may, seen])).toBe(seen);
+    expect(leadingWarning([may, old])).toBe(may);
+    expect(leadingWarning([])).toBeNull();
   });
   it("isn't said of a wording that denies it", () => {
     expect(tornadoBy({ ...calm, warning: { tag: "RADAR INDICATED", source: "Not a confirmed tornado." } })).toBeNull();
@@ -72,6 +78,12 @@ describe("safety", () => {
     for (const tag of ["RADAR INDICATED", "OBSERVED", null])
       for (const f of [calm, { ...calm, found: false, ageMin: null }, { ...calm, scanMin: null, ageMin: null }]) expect(say({ ...f, warning: { tag } }).shelter).toBe(SHELTER);
     expect(say(calm).shelter).toBeNull();
+  });
+  it("tells people inside any warning on the map, also when no rotation was found or it is elsewhere", () => {
+    expect(shelterLine(true, 1)).toEqual({ text: SHELTER, warned: true });
+    expect(shelterLine(false, 2)).toEqual({ text: SHELTER_INSIDE, warned: true });
+    expect(shelterLine(false, 0).text).toContain("doesn't make it safe");
+    expect(shelterLine(false, undefined).text).toContain("couldn't be read");
   });
   it("says so when the warnings couldn't be read", () => {
     expect(all({ ...calm, warning: undefined })).toContain("couldn't be read");

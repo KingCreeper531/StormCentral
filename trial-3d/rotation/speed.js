@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 // node speed.js: the work for one lowest scan in Chromium, at full speed and slowed down 4 and 6 times (about a good and a cheap phone).
 const { chromium } = require("playwright");
 (async () => { for (const slow of [1, 4, 6]) { const b = await chromium.launch(), p = await b.newPage(), s = await p.context().newCDPSession(p); await s.send("Emulation.setCPUThrottlingRate", { rate: slow }); await p.goto("http://127.0.0.1:3291/speed.html"); await p.waitForFunction(() => document.title === "done", null, { timeout: 90000 }); console.log("slowed", slow, JSON.stringify(await p.evaluate(() => window.speed))); await b.close(); } })();

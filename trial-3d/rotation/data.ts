@@ -1,9 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 /**
  * One past tornado as the trial page plays it back: what the radar showed at each moment, as a live run would have had it.
  *   node data.mjs <case number> <id> <name> <time zone> <out-3d/site> [--houses]
  * Scans: NOAA's NEXRAD archive. Path: NOAA's damage survey. Warnings: Iowa State's archive. Buildings: Overture Maps.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { gunzipSync } from "node:zlib";
 import { Source } from "../../scripts/own-map/source";
@@ -30,6 +31,9 @@ const dir = `${site}/rotation/${id}`;
 mkdirSync(dir, { recursive: true });
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ask = async (u: string) => { for (let k = 0; ; k++) { const r = await fetch(u, { signal: AbortSignal.timeout(60_000) }).catch(() => null); if (r?.ok) return r; if (k > 3 || r?.status === 404) throw new Error(`${r?.status} ${u}`); await wait(1500 * (k + 1)); } };
+
+/** The warnings' archive is slow: what has come once is kept. */
+const kept = async (u: string) => { const f = `out-3d/cache/${u.replace(/[^a-zA-Z0-9]+/g, "-").slice(-120)}`; if (existsSync(f)) return readFileSync(f, "utf8"); const s = await (await ask(u)).text(); mkdirSync("out-3d/cache", { recursive: true }); writeFileSync(f, s); return s; };
 
 // The scans, read as in the measurement.
 const files = await volumes("K" + c.radar, c.a * 1000, c.b * 1000), scans: Scan[] = [], echoes: Sweep[] = [], pictures = new Map<number, Sweep>();
@@ -74,13 +78,13 @@ console.log("scans read", frames.length);
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16) + "Z", polygons = new Map<string, any>();
 const minutes: number[] = []; for (let t = c.a * 1000; t <= c.b * 1000; t += 180_000) minutes.push(t);
 await Promise.all([0, 1, 2].map(async () => { for (let t; (t = minutes.shift()); ) {
-  const d = (await (await ask(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${iso(t)}`)).json()) as any;
+  const d = JSON.parse(await kept(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${iso(t)}`));
   for (const f of d.features) { const p = f.properties; if (p.phenomena !== "TO" || p.significance !== "W") continue; const v = f.geometry.coordinates.flat(3) as number[], x = v.filter((_, i) => i % 2 === 0).reduce((a, q) => a + q, 0) / (v.length / 2), y = v.filter((_, i) => i % 2).reduce((a, q) => a + q, 0) / (v.length / 2); if (Math.hypot((x - mid.lon) * 90, (y - mid.lat) * 111) < 90) polygons.set(p.product_id + p.eventid, f); }
   await wait(300);
 } }));
 console.log("polygons", polygons.size);
 const warnings = [];
-for (const f of polygons.values()) { const p = f.properties, text = await ask(`https://mesonet.agron.iastate.edu/api/1/nwstext/${p.product_id}`).then((r) => r.text()).catch(() => ""); await wait(200); if (!text) console.log("no text:", p.product_id);
+for (const f of polygons.values()) { const p = f.properties, text = await kept(`https://mesonet.agron.iastate.edu/api/1/nwstext/${p.product_id}`).catch(() => ""); await wait(200); if (!text) console.log("no text:", p.product_id);
   warnings.push({ from: Date.parse(p.polygon_begin), to: Date.parse(p.polygon_end), tag: p.tornadotag ?? null, source: /SOURCE\.\.\.([\s\S]*?)\n\s*\n/.exec(text)?.[1]?.replace(/\s+/g, " ").trim() ?? null, shape: f.geometry }); }
 
 // Towns for the words, from the map's own tiles.
@@ -88,11 +92,12 @@ const style = (await (await ask(basemapUrl("dark"))).json()) as any, vector = Ob
 const tx = (lo: number) => Math.floor(((lo + 180) / 360) * n), ty = (la: number) => Math.floor(((1 - Math.asinh(Math.tan((la * Math.PI) / 180)) / Math.PI) / 2) * n);
 for (let x = tx(b.w); x <= tx(b.e); x++) for (let y = ty(b.n); y <= ty(b.s); y++) {
   let raw = new Uint8Array(await (await ask(tiles.replace("{z}", String(Z)).replace("{x}", String(x)).replace("{y}", String(y)))).arrayBuffer()); if (raw[0] === 0x1f) raw = new Uint8Array(gunzipSync(raw));
-  for (const l of readTile(raw, (q) => q === "place")) for (const f of l.features) { if (!/city|town|village/.test(String(f.props.class))) continue; const v: number[] = []; let acc = 0, m = 1; for (const q of f.shape) { acc += (q & 127) * m; if (q & 128) m *= 128; else { v.push(acc); acc = 0; m = 1; } }
-    const px = (v[1]! >> 1) ^ -(v[1]! & 1), py = (v[2]! >> 1) ^ -(v[2]! & 1); towns.set(String(f.props["name_en"] ?? f.props.name), [r5(((x + px / l.extent) / n) * 360 - 180), r5((Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + py / l.extent)) / n))) * 180) / Math.PI)]); }
+  for (const l of readTile(raw, (q) => q === "places")) for (const f of l.features) { if (f.props.kind !== "locality" || !/city|town|village/.test(String(f.props.kind_detail))) continue; const v: number[] = []; let acc = 0, m = 1; for (const q of f.shape) { acc += (q & 127) * m; if (q & 128) m *= 128; else { v.push(acc); acc = 0; m = 1; } }
+    const px = (v[1]! >> 1) ^ -(v[1]! & 1), py = (v[2]! >> 1) ^ -(v[2]! & 1); towns.set(String(f.props["name:en"] ?? f.props.name), [r5(((x + px / l.extent) / n) * 360 - 180), r5((Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + py / l.extent)) / n))) * 180) / Math.PI)]); }
 }
 const data = { id, name, tz, rating: tor.ef, radar: { id: "K" + c.radar, at: [r5(radar.lon), r5(radar.lat)] }, miles: c.miles, start: tor.t0 * 1000, stop: tor.t1 * 1000, path: { at: tor.lon.map((lo: number, i: number) => [lo, tor.lat[i]]), knots: tor.knots }, frames, warnings, towns: [...towns], box: b, radii: RADII };
 writeFileSync(`${dir}.json`, JSON.stringify(data));
+if (!towns.size) throw new Error("no towns for the words");
 console.log(id, "scans", frames.length, "followed", frames.filter((f) => f.columns.some((q: any) => q.id === f.follow)).length, "debris", frames.filter((f) => f.columns.some((q: any) => q.id === f.follow && q.debris)).length, "warnings", warnings.length, [...new Set(warnings.map((w) => `${w.tag}: ${w.source}`))].join(" | "), "towns", towns.size, "volumes", files.length, "KB", Math.round(JSON.stringify(data).length / 1000));
 
 if (process.argv.includes("--houses")) {

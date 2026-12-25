@@ -1,10 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 // Trial: a storm's rotation followed in 3D, played back as a live run would have had it. ?id= &look=light|dark &t=minutes &z= &p= &b= &path=1
 import { Map as Ml, addProtocol, setWorkerUrl } from "maplibre-gl";
 import { startOwnMap } from "../../src/components/map/own-map-protocol";
 import { ownStyle, type OwnLook } from "../../src/lib/own-map/style";
 import { areaAhead, inside, RADII, radiusAt } from "../../src/lib/pro/rotation/ahead";
 import { beamAt, FT_PER_KM, KM_PER_MILE } from "../../src/lib/pro/rotation/beam";
-import { beamWords, GONE_MIN, MOSTLY, NOT_SAFE, say, stateOf, tornadoBy, type Facts } from "../../src/lib/pro/rotation/words";
+import { beamWords, GONE_MIN, leadingWarning, MOSTLY, NOT_SAFE, say, shelterLine, stateOf, tornadoBy, type Facts } from "../../src/lib/pro/rotation/words";
 import { placeFrom } from "./measure/place";
 
 setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
@@ -24,7 +25,7 @@ const ll = (x: number, y: number): [number, number] => { const p = placeFrom(R a
 const WAY = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const way = (x: number, y: number) => WAY[Math.round(((Math.atan2(x, y) / DEG + 360) % 360) / 45) % 8]!;
 const towns = (d.towns as [string, number[]][]).map(([n, p]) => ({ n, p: xy(p) }));
-const nearTown = (x: number, y: number) => { const t = towns.reduce((a, b) => (Math.hypot(b.p[0] - x, b.p[1] - y) < Math.hypot(a.p[0] - x, a.p[1] - y) ? b : a)), m = Math.hypot(t.p[0] - x, t.p[1] - y) / KM_PER_MILE; return m < 1 ? `at ${t.n}` : `${Math.round(m)} mile${Math.round(m) === 1 ? "" : "s"} ${way(x - t.p[0], y - t.p[1])} of ${t.n}`; };
+const nearTown = (x: number, y: number) => { if (!towns.length) return `${Math.round(Math.hypot(x, y) / KM_PER_MILE)} miles ${way(x, y)} of the radar`; const t = towns.reduce((a, b) => (Math.hypot(b.p[0] - x, b.p[1] - y) < Math.hypot(a.p[0] - x, a.p[1] - y) ? b : a)), m = Math.hypot(t.p[0] - x, t.p[1] - y) / KM_PER_MILE; return m < 1 ? `at ${t.n}` : `${Math.round(m)} mile${Math.round(m) === 1 ? "" : "s"} ${way(x - t.p[0], y - t.p[1])} of ${t.n}`; };
 const ring = (x: number, y: number, km: number, n = 28) => Array.from({ length: n + 1 }, (_, i) => ll(x + km * Math.cos((i * 2 * Math.PI) / n), y + km * Math.sin((i * 2 * Math.PI) / n)));
 const poly = (c: number[][], p: object = {}) => ({ type: "Feature", properties: p, geometry: { type: "Polygon", coordinates: [c] } }), line = (c: number[][], p: object = {}) => ({ type: "Feature", properties: p, geometry: { type: "LineString", coordinates: c } }), dot = (c: number[], p: object = {}) => ({ type: "Feature", properties: p, geometry: { type: "Point", coordinates: c } });
 const fc = (features: any[]) => ({ type: "FeatureCollection", features });
@@ -40,7 +41,7 @@ function knownAt(t: number) {
   const trail: Col[] = []; for (const f of had) { const c = f.columns.find((x) => x.id === f.follow); if (c) trail.push(c); }
   const last = trail.at(-1) ?? null, found = !!newest && !!last && newest.columns.includes(last), age = last ? (t - last.seen) / MIN : null;
   const p = last && xy(last.at), now = p && ([p[0] + last.motion[0] * age!, p[1] + last.motion[1] * age!] as [number, number]);
-  const warning = now ? ((d.warnings as any[]).filter((w) => w.from <= t && t < w.to && holds(w.shape, ll(...now))).sort((a, b) => b.from - a.from)[0] ?? null) : null;
+  const warning = now ? leadingWarning((d.warnings as any[]).filter((w) => w.from <= t && t < w.to && holds(w.shape, ll(...now))).sort((a, b) => b.from - a.from)) : null;
   const facts: Facts = { ageMin: age, found, scanMin: newest ? (t - newest.end) / MIN : null, debris: !!last?.debris && found, warning };
   return { newest, trail, last, now, facts, warning, state: stateOf(facts), others: newest?.columns.filter((c) => c.speed >= 15 && c !== last && !(last && c.id === last.id)) ?? [] };
 }
@@ -78,7 +79,7 @@ st.sky = { "sky-color": dark ? "#0b1220" : "#a9c6e8", "horizon-color": dark ? "#
 const el = (h: string) => { const t = document.createElement("template"); t.innerHTML = h; return t.content; }, $ = <E extends HTMLElement>(s: string) => document.querySelector<E>(s)!;
 $("#replay").textContent = `Replay of ${day}. Not now.`;
 $("#side").append(el(`<h1>${d.name}</h1><p class="q">${day}, times in ${zone}. A trial, not a warning. The screen shows what a live run would have known at each minute.</p>
-<div id="shelter" hidden></div>
+<div id="shelter"></div>
 <label for="t" id="clock"></label><input id="t" type="range" min="0" max="${(T1 - T0) / MIN}" step="0.5">
 <div class="row"><button id="play">Play</button><button id="go">Go there</button><button id="top" aria-pressed="false">From above</button><button id="path" aria-pressed="false">Show the surveyed path</button></div>
 <div id="now" aria-live="polite"></div><p class="small">${NOT_SAFE}</p><p class="small">${MOSTLY}</p><p id="survey" class="small" hidden></p>
@@ -100,7 +101,7 @@ function words(k: Known, t: number): { title: string; lines: string[]; shelter: 
   return { ...s, lines };
 }
 
-const map = new Ml({ container: "map", style: st, center: [0, 0], zoom: num("z", innerWidth < 760 ? 8.9 : 9.6), pitch: num("p", 62), bearing: num("b", -20), maxPitch: 75, attributionControl: { compact: innerWidth < 760 }, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: q.has("shot") } });
+const map = new Ml({ container: "map", style: st, center: [0, 0], zoom: num("z", innerWidth < 760 ? 8.3 : 9.6), pitch: num("p", 62), bearing: num("b", -20), maxPitch: 75, attributionControl: { compact: innerWidth < 760 }, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: q.has("shot") } });
 (window as any).map = map; map.on("error", (e) => console.log("maperr", String(e.error).slice(0, 160)));
 const set = (s: string, f: any[]) => (map.getSource(s) as any).setData(fc(f)), slide = $<HTMLInputElement>("#t");
 let picture: string | null = null, spoken = "";
@@ -109,7 +110,7 @@ function show(loaded = true) {
   const t = time(), k = knownAt(t), w = words(k, t), drawn = k.state === "measured" || k.state === "worked out" || k.state === "old";
   $("#clock").textContent = clock(t) + (t % MIN ? " and a half" : ""); slide.setAttribute("aria-valuetext", clock(t));
   const said = `<h2>${w.title}</h2>${w.lines.map((x) => `<p>${x}</p>`).join("")}`; if (said !== spoken) $("#now").innerHTML = spoken = said;
-  $("#shelter").hidden = !w.shelter; $("#shelter").textContent = w.shelter ? `At this minute of the replay: ${w.shelter}` : "";
+const top = shelterLine(!!w.shelter, (d.warnings as any[]).filter((x) => x.from <= t && t < x.to).length); $("#shelter").className = top.warned ? "" : "none"; $("#shelter").textContent = `${top.warned ? "At this minute of the replay: " : ""}${top.text}`;
   $("#beam").textContent = k.last ? beamWords(k.last.km) : "";
   const real = surveyed(t); $("#survey").textContent = !real ? "The survey has no tornado on the ground at this minute." : k.now && drawn ? `Known only afterwards: the survey has the tornado ${(Math.hypot(real[0] - k.now[0], real[1] - k.now[1]) / KM_PER_MILE).toFixed(1)} miles from where the picture has the rotation now.` : "Known only afterwards: the survey has a tornado on the ground now. The picture shows no rotation for it.";
   if (!loaded) return;
@@ -133,7 +134,7 @@ function show(loaded = true) {
   if (k.newest?.picture && k.newest.picture !== picture) (map.getSource("echo") as any).updateImage({ url: `/rotation/${id}/${(picture = k.newest.picture)}`, coordinates: CORNERS });
 }
 slide.value = String(num("t", Math.round((d.start - T0) / MIN) + 10));
-const goTo = (o: object = {}) => { const k = knownAt(time()), p = k.now ? ll(k.now[0] + (k.last!.motion[0] * 6), k.now[1] + k.last!.motion[1] * 6) : d.path.at[0]; map.easeTo({ center: p, ...o }); };
+const goTo = (o: object = {}) => { const k = knownAt(time()), p = k.now ? ll(k.now[0] + (k.last!.motion[0] * 9), k.now[1] + k.last!.motion[1] * 9) : d.path.at[0]; map.easeTo({ center: p, ...o }); };
 slide.oninput = () => { stop(); show(); };
 let playing = 0; const stop = () => { clearInterval(playing); playing = 0; $("#play").textContent = "Play"; $("#now").setAttribute("aria-live", "polite"); };
 $("#play").onclick = () => { if (playing) return stop(); if (Number(slide.value) >= Number(slide.max)) slide.value = "0"; $("#play").textContent = "Stop"; $("#now").setAttribute("aria-live", "off"); playing = window.setInterval(() => { slide.value = String(Number(slide.value) + 0.5); show(); if (Number(slide.value) >= Number(slide.max)) stop(); }, 350); };
@@ -142,5 +143,5 @@ $("#top").onclick = () => { const on = $("#top").getAttribute("aria-pressed") !=
 const path = (on: boolean) => { $("#path").setAttribute("aria-pressed", String(on)); $("#survey").hidden = !on; map.setLayoutProperty("path", "visibility", on ? "visible" : "none"); }; $("#path").onclick = () => path($("#path").getAttribute("aria-pressed") !== "true");
 $("#all").append(...frames.filter((f) => f.here >= T0 - 5 * MIN).map((f) => { const li = document.createElement("li"), k = knownAt(f.here), c = f.columns.find((x) => x.id === f.follow); const by = tornadoBy(k.facts); li.textContent = `Scan of ${clock(f.end)}: ` + (c ? `rotation ${nearTown(...xy(c.at))}, up to ${(Math.round((c.levels.at(-1)![3]! * 3.28084) / 1000) * 1000).toLocaleString("en-US")} feet, about ${Math.round((c.speed * 2.23694) / 5) * 5} mph on each side${c.debris ? ", with a debris sign" : ""}${by === "warning" ? ". The warning there speaks of a confirmed tornado" : ""}.` : "the rotation wasn't found. That doesn't mean nothing is there."); return li; }));
 show(false);
-{ const k = knownAt(time()); map.jumpTo({ center: k.now ? ll(k.now[0] + k.last!.motion[0] * 6, k.now[1] + k.last!.motion[1] * 6) : d.path.at[0], ...(q.get("lon") ? { center: [num("lon", 0), num("lat", 0)] as [number, number] } : {}) }); }
+{ const k = knownAt(time()); map.jumpTo({ center: k.now ? ll(k.now[0] + k.last!.motion[0] * 9, k.now[1] + k.last!.motion[1] * 9) : d.path.at[0], ...(q.get("lon") ? { center: [num("lon", 0), num("lat", 0)] as [number, number] } : {}) }); }
 map.once("load", () => { set("path", [line(d.path.at)]); show(); if (q.get("path")) path(true); map.once("idle", () => { document.title = "ready"; document.documentElement.dataset.ready = "1"; }); });

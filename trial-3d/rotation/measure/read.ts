@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-expressions -- a trial, not part of the app */
 /**
  * Reads the scans of the cases of one part and writes what was found in them. No outcome is read but the place to look around.
  *   node read.mjs <choose|count> <folder> <n of> <of>
