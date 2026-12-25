@@ -1,4 +1,9 @@
+import type { WeatherAlert } from "./api/types";
 import type { LatLon } from "./geo";
+
+/** Canada says by a color how bad it will be: that color's name, for the words, or null for one without. */
+export const canadaColor = (a: Partial<Pick<WeatherAlert, "source" | "severity">>): "Red" | "Orange" | "Yellow" | null => (a.source === "eccc" && COLORS[a.severity!]) || null;
+const COLORS: Record<string, "Red" | "Orange" | "Yellow" | undefined> = { Extreme: "Red", Severe: "Orange", Moderate: "Yellow" };
 
 /** Canada's time zones. (Blanc-Sablon keeps Puerto Rico's time and isn't told apart.) */
 const CANADA = new Set(

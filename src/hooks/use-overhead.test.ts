@@ -516,8 +516,16 @@ it("a strong storm overhead is never a calm day, and is said also while another 
   expect(m.opening.storm).toMatchObject({ here: true, title: "Strong storm over you now" });
   // One that passes 5 miles off isn't overhead, and no calm sky either.
   expect(await look({ near: true })).toEqual(["frame", null, 0, true]);
+  // The next scan doesn't have it: no calm sky at once, for it may be back with the one after.
+  expect(await look({})).toEqual(["frame", null, 0, true]);
   // It has moved on: what falls behind it still counts for an hour.
+  await act(async () => void (await vi.advanceTimersByTimeAsync(11 * MIN)));
+  client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date().toISOString() });
   expect(await look({})).toEqual(["sky", null, 0, true]);
+  // Its radar has stopped sending: a new answer without it doesn't say that it's gone.
+  expect(await look({ lost: { due: NOW + 25 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was due here about .* Its radar has gone silent, so we can't see it now\. If you hear thunder/), 0, true]);
+  expect(await look({ lost: { over: NOW - 12 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was over you at .* We can't see where it is now\./), 0, true]);
+  expect(await look({ lost: {} })).toEqual(["frame", null, 0, true]);
   await act(async () => root.unmount());
   client.clear();
 });

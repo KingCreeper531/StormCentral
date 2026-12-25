@@ -8,7 +8,7 @@ import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
-import { PATH_EVENTS } from "@/lib/storm-path-limits";
+import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import { clockIn } from "@/lib/weather/view";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { basemapPlaces } from "../basemap-places";

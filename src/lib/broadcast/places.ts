@@ -6,7 +6,7 @@
 import type { StormMotion, WeatherAlert } from "../api/types";
 import type { Translator } from "../i18n/core";
 import { parseEventMotion } from "../science/storm-motion";
-import { US_STATES, stateAtEnd } from "../us-states";
+import { PROVINCES, US_STATES, stateAtEnd } from "../us-states";
 
 export interface WarnedPlaces {
   /** Towns in the text's own order, which starts with the largest or the first in the storm's way. */
@@ -91,7 +91,11 @@ const CITY_STATES = new Set(["MD", "MO", "NV"].map((code) => US_STATES[code]!));
 const isCounty = (c: County) => !NO_COUNTIES.has(c.state) && !/^City of /.test(c.name) && !(CITY_STATES.has(c.state) && c.name.endsWith(" City"));
 
 /** What a warning's text (`text` for one that arrived without it) and area list say about where it is. */
-export function warnedPlaces(a: Pick<WeatherAlert, "areaDesc" | "description" | "states">, text?: string | null): WarnedPlaces {
+export function warnedPlaces(a: Pick<WeatherAlert, "areaDesc" | "description" | "states"> & Partial<Pick<WeatherAlert, "id" | "source">>, text?: string | null): WarnedPlaces {
+  if (a.source === "eccc") {
+    const province = PROVINCES[/^eccc-([A-Z]{2})/.exec(a.id ?? "")?.[1] ?? ""];
+    return { towns: [], areas: unique(a.areaDesc.split(";").map(oneLine).filter(Boolean)), states: province ? [province] : [], kind: "names" };
+  }
   const body = a.description || text || "";
   const listed = countiesOf(a.areaDesc);
   const counties = listed.length ? listed : countiesIn(body);
@@ -112,7 +116,7 @@ const listed = (items: readonly string[], t: Translator) => (items.length < 2 ? 
 
 /** The state in words, or in two letters where there's no room. */
 function stateWords(states: readonly string[], t: Translator, short: boolean): string {
-  const code = (name: string) => Object.keys(US_STATES).find((k) => US_STATES[k] === name) ?? name;
+  const code = (name: string) => [US_STATES, PROVINCES].flatMap((all) => Object.keys(all).filter((k) => all[k] === name))[0] ?? name;
   return listed(short ? states.map(code) : states, t);
 }
 

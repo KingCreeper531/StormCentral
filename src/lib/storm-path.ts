@@ -8,7 +8,7 @@
 import type { StormMotion } from "./api/types";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 import { alongLine } from "./science/storm-motion";
-import { MIN_PATH_KT, PATH_MINUTES } from "./storm-path-limits";
+import { MIN_PATH_KT, PATH_MINUTES } from "./storm-path-rules";
 
 /** Marks along the centre line. */
 export const PATH_MARK_MINUTES = [15, 30, 45, 60];
