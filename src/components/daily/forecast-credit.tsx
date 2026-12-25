@@ -4,11 +4,9 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { worksOutDays } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { CANADA_LICENCE } from "@/lib/canada";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { rich } from "./rich";
-
-/** The terms Environment Canada's data comes with. */
-export const CANADA_LICENCE = "https://eccc-msc.github.io/open-data/en/licence/";
 
 /**
  * What the credit under a forecast says, or null where nothing of it is Open-Meteo's: the National Weather Service's

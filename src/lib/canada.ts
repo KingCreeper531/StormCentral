@@ -9,6 +9,9 @@ const CANADA = new Set(
 
 export const isCanadianZone = (zone: string | null | undefined): boolean => !!zone && CANADA.has(zone);
 
+/** The terms Environment Canada's data comes with. */
+export const CANADA_LICENCE = "https://eccc-msc.github.io/open-data/en/licence/";
+
 /**
  * Whether Environment Canada warns for a place that the NWS doesn't cover. Its zone tells; until the forecast has named
  * that, where it lies: north of the US there's only Canada, less Greenland, and Saint-Pierre and Miquelon.
