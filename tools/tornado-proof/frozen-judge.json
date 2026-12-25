@@ -17,7 +17,7 @@
   "../tornado-look/score.py": "d4953000bc6c3423302d5e88b1103951dff98a091d5f4829dd434f87a3b74b68",
   "../tornado-look/jobs.py": "eedaf85827261c014213582a7852fe880842a4f1c676653505ba54e9e23a4331",
   "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac",
-  "TORP.md": "648cdfba13482ab1c7417a20d82eaca6c236150d403b7ed1515210e930fda67b",
+  "TORP.md": "fc46bcd01910ffa95c7d71c3222875b123a1c829e66c8e87f6905f4934944565",
   "contest.py": "e85ef91d5d7ef9ddce42096bd1bb37742d36914bb57aa481dc161d8bf0c44dc1",
   "gain.py": "60761227a61d2419c49a63cc3a91fd2d6e8b2f4ea8550fd24916cb8fecd9948e",
   "torp-days/learn.txt": "31fdc7dae885abee523889a13408b5a0705927195fe29ba20a10834ad7623edd",
@@ -36,6 +36,7 @@
   "Still version 5, 2026-12-25 04:41 UTC, before any test of the rebuild: TORP.md allows it one departure from the paper (learning from all objects), says how \"faithful\" is read then, and that the sentence has to name it (contest.py --change). Nothing that counts marks changed.",
   "Still version 5, 2026-12-25 05:06 UTC, before the join is counted: TORP.md, if a joined version goes to the contest, its count days are named anew.",
   "Still version 5, 2026-12-25 09:53 UTC, before any block is open: RULES.md says that the blocks are used in the order of their numbers, so that the keeper can't pick one. Nothing that counts marks changed.",
-  "Still version 5, 2026-12-25 10:54 UTC, before any block: the rebuild of TORP's recipe isn't faithful, also not after its one repair, so there is no contest with it (RULES.md, TORP.md); if TORP's authors send files, only the keeper opens them. Nothing that counts marks changed, and nothing has to be counted again."
+  "Still version 5, 2026-12-25 10:54 UTC, before any block: the rebuild of TORP's recipe isn't faithful, also not after its one repair, so there is no contest with it (RULES.md, TORP.md); if TORP's authors send files, only the keeper opens them. Nothing that counts marks changed, and nothing has to be counted again.",
+  "Still version 5, 2026-12-25 10:55 UTC, before any block: TORP.md names January 31, 2027 as the last day on which block 1's list may stay secret for a count against the real TORP. Nothing that counts marks changed."
  ]
 }

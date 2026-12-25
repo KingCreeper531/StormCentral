@@ -103,7 +103,7 @@ A weak rebuild would make the win worthless.
 **What is published when.** The count goes on this branch first as a SHA-256, the numbers after TORP's authors have them. The same holds for the rebuild's branch; its own test on 2017 and 2018 may be public at once.
 
 ## If the rebuild takes too long
-Exam and block could go ahead with ProbTor alone without losing the block for TORP: the SHA-256 of the candidate's marks is published at once, the block's list stays secret until TORP has been counted on it, and the rebuild is frozen without anybody who builds it knowing the list or the days' results. Agreed by the parent session, which decides when.
+Exam and block could go ahead with ProbTor alone without losing the block for TORP: the SHA-256 of the candidate's marks is published at once, the block's list stays secret until TORP has been counted on it, and the rebuild is frozen without anybody who builds it knowing the list or the days' results. Agreed by the parent session, which decides when. *2026-12-25 10:55 UTC, for the real TORP: the list and every mark of block 1 stay secret until January 31, 2027 at the latest, and are published then, whether TORP's authors have answered or not.*
 
 ## If TORP's authors help
 They were asked on 2026-12-25 for TORP's real output on the 420 open days or its trained forest, whether it has changed since the paper, and for a look over the rebuild. Nothing waits for an answer.

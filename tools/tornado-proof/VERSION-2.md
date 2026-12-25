@@ -59,6 +59,8 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 
 **Version 1 isn't touched by any of this.** It is frozen, has passed its exam and waits for block 1. A list for version 2 can't go into a block before its count on the 307 days, a run from the raw files, a freeze and an exam. Block 1 opens only after the decision of point 3, so that nothing seen in it can help to choose.
 
+**The order, agreed by the parent session at 10:55 UTC:** both voices asked once each on the used days; then one decision in writing which list is version 2, with its checksum, before the 119 reserve days are read; then version 2's one count on the 307 days, and block 1 for version 1 as it is frozen, on the words "open block 1"; if version 2 passes, its freeze, exam and block 2.
+
 **What it can show.** On the 232 days the 99% range reached about 30 marks to either side, and those days were rich in tornadoes. So a real gain of the size seen there shows in perhaps every second case. A "no" means "not shown".
 
 **What a pass means:** the joined list becomes the candidate for version 2, with a hand-over, a run from the raw files, a freeze, an exam and a block of its own. It isn't a gain for the app, and it isn't added to version 1 or to the contest with TORP.
