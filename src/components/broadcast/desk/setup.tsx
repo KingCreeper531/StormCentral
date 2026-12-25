@@ -9,7 +9,7 @@ import { useAirStore } from "@/store/air-store";
 import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore, type BroadcastFormat, type BroadcastParts } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { Toggle } from "../../ui/misc";
+import { Toggle } from "../../ui/toggle";
 import { Segmented } from "../../ui/segmented";
 import { Head } from "../control-bits";
 import { switchPart, useDeskUi, waitsFor, type DeskPanel } from "../desk-ui";

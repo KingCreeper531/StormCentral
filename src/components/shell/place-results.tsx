@@ -4,7 +4,8 @@ import { onlineManager, queryOptions, useQuery, useQueryClient } from "@tanstack
 import { Bookmark, BookmarkCheck, Crosshair, MapPin } from "lucide-react";
 import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
-import { PLACE_HOSTS, searchPlaces, type Place } from "@/lib/api/open-meteo";
+import type { Place } from "@/lib/api/open-meteo";
+import { PLACE_HOSTS, searchPlaces } from "@/lib/api/open-meteo-more";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useT } from "@/lib/i18n/use-t";
 import { isSameSpot } from "@/lib/same-spot";

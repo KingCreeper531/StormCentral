@@ -4,7 +4,7 @@
  * sorting and z-ordering polygons.
  */
 import { isPast, ownTime, trueNow, trueTime } from "./feeds/true-time";
-import { endsAt, eventLine, NEVER_ENDS } from "./alerting/told";
+import { endsAt, eventLine, NEVER_ENDS, NO_END, floodLevel } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import { geometryContains, haversineKm, outlinesTouch, type LatLon, type PolygonalGeometry } from "./geo";
@@ -274,6 +274,7 @@ const BASE_RANK: Record<string, number> = {
   "Flash Flood Warning": 70,
   "Severe Thunderstorm Warning": 65,
   "Hurricane Warning": 80,
+  "Typhoon Warning": 80, // the same storm at Guam, Saipan and west of 180°
   "Storm Surge Warning": 78,
   "Snow Squall Warning": 60,
   "Blizzard Warning": 58,
@@ -296,6 +297,9 @@ const BASE_RANK: Record<string, number> = {
 
 /** Rank for events without their own: warnings over watches over advisories. */
 const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, advisory: 14, statement: 8, marine: 6, discussion: 28 };
+
+/** A river's flood, by floodLevel: the worst first, and a major one before every watch. */
+const FLOOD_RANK = [0, 2, 28] as const;
 
 export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
@@ -343,7 +347,7 @@ interface RawAlertFeature {
  * that of the event line too ("TO.W"), and by the older one of weather radios.
  */
 const CODES: Record<string, string> = Object.fromEntries(
-  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
+  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;TYW:Typhoon Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
     .split(";")
     .flatMap((x) => x.split(":")[0]!.split(",").map((code) => [code, x.split(":")[1]!])),
 );
@@ -419,7 +423,7 @@ export function readable(f: unknown): RawAlertFeature | null {
   const sent = zoned(p.sent) ?? zoned(p.effective) ?? at.begins ?? references.flatMap((r) => r.sent ?? []).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? "";
   const said = zoned(p.ends) ?? zoned(params.eventEndingTime?.[0]) ?? null;
   // The event line of a hurricane warning says that it has no end. Should an end be sent all the same, it's the message's.
-  const never = NEVER_ENDS.test(event) && /-000000T0000Z\//.test(line ?? "");
+  const never = NEVER_ENDS.test(event) && NO_END.test(line ?? "");
   const ends = never ? null : (said ?? at.ends ?? null);
   // An end that is there and can't be read: the time the message runs out isn't it, and nothing says that it's over.
   const endless = !ends && !never && !!p.ends;
@@ -541,12 +545,6 @@ function zoneStates(areaDesc: string | undefined, codes: readonly string[] | und
   return [...new Set(codes.map((c) => c.slice(0, 2)))].filter((s) => s in US_STATES);
 }
 
-/** Where an alert is, for a small card: its first county or forecast zone, with the state, which zones come without. */
-export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">): string {
-  const area = a.areaDesc.split(";")[0]!.trim();
-  return a.states?.length ? [area, a.states.join("/")].filter(Boolean).join(", ") : area;
-}
-
 /** One message, read with care; throws when nothing says what it is. */
 export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const read = readable(f);
@@ -577,7 +575,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
     // Can be split over two lines.
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
-  const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
+  const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus + FLOOD_RANK[floodLevel({ event: p.event, description })];
   const vtec = eventLine(params?.VTEC);
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);
   const firstSent = (p.references ?? [])

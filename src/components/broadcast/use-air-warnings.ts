@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { useArchivedAlerts, useCanadaWarnings, useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
+import { useCanadaWarnings, useLocalAlerts, useNationalAlerts } from "@/hooks/queries";
+import { useArchivedAlerts } from "@/hooks/radar-queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { neighboursInReach } from "@/lib/abroad";

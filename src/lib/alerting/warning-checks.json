@@ -887,8 +887,8 @@
     }
    },
    "says": {
-    "moderate forecast": "Moderate flooding.",
-    "major forecast": "Major flooding."
+    "moderate forecast": "Moderate flooding forecast: Guadalupe River at Hunt. Highest this morning. It's flooding already. Some buildings and roads near the river can be under water.",
+    "major forecast": "Major flooding forecast: Guadalupe River at Hunt. Highest this morning. It's flooding already. Many buildings and roads can be under water."
    },
    "checks": [
     {
@@ -1951,9 +1951,9 @@
     }
    },
    "says": {
-    "minor": "",
-    "falling to minor": "Moderate flooding.",
-    "major to moderate": "Major flooding."
+    "minor": "Minor flooding now: Trinity River at Liberty. Low roads and low ground near the river can be under water.",
+    "falling to minor": "Moderate flooding now: Trinity River at Liberty. Some buildings and roads near the river can be under water.",
+    "major to moderate": "Major flooding forecast: Trinity River at Liberty. Many buildings and roads can be under water."
    },
    "checks": [
     {
@@ -2553,7 +2553,7 @@
    ]
   },
   {
-   "name": "a considerable flash flood warning told at 9 PM, and at 11 PM an emergency by its words only, as at San Antonio on July 4, 2025",
+   "name": "a considerable flash flood warning told at 9 PM, and at 11 PM an emergency by its words only: the words of the Austin/San Antonio office for the Kerrville area, July 4, 2025; the times are made up",
    "messages": {
     "considerable": {
      "id": "sa1",

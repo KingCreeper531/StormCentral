@@ -9,8 +9,9 @@ import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/geo";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-track";
-import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
+import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-path";
+import { placeName, reportTitle, type ReportGroup } from "@/lib/feeds/report-words";
+import { reportCounty, REPORT_GROUPS, reportGroup, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
@@ -18,7 +19,8 @@ import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
-import { TVS_CAUTION, TVS_WARNED, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
+import { TVS_FAR_KM, TVS_NEAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
+import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, tvsNear } from "@/lib/tvs-words";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -95,7 +97,7 @@ export function StormReportDetail({
           closeLabel={t("Close report")}
         />
       )}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         {magnitude && <Fact label={r.measured ? t("Measured") : r.measured === false ? t("Estimated") : t("Magnitude")}>{magnitude}</Fact>}
         <Fact label={t("Time")}>{clockIn(timeZone, r.time, t.locale)}</Fact>
         <div className="col-span-2">
@@ -275,12 +277,12 @@ export function StormCellDetail({
           {reach[1]}
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
         <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
         <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : (c.rangeKm ?? 0) > ROTATION_RANGE_KM ? "—" : sentence(t("none")))}</Fact>
         <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
-        <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)} dBZ` : "—"}</Fact>
+        <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)}\u00a0dBZ` : "—"}</Fact>
         <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
         <Fact label={t("VIL")}>{c.vil != null ? `${Math.round(c.vil)} kg/m²` : "—"}</Fact>
         <Fact label={t("Hail chance")}>{c.hailProb != null ? `${c.hailProb}%` : "—"}</Fact>
@@ -339,6 +341,7 @@ export function StormReportsList({
   return (
     <div ref={box}>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3">
+        <span className="text-xs text-ink-2">{t("In the whole US:")}</span>
         {REPORT_GROUPS.filter((g) => counts.get(g)).map((g) => (
           <span key={g} className="flex items-center gap-1.5 text-xs text-ink-2 tabular">
             <span className="size-2 rounded-full" style={{ background: REPORT_GROUP_COLORS[g] }} aria-hidden />

@@ -32,7 +32,7 @@ const config: CapacitorConfig = {
   // The dark frame colour (FRAME_COLOR in src/lib/theme.ts), behind the page until it paints.
   backgroundColor: "#101c34",
   // Lets pages tell they're in the app even without Capacitor's bridge (the backup server);
-  // APP_USER_AGENT in src/lib/platform.ts.
+  // APP_USER_AGENT in src/lib/native/app-shell-facts.ts.
   appendUserAgent: "StormCentralApp",
   ...(remoteUrl && {
     server: {

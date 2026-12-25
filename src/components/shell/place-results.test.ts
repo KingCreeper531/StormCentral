@@ -9,7 +9,7 @@ import { useAppStore } from "@/store/app-store";
 import { PlaceResults } from "./place-results";
 
 const answers = vi.hoisted(() => new Map<string, (found: unknown[]) => void>());
-vi.mock("@/lib/api/open-meteo", () => ({ PLACE_HOSTS: [], reverseGeocode: vi.fn(), searchPlaces: (term: string) => new Promise((found) => answers.set(term, found)) }));
+vi.mock("@/lib/api/open-meteo-more", () => ({ PLACE_HOSTS: [], reverseGeocode: vi.fn(), searchPlaces: (term: string) => new Promise((found) => answers.set(term, found)) }));
 
 const place = (name: string, region: string, lat: number) => ({ id: `${name}${region}`, name, region, country: "United States", countryCode: "US", lat, lon: -71 }) as unknown as Place;
 const BOSTON = place("Boston", "Massachusetts", 42.36);

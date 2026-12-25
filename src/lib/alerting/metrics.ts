@@ -9,7 +9,7 @@ import { windAtHeight } from "../science/wind";
 import type { TempUnit, WindUnit } from "../weather/units";
 import { anglerModel, flyabilityAt, windProfileAt } from "../weather/hourly-scores";
 import { fallsIn } from "../weather/hour-row";
-import { hourRange } from "../weather/view";
+import { hourRange } from "../weather/day-view";
 import { translator, type Translator } from "../i18n/core";
 import { convertWindMs, formatTemp, WIND_LABEL, windToMs } from "./format";
 import type { RuleMetric, RuleOp } from "./types";

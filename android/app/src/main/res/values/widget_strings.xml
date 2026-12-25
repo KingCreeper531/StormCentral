@@ -46,6 +46,7 @@
     <string name="widget_cond_fog">Fog</string>
     <string name="widget_cond_drizzle">Drizzle</string>
     <string name="widget_cond_rain">Rain</string>
+    <string name="widget_cond_rain_and_snow">Rain and snow</string>
     <string name="widget_cond_freezing_rain">Freezing rain</string>
     <string name="widget_cond_snow">Snow</string>
     <string name="widget_cond_showers">Showers</string>

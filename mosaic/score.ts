@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { groundRange, polarOf } from "@/lib/pro/nexrad/sweep";
+import { groundRange, polarOf } from "@/lib/pro/nexrad/sweep-read";
 import { destination } from "@/lib/geo";
 import { loadedScan, movedKm, readScan, type LoadedScan } from "@/lib/radar/joined-view";
 import { SCORED_FROM, type Counts, type ScoreFile, type ScoreRow, type Tally } from "@/lib/radar/own-map-scores";

@@ -3,6 +3,7 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
+import { headlineOf, isStatement } from "../../statement-headline";
 import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS, NAMED_ONLY } from "../../alerting/told";
@@ -18,7 +19,7 @@ export interface Message {
   a: WeatherAlert;
   /** What it says, on one line and in capitals. */
   text: string;
-  /** As on the phone: the NWS's sentence, else the places it names. */
+  /** As on the phone: the NWS's sentence, else the places it names. Of a Special Weather Statement what it's about. */
   headline: string;
   /** Its shape, or without one the zones and counties it is for: "forecast/SCZ027", "county/SCC063", "fire/SCZ027". */
   rings: Rings | null;
@@ -37,7 +38,7 @@ export function readMessage(raw: NwsMessage, now: number): Message {
   return {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
-    headline: (p.headline || p.areaDesc || "").replace(/\s+/g, " ").trim(),
+    headline: ((isStatement(a) ? headlineOf(a) : p.headline) || p.areaDesc || "").replace(/\s+/g, " ").trim(),
     rings: a.geometry && ringsOf(a.geometry),
     codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
     over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),
@@ -143,12 +144,21 @@ function minutesFromUtc(iso: string | null | undefined): number | undefined {
   return sign ? (Number(h) * 60 + Number(m)) * (sign === "-" ? -1 : 1) : undefined;
 }
 
+/** What a flood warning's notification is made from; "" for any other, and where it's too long. */
+function bulletinLines(a: WeatherAlert): string {
+  if (a.event !== "Flood Warning") return "";
+  const text = a.description.replace(/\s+/g, " ");
+  const lines = [/\* WHAT\.\.\..*?(?= \* |$)/, /\* WHERE\.\.\..*?(?= \* |$)/, /- Forecast\.\.\..*?(?= - [A-Z]| \* |$)/].map((re) => re.exec(text)?.[0].trim() ?? "");
+  return lines[0] && lines[0].length <= 300 ? lines.filter((l) => l && l.length <= 300).join(" ") : "";
+}
+
 /**
  * What goes to a phone, before encryption. Short names, since it all has to fit into one message:
  *
  * v 1 · t "warn" · k event · i message id · r earlier messages, where the event has no number · e kind, in English ·
  * s, o, x when it was sent, begins and ends (seconds) · u the place's time at its end, in minutes from UTC, and w at its
  * start where that differs · d danger 0-3 in halves (dangerLevel in told.ts) · f what makes it that, see FLAGS ·
+ * b a flood's own lines: what, where, and the forecast (lib/rivers.ts), as far as they are short ·
  * m which of its emergencies are by its words only, as in f: a declared one is news after it (n, which it was, kept older
  * phones from ringing at night) · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
  * y fire weather zones · at when we sent it (ms)
@@ -180,6 +190,7 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
     ...(m.named && { m: m.named }),
     ...(change && { c: 1 }),
+    ...(bulletinLines(a) && { b: bulletinLines(a) }),
     h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
     at,
   };

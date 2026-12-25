@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "lifeboat": "node scripts/build-lifeboat.mjs",
     "push-worker": "node scripts/build-push-worker.mjs",
     "website:versions": "node scripts/website-versions.ts",
     "check": "npm run typecheck && npm run lint && npm run test",

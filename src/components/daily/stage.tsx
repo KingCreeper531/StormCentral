@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { slabLevel } from "@/lib/warning-advice";
 import { hoursHeading } from "@/lib/weather/sentences";
-import { withReading } from "@/lib/weather/view";
+import { withReading } from "@/lib/weather/day-view";
 import { useAppStore } from "@/store/app-store";
 import { HoursChart } from "../charts/hours-chart";
 import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
@@ -27,7 +27,7 @@ import { LoadFailed, type FailedQuery } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { PartFailed } from "../ui/part-failed";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 import { Doubt } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { NowBlock, NowLine, QuietFacts, QuietHero, QuietWords, RainLine, useSay } from "./now";
@@ -263,7 +263,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
         <RainLine f={f} now={now} className="border-t border-line px-4 py-1" />
       ) : (
         <div className={cn(phone ? "border-t border-line pt-[1.125rem] pb-2" : cn("pt-[1.1875rem] pb-2", !storm && p.col > 1 && "border-l border-line pl-6!"), pad(p))}>
-          <RainSection f={f} now={now} className={cn(p.last && p.col === 1 && !phone && "max-w-[44rem]")} />
+          <RainSection f={f} now={now} warned={warned} className={cn(p.last && p.col === 1 && !phone && "max-w-[44rem]")} />
           {phone && storm && <ForecastSource f={f} now={now} className="mt-1.5" />}
         </div>
       ),

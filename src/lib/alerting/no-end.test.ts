@@ -9,7 +9,8 @@ import { readPush } from "../push/message";
 import { inForce, noteNews, packNews, readMessage, type NwsMessage } from "../server/push/news";
 import { UNIT_PRESETS } from "../weather/units";
 import { warningNotification, widgetSnapshot, keepLastGood } from "./engine";
-import { endOf, endsAt, newsFor, openEnded, remember, sinceTold, type Told } from "./told";
+import { endOf, endsAt, newsFor, noteRuns, openEnded, remember, type Runs, type Told } from "./told";
+import { sinceTold } from "./told-more";
 import stories from "./warning-checks.json";
 
 /** The device's time zone, wherever the tests run. */
@@ -57,10 +58,12 @@ it("a storm's warning keeps its message's time, and one with an end keeps that",
 });
 
 describe("the notification that is showing", () => {
-  const since = (told: Told, now: number) => sinceTold(told, [], "home", now).filter((x) => x.event === "2022.KTBW.HU.W.1009");
+  const since = (told: Told, now: number) => sinceTold(told, [], "home", now, runs).filter((x) => x.event === "2022.KTBW.HU.W.1009");
+  const runs: Runs = {};
   const heard = () => {
     const told: Told = { ends: {}, levels: {} };
     for (const n of newsFor(told, [read(ian.hurricane!)], "home", NOW)) remember(told, n);
+    noteRuns(runs, told, [read(ian.hurricane!)], "home", NOW);
     return told;
   };
 
@@ -87,11 +90,12 @@ it("a screen reader hears it once, not with every bulletin", () => {
   expect([announceNew([next], said, PLACE, later), announceLonger([next], said, PLACE, later)]).toEqual([null, null]);
 });
 
-it("the widget says it, and keeps it while nobody answers", () => {
+it("the widget says it, and keeps it for a day while nobody answers", () => {
   const shown = widgetSnapshot(PLACE, "F", null, [read(ian.hurricane!)], NOW);
-  expect(shown.alert).toEqual({ event: "Hurricane Warning", open: true });
+  expect(shown.alert).toEqual({ event: "Hurricane Warning", open: "2022-09-28T21:28:00.000Z" });
   const silent = widgetSnapshot(PLACE, "F", null, null, RAN_OUT + HOUR);
   expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, RAN_OUT + HOUR).alert).toEqual(shown.alert);
+  expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, NOW + 25 * HOUR).alert).toBeNull();
   expect(keepLastGood(silent, shown, { forecast: true, alerts: true }, RAN_OUT + HOUR).alert).toBeNull();
 });
 
