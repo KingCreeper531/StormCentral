@@ -1,0 +1,75 @@
+<!-- A text for "Our weather discoveries", in that page's form. Not on the website: it is read first. Every number: RESULT.md, CAST-RESULT.md, GATE.md. -->
+<article class="find" id="first-lightning" aria-labelledby="first-lightning-t">
+  <div class="find-text">
+    <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 60 days kept closed until the end</span></p>
+    <h3 id="first-lightning-t">Our lightning AI saw 43 of 100 places where lightning was about to start. It missed the other 57</h3>
+    <p>
+      The first strike is the one that surprises people. So we asked: where will lightning hit the ground within 6 miles in the next half hour, at
+      places that had none in the half hour before? NOAA's storm-by-storm lightning chance saw 19 of 100 such places coming. The same chance, simply
+      moved along with the storm, saw 32. Our AI saw 43.
+    </p>
+    <p>
+      So about half of the gain needs no AI at all: the storm moves on, and the chance has to move with it.
+    </p>
+    <p>
+      NOAA has something newer, too: LightningCast, made with the University of Wisconsin. For the next hour we found no difference between it and
+      ours. For the next half hour, ours saw more: 44 of 100 against 37.
+    </p>
+    <p class="find-note">
+      When you hear thunder, go inside, whatever any number says. A low chance never means you're safe: our AI missed more than half.
+    </p>
+    <p class="find-known">
+      LightningCast isn't ours. NOAA describes it <a href="https://www.nesdis.noaa.gov/news/predicting-lightning-it-strikes-noaas-lightningcast">here</a>.
+      It needs only pictures from one weather satellite. Ours also needs radar, NOAA's lightning chance and the lightning seen so far.
+    </p>
+  </div>
+  <figure class="fig">
+    <figcaption>Places where the first lightning came within half an hour: how many were seen coming</figcaption>
+    <p class="bars-of" id="fl-60">On 60 new days</p>
+    <ul class="bars whole" aria-labelledby="fl-60">
+      <li><span>NOAA's chance for each storm</span> <b>19 of 100</b><i style="--w: 19.1%"></i></li>
+      <li><span>The same, moved along with the storm</span> <b>32 of 100</b><i style="--w: 31.8%"></i></li>
+      <li class="hit"><span>Our AI</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
+    </ul>
+    <p class="bars-of" id="fl-50">Against LightningCast, on 50 of these days</p>
+    <ul class="bars whole" aria-labelledby="fl-50">
+      <li><span>LightningCast</span> <b>37 of 100</b><i style="--w: 36.8%"></i></li>
+      <li class="hit"><span>Our AI</span> <b>44 of 100</b><i style="--w: 43.9%"></i></li>
+    </ul>
+  </figure>
+  <details>
+    <summary>How we tested it<span class="sr">: first lightning</span></summary>
+    <dl>
+      <dt>The test</dt>
+      <dd>
+        The AI learned from 93 days between August 2022 and November 2025: the lightning so far, radar high up in the clouds, cloud tops seen from a
+        satellite, NOAA's lightning chance, and where the storm is heading. The rules were written down before the 60 test days were opened, and they
+        were counted once. We looked every two hours at more than 81,000 places in the lower 48 states. Only files that had really arrived by then were used. Lightning is
+        what the ground network recorded.
+      </dd>
+      <dt>A fair comparison</dt>
+      <dd>
+        Whoever says &ldquo;lightning&rdquo; everywhere sees everything coming. So each one could name the same number of places: as many as have a
+        NOAA chance of 50% or more nearby, about 4 of every 1,000. The 100 are places at a moment, not storms: one storm's first lightning is many places.
+      </dd>
+      <dt>More numbers</dt>
+      <dd>
+        The 99% ranges: 17 to 21 for NOAA's chance, 27 to 35 for the moved one, 39 to 47 for our AI. The AI was ahead of the moved chance by 11.5 (9.2 to
+        13.7). Its chances mostly came true: where it said 25%, lightning came in 24 of 100, at 55% in 51, and at 75% in 72. Between 35% and 85% it says 2 to
+        4 points too much.
+      </dd>
+      <dt>LightningCast, more exactly</dt>
+      <dd>
+        It answers another question: any lightning a satellite sees within an hour. On that one, naming as many places as it does at 50%, it saw 66 of
+        100 and ours 67, which can be chance. For lightning hitting the ground within an hour it was 27 each. For the ground within half an hour, ours was
+        ahead by 7 (3 to 11). Between 2 and 6&nbsp;p.m. Eastern Daylight Time, both were level for the next hour. We ran its published model ourselves on old
+        satellite pictures and took only days from 2023 on, because it had learned from earlier ones.
+      </dd>
+      <dt>What it doesn't tell you</dt>
+      <dd>
+        It has never run live. At 3 of 100 moments there was no number, because radar or lightning data were missing. Places outside the lower 48 states
+        weren't tested. The ground network misses some strikes. The AI isn't in the app.
+      </dd>
+    </dl>
+  </details>
+</article>
