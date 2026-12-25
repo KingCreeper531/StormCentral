@@ -84,7 +84,9 @@ export function floodOf(a: Bulletin): Flood | null {
   const there = /^(.*?\bflooding (?:is|continues|is already)\b(?: occurring| ongoing)?)/i.exec(what)?.[1] ?? "";
   const now = /\b(?:occurring|ongoing|continues)$/i.test(there) ? worst(there) : 0;
   const says = line(text, /- Forecast\.\.\./);
-  const crest = /\bcrest(?: of| near| around)? [\d.,]+ (?:feet|ft|cfs) (?:by )?([^.,]*)/i.exec(says)?.[1];
+  const top = /\bcrest(?: of| near| around)? [\d.,]+ (?:feet|ft|cfs) (?:by )?([^.,]*)/i.exec(says);
+  // "a crest of 15.1 feet just after midnight tonight. It will then rise to 17.5 feet Tuesday evening.": the first crest isn't when it's highest.
+  const crest = top && !/\b(?:ris(?:e|es|ing)|crests?)\b/i.test(says.slice(top.index + top[0].length - top[1]!.length)) ? top[1] : undefined;
   // "The river has crested", "is currently near its crest": what's left is the way down.
   const over = /\bhas crested\b|\bcurrently near (?:its )?crest\b/i.test(says);
   // "expected to rise to fall below flood stage this morning": a slip, and nobody can tell which.
@@ -94,7 +96,8 @@ export function floodOf(a: Bulletin): Flood | null {
   return {
     level: level as Flood["level"],
     now: now as Flood["now"],
-    goes: over || goes === "fall" ? "down" : goes ? "up" : null,
+    // "will fall below flood stage late this afternoon before seeing a secondary rise back to major flood stage": no word of falling.
+    goes: over || goes === "fall" ? (/\bris(?:e|es|ing)\b/i.test(says) ? null : "down") : goes ? "up" : null,
     crest: crest && !over ? whenIn(crest, a.sent) : null,
   };
 }

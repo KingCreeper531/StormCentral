@@ -28,6 +28,8 @@ final class Rivers {
     private static final Pattern STEP = Pattern.compile("(?i)\\b(minor|moderate|major|record)(?=(?: to (?:minor|moderate|major|record))? flooding\\b)|\\bto (minor|moderate|major|record) flooding\\b");
     private static final Pattern THERE = Pattern.compile("(?i)^(.*?\\bflooding (?:is|continues|is already)\\b(?: occurring| ongoing)?)");
     private static final Pattern CREST = Pattern.compile("(?i)\\bcrest(?: of| near| around)? [\\d.,]+ (?:feet|ft|cfs) (?:by )?([^.,]*)");
+    private static final Pattern RISE = Pattern.compile("(?i)\\bris(?:e|es|ing)\\b");
+    private static final Pattern MORE = Pattern.compile("(?i)\\b(?:ris(?:e|es|ing)|crests?)\\b");
     private static final Pattern OVER = Pattern.compile("(?i)\\bhas crested\\b|\\bcurrently near (?:its )?crest\\b");
     private static final Pattern GOES = Pattern.compile("(?i)^[^.]*?\\b(?:river|creek|water|stage)\\b[^.]*?\\b(?:expected to|will) (?:continue )?(?:to )?(rise|ris|fall)");
     private static final Pattern PART = Pattern.compile("(?i)^(?:(early|late) )?(this|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday) (morning|afternoon|evening)\\b");
@@ -107,16 +109,19 @@ final class Rivers {
         String first = says.split("\\.(?: |$)", 2)[0].toLowerCase(Locale.US);
         boolean both = first.matches(".*\\bris(?:e|ing)\\b.*") && first.matches(".*\\bfall(?:ing)?\\b.*");
         boolean moves = !both && goes.find();
-        boolean down = over || (moves && goes.group(1).equalsIgnoreCase("fall"));
+        boolean falls = over || (moves && goes.group(1).equalsIgnoreCase("fall"));
+        // "will fall below flood stage … before seeing a secondary rise": no word of falling.
+        boolean down = falls && !RISE.matcher(says).find();
         Matcher crest = CREST.matcher(says);
         String sent = WarningRules.str(props, "sent");
-        long[] when = crest.find() && !over ? when(crest.group(1), sent) : null;
+        // "a crest of 15.1 feet just after midnight tonight. It will then rise to 17.5 feet": the first crest isn't when it's highest.
+        long[] when = crest.find() && !over && !MORE.matcher(says.substring(crest.start(1))).find() ? when(crest.group(1), sent) : null;
         String highest = when == null ? null : crestWords(when, sent, now, es);
 
         StringBuilder s = new StringBuilder(title(level, already >= level, es)).append(where.isEmpty() ? "" : ": " + where).append('.');
         if (highest != null) s.append(es ? " Nivel más alto: " : " Highest ").append(highest).append('.');
         else if (down && already > 0) s.append(es ? " Se espera que el agua baje, pero sigue alta." : " The water is expected to fall, but it's still high.");
-        else if (moves && !down && when == null) s.append(es ? " Se espera que el agua suba." : " The water is expected to rise.");
+        else if (moves && !falls && when == null) s.append(es ? " Se espera que el agua suba." : " The water is expected to rise.");
         if (already > 0 && already < level) s.append(es ? " Ya hay inundación." : " It's flooding already.");
         return s.append(' ').append(means(level, es)).toString();
     }

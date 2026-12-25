@@ -8,19 +8,18 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 
 public class RiversTest {
 
     private static JSONArray checks() throws Exception {
-        String own = System.getProperty("river-checks");
-        Path file = own != null ? Paths.get(own) : Paths.get("../../src/lib/river-checks.json");
-        return new JSONObject(new String(Files.readAllBytes(file), StandardCharsets.UTF_8)).getJSONArray("checks");
+        File dir = new File("").getAbsoluteFile();
+        while (dir != null && !new File(dir, "src/lib/river-checks.json").exists()) dir = dir.getParentFile();
+        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/river-checks.json").toPath()), StandardCharsets.UTF_8)).getJSONArray("checks");
     }
 
     @Test
@@ -62,6 +61,21 @@ public class RiversTest {
         JSONObject worseLevels = new JSONObject();
         for (WarningRules.News n : WarningRules.newsFor(worse, worseLevels, all, "home", now)) if (n.props == falls) WarningRules.remember(worse, worseLevels, n);
         for (WarningRules.News n : WarningRules.newsFor(worse, worseLevels, all, "home", now)) assertFalse(WarningRules.toldOfRiver(worse, worseLevels, n, all, now));
+    }
+
+    @Test
+    public void soundsWhenTheFloodMovesDownTheRiver() throws Exception {
+        long now = IsoTime.parse("2026-12-25T06:00:00-05:00");
+        JSONObject told = new JSONObject();
+        JSONObject levels = new JSONObject();
+        List<JSONObject> before = Arrays.asList(flood(18, "Passaic River at Little Falls", "Major"), flood(12, "Passaic River at Pine Brook", "Moderate"));
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, before, "home", now)) WarningRules.remember(told, levels, n);
+        // The one told as major is minor by now; the other one gets there.
+        JSONObject brook = flood(12, "Passaic River at Pine Brook", "Major");
+        List<JSONObject> after = Arrays.asList(flood(18, "Passaic River at Little Falls", "Minor"), brook);
+        int heard = 0;
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, after, "home", now)) if (n.props == brook && !WarningRules.toldOfRiver(told, levels, n, after, now)) heard++;
+        assertEquals(1, heard);
     }
 
     @Test

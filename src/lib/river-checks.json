@@ -189,6 +189,42 @@
    "now": "2026-12-25T11:00:00Z",
    "en": "Moderate flooding now: Raritan River at Manville. Some buildings and roads near the river can be under water.",
    "es": "Inundación moderada ahora: Raritan River en Manville. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "higher again days after the first crest (the forecast of May 2, 2024): that crest isn't when it's highest",
+   "event": "Flood Warning",
+   "sent": "2024-05-02T10:00:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and major flooding is forecast.\n\n* WHERE...Trinity River near Moss Bluff.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 15.1 feet\njust after midnight tonight. It will then rise to 17.5 feet Tuesday\nevening.",
+   "now": "2024-05-02T16:00:00Z",
+   "en": "Major flooding forecast: Trinity River near Moss Bluff. The water is expected to rise. It's flooding already. Many buildings and roads can be under water.",
+   "es": "Pronóstico de inundación mayor: Trinity River cerca de Moss Bluff. Se espera que el agua suba. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "a second crest later (made up)",
+   "event": "Flood Warning",
+   "sent": "2024-05-02T10:00:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and major flooding is forecast.\n\n* WHERE...Trinity River near Moss Bluff.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river is expected to rise to a crest of 15.1 feet\ntomorrow morning, then crest again at 17.5 feet Tuesday evening.",
+   "now": "2024-05-02T16:00:00Z",
+   "en": "Major flooding forecast: Trinity River near Moss Bluff. The water is expected to rise. It's flooding already. Many buildings and roads can be under water.",
+   "es": "Pronóstico de inundación mayor: Trinity River cerca de Moss Bluff. Se espera que el agua suba. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "falls first and then rises again (the forecast of July 15, 2026): no word of falling",
+   "event": "Flood Warning",
+   "sent": "2026-07-15T10:00:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and major flooding is forecast.\n\n* WHERE...Trinity River near Moss Bluff.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river will fall below flood stage late this\nafternoon before seeing a secondary rise back to major flood stage.",
+   "now": "2026-07-15T16:00:00Z",
+   "en": "Major flooding forecast: Trinity River near Moss Bluff. It's flooding already. Many buildings and roads can be under water.",
+   "es": "Pronóstico de inundación mayor: Trinity River cerca de Moss Bluff. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
+  },
+  {
+   "about": "has crested, and rises again (made up)",
+   "event": "Flood Warning",
+   "sent": "2026-07-15T10:00:00-05:00",
+   "description": "* WHAT...Moderate flooding is occurring and major flooding is forecast.\n\n* WHERE...Trinity River near Moss Bluff.\n\n* ADDITIONAL DETAILS...\n- Forecast...The river has crested. A secondary rise is expected\nSaturday.",
+   "now": "2026-07-15T16:00:00Z",
+   "en": "Major flooding forecast: Trinity River near Moss Bluff. It's flooding already. Many buildings and roads can be under water.",
+   "es": "Pronóstico de inundación mayor: Trinity River cerca de Moss Bluff. Ya hay inundación. Muchos edificios y caminos pueden quedar bajo el agua."
   }
  ]
 }
