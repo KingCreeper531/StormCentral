@@ -28,9 +28,9 @@ export const NOT_STARTED = {
 
 /** Its size counts: it's in every page, for something that hardly ever happens. */
 export const NOT_STARTED_SCRIPT = `(function(d,l,k,o,w,b,n,h,s){function v(){s=new URL(l);s.searchParams.set("${VERSION_PARAM}",Date.now());return s}
-function a(){fetch("/api/health").then(function(r){if(!r.ok||n<0)return;try{s=+sessionStorage[k]||0;sessionStorage[k]=s+1}catch(e){s=w?${LOADS}:0}s<${LOADS}?l.replace(v()):clearInterval(h)}).catch(Date)}
-addEventListener("error",function(e){if(n||!/_next.*\\.js/.test(e.target.src))return;n=setTimeout(function(){b=d.createElement("div");b.role="alert";b.style="position:"+(o?"fixed;inset:0":"relative")+";z-index:99;padding:2em;background:canvas;color:canvastext;font:20px/2 system-ui";e=/^es/.test(b.lang=navigator.language)?${JSON.stringify(NOT_STARTED.es)}:${JSON.stringify(NOT_STARTED.en)};b.innerHTML=e[0]+"<p><a href=//www.stormcentralwx.com/lifeboat><u>"+e[1]+"</u></a><p><a href=//weather.gov><u>weather.gov</u></a><p><a><u>"+e[2];b.lastChild.lastChild.href=v();d.body.before(b)},${WAIT_MS});if(o){w||a();h=setInterval(a,${ASK_MS})}},!0);
-__started=function(){clearTimeout(n);clearInterval(h);n=-1;b=b&&b.remove();try{delete sessionStorage[k]}catch(e){}}})(document,location,"${LOADED}",location.pathname=="/",/[?&]${VERSION_PARAM}=/.test(location))`;
+function a(){fetch("/api/health").then(function(r){if(!r.ok||!h)return;h=clearInterval(h);try{s=+sessionStorage[k]||0;sessionStorage[k]=s+1}catch(e){s=w?${LOADS}:0}s<${LOADS}&&l.replace(v())}).catch(Date)}
+addEventListener("error",function(e){if(n||!/_next.*\\.js/.test(e.target.src))return;n=setTimeout(function(){b=d.createElement("div");b.role="alert";b.style="position:"+(o?"fixed;inset:0":"relative")+";z-index:99;padding:2em;background:canvas;color:canvastext;font:20px/2 system-ui";e=/^es/.test(b.lang=navigator.language)?${JSON.stringify(NOT_STARTED.es)}:${JSON.stringify(NOT_STARTED.en)};b.innerHTML=e[0]+"<p><a href=//www.stormcentralwx.com/lifeboat><u>"+e[1]+"</u></a><p><a href=//weather.gov><u>weather.gov</u></a><p><a><u>"+e[2];b.lastChild.lastChild.href=v();d.body.before(b)},${WAIT_MS});if(o){h=setInterval(a,${ASK_MS});w||a()}},!0);
+__started=function(){clearTimeout(n);h=clearInterval(h);n=1;b=b&&b.remove();try{delete sessionStorage[k]}catch(e){}}})(document,location,"${LOADED}",location.pathname=="/",/[?&]${VERSION_PARAM}=/.test(location))`;
 
 declare global {
   interface Window {
