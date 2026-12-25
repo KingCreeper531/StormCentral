@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StormMotion, WeatherAlert } from "../api/types";
 import type { StormCell } from "../feeds/storm-cells";
-import { airEstimate } from "./estimate";
+import { airEstimate, arrowOver } from "./estimate";
 
 const NOW = Date.parse("2019-05-17T22:40:00Z");
 const lead: Pick<WeatherAlert, "event" | "geometry" | "ends" | "expires"> = {
@@ -60,6 +60,16 @@ describe("our estimate for the leading storm", () => {
     // Beyond the outline: 23 and 46 minutes ahead.
     expect(soon(-100.55)).toBe(true);
     expect(soon(-100.3)).toBe(false);
+  });
+  it("says any minute in the warned area for a storm the radar tracks too, and its time beyond it", () => {
+    const tracked = { ...cell, lat: 40.15, lon: -100.8, time: new Date(NOW).toISOString(), motion: { fromDeg: 270, speedKt: 30 } } as StormCell;
+    const long = { ...lead, ends: "2019-05-17T23:40:00Z" };
+    const e = (lon: number) => airEstimate({ lead: long, motion: null, cells: [tracked], place: { name: "Here", lat: 40.15, lon }, towns: [], now: NOW });
+    expect(e(-100.7)).toMatchObject({ cell: "GLD-A1", soon: true });
+    expect(e(-100.5)).toMatchObject({ cell: "GLD-A1", soon: false });
+  });
+  it("has no place over an hour that's still to come", () => {
+    expect([arrowOver({}), arrowOver(undefined), arrowOver({ forecast: true })]).toEqual([true, true, false]);
   });
   it("says nothing without a storm to follow, after the warning's end, or for a flood", () => {
     expect(airEstimate({ lead, motion: null, cells: [], place: CULBERTSON, towns, now: NOW })).toBeNull();

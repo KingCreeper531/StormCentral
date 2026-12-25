@@ -28,6 +28,7 @@ export const BROADCAST: Record<string, string> = {
   "Radar and warnings": "Radar y avisos",
   REPLAY: "REPETICIÓN",
   PAUSED: "EN PAUSA",
+  FORECAST: "PRONÓSTICO",
   "PICTURE HELD": "IMAGEN FIJA",
   "U.S. warnings": "Avisos en EE. UU.",
   "**{n}** Tornado": "**{n}** Tornado",

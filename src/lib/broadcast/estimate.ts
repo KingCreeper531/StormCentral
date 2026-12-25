@@ -22,7 +22,7 @@ export interface AirEstimate {
   name: string;
   /** When, epoch ms. */
   at: number;
-  /** It can be there any minute (lib/path-words `isSoon`): what is said without a radar's track. */
+  /** It can be there any minute: anywhere the warning covers, and from its own motion line also where the storm is near (lib/path-words `isSoon`). */
   soon: boolean;
 }
 
@@ -39,6 +39,9 @@ const OFF_WAY_DEG = 30;
 const onWay = (from: LatLon, to: LatLon, headingDeg: number) => Math.abs(((bearingDeg(from, to) - headingDeg + 540) % 360) - 180) <= OFF_WAY_DEG;
 /** Sooner than this it's there already, and a time says nothing. */
 const MIN_MINUTES = 2;
+
+/** Over an hour that's still to come there's no arrow: it starts where the storm is now, and "any minute" is said of now. */
+export const arrowOver = (frame: { forecast?: boolean } | undefined): boolean => !frame?.forecast;
 
 export interface EstimateInput {
   lead: Pick<WeatherAlert, "event" | "geometry" | "ends" | "expires">;
@@ -71,7 +74,7 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
     // The place on air, else the town reached first.
     const best = found.find((f) => f.p.size === -1) ?? found.sort((a, b) => a.p.size - b.p.size || a.s.arrivesAt - b.s.arrivesAt)[0];
     if (best) {
-      return { from: { lat: best.s.lat, lon: best.s.lon }, cell: best.s.id, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt, soon: soon(best.p, best.s.arrivesAt) };
+      return { from: { lat: best.s.lat, lon: best.s.lon }, cell: best.s.id, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt, soon: geometryContains(area, best.p) };
     }
   }
   if (!motion) return null;
