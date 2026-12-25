@@ -137,6 +137,7 @@ export const OPENING: Record<string, string> = {
   "Checking warnings": "Comprobando los avisos",
   "This takes a few seconds.": "Tarda unos segundos.",
   "Check your national weather service": "Consulta el servicio meteorológico de tu país",
+  "Check Mexico's weather service": "Consulta el servicio meteorológico de México",
   "The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.":
     "El Servicio Nacional de Meteorología no cubre {place}, así que no podemos decirte que no hay avisos.",
   "The National Weather Service doesn't cover this place, so we can't tell you there are no warnings.":

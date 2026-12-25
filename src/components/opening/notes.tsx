@@ -215,6 +215,11 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
       <p className="min-w-0 break-words">
         <b className="block font-semibold">{line.title}</b>
         <span className="text-ink-2">{line.detail}</span>
+        {!noWarnings && notice?.link && (
+          <a href={notice.link.href} target="_blank" rel="noopener noreferrer" className="block w-fit font-semibold underline underline-offset-2 pointer-coarse:py-2.5">
+            {notice.link.label}
+          </a>
+        )}
       </p>
     </div>
   );

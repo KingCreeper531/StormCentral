@@ -9,6 +9,10 @@ const CANADA = new Set(
 
 export const isCanadianZone = (zone: string | null | undefined): boolean => !!zone && CANADA.has(zone);
 
+/** Mexico's time zones. */
+const MEXICO = new Set("Mexico_City Cancun Merida Monterrey Matamoros Chihuahua Ciudad_Juarez Ojinaga Mazatlan Bahia_Banderas Hermosillo Tijuana".split(" ").map((z) => `America/${z}`));
+export const isMexicanZone = (zone: string | null | undefined): boolean => !!zone && MEXICO.has(zone);
+
 /** The terms Environment Canada's data comes with. */
 export const CANADA_LICENCE = "https://eccc-msc.github.io/open-data/en/licence/";
 

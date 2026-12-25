@@ -242,6 +242,8 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           ? t("Allow notifications when your device asks, or tap Send a test notification.")
           : null;
   const unwatched = watched.length === 0;
+  useOutlineHere(); // a border town is known once it's there
+  const unwarned = watched.filter(nobodyWarns);
   const nothing = unwatched && !hasRules ? t("No place is being watched: turn on Watch my selected location, or save a place.") : null;
   const status = !settings.enabled
     ? t("Nothing is checked while Notify me is off.")
@@ -277,6 +279,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       </p>
       {!native && <CanadaPart watched={watched} />}
       <div className="mt-3">
+        {unwarned.length > 0 && <p className="note mb-3 text-ink">{t("No warnings come for {places}, whatever is switched on below.", { places: namesOf(unwarned, t.locale) })}</p>}
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
           ariaLabel={t("Which alerts")}
@@ -388,11 +391,27 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
   );
 }
 
+const namesOf = (places: readonly SavedPlace[], locale: string) => new Intl.ListFormat(locale).format([...new Set(places.map((p) => p.name))]);
+
+/** Those of the places that no US radar reaches, whose storms we follow. None until the list of radars is here. */
+function useNoRadar(places: readonly SavedPlace[]): readonly SavedPlace[] {
+  const [sites, setSites] = useState<typeof import("@/lib/radar/site-utils") | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("@/lib/radar/site-utils").then((m) => live && setSites(m), () => {});
+    return () => void (live = false);
+  }, []);
+  return sites ? places.filter((p) => sites.nearestSites(p)[0]!.distanceKm > RADAR_REACH_KM) : [];
+}
+/** As far as a radar's picture goes (lib/radar/areas `REACH_KM`). */
+const RADAR_REACH_KM = 460;
+
 /** Rain, storms, the morning briefing, lightning, and what happens on the spotter network. */
 function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
   const settings = useAlertsStore((s) => s.settings);
   const change = useAlertsStore((s) => s.setSettings);
   const { here, watched, home } = useWatching();
+  const noRadar = useNoRadar(watched);
   const hold = useHold(notifications);
   const imperial = useAppStore((s) => s.units.distance) === "mi";
   const [also, setAlso] = useState<{ id: string; on: Needed[] } | null>(null);
@@ -441,7 +460,12 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
         </OptionRow>
         <OptionRow
           label={t("Storms heading your way")}
-          hint={t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+          hint={
+            <>
+              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+              {noRadar.length > 0 && <span className="block text-ink">{t("None come for {places}: no US radar reaches there.", { places: namesOf(noRadar, t.locale) })}</span>}
+            </>
+          }
           {...row("storms", storms.enabled, (enabled) => ({ storms: { enabled } }))}
         />
         <OptionRow

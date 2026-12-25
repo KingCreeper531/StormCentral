@@ -5,7 +5,7 @@ import Link from "@/components/ui/link";
 import { useState } from "react";
 import { useFeed } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
-import { useUsListTells } from "@/hooks/use-in48";
+import { useUsListTells } from "@/hooks/use-us-list";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { OFFICIAL_HOURS, useOfficialNear } from "@/hooks/use-official-near";
 import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";

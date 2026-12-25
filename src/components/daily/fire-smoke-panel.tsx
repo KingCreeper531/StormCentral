@@ -4,7 +4,7 @@ import { Flame } from "lucide-react";
 import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
-import { useUsListTells } from "@/hooks/use-in48";
+import { useUsListTells } from "@/hooks/use-us-list";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
