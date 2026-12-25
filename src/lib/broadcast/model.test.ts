@@ -5,7 +5,7 @@ import { translator } from "../i18n";
 import "../i18n/all";
 import { KINDS } from "./kinds";
 import { cleanLook, DEFAULT_LOOK } from "./look";
-import { ageText, airModel, leftText, runs, type AirInput } from "./model";
+import { ageText, airModel, leftText, quietWords, runs, type AirInput } from "./model";
 
 const en = translator("en");
 const es = translator("es");
@@ -53,6 +53,30 @@ const quiet = (p: Partial<AirInput> = {}) => input({ warnings: [], lead: null, n
 const texts = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(texts) : []);
 const said = (m: ReturnType<typeof airModel>) => texts(m).join("\n");
 const words = (r?: { text: string }[] | null) => (r ?? []).map((x) => x.text).join(" ");
+
+describe("a warning with less in its message", () => {
+  const less = (more: Partial<WeatherAlert>) => alert(more);
+  it("whose end can't be read has a line in the ticker and leads the picture, with no time", () => {
+    for (const lang of [en, es]) for (const mode of ["one", "scroll"] as const) {
+      const a = less({ ends: null, expires: "" });
+      const m = airModel(input({ t: lang, warnings: [a], lead: a, look: { ...DEFAULT_LOOK, tickerMode: mode } }));
+      expect(m.lead!.until).toBeNull();
+      expect(JSON.stringify([m.ticker, m.lead])).not.toMatch(/Invalid|NaN|undefined|until |hasta /i);
+      expect(JSON.stringify(m.ticker)).toContain("Culbertson");
+    }
+  });
+  it("and without its outline has the advice that is safe beside a flash flood warning for the same county, not for one elsewhere", () => {
+    const flood = alert({ ...ffw, areaDesc: "Hitchcock, NE" });
+    const advice = (warnings: WeatherAlert[]) => airModel(input({ warnings, lead: tor })).lead!.advice;
+    expect(advice([tor, flood])).not.toEqual(advice([tor]));
+    expect(advice([tor, ffw])).toEqual(advice([tor]));
+  });
+  it("says that warnings can't be had where one is out that nobody can read, not that there are none", () => {
+    const words = (nearby: object) => JSON.stringify(airModel(input({ warnings: [], lead: null, nearby: { warnings: 0, other: null, all: false, covered: true, ...nearby } })));
+    expect(words({ old: true })).toContain("Warnings unavailable");
+    expect(words({ old: true })).not.toMatch(/No (storm )?warnings/);
+  });
+});
 
 describe("what the picture says", () => {
   it("has its times in the person's own clock and time zone, and names the zone once", () => {
@@ -158,6 +182,21 @@ describe("what the picture says", () => {
     expect(status({ nearby: { old: true, warnings: 0, other: null, all: false, covered: true } })).toBe("Warnings unavailable, check weather.gov");
     expect(status({ nearby: { warnings: 2, other: null, all: true, covered: true } })).toBe("2 storm warnings nearby");
     expect(status({ nearby: { warnings: 0, other: null, all: true, covered: false } })).toBe("Warnings are for the U.S. only");
+    expect(status({ nearby: { warnings: 0, other: null, all: false, covered: "loading" } })).toBe("Loading warnings");
+    expect(status({ nearby: { warnings: 0, other: null, all: false, covered: "failed" } })).toBe("Warnings unavailable, check weather.gov");
+  });
+
+  it("tells the person at the controls the same, never \"no warning\" where nobody knows or another kind is in effect", () => {
+    const card = (nearby: Partial<AirInput["nearby"]>, lang: "en" | "es" = "en", scene = false) => quietWords({ t: translator(lang), state: "ready", scene, nearby: { warnings: 0, other: null, all: false, covered: true, ...nearby } }, "Toronto");
+    expect(card({ covered: false, all: true })).toEqual(["Warnings are for the U.S. only", "There may be one for Toronto. The picture says so too."]);
+    expect(card({ covered: false }, "es")[1]).toBe("Puede haber uno para Toronto. La imagen también lo dice.");
+    expect(card({ other: "Flood Warning" })).toEqual(["Flood Warning: Toronto", "To have it lead, click it on the map."]);
+    expect(card({ covered: "loading" })[0]).toBe("Warnings are loading");
+    for (const unknown of [{ covered: "failed" as const }, { standsIn: true }, { old: true }]) expect(card(unknown)[0]).toBe("Warnings couldn't be loaded");
+    expect(card({ all: true })).toEqual(["No warnings for Toronto", "A storm warning that starts comes on by itself."]);
+    expect(card({})[0]).toBe("No storm warnings for Toronto");
+    expect(card({}, "en", true)[0]).toBe("No U.S. storm warnings in view");
+    expect(card({ covered: false }, "en", true)[0]).toBe("Warnings are for the U.S. only");
   });
 
   it("says so somewhere whichever parts are on", () => {

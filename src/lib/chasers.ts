@@ -7,10 +7,7 @@ import { bearingDeg, haversineKm, type LatLon } from "./geo";
 
 export type { PositionInput } from "./chasers-schema";
 
-/** How long sharing lasts before it turns itself off, in hours. */
-export const SHARE_HOURS = [1, 4, 12] as const;
-export type ShareHours = (typeof SHARE_HOURS)[number];
-export const DEFAULT_SHARE_HOURS: ShareHours = 4;
+export { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "./setting-values";
 /** No position is kept past this, whatever the device asks for. */
 export const MAX_SHARE_MS = 12 * 3_600_000;
 

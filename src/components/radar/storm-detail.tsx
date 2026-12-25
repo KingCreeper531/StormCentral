@@ -141,11 +141,13 @@ const minutes = (eta: number) => Math.max(1, Math.round(eta));
  * sentence ends with the warned area: nobody is safe for being beside the mark or on its other side.
  * For a TVS only; the archive has too few of the other kind.
  */
-const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves. In a warning, the whole warned area counts.";
+const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves.";
+const TVS_AREA = "In a warning, the whole warned area counts.";
+const TVS_AREA_WARNED = "The whole warned area counts.";
 const TVS_WHERE_KM = 8;
 
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
-function Rotation({ cell: c, calm, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; calm: boolean; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
+function Rotation({ cell: c, calm, warned, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; calm: boolean; /** One holds at the storm or for the place. */ warned: boolean; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
   const t = useT();
   const near = tvsNear(c, tvsCells(others));
@@ -154,7 +156,7 @@ function Rotation({ cell: c, calm, others, timeZone, onSelect }: { cell: StormCe
       <p>
         {t(TVS_MEANING[c.tvs])} {t(calm ? TVS_CAUTION : TVS_WARNED)}
       </p>
-      {c.tvs === "TVS" && <p>{t(TVS_WHERE, { distance: fmt.distanceKm(TVS_WHERE_KM).replace(/[.,]0/, "") })}</p>}
+      {c.tvs === "TVS" && <p>{t(TVS_WHERE, { distance: fmt.distanceKm(TVS_WHERE_KM).replace(/[.,]0/, "") })} {t(warned ? TVS_AREA_WARNED : TVS_AREA)}</p>}
       {c.rangeKm != null && (
         <p className="text-ink-2">
           {t("It's {distance} from the {radar} radar.", { distance: fmt.distanceKm(c.rangeKm), radar: radarTown(c.radar) })}
@@ -248,11 +250,12 @@ export function StormCellDetail({
       </div>
       {at === "warned" && <p className="text-sm leading-[1.375rem] font-semibold text-ink">{t("An official warning is in effect where this storm is.")}</p>}
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
-      {tvs && <Rotation cell={{ ...c, tvs }} calm={at === "calm"} others={cells} timeZone={timeZone} onSelect={onSelect} />}
-      {level >= 3 && (
+      {tvs && <Rotation cell={{ ...c, tvs }} calm={at === "calm"} warned={at === "warned" || warned === "here"} others={cells} timeZone={timeZone} onSelect={onSelect} />}
+      {/* Under a tornado warning for the place the page's bar says to take cover now: here it would sound as if it were still to come. */}
+      {level >= 3 && !(tvs && warned === "here") && (
         <p className="text-sm leading-[1.375rem] text-ink">
           {!tvs && `${at === "calm" ? t("The radar sees this storm spinning. That doesn't mean a tornado.") : t("The radar sees it spinning.")} `}
-          {t("When a tornado warning covers your place, take cover at once.")}
+          {warned !== "here" && t("When a tornado warning covers your place, take cover at once.")}
         </p>
       )}
       {eta != null && (

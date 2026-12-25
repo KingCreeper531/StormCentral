@@ -168,6 +168,21 @@ const COUNT_WORDS: Record<BroadcastEvent, string> = {
 /** For the short codes in the ticker. */
 const CODES: Record<BroadcastEvent, string> = { "Tornado Warning": "TOR", "Extreme Wind Warning": "EWW", "Severe Thunderstorm Warning": "SVR", "Flash Flood Warning": "FFW" };
 
+/** What's known of warnings around the place or in the scene's view while none leads. */
+export interface Nearby {
+  /** The list is an archive's (AlertsResponse.from), so none doesn't mean there are none. */
+  standsIn?: boolean;
+  /** The list is old, which means the same. */
+  old?: boolean;
+  warnings: number;
+  /** Another kind in effect there: "Winter Storm Warning". */
+  other: string | null;
+  /** Every kind was looked at, not only storm warnings, and there is none. */
+  all: boolean;
+  /** Any of it is in the U.S. "loading", "failed": nobody has said yet, or can't, whether the place is. */
+  covered: boolean | "loading" | "failed";
+}
+
 export interface AirInput {
   t: Translator;
   /** The person's 12 or 24-hour clock and time zone (hooks/use-time-prefs.ts): with another choice every time is said anew. */
@@ -193,7 +208,7 @@ export interface AirInput {
   /** A scene is on: its name takes the place of the person's own title. */
   scene?: boolean;
   /** What's known about the place itself when no warning leads. */
-  nearby: { /** The list is an archive's (AlertsResponse.from), so none doesn't mean there are none. */ standsIn?: boolean; /** The list is old, which means the same. */ old?: boolean; warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
+  nearby: Nearby;
   /** Whose turn it is in the ticker, and its text when it arrived without. */
   turn: number;
   turnText?: string | null;
@@ -243,8 +258,12 @@ function beforeTime(word: string, day: string, time: string, t: Translator): str
   return [word, day && t.lang === "es" ? `el ${day}` : day || article(time, t)].filter(Boolean).join(" ");
 }
 
-/** Two warnings share some ground: a corner of one is inside the other. */
+/** Two warnings share some ground: a corner of one is inside the other. Where one has no outline: they are for the same county, or zone. */
 function meets(a: WeatherAlert, b: WeatherAlert): boolean {
+  if (!a.geometry || !b.geometry) {
+    const areas = new Set(a.areaDesc.split(/;\s*/).filter(Boolean));
+    return b.areaDesc.split(/;\s*/).some((area) => areas.has(area));
+  }
   const cornerIn = (x: WeatherAlert, y: WeatherAlert) => (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates.flat(2) : (x.geometry?.coordinates.flat(1) ?? [])).some((p) => geometryContains(y.geometry, { lon: p[0]!, lat: p[1]! }));
   return cornerIn(a, b) || cornerIn(b, a);
 }
@@ -289,8 +308,10 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
   const { t, timeZone } = i;
   const end = Date.parse(a.ends ?? a.expires);
   const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
-  const time = airTime(end, timeZone, t) + beside;
-  const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
+  // Without an end that can be read there's only where it is.
+  const ends = Number.isFinite(end);
+  const time = ends ? airTime(end, timeZone, t) + beside : "";
+  const day = !ends || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
   const midnight = midnightOf(end, i.now, timeZone, t);
@@ -302,7 +323,7 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
     color: KINDS[airKind(a) ?? "tor"].line,
     name: code ?? airName(a, t),
     // Where comes before until when, once there's only room for one of them.
-    texts: [...places.map((area) => t("{area}, until {when}", { area, when })), ...places.slice(-1), t("until {when}", { when })],
+    texts: ends ? [...places.map((area) => t("{area}, until {when}", { area, when })), ...places.slice(-1), t("until {when}", { when })] : places.length ? places : [""],
     count: t("{n} of {total}", { n: n + 1, total: i.warnings.length }),
   };
 }
@@ -320,18 +341,48 @@ export const messageLines = (message: string): string[] =>
     .filter(Boolean)
     .slice(0, 2);
 
-function statusRuns(i: AirInput): Run[] {
-  const { t, nearby, state } = i;
-  const name = i.place.split(",")[0]!.trim();
-  if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
-  if (state === "loading") return runs(t("Loading warnings"));
-  if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
-  if ((nearby.standsIn || nearby.old) && nearby.covered && !nearby.other && !nearby.all) return runs(t("**Warnings unavailable,** check weather.gov"));
+type Quiet = "failed" | "loading" | "near" | "view" | "abroad" | "other" | "none" | "noStorm";
+
+/** What can be said of the place while no warning leads. The picture and the controls both go by it. */
+function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "nearby">): Quiet {
+  if (state !== "ready") return state;
+  if (nearby.warnings) return "near";
+  if (nearby.covered === "loading" || nearby.covered === "failed") return nearby.covered;
+  if (!nearby.covered) return "abroad";
+  if ((nearby.standsIn || nearby.old) && !nearby.other && !nearby.all) return "failed";
   // A view may reach over the border, where we know of no warnings.
-  if (i.scene && nearby.covered) return runs(t("No U.S. storm warnings in view"));
-  if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
-  if (nearby.other) return runs(`**${eventName(t.lang, nearby.other)}**`);
-  return runs(nearby.all ? t("No warnings for {place}", { place: name }) : t("No storm warnings for {place}", { place: name }));
+  return scene ? "view" : nearby.other ? "other" : nearby.all ? "none" : "noStorm";
+}
+
+function statusRuns(i: AirInput): Run[] {
+  const { t, nearby } = i;
+  const name = i.place.split(",")[0]!.trim();
+  switch (quietOf(i)) {
+    case "failed": return runs(t("**Warnings unavailable,** check weather.gov"));
+    case "loading": return runs(t("Loading warnings"));
+    case "near": return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
+    case "view": return runs(t("No U.S. storm warnings in view"));
+    case "abroad": return runs(t("Warnings are for the U.S. only"));
+    case "other": return runs(`**${eventName(t.lang, nearby.other!)}**`);
+    case "none": return runs(t("No warnings for {place}", { place: name }));
+    case "noStorm": return runs(t("No storm warnings for {place}", { place: name }));
+  }
+}
+
+/** The same for the controls, with what happens next: title and line. `place`: the place's or the scene's short name. */
+export function quietWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">, place: string): [title: string, line: string] {
+  const { t, nearby } = i;
+  const next = t("A storm warning that starts comes on by itself.");
+  switch (quietOf(i)) {
+    case "failed": return [t("Warnings couldn't be loaded"), t("Trying again. The picture says so too.")];
+    case "loading": return [t("Warnings are loading"), t("The picture says so too.")];
+    case "near": return [t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby").replaceAll("**", ""), place];
+    case "view": return [t("No U.S. storm warnings in view"), next];
+    case "abroad": return [t("Warnings are for the U.S. only"), t("There may be one for {place}. The picture says so too.", { place })];
+    case "other": return [`${eventName(t.lang, nearby.other!)}: ${place}`, t("To have it lead, click it on the map.")];
+    case "none": return [t("No warnings for {place}", { place }), next];
+    case "noStorm": return [t("No storm warnings for {place}", { place }), next];
+  }
 }
 
 export function airModel(i: AirInput): AirModel {
