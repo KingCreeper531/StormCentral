@@ -7,7 +7,7 @@ import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
 import { useAppStore } from "@/store/app-store";
 import { barePage } from "./test-page";
 import type { OpeningModel } from "./use-opening";
-import { setOverhead } from "./use-overhead";
+import { lookAtStorms, setOverhead } from "./use-overhead";
 
 const said = vi.hoisted(() => ({ now: null as ReadingSaid | null }));
 vi.mock("./use-radar-reading", () => ({ useRadarReading: () => said.now }));
@@ -23,6 +23,7 @@ beforeEach(() => void vi.useFakeTimers({ now: NOW }));
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  lookAtStorms(HERE, [], 0, true);
   setOverhead(HERE, 0);
 });
 
@@ -31,9 +32,9 @@ function daily() {
   const root = createRoot(barePage());
   let until: number | null = null;
   const Page = ({ m }: { m: OpeningModel }) => ((until = useDoubt(m)), null);
-  const at = async (minutes: number, storms: { at: number; from?: string }[], place = HERE) => {
+  const at = async (minutes: number, storms: { at: number; from?: string }[], place = HERE, trackStatus = "ready") => {
     const tracks = storms.map((s) => ({ from: "arriving", ...s, at: NOW + s.at * MIN }));
-    const m = { place, say: { now: NOW + minutes * MIN }, tracks, opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+    const m = { place, trackStatus, say: { now: NOW + minutes * MIN }, tracks, opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
     await act(async () => root.render(createElement(Page, { m })));
     return until === null ? null : (until - NOW) / MIN;
   };
@@ -62,6 +63,36 @@ it("one that arrived while the phone was asleep counts too, but not for another 
   await again.at(13, [{ at: 16 }]);
   expect(await again.at(20, [])).toBe(76);
   expect(await again.at(77, [])).toBeNull();
+  await again.close();
+});
+
+it("one that arrived while somebody was on Radar counts too, unless Radar read that nothing falls", async () => {
+  for (const [dry, until] of [[false, 76], [true, null]] as const) {
+    const before = daily();
+    await before.at(0, [{ at: 16 }]);
+    await before.close();
+    vi.setSystemTime(NOW + 18 * MIN);
+    if (dry) setOverhead(HERE, 0);
+    const after = daily();
+    expect(await after.at(20, [])).toBe(until);
+    await after.close();
+    vi.setSystemTime(NOW);
+    setOverhead(HERE, 0);
+  }
+});
+
+it("a look without an answer doesn't say that the storm has turned away, nor does a dry reading before its time", async () => {
+  const { at, close } = daily();
+  await at(0, [{ at: 40 }]);
+  expect(await at(25, [], HERE, "failed")).toBeNull();
+  await act(async () => setOverhead(HERE, 0));
+  expect(await at(41, [], HERE, "failed")).toBe(100);
+  await close();
+  await act(async () => setOverhead(HERE, 0));
+  const again = daily();
+  await again.at(0, [{ at: 40 }]);
+  await again.at(25, []);
+  expect(await again.at(41, [], HERE, "failed")).toBeNull();
   await again.close();
 });
 
