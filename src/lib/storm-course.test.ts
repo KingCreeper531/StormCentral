@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
-import { cellEta } from "./feeds/cell-track";
+import { cellEta } from "./feeds/cell-path";
 import { destination, haversineKm } from "./geo";
 import { translator } from "./i18n/core";
 import "./i18n/all";

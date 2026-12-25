@@ -1,5 +1,6 @@
 // Storms too far from their radar for it to look for hail.
-import { cellSeverity, type CellLevel } from "./cell-track";
+import { cellSeverity } from "./cell-path";
+import type { CellLevel } from "./cell-track";
 import type { StormCell } from "./storm-cells";
 
 /**

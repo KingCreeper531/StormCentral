@@ -8,7 +8,7 @@ import { precipKind, rainOutlook, roundMinutes, WET_MM, type PrecipKind, type Ra
 import { oneStop } from "@/lib/weather/say-time";
 import { lastHour, rainHeading } from "@/lib/weather/sentences";
 import { RainChart, rainSlots } from "../charts/rain-chart";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 import { useSay } from "./now";
 import { RainTotalLine } from "./outside-when-needed";
 

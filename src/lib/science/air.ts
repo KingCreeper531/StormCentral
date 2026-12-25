@@ -1,6 +1,7 @@
 /**
- * Air-quality categories.
+ * Air-quality and pollen categorisation.
  *  - US AQI: EPA Technical Assistance Document (2024 PM2.5 revision colours).
+ *  - Pollen: US National Allergy Bureau (NAB) grains/m³ scales.
  */
 
 export interface AqiCategory {
@@ -24,3 +25,8 @@ export function usAqiCategory(aqi: number | null | undefined): AqiCategory | nul
   if (aqi == null || !Number.isFinite(aqi)) return null;
   return US_AQI_CATEGORIES.find((c) => aqi <= c.max) ?? US_AQI_CATEGORIES[5]!;
 }
+
+export type PollenType = "alder" | "birch" | "olive" | "grass" | "mugwort" | "ragweed";
+export type PollenGroup = "tree" | "grass" | "weed";
+
+export type PollenLevel = "none" | "low" | "moderate" | "high" | "very high";

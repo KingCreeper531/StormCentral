@@ -1,6 +1,14 @@
-/** A river gauge's water in words, and which gauge has its temperature. Apart from ./river-gauges, whose picks every page starts with. */
+/** A river gauge in words. */
 import type { RiverSite } from "@/lib/api/types";
+import { haversineKm, type LatLon } from "@/lib/geo";
 import type { HeightUnit } from "@/lib/weather/units";
+import { type GaugePick, SAME_PLACE_KM } from "./river-gauges";
+
+/** The gauge picked for this place, if any. */
+export function pickedGauge(picks: readonly GaugePick[], place: LatLon): string | null {
+  const near = picks.map((p) => ({ id: p.id, km: haversineKm(p, place) })).filter((p) => p.km <= SAME_PLACE_KM);
+  return near.sort((a, b) => a.km - b.km)[0]?.id ?? null;
+}
 
 const number = (v: number, digits: number, locale?: string) => v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const sign = (v: number) => (v >= 0 ? "+" : "−");

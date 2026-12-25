@@ -6,14 +6,8 @@ export interface GaugePick extends LatLon {
 }
 
 /** Places this close count as the same one: following you around town keeps the gauge. */
-const SAME_PLACE_KM = 10;
+export const SAME_PLACE_KM = 10;
 const MOST_PICKS = 20;
-
-/** The gauge picked for this place, if any. */
-export function pickedGauge(picks: readonly GaugePick[], place: LatLon): string | null {
-  const near = picks.map((p) => ({ id: p.id, km: haversineKm(p, place) })).filter((p) => p.km <= SAME_PLACE_KM);
-  return near.sort((a, b) => a.km - b.km)[0]?.id ?? null;
-}
 
 /** The picks with this one for this place in front; the oldest go. */
 export function pickGauge(picks: readonly GaugePick[], place: LatLon, id: string): GaugePick[] {

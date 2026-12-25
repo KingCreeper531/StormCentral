@@ -7,7 +7,6 @@
  */
 
 export const ARCHIVE_START = Date.UTC(1995, 0, 1);
-export const L3_ARCHIVE_START = Date.UTC(2020, 3, 1);
 
 /** A moment to look back at, as epoch ms, or null when it's out of the archive's range (or not a time). */
 export function archiveTime(value: string | number | null | undefined, now = Date.now()): number | null {

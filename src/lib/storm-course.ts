@@ -9,9 +9,11 @@
  * came within 10 miles in that hour 1 time in 3: the words are about this storm only, and say so.
  */
 import { nearCanada, type NearAlert } from "./abroad";
-import { isClear, placeNow, stormWarned } from "./rotation-rule";
+import { stormWarned } from "./rotation-rule";
+import { isClear, placeNow } from "./rotation-told";
 import type { StormCell } from "./feeds/storm-cells";
-import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/cell-track";
+import { CELL_OLD_MS } from "./feeds/cell-track";
+import { cellEta, cellHeading } from "./feeds/cell-path";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { CORRIDOR_KM, OVER_KM, PASS_KM } from "./storm-eta";

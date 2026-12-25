@@ -5,7 +5,7 @@ import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { inItsHour } from "@/lib/next-hour/fresh";
 import { UNDER_WARNING, useNextHour, type Keep, type NextHourState } from "@/hooks/use-next-hour";
 import type { WeatherAlert } from "@/lib/api/types";
-import { cellSeverity } from "@/lib/feeds/cell-track";
+import { cellSeverity } from "@/lib/feeds/cell-path";
 import type { LatLon } from "@/lib/geo";
 import { slabLevel } from "@/lib/warning-advice";
 import { NextHourLayer } from "../map/layers/next-hour-layer";

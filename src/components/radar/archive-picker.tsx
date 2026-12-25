@@ -7,7 +7,7 @@ import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { zoneFor } from "@/lib/clock";
 import { ARCHIVE_START, archiveTime } from "@/lib/radar/archive";
-import { fromWallTime, toWallTime } from "@/lib/radar/wall-time";
+import { fromWallTime, toWallTime } from "@/lib/radar/archive-clock";
 import { ARCHIVE_EVENTS, type ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";

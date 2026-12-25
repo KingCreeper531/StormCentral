@@ -33,7 +33,7 @@ State is split three ways, and each kind lives in exactly one place:
 | Kind | Where | Why |
 |---|---|---|
 | **UI and preference state**: active mode, location, units, radar settings, drone profile | `src/store/app-store.ts` (Zustand + `persist`) | Tiny and synchronous. Any component can subscribe to one slice without context re-render cascades. |
-| **Server state**: forecasts, alerts, scans, gauges, posts | TanStack Query (`src/hooks/queries.ts`) | Deduplication, background refetch, retries, `keepPreviousData` for flicker-free location changes. |
+| **Server state**: forecasts, alerts, scans, gauges, posts | TanStack Query (`src/hooks/queries.ts`; `radar-queries.ts` for what only Radar asks for, `later-queries.ts` for the parts that load later) | Deduplication, background refetch, retries, `keepPreviousData` for flicker-free location changes. |
 | **Shareable view state**: `?mode=&lat=&lon=&name=` | URL, two-way synced by `useUrlSync` | Any view can be linked. Sync uses `history.replaceState`, so it causes no router re-render. |
 
 **Hydration safety.** The store is created with `skipHydration` and rehydrated in a client effect, so server HTML and the first client render match. A `hydrated` flag gates every query, which avoids fetching the default location before the user's saved location is restored.
@@ -115,6 +115,7 @@ Under 5% is where a flat no is fair: at 849 US airports on 240 random days (Octo
 - **Other pages** are fetched ahead by `ui/link.tsx` when the page is quiet or the pointer is on the link, not while the page starts.
 - **The motion library** is only for the live sky, the loop's export and the fade of Radar's detail card, whose code comes later. The phone's sheet moves by two rules of its own (`lib/sheet-motion.ts`, `hooks/use-sheet-drag.ts`). A dialog's or mode's fade is CSS (`ui/fade.tsx`, `ui/swap-fade.tsx`).
 - **Which classes set the same thing** (`lib/class-merge.ts`, behind `cn`) is our own short table instead of tailwind-merge's of all of Tailwind. A class of a new kind has to be added there: `lib/class-merge.test.ts` compares both for every class in the code.
+- **Shared files hold what the first look needs.** A file goes along whole, also when a page uses one line of it. What only a later part needs is in a file beside it: `lib/api/open-meteo-more.ts`, `lib/alerting/told-more.ts`, `lib/weather/day-view.ts`, `lib/river-words.ts`, `ui/toggle.tsx`.
 
 `scripts/first-load.test.ts` builds each page's first load from the source and fails when it grows past its limit or when one of these is back in it.
 
@@ -471,7 +472,7 @@ The **satellite map** (`satellite-map-layer.tsx`, a toggle in the radar's layers
 | `science/dop` + `gnss` | SGP4 propagation, look angles, GDOP/PDOP/HDOP/VDOP |
 | `science/storm-motion` | Parses NWS `eventMotionDescription`; projects storm tracks and computes an ETA corridor |
 | `science/scores` | UAV flyability (encodes 14 CFR 107 visibility and cloud-clearance minimums) and angler Bite Index, each explaining its factors |
-| `science/air`, `air-more` | EPA AQI (2024 PM2.5 breakpoints), NAB pollen scales, cleanest outdoor window |
+| `science/air` | EPA AQI (2024 PM2.5 breakpoints), NAB pollen scales, cleanest outdoor window |
 
 ## 5. Auth and community security model
 
@@ -709,7 +710,7 @@ A small Python program draws them on a schedule (satpy for the RGB recipes, GRIB
 
 ## 10. Radar archive
 
-The radar views can look back at any minute since 1995. One app-wide time, `archiveAt` in the app store (not persisted, shared as `?at=2013-05-20T20:00Z` by `useUrlSync`), switches every radar view from live to that moment; `null` is live. `lib/radar/archive.ts` holds the range check (`archiveTime`), `lib/radar/wall-time.ts` the wall-clock conversion for the picker (times are entered in the location's zone, like every other time on screen); the list of notable storms is in `archive-events.ts`, which loads with the picker.
+The radar views can look back at any minute since 1995. One app-wide time, `archiveAt` in the app store (not persisted, shared as `?at=2013-05-20T20:00Z` by `useUrlSync`), switches every radar view from live to that moment; `null` is live. `lib/radar/archive.ts` holds the range check (`archiveTime`), wall-clock conversion for the picker (times are entered in the location's zone, like every other time on screen); the list of notable storms is in `archive-events.ts`, which loads with the picker.
 
 | Data | Source | Back to |
 |---|---|---|

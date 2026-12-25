@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import "../i18n/all";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
-import { atHour, hourIn, hourSpan, oneStop, withArticle } from "./say-time";
+import { atHour, hourIn, oneStop, withArticle } from "./say-time";
+import { hourSpan } from "./say-hours";
 
 const en = translator("en");
 const es = translator("es");

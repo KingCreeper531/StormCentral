@@ -2,12 +2,15 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { knownAlerts, onNewAlert, qk, riversQuery, useSession, waterTempsQuery } from "@/hooks/queries";
+import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
+import { onNewAlert } from "@/hooks/new-alerts";
+import { waterTempsQuery } from "@/hooks/later-queries";
 import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/geo";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
-import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
+import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
+import { fetchNowcast } from "@/lib/api/open-meteo-more";
 import type { AlertsResponse } from "@/lib/api/types";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
 import { waterHere } from "@/lib/water-here";

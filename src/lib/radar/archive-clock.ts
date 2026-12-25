@@ -1,4 +1,6 @@
-/** The time field of the archive picker: a moment as the clock on the wall shows it in a zone, and back. Apart from lib/radar/archive, which every page starts with. */
+/** The archive's date and time fields (radar/archive-strip). */
+
+export const L3_ARCHIVE_START = Date.UTC(2020, 3, 1);
 
 const PARTS: Intl.DateTimeFormatOptions = { hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" };
 

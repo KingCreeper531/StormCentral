@@ -3,14 +3,14 @@
  * could matter has a known course, and that course rules it out; what isn't known is never the same as none.
  */
 import type { StormCell } from "./feeds/storm-cells";
-import { cellEta, cellSeverity } from "./feeds/cell-track";
+import { cellEta, cellSeverity } from "./feeds/cell-path";
 import { cellDanger, hailUnseen } from "./feeds/hail-unseen";
 import { nearCanada } from "./abroad";
 import { haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { maybeSoon, MINUTES_HOLD, rainKind, unwarned } from "./only-rain";
 import { oneEach } from "./one-each";
-import { placeNow } from "./rotation-rule";
+import { placeNow } from "./rotation-told";
 import { surelyMisses } from "./opening-tracks";
 import { stormCourse, type Warned } from "./storm-course";
 import { isNotableCell } from "./storm-eta";

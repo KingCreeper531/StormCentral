@@ -1,6 +1,6 @@
 import { HttpError } from "../api/http";
-import { buildClimate, rankStations, type AcisStation, type ClimateTable } from "../climate";
-import { hasNormals } from "../climate-normals";
+import { hasNormals, type AcisStation, type ClimateTable } from "../climate";
+import { buildClimate, rankStations } from "../climate-normals";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson } from "./upstream";

@@ -126,7 +126,7 @@ export function eventOf(a: WeatherAlert, endsAt: (event: string) => number | und
 export const namesOf = (a: WeatherAlert, told: Told, place: string) => [eventOf(a, (name) => told.ends[`${name}@${place}`]), a.id, ...(a.references ?? [])];
 
 /** Two messages of one event can be out at once: the more dangerous counts, then the newer. */
-const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAlert) => number) => levelOf(a) - levelOf(b) || Date.parse(a.sent) - Date.parse(b.sent);
+export const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAlert) => number) => levelOf(a) - levelOf(b) || Date.parse(a.sent) - Date.parse(b.sent);
 
 /**
  * The alerts at a place that are news. For one told about before, its end and danger are brought up to date in `told`
@@ -170,26 +170,6 @@ export function noteRuns(runs: Runs, told: Told, alerts: readonly WeatherAlert[]
   }
 }
 
-/**
- * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
- * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
- * and may still go on is left out (`runs`, by `listNow`, the time where the list comes from: on a slow clock, a late
- * bulletin would look taken back). `gone`: it isn't over, only missing from this list (goneForGood).
- */
-export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, runs: Runs = {}, listNow = now): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
-  const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
-  const here = `@${place}`;
-  return Object.keys(told.ends)
-    .filter((k) => k.endsWith(here))
-    .flatMap((k) => {
-      const event = k.slice(0, -here.length);
-      const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
-      const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event) && isPast(runs[k] ?? 0, listNow)) return [];
-      return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
-    });
-}
-
 /** Notes that this was told. Its earlier end and danger give way to these. */
 export function remember(told: Told, { a, event, place, ends, level }: News) {
   for (const name of [event, a.id]) {
@@ -203,7 +183,6 @@ export function remember(told: Told, { a, event, place, ends, level }: News) {
  * that spot in it: "My location" moves on, and by its new spot the notification couldn't be found again.
  */
 export type Spots = Record<string, string>;
-export const spotTold = (spots: Spots, event: string, place: string, here: string) => spots[`${event}@${place}`] ?? here;
 
 /**
  * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
@@ -211,20 +190,6 @@ export const spotTold = (spots: Spots, event: string, place: string, here: strin
  * of it in another way then.
  */
 export type Missing = Record<string, number>;
-const GAP_MS = 60_000;
-
-/**
- * Whether a warning has really left the place, now that the whole list of `listAt` lacks it. One that's cancelled for a
- * part and goes on for the rest comes in two messages, and between them no list has it: it takes a second list, a minute newer.
- */
-export function goneForGood(missing: Missing, event: string, place: string, listAt: number): boolean {
-  const key = `${event}@${place}`;
-  const since = missing[key];
-  if (since != null && since >= 0) return listAt - since >= GAP_MS;
-  if (since != null && !(listAt > -since)) return false;
-  if (Number.isFinite(listAt)) missing[key] = listAt;
-  return false;
-}
 
 /** Notes that the list of `listAt` has the warning. One of the NWS's servers can be minutes behind the others: a list from before that isn't missing it. */
 export function stillListed(missing: Missing, event: string, place: string, listAt: number) {
@@ -240,10 +205,4 @@ export const wasTakenDown = (down: Down, event: string, spot: string, listAt: nu
 /** Drops those no server can be behind by. */
 export function forgetDown(down: Down, now: number) {
   for (const [k, at] of Object.entries(down)) if (at + KEEP_MS < now) delete down[k];
-}
-
-/** Drops what ended long enough ago. */
-export function forget(told: Told, now: number, ...others: Record<string, unknown>[]) {
-  for (const [k, ends] of Object.entries(told.ends)) if (ends + KEEP_MS < now) delete told.ends[k];
-  for (const noted of [told.levels, ...others]) for (const k of Object.keys(noted)) if (!(k in told.ends)) delete noted[k];
 }

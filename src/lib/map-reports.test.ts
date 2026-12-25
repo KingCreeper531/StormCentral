@@ -3,7 +3,8 @@ import { CATEGORY_IDS } from "./community";
 import { haversineKm } from "./geo";
 import { GLYPHS } from "./map-glyphs";
 import { kmPerPx } from "./map-marks";
-import { groupCount, groupReports, groupZoom, nextInGroup, POST_GLYPH, REPORT_GLYPH, standAside, type MapReport } from "./map-reports";
+import { groupCount, groupReports, groupZoom, nextInGroup, standAside, type MapReport } from "./map-reports";
+import { POST_GLYPH, REPORT_GLYPH } from "./report-glyphs";
 
 const at = (id: string, lat: number, lon: number, glyph: MapReport["glyph"] = "hail", z = 1): MapReport => ({ id, lat, lon, glyph, z });
 

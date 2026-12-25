@@ -1,6 +1,7 @@
 /** What this browser can do about warnings while it's closed. */
 import { desktopBridge } from "../native/desktop";
-import { inAppWebView, IS_STATIC_BUNDLE, isNativeApp, PUSH_OFFERED } from "../platform";
+import { IS_STATIC_BUNDLE, isNativeApp, PUSH_OFFERED } from "../platform";
+import { inAppWebView } from "@/lib/native/app-shell-facts";
 import { wasSwitchedOn } from "./store";
 
 /**

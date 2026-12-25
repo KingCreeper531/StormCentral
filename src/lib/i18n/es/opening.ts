@@ -31,7 +31,7 @@ export const OPENING: Record<string, string> = {
   "a sudden burst of heavy snow": "una nevada repentina e intensa",
   "blinding snow with strong wind": "nieve cegadora con viento fuerte",
   "thick ice": "una capa gruesa de hielo",
-  "heavy snow or ice": "nieve intensa o hielo",
+  "heavy snow or ice": "nieve fuerte o hielo",
   "snow or ice": "nieve o hielo",
   "dangerous cold": "frío peligroso",
   frost: "una helada",

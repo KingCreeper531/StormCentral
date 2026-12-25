@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PostDto } from "./community";
 import type { StormReport } from "./feeds/storm-reports";
-import { boxAround, holdsBox, nearbyReports, postTitle, remarkText, reportsNear, withoutConfirmed, worthShowing } from "./nearby-reports";
+import { boxAround, holdsBox, nearbyReports, postTitle, reportsNear } from "./nearby-reports";
+import { remarkText, withoutConfirmed, worthShowing } from "./nearby-reports-list";
 
 const NOW = Date.UTC(2026, 9, 14, 0, 35);
 const MIN = 60_000;
