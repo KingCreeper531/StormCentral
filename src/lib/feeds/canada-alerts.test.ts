@@ -83,10 +83,10 @@ describe("the times", () => {
   });
   it("in French name the day when it's another", () => {
     const now = Date.parse("2026-12-24T07:30Z");
-    expect(frenchTime("2026-12-24T18:00:00-05:00", now)).toBe("18 h");
-    expect(frenchTime("2026-12-24T18:05:00-05:00", now)).toBe("18 h 05");
-    expect(frenchTime("2026-12-25T18:00:00-05:00", now)).toBe("vendredi, 18 h");
-    expect(frenchTime("2027-01-01T06:00:00-05:00", now)).toBe("1er janvier, 6 h");
+    expect(frenchTime("2026-12-24T18:00:00-05:00", now)).toBe("18\u00a0h");
+    expect(frenchTime("2026-12-24T18:05:00-05:00", now)).toBe("18\u00a0h\u00a05");
+    expect(frenchTime("2026-12-25T18:00:00-05:00", now)).toBe("vendredi à 18\u00a0h");
+    expect(frenchTime("2027-01-01T06:00:00-05:00", now)).toBe("1er janvier à 6\u00a0h");
   });
 });
 
@@ -99,11 +99,15 @@ describe("the notification", () => {
     expect(a.said!.text.split(/\n\s*\n/).length).toBeGreaterThan(2);
     expect(en.body).toBe(`Orange. From 11 AM until Fri 11 PM. White River - Dubreuilville. ${a.said!.text} (Environment Canada)`);
   });
+  it("in French names the day of its end too, when that isn't today", () => {
+    const a = { ...at("replaces", 1, "fr")[0]!, onset: "2026-12-26T00:00:00-05:00", ends: "2026-12-26T13:00:00-05:00" };
+    expect(canadaNotification(a, "White River", now, "en", false).body.replaceAll("\u00a0", " ")).toMatch(/^Orange\. Début : samedi à 0 h\. Fin : samedi à 13 h\. /);
+  });
   it("in French has no English in it, whatever the app's language", () => {
     for (const lang of ["en", "es"] as const) {
       const fr = canadaNotification(at("replaces", 1, "fr")[0]!, "White River", now, lang, false);
-      expect(fr.title).toBe("Avertissement de bourrasques de neige : White River");
-      expect(fr.body).toMatch(/^Orange\. Début : 11 h\. Fin : vendredi, 23 h\. /);
+      expect(fr.title).toBe("Avertissement de bourrasques de neige\u00a0: White River");
+      expect(fr.body).toMatch(/^Orange\. Début\u00a0: 11\u00a0h\. Fin\u00a0: vendredi à 23\u00a0h\. /);
       expect(fr.body).toMatch(/ \(Environnement Canada\)$/);
       expect(fr.body).not.toMatch(/until|hasta|From|Desde/i);
     }
