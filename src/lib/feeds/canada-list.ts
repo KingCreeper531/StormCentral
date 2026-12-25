@@ -97,7 +97,8 @@ function careful(f: unknown, asOf: string): EcccFeature | null {
       published: zoned(p.publication_datetime) ?? "",
       validity_datetime: zoned(p.validity_datetime),
       event_end_datetime: end,
-      expiration_datetime: zoned(p.expiration_datetime) ?? end,
+      // An end that is there and can't be read: when the entry runs out isn't it.
+      expiration_datetime: !end && p.event_end_datetime ? undefined : (zoned(p.expiration_datetime) ?? end),
       risk_colour_en: words.risk_colour_en ?? { rouge: "red", orange: "orange", jaune: "yellow" }[words.risk_colour_fr?.toLowerCase() ?? ""],
       status_en: words.status_en ?? (/^termin/i.test(words.status_fr ?? "") ? "ended" : undefined),
     },

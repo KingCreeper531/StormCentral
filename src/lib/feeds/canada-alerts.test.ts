@@ -118,6 +118,10 @@ describe("an entry of Canada's with a field missing, empty or of another kind", 
     const level = (alert_type: string | undefined) => slabLevel(parseEccc({ features: read({ ...after, properties: { ...after.properties, alert_name_en: "tornado warning", risk_colour_en: "red", alert_type } }).features.slice(0, 1) }, now)[0]!);
     expect([level("warning"), level(undefined)]).toEqual(["red", "red"]);
   });
+  it("goes on when its end is there and can't be read, whenever the entry runs out", () => {
+    const [a] = said(read({ ...after, properties: { ...after.properties, event_end_datetime: "soon" } }));
+    expect([a!.ends, a!.expires]).toEqual([null, ""]);
+  });
   it("never gets an American name, though it's a kind nobody knows", () => {
     const f = { ...after, properties: { ...after.properties, alert_name_en: "tornado warning (test region)" } };
     expect(said(read(f))[0]!.event).toBe("Tornado Warning (test Region)");
