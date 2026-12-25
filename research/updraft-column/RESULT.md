@@ -52,6 +52,6 @@ Not worth building in by itself: 63 more growing storms found on 97 days of data
 "Goes together with", not "causes". And no small column means a storm is harmless.
 
 ## Do it again
-`python draw.py`, `python get.py <repository> all-days.txt <folder> 2` (about 12 minutes), `python count.py open <folder>`, `python count.py once <folder> result.json`, `python after.py <folder>`. What they said: `first-half.txt`, `result.json`, `after.txt`, `test-count.txt`. What is known from others: `KNOWN.md`.
+`python draw.py`, `python get.py <repository> all-days.txt <folder> 2` (about 10 minutes), `python count.py open <folder>`, `python count.py once <folder> result.json`, `python after.py <folder>`. What they said: `first-half.txt`, `result.json`, `after.txt`, `test-count.txt`. What is known from others: `KNOWN.md`.
 
 Data: NOAA MRMS and ProbSevere (public domain).
