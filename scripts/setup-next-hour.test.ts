@@ -35,6 +35,7 @@ BASE=${dir}/base CONF=${dir}/conf SETTINGS=${dir}/conf/setup.env SVC_USER=somebo
 say() { echo "$*"; }
 warn() { echo "!! $*"; }
 systemctl() { echo "$*" >>${dir}/asked; }
+runuser() { [ "$1 $2 $3" = "-u somebody --" ] || exit 9; shift 3; "$@"; }
 ${inside(between('DOMAIN="" APP_DOMAIN=""', "# ── The old live stream"))}
 ${inside(between("  NEXT_HOUR_UNIT=", '  say "Building the web app'))}
 return 0
@@ -60,9 +61,10 @@ describe.skipIf(process.platform !== "linux")("the chance for the next hour on a
     expect(run("APP_DOMAIN=app.test\nNEXT_HOUR=yes\n")).toEqual(["enable --now stormcentral-next-hour.timer"]);
     expect(unit()).toBe(true);
     const files = path.join(dir, "state/next-hour");
-    mkdirSync(files, { recursive: true });
+    const program = path.join(dir, "base/app/next-hour");
+    for (const d of [files, program]) mkdirSync(d, { recursive: true });
     expect(run("APP_DOMAIN=app.test\nNEXT_HOUR=no\n")).toEqual(["disable --now stormcentral-next-hour.timer", "stop stormcentral-next-hour.service"]);
-    expect([unit(), existsSync(files)]).toEqual([false, false]);
+    expect([unit(), existsSync(files), existsSync(program)]).toEqual([false, false, false]);
   });
 
   it("comes after everything else on the server, and can't run on", () => {

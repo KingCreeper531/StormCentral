@@ -865,7 +865,9 @@ EOF
     systemctl disable --now stormcentral-next-hour.timer >/dev/null 2>&1 || true
     systemctl stop stormcentral-next-hour.service >/dev/null 2>&1 || true
     # Without its files the app is as if it had never been there.
-    rm -rf "$NEXT_HOUR_UNIT.service" "$NEXT_HOUR_UNIT.timer" "$BASE/app/next-hour" /var/lib/stormcentral/next-hour
+    rm -rf "$NEXT_HOUR_UNIT.service" "$NEXT_HOUR_UNIT.timer" /var/lib/stormcentral/next-hour
+    # (As its user: "app" itself could be a link of whoever got into the app.)
+    runuser -u "$SVC_USER" -- rm -rf "$BASE/app/next-hour" || true
   fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
