@@ -264,8 +264,10 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
         }
       }
       // Should it cover the place again, that's news. So is one of these that goes on after all: extended at the last
-      // moment, a list that's a minute old still has it ending.
-      if (!a && done) untell(told, spots, event, spot, place.id, gone || LISTED_TO_THE_END.test(event) ? undefined : { watched, now });
+      // moment, a list that's a minute old still has it ending. Not where the new end is known here already: closed by
+      // hand, it would sound each time that one of the NWS's servers is behind the other.
+      const ended = LISTED_TO_THE_END.test(event) && (told.ends[`${event}@${place.id}`] ?? 0) <= now;
+      if (!a && done) untell(told, spots, event, spot, place.id, gone || ended ? undefined : { watched, now });
     }
   }
   for (const { event, id, spot } of io.replace ? leftBehind(told, spots, watched, now) : []) {

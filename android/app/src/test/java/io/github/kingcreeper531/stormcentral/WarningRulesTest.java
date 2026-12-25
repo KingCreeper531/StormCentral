@@ -593,7 +593,8 @@ public class WarningRulesTest {
         assertEquals("[home]", check(notes, home, flood, start).toString());
         assertEquals("[]", check(notes, home, flood, start + 15 * MINUTE).toString());
         assertEquals("[home]", check(notes, home, longer, start + 20 * MINUTE).toString());
-        assertEquals("[]", check(notes, home, longer, start + 25 * MINUTE).toString());
+        // One of the servers may still be behind: what's known here to go on isn't news each time the other one says so.
+        for (int i = 5; i < 12; i++) assertEquals("[]", check(notes, home, i % 2 == 0 ? longer : flood, start + 5 * i * MINUTE).toString());
     }
 
     /** Also there: of two older notes for one spot the worse one counts, whichever comes first. */

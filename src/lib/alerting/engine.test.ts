@@ -433,6 +433,19 @@ describe("notifications that are still showing", () => {
     expect(sent).toHaveLength(2);
   });
 
+  it("sound once for an extended warning that was closed by hand, though one of the servers still has the old end", async () => {
+    const { check, io, screen, sent } = phone([]);
+    const extended = at("2", { ends: "2026-05-20T17:30:00-05:00" });
+    await check([at("1")]);
+    await check([extended]);
+    screen.clear();
+    for (let min = 46; min < 60; min += 2) {
+      io.now = () => Date.parse(`2026-05-20T16:${min}:00-05:00`);
+      await check([min % 4 ? at("1") : extended]);
+    }
+    expect(sent).toHaveLength(1);
+  });
+
   it("aren't forgotten while the browser leaves them up, being newer than the list that lacks them", async () => {
     const { check, io, screen, sent } = phone([]);
     await check([at("1")]);

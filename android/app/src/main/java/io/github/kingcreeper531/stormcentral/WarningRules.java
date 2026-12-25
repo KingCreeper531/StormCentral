@@ -520,10 +520,12 @@ final class WarningRules {
 
     /**
      * The same for what {@link #sinceTold} says is over or gone. One of LISTED_TO_THE_END that goes on after all is news
-     * too: extended at the last moment, a list that's a minute old still has it ending.
+     * too: extended at the last moment, a list that's a minute old still has it ending. Not where the new end is known
+     * here already: closed by hand, it would sound each time that one of the NWS's servers is behind the other.
      */
     static void untell(JSONObject told, JSONObject levels, JSONObject spots, News n, String spot, String place, Map<String, double[]> watched, long now) {
-        untell(told, levels, spots, n.event, spot, place, n.gone || LISTED_TO_THE_END.matcher(n.event).find() ? null : watched, now);
+        boolean ended = LISTED_TO_THE_END.matcher(n.event).find() && n.ends <= now;
+        untell(told, levels, spots, n.event, spot, place, n.gone || ended ? null : watched, now);
     }
 
     /**
