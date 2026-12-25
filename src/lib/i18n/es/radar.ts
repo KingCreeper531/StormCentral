@@ -219,6 +219,7 @@ export const RADAR: Record<string, string> = {
     "Los satélites de rayos no ven tu lugar. Que no haya rayos en el mapa no quiere decir que no los haya.",
   "The radar archive has the lower 48 states only.": "El archivo de radar solo tiene los 48 estados contiguos.",
   "The radar for {places} couldn't be loaded.": "No se pudo cargar el radar de {places}.",
+  "Part of the estimate is unknown. It may rain there.": "Parte de la estimación es desconocida. Puede llover allí.",
   "Striped: unknown. It may rain.": "A rayas: no se sabe. Puede llover.",
   "Striped: what moves in there comes from beyond what the radar shows. It may rain.": "A rayas: lo que llega ahí viene de más allá de lo que muestra el radar. Puede llover.",
   "The forecast on the map leaves out {places}.": "El pronóstico del mapa no incluye {places}.",
