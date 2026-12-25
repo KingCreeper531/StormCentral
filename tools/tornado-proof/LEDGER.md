@@ -190,7 +190,7 @@ The join's count comes before all of this.
 - **The real delays: nothing changes** (03:33 UTC, half a mark in a hundred). Only the join is left.
 - **The join: no** (06:54 UTC; decided by the parent session at 05:05 to come before the freeze, counted once by the rule written at 05:07, before any result). **So all three counts say: idea 6 as it is.**
 - **Version 1, frozen at 05:26 UTC (78cd3b3c), goes to the exam and to a block,** when the parent session gives the word. It had been written down before the join's count that only one version goes, and which.
-- **For the version after this one, seen beside the join and proving nothing:** path 2 adds forecasts, not confirmations. At 5 marks a day the line has 281 marks with a tornado still to come, idea 6 alone 240 (+41, 99.5% +10 to +80; without the three biggest days +29, 90% +14 to +45); already on the ground 193 to 207. That number wasn't named, so it doesn't count. Whoever goes on names it first (tornado to come at 5 a day, the line as it is) and counts once on open days the join hasn't used: 188 of the 280 and 119 of the reserve, as far as path 2 has read them.
+- **For the version after this one, seen beside the join and proving nothing:** path 2 adds forecasts, not confirmations. At 5 marks a day the line has 281 marks with a tornado still to come, idea 6 alone 240 (+41, 99.5% +10 to +80; without the three biggest days +29, 90% +14 to +45); already on the ground 193 to 207. That number wasn't named, so it doesn't count. It is named now, with a bar and days of its own: `VERSION-2.md`.
 
 **Idea 6 at level 0.25 on the open days** (judge version 4, scored in folds):
 
