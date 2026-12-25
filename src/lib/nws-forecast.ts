@@ -3,11 +3,15 @@
  * every page reads (api/open-meteo `Forecast`): what the app shows when
  * Open-Meteo doesn't answer. US places only, about seven days. The browser
  * asks for it directly (the service allows it), so it costs our server nothing.
- * Reading its answer is lib/nws-grid, whose code comes with the first question: most visits never need it.
+ * Reading its answer is lib/nws-grid. Most visits never need that code, so it comes in a quiet moment after the first screen (`nwsGrid`).
  */
 import type { Forecast } from "./api/open-meteo";
 import { getJson as fetchJson, HttpError } from "./api/http";
+import { inTime } from "./in-time";
 import type { NwsPoint } from "./nws-point";
+
+/** The code that reads the answer; null when it doesn't come. Asked for ahead, so an outage of ours too finds it here. */
+export const nwsGrid = inTime(() => import("./nws-grid"));
 
 const NWS = "https://api.weather.gov";
 const DAY = 86_400;
@@ -33,8 +37,9 @@ export async function fetchNwsForecast(
 ): Promise<Forecast> {
   const { forecastGridData, timeZone } = await point(lat, lon);
   if (!forecastGridData?.startsWith(`${NWS}/`) || !timeZone) throw new HttpError("No NWS forecast for this location", 404);
-  const [{ parseNwsGrid }, grid] = await Promise.all([import("./nws-grid"), getJson(forecastGridData, { signal, timeoutMs: 15_000 })]);
-  const f = parseNwsGrid(grid, { lat, lon, timezone: timeZone });
+  const [code, grid] = await Promise.all([nwsGrid(), getJson(forecastGridData, { signal, timeoutMs: 15_000 })]);
+  if (!code) throw new HttpError("The code for the NWS forecast didn't come", 504);
+  const f = code.parseNwsGrid(grid, { lat, lon, timezone: timeZone });
   const now = f.fetchedAt / 1000;
   if (f.hourly.time.filter((t, i) => t >= now && t < now + DAY && f.hourly.temp[i] != null).length < 12) throw new HttpError("The NWS forecast is empty", 502);
   return f;

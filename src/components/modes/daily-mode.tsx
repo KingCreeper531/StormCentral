@@ -7,10 +7,12 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useOpening } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
+import { useSoon } from "@/hooks/use-soon";
 import { dailyPage, type DailyItem } from "@/lib/daily-layout";
 import { keepView } from "@/lib/keep-view";
 import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
+import { nwsGrid } from "@/lib/nws-forecast";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
 import { ForecastSource } from "../daily/forecast-source";
@@ -59,6 +61,12 @@ export function DailyMode() {
   // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
   const hour = now - (now % 3_600_000);
   const f = useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]);
+
+  // What stands in when Open-Meteo doesn't answer: its code is there before it's needed, or an outage of ours could keep it away.
+  const quiet = useSoon() && !!f;
+  useEffect(() => {
+    if (quiet) void nwsGrid();
+  }, [quiet]);
 
   const visible = layout.filter((x) => !x.hidden);
   const has = (id: DailyItem["id"]) => visible.some((x) => x.id === id);
