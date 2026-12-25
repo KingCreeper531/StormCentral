@@ -65,6 +65,8 @@ export interface OpeningModel {
   overhead: boolean;
   /** By an answer about now: when it was had, with one overhead, or 0. Null without such an answer. */
   overAt: number | null;
+  /** A strong storm was here, near, or on its way when its radar stopped sending (lib/silent-radar). */
+  lost: boolean;
   /** A strong storm is within 10 miles. */
   near: boolean;
   /** Above the list: that a storm is overhead. In place of it: why there's no arrival time under a storm warning. */
@@ -315,6 +317,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     tracksAsOf: asOf,
     overhead: !!overhead || wasOver > 0,
     overAt: overhead ? tracksAt : recent && !lost ? 0 : null,
+    lost: status !== "off" && !!lost,
     near: !!near,
     trackNote: trackNote ?? null,
     trackNoteBrief: trackNoteBrief ?? null,
