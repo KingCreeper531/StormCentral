@@ -1,0 +1,6 @@
+12 cases, 204 reports of 1.0 inch and more, within 3 km
+noaa             0.5%:71.6 1%:84.8 2%:95.6 3%:98.0 5%:100.0 8%:100.0 | mean 91.7, against noaa +0.0 (+0.0 to +0.0), better/worse in 0/0 cases | size: corr 0.32, error 15.3 mm, shows 42 for 32
+fill1            0.5%:77.5 1%:89.7 2%:96.1 3%:100.0 5%:100.0 8%:100.0 | mean 93.9, against noaa +2.2 (+0.6 to +4.8), better/worse in 6/1 cases | size: corr 0.33, error 26.5 mm, shows 56 for 32
+10 cases, 67 reports of 1.0 inch and more, within 3 km
+noaa             0.5%:88.1 1%:89.6 2%:94.0 3%:98.5 5%:98.5 8%:98.5 | mean 94.5, against noaa +0.0 (+0.0 to +0.0), better/worse in 0/0 cases | size: corr 0.21, error 15.9 mm, shows 42 for 30
+fill1            0.5%:89.6 1%:92.5 2%:95.5 3%:98.5 5%:98.5 8%:100.0 | mean 95.8, against noaa +1.2 (-0.3 to +3.7), better/worse in 3/1 cases | size: corr 0.23, error 27.1 mm, shows 55 for 30
