@@ -5,7 +5,7 @@
  * new. Pure, like lib/opening.
  */
 import type { WeatherAlert } from "./api/types";
-import { dangerLevel, newsFor, remember, type Told } from "./alerting/told";
+import { dangerLevel, endOf, isOver, namesOf, newsFor, remember, type Told } from "./alerting/told";
 import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
@@ -169,7 +169,10 @@ export function sameMarks(a: readonly StormMark[], b: readonly StormMark[]): boo
 /* ---------- Saying a new warning out loud ---------- */
 
 /** What was said already. */
-export type Said = Told;
+export interface Said extends Told {
+  /** Until when a warning was said to last, by its names. */
+  until?: Record<string, number>;
+}
 
 /** How serious a warning reads: red above orange, whatever it's called, then its danger. */
 const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
@@ -190,6 +193,7 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
   let both = false;
   const out = news.map((n) => {
     remember(said, n);
+    noteUntil(said, [n.event, n.a.id], endOf(n.a, say.now));
     const w = describeWarning(n.a, place, say, { applies: true });
     const joint = !!bothAdvice(n.a, alerts, say.t);
     both ||= joint;
@@ -197,4 +201,30 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
   });
   if (both && lead) out.push(bothAdvice(lead, alerts, say.t)!.text);
   return oneStop(out.join(" "));
+}
+
+const noteUntil = (said: Said, names: readonly string[], until: number) => {
+  said.until ??= {};
+  for (const name of names) said.until[name] = until;
+};
+
+/**
+ * That a warning which was said already lasts longer now: once for each later end, or null. It's no new warning and
+ * nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
+ */
+export function announceLonger(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
+  const out: string[] = [];
+  for (const a of alerts) {
+    if (!slabLevel(a) || isOver(a, say.now)) continue;
+    const names = namesOf(a, said, "");
+    const told = names.map((name) => said.until?.[name]).filter((at) => at != null);
+    if (!told.length) continue;
+    const [was, until] = [Math.max(...told), endOf(a, say.now)];
+    // Its next update may name only this message.
+    noteUntil(said, names, Math.max(was, until));
+    if (until - was < 60_000) continue;
+    const w = describeWarning(a, place, say, { applies: true });
+    if (w.until) out.push(say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
+  }
+  return out.length ? oneStop(out.join(" ")) : null;
 }
