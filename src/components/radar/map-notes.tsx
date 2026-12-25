@@ -20,13 +20,13 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { useLoop } from "./loop-context";
 import { GroundNote } from "./ground-note";
-import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
-import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
+const outlookLegend = () => import("./outlook-legend").then((m) => m.OutlookLegend);
+const snowLegend = () => import("./snow-legend").then((m) => m.SnowLegend);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 /** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
 export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
@@ -44,14 +44,16 @@ export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line
   return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
 }
 
-/** The outlook's and the snow map's own legends, while those layers are on. */
+/** The outlook's and the snow map's own legends, while those layers are on: few have them on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {
+  const t = useT();
   const { layers, radar, archived, outlook, loc } = d;
+  const says = { loading: t("Loading the map key"), failed: t("The map key couldn't load. Trying again."), card: "overlay px-2.5 py-2" };
   const outside = useIn48(loc) === false;
   return (
     <>
-      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} outside={outside} />}
-      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} outside={outside} />}
+      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <LayerPart load={outlookLegend} props={{ kind: radar.outlookKind, features: outlook.data?.features ?? [], outside }} says={says} />}
+      {!archived && radar.snow !== "off" && <LayerPart load={snowLegend} props={{ map: radar.snow, threshold: radar.snowThreshold, outside }} says={says} />}
     </>
   );
 }
