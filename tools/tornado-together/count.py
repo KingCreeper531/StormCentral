@@ -103,7 +103,7 @@ def compare(res, weights, goals=GOALS, base=None, without=()):
                 ref = m
             else:
                 d = 100 * (m[1] - ref[1]) / g
-                r |= {"more_right": round(d[0], 1), "more_right_range": pct(d[1:]), "more_right_99": [round(float(v), 1) for v in np.nanpercentile(d[1:], [0.5, 99.5])]}
+                r |= {"more_right": round(d[0], 1), "more_right_range": pct(d[1:]), "more_right_99": [round(float(v), 1) for v in np.nanpercentile(d[1:], [0.5, 99.5])], "more_right_995": [round(float(v), 1) for v in np.nanpercentile(d[1:], [0.25, 99.75])]}
             out.append(r)
     return pd.DataFrame(out)
 
@@ -112,6 +112,6 @@ def shown(t):
     f = lambda r: f"[{r[0]}, {r[1]}]" if isinstance(r, list) else ""
     lines = ["| list | marks a day | right of 100 | found | EF2+ | before or without a warning, of 100 right | right of 100 more than the first |", "|---|---|---|---|---|---|---|"]
     for r in t.to_dict("records"):
-        more = "" if r.get("more_right") is None or r.get("more_right") != r.get("more_right") else f"{r['more_right']:+} {f(r['more_right_range'])}, 99%: {f(r['more_right_99'])}"
+        more = "" if r.get("more_right") is None or r.get("more_right") != r.get("more_right") else f"{r['more_right']:+} {f(r['more_right_range'])}, 99%: {f(r['more_right_99'])}, 99.5%: {f(r['more_right_995'])}"
         lines.append(f"| {r['list']} | {r['marks']} | {r['right']} {f(r['right_range'])} | {r['found']} | {r['ef2']} | {r['early']} | {more} |")
     return "\n".join(lines)

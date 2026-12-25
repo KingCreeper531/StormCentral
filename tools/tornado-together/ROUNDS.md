@@ -235,3 +235,5 @@ The pause is lifted the same morning. The main session asks that the join be cou
 5. The keeper gets the written files (old, new, days) and counts them again with `gain.py`.
 
 The late-list files hold reserve days. Only the shared days are taken from them, the rest is dropped while loading. The 140 days beside the exam stay out of everything.
+
+**Rehearsed at 05:13 UTC** with random chances in place of both paths' on every fourth of the shared days: `join.py`, the 99.5% range (new in `count.py`) and `gain.py` run through in under a minute, and from the real-times file only the listed days are loaded. No real chance was joined or counted.
