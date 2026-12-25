@@ -53,5 +53,5 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   // By the panel's width: on a phone held sideways, or a tablet, the window is wide and the panel isn't.
   has("broadcast/one-window.tsx", "@container absolute z-40");
   has("daily/severe-risk-panel.tsx", "max-[12rem]:text-[min(1.4375rem,11vw)]");
-  has("modes/drone-mode.tsx", "bg-surface-3 max-[12rem]:order-last max-[12rem]:col-span-3");
+  has("modes/drone-mode.tsx", "bg-surface-3 max-[14rem]:order-last max-[14rem]:col-span-3");
 });
