@@ -1,3 +1,23 @@
+# Our rebuild doesn't reach the paper
+
+**Final, 2026-12-25.** The one test on 2017 and 2018 fell short (below). The one repair didn't bring the learning years near the limits either, so the test wasn't done again, and there is no further try.
+
+## The one repair
+The keeper had found on the learning years that our azimuthal shear is smaller than the paper's. Made again by the paper's own counts (no smoothing before, 2,000 m instead of 2,500), it came nearer to four of five of them (LOG.md). Then, with 15,000 volumes, 2012 to 2016 each left out in turn, two seeds, weighted to 7.4 of 100 tornadic:
+
+| Learned from | Shear at a report | Area (0.85 needed) | Best CSI (0.30) | Found where 70 are right (20) |
+|---|---|---|---|---|
+| **all objects** | **inside the rain mask (taken by the rule)** | **0.787** | **0.23** | **16.5** |
+| all objects | anywhere | 0.781 | 0.23 | 16.4 |
+| two rounds, as in the paper | anywhere | 0.504 | 0.08 | 3.3 |
+| two rounds | inside the rain mask | 0.535 | 0.08 | 2.4 |
+
+- **All three conditions missed, in no year near.** Before the repair, with the same number of volumes, the area was 0.793, so nothing was gained. In the unweighted mix, tornado points found where 70 of 100 are right: 23.3 now, 24.7 before.
+- **The larger shear brings more objects, but not more knowledge.** The paper's two rounds are now no better than chance. So the smaller shear wasn't why they broke down.
+- I had expected an area of 0.82 to 0.85. That was wrong too.
+
+**What remains unknown** is why the paper's recipe gives its authors 0.89 and us 0.82. Its counts can be met, its skill can't. Only the authors can say.
+
 # The one test on 2017 and 2018: fallen short
 
 2026-12-25, limits from FAITHFUL.md, written before. All numbers are of **our rebuild of TORP's published recipe**, not of NOAA's TORP. Learned on 2011 to 2016 (62,239 volumes), counted on 24,264 volumes of 544 days: 151,841 objects, 9,410 tornadic. Weighted to the paper's share of tornadic objects (7.4 of 100); ranges 95%, days drawn again.
@@ -30,4 +50,6 @@ Neither way meets the limits, the paper's own by far the least.
 - The number of learning points fits the paper (LOG.md), but its test has 1.6 to 1.9 times as many objects as ours, of both kinds. Perhaps it also read the extra lowest scans in the middle of a volume; ours reads the first only.
 - **Not known:** why the paper's second round works and ours breaks down. What is left open there (its unfolding, its quality control of the reflectivity, the slopes' windows) may matter more than the paper lets one see.
 
-**What may be said:** our rebuild falls short of the published numbers. A win against it says nothing about TORP.
+**What may be said:** our rebuild doesn't reach the published numbers. A win against it says nothing about TORP, and it says nothing against the paper that we couldn't repeat it: steps we don't know may be missing.
+
+The tested version is the code of commit 503735f8. Since d7b79d2e `recipe.py` holds the repair, which wasn't tested and isn't better.

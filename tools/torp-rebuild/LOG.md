@@ -51,6 +51,7 @@ Every try, also the failed ones. Times UTC.
 | yes, as it was | 2,500 | 89.9 | 83.8 | 42.7 | 12.9 | 4.6 | 17,916 |
 
   Taken by the rule: not smoothed, 2,000 m. Four of the five counts come nearer to the paper, the tornadic points move away (as feared). Hail and wind were 42.7 here before the repair, not 26 as in the keeper's count; the samples differ, so that gap was smaller than thought. No setting reaches 98 and 92.
+- **Step 2 of the repair, 10:50 UTC: not near the limits, stopped** (RESULT.md). The way taken by the rule (all points, shear inside the rain mask): area 0.787, best CSI 0.23, 16.5 found where 70 are right. Needed: 0.85, 0.30, 20. The two rounds: area 0.50 and 0.54. 2017 and 2018 weren't counted again. The machine was restarted in between; step 2 was counted anew from the beginning, the reading of the other volumes wasn't taken up again (16,500 read).
 
 # What comes next
-Step 1, step 2, report. If it still falls short: write it up as it is, no further try.
+Nothing here. The rebuild has fallen short for good, and the contest with TORP waits for its authors.

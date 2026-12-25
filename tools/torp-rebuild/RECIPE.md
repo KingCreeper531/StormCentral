@@ -1,6 +1,6 @@
 # The recipe: TORP as published, and what our rebuild does
 
-TORP is NOAA NSSL's Tornado Probability Algorithm. Its trained model isn't public. This folder holds **our rebuild of TORP's published recipe**. No number from here is a number of NOAA's TORP.
+TORP is NOAA NSSL's Tornado Probability Algorithm. Its trained model isn't public. This folder holds **our rebuild of TORP's published recipe**. No number from here is a number of NOAA's TORP. **It doesn't reach the paper's numbers: RESULT.md.**
 
 **Where it was read**
 - **[P]** Sandmæl and others 2023, accepted manuscript, full text with all tables: [NOAA repository 48189](https://repository.library.noaa.gov/view/noaa/48189)
@@ -16,6 +16,7 @@ TORP is NOAA NSSL's Tornado Probability Algorithm. Its trained model isn't publi
 | Cleaning | 3 × 3 median on every field [P 3a1], where at least 5 of the 8 gates around are there [M 2] | The same |
 | Unfolding | The radar network's own two-dimensional method (Build 19) [P 3a1] | The app's own, `unfoldSweep` on main, lowest tilt only, the same for all years (unfold.ts). **Open:** theirs differs, and the paper calls bad velocity its biggest source of false alarms |
 | Azimuthal shear | Least squares plane, 2,500 m across and 750 m deep, equal weights, at least 3 × 3 gates, at most 51 rays [M 3] | The same. Our rule for the number of rays gives [M]'s own turning points (3 rays from 72 km on, 51 rays to 6 km) |
+| … after the repair | | Not smoothed, 2,000 m across: nearer to the paper's counts, no better (RESULT.md) |
 | Range shear ("DivShear") | 750 m across, 1,500 m deep [M 3] | The same |
 | Slopes of the other fields | Azimuth, range and total, "following Mahalik" [P 3a1]. **Open:** kernel | The two kernels above, total = length of both |
 | Gates missing in a kernel | **Open** | Two thirds of the kernel must be there |
