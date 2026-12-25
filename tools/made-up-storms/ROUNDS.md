@@ -14,3 +14,27 @@ Rules: `RULES.md`. An experiment, not a warning.
 
 - **Passed.** 0.14 where near and far differ by 3.91: 4 of 100, a quarter was allowed. The number was counted while the rules were being written and seen only after that sentence was; but it was not pushed first, so take that on trust.
 - **What it doesn't show:** storm by storm the two agree only loosely (rank correlation 0.37 at the lowest tilt, the near view itself 0.40). In part that is because the two radars look from different sides and up to 2 minutes apart. So the made storms are right as a crowd, not each by itself.
+
+`test_far.py`: on an invented vortex (25 m/s, core of 2.5 km) the strongest turning is 10.4, the wind that was put in gives 10; from the same distance the picture comes back unchanged; at 140 km a core of 5 km keeps 0.98 of its turning and one of 1 km 0.34; the direction of turning stays.
+
+## B. Other versions of a day: no (2026-12-25 06:41 UTC)
+Decided by the three conditions in the rules, from file lists and our own logs. Nothing was downloaded, learned or counted.
+- **Years.** The reforecast's folders begin with 2000 and end with January 2020. Path 1's and path 2's days begin on 2020-10-14, with ProbSevere's files. Not one day in common. (Its successor, the daily GEFS in `noaa-gefs-pds`, runs from 2017 on and would overlap.)
+- **Which model would take it.** The surroundings in our models are the air at one storm at one moment, from ProbSevere and HRRR. Path 2 has asked what that air is worth: nothing clear at 4 marks a day (+0.3, -1.7 to 2.1), +0.8 of 100 at 13 (rounds 3 to 5 there). How unsure a coarser model is about the same air can hardly be worth more than the air itself. That is a reason, not a count.
+- **The coming days.** No model of ours learns the storm chance of the coming days. The automatic outlook is a fixed sum on HRRR for the next hours.
+- **The label.** A member that differs from what happened has none. To give it the day's own label is to invent one wherever the member is wrong, and those are just the members that would add something.
+
+**What could be learned from it isn't made-up weather:** the reforecast with the *real* reports of 2000 to 2019, for a chance of severe storms two to seven days ahead. The members would be what they are there for, a measure of how sure the forecast is. That would be a new model with new days, for the parent session to want or not. Storm Events of those years were not opened here.
+
+## C. Simulated storms: no, too dear (2026-12-25 06:41 UTC)
+CM1 (github.com/NCAR/CM1), its own supercell case, 120 x 120 km, 40 levels, 4 cores with nothing beside it:
+
+| grid | timed | one storm of 2 hours | 60 storms |
+|---|---|---|---|
+| 1 km | 900 s of weather in 43 s | about 6 minutes | about 6 hours |
+| 500 m | 129 s of weather in 80 s (stopped by my own time limit) | about 75 minutes | **about 3 days** |
+
+- **Stopped by the rule** (more than about a day). 60 storms is my guess of the least that is useful: a handful each of wind shear, instability and storm type, because a hundred views of one storm are still one storm.
+- **1 km would fit into the day, but isn't worth it.** A model shows nothing truly that is narrower than about six of its squares: 6 km there, 3 km at 500 m. The rotations that count are 1 to 5 km wide. So 1 km would teach what a rotation looks like that is too wide and too weak.
+- Extrapolated from the first minutes, when the storm is still small; a grown one takes longer, not less.
+- **Not tried:** making radar pictures from the run, a graphics card, a smaller box, storms that others have simulated already and published.

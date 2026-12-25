@@ -37,12 +37,12 @@ def angle(h, r):
 class Volume:
     """The tilts near a storm, each once (the first of its elevation), on rays of half a degree and gates of 250 m."""
 
-    def __init__(self, buf, az, r0):
-        self.az, self.r0 = az, r0
-        self.half = min(np.degrees(np.arcsin(min(REACH / r0, 0.95))) + 3, 80)
-        cuts = L.volume(buf, az, self.half, want=("REF", "VEL", "RHO"), top=TOP)
-        self.lo = max(r0 - REACH - 3, 1)
-        self.n, self.m = int(self.half * 4), int((r0 + REACH + 3 - self.lo) / GATE)
+    def __init__(self, buf, az, r0, top=TOP, more=0.0):
+        self.az, self.r0, reach = az, r0, REACH + more
+        self.half = min(np.degrees(np.arcsin(min(reach / r0, 0.95))) + 3, 80)
+        cuts = L.volume(buf, az, self.half, want=("REF", "VEL", "RHO"), top=top)
+        self.lo = max(r0 - reach - 3, 1)
+        self.n, self.m = int(self.half * 4), int((r0 + reach + 3 - self.lo) / GATE)
         self.tilts = []
         for c in cuts:
             if c["t"] - cuts[0]["t"] > 420:
@@ -53,11 +53,15 @@ class Volume:
                 self.tilts.append(t)
             for k in ("REF", "VEL", "RHO"):
                 if k in c and k not in t:
-                    a = c[k]
+                    r = c[k + "_r"]
+                    here = (r > self.lo - 2) & (r < r0 + reach + 5)  # only the part near the storm is unfolded
+                    a, r = c[k][:, here], r[here]
+                    if a.shape[1] < 20:
+                        continue
                     if k == "VEL":
                         a = L.dealias(a, c["nyq"])
                         t["tv"], t["end"] = c["t"], c["end"]
-                    t[k] = self.lay(a, c["az"], c[k + "_r"])
+                    t[k] = self.lay(a, c["az"], r)
         self.tilts = sorted((t for t in self.tilts if all(k in t for k in ("REF", "VEL", "RHO"))), key=lambda t: t["el"])
 
     def lay(self, a, az, r):
@@ -133,21 +137,28 @@ class Volume:
         return t["REF"], t["VEL"], t["RHO"], (np.arange(self.n) + 0.5) * 0.5 - self.half, self.lo + (np.arange(self.m) + 0.5) * GATE
 
 
-def square(views, az, r0, east, north):
-    """The two lowest tilts as seen → 5 × 72 × 72 bytes, as tornado-ahead's read.py lays them: up is where the storm goes."""
+def highest(r0, r1):
+    """The highest tilt (degrees) that a view from r1 km needs of a radar r0 km away."""
+    return min(TOP, float(angle(L.height(r1 + 15, 1.0) + 2.6 * np.sqrt(r1**2 - r0**2) * np.radians(BEAM) / 2.355, max(r0 - 15, 5))) + 1)
+
+
+def square(views, az, r0, east, north, seen=None):
+    """The two lowest tilts as seen → 5 × 72 × 72 bytes, as tornado-ahead's read.py lays them: up is where the storm goes.
+    seen: the azimuth the views were taken around, if it isn't the storm's own."""
+    seen = az if seen is None else seen
     turned = []
     for z, v, _, _, g in views:
         s = slope(three(np.where(np.nan_to_num(z, nan=-99) >= 5, v, np.nan)), g) * 1000
         s[:, g < 5] = np.nan
         turned.append(s)
     z, v, c, ray, g = views[0]
-    a = np.radians(az + ray)
+    a = np.radians(seen + ray)
     layers = [(z, 0), (v - (east * np.sin(a) + north * np.cos(a))[:, None], 0), (turned[0], 0), (turned[1], 1), (c, 0)]
     speed = np.hypot(east, north)
     ue, un = (east / speed, north / speed) if speed > 1 else (0.0, 1.0)
     up, side, a0 = -SUB[:, None], SUB[None, :], np.radians(az)
     e, n = r0 * np.sin(a0) + up * ue + side * un, r0 * np.cos(a0) + up * un - side * ue
-    r, da = np.hypot(e, n), (np.degrees(np.arctan2(e, n)) - az + 180) % 360 - 180
+    r, da = np.hypot(e, n), (np.degrees(np.arctan2(e, n)) - seen + 180) % 360 - 180
     out = np.zeros((5, N, N), np.uint8)
     for q, ((f, k), (lo, hi)) in enumerate(zip(layers, RANGES)):
         _, _, _, ray, g = views[k]
