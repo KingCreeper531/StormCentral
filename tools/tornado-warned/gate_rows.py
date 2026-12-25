@@ -1,0 +1,64 @@
+"""
+The gate's rows (PLAN.md): the join's line on its 232 days. The scans are read without the truth; that lies in a file of its own.
+
+  python gate_rows.py <line.parquet> <days.txt> <out folder>      truth.parquet, moments.parquet, jobs.json; a/moments.parquet, a/jobs.json for the old network A
+"""
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+import moments as M
+import base as B
+
+SLOT = 600
+
+
+def rows(line, days):
+    d = pd.read_parquet(line).reset_index(drop=True)
+    d["day"] = d.day.astype(str)
+    assert set(d.day) <= set(days) and min(days) >= "2023" and max(days) < "2026"
+    d = d.rename(columns={"score": "line"}).drop(columns=[c for c in d if c.startswith("__")])
+    for c in ("lat", "lon", "east", "north"):
+        d[c] = d[c].astype(float)
+    d = B.labelled(d.drop_duplicates(["day", "t", "lat", "lon"]).sort_values(["day", "id", "t"], kind="stable"))
+    # A warning in effect at the place at that moment, tornado or not.
+    import glob
+
+    import shapely
+    import truth
+
+    war = truth.warnings(sorted(glob.glob(f"{B.WORK}/warn/*.zip")))
+    on, o, p = np.zeros(len(d), bool), np.argsort(d.t.to_numpy()), shapely.points(d.lon, d.lat)
+    t = d.t.to_numpy()[o]
+    for w in war:
+        i = o[np.searchsorted(t, w["t0"]) : np.searchsorted(t, w["t1"])]
+        on[i] |= shapely.contains(w["area"], p[i])
+    d["warned"] = on
+    # One row a storm and ten minutes, by lot; the kinds apart, so that a left-out row doesn't take the place of a yes.
+    d = d.iloc[np.random.default_rng(0).permutation(len(d))].assign(slot=lambda q: q.t // SLOT, kind=lambda q: q.y)
+    return d.drop_duplicates(["day", "id", "slot", "kind"]).drop(columns=["slot", "kind"]).sort_values(["day", "id", "t"], ignore_index=True)
+
+
+if __name__ == "__main__":
+    line, days, out = sys.argv[1:]
+    d = rows(line, open(days).read().split())
+    print(len(d), "rows", d.y.value_counts().to_dict())
+    for h in (0.2, 0.25):
+        q = d[(d.line >= h) & (d.y == 1)]
+        print(f"from {h}: yes {len(q)}, tornadoes {q.who.nunique()} on {q.day.nunique()} days, unwarned yes {int((~q.warned).sum())} ({q[~q.warned].who.nunique()} tornadoes); no {int(((d.line >= h) & (d.y == 0)).sum())}, unwarned {int(((d.line >= h) & (d.y == 0) & ~d.warned).sum())}")
+    os.makedirs(out + "/a", exist_ok=True)
+    d[["day", "id", "t", "y", "who", "ahead", "warned"]].to_parquet(f"{out}/truth.parquet")
+    m = d[["day", "id", "t", "lat", "lon", "east", "north", "line"]].copy()
+    if "--no-lists" in os.environ.get("GATE", ""):
+        sys.exit()
+    v, jobs = M.volumes(m)
+    v.to_parquet(f"{out}/moments.parquet")
+    json.dump(jobs, open(f"{out}/jobs.json", "w"))
+    print("with four volumes", int(v.four.sum()), ";", len(jobs), "volumes")
+    import pick
+
+    a, jobs = pick.scans(m.assign(first=m.line), f"{out}/a")
+    print("A:", int((a.scan0 >= 0).sum()), "with a scan;", len(jobs), "scans")

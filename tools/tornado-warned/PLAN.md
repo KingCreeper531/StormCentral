@@ -59,3 +59,12 @@ That scans hold nothing more: only that this small network with these days doesn
 - **Together about 5 hours of computing, far below two days.** So it goes on.
 
 **Corrected after the 40 days, before anything was learned:** a whole patch of echo could lie on the wrong fold of the velocity (3 of 100 pictures); now it takes the fold nearest to the storm's own motion (0.5 of 100 left). Above a chance of 0.4 there are only 11 no moments beside 204 yes, so that range teaches little.
+
+## The gate made exact (2026-12-25, before any network was learned; `gate_rows.py`, `gate.py`, `score.py`, `old_a.py`)
+- **From half the marks' level on: a line of 0.25** (the levels at 2.7 marks a day lie between 0.46 and 0.53). From 0.2, where the file begins, only beside it.
+- One row a storm and ten minutes, by lot: 322 tornadoes on 68 days with a yes, 952 yes rows; 4,122 no rows. Unwarned places: 111 tornadoes, 1,629 no rows. 98 of 100 rows have all four volumes.
+- **Network A** wants path 1's first chance, and rows of path 2 have none. It gets the line instead; inside a pair both have nearly the same.
+- Only rows that both networks can score are counted; how many of each side are missing is shown.
+- **Control:** small trees on the times between looks, volumes in the last hour, tilt angles, fold speed and distance.
+- **What it can see** (made-up scores, 20 each): the 99% range reaches about 4 below its number and 4.5 below the lead over A. With a true number near 60 (about 6 more than an A at 53) it passes the first and third condition in 95 of 100, near 57 in 30, near 55 in 5. For the unwarned alone the 99% range reaches 7 below. **So a result up to about 57 is told as "not shown", not as "there is nothing".**
+- The line itself wins 47 [43 to 52] in these pairs, so the steps are narrow enough.
