@@ -267,6 +267,14 @@ describe("quietHeading", () => {
     for (const line of [quietHeading, hoursHeading, nextRain, windLine, sunLine, tonightLow, rainHeading])
       for (const f of [empty, nowhere]) expect(line(f, say(9))).toBeNull();
   });
+  it("says from when it freezes on a day that hardly gets warmer, the same at each look", () => {
+    // 35 °F all day, down to 29 °F from 3 to 10 PM.
+    const flat = (h: number) => fToC(h < 16 ? 35 : Math.max(29, 35 - h + 15));
+    const daily = { tMax: Array<number>(7).fill(fToC(36)), tMin: Array<number>(7).fill(fToC(28)) };
+    for (const reading of [34, 35, 36]) for (const h of [8.2, 10.5, 13]) expect(q(h, { daily, hourly: { temp: (x: number) => (x === 13 ? fToC(36) : flat(x)) }, current: { temp: fToC(reading) } })).toMatch(/ Below freezing from 7 PM\.$/);
+    // A day that does get warmer has its high.
+    expect(q(8.2, { daily: { ...daily, tMax: daily.tMax.map(() => fToC(45)) }, hourly: { temp: (x: number) => (x === 13 ? fToC(45) : flat(x)) }, current: { temp: fToC(35) } })).toMatch(/45° by 1 PM\.$/);
+  });
   it("doesn't promise a temperature that's already here", () => {
     expect(q(14.5, { current: { temp: fToC(73) } })).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
   });
@@ -692,7 +700,7 @@ describe("a few hundred odd forecasts", () => {
       english.forEach((e, i) => {
         expect(!!e, `${where}: said in one language only`).toBe(!!spanish[i]);
         for (const x of [e, spanish[i]]) if (x) expect(x, where).not.toMatch(/—|NaN|undefined|null|Infinity|[{}!·]|\.\.|\s{2}|-0°|Invalid/);
-        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/thunderstorms .*freezing rain|freezing rain.*thunderstorms/.test(e) ? 150 : 110);
+        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/(thunderstorms|freezing rain) .*from .*,/i.test(e) ? 150 : 110);
         if (spanish[i]) expect(spanish[i], where).not.toMatch(/\b(rain|snow|dry|by|until|chance|wind|from|the|today|tonight|heavy|light|freezing|thunderstorms|breezy|windy|gusts|strong|sun|tomorrow|or)\b/i);
       });
       // Too old, or not about now.
@@ -706,7 +714,10 @@ describe("a few hundred odd forecasts", () => {
       /* quietHeading */
       const quiet = quietHeading(f, s);
       if (quiet) {
-        const [head, ...rest] = quiet.split(/(?<=\.) (?=[\dD-])/);
+        const [said, ...rest] = quiet.split(/(?<=\.) (?=[\dDB-])/);
+        // Dangers to come stand before the milder rain; here they're read after it.
+        const first = /^((?:(?:thunderstorms|freezing rain) (?:possible )?from (?!about)[^,]+, )+)(.*)\.$/i.exec(said!);
+        const head = first ? `${first[2]!.replace(/^[a-z]/, (x) => x.toUpperCase())}, ${first[1]!.charAt(0).toLowerCase()}${first[1]!.slice(1, -2)}.` : said;
         const night = local(now) >= 18 || local(now) < 4;
         if (/tonight/.test(head!)) expect(night, `${where}: ${head}`).toBe(true);
         const six = H.time.map((x) => x * 1000).find((x) => x > now && local(x) === 6) ?? spans.at(-1)!.to;
@@ -782,11 +793,19 @@ describe("a few hundred odd forecasts", () => {
         }
         if (rest.length) {
           count("temperature");
-          const [, down, n, time] = /^(Down to )?(-?\d+)° by (.+?)\.?$/.exec(rest.join(" "))!;
-          const x = when(time!, (y) => H.time.includes(y / 1000) && tempAt(y) === Number(n));
-          expect(tempAt(x), `${where}: ${quiet}`).toBe(Number(n));
-          const between = H.time.map((y) => y * 1000).filter((y) => y > now && y <= (night ? until + 2 * HOUR : until)).map(tempAt);
-          expect(Number(n), `${where}: ${quiet}`).toBe(down ? Math.min(...between) : Math.max(...between));
+          const below = /^Below freezing from (.+?)\.?$/.exec(rest.join(" "))?.[1];
+          if (below) {
+            const ice = units.temp === "F" ? 32 : 0;
+            const from = when(below, (y) => H.time.includes(y / 1000) && tempAt(y) < ice);
+            const ahead = H.time.map((y) => y * 1000).filter((y) => y > now && y <= until);
+            expect(ahead.every((y) => tempAt(y) < ice === y >= from || y < from), `${where}: ${quiet}`).toBe(true);
+          } else {
+            const [, down, n, time] = /^(Down to )?(-?\d+)° by (.+?)\.?$/.exec(rest.join(" "))!;
+            const x = when(time!, (y) => H.time.includes(y / 1000) && tempAt(y) === Number(n));
+            expect(tempAt(x), `${where}: ${quiet}`).toBe(Number(n));
+            const between = H.time.map((y) => y * 1000).filter((y) => y > now && y <= (night ? until + 2 * HOUR : until)).map(tempAt);
+            expect(Number(n), `${where}: ${quiet}`).toBe(down ? Math.min(...between) : Math.max(...between));
+          }
         }
       }
 
