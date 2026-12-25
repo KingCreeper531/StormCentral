@@ -9,7 +9,7 @@ import { isExample } from "@/lib/first-visit";
 import { endFromIso, untilFromIso } from "@/lib/alerting/format";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
-import { eventName } from "@/lib/i18n/nws-events";
+import { nameAlone } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge, type TrayStatus } from "@/lib/native/desktop";
 import { convertTemp, type TempUnit } from "@/lib/weather/units";
@@ -133,7 +133,7 @@ export function DesktopTray() {
   const status = useMemo(() => {
     if (!hasData) return null;
     const lead = warning
-      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: eventName(t.lang, warning.alert.event) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: endFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
+      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: nameAlone(warning.alert, t), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: nameAlone(warning.alert, t) }) : t("{event} until {time}", { event: nameAlone(warning.alert, t), time: endFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);

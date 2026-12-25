@@ -455,7 +455,8 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy().status).toBe(0);
     expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\n");
     rmSync(path.join(dir, "switch-off"));
-  });
+    // Several runs of the script, each with programs of its own: half a minute on a busy machine.
+  }, 90_000);
 
   it("never writes to the app's folder as root: its user could put a link there to any file of the server", () => {
     // Through all of the updates above: good and bad ones, rolled back, cleaned up after.

@@ -471,13 +471,18 @@ function hailTag(v: string | undefined): string | undefined {
 /** The wind tag as sent ("60 MPH", "34 knots"), unless it's zero. */
 const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined);
 
+/**
+ * What can be one: the 1,182 from 1999 to December 2026 in Iowa State University's list were all tornado or flash flood
+ * warnings. Any other alert that has the words speaks of another's ("hit in the tornado emergency yesterday").
+ */
+const CAN_BE = { tornado: /^(?:Tornado (?:Warning|Emergency)|Severe Weather Statement)$/, flood: /^Flash Flood (?:Warning|Statement|Emergency)$/ };
 /** Looked for first, in the text as sent: most have none of it, and the whole country's list is long. */
 const WORDS = /(?:torna[dg]o|flood|an|public)\s+(?:warning\s+)?emergenc|emergency\s+flooding/i;
 const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
-/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
-const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER IN THE) (?:FLASH )?$/;
-/** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
-const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\b/;
+/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency", "this is no longer a". */
+const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$/;
+/** And after it: "will be issued", "for Haywood County is cancelled", "is over" (not the tornado that "is over Fairfield"). What is said of another warning doesn't count. */
+const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS (?:ENDED|EXPIRED|BEEN DOWNGRADED))|(?: FOR (?:(?!TORNADO|STORM|WARNING|\.).){1,80})? IS (?:NOW )?OVER(?=$|\.(?!\.)|,| BUT | FOR )|,? (?:PLEASE )?(?:CALL|DIAL))\b/;
 /** A flash flood warning's own words for it, mostly where a dam fails. */
 const PLAIN_EMERGENCY = /\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\b/;
 /** How an office declares one, mostly with the tag. */
@@ -490,7 +495,7 @@ const ANNOUNCED = { tornado: announced("TORNADO"), flood: announced("FLASH FLOOD
  * its area or a part, "remains in effect for areas along the Guadalupe River". Both are one, with the sound and the
  * alarm at night. Only, a declared one is news again after one that was named (NAMED_ONLY in alerting/told.ts).
  *
- * Any mention counts but those that say it's over or not there yet: one too many is better than one too few. What it has
+ * In what can be one, any mention counts but those that say it's over or not there yet: one too many is better than one too few. What it has
  * to answer is in alerting/emergency-checks.json. WarningRules.java has the same for Android.
  */
 export type Emergency = "declared" | "named" | null;
@@ -500,9 +505,10 @@ export function emergencyIn(event: string, threat: { tornado?: string; flood?: s
   const texts = says.flatMap((words) => (words && WORDS.test(words) ? words.toUpperCase().replace(/\s+/g, " ") : []));
   for (const s of texts) {
     for (const m of s.matchAll(EMERGENCY)) {
-      if (!NOT_BEFORE.test(s.slice(0, m.index)) && !NOT_AFTER.test(s.slice(m.index + m[0].length))) found[m[1] === "FLOOD" ? "flood" : "tornado"] = "named";
+      const kind = m[1] === "FLOOD" ? "flood" : "tornado";
+      if (CAN_BE[kind].test(event) && !NOT_BEFORE.test(s.slice(0, m.index)) && !NOT_AFTER.test(s.slice(m.index + m[0].length))) found[kind] = "named";
     }
-    if (/flood/i.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
+    if (CAN_BE.flood.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
   }
   for (const kind of ["tornado", "flood"] as const) if (threat[kind] === "CATASTROPHIC" || (found[kind] && texts.some((s) => ANNOUNCED[kind].test(s)))) found[kind] = "declared";
   return found;

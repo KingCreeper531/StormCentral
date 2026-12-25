@@ -12,7 +12,8 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
-import { calledEvent, hasEnded, tagLabel } from "../alerts";
+import { hasEnded, tagLabel } from "../alerts";
+import { alertName, nameAlone, tagsBeside } from "../i18n/alert-name";
 import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
@@ -138,9 +139,8 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
-  const called = calledEvent(a);
   // What the title says already isn't said again.
-  const tags = a.tags.filter((t) => t !== "PDS" && t !== called.toUpperCase()).map(tagLabel);
+  const tags = tagsBeside(a).filter((t) => t !== "PDS").map(tagLabel);
   const flood = floodLead(a, now, translator(lang));
   const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
   if (level && !floodOf(a)) tags.push(level);
@@ -153,7 +153,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const both = alsoOn(a, listed, now, lang);
   return {
     id: hashId(idOf(news, spot)),
-    title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
+    title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),
     body: [lead, oneStop(when), place.example && !from ? namedAction(a, !!both, lang) : "", both, detail.length > 140 ? `${detail.slice(0, 137)}…` : place.example && /\w$/.test(detail) ? `${detail}.` : detail, place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
     kind: "warning",
   };
@@ -162,7 +162,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
 /** The warnings past the first few of a check, by name with their places, the most dangerous first. */
 function restNotification(rest: { news: News; place: SavedPlace }[], lang: Lang): AppNotification {
   const places = new Map<string, Set<string>>();
-  const nameOf = (a: WeatherAlert) => a.said?.name ?? eventName(lang, calledEvent(a));
+  const nameOf = (a: WeatherAlert) => a.said?.name ?? alertName(lang, a);
   for (const { news, place } of rest) places.set(nameOf(news.a), (places.get(nameOf(news.a)) ?? new Set()).add(place.name));
   return {
     id: hashId(`more:${rest.map(({ news, place }) => idOf(news, spotOf(place))).join()}`),
@@ -460,7 +460,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: top.event, ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
+    alert: top ? { event: nameAlone(top, translator(lang)), ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),

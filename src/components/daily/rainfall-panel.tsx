@@ -13,7 +13,7 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { inEnglish } from "@/lib/warning-advice";
-import { inEffect, tagLabel } from "@/lib/alerts";
+import { inEffect } from "@/lib/alerts";
 import { floodRank, type FloodCategory, type FloodGauge } from "@/lib/feeds/flood-gauges";
 import { byUrgency, warningName } from "@/lib/opening";
 import { useT } from "@/lib/i18n/use-t";
@@ -41,7 +41,7 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
         <span className="min-w-0 flex-1">
-          <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : warningName(a, t)}</span>
+          <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{warningName(a, t)}</span>
           <span className="block note">{whenLine(a, timeZone, now, t)}</span>
           {meaning && <span className="block note">{meaning}</span>}
         </span>
