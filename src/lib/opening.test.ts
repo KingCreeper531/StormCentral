@@ -348,6 +348,10 @@ describe("storms in words", () => {
     expect(line({ over: seen, warned: null })).toBe(OVER);
     // Moved on by its track alone for longer, it may have turned or died.
     expect(line({ over: long })).toBe("A storm may be over you now.");
+    // The warning's own storm: its spot is some kilometers back, and it isn't "another".
+    for (const warned of [1, 3, 10]) expect(line({ over: seen, warned })).toBe(OVER);
+    expect(line({ over: long, warned: 3 })).toBe("The storm arrives about 7:38 PM, by its motion in the warning.");
+    expect(line({ over: seen, warned: 10.5 })).toMatch(/^The storm arrives about .* Another storm is over you now\.$/);
     expect(line({ over: long, warned: 0.4 })).toBe("The storm is arriving now, by its motion in the warning.");
     // By an old answer nobody knows that any more: at 60 knots it's 9 km further after five minutes.
     expect(line({ over: seen, tracksAt: NOW - 4 * MIN })).toContain("not clear enough");

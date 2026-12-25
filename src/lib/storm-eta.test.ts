@@ -201,11 +201,29 @@ describe("a storm that two radars list", () => {
   const entry = (radar: string, km: number, o: Partial<StormCell> = {}, dir = 0): StormCell => ({ ...cell, id: `${radar}-1`, radar, tvs: null, meso: null, maxHailIn: 1, ...destination(at, dir, km), ...o });
   const come = (...cells: StormCell[]) => incomingStorms(cells, HOME, now, NONE);
 
-  it("is one, with the more dangerous entry's track and the largest hail", () => {
+  it("is one, by the soonest entry's track, with the danger and the largest hail of all", () => {
+    // Rain 12 km away by one radar, the core with rotation 19 km away by the other.
+    const [rain, core] = [entry("AAA", 0, { ...destination(HOME, 270, 12 + 3.2) }), entry("BBB", 0, { ...destination(HOME, 270, 19 + 3.2), meso: 8, topKft: 45 })];
+    const alone = [rain, core].map((c) => come(c)[0]!.etaMin);
+    expect(alone[1]! - alone[0]!).toBeGreaterThan(5);
+    expect(come(rain, core)).toEqual([expect.objectContaining({ id: "AAA-1", etaMin: alone[0], level: 3, meso: 8, also: ["BBB-1"] })]);
+    // However they lie: never later than by the soonest alone, and never less dangerous.
+    for (let k = 0; k < 400; k++) {
+      const spot = destination(HOME, (k * 37) % 360, 8 + ((k * 7) % 45));
+      const way = (k * 37 + ((k * 11) % 50) - 25 + 360) % 360;
+      const two = [0, 1].map((i) => ({ ...entry(["AAA", "BBB"][i]!, 0), ...(i ? destination(spot, (k * 71) % 360, (k * 3) % 8) : spot), motion: { fromDeg: (way + i * ((k * 5) % 30)) % 360, speedKt: 20 + ((k * (3 + i)) % 25) }, tvs: (k + i) % 3 ? null : ("TVS" as const) }));
+      const [one, each] = [come(...two), two.flatMap((c) => come(c))];
+      if (!each.length) continue;
+      expect(Math.min(...one.map((s) => s.etaMin)), `${k}`).toBe(Math.min(...each.map((s) => s.etaMin)));
+      expect(Math.max(...one.map((s) => s.level)), `${k}`).toBeGreaterThanOrEqual(Math.max(...each.map((s) => s.level)));
+    }
+  });
+
+  it("is one of three", () => {
     const [s, ...rest] = come(entry("TLX", 0), entry("INX", 4, { tvs: "TVS", maxHailIn: null, topKft: 45 }), entry("VNX", 3, { maxHailIn: 2.5 }, 180));
     expect(rest).toEqual([]);
-    expect(s).toMatchObject({ id: "INX-1", tvs: "TVS", level: 4, maxHailIn: 2.5 });
-    expect([...s!.also!].sort()).toEqual(["TLX-1", "VNX-1"]);
+    expect(s).toMatchObject({ tvs: "TVS", level: 4, maxHailIn: 2.5 });
+    expect([s!.id, ...s!.also!].sort()).toEqual(["INX-1", "TLX-1", "VNX-1"]);
     expect(come(entry("TLX", 0))[0]).not.toHaveProperty("also");
   });
 

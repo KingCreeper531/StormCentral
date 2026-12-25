@@ -96,17 +96,17 @@ describe("what may be said of official warnings beside a storm", () => {
               around === "beside" && b !== "missing" ? "Tornado Warning right beside Norman. Follow official warnings."
               // (The country's, asked since it ended, holds none: then "couldn't check" isn't so.)
               : has === "ended" && a === "minutes" && b !== "fresh" ? "The Tornado Warning for Norman ran until 7:45 PM. We couldn't check for a new one since 7:40 PM. Follow official warnings."
-              : known && clean ? (age < 2 ? NONE : `${CAN} None was out for Norman at the last check, ${age} min ago.`)
+              : known && clean ? (age < 2 ? NONE : `${CAN} None was out for Norman at the last check, ${age} min ago.`).replace("None", has === "watch" ? "No warning" : "None")
               : UNKNOWN;
             const w = officialNow(o, NORMAN, say)!;
             const said = plain(`${w.now} ${w.more}`.trim());
             expect(said, `${a} ${has} / ${b} ${around}`).toBe(want);
             // Nothing else on the page may say it where this doesn't.
-            if (!/None (is|was) out/.test(said)) expect(o.noWarnings, `${a} ${has} / ${b} ${around}`).toBeNull();
+            if (!/(None|No warning) (is|was) out/.test(said)) expect(o.noWarnings, `${a} ${has} / ${b} ${around}`).toBeNull();
             expect(o.calm).toBe(false);
             seen[want] = (seen[want] ?? 0) + 1;
           }
-    expect(Object.keys(seen)).toHaveLength(5);
+    expect(Object.keys(seen)).toHaveLength(7);
   });
 
   it("never says none after a warning that ended, on a page without a storm either", () => {
