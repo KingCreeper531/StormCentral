@@ -115,7 +115,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} />}
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} going={loop.going} onWait={loop.onWait} />}
       <BesideRadarLayers loop={painted} opacity={radar.opacity} />
       <RadarLayer
         frames={painted.drawn.frames}
@@ -125,6 +125,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         crossfadeMs={loop.crossfadeMs}
         onStatus={onPictures}
         newestOnly={loop.newestOnly}
+        going={loop.going}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
       {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}

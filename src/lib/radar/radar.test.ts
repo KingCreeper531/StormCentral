@@ -599,11 +599,19 @@ describe("RadarLayerManager", () => {
     mgr.show(1);
     wait();
     expect(loading()).toEqual(["05", "15", "25"]);
+    // The loop is on its way to one, and further on before that one is in.
+    mgr.setNewestOnly(true, frames[0]!.id);
+    vi.advanceTimersByTime(1_000);
+    expect(loading()).toContain("00");
+    mgr.setNewestOnly(true, frames[2]!.id);
+    expect(loading()).not.toContain("00");
+    wait();
+    expect(loading()).toEqual(["05", "10", "15", "25"]);
     // A new scan comes in although the loop stands on an older one.
     mgr.sync([...frames.slice(0, 4), frame(20), ...frames.slice(4)]);
     mgr.show(1);
     wait();
-    expect(loading()).toEqual(["05", "15", "20", "25"]);
+    expect(loading()).toEqual(["05", "10", "15", "20", "25"]);
     mgr.setNewestOnly(false);
     wait();
     expect(loading()).toHaveLength(7);

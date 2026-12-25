@@ -130,8 +130,8 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} />
       {loop.newestOnly && !loop.offline && loop.liveCount > 1 && (
-        <p className="overlay px-2.5 py-1 text-xs text-ink-2">
-          {hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
+        <p role="status" className="overlay px-2.5 py-1 text-xs text-ink-2">
+          {loop.goingFailed ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
         </p>
       )}
       {loop.offline && loop.liveCount > 0 && (

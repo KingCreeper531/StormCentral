@@ -18,6 +18,8 @@ interface Props {
   onStatus: (s: BufferStatus) => void;
   /** Data is saved: the older scans aren't loaded yet. */
   newestOnly?: boolean;
+  /** The frame the loop goes to once it's in, or -1. */
+  going?: number;
 }
 
 /** Hidden this long, the loop lets go of every frame but the one on screen. */
@@ -32,7 +34,7 @@ export const RELEASE_HIDDEN_MS = 20_000;
  * keeps only the frame on screen; shown again, the loop buffers back up (from
  * the service worker's tile cache, so it's quick).
  */
-export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatus, newestOnly = false }: Props) {
+export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatus, newestOnly = false, going = -1 }: Props) {
   const { map } = useMapContext();
   const mgr = useRef<RadarLayerManager | null>(null);
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
@@ -62,7 +64,8 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
   useEffect(() => mgr.current?.setWaiting(waiting), [waiting, map]);
 
   // Before the frames come in (below).
-  useEffect(() => mgr.current?.setNewestOnly(newestOnly), [newestOnly, map]);
+  const goingTo = frames[going]?.id;
+  useEffect(() => mgr.current?.setNewestOnly(newestOnly, goingTo), [newestOnly, goingTo, map]);
 
   useEffect(() => {
     const m = mgr.current;
