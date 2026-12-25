@@ -8,6 +8,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const asked: string[] = [];
+let display = "granted";
 beforeAll(() => {
   const methods = (...names: string[]) => names.map((name) => ({ name, rtype: "promise" }));
   Object.assign(globalThis, {
@@ -20,7 +21,7 @@ beforeAll(() => {
       ],
       nativePromise: (plugin: string, method: string) => {
         asked.push(`${plugin}.${method}`);
-        return Promise.resolve(method.endsWith("Permissions") ? { display: "granted", notifications: "granted" } : {});
+        return Promise.resolve(method.endsWith("Permissions") ? { display, notifications: display } : {});
       },
     },
   });
@@ -34,6 +35,19 @@ describe("on Android", () => {
     expect(asked).toContain("LocalNotifications.requestPermissions");
     const { runnerPermission } = await import("./runner-bridge");
     expect(await inTime(runnerPermission(false))).toBe("granted");
+  });
+  it("whoever switched it on and was never asked is asked once, and nobody after a no", async () => {
+    const { askIfNeverAsked } = await import("../alerting/notify-native");
+    const kept = new Map<string, string>();
+    Object.assign(globalThis, { localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) } });
+    const asks = () => asked.filter((a) => a === "LocalNotifications.requestPermissions").length;
+    const before = asks();
+    for (display of ["granted", "denied", "prompt-with-rationale"]) expect(await inTime(askIfNeverAsked()), display).toBe(false);
+    expect(asks()).toBe(before);
+    display = "prompt";
+    expect([await inTime(askIfNeverAsked()), await inTime(askIfNeverAsked())]).toEqual([true, false]);
+    expect(asks()).toBe(before + 1);
+    display = "granted";
   });
   it("a notification of the open page is shown", async () => {
     const { showNativeNotification } = await import("../alerting/notify-native");

@@ -24,8 +24,8 @@ import { translator, type Lang } from "@/lib/i18n/core";
 import { useLang } from "@/lib/i18n/use-t";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
-import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
-import { PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
+import { askIfNeverAsked, nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
+import { announcePermission, PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
@@ -349,6 +349,13 @@ export function AlertChecks() {
     () => false,
   );
   const allowed = useNotificationsAllowed(native);
+  // Only by how the switch stood when the app opened: whoever turns it on now is asked by the settings.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!cfg || opened.current) return;
+    opened.current = true;
+    if (native && enabled) void askIfNeverAsked().then((asked) => asked && announcePermission(), () => {});
+  }, [cfg, native, enabled]);
   // Android with native notifications: Android checks everything but custom alerts, open or closed.
   const nativeChecks = useSyncExternalStore(
     () => () => {},

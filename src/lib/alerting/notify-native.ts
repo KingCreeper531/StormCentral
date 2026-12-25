@@ -36,6 +36,24 @@ export async function nativePermission(request: boolean): Promise<NativePermissi
   return s.display === "granted" ? "granted" : s.display === "denied" ? "denied" : "default";
 }
 
+const ASKED_KEY = "stormcentral:alerts:asked";
+/**
+ * For whoever switched notifications on while Android's question never came: asks by itself, once. Never after a no: Android
+ * says "prompt" only as long as nobody has answered. True when there is an answer to go by now.
+ */
+export async function askIfNeverAsked(): Promise<boolean> {
+  const { LocalNotifications: ln } = await plugin();
+  if ((await ln.checkPermissions()).display !== "prompt") return false;
+  try {
+    if (localStorage.getItem(ASKED_KEY)) return false;
+    localStorage.setItem(ASKED_KEY, "1");
+  } catch {
+    return false; // it couldn't remember having asked, and would each time
+  }
+  await ln.requestPermissions();
+  return true;
+}
+
 export async function showNativeNotification(n: AppNotification) {
   if (n.kind === "warning") sayTold();
   await ensureChannels();
