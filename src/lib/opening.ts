@@ -557,11 +557,13 @@ export function noArrivalLine(say: Speaking, { came, warned, timed = true, same,
       const other = here ? overheadLine(here, true, say) : wasOver && lostLine(wasOver, say);
       return brief ? (here === "surely" && other) || own : [own, other].filter(Boolean).join(" ");
     }
-    if (here !== "surely" && !wasOver) return own;
+    if (here !== "surely" && !(wasOver && same)) return brief ? own : [own, wasOver && lostLine(wasOver, say)].filter(Boolean).join(" ");
   }
   if (here) return overheadLine(here, false, say);
-  if (wasOver) return brief ? overheadLine("maybe", false, say) : lostLine(wasOver, say);
-  if (lostDue && !brief) return lostDueLine(lostDue, say);
+  if (wasOver && same) return brief ? overheadLine("maybe", false, say) : lostLine(wasOver, say);
+  // What may come goes before what was: "a storm was over you at 6:50" alone would read as gone by, with the warning still on.
+  const lost = wasOver ? lostLine(wasOver, say) : lostDue ? lostDueLine(lostDue, say) : null;
+  if (lost) return brief ? anyMinute(null, t) : `${anyMinute(null, t)} ${lost}`;
   const due = dueLine(came, answer, say);
   if (due) return brief ? overheadLine("maybe", false, say) : due;
   if (brief) return anyMinute(null, t);

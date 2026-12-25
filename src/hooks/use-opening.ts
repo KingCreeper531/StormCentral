@@ -292,12 +292,12 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
         : tracks.length
           ? null
           : dueLine(came, { tracksAt, failing, over, near }, say);
-    return [line && !aboutStorm ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || wasOver ? overheadLine(overhead || "maybe", another, say) : tracks.length ? null : line];
+    return [line && !aboutStorm ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say) : tracks.length ? null : line];
   }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, overhead]);
 
   // A storm that's here now is more than that: its own line says so.
   const arrived = tracks.some((l) => l.from === "arriving" && l.minutes < 1);
-  const soon = aboutStorm && !arrived && !((overhead || wasOver) && !another) && (tracks.length > 0 || status === "loading") ? anyMinute(null, t) : null;
+  const soon = aboutStorm && !arrived && !(overhead && !another) && !(wasOver && same) && (tracks.length > 0 || status === "loading") ? anyMinute(null, t) : null;
 
   const refetchLocal = local.refetch;
   const refetchCanada = canadaList.refetch;
