@@ -109,3 +109,5 @@ tornado-scans found it from `control.json` and learning days alone, without any 
 | B | 0.9 1.9 3.3 4.7 7.4 | 2.6 4.6 6.7 12.1 20.6 |
 
 A and B rise at every step. **The control has one small step down below 0.05** (3.1 to 2.9; difference −0.2, 99% range over days −1.3 to 1.0) and hardly rises there (highest minus lowest 0.5, 99% −0.7 to 1.8). By the letter of the agreement that goes to the keeper before the count. For A and B the numbers flatter a little: the pass kept was chosen on the same left-out fold. A isn't ahead of B here; that isn't the gate, but it is seen before it and is written down for that reason.
+
+**The keeper's answer (2026-12-25 02:05 UTC):** count once with `nets2/` as it stands, rule unchanged; a flat control is right below 0.05. A decides. If A fails, B is not a second chance; if both pass, the simpler one may be a question for later.
