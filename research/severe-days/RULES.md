@@ -153,3 +153,30 @@ the check above. The code, the inputs and the choice of years are our own.
 7. A step that was drawn on fewer than 3 days of the other year counts together with the one below it, for SPC and for ours alike.
 8. The weighted sum for significant storms is fitted crosswise on 2015 and 2016, like the correction of the chances.
 9. The versions are tried in the order of change 4, each against the best one so far.
+
+**December 25, 2026, 10:20 UTC**, after a reading of these rules by someone who didn't write them, before any score on 2015 or later:
+
+10. **The pass mark for 2017 to 2019**, in place of points 1 to 4 of "What a day ahead has to pass". The old point 3 let "we can't tell" pass: with a range that is wide enough
+    nothing is "clearly worse". Counted once, by `final.py count`, all ranges from blocks of 8 days.
+    - **Main question:** days 3, 4 and 5 together, corrected chances, cut to SPC's steps, against SPC's outlook of the same morning, as the difference of the two skills
+      against the climate, with a 95 % range.
+      *Better than SPC's outlooks of 2017 to 2019:* the whole range above 0, and above 0 in each of the three years.
+      *About as good:* the lower end not below minus a quarter of SPC's own skill on 2015 and 2016 on these days, and at most 2 points below. The number is in `frozen.json` before the years are opened.
+      (SPC's part doesn't depend on our forecasts and is known already: 2.30 points on these days, so the lower end may not be below -0.57.)
+      *Anything else:* "not shown to be as good". Then ours isn't offered for a day ahead and date for which SPC has drawn an area. Where SPC draws nothing at all, it's only offered
+      if on those days alone it is above the climate with its whole 95 % range.
+    - **One day ahead by itself** is only called better or worse than SPC with a 99 % range, as six are tried.
+    - **Each day ahead against the climate:** the whole 95 % range above 0, and above 0 in each year.
+    - **"15 % or more"** comes true 0.8 to 1.25 times as often as said; each step from 5 to 15 % (with at least 20 days) 0.75 to 1.33 times.
+    - Ours with full chances, "what people had at 07 UTC", seasons and regions are shown and are never the reason for passing. A region clearly below the climate still gets nothing drawn.
+    - More than 2 in 100 runs missing: loaded again before anything is scored. The result is written down whatever it is. There is no second go.
+11. **Nothing is learned again** with 2015 and 2016. Those years give the choice of the version, the correction, what the steps mean and the sum for significant storms, all in `frozen.json` with the
+    checksums of the models and of the code. `final.py freeze` rehearses the count on them; as they were used for fitting, those numbers flatter and are never published as the result.
+12. In place of "if SPC is clearly better on days 2 to 7 all, it ends there": it ends there if SPC is clearly better on days 3 to 5 together on 2015 and 2016.
+13. **What is already in the house of the closed years:** SPC's report files hold all years, so `truth.npz` has the reports of 2017 to 2025 too, and `truth.py` prints how many points had one in each year. No forecast
+    of 2017 or later was loaded. Of SPC's outlooks a few days of 2018 and 2019 were fetched on the morning of December 25 to see how the files are made, and the file for 2016 reaches to January 12, 2017; none
+    was held against reports.
+14. **Broken maps.** NOAA's files hold some that can't be: helicity of minus 4 billion everywhere in one member (November 29, 2000, and May 25, 2009, for example), and single points with impossible values. A map with more than 1 in 100 such
+    values is replaced by the mean of the other members, single values are cut to a limit (`CAN_BE` in `inputs.py`); with fewer than three good members, or if a map didn't load,
+    the run isn't kept and is asked for again. Before, a map that didn't load would have become zeros without a word. None had been lost, but the loading was started again from the
+    beginning at 10:07 UTC so that every run is treated alike. The first try was made without this guard.

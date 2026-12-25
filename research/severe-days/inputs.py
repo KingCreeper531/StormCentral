@@ -10,9 +10,31 @@ SUM = ["near sqrt cape", "near cin", "near shear500", "near srh", "near pwat", "
 ONE = ["near sqrt capeshear"]
 
 
+#: What a value can be, in the units get.py keeps. NOAA's files hold a few broken maps (helicity of minus 4 billion in one member) and single points with impossible values.
+CAN_BE = {"cape": (0, 9000), "cin": (-1500, 100), "srh": (-1000, 2000), "pwat": (0, 100), "t2": (200, 330), "q2": (0, 40), "u10": (-70, 70), "v10": (-70, 70),
+          "msl": (-1300, 900), "u850": (-100, 100), "v850": (-100, 100), "u500": (-130, 130), "v500": (-130, 130), "t700": (210, 310), "t500": (200, 290), "rain": (0, 500)}
+
+
+def clean(v):
+    """A map with more than 1 in 100 values that can't be (or that isn't there) is replaced by the mean of the other members, single values are cut to
+    the limit. Fewer than three good members: an error, never a zero. -> the maps, how many were replaced"""
+    v, broken = v.astype("f4"), 0
+    for n, i in I.items():
+        lo, hi = CAN_BE[n]
+        a = v[:, i]
+        bad = (~((a >= lo - 1) & (a <= hi + 1))).mean((2, 3)) > 0.01  # member x time
+        for t in range(a.shape[1]):
+            if bad[:, t].sum() > 2: raise ValueError(f"{n} at {TIMES[t]}: only {(~bad[:, t]).sum()} good members")
+            if bad[:, t].any():
+                a[bad[:, t], t] = np.clip(np.nan_to_num(a[~bad[:, t], t]), lo, hi).mean(0)
+                broken += int(bad[:, t].sum())
+        v[:, i] = np.clip(np.nan_to_num(a), lo, hi)
+    return v, broken
+
+
 def inputs(v, on):
     """v: member x field x time x lat x lon, as get.py writes it; on: which points of the box are land."""
-    v = np.nan_to_num(v.astype("f4"))
+    v, _ = clean(v)
     f = {n: v[:, i] for n, i in I.items()}
     f["shear500"] = np.hypot(f["u500"] - f["u10"], f["v500"] - f["v10"])
     f["shear850"] = np.hypot(f["u850"] - f["u10"], f["v850"] - f["v10"])

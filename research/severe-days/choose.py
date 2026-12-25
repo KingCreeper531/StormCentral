@@ -78,9 +78,9 @@ for v in ORDER:
     g = gain(loss[v], loss[best])
     print(f"  {TEXT[v]:24} against the climate {pc(gain(loss[v], ref))}" + (f"; against {TEXT[best]} {pc(g)}" if v != best else ""))
     if v != best and g[1] > 0: best = v
-print("CHOSEN:", TEXT[best])
+print("CHOSEN:", TEXT[best], "(chosen and scored on the same two years: these numbers flatter, and are never the result)")
 
-save = {}
+save, sig_in = {}, []
 for l in LEADS:
     y, c, raw = Y[l], C[l], P[l][best]
     p = line(l, [logit(raw)], y)
@@ -116,5 +116,6 @@ for l in LEADS:
     g = line(l, [logit(Q[l]), logit(p), P[l]["capeshear"], P[l]["srh"]], G[l])
     t = bss(g, Q[l], G[l], w, BLOCK)
     print(f"  significant: {int(G[l].sum())} points; against their climate {pc(t)}: {'in' if t[1] > 0 else 'out'}; steps", " ".join(f"{100*s[1]:.1f}->{100*s[2]:.1f} ({s[4]} d)" for s in steps(g, G[l], w)))
+    if t[1] > 0: sig_in.append(l)
     save[f"any{l}"], save[f"sig{l}"] = p.astype("f4"), g.astype("f4")
-np.savez_compressed("chosen.npz", best=best, **save)
+np.savez_compressed("chosen.npz", best=best, sig_in=sig_in, **save)

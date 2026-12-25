@@ -23,8 +23,10 @@ What it doesn't show, and what went less well:
 - Weakest in the West and, at day 7, in summer, where the gain could be chance.
 - Two years only, one spring each.
 
-Control: the same forecasts against the reports of other days (a year, two weeks or a day earlier or later) are worse than the climate or no better than it, on all three days. So
-nothing of the answer leaked into the inputs.
+Control: the same forecasts against the reports of other days (a year, two weeks or a day earlier or later) are worse than the climate or no better than it, on all three days. That
+shows that forecasts and reports are matched by the right days, not more. (It also held forecasts of 2014 against reports of 2015.)
+
+Found later: a few helicity maps in NOAA's files are broken, and this try used them as they were (RULES.md, change 14).
 
 ## What the full run needs
 
