@@ -19,3 +19,12 @@
 /vendor/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=60
+
+# The page for when our server is down (src/lifeboat) asks the weather service itself, and for the position when somebody
+# presses for it. ("!" takes away what /* gave: a header sent twice would forbid what either forbids.)
+/lifeboat
+  ! Content-Security-Policy
+  ! Permissions-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://opengeo.ncep.noaa.gov; connect-src https://api.weather.gov https://app.stormcentralwx.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+  Cache-Control: public, max-age=0, must-revalidate

@@ -9,11 +9,12 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint, compassWord } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { daylight } from "@/lib/weather/daylight";
+import { daylight, sunAllDayText } from "@/lib/weather/daylight";
 import { isLittle } from "@/lib/weather/rain-to-come";
 import { atSide, oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
-import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
+import { clockIn, dayFmtIn, fmtIn } from "@/lib/weather/view";
+import { middayOf, todayIndex } from "@/lib/weather/day-view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
 import { PAD, wordFits } from "../opening/parts";
@@ -75,6 +76,7 @@ export function NowBlock({ f, now, className }: Props) {
   const tonight = tonightLow(f, say)?.match(/[-−]?\d+°/)?.[0];
   const dir = c.windDir != null ? t(compassPoint(c.windDir)) : "";
   const sun = nextSun(f, now);
+  const allDay = sunAllDayText(f.daily.daylight?.[d], t);
   const high = <B>{fmt.temp(f.daily.tMax[d])}</B>;
   return (
     <section aria-label={t("Current conditions")} className={cn("min-w-0 text-[0.90625rem] leading-[1.4375rem] text-ink-2", className)}>
@@ -95,7 +97,7 @@ export function NowBlock({ f, now, className }: Props) {
           ? rich(t("Wind {speed} {dir}, gusts {gust}"), { speed: <B>{fmt.wind(c.windSpeed)}</B>, dir, gust: <B>{fmt.wind(c.windGust)}</B> })
           : rich(t("Wind {speed} {dir}"), { speed: <B>{fmt.wind(c.windSpeed)}</B>, dir })}
       </p>
-      {sun && <p>{rich(t(sun.up ? "Sunrise {time}" : "Sunset {time}"), { time: <B>{clockIn(f.timezone, sun.ms, t.locale)}</B> })}</p>}
+      {allDay ? <p>{allDay}</p> : sun && <p>{rich(t(sun.up ? "Sunrise {time}" : "Sunset {time}"), { time: <B>{clockIn(f.timezone, sun.ms, t.locale)}</B> })}</p>}
       <OutsideLine f={f} now={now} className="mt-1.5" />
       <SnowLine f={f} now={now} className="mt-1.5" />
       <SavedNote f={f} now={now} className="mt-1.5" />
@@ -248,6 +250,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
   const rain = nextRain(f, say);
   const soon = rainHeading(f, say);
   const [sum, chance] = [f.daily.precipSum[d], f.daily.precipProbMax[d]];
+  const allDay = sunAllDayText(f.daily.daylight?.[d], t);
   // Environment Canada says how likely, not how much: there a small chance alone would promise dry weather.
   const nothing = say.noDry && !rain && !soon && (sum == null ? chance != null : isLittle(sum)) && (chance ?? 0) < 50;
   const facts: [typeof Wind, FactLine][] = [
@@ -261,7 +264,9 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
     [
       Sun,
       sunLine(f, say) ??
-        (sun
+        (allDay
+          ? { title: allDay, detail: "" }
+          : sun
           ? { title: t(sun.up ? "Sunrise {time}" : "Sunset {time}", { time: clockIn(f.timezone, sun.ms, t.locale) }), detail: daylight(f.daily.sunrise[d], f.daily.sunset[d], t) ?? "" }
           : { title: t("UV index"), detail: uv != null ? t("Max {n} today", { n: Math.round(uv) }) : t("No data") }),
     ],

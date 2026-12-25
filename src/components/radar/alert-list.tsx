@@ -9,6 +9,7 @@ import { lacksOutline, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { isExample } from "@/lib/first-visit";
+import { useRivers, withRiver } from "@/lib/flood-part";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ export function AlertList({
   const fmt = useFormat();
   const t = useT();
   const example = useAppStore((s) => (isExample(s.location) ? s.location.name : null));
+  useRivers(items.map((x) => x.alert));
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     <ul className="divide-y divide-line">
@@ -82,7 +84,7 @@ export function AlertList({
               <HazardSwatch color={a.color} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
+                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{withRiver(eventName(t.lang, a.event), a, t)}</span>
                   {a.tags.slice(0, 2).map((tag) => (
                     <AlertTag key={tag}>{tagLabel(tag)}</AlertTag>
                   ))}

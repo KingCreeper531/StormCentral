@@ -8,7 +8,8 @@ import { checkReal, heard, realOnes, standing, uncheckedPlaces, wholePlaces, typ
 import { onTold } from "@/lib/warning-told";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
-import { askLocalAlerts, onNewAlert, qk } from "./queries";
+import { askLocalAlerts, qk } from "./queries";
+import { onNewAlert } from "./new-alerts";
 
 const EVERY_MS = 60_000;
 /** After one that failed. */

@@ -147,13 +147,17 @@ final class PushMessage {
         int own = flags & 3 & ~(o.has("m") ? (int) whole(o, "m", 0, 3) : 0);
         if ((own & 1) != 0) parameters.put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC"));
         if ((own & 2) != 0) parameters.put("flashFloodDamageThreat", new JSONArray().put("CATASTROPHIC"));
-        if ((flags & 768) != 0) says.append("* WHAT...").append((flags & 512) != 0 ? "MAJOR" : "MODERATE").append(" FLOODING.");
+        // A flood's own lines, from which its river and its crest are read. They say how bad it is, too.
+        String flood = o.has("b") ? string(o, "b", 1000) : "";
+        if (!flood.isEmpty()) says.append(flood);
+        else if ((flags & 768) != 0) says.append("* WHAT...").append((flags & 512) != 0 ? "MAJOR" : "MODERATE").append(" FLOODING.");
 
         JSONObject props = new JSONObject()
                 .put("id", id)
                 .put("event", name)
                 .put("messageType", "Alert")
-                .put("sent", iso(sent))
+                // In the place's own time: "tomorrow" in the text goes by it.
+                .put("sent", flood.isEmpty() ? iso(sent) : iso(sent, zone))
                 // One that goes on until further notice has no end, only a time its message runs out.
                 .put((flags & 8) != 0 ? "expires" : "ends", iso(whole(o, "x", EARLIEST, LATEST), zone))
                 .put("headline", o.has("h") && "".equals(o.get("h")) ? "" : string(o, "h", 200))

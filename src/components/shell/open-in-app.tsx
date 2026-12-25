@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
-import { GITHUB_REPO, inAppWebView, isNativeApp } from "@/lib/platform";
+import { GITHUB_REPO, isNativeApp } from "@/lib/platform";
+import { inAppWebView } from "@/lib/native/app-shell-facts";
 import { buttonClass, IconButton } from "../ui/button";
 
 const KEY = "stormcentral:open-in-app-dismissed";

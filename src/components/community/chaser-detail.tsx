@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { LiveChaserStream } from "@/lib/chaser-streams";
 import { CHASER_STALE_MS, type ChaserDto, type LiveStream } from "@/lib/chasers";
-import { badgeFor } from "@/lib/community";
+import { badgeFor } from "@/lib/spotter-rank";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
@@ -78,7 +78,7 @@ export function ChaserDetail({
           )}
         </div>
       )}
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-3 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         <Fact label={t("Speed")}>{moving ? speed : t("Parked")}</Fact>
         <Fact label={t("Heading")}>{moving ? t(compassPoint(c.heading!)) : "—"}</Fact>
         <Fact label={t("Updated")}>

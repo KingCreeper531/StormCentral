@@ -126,7 +126,7 @@ describe("what the 3D panel says about the wind", () => {
     expect(status(ready)).toBe("The wind is ready.");
     const sliders = [...html(ready).matchAll(/<input[^>]*type="range"[^>]*>/g)].map((m) => m[0].match(/aria-valuetext="([^"]*)"/)?.[1]);
     expect(sliders).toHaveLength(2);
-    expect(sliders[0]).toMatch(/\d (kft|km)$/);
+    expect(sliders[0]).toMatch(/\d\s(kft|km)$/);
     expect(sliders[1]).toMatch(/^\d.*(m\/s|kt|mph|km\/h)/);
   });
 });

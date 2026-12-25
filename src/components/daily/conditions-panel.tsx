@@ -13,11 +13,12 @@ import { tendencyAt } from "@/lib/science/pressure";
 import { snowIn } from "@/lib/snow";
 import { cn } from "@/lib/utils";
 import { isLittle, rainToCome } from "@/lib/weather/rain-to-come";
-import { currentHourIndex, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
+import { currentHourIndex, dayFmtIn } from "@/lib/weather/view";
+import { middayOf, todayIndex } from "@/lib/weather/day-view";
 import { WindCompass } from "../ui/dials";
 import { Fact, FACTS, Unit } from "./chapter";
 import { Doubt } from "./doubt";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 
 /** WHO / EPA UV index categories with their standard colours (data colouring). */
 const UV_SCALE: { max: number; label: string; color: string }[] = [

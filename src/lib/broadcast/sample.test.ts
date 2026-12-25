@@ -42,7 +42,8 @@ describe("the samples on the setup page", () => {
       const marks = sampleMarks("storm", { t: options.t, layout, tall: f.tall, lead: true, path: true, rotation: true, measure });
       expect(marks.names.filter((n) => n.main).map((n) => n.text)).toEqual(expect.arrayContaining(["Culbertson", "McCook"]));
       expect(marks.outlines.filter((o) => o.lead)).toHaveLength(1);
-      expect(marks.estimate).not.toBeNull();
+      // In the warned area, as on air: no time.
+      expect(marks.estimate!.texts).toEqual(["Storm near Culbertson", "any minute, our estimate"]);
       // The radar's own detection, at the start of the estimate instead of its dot.
       expect(marks.rotations).toMatchObject([{ tvs: "TVS", off: [0, 0], at: marks.estimate!.from }]);
       // As on air: with the time of its scan.

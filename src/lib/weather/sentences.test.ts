@@ -6,7 +6,8 @@ import { chanceIn, someChance, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
-import { atHour, hourSpan } from "./say-time";
+import { atHour } from "./say-time";
+import { hourSpan } from "./say-hours";
 import { convertTemp, UNIT_PRESETS } from "./units";
 
 // As if the phone were in Norman, so times there carry no zone name.
@@ -75,13 +76,13 @@ describe("quietHeading", () => {
     expect(q(2, { daily })).toBe("Dry and clear tonight. Down to 48° by 5 AM.");
     expect(tonightLow(forecast({ daily }), say(3))).toBe("Tonight 48°");
     // Midnight isn't the day's coldest hour, and 11 AM not its warmest: those are over.
-    expect(q(16, { daily })).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
+    expect(q(16, { daily })).toBe("Dry and sunny for the rest of the day. Down to 56° by 11 PM.");
     const early: Hourly = { temp: (h) => (h === 1 ? 25 : fToC(DAY_F[h % 24]!)) };
     expect(q(12, { daily: { ...daily, tMax: [26, 23, 23, 23, 23, 23, 23] }, hourly: early })).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
   });
   it("speaks for the rest of the day later on, and for the night", () => {
     expect(q(12)).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
-    expect(q(16)).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
+    expect(q(16)).toBe("Dry and sunny for the rest of the day. Down to 56° by 11 PM.");
     expect(q(19)).toBe("Dry and clear tonight. Down to 50° by 5 AM.");
     expect(q(2)).toBe("Dry and clear tonight. Down to 50° by 5 AM.");
   });
@@ -243,6 +244,12 @@ describe("quietHeading", () => {
     expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0.4, 0.4, 0, 0, 0, 0]] })).toBe("Rain now, over by 10 AM. 72° by 3 PM.");
     expect(q(9.5, { quarters: [MIDNIGHT + 9.5 * HOUR, [0, 0, 0.4, 0, 0, 0]] })).toMatch(/^Rain from about 10 AM\./);
   });
+  it("light rain that turns to snow for two hours and back: the snow with its time, and no end before it", () => {
+    // Little Falls, New Jersey, December 25, 2026, 5:47 AM: rain, snow at 68% from 7 to 9, rain until 10.
+    const wet: Record<number, number> = { 6: 61, 7: 61, 8: 71, 9: 71, 10: 61 };
+    const f = { hourly: { code: (h: number) => wet[h] ?? 3, precip: (h: number) => (wet[h] ? 0.5 : 0), precipProb: (h: number) => (wet[h] ? 68 : 3), snowfall: (h: number) => (wet[h] === 71 ? 0.3 : 0), temp: (h: number) => fToC(wet[h] === 71 ? 36 : 40) }, current: { precip: 0.2, code: 61 } };
+    expect(q(5.78, f)).toMatch(/^Light rain now, snow from 7 AM\. /);
+  });
   it("says when it's dry again only once little is left to come", () => {
     // Rain until 11 AM, then small chances that add up until late in the afternoon.
     const f = { hourly: { ...wetHours(9, 11), precipProb: (h: number) => (h >= 9 && h <= 11 ? 90 : h <= 17 ? 12 : 1) } };
@@ -267,8 +274,96 @@ describe("quietHeading", () => {
     for (const line of [quietHeading, hoursHeading, nextRain, windLine, sunLine, tonightLow, rainHeading])
       for (const f of [empty, nowhere]) expect(line(f, say(9))).toBeNull();
   });
+  it("says from when it freezes on a day that hardly gets warmer, the same at each look", () => {
+    // 35 °F all day, down to 29 °F from 3 to 10 PM.
+    const flat = (h: number) => fToC(h < 16 ? 35 : Math.max(29, 35 - h + 15));
+    const daily = { tMax: Array<number>(7).fill(fToC(36)), tMin: Array<number>(7).fill(fToC(28)) };
+    for (const reading of [34, 35, 36]) for (const h of [8.2, 10.5, 13]) expect(q(h, { daily, hourly: { temp: (x: number) => (x === 13 ? fToC(36) : flat(x)) }, current: { temp: fToC(reading) } })).toMatch(/ Below freezing from 7 PM\.$/);
+    // Far below, its low too.
+    const deep = (h: number) => fToC(h < 16 ? 35 : Math.max(5, 35 - 6 * (h - 15)));
+    expect(q(10.5, { daily: { ...daily, tMin: daily.tMin.map(() => fToC(5)) }, hourly: { temp: deep }, current: { temp: fToC(35) } })).toMatch(/ Below freezing from 4 PM, down to 5° by 8 PM\.$/);
+    // It freezes in the middle of the day and once more at night: not only from the night on.
+    const twice = (h: number) => fToC(h < 11 ? 34 : h <= 17 ? 25 : h < 23 ? 33 : 31);
+    expect(q(9, { daily: { ...daily, tMin: daily.tMin.map(() => fToC(25)) }, hourly: { temp: twice }, current: { temp: fToC(34) } })).toMatch(/ Down to 25° by 11 AM\.$/);
+    // A day that does get warmer has its high.
+    expect(q(8.2, { daily: { ...daily, tMax: daily.tMax.map(() => fToC(45)) }, hourly: { temp: (x: number) => (x === 13 ? fToC(45) : flat(x)) }, current: { temp: fToC(35) } })).toMatch(/45° by 1 PM\.$/);
+  });
   it("doesn't promise a temperature that's already here", () => {
-    expect(q(14.5, { current: { temp: fToC(73) } })).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
+    expect(q(14.5, { current: { temp: fToC(73) } })).toBe("Dry and sunny for the rest of the day. Down to 56° by 11 PM.");
+  });
+  describe("ice, thunder and heavy snow on the way", () => {
+    type Part = [from: number, to: number, code: number, chance: number, mm?: number, cm?: number];
+    /** What falls from an hour to another of the day; 34 °F, falling to 0 °F from 4 PM on. */
+    const day = (parts: Part[], quarters = false) => {
+      const of = (h: number) => parts.find(([a, b]) => h > a && h <= b);
+      const now = MIDNIGHT + 6.8 * HOUR;
+      return {
+        hourly: { code: (h: number) => of(h)?.[2] ?? 3, precipProb: (h: number) => of(h)?.[3] ?? 2, precip: (h: number) => (of(h) ? (of(h)![4] ?? 1) : 0), snowfall: (h: number) => of(h)?.[5] ?? 0, temp: (h: number) => fToC(h < 16 ? 34 : Math.max(-4, 34 - 4.25 * (h - 15))) },
+        daily: { tMax: Array<number>(7).fill(fToC(35)), tMin: Array<number>(7).fill(fToC(4)) }, current: { temp: fToC(34) },
+        ...(quarters && { quarters: [Math.floor(now / (HOUR / 4)) * (HOUR / 4), Array.from({ length: 12 }, (_, i) => { const h = Math.floor(6.75 + i / 4) + 1; return of(h) ? 0.25 : 0; })] as [number, number[]] }),
+      };
+    };
+    const ICE: Part = [8, 15, 66, 35];
+    const HEAVY: Part = [15, 24, 75, 90, 2.2, 2.2];
+    const said = (parts: Part[], quarters = false, o = {}) => q(6.8, day(parts, quarters), o);
+    // The danger stays: "Below freezing from 4 PM, down to 0° by 11 PM." has no room behind the longer ones.
+    it("heavy snow that's likely is named, and ice at 35% before it isn't certain, with 15-minute figures or without", () => {
+      for (const quarters of [true, false]) {
+        expect(said([ICE, HEAVY], quarters)).toMatch(/^80% chance of freezing rain from 8 AM, 9\d% chance of heavy snow from about 3 PM\.$/);
+        // Two such hours alone: 48% together.
+        expect(said([[13, 15, 66, 32], HEAVY], quarters)).toMatch(/^Freezing rain possible from 1 PM, 9\d% chance of heavy snow from about 3 PM\.$/);
+        expect(said([ICE, HEAVY], quarters, { t: es })).toMatch(/^80% de probabilidad de lluvia helada desde las 8 a\. ?m\., 9\d% de probabilidad de nieve fuerte desde cerca de las 3 p\. ?m\.$/);
+      }
+    });
+    it("rain, then ice, then heavy snow: both dangers, before the rain", () => {
+      expect(said([[8, 12, 61, 85], [12, 16, 66, 85], [16, 24, 75, 90, 2.2, 2.2]])).toMatch(/^Freezing rain from noon, heavy snow from 4 PM, 9\d% chance of rain from about 8 AM\.$/);
+    });
+    it("light snow that gets heavy, and heavy snow from the start", () => {
+      expect(said([[9, 13, 71, 80, 0.3, 0.3], [13, 20, 75, 90, 2, 2]])).toMatch(/^Heavy snow from 1 PM, 9\d% chance of snow from about 9 AM\. /);
+      expect(said([[13, 20, 75, 90, 2, 2]])).toMatch(/^9\d% chance of heavy snow from about 1 PM\. /);
+      expect(said([[6, 13, 71, 80, 0.3, 0.3], [13, 20, 75, 90, 2, 2]])).toMatch(/^Snow now, heavy snow from 1 PM\. /);
+      // Unlikely, it's no more than a chance of snow.
+      expect(said([[13, 20, 75, 35, 2, 2]])).toMatch(/^\d\d% chance of snow today\. /);
+    });
+    it("ice or thunder doesn't get the chance of the rain or snow after it", () => {
+      expect(said([[9, 10, 95, 55], [10, 20, 61, 95]])).toMatch(/^Thunderstorms from about 9 AM\. /);
+      expect(said([[9, 13, 95, 35], [14, 20, 61, 90]])).toMatch(/^66% chance of thunderstorms from 9 AM, 9\d% chance of rain from about 2 PM\.$/);
+      expect(said([[9, 10, 95, 35], [14, 20, 61, 90]])).toMatch(/^Thunderstorms possible from 9 AM, 9\d% chance of rain from about 2 PM\.$/);
+      // Ice beside the thunder that gives the name, and the time of the 15-minute figures.
+      expect(said([[9, 16, 66, 90], [17, 20, 95, 90]])).toMatch(/^Freezing rain from 9 AM|^9\d% chance of freezing rain from about 9 AM, thunderstorms from 5 PM\./);
+      expect(said([[11, 12, 66, 36], [15, 16, 95, 25]])).toMatch(/^Freezing rain possible from 11 AM, \d\d% chance of thunderstorms today\./);
+      expect(said([[8, 12, 95, 49]], true)).toMatch(/^8\d% chance of thunderstorms from 8 AM\./);
+      expect(said([[8, 9, 95, 49]], true)).toMatch(/^Thunderstorms possible from 8 AM\./);
+      // Ice under 10% in every hour, which has no words of its own: the chance of them all, never an empty heading.
+      expect(said([[8, 16, 66, 9]], true)).toMatch(/^\d\d% chance of freezing rain today\./);
+      expect(said([[8, 16, 66, 9]])).toMatch(/^\d\d% chance of freezing rain today\./);
+      expect(said([[8, 12, 95, 49]])).toMatch(/^8\d% chance of thunderstorms today\./);
+      // Much of the chance is before the likely hour: no time for the rain, and still one for the ice.
+      expect(said([[8, 9, 66, 35], [11, 14, 61, 45], [18, 19, 61, 60]])).toMatch(/^Freezing rain possible from 8 AM, 9\d% chance of rain today\. /);
+      expect(said([ICE])).toMatch(/^\d\d% chance of freezing rain today\. /);
+    });
+    it("no time that's past, and none after the danger's own first hour", () => {
+      const at = (h: number, parts: Part[], t = en) => plain(quietHeading(forecast({ now: MIDNIGHT + h * HOUR, ...day(parts), quarters: [MIDNIGHT + Math.floor(h * 4) / 4 * HOUR, Array(4).fill(0)] }), say(h, { t })));
+      // The hour of thunder we're in, dry by the 15 minutes; with a likely one to come that one's time.
+      expect(at(9.9, [[9, 10, 95, 30], [14, 20, 61, 90]])).toMatch(/^Thunderstorms possible, 9\d% chance of rain from about 2 PM\./);
+      expect(at(9.9, [[9, 10, 95, 30], [14, 20, 61, 90]], es)).toMatch(/^Posibles tormentas eléctricas, 9\d% /);
+      expect(at(9.9, [[9, 10, 75, 80, 1, 1], [14, 20, 75, 90, 2, 2]])).not.toMatch(/from 9 AM/);
+      // 8% at 9, 10% at 10, 25% at 11: possible from 9 on.
+      expect(at(8.5, [[9, 10, 95, 8], [10, 11, 95, 10], [11, 12, 95, 25], [14, 15, 61, 45], [18, 19, 61, 45], [20, 21, 61, 45]])).toMatch(/^Thunderstorms possible from 9 AM, \d\d% chance of rain today\./);
+    });
+    it("the chart's heading has the ice's own hour, not that of the rain before it", () => {
+      const now = MIDNIGHT + 6.8 * HOUR;
+      const parts: Part[] = [[7, 8, 61, 90], [8, 12, 66, 90]];
+      const chart = (p: Part[]) => rainHeading(forecast({ now, ...day(p, true), current: {} }), say(6.8))!;
+      expect([chart(parts).title, chart(parts).starts].map(plain)).toEqual(["Freezing rain from 8 AM", "Starts about 7 AM"]);
+      expect(plain(chart([[7, 8, 61, 90], [8, 12, 66, 35]]).title)).toBe("Freezing rain possible from 8 AM");
+      expect(plain(chart([[7, 12, 61, 90]]).title)).toBe("Light rain from 7 AM");
+    });
+    it("the chart's heading calls unlikely ice possible too", () => {
+      const title = (parts: Part[]) => plain(rainHeading(forecast({ now: MIDNIGHT + 6.8 * HOUR, ...day(parts, true) }), say(6.8))!.title);
+      expect(title([ICE, HEAVY])).toBe("Freezing rain possible from 8 AM");
+      expect(title([[8, 15, 66, 80]])).toBe("Freezing rain from 8 AM");
+    });
   });
   it("doesn't call a polar night sunny, or a polar day's evening dark", () => {
     expect(q(9, { hourly: { isDay: () => 0 } })).toMatch(/^Dry all day\./);
@@ -579,7 +674,7 @@ function odd(seed: number): { f: Forecast; now: number; units: Say["units"]; clo
     h.precip!.push(maybe(falling));
     h.precipProb!.push(noChance ? null : maybe(Math.min(100, Math.round(falling ? 30 + r() * 70 : mood === "dry" ? r() * 12 : r() * 40))));
     h.snowfall!.push(maybe(mood === "snow" ? falling * 0.7 : 0));
-    h.code!.push(maybe(falling ? pickOf(mood === "snow" ? [71, 73, 85] : [61, 63, 80, 95, 66, sky]) : sky));
+    h.code!.push(maybe(falling ? pickOf(mood === "snow" ? [71, 73, 75, 85, 86] : [61, 63, 80, 95, 66, sky]) : sky));
     h.isDay!.push(maybe(day));
     h.wind10!.push(maybe(gusty * 0.6));
     h.gust10!.push(noChance ? null : maybe(gusty));
@@ -657,7 +752,7 @@ describe("a few hundred odd forecasts", () => {
       const H = f.hourly;
       const spans = H.time.map((x, i) => {
         const from = x * 1000 - HOUR;
-        return { i, from, to: from + HOUR, mm: H.precip[i], p: H.precipProb[i], snow: (H.snowfall[i] ?? 0) >= 0.07 };
+        return { i, from, to: from + HOUR, mm: H.precip[i], p: H.precipProb[i], code: H.code[i], snow: (H.snowfall[i] ?? 0) >= 0.07 };
       });
       const Q = (f.minutely15?.time ?? []).map((x, i) => ({ from: x * 1000 - HOUR / 4, to: x * 1000, mm: f.minutely15!.precip[i] })).filter((x) => x.to > now);
       const known = f.timezone !== "Nowhere/Atall";
@@ -692,7 +787,7 @@ describe("a few hundred odd forecasts", () => {
       english.forEach((e, i) => {
         expect(!!e, `${where}: said in one language only`).toBe(!!spanish[i]);
         for (const x of [e, spanish[i]]) if (x) expect(x, where).not.toMatch(/—|NaN|undefined|null|Infinity|[{}!·]|\.\.|\s{2}|-0°|Invalid/);
-        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(110);
+        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/(thunderstorms|freezing rain) .*from .*,/i.test(e) ? 150 : 120);
         if (spanish[i]) expect(spanish[i], where).not.toMatch(/\b(rain|snow|dry|by|until|chance|wind|from|the|today|tonight|heavy|light|freezing|thunderstorms|breezy|windy|gusts|strong|sun|tomorrow|or)\b/i);
       });
       // Too old, or not about now.
@@ -706,12 +801,26 @@ describe("a few hundred odd forecasts", () => {
       /* quietHeading */
       const quiet = quietHeading(f, s);
       if (quiet) {
-        const [head, ...rest] = quiet.split(/(?<=\.) (?=[\dD-])/);
+        const [said, ...rest] = quiet.split(/(?<=\.) (?=[\dDB-])/);
+        // Dangers to come stand before the milder rain; here they're read after it.
+        const item = String.raw`(?:\d+% chance of )?(?:thunderstorms|freezing rain|heavy snow) (?:possible|(?:possible )?from (?!about)[^,]+)`;
+        const first = new RegExp(`^((?:${item}, (?!little))+)(.*)\\.$`, "i").exec(said!);
+        const alone = new RegExp(`^${item}(?:, ${item})*\\.$`, "i").test(said!);
+        for (const [, p, what, maybe, at] of said!.matchAll(/(?:(\d+)% chance of )?(thunderstorms|freezing rain|heavy snow) (possible )?from (?!about)(.+?)(?=, |\.$)/gi)) {
+          const hour = spans.find((x) => x.from === when(at!, (y) => spans.some((x) => x.from === y && x.code != null && (/thunder/i.test(what!) ? x.code >= 95 : /heavy/i.test(what!) ? [75, 86].includes(x.code) : [56, 57, 66, 67].includes(x.code)))));
+          expect(hour, `${where}: ${said}`).toBeDefined();
+          // A figure or "possible" only where that hour isn't likely by itself, and they don't contradict each other.
+          if (p || maybe) expect(hour!.p ?? 100, `${where}: ${said}`).toBeLessThan(50);
+          if (p) expect(Number(p), `${where}: ${said}`).toBeGreaterThanOrEqual(50);
+        }
+        const head = alone ? "" : first ? `${first[2]!.replace(/^[a-z]/, (x) => x.toUpperCase())}, ${first[1]!.charAt(0).toLowerCase()}${first[1]!.slice(1, -2)}.` : said;
         const night = local(now) >= 18 || local(now) < 4;
         if (/tonight/.test(head!)) expect(night, `${where}: ${head}`).toBe(true);
         const six = H.time.map((x) => x * 1000).find((x) => x > now && local(x) === 6) ?? spans.at(-1)!.to;
         const until = night ? six : endOfDay;
-        if (head!.startsWith("Dry")) {
+        if (alone) {
+          count("dangers alone");
+        } else if (head!.startsWith("Dry")) {
           count("dry");
           // Before 4 AM "tonight" ends at 6: what the day brings later isn't its business.
           if (!google && local(now) >= 4) expect(ofToday ?? 0, `${where}: dry, but the day has a chance`).toBeLessThan(5);
@@ -732,7 +841,12 @@ describe("a few hundred odd forecasts", () => {
           expect(all >= 5 || list.some((x) => (x.p ?? 0) >= 5 || (x.mm ?? 0) >= 0.1 || x.snow || (H.snowfall[x.i] ?? 0) > 0 || (H.code[x.i] ?? 0) >= 51) || Q.some((x) => (x.mm ?? 0) >= 0.1), `${where}: ${head}: nothing at all`).toBe(true);
         } else if (/ from about /.test(head!)) {
           count("rain from");
-          const [, p, time] = /^(?:(\d+)% chance of )?.*from about (.+?)\.$/.exec(head!)!;
+          const [, p, time, then] = /^(?:(\d+)% chance of )?.*?from about (.+?)((?:, (?:\d+% chance of )?(?:thunderstorms|freezing rain|heavy snow) (?:possible(?=[,.])|(?:possible )?from .+?))*)\.$/.exec(head!)!;
+          // Each danger at an hour that has it.
+          for (const [, what, at] of (then ?? "").matchAll(/, (thunderstorms|freezing rain|heavy snow) (?:possible )?from (.+?)(?=, |$)/g)) {
+            const has = (x: number) => H.code.some((c, i) => H.time[i]! * 1000 - HOUR === x && (what === "thunderstorms" ? c! >= 95 : what === "heavy snow" ? [75, 86].includes(c!) : [56, 57, 66, 67].includes(c!)));
+            expect(has(when(at!, has)), `${where}: ${head}`).toBe(true);
+          }
           const falls = (x: number) => {
             const hour = spans.find((y) => y.from === x);
             return (hour?.mm ?? 0) >= 0.1 || !!hour?.snow || (Q.find((y) => y.from === x)?.mm ?? 0) >= 0.1;
@@ -750,9 +864,9 @@ describe("a few hundred odd forecasts", () => {
           }
           // The hours' row under it: the column of that hour is one with rain, not the one before.
           const column = H.time.indexOf(start / 1000);
-          if (p && column >= 0) expect(H.precipProb[fallsIn(f, column)], `${where}: ${head}`).toBeGreaterThanOrEqual(50);
+          if (p && column >= 0) expect(H.precipProb[fallsIn(f, column)] ?? 100, `${where}: ${head}`).toBeGreaterThanOrEqual(50);
           if (!night) expect(start, `${where}: tomorrow's rain today`).toBeLessThan(until);
-        } else if (/% chance/.test(head!)) {
+        } else if (/% chance/.test(head!) && !/ now,/.test(head!)) {
           count("chance");
           const most = Math.max(...spans.filter((x) => x.from < until && x.to > now).map((x) => x.p ?? 0));
           const said = Number(/^(\d+)%/.exec(head!)![1]);
@@ -761,7 +875,10 @@ describe("a few hundred odd forecasts", () => {
           if (!google && !night) expect(said, `${where}: the day says something else`).toBe(ofToday);
           expect(said).toBeGreaterThanOrEqual(someChance(f));
         } else {
-          expect(head, where).toMatch(/ now(\.|, over by )/);
+          expect(head, where).toMatch(/ now(\.|, over by |, (?:\d+% chance of )?(thunderstorms|freezing rain|heavy snow|snow|rain) (possible )?from )/);
+          // The danger it names is in one of the hours to come.
+          const danger = / now, (?:\d+% chance of )?(thunderstorms|freezing rain|heavy snow|snow|rain) /.exec(head!)?.[1];
+          if (danger) expect(H.code.some((c, i) => H.time[i]! * 1000 > now && (danger === "thunderstorms" ? c! >= 95 : danger === "freezing rain" ? [56, 57, 66, 67].includes(c!) : danger === "heavy snow" ? c === 75 || c === 86 : danger === "snow" ? (c! >= 71 && c! <= 77) || (H.snowfall[i] ?? 0) > 0 || H.temp[i]! <= 0 : c! < 71 || c! >= 80)), where).toBe(true);
           count("rain now");
           const current = Q[0] && Q[0].from <= now ? Q[0].mm : null;
           const hour = spans.find((x) => x.from <= now && x.to > now)!;
@@ -774,11 +891,19 @@ describe("a few hundred odd forecasts", () => {
         }
         if (rest.length) {
           count("temperature");
-          const [, down, n, time] = /^(Down to )?(-?\d+)° by (.+?)\.?$/.exec(rest.join(" "))!;
-          const x = when(time!, (y) => H.time.includes(y / 1000) && tempAt(y) === Number(n));
-          expect(tempAt(x), `${where}: ${quiet}`).toBe(Number(n));
-          const between = H.time.map((y) => y * 1000).filter((y) => y > now && y <= (night ? until + 2 * HOUR : until)).map(tempAt);
-          expect(Number(n), `${where}: ${quiet}`).toBe(down ? Math.min(...between) : Math.max(...between));
+          const below = /^Below freezing from (.+?)(?:, down to .+)?\.?$/.exec(rest.join(" "))?.[1];
+          if (below) {
+            const ice = units.temp === "F" ? 32 : 0;
+            const from = when(below, (y) => H.time.includes(y / 1000) && tempAt(y) < ice);
+            const ahead = H.time.map((y) => y * 1000).filter((y) => y > now && (night ? y <= until : y < until));
+            expect(ahead.every((y) => tempAt(y) < ice === y >= from || y < from), `${where}: ${quiet}`).toBe(true);
+          } else {
+            const [, down, n, time] = /^(Down to )?(-?\d+)° by (.+?)\.?$/.exec(rest.join(" "))!;
+            const x = when(time!, (y) => H.time.includes(y / 1000) && tempAt(y) === Number(n));
+            expect(tempAt(x), `${where}: ${quiet}`).toBe(Number(n));
+            const between = H.time.map((y) => y * 1000).filter((y) => y > now && (night ? y <= until + 2 * HOUR : y < until)).map(tempAt);
+            expect(Number(n), `${where}: ${quiet}`).toBe(down ? Math.min(...between) : Math.max(...between));
+          }
         }
       }
 
@@ -792,7 +917,15 @@ describe("a few hundred odd forecasts", () => {
           expect(near, `${where}: ${rain.title}`).toBeLessThanOrEqual(small[1] ? Number(small[1]) : 19);
           expect(Q.every((x) => (x.mm ?? 0) < 0.1 || x.from >= when(/until (.+)$/.exec(rain.title)![1]!, (y) => y > now)), `${where}: ${rain.title}`).toBe(true);
         }
-        const words = small ? "Chance" : /^(Dry|Light|Heavy|Rain|Snow|Freezing)/.exec(rain.title)![1]!;
+        const icy = /^(?:Heavy f|F)reezing rain (possible )?from (.+)$/.exec(rain.title);
+        if (icy) {
+          // Never before the ice's own first hour, and "possible" while that one isn't likely.
+          const ice = (x: number) => spans.find((y) => y.from <= x && y.to > x && [56, 57, 66, 67].includes(H.code[y.i]!));
+          const own = ice(when(icy[2]!, (x) => !!ice(x)));
+          expect(own, `${where}: ${rain.title}`).toBeDefined();
+          if (icy[1]) expect(own!.p ?? 100, `${where}: ${rain.title}`).toBeLessThan(50);
+        }
+        const words = small || icy ? "Chance" : /^(Dry|Light|Heavy|Rain|Snow|Freezing)/.exec(rain.title)![1]!;
         if (words === "Chance") {
           // Looked at above.
         } else if (words === "Dry") {

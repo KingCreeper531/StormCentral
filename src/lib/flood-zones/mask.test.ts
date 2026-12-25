@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CELLS, cellsOf, femaMaps, latOf, lonOf, MASK_SIZE, packZones, unpackZones, xOf, yOf, zonesIn } from "./mask";
+import { CELLS, MASK_SIZE, xOf, yOf, zonesIn } from "./mask";
+import { cellsOf, femaMaps, latOf, lonOf, packZones, unpackZones } from "./mask-pack";
 import { ZONE } from "./shown";
 
 const square = (paint: (x: number, y: number) => number) => Uint8Array.from({ length: MASK_SIZE * MASK_SIZE }, (_, i) => paint(i % MASK_SIZE, Math.floor(i / MASK_SIZE)));

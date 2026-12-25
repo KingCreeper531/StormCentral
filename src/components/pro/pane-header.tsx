@@ -14,7 +14,7 @@ import { newLayer, showLayer, type ShownLayer } from "@/store/layer-draft";
 import { useProStore, type PaneConfig } from "@/store/pro-store";
 import { cn } from "@/lib/utils";
 import type { TiltPrefix } from "@/lib/radar/products";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { RingOptions } from "../radar/ring-options";
 import { ColourTablePicker } from "./colour-table";
 import type { PaneFeed } from "./frame-sources";
@@ -102,7 +102,7 @@ function SrvMotionControl({ srv }: { srv: ResolvedSrvMotion | null }) {
       )}
       <p className="mt-1 text-[11px] text-ink-2">
         {srv
-          ? t("In use: from {dir}° at {speed} kt ({source}).", {
+          ? t("In use: from {dir}° at {speed}\u00a0kt ({source}).", {
               dir: String(Math.round((srv.towardDeg + 180) % 360) % 360).padStart(3, "0"),
               speed: Math.round(srv.speedKt),
               source: t(SOURCE_LABEL[srv.source]),

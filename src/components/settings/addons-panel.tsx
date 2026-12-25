@@ -12,7 +12,7 @@ import { GITHUB_REPO } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { nothingChosen, useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
 import { Button, IconButton } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { Swatch } from "./theme-picker";

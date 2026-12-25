@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { askForPlace, isTheirsAfterAll, linkedPlace, mayNeedPlace, roomForQuestion, wasWatched, watchesNowhere } from "./first-visit";
+import { askForPlace, isTheirsAfterAll, linkedPlace, mayNeedPlace, wasWatched } from "./first-visit";
+import { roomForQuestion, watchesNowhere } from "./first-visit-room";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 
