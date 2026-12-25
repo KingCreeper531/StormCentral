@@ -161,6 +161,7 @@ export function joined(own: FoundPlace[], second: Also[], query: string, weighs:
   // "hope ar" is on its way to Hope in Arkansas, not only to Hope Arch.
   const begins = (name: string) => name.startsWith(typed) || typed.startsWith(`${name} `);
   if (!also[0]!.whole) while (at < 3 && rest[at] && begins(spellOut(fold(rest[at]!.name)))) at++;
-  else if (first && same(first) && town >= TOWN && (theirs || (!also[0]!.meant && !nextDoor))) at = 1;
+  // With its state typed, or for people who live there, a village is meant as well.
+  else if (first && same(first) && town > 0 && (theirs || spellOut(fold(first.name)) !== typed || (town >= TOWN && !also[0]!.meant && !nextDoor))) at = 1;
   return [...rest.slice(0, at), ...also.map((a) => a.place), ...rest.slice(at)].slice(0, limit);
 }

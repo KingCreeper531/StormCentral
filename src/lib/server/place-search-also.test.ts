@@ -40,6 +40,10 @@ describe("rivers", () => {
   it("leave a town of the name where it was", async () => {
     for (const [typed, first] of [["fall river", "Fall River, Massachusetts"], ["toms river", "Toms River, New Jersey"], ["hood river", "Hood River, Oregon"], ["passaic", "Passaic, New Jersey"], ["mississippi", "Mississippi, "]] as const) expect((await names(typed))[0], typed).toContain(first);
     expect((await names("green river wy"))[0]).toBe("Green River, Wyoming");
+    // A village as well, with its state or for people nearby.
+    expect((await names("rock creek oh", null))[0]).toBe("Rock Creek, Ohio");
+    expect((await names("locust fork al", OK))[0]).toBe("Locust Fork, Alabama");
+    expect((await names("locust fork", { lat: 34, lon: -86.5 }))[0]).toBe("Locust Fork, Alabama");
   });
 });
 

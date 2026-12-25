@@ -93,7 +93,7 @@ const RUNS = /\b(?:River|Rivers|Creek|Fork|Forks|Bayou|Run|Brook|Stream|Canal|Br
 const SHORT: [RegExp, string][] = [[/\bFk\b/g, "Fork"], [/\bCr\b/g, "Creek"], [/\bRv?r\b/g, "River"], [/\bResv?(?:r|oir)?\b\.?/g, "Reservoir"], [/\bnr\b/gi, "near"], [/\babv\b/gi, "above"], [/\bblw\b/gi, "below"], [/\b(At|Near|Above|Below)\b/g, ""]];
 const rivers = new Map<string, Map<string, string>>();
 for (const { name, latitude, longitude, state } of gauges.values()) {
-  let plain = name.replace(/\s*\([^)]*\)?/g, " ");
+  let plain = name.replace(/^\s*\[[^\]]*\]|\s*\([^)]*\)?/g, " ");
   for (const [from, to] of SHORT) plain = plain.replace(from, (w) => to || w.toLowerCase());
   plain = plain.replace(/\s+/g, " ").trim();
   const [, river, rest] = /^(.+?) ((?:at|near|above|below) [^,]+)/.exec(plain) ?? [];
