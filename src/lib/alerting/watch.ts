@@ -3,7 +3,8 @@
  */
 import { haversineKm } from "../geo";
 import { isSameSpot } from "../same-spot";
-import type { Spots, Told } from "./told";
+import { isPast } from "../feeds/true-time";
+import { spotTold, type Spots, type Told } from "./told";
 import { CURRENT_PLACE_ID, type SavedPlace, type WatchConfig } from "./types";
 
 type Watching = Pick<WatchConfig, "settings" | "places">;
@@ -33,10 +34,39 @@ function kmFrom(spot: string | undefined, place: SavedPlace): number {
   const [lat, lon] = (spot ?? "").split(",").map(Number);
   return spot && lat != null && lon != null ? haversineKm({ lat, lon }, place) : Infinity;
 }
-/** About there: as far as My location counts as a saved place, and older notes have the spot only to a kilometer. */
-const THERE_KM = 1.2;
-/** A place that is gone from the list, or has moved on, was this one only if it was really here. */
+/** Nearer than any two places that are told about apart (lib/same-spot): then it's the same one. */
 const HERE_KM = 0.3;
+/** Notes from before had a spot to two decimals only: up to this far off. */
+const COARSE_KM = 0.75;
+export const isAt = (spot: string, place: SavedPlace) => kmFrom(spot, place) < HERE_KM + (/\.\d{3}/.test(spot) ? 0 : COARSE_KM);
+/** My location is still about where it was told. */
+const THERE_KM = 1.2;
+
+/**
+ * Of two places noted with one spot, because the first was saved, the notification is the nearer one's. Only of those that
+ * are watched now: nobody else would keep it up to date.
+ */
+export function isAnothers(spots: Spots, event: string, place: SavedPlace, watched: readonly SavedPlace[]): boolean {
+  const spot = spots[`${event}@${place.id}`];
+  return !!spot && watched.some((o) => o.id !== place.id && spots[`${event}@${o.id}`] === spot && kmFrom(spot, o) < kmFrom(spot, place));
+}
+
+/** The spot in the id of a place's notification: where it was when it was told, unless that notification is another's by now. */
+export const spotFor = (spots: Spots, event: string, place: SavedPlace, watched: readonly SavedPlace[]) => (isAnothers(spots, event, place, watched) ? spotOf(place) : spotTold(spots, event, place.id, spotOf(place)));
+
+/**
+ * Notifications nobody looks after any more, of places that aren't watched now: over by what they say, or a watched place
+ * within a kilometer has one for the same warning. Not one that a watched place has taken over.
+ */
+export function leftBehind(told: Told, spots: Spots, watched: readonly SavedPlace[], now: number): { event: string; spot: string; level: number }[] {
+  return Object.entries(spots).flatMap(([k, spot]) => {
+    const at = k.lastIndexOf("@");
+    const [event, id] = [k.slice(0, at), k.slice(at + 1)];
+    if (watched.some((p) => p.id === id || spots[`${event}@${p.id}`] === spot)) return [];
+    const over = isPast(told.ends[k] ?? 0, now) || watched.some((p) => told.ends[`${event}@${p.id}`] != null && kmFrom(spot, p) < THERE_KM);
+    return over ? [{ event, spot, level: told.levels[k] ?? 0 }] : [];
+  });
+}
 
 /**
  * A place has been told what was told of the same spot under another id, with a notification that names that spot. `from`
@@ -61,12 +91,8 @@ function takeOver(told: Told, spots: Spots, place: string, from: (id: string, sp
  */
 export function takeOverTold(cfg: Watching, told: Told, spots: Spots) {
   const watched = watchedPlaces(cfg);
-  const others = cfg.places.filter((p) => !watched.includes(p));
   for (const p of watched) {
-    takeOver(told, spots, p.id, (id, spot) => {
-      const km = kmFrom(spot, p);
-      return others.some((o) => o.id === id && isSameSpot(o, p)) ? km < THERE_KM : km < HERE_KM && !watched.some((o) => o.id === id && kmFrom(spot, o) < THERE_KM);
-    });
+    takeOver(told, spots, p.id, (id, spot) => kmFrom(spot, p) < HERE_KM && !watched.some((o) => o.id === id && kmFrom(spot, o) < THERE_KM));
   }
 }
 

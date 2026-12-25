@@ -192,6 +192,20 @@ describe("what a browser shows", () => {
     expect(d.screen()).toHaveLength(1);
   });
 
+  it("with a sound at home, one that My location was told of a kilometer away before it was extended to home", async () => {
+    const home = { ...HOME, lat: 35.23 };
+    const settings = { ...CONFIG.settings, watchCurrent: true };
+    const at = (lat: number) => ({ ...CONFIG, settings, places: [{ id: "current", name: "My location", lat, lon: HOME.lon }, home] });
+    const d = device(at(35.24));
+    const code = { VTEC: ["/O.NEW.KOUN.HW.W.0003.260520T2100Z-260521T1200Z/"] };
+    const [first] = d.from([warning("NEW", 0, 300, [-97.6, 35.235, -97.3, 35.5], "High Wind Warning", "HW.W.0003", { parameters: code })]);
+    expect((await d.push(first)).filter((n) => n.startsWith("!"))).toEqual([expect.stringContaining("My location")]);
+    d.kept.config = at(35.23);
+    d.at(20);
+    const [wider] = d.from([warning("EXA", 20, 300, AROUND, "High Wind Warning", "HW.W.0003", { parameters: { VTEC: ["/O.EXA.KOUN.HW.W.0003.260520T2100Z-260521T1200Z/"] } })]);
+    expect((await d.push(wider)).filter((n) => n.startsWith("!"))).toEqual([expect.stringMatching(/^!High Wind Warning: Home/)]);
+  });
+
   it("one sound for two places", async () => {
     const d = device({ ...CONFIG, places: [HOME, WORK] });
     expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0])).map((s) => s.split(" |")[0])).toEqual(["Tornado Warning: Work", "!Tornado Warning: Home"]);

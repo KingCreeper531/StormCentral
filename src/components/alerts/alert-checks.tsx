@@ -159,7 +159,7 @@ export const pageIO: EngineIO = {
   },
   notify: (n) => showWebNotification(n),
   turn: (tell) => toldHere(pageIO, tell),
-  replace: (id, n, place) => replaceWebNotification(id, n, ownTime(listAt(place))),
+  replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime(listAt(place)) : Infinity),
   listAt,
 };
 

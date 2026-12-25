@@ -26,12 +26,10 @@ import java.util.Calendar;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.TimeZone;
 
 /**
@@ -418,12 +416,13 @@ public final class AlertsWorker extends Worker {
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
-            takeOver(cfg, told, levels, spots, p);
+            Map<String, double[]> watched = watchedAt(cfg);
+            WarningRules.takeOver(told, levels, spots, p.id, p.lat, p.lon, watched);
             Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             for (WarningRules.News n : news) {
-                String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
+                String spot = WarningRules.spotFor(spots, n.event, p.id, spot(p), watched);
                 if (!Notifier.show(ctx, warningId(n.event, spot, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
@@ -456,6 +455,7 @@ public final class AlertsWorker extends Worker {
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
+            Map<String, double[]> watched = watchedAt(cfg);
             // The alarm goes by the time since the phone started, which a corrected clock doesn't change. The server's has whole seconds.
             NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
             List<WarningRules.News> since = showing.isEmpty() ? new ArrayList<>() : WarningRules.sinceTold(told, levels, all, p.id, now);
@@ -464,10 +464,10 @@ public final class AlertsWorker extends Worker {
                 // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
                 // count as missing: back at the first spot, it would go by the first list, between two messages too. What was
                 // counted there isn't forgotten, though, or somebody who comes and goes would keep a cancelled one.
-                boolean out = n.gone && !spot.equals(spot(p));
+                boolean out = n.gone && !WarningRules.isAt(spot, p.lat, p.lon);
                 if (!n.gone) missing.remove(n.event + "@" + p.id);
                 if (out || (n.gone && !WarningRules.goneForGood(missing, n.event, p.id, listAt))) continue;
-                if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
+                if (WarningRules.isAnothers(spots, n.event, p.id, watched)) continue;
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, spot, level);
                     Notifier.Showing shown = showing.get(id);
@@ -481,6 +481,14 @@ public final class AlertsWorker extends Worker {
                     }
                 }
             }
+            if (!showing.isEmpty()) {
+                for (String key : WarningRules.leftBehind(told, spots, watched, now)) {
+                    for (double level : WarningRules.LEVELS) {
+                        int id = warningId(key.substring(0, key.lastIndexOf('@')), spots.optString(key), level);
+                        if (showing.containsKey(id)) Notifier.takeDown(ctx, id);
+                    }
+                }
+            }
             WarningRules.forget(told, levels, now);
             WarningRules.forgetOthers(spots, told);
             WarningRules.forgetOthers(missing, told);
@@ -489,21 +497,11 @@ public final class AlertsWorker extends Worker {
         }
     }
 
-    /**
-     * Takes over what was told of the place's spot under another id, once that one isn't told about any more: the selected
-     * place was saved, or a saved one is only selected now (takeOverTold in src/lib/alerting/watch.ts).
-     */
-    private static void takeOver(JSONObject cfg, JSONObject told, JSONObject levels, JSONObject spots, Place p) throws JSONException {
-        List<Place> all = places(cfg);
-        JSONObject settings = cfg.optJSONObject("settings");
-        List<Place> watched = watched(all, settings == null || settings.optBoolean("watchCurrent", true));
-        Set<String> same = new HashSet<>();
-        Map<String, double[]> others = new HashMap<>();
-        for (Place q : all) {
-            if (watched.contains(q)) others.put(q.id, new double[] {q.lat, q.lon});
-            else if (WarningRules.isSameSpot(p.lat, p.lon, p.country, q.lat, q.lon, q.country)) same.add(q.id);
-        }
-        WarningRules.takeOver(told, levels, spots, p.id, p.lat, p.lon, same, others);
+    /** Where the places are that are told about, by id. */
+    private static Map<String, double[]> watchedAt(JSONObject cfg) {
+        Map<String, double[]> at = new HashMap<>();
+        for (Place p : watched(cfg)) at.put(p.id, new double[] {p.lat, p.lon});
+        return at;
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */

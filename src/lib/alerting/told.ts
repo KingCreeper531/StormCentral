@@ -151,12 +151,6 @@ export function remember(told: Told, { a, event, place, ends, level }: News) {
 export type Spots = Record<string, string>;
 export const spotTold = (spots: Spots, event: string, place: string, here: string) => spots[`${event}@${place}`] ?? here;
 
-/** Whether the notification is another place's by now: the spot was saved, told about under the same id, and `place` has moved on (`here`). */
-export const isAnothers = (spots: Spots, event: string, place: string, here: string) => {
-  const spot = spotTold(spots, event, place, here);
-  return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
-};
-
 /**
  * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
  * none has yet, and those from before that time don't count, since this device was told of the warning in another way then.

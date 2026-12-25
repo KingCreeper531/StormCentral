@@ -19,7 +19,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
 
@@ -178,25 +177,26 @@ public class WarningRulesTest {
             WarningRules.remember(told, levels, n);
             spots.put(n.event + "@current", "35.22,-97.44");
         }
-        Set<String> none = Collections.emptySet();
         Map<String, double[]> alone = new HashMap<>();
         Map<String, double[]> both = new HashMap<>();
         both.put("current", new double[] {35.22, -97.44});
         both.put("work", new double[] {35.22, -97.442});
         // Another place at the same spot that is told about itself takes nothing from it.
-        WarningRules.takeOver(told, levels, spots, "work", 35.22, -97.442, none, both);
+        WarningRules.takeOver(told, levels, spots, "work", 35.22, -97.442, both);
         assertEquals(1, WarningRules.newsFor(told, levels, listed, "work", now).size());
-        WarningRules.takeOver(told, levels, spots, "saved", 35.22, -97.44, Collections.singleton("current"), alone);
+        WarningRules.takeOver(told, levels, spots, "saved", 35.22, -97.44, alone);
         assertEquals(0, WarningRules.newsFor(told, levels, listed, "saved", now).size());
         assertEquals("35.22,-97.44", WarningRules.spotTold(spots, "t", "saved", "elsewhere"));
+        // Told a kilometre away, over the county line.
+        WarningRules.takeOver(told, levels, new JSONObject().put("t@current", "35.230,-97.440"), "home", 35.22, -97.44, alone);
         // Told 45 km away: home wasn't told, though My location is there now. Nor by a note without its spot.
         JSONObject far = new JSONObject().put("t@current", "35.610,-97.600");
-        WarningRules.takeOver(told, levels, far, "home", 35.22, -97.44, Collections.singleton("current"), alone);
-        WarningRules.takeOver(told, levels, new JSONObject(), "home", 35.22, -97.44, Collections.singleton("current"), alone);
+        WarningRules.takeOver(told, levels, far, "home", 35.22, -97.44, alone);
+        WarningRules.takeOver(told, levels, new JSONObject(), "home", 35.22, -97.44, alone);
         assertEquals(1, WarningRules.newsFor(told, levels, listed, "home", now).size());
         // Taken off the list again.
         told.remove("t@current");
-        WarningRules.takeOver(told, levels, spots, "current", 35.22, -97.44, none, alone);
+        WarningRules.takeOver(told, levels, spots, "current", 35.22, -97.44, alone);
         assertEquals(0, WarningRules.newsFor(told, levels, listed, "current", now).size());
         // It got worse.
         tornado.put("parameters", new JSONObject().put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC")));
@@ -358,15 +358,42 @@ public class WarningRulesTest {
         assertEquals("35.34,-97.49", WarningRules.spotTold(spots, event, "current", "35.34,-97.49"));
         spots.put(event + "@current", "35.22,-97.44");
         assertEquals("35.22,-97.44", WarningRules.spotTold(spots, event, "current", "35.34,-97.49"));
-        assertFalse(WarningRules.isAnothers(spots, event, "current", "35.34,-97.49"));
-        // The first spot was saved since, and is told about under the same id.
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("current", new double[] {35.34, -97.49});
+        assertFalse(WarningRules.isAnothers(spots, event, "current", watched));
+        // The first spot was saved since, and its notification is that place's.
         spots.put(event + "@saved", "35.22,-97.44");
-        assertTrue(WarningRules.isAnothers(spots, event, "current", "35.34,-97.49"));
-        assertFalse(WarningRules.isAnothers(spots, event, "current", "35.22,-97.44"));
-        assertFalse(WarningRules.isAnothers(spots, event, "saved", "35.22,-97.44"));
+        watched.put("saved", new double[] {35.2201, -97.4402});
+        assertTrue(WarningRules.isAnothers(spots, event, "current", watched));
+        assertFalse(WarningRules.isAnothers(spots, event, "saved", watched));
+        assertEquals("35.340,-97.490", WarningRules.spotFor(spots, event, "current", "35.340,-97.490", watched));
+        assertEquals("35.22,-97.44", WarningRules.spotFor(spots, event, "saved", "35.220,-97.440", watched));
+        // My location isn't watched beside it any more: nobody else has it.
+        watched.remove("current");
+        assertFalse(WarningRules.isAnothers(spots, event, "saved", watched));
+        // A few steps on it's the same place, and so it is for a spot noted to two decimals.
+        assertTrue(WarningRules.isAt("35.220,-97.440", 35.222, -97.44));
+        assertFalse(WarningRules.isAt("35.220,-97.440", 35.225, -97.435));
+        assertTrue(WarningRules.isAt("35.22,-97.44", 35.2249, -97.4351));
         WarningRules.forgetOthers(spots, new JSONObject().put(event + "@saved", 1));
         assertFalse(spots.has(event + "@current"));
         assertTrue(spots.has(event + "@saved"));
+    }
+
+    /** As on the page (notification-owner.test.ts): of a place that isn't watched any more. */
+    @Test
+    public void takesDownWhatNobodyLooksAfter() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject().put("w@current", now + HOUR).put("w@home", now + HOUR).put("x@gone", now - MINUTE).put("y@gone", now + HOUR);
+        JSONObject spots = new JSONObject().put("w@current", "35.228,-97.440").put("w@home", "35.223,-97.440").put("x@gone", "42.360,-71.060").put("y@gone", "42.360,-71.060");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("home", new double[] {35.223, -97.44});
+        List<String> left = WarningRules.leftBehind(told, spots, watched, now);
+        Collections.sort(left);
+        assertEquals("[w@current, x@gone]", left.toString());
+        // Home has taken it over: it's home's.
+        spots.put("w@home", "35.228,-97.440");
+        assertEquals("[x@gone]", WarningRules.leftBehind(told, spots, watched, now).toString());
     }
 
     /** As on the page (engine.test.ts): cancelled for a part and continued for the rest, a warning can be missing from one list. */
