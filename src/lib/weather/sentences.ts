@@ -266,6 +266,10 @@ function peakOrLow(f: Forecast, say: Say, end: number, night: boolean): string |
   const fmt = formatters(units);
   const line = (k: number, warm: boolean) => ({ temp: fmt.temp(extremeOf(f, list, warm)), time: atHour(f.timezone, at(f, list[k]!), t) });
   const top = Math.max(...deg);
+  // Where it hardly gets warmer, the fall below freezing is what matters, and it's the same however the thermometer wavers.
+  const ice = units.temp === "F" ? 32 : 0;
+  const cold = deg.findIndex((_, k) => deg.slice(k).every((d) => d < ice));
+  if (!night && cold > 0 && Math.min(...here) >= ice && top - Math.min(...here) < (units.temp === "F" ? 5 : 3)) return oneStop(t("Below freezing from {time}.", { time: atHour(f.timezone, at(f, list[cold]!), t) }));
   if (!night && top > Math.max(...here)) return oneStop(t("{temp} by {time}.", line(deg.indexOf(top), true)));
   const low = Math.min(...deg);
   if (low < Math.min(...here)) return oneStop(t("Down to {temp} by {time}.", line(deg.indexOf(low), false)));
@@ -355,9 +359,21 @@ const dangersIn = (f: Forecast, list: readonly Hour[], lead: Kind | null): Hour[
     })
     .sort((a, b) => a.from - b.from);
 
-/** "Rain now, freezing rain from 4 PM.": each danger with its own time, not that of the rain before it. */
-const withDangers = (text: string, f: Forecast, then: readonly Hour[], t: Translator): string =>
-  then.reduce((first, h) => `${t((h.chance ?? 100) >= LIKELY ? "{first}, {then} from {time}" : "{first}, {then} possible from {time}", { first: first.replace(/\.$/, ""), then: t(NOUN[kindOf(f, [h])]), time: atHour(f.timezone, h.from, t) })}.`, text);
+const isDangerKind = (k: Kind) => k === "storm" || k === "freezing";
+const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+const fromThen = (f: Forecast, h: Hour, t: Translator) => t((h.chance ?? 100) >= LIKELY ? "{what} from {time}" : "{what} possible from {time}", { what: t(NOUN[kindOf(f, [h])]), time: atHour(f.timezone, h.from, t) });
+
+/**
+ * "Freezing rain from 3 PM, 99% chance of rain from about 9 AM.": the dangers first, each with its own time. With large text
+ * the end of a long heading is below the first screen. What's now a danger itself (`led`) stays before them.
+ */
+function withDangers(text: string, f: Forecast, then: readonly Hour[], t: Translator, led = false): string {
+  if (!then.length) return text;
+  const own = text.replace(/\.$/, "");
+  const dangers = then.map((h) => fromThen(f, h, t));
+  return `${(led ? [own, ...dangers] : [upper(dangers[0]!), ...dangers.slice(1), lower(own)]).join(", ")}.`;
+}
 
 interface FirstRain {
   at: number;
@@ -406,7 +422,7 @@ const byQuarters = (f: Forecast, now: number, at: number) => quarters(f, now).so
  */
 function startsAbout(f: Forecast, { t, now }: Say, rain: FirstRain, list: readonly Hour[]): string | null {
   const p = byQuarters(f, now, rain.at) ? null : chanceFrom(f, rain.at, list);
-  return p == null ? null : withDangers(t("{p}% chance of {what} from about {time}.", { p: Math.round(p), what: t(NOUN[rain.kind]), time: atHour(f.timezone, rain.at, t) }), f, rain.then, t);
+  return p == null ? null : withDangers(t("{p}% chance of {what} from about {time}.", { p: Math.round(p), what: t(NOUN[rain.kind]), time: atHour(f.timezone, rain.at, t) }), f, rain.then, t, isDangerKind(rain.kind));
 }
 
 /** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "70% chance of rain from about 4 PM. 72° by 3 PM." */
@@ -433,7 +449,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const dangers = dangersIn(f, later, word == null ? kindOf(f, here) : isStormCode(word) ? "storm" : isIce(word) ? "freezing" : null);
     // Rain that turns to snow, or snow to rain, isn't "over by" the end of both. Not where only an airport says it snows.
     const turns = dangers.length || isStormCode(word) || isIce(word ?? 0) || kindOf(f, here) !== kind || (kind !== "snow" && kind !== "rain") ? undefined : later.find((h) => h.state === "wet" && kindOf(f, [h]) === (kind === "snow" ? "rain" : "snow"));
-    if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, turns ? [turns] : dangers, t);
+    if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, turns ? [turns] : dangers, t, !!turns || isStormCode(word) || isIce(word ?? 0) || isDangerKind(kindOf(f, here)));
     else first = over == null || (stop != null && stop !== over) ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {
     first = say.noDry ? "" : flat(f, now, list) ? drySentence(f, say, night, morning, end) : littleSentence(f, say, night, morning, end, list);
@@ -441,7 +457,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const rain = firstRain(f, now, list, end);
     const timed = rain && rain.at > now;
     if (timed && (byQuarters(f, now, rain.at) || !maySooner(f, now, rain.at, list))) {
-      first = startsAbout(f, say, rain, list) ?? withDangers(t("{what} from about {time}.", { what: t(TITLE[rain.kind]), time: atHour(f.timezone, rain.at, t) }), f, rain.then, t);
+      first = startsAbout(f, say, rain, list) ?? withDangers(t("{what} from about {time}.", { what: t(TITLE[rain.kind]), time: atHour(f.timezone, rain.at, t) }), f, rain.then, t, isDangerKind(rain.kind));
     } else if (timed || list.every((h) => h.state !== "unknown")) {
       const chance = chanceFrom(f, now, list) ?? 0;
       if (chance >= someChance(f)) first = chanceSentence(chance, t(NOUN[kindOf(f, riskyOf(list))]), night, morning, t);
@@ -779,7 +795,7 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
     const ahead = hours(f, now, period(f, now).end) ?? rest;
     if (timed && (byQuarters(f, now, rain.at) || !maySooner(f, now, rain.at, ahead))) {
       // The heading's own words: into the night it looks further than midnight, and one rain has one chance.
-      const said = startsAbout(f, say, rain, ahead) ?? withDangers(t("Next {what} about {time}", { what: t(NOUN[rain.kind]), time: atHour(tz, rain.at, t) }) + ".", f, rain.then, t);
+      const said = startsAbout(f, say, rain, ahead) ?? withDangers(t("Next {what} about {time}", { what: t(NOUN[rain.kind]), time: atHour(tz, rain.at, t) }) + ".", f, rain.then, t, isDangerKind(rain.kind));
       const title = said.replace(/\.$/, "");
       return { title, detail: null, line: title };
     }
