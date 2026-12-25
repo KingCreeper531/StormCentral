@@ -71,3 +71,7 @@ Six columns more than in the other files: `net_place`, `net_place_max30` the net
 - **How it was learned** (`train.Line` in `tornado-look/v2/train.py`): `mid` is the median of the squeezed values, `mean` and `sd` after filling them in; scikit-learn's `LogisticRegression(C=1.0, max_iter=150)`; at most 700,000 rows, drawn with seed 0 (never reached here); only rows with a first chance of 0.004 or more.
 - `models/more.onnx.gz`: the TorNet network (MIT Lincoln Laboratory's baseline, MIT license; source in `tools/tornado-look/network.py`) with its map and inner layer as outputs. `decode.cjs`: the app's radar decoder as one file. `files.json`: SHA-256 of both, unpacked.
 - `models/three-days-final.csv.gz`: rows of `marks.py --model final` for 2023-03-31 (the biggest of the 140 days), 2023-07-08 (a middle one) and 2023-01-26 (quiet, no row). Its places are already moved by `at_tornado`. Because it picks its scans with the newer tables, its scores differ a little from `second`.
+
+## `reserve-140.parquet`: for the keeper only
+
+**For the keeper only; the reserve for the joined version, not for learning, choosing or counting.** The 140 open days of 2023 to 2025 within two days of an exam day (`reserve-140.txt`), scored by the fold models of the 420 newer days, which learned nothing from them. Columns as above, places at the list's own place, no outcomes.
