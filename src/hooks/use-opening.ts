@@ -19,6 +19,7 @@ import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
 import { useCanadaWarnings, useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
+import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { trueTime } from "@/lib/feeds/true-time";
@@ -32,6 +33,8 @@ const TRACK_MS = 20 * 60_000;
 const EDGE_KM = 2;
 /** A page that shows the national list asks for it every minute: one this much older than the place's own answer was left behind by another. */
 const LEFT_BEHIND_MS = 2 * 60_000;
+/** After sleep a new answer usually takes less. */
+const ANSWER_MS = 1_000;
 /** The server answers for the place rounded like this; so must anything worked out here, or the times would differ. */
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -174,7 +177,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   }, [inCanada, canadaList, now, place]);
 
   const checkedAt = trueTime(knownAt(local));
-  const slept = sleptSince(local.dataUpdatedAt);
+  // A quick answer comes before the words would be read: they'd only flash, and the sky's colour with them. A list that's
+  // too old by its own age is told as old at once.
+  const slept = useLasting(sleptSince(local.dataUpdatedAt), ANSWER_MS);
   const canadaAt = trueTime(canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
