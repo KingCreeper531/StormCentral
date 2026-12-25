@@ -10,6 +10,7 @@ import os
 import struct
 import subprocess
 import threading
+import zlib
 
 import numpy as np
 from numba import njit
@@ -19,6 +20,7 @@ from level2 import DR, NG, R0
 GRADIENTS = ("VEL", "SW", "REF", "ZDR", "PHI", "RHO")
 STATS = ("min", "p25", "med", "p75", "max")
 NAMES = [f"{f}_{k}_{s}" for f in GRADIENTS for k in ("val", "az", "ran", "tot") for s in STATS] + ["range_bin"]
+ACROSS = 2000.0  # metres across the beams for the azimuthal shear
 RADIUS, SHEAR, LEAST, MERGE, FAR = 2500.0, 0.006, 4, 9000.0, 160_000.0
 
 # TORP's own 62 of them (Table 2 of the paper, the distance included). az of VEL is AzShear, ran is DivShear, VEL_val is |V|.
@@ -252,7 +254,8 @@ def prepare(s, need=2 / 3):
     w["raw"] = unfold(s["VEL"], s["nyq"], el=s["el"])
     w["VEL"] = median3(w["raw"])
     w["need"], w["naz"] = need, s["naz"]
-    w["shear"] = shear(w["VEL"], need)
+    # The repair (scale.py): the shear comes from the velocity as unfolded, not smoothed, over 2,000 m.
+    w["shear"] = shear(w["raw"], need, ACROSS)
     w["masks"] = masks(w["REF"])
     w["mask"] = w["masks"][SIZE]
     return w
@@ -329,8 +332,27 @@ def predictors(w, a, g, wide=2500.0, deep=1500.0, masked=False):
         v = w[f][A, G]
         if f == "VEL":
             v = np.abs(v)
-        for q in (v, *_slopes(w[f], A, G, w["need"], *((2500.0, 1500.0) if f == "VEL" else (wide, deep)))):
+        three = _slopes(w[f], A, G, w["need"], *((2500.0, 1500.0) if f == "VEL" else (wide, deep)))
+        if f == "VEL":
+            three[0] = w["shear"][A, G]
+        for q in (v, *three):
             q = q[np.isfinite(q)]
             out += list(np.percentile(q, (0, 25, 50, 75, 100))) if len(q) else [np.nan] * 5
     out.append(float((R0 + g * DR) // 20000))
     return np.array(out, np.float32)
+
+
+SCALE = {"raw": (2, 0), "SW": (2, 0), "REF": (2, 0), "ZDR": (16, 0), "PHI": (4, 0), "RHO": (300, 0)}
+
+
+def cut(w, scan, a, g, metres=5000.0):
+    """The gates within 5 km as they came (velocity unfolded), small whole numbers, packed: enough to work the predictors out again."""
+    na = w["naz"]
+    ha = min(na // 2 - 1, int(np.ceil(metres / ((R0 + g * DR) * 2 * np.pi / na))))
+    A, G = np.arange(a - ha, a + ha + 1) % na, slice(max(0, g - 20), min(NG, g + 21))
+    out = []
+    for f, (k, _) in SCALE.items():
+        x = (w["raw"] if f == "raw" else scan[f])[A, G]
+        out.append(np.where(np.isfinite(x), np.round(np.nan_to_num(x) * k), -32768).astype("<i2"))
+    q = np.stack(out)
+    return q.shape, zlib.compress(q.tobytes(), 1)

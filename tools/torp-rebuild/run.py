@@ -4,8 +4,9 @@ Reads a list of volumes and writes every object with its predictors. It knows no
   python run.py <jobs.jsonl> <out folder> [processes] [part/parts] [--every]
 
 Jobs: {"key", "points": [[id, lat, lon, t, off]…]}; the points are places to measure as well (only for learning the published form).
+--cuts: also the gates around every object (<n>.cut, <n>.at), so that nothing has to be fetched again for other predictors.
 --every: all lowest scans of a volume, not only the first.
-<out>/<n>.parquet  pieces of 100 volumes, one row per object: key, scan (0, 1…), t0, t1, lat, lon, kind (0 automatic, else a report's id), away, gates, shear, first, nrays, sizes (bits: under which sizes of the rain mask it is found) and the predictors
+<out>/<n>.parquet  pieces of 100 volumes, one row per object: key, scan (0, 1…), t0, t1, lat, lon, kind (0 automatic, else a report's id), away, gates (reports: minus the bits for the strongest shear anywhere, 1, and inside the rain mask, 2), shear, first, nrays, sizes (bits: under which sizes of the rain mask it is found) and the predictors
 <out>/<n>.csv      one row per volume: key, scans, objects, MB, seconds, what went wrong
 A piece that is there isn't made again.
 """
@@ -27,6 +28,7 @@ import level2
 import recipe as T
 
 SIZE = 100
+CUTS = "--cuts" in sys.argv
 
 
 def place(lat, lon, x, y):
@@ -44,7 +46,7 @@ def metres(lat, lon, la, lo):
     return c * y / n, c * x / n
 
 
-def look(job, scans):
+def look(job, scans, cuts=None):
     rows, X = [], []
     for n, s in enumerate(scans):
         if "lat" not in s:
@@ -59,20 +61,29 @@ def look(job, scans):
                     found.append((0, 0.0, *o))
                 bits[o[:2]] = bits.get(o[:2], 0) | 1 << b
         # A report's nearest minute within 90 seconds, and the strongest shear within 10 km of it, 25 m more a minute from its ends.
+        inside = {**w, "shear": np.where(w["mask"], w["shear"], np.nan)}
         best = {}
         for i, la, lo, tp, off in job.get("points", ()):
             if abs(tp - t) <= 90 and (i not in best or abs(tp - t) < abs(best[i][2] - t)):
                 best[i] = (la, lo, tp, off)
         for i, (la, lo, _, off) in best.items():
             x, y = metres(s["lat"], s["lon"], la, lo)
-            p = T.nearest_peak(w, x, y, 10_000 + 25 * off)
-            if p:
+            # The strongest shear anywhere (bit 1) and the strongest inside the rain mask (bit 2), often the same.
+            peaks = {}
+            for bit, q in ((1, w), (2, inside)):
+                if p := T.nearest_peak(q, x, y, 10_000 + 25 * off):
+                    peaks[p] = peaks.get(p, 0) | bit
+            for p, bit in peaks.items():
                 px, py = T.xy(w, p[0], p[1])
-                found.append((i, float(np.hypot(px - x, py - y)), *p, 0))
+                found.append((i, float(np.hypot(px - x, py - y)), *p, -bit))
         done = {}
         for i, away, a, g, z, size in found:
             if (a, g) not in done:
                 done[a, g] = T.predictors(w, a, g)
+                if cuts is not None:
+                    shape, b = T.cut(w, s, a, g)
+                    cuts[1].write(json.dumps([job["key"], n, a, g, shape, cuts[0].tell(), len(b)]) + "\n")
+                    cuts[0].write(b)
             la, lo = place(s["lat"], s["lon"], *T.xy(w, a, g))
             rows.append((job["key"], n, s["t0"], s["t1"], la, lo, i, away, size, z, s["start"], s["nrays"], bits.get((a, g), 0)))
             X.append(done[a, g])
@@ -85,6 +96,7 @@ def piece(a):
     if os.path.exists(name + ".csv"):
         return 0
     rows, X, log = [], [], []
+    cuts = (open(name + ".cut", "wb"), open(name + ".at", "w")) if CUTS else None
     # Volumes are fetched ahead by a few threads, unpacked and looked at here.
     with ThreadPoolExecutor(3) as ex:
         waiting, it = [], iter(jobs)
@@ -99,7 +111,7 @@ def piece(a):
             t, why, scans, size, k = time.time(), "", [], 0, 0
             try:
                 scans, size = f.result()
-                r, x = look(j, scans)
+                r, x = look(j, scans, cuts)
                 rows += r
                 X += x
                 k = len(r)
@@ -107,6 +119,8 @@ def piece(a):
                 why = f"{type(e).__name__}: {e}"[:100]
             more()
             log.append((j["key"], len(scans), k, round(size / 1e6, 2), round(time.time() - t, 2), why, int(bool(scans) and bool(np.isfinite(scans[0]["RHO"]).any()))))
+    if cuts:
+        [f.close() for f in cuts]
     if rows:
         d = pd.DataFrame(rows, columns="key scan t0 t1 lat lon kind away gates shear first nrays sizes".split())
         d = pd.concat([d, pd.DataFrame(np.stack(X), columns=T.NAMES)], axis=1)

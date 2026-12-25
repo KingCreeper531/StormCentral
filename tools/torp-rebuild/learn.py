@@ -1,7 +1,7 @@
 """
 Learns the published form and counts it.
 
-  python learn.py table <storm events> <run folder> <jobs.jsonl> <years> <out.parquet>
+  python learn.py table <storm events> <run folder> <jobs.jsonl> <years> <out.parquet> [anywhere or inside]
   python learn.py curve <train.parquet>                          a whole year left out, more and more days of the others
   python learn.py fit <train.parquet> <model.joblib> <mask> <"two rounds" or "all points"> [trees]
   python learn.py count <model.joblib> <test.parquet> <out.json> <mask>
@@ -36,7 +36,8 @@ def once(d):
     return d
 
 
-def table(folder, run, jobs, years, out):
+def table(folder, run, jobs, years, out, reach="anywhere"):
+    """reach: at a report the strongest shear "anywhere" or only "inside" the rain mask."""
     a, b = years.split("-")[0], years.split("-")[-1]
     rep = reports(folder, range(int(a), int(b) + 1))
     pts = points(rep)
@@ -44,6 +45,8 @@ def table(folder, run, jobs, years, out):
     log = pd.concat([pd.read_csv(f) for f in files])
     d = pd.concat([pd.read_parquet(f[:-4] + ".parquet") for f in files], ignore_index=True)
     d = d[d.key.isin(set(log.key[log.dual == 1]))].reset_index(drop=True)
+    bit = 1 if reach == "anywhere" else 2
+    d = d[(d.kind == 0) | (((-d.gates) & bit) > 0)].reset_index(drop=True)
     d = label.label(d, rep, pts)
     w = {j["key"]: j["w"] for j in map(json.loads, open(jobs))}
     d["w"] = d.key.map(w).astype(np.float32)

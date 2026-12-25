@@ -37,6 +37,20 @@ Every try, also the failed ones. Times UTC.
 - **Fixed before the test:** both ways learn from all 62,405 volumes with 500 trees, mask 0; both are counted once on 2017 and 2018 against FAITHFUL.md, and the one that counts is "all points".
 - **The one test, 09:36 UTC: fallen short** (RESULT.md). Area 0.816 (needed 0.87), best CSI 0.25 (0.33), and the highest reflectivity instead of the highest shear leads. The paper's own two rounds: area 0.61.
 - **The one repair** (allowed by the parent session, 09:49 UTC). Reason, found by the keeper on the learning years: our azimuthal shear is 1.5 to 2 times smaller than the paper's. I had seen 84 instead of 92 of 100 on the first night and hadn't followed it up. Step 1: window and smoothing by the paper's counts alone, rule in scale.py, written before the count. Step 2: the mask at reports, and the way of learning, by the number of settle.py. Then a stop: the last test only if the learning years come near the limits.
+- **Step 1, the count** (3,987 volumes, 1,416 tornado points, 2,446 of hail and wind; of 100 with 0.006 or more):
+
+| Smoothed first | Window | Surveyed (98) | All tornadoes (92) | Hail, wind (65) | Mean distance | None a volume (about 9) | Tornadic points (17,336) |
+|---|---|---|---|---|---|---|---|
+| **no** | **2,000 m** | **93.0** | **88.5** | **65.8** | **3.1** | **9.5** | **23,950** |
+| no | 1,000 | 93.9 | 89.3 | 68.7 | 3.5 | 16.8 | 31,166 |
+| no | 1,500 | 93.8 | 89.1 | 68.4 | 3.5 | 13.0 | 27,465 |
+| no | 2,500 | 92.3 | 87.1 | 58.8 | 5.6 | 7.1 | 21,029 |
+| yes | 1,000 | 91.5 | 85.8 | 54.5 | 7.7 | 10.6 | 24,544 |
+| yes | 1,500 | 91.4 | 85.5 | 52.9 | 8.4 | 8.1 | 22,079 |
+| yes | 2,000 | 90.6 | 84.7 | 49.2 | 10.2 | 6.0 | 19,961 |
+| yes, as it was | 2,500 | 89.9 | 83.8 | 42.7 | 12.9 | 4.6 | 17,916 |
+
+  Taken by the rule: not smoothed, 2,000 m. Four of the five counts come nearer to the paper, the tornadic points move away (as feared). Hail and wind were 42.7 here before the repair, not 26 as in the keeper's count; the samples differ, so that gap was smaller than thought. No setting reaches 98 and 92.
 
 # What comes next
 Step 1, step 2, report. If it still falls short: write it up as it is, no further try.

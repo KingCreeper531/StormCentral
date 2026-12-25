@@ -35,3 +35,12 @@ And the area under the ROC curve 0.87 or more, and the highest shear the most im
 - Tornadic points *are* placed by the report, in the paper too: the strongest shear within 10 km of it. The automatic objects aren't. So the numbers are also given for the automatic objects alone.
 
 **What the paper leaves open** is settled on 2011 to 2016 only, in folds by year. If it falls short, the reason is looked for there too. The test years aren't used for choosing anything; they are counted again only after a change that has been written down here with its reason.
+
+## The one repair (2026-12-25, written before step 2 was counted)
+Step 1 is done (scale.py, LOG.md): the shear from the unsmoothed velocity, 2,000 m across.
+
+**Step 2.** On the first 15,000 volumes of the new reading, each of 2012 to 2016 left out in turn, two seeds, 40 trees, objects under mask 0 as chosen before: at a report the strongest shear anywhere, or only inside the rain mask; two rounds, or all points. The number that decides is the one of settle.py (tornado points found where 70 of 100 are right); a report whose strongest shear changes stays the same report, and one without a row is missed. Within the spread between seeds: two rounds before all points, "anywhere" (the paper's words) before "inside".
+
+**Near the limits** means, for the way taken, in the mean of the left-out years, weighted to 7.4 of 100 tornadic: area 0.85 or more, best CSI 0.30 or more, and 20 or more found where 70 are right (the limits: 0.87, 0.33, 22). All three, or the test on 2017 and 2018 isn't done again and the rebuild has fallen short for good.
+
+**What I expect:** more objects and a higher shear at tornadoes, area perhaps 0.82 to 0.85 where it was 0.80. So more likely than not it stays short.
