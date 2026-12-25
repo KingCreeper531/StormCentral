@@ -26,7 +26,7 @@ Four more sessions started tonight, all on path 1's storms. This holds for every
 - **Choosing and gates:** the 140 days of `storms/chosen-140.txt` (tornado-tables).
 - **One count, once, of one named version, on all 280 other newer days.** Not on halves: a small change moves the right marks at 2.7 a day by about 13 up or down by chance on the 280 days. So a gain shows there from about 37 more right marks on (13 of 100), but on a half, with the same bar, only from about 26 of 143 on (18 of 100).
 - **What passes only at 90%** (and stays above zero without the three biggest days) is a lead. It isn't counted again by itself: it goes to the joining session, because several small gains together can show where each alone can't.
-- **The reserve: the 140 open days beside the exam.** They are for the joined version, once: with everything that passed, and as a second version with the leads as well. Nobody else counts there. The one exception is path 1's look at early marks, named before. Sessions whose idea goes on deliver their columns for these days without counting anything.
+- **The reserve: the 140 open days beside the exam.** They are for the joined version, once: with everything that passed, and as a second version with the leads as well. Nobody else counts there. The one exception is path 1's look at early marks, named before. Sessions whose idea goes on deliver their columns for these days without counting anything. *Added 2026-12-25: 21 of the 140 days had already been read by path 2, and 18 of them had helped to choose its recipe. So the joined version is decided on the other 119, and all 140 are shown beside it. Path 1's levels are set on all open days, these included; that doesn't touch a comparison at the same number of marks.*
 - **Count with `gain.py`,** so that all do it the same way. It also says what kind the right marks are:
 
 | Right marks of net-line on the 280 days | 2.7 a day | 5 a day |
@@ -68,6 +68,9 @@ Decided 2026-12-24, 19:00 UTC, before the exam was used. The 55 exam days have 1
 - **The two may not differ in anything but the days.** The levels come from the open days, not from the exam.
 - **Choosing ideas** on the days beside the exam stays allowed, for every session. A choice between a few ideas carries far less over than learning does, and without these days the newer years would lose a third of theirs.
 - **What that means for the exam:** some weather systems of the exam days were already on the neighbouring days when ideas were chosen. The exam can therefore look a little too good. It still shows a gross mistake, and that is all it is for. A good exam is never quoted as a proof. **Only the block decides.**
+
+### The level
+Decided 2026-12-25. A candidate's strong level is set before the freeze, on the open days, each scored by a fold that hasn't learned from it: the value that meets the four limits most often in made-up proof blocks (`made_up_blocks.py`). It is a value of the score, not a number of marks a day, because calm and busy times differ. After the exam or a block it isn't moved any more.
 
 ## Inputs that people steer
 Some data exists or looks different *because* a forecaster expected a tornado: the satellite's one-minute sectors that are pointed at dangerous storms, extra weather balloons, and how the radar scans (pattern, extra low scans). They are there in time, so they aren't a leak in time, but they carry a person's forecast, like a warning does. Such a thing is not an input by itself ("a one-minute sector is there", "an extra balloon went up", the scan pattern). If measurements from it are used, also count once without them, and say so.

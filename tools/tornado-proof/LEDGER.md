@@ -4,6 +4,7 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
+| 2026-12-25 00:36 | tornado-volume, step 1 (682022a7), try 1 of 10 | Net-line plus the three numbers of its gate, as its own brake before the count | The 140 choosing days. **The 280 weren't read** | **Not passed, stopped by its own rule:** 185 right marks to 177, 9 more were asked for. With only the tilts every pattern has: 180. Depth and rotation higher up say hardly anything against storms of the same day; the updraft's ZDR column still does. A last try, that column alone (rule 50e0adcb), may be counted once on the 280 days; the days first proposed for it held 119 of the choosing days |
 | 2026-12-24 23:24 | Hail and wind path, **a slip** | A trial of its final script ran on a closed day, 2025-09-04: ProbSevere files downloaded, a storm table built, wind reports picked out, then it stopped on a mistake. Reported by the session itself two minutes later | 2025-09-04 (closed week). Earlier: two rows of storm numbers of 2023-01-02, a closed day of the builders, and yearly report totals of 2021 to 2025 with all days in them | Nothing was shown, counted or used, no tornado read; files deleted; its scripts now refuse closed days. Whether the day is on a secret list isn't said. It stays where it is |
 | 2026-12-24 23:22 | Hail and wind path (rule 5de9097f, count bec487b0), 8 ideas for three dangers | NOAA's ProbWind joined with two models of its own, against ProbWind alone; next 60 minutes | Chosen on 147 free days with ProbSevere 3, counted once on its own 53 check days | Wind holds narrowly: +0.42 right marks a day (90% 0.05 to 0.81), 40.2 of 100 right, NOAA 35.5. Hail: nothing better than NOAA. Not frozen, the final test not asked for yet |
 | 2026-12-24 22:56 | tornado-so-far (gate 4ca12149, rule 9ce7288d, result 61f2aaae), 2 of 10 tries | Its one count: debris in the lowest radar scan beside path 1's inputs, no reports | Gate on the 140, counted once on the 280 | **No gain, no lead:** -8 right marks against net-line (99.5% -41 to 15), 0 against the same regression without debris (-15 to 15). Debris only confirms a tornado that is there. The storm's own past and its neighbours say nothing clear beyond its present chance. With reports as well, measured as research, it isn't better either (-5, 90% -16 to 5): only 12 of 100 tornadoes have a report within 15 minutes |
@@ -14,7 +15,7 @@ Kept by the keeper of the proof blocks. Newest first.
 | 2026-12-24 22:11 | tornado-moves | Motion, mergers and the storm's place among the others | Gates and choosing: the 140 days. One count, once: the 280 others, 99.5% range (GAIN.md) | Open |
 | 2026-12-24 22:14 | tornado-lines (7f1675ed, 3d55c931) | Gate: do nine numbers about a line of storms say anything beside path 2's chance? | 98 of path 2's 169 open days, without the 71 of tornado-missed. The 119 days for the count weren't touched | **No, stopped by its own rule.** Closest: a bulge of the front edge, odds ratio 1.17 [1.04 to 1.30], after the correction for nine p 0.085 (0.05 needed), without the three biggest days 1.09 [0.93 to 1.24]. It could see middling effects only. Four open days were used to try the code, no tornado read. A slip, written down: path 2's mean chance beside the share of right rows was printed once over all 98 days; nothing was chosen by it |
 | 2026-12-24 22:09 | tornado-scans (branch of that name) | The TorNet network learned further, and with a storm's last scans; a gate first. Days settled, no result yet | Gate: 128 of the 140 days. One count, once, on path 1's 280 other newer days, 99.5% range. The network learns from 2020 to 2022 only | Open |
-| 2026-12-24 22:09 | tornado-ai-2, second and last look at the lead of idea 6 | Early right marks at 5 a day, idea 6 minus net-line, both unchanged. Counts if the 90% range is above zero, also without the three biggest days in the middle | The 140 open days of 2023 to 2025 that lie within 2 days of an exam day; path 1 had never looked at them. Afterwards they are the reserve for the joined version (GAIN.md) | Rule pushed, scans being read |
+| 2026-12-25 00:18 | tornado-ai-2 (1ca2d66c), second and last look at the lead of idea 6 | Early right marks at 5 a day, idea 6 minus net-line, both unchanged | The 140 open days of 2023 to 2025 within 2 days of an exam day, only counted. They are the reserve for the joined version (GAIN.md) | **Passed:** +12 (90% 6 to 19), also without the three biggest days; by `gain.py` 35 to 22. It came with a warning: these days are calmer and both versions do much worse on them (below) |
 | 2026-12-24 21:51 | tornado-early, try 1 of 10 | 285 learning days instead of 200 | 120 open days | Not passed: +1.1 right of 100 at 4 a day, 99% -1.0 to 7.5. Used all the same, because it isn't worse and covers the new days |
 | 2026-12-24 21:21 | tornado-ai-2, its named test (55bcfaac) | The network's gain: net-line against the same without the network, right marks at 2.7 a day | The 280 newer days on which nothing was chosen | **Passed: +75, 99% 24 to 135,** without the three biggest days +56 (11 to 109). My own count is below |
 | 2026-12-24 21:21 | tornado-ai-2, idea 6, try 5 of 10 (version chosen at 20:31, 8f250d6a) | Read and learned at the tornado's usual place | Chosen on the 140, counted on the 280 | Not passed: +1, 99% -34 to 34. The best of twelve had been 26 ahead on the 140 days: luck. More early marks at 5 and 8 a day, not named before: a lead |
@@ -78,7 +79,7 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 - **The leak of tornado-early hardly matters:** with the real upload times it has 158 right marks instead of 159 at 4.1 a day, 238 instead of 241 at 7.9.
 
 ### Path 1 on the 280 newer days (2026-12-24 22:09 UTC)
-The kept version (`second` in `storms/newer-days.parquet`, tornado-tables 7db0aa46), my own tables, judge version 4. 1,080 tornadoes, 3.9 a day, as on all free days since 2023 (3.9): so these are ordinary days, and "right of 100" can be quoted for them.
+The kept version (`second` in `storms/newer-days.parquet`, tornado-tables 7db0aa46), my own tables, judge version 4. 1,080 tornadoes, 3.9 a day, as on all free days since 2023 (3.9): so these are ordinary days, and "right of 100" can be quoted for them. **Corrected 2026-12-25: no, they are on the friendly side; see "All open days" below.**
 
 | | marks a day | right of 100 | found of 100 | EF2 and stronger | minutes ahead | right marks before or without a warning |
 |---|---|---|---|---|---|---|
@@ -127,3 +128,33 @@ Asked by the parent session. The 280 newer days, 1,080 tornadoes; explains only.
 - Before touchdown at all: path 1 159 (2.7 a day) and 208 (5 a day), the warnings 352.
 - **The sign alone isn't enough:** a mark at every such sign would make 15 a day, 12.7 of 100 of them right, 7.4 with the tornado still to come and 2.5 with it 15 minutes away or more.
 - More marks hardly help: at 8 a day path 1 has 73 of the 240 by then, at 5 a day 71.
+
+### All open days, and the level before a freeze (2026-12-25 00:41 UTC)
+**A correction.** I had called the 280 days ordinary because they have as many tornadoes a day as all free days. But the 140 days beside the exam, which path 1 had left out, are calmer (2.8 tornadoes a day), and there path 1 has only 14.6 of 100 right. So 37.9 of 100 was on the friendly side. My own tables, judge version 4, every day scored by a fold that hasn't learned from it:
+
+| 2.7 marks a day | days, tornadoes a day | right of 100 | found of 100 | EF2 and stronger | early right marks | right marks, and ProbTor's at listed storms |
+|---|---|---|---|---|---|---|
+| net-line, the 280 | 280, 3.9 | 37.9 [33.3 to 42.7] | 27.5 | 81 of 127 | 42 of 286 | 286, 143 |
+| net-line, the 140 beside the exam | 140, 2.8 | 14.6 [11.6 to 18.6] | 14.1 | 5 of 22 | 15 of 55 | 55, 27 |
+| **net-line, both: 420 days that chose nothing** | 420, 3.5 | **30.2 [25.8 to 35.0]** | 24.1 [19.4 to 28.6] | 85 of 149 | 55 of 343 | 343, 180 |
+| net-line, all 560 open days since 2023 | 560, 4.0 | 35.9 [31.2 to 40.2] | 24.7 [20.9 to 28.1] | 162 of 268 | 69 of 543 | 543, 309 |
+| idea 6, the 420 | 420, 3.5 | 32.4 [28.4 to 36.5] | 25.7 [21.0 to 30.2] | 91 of 149 | 69 of 367 | 367, 180 |
+| tornado warnings, the 420 (5.7 a day) | 420, 3.5 | 25.0 | 43.7 | – | – | – |
+
+- **The lead over ProbTor stays about twice as many right marks everywhere,** also on the calm days. How many of 100 are right depends on the weather, so it is quoted from now on for the 420 days, with the span between calm and busy ones.
+- The three blocks have 2.8 to 4.2 tornadoes a day, so the 420 and the 560 days lie on both sides of them.
+
+**Which level would meet the four limits in a block?** (`made_up_blocks.py`) 3,000 made-up blocks of 170 days in runs of 5, the limits with their ranges worked out inside each, ProbTor both ways. Of 100 such blocks:
+
+| net-line, level | drawn from the 420 | from the 560 | | idea 6, level | from the 420 | from the 560 |
+|---|---|---|---|---|---|---|
+| 0.267 (as frozen in the draft) | 47 | 58 | | 0.339 (2.7 a day on the 420 newer days) | 54 | 66 |
+| 0.225 | 66 | 76 | | 0.275 | 81 | 91 |
+| **0.20** | **73** | **82** | | **0.25** | **88** | **93** |
+| 0.18 | 68 | 78 | | 0.23 | 80 | 88 |
+
+- Too strict a level finds too few tornadoes, too low a one has too few right. 0.20 makes 2.9 to 3.5 marks a day.
+- **The strong level may be set until the freeze, by this rule:** on the open days, each scored by its fold, the value that meets the limits most often in made-up blocks. Not after the exam or a block. It is a choice of where to stand, not a gain.
+- These shares are a little too good (chosen on the same days; idea 6 was the best of twelve on 140 of the 560) and know nothing of ProbSevere's version 3 or of 2026.
+
+**Idea 6 as the only model?** On the 420 days it has 24 more right marks at 2.7 a day (90% 0 to 49, 99.5% -19 to 68) and 14 more early ones (90% 2 to 27); at 3.5 a day 31 more with the tornado still to come (90% 8 to 55). That isn't a proven gain in right marks, and its named count stays a no. But it is nowhere worse, its early marks passed, and one model for both levels is simpler than two. So the proof has nothing against sending it alone, as a choice and called one. It needs its own hand-over and the same check from the raw files. One version goes to the exam, not both.
