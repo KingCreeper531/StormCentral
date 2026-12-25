@@ -204,8 +204,8 @@ They issued 3,729 tornado warnings on these days, 16.1 a day; 33 of 100 had a to
 
 **The signs,** a hint only: highest for spectrum width (73 [61 to 84]) and depth (69 [55 to 81]), lowest for the hook (53). Against warned ordinary storms none stands out (44 to 59).
 
-## A second pair of eyes (counted 2026-12-25 09:42 UTC)
-Another session looked at the same 48 storms, with its own pictures and rules (`storm-eyes-b`, answers at 82e2f976, hash checked, copied to `eyes/answers-b.csv`). It says it opened only the list and the README; the key was already public by then. Counted by the same rule: `results/eyes-b.txt`, `eyes-b-after.txt`, `eyes-two.txt`.
+## A second pair of eyes (counted 2026-12-25, pushed 09:41 UTC)
+Another session looked at the same 48 storms, with its own pictures and rules (`storm-eyes-b`, answers at 82e2f976, hash checked, copied to `eyes/answers-b.csv`). It fetched this branch once, before the key was public (only the sealed copy lay there), opened only the list and the README, and wasn't told how the first look came out. It recognized no storm. Counted by the same rule: `results/eyes-b.txt`, `eyes-b-after.txt`, `eyes-two.txt`.
 
 | Of 100 pairs, 90% range | First | Second | Both together (mean rank, afterwards) |
 |---|---|---|---|
