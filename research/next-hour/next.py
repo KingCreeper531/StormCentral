@@ -1,7 +1,7 @@
 """The rules of NEXT.md, 2, for a new network against the one the map runs with.
 
     next.py fix <choose results> <choose2 results> <new> <out.json>       what "within the hour" means for the new one (counted on the first choose days) and its cut-offs
-    next.py check <set> <results folder> <new> <fixed.json> [others]      the rules 1 to 6; others are only shown
+    next.py check <set> <results folder> <new> <fixed.json> [others] [data folder]   the rules 1 to 6; others, and with the data what people read, are only shown
 
 Today's network keeps its table and cut-offs from chosen.json.
 """
@@ -27,7 +27,34 @@ def fix(choose, choose2, new, out):
         res["announce"][t] = next(u for u in range(1, 1001) if far(said_at(h, u).sum(0)) <= most)
     json.dump(res, open(out, "w"), separators=(",", ":"))
 
-def check(which, folder, new, fixed, others=()):
+def people(R, names, table, cut, root):
+    """What people read. "60 % or more": how often it came there. And how long ahead a storm is announced that comes to a place with nothing of 35 dBZ within 40 km at the start.
+
+    Starts fall at any moment of a storm's life, so the share announced among those that come k minutes after the start
+    is the chance to be told k minutes ahead; added up over the hour it's the mean number of minutes.
+    """
+    import methods as M
+    from score import near, points, yes
+    print("\nWhat people read (decides nothing)")
+    for t in (20, 35):
+        for n in names:
+            h = pairs(R, n, t); k = table[n, t] >= .6
+            two = np.stack([h[:, 1, k].sum(1), h[:, 0, k].sum(1), h[:, 1].sum(1)], 1)
+            print(f"- {t} dBZ, {n} says 60 % or more: came {show(R.value(lambda x: 100 * x[0] / np.maximum(x[1], 1), two), 0)} %; {show(R.value(lambda x: 100 * x[0] / np.maximum(x[2], 1), two), 0)} % of all that came was there")
+    told = {n: np.zeros((len(R.days), 2, 6)) for n in names}
+    for (i, h), m in R.meta.items():
+        a = m["arrive"]
+        if (a == 255).all((1, 2)).any(): continue
+        calm = points(~near(yes(np.where((q := M.scan(root, R.days[i], h * 60 + 30)) == 255, 0, q), 35), 20))
+        came = (a >= 70) & (a != 255); ok = calm & (m["start"] != 255) & (a != 255).all(0) & came.any(0); first = came.argmax(0)
+        for n in names:
+            yes_ = R.tab[n][i, h]["reach_35"] >= cut[n]
+            told[n][i] += [np.bincount(first[ok & yes_], minlength=6), np.bincount(first[ok], minlength=6)]
+    ahead = lambda x: 10 * (x[0] / np.maximum(x[1], 1)).sum(0); v = {n: R.value(ahead, told[n]) for n in names}
+    for n in names: print(f"- new storms, {n}: told {show(v[n], 1)} minutes ahead on average; share told of those that came after 10, 20 ... 60 minutes: " + ", ".join(f"{100 * b / max(c, 1):.0f}" for b, c in told[n].sum(0).T) + f" % ({told[n].sum(0)[1].sum():.0f} places)")
+    print(f"- {names[0]} minus {names[1]}: {show(less(v[names[0]], v[names[1]]), 1)} minutes")
+
+def check(which, folder, new, fixed, others=(), root=None):
     F, G = json.load(open(FILE)), json.load(open(fixed)); names = [new, OLD, new + "_blind", *others]; R = Results(which, folder, names)
     print(f"{new} against {OLD}, {len({i for i, _ in R.meta})} days, {len(R.meta)} starts\n"); met = []
     def rule(n, ok, text): met.append((n, ok)); print(f"- {n}. {'yes' if ok else 'NO'}: {text}")
@@ -55,6 +82,7 @@ def check(which, folder, new, fixed, others=()):
     for t in (20, 35):
         d = skill(R, wrong(h[new + "_blind", t], table[new, t]), wrong(h[OLD, t], table[OLD, t])); rule(6, d[0] >= -1, f"{t} dBZ within the hour with every extra missing, Brier score better by {show(d, 1)} %")
     print("\nRules met: " + ", ".join(f"{n} {'yes' if all(ok for k, ok in met if k == n) else 'NO'}" for n in range(1, 7)))
+    if root: people(R, (new, OLD), table, {new: G["announce"]["35"], OLD: F["announce"][OLD]["35"]}, root)
     for n in others:
         # A table and cut-offs of its own would need more days: the chances of each lead can be compared as they are.
         print(f"\n{n} against {OLD}, Brier score better by %: " + "; ".join(f"{t} dBZ, {l} min {show(skill(R, brier(days_of(R, n, l, t)), brier(days_of(R, OLD, l, t))), 1)}" for t in (20, 35) for l in SCORED))
@@ -62,4 +90,4 @@ def check(which, folder, new, fixed, others=()):
 
 if __name__ == "__main__":
     if sys.argv[1] == "fix": fix(*sys.argv[2:6])
-    else: check(*sys.argv[2:6], sys.argv[6].split(",") if len(sys.argv) > 6 else ())
+    else: check(*sys.argv[2:6], [n for n in sys.argv[6].split(",") if n] if len(sys.argv) > 6 else (), sys.argv[7] if len(sys.argv) > 7 else None)
