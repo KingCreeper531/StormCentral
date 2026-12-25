@@ -626,11 +626,9 @@ public final class AlertsWorker extends Worker {
      */
     private static boolean checkLightning(Context ctx, JSONObject cfg, Place p, double radiusKm, long now) throws Exception {
         JSONObject last = readJson(ctx, LIGHTNING_AT);
-        if (StormRules.told(last, p.id, p.lat, p.lon, "", 0, now - LIGHTNING_COOLDOWN_MS) >= 0) return false;
+        if (StormRules.told(last, p.id, p.lat, p.lon, "", 0, now, LIGHTNING_COOLDOWN_MS) >= 0) return false;
         Double nearest = nearestLightningKm(p.lat, p.lon, radiusKm);
         if (nearest == null) return false;
-        last.put(p.id, StormRules.note(now, 0, spot(p)));
-        writeJson(ctx, LIGHTNING_AT, last);
         boolean mi = Units.miles(cfg);
         boolean es = Lang.spanish(cfg);
         double d = mi ? nearest / 1.609 : nearest;
@@ -638,10 +636,15 @@ public final class AlertsWorker extends Worker {
         String dist = d < 1.5
                 ? (mi ? Lang.pick(es, "within a mile", "a menos de una milla") : Lang.pick(es, "within a kilometre", "a menos de un kilómetro"))
                 : Lang.fill(Lang.pick(es, "about {n} {unit} away", "a unos {n} {unit}"), "n", Math.round(d), "unit", unit);
-        return Notifier.show(ctx, id("lightning:" + spot(p) + ":" + (now / LIGHTNING_COOLDOWN_MS)), Notifier.LIGHTNING,
+        boolean shown = Notifier.show(ctx, id("lightning:" + spot(p) + ":" + (now / LIGHTNING_COOLDOWN_MS)), Notifier.LIGHTNING,
                 Lang.fill(Lang.pick(es, "Lightning near {place}", "Rayos cerca de {place}"), "place", p.name),
                 Lang.fill(Lang.pick(es, "Lightning detected {distance} in the last 15 minutes. When thunder roars, go indoors.",
                         "Se detectaron rayos {distance} en los últimos 15 minutos. Si oyes truenos, entra a un lugar cerrado."), "distance", dist));
+        // Only what was shown counts as told: one Android refused comes with the next check.
+        if (!shown) return false;
+        last.put(p.id, StormRules.note(now, 0, spot(p)));
+        writeJson(ctx, LIGHTNING_AT, last);
+        return true;
     }
 
     /** Distance in km to the nearest lightning within the radius, or null. */
@@ -941,8 +944,6 @@ public final class AlertsWorker extends Worker {
             if (s == null) continue;
             // The soonest may be here before the next check: one notification names both.
             JSONObject first = StormRules.toldFirst(storms, s, seen, p.id, p.lat, p.lon, now);
-            StormRules.tell(seen, p.id, spot(p), s, now);
-            if (first != null) StormRules.tell(seen, p.id, spot(p), first, now);
 
             boolean tvs = !str(s, "tvs").isEmpty();
             int level = s.optInt("level", 0);
@@ -988,7 +989,11 @@ public final class AlertsWorker extends Worker {
                 appendHail(body, firstHail, cfg, es);
                 if (first.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
             }
-            if (Notifier.show(ctx, id("storm:" + spot(p) + ":" + str(s, "id")), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) sent++;
+            if (!Notifier.show(ctx, id("storm:" + spot(p) + ":" + str(s, "id")), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) continue;
+            sent++;
+            StormRules.tell(seen, p.id, spot(p), s, now);
+            if (first != null) StormRules.tell(seen, p.id, spot(p), first, now);
+            writeJson(ctx, STORMS_SEEN, seen);
         }
         Iterator<String> it = seen.keys();
         List<String> stale = new ArrayList<>();

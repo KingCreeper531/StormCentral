@@ -125,14 +125,26 @@ export function takeOverTold(cfg: Watching, told: Told, spots: Spots, now: numbe
 export type Note = number | [at: number, danger: number, spot?: string];
 export const notedAt = (v: Note | undefined) => (Array.isArray(v) ? v[0] : (v ?? 0));
 
+/** Ten miles from where it was told, somebody may be in another storm. */
+const AWAY_KM = 16;
+/** Then it's told again after a quarter of an hour: not at every check on a drive along with one. A minute less, since a phone's own checks come about that far apart. */
+const AWAY_MS = 14 * 60_000;
+/** A note from later than this was made by a clock that was ahead. It would keep a place silent until then. */
+const AHEAD_MS = 5 * 60_000;
+
 /**
- * What a place was told of lightning or a storm after `since`, itself or where it is under another id: a place that was
- * just saved isn't told again. The notes are by place, or by "place:storm" (`what` is ":storm" then). Unlike a warning
- * these have no edge that could run between the two. Only looked up, never noted as the place's own: My location would
- * take that along to where nobody was told.
+ * What a place was told of lightning or a storm in the last `forMs`, itself or where it is under another id: a place that
+ * was just saved isn't told again. Of lightning its own counts for a quarter of an hour ten miles on; another storm has a
+ * name of its own and is told at once. The notes are by place, or by "place:storm" (`what` is ":storm" then). Unlike a warning these have no edge that could run between the two. Only
+ * looked up, never noted as the place's own: My location would take that along to where nobody was told.
  */
-export const toldOf = (notes: Record<string, Note>, place: SavedPlace, what: string, since: number): Note[] =>
-  Object.entries(notes).flatMap(([k, v]) => (notedAt(v) > since && (k === place.id + what || (k.endsWith(what) && Array.isArray(v) && v[2] && isAt(v[2], place))) ? [v] : []));
+export const toldOf = (notes: Record<string, Note>, place: SavedPlace, what: string, now: number, forMs: number): Note[] =>
+  Object.entries(notes).flatMap(([k, v]) => {
+    const [ago, spot] = [now - notedAt(v), Array.isArray(v) ? v[2] : undefined];
+    if (ago >= forMs || ago < -AHEAD_MS) return [];
+    if (k === place.id + what) return what || !spot || ago < AWAY_MS || kmFrom(spot, place) <= AWAY_KM ? [v] : [];
+    return k.endsWith(what) && spot && isAt(spot, place) ? [v] : [];
+  });
 
 /** The place the briefing and rain are for: the selected location while it's watched, else the first saved place. */
 export function homePlace(cfg: Watching): SavedPlace | null {

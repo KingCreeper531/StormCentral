@@ -71,11 +71,41 @@ public class StormRulesTest {
     public void lightningToo() throws JSONException {
         // One from before this version has only its time: it's the place's own.
         JSONObject last = new JSONObject().put("home", StormRules.note(NOW, 0, "35.220,-97.440")).put("old", NOW);
-        long since = NOW - 45 * MINUTE;
-        assertEquals(0, StormRules.told(last, "home", 35.22, -97.44, "", 0, since));
-        assertEquals(0, StormRules.told(last, "saved", 35.2218, -97.44, "", 0, since));
-        assertEquals(-1, StormRules.told(last, "current", 35.4, -97.44, "", 0, since));
-        assertEquals(0, StormRules.told(last, "old", 35.4, -97.44, "", 0, since));
-        assertEquals(-1, StormRules.told(last, "home", 35.22, -97.44, "", 0, NOW));
+        assertEquals(0, StormRules.told(last, "home", 35.22, -97.44, "", 0, NOW, 45 * MINUTE));
+        assertEquals(0, StormRules.told(last, "saved", 35.2218, -97.44, "", 0, NOW, 45 * MINUTE));
+        assertEquals(-1, StormRules.told(last, "current", 35.4, -97.44, "", 0, NOW, 45 * MINUTE));
+        assertEquals(0, StormRules.told(last, "old", 35.4, -97.44, "", 0, NOW, 45 * MINUTE));
+        assertEquals(-1, StormRules.told(last, "home", 35.22, -97.44, "", 0, NOW + 45 * MINUTE, 45 * MINUTE));
+    }
+
+    /** The minutes at which somebody at 60 mph is told, checked every five minutes. */
+    private static String drive(int from, int to) throws JSONException {
+        JSONObject last = new JSONObject();
+        StringBuilder told = new StringBuilder();
+        for (int mile = 0; mile <= 60; mile += 5) {
+            double lat = 35 + mile / 69.05;
+            long now = NOW + mile * MINUTE;
+            if ((mile > from && mile < to) || StormRules.told(last, "current", lat, -97.44, "", 0, now, 45 * MINUTE) >= 0) continue;
+            last.put("current", StormRules.note(now, 0, String.format(Locale.US, "%.3f,%.3f", lat, -97.44)));
+            told.append(mile).append(' ');
+        }
+        return told.toString();
+    }
+
+    @Test
+    public void lightningAnewTenMilesOn() throws JSONException {
+        assertEquals("0 40 55 ", drive(12, 38));
+        assertEquals("0 15 30 45 60 ", drive(0, 0));
+        // The same storm isn't, and another one is at once.
+        assertEquals("TLX-A0", tell("current", 35, NOW, RAIN));
+        assertNull(tell("current", 35.5, NOW + 40 * MINUTE, RAIN));
+        assertEquals("TLX-B9", tell("current", 35.5, NOW + 40 * MINUTE, "{\"id\":\"TLX-B9\",\"level\":1}"));
+    }
+
+    @Test
+    public void aClockThatWasAheadSilencesNothing() throws JSONException {
+        assertEquals("TLX-A0", tell(NOW + 24 * 60 * MINUTE, RAIN));
+        assertEquals("TLX-A0", tell(NOW, RAIN));
+        assertNull(tell(NOW - 4 * MINUTE, RAIN));
     }
 }

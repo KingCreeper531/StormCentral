@@ -98,7 +98,16 @@ export function lightningNotification(place: SavedPlace, km: number, mi: boolean
   };
 }
 
-/** One notification per place while lightning keeps going, at most every 45 minutes. */
+/** Shows it. Only what was shown is noted as told: one the device refused comes with the next check. */
+async function shown(io: ExtrasIO, n: AppNotification): Promise<boolean> {
+  try {
+    return (await io.notify(n)) !== false;
+  } catch {
+    return false;
+  }
+}
+
+/** One notification per place while lightning keeps going, at most every 45 minutes, or 15 on a drive (toldOf). */
 export async function checkLightning(cfg: WatchConfig, io: ExtrasIO): Promise<AppNotification[]> {
   const opts = cfg.settings.lightning;
   if (!cfg.settings.enabled || !opts?.enabled) return [];
@@ -107,15 +116,15 @@ export async function checkLightning(cfg: WatchConfig, io: ExtrasIO): Promise<Ap
   const last = readJson<Record<string, Note>>(io, LIGHTNING_KEY, {});
   const sent: AppNotification[] = [];
   for (const place of watchedPlaces(cfg)) {
-    if (toldOf(last, place, "", now - LIGHTNING_COOLDOWN_MS).length) continue;
+    if (toldOf(last, place, "", now, LIGHTNING_COOLDOWN_MS).length) continue;
     const km = await io.fetchLightningKm(place.lat, place.lon, radius).catch(() => null);
     if (km == null) continue;
-    last[place.id] = [now, 0, spotOf(place)];
     const n = lightningNotification(place, km, miles(cfg), now, cfg);
-    await io.notify(n);
+    if (!(await shown(io, n))) continue;
     sent.push(n);
+    last[place.id] = [now, 0, spotOf(place)];
+    io.kvSet(LIGHTNING_KEY, JSON.stringify(last));
   }
-  io.kvSet(LIGHTNING_KEY, JSON.stringify(last));
   return sent;
 }
 
@@ -395,17 +404,18 @@ export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNo
     const storms: IncomingStorm[] = await fetchStorms(place.lat, place.lon).catch(() => []);
     const told = (x: IncomingStorm) => {
       // Also under the name another radar gives it: which one stands for the storm can change from look to look.
-      const before = [x.id, ...(x.also ?? [])].flatMap((id) => toldOf(seen, place, `:${id}`, now - STORM_REPEAT_MS));
+      const before = [x.id, ...(x.also ?? [])].flatMap((id) => toldOf(seen, place, `:${id}`, now, STORM_REPEAT_MS));
       return before.length ? Math.max(...before.map((v) => (Array.isArray(v) ? v[1] : stormDanger(x)))) : null;
     };
     const s = stormToAnnounce(storms, told);
     if (!s) continue;
     // The soonest may be here before the next check: one notification names both.
     const first = storms[0] !== s && told(storms[0]!) == null ? storms[0] : undefined;
-    for (const x of first ? [s, first] : [s]) for (const id of [x.id, ...(x.also ?? [])]) seen[`${place.id}:${id}`] = [now, stormDanger(x), spotOf(place)];
     const n = stormNotification(cfg, place, s, first);
-    await io.notify(n);
+    if (!(await shown(io, n))) continue;
     sent.push(n);
+    for (const x of first ? [s, first] : [s]) for (const id of [x.id, ...(x.also ?? [])]) seen[`${place.id}:${id}`] = [now, stormDanger(x), spotOf(place)];
+    io.kvSet(STORMS_KEY, JSON.stringify(seen));
   }
   for (const [k, v] of Object.entries(seen)) if (now - notedAt(v) > 6 * 3_600_000) delete seen[k];
   io.kvSet(STORMS_KEY, JSON.stringify(seen));

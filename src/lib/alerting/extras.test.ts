@@ -394,6 +394,56 @@ describe("storms heading your way", () => {
     expect(await check(saved("Third", 35.2218))).toEqual(["Lightning near Third", "Storm with rotation heading for Third"]);
   });
 
+  /** Minutes at which somebody at 60 mph is told of what is around, checked every five minutes. */
+  const drive = async (lightning: (mile: number) => boolean, storms: (mile: number) => string[]) => {
+    const told: Record<string, number[]> = { lightning: [], storms: [] };
+    let mile = 0;
+    const { io: x } = io({ now: () => NOW + mile * 60_000, fetchLightningKm: async () => (lightning(mile) ? 5 : null), fetchIncomingStorms: async () => storms(mile).map((id) => storm({ id, level: 2 })) });
+    for (; mile <= 60; mile += 5) {
+      const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places: [{ id: "current", name: "My location", lat: 35 + mile / 69.05, lon: -97.44 }] });
+      for (const n of [...(await checkLightning(c, x)), ...(await checkStorms(c, x))]) told[n.title.startsWith("Lightning") ? "lightning" : "storms"]!.push(mile);
+    }
+    return told;
+  };
+
+  it("tells of lightning anew ten miles on, but not at every check on a drive along with it", async () => {
+    // From one storm into another: before the 45 minutes are over.
+    expect(await drive((m) => m <= 12 || m >= 38, (m) => (m <= 12 ? ["a"] : m >= 38 ? ["b"] : []))).toEqual({ lightning: [0, 40, 55], storms: [0, 40] });
+    expect(await drive(() => true, () => ["a"])).toEqual({ lightning: [0, 15, 30, 45, 60], storms: [0] });
+  });
+
+  it("isn't kept silent by a clock that was ahead", async () => {
+    let now = NOW + 24 * 3_600_000;
+    const { io: x } = io({ now: () => now, fetchLightningKm: async () => 5, fetchIncomingStorms: async () => [storm()] });
+    const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places: [{ id: "home", name: "Home", lat: 35.4, lon: -97.5 }] });
+    const told = async () => (await checkLightning(c, x)).length + (await checkStorms(c, x)).length;
+    expect(await told()).toBe(2);
+    now = NOW;
+    expect(await told()).toBe(2);
+    // A little behind is only a clock that was set right.
+    now = NOW - 4 * 60_000;
+    expect(await told()).toBe(0);
+  });
+
+  it("tells with the next check what the device refused", async () => {
+    let refuses: "no" | "throws" | null = "no";
+    const { io: x } = io({
+      fetchLightningKm: async () => 5, fetchIncomingStorms: async () => [storm()],
+      notify: () => {
+        if (refuses === "throws") throw new Error("not now");
+        return !refuses;
+      },
+    });
+    const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places: [{ id: "home", name: "Home", lat: 35.4, lon: -97.5 }] });
+    const told = async () => (await checkLightning(c, x)).length + (await checkStorms(c, x)).length;
+    expect(await told()).toBe(0);
+    refuses = "throws";
+    expect(await told()).toBe(0);
+    refuses = null;
+    expect(await told()).toBe(2);
+    expect(await told()).toBe(0);
+  });
+
   it("doesn't take to work what only a saved place was told", async () => {
     const { io: x } = io({ fetchLightningKm: async () => 5 });
     const check = async (places: WatchConfig["places"]) => (await checkLightning(cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places }), x)).map((n) => n.title);

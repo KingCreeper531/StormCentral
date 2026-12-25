@@ -44,7 +44,7 @@ final class StormRules {
     private static int told(JSONObject seen, String placeId, double lat, double lon, JSONObject s, long now) {
         int told = -1;
         for (String name : names(s)) {
-            told = Math.max(told, told(seen, placeId, lat, lon, ":" + name, danger(s), now - REPEAT_MS));
+            told = Math.max(told, told(seen, placeId, lat, lon, ":" + name, danger(s), now, REPEAT_MS));
         }
         return told;
     }
@@ -57,20 +57,30 @@ final class StormRules {
         return new JSONArray().put(now).put(danger).put(spot);
     }
 
+    /** Ten miles from where it was told, somebody may be in another storm. */
+    private static final double AWAY_KM = 16;
+    /** Then it's told again after a quarter of an hour: not at every check on a drive along with one. A minute less, since the checks come about that far apart. */
+    private static final long AWAY_MS = 14 * 60_000L;
+    /** A note from later than this was made by a clock that was ahead. It would keep a place silent until then. */
+    private static final long AHEAD_MS = 5 * 60_000L;
+
     /**
-     * What a place was told of lightning ({@code what} "") or a storm (":storm") after {@code since}, itself or where it is
-     * under another id: a place that was just saved isn't told again (toldOf in lib/alerting/watch.ts). How dangerous it
-     * looked, {@code unknown} where that wasn't kept, or -1.
+     * What a place was told of lightning ({@code what} "") or a storm (":storm") in the last {@code forMs}, itself or where
+     * it is under another id: a place that was just saved isn't told again. Of lightning its own counts for a quarter of an
+     * hour ten miles on; another storm has a name of its own (toldOf in lib/alerting/watch.ts). How dangerous it looked, {@code unknown} where that wasn't kept, or -1.
      */
-    static int told(JSONObject notes, String place, double lat, double lon, String what, int unknown, long since) {
+    static int told(JSONObject notes, String place, double lat, double lon, String what, int unknown, long now, long forMs) {
         int told = -1;
         for (Iterator<String> it = notes.keys(); it.hasNext(); ) {
             String key = it.next();
-            if (seenAt(notes, key) <= since) continue;
+            long ago = now - seenAt(notes, key);
+            if (ago >= forMs || ago < -AHEAD_MS) continue;
             JSONArray v = notes.optJSONArray(key);
             String spot = v == null ? "" : v.optString(2);
-            if (!key.equals(place + what) && !(key.endsWith(what) && !spot.isEmpty() && WarningRules.isAt(spot, lat, lon))) continue;
-            told = Math.max(told, v != null ? v.optInt(1, 0) : unknown);
+            boolean counts = key.equals(place + what)
+                    ? !what.isEmpty() || spot.isEmpty() || ago < AWAY_MS || WarningRules.kmFrom(spot, lat, lon) <= AWAY_KM
+                    : key.endsWith(what) && !spot.isEmpty() && WarningRules.isAt(spot, lat, lon);
+            if (counts) told = Math.max(told, v != null ? v.optInt(1, 0) : unknown);
         }
         return told;
     }

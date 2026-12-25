@@ -416,7 +416,7 @@ final class WarningRules {
     }
 
     /** How far a place is from a spot that something was told at ("35.222,-97.440"). An unknown one is nowhere near. */
-    private static double kmFrom(String spot, double lat, double lon) {
+    static double kmFrom(String spot, double lat, double lon) {
         String[] at = spot.split(",");
         try {
             double dy = (lat - Double.parseDouble(at[0])) * 111.195;
