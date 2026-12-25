@@ -132,13 +132,13 @@ def slope(x, a, g, across, deep, need):
 
 
 @njit(cache=True)
-def shear(v, need):
+def shear(v, need, across=2500.0):
     na, ng = v.shape
     out = np.full((na, ng), np.nan, np.float32)
     for a in range(na):
         for g in range(ng):
             if v[a, g] == v[a, g]:
-                out[a, g] = slope(v, a, g, 2500.0, 750.0, need)[0]
+                out[a, g] = slope(v, a, g, across, 750.0, need)[0]
     return out
 
 

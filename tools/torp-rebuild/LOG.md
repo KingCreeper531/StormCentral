@@ -36,6 +36,7 @@ Every try, also the failed ones. Times UTC.
 - **Where the model is weak** (fold 2015, all points, 40 trees): tornado points over 0.006 against automatic objects without a tornado: area 0.89, EF1 and more 0.92. But 13 of 100 points are under 0.006 and count as 0%. Automatic objects within 5 km of a tornado: 0.88; at 5 to 10 km 0.79, at 10 to 15 km 0.76, at 15 to 20 km 0.68. The paper calls all of them tornadic. The whole: 0.80.
 - **Fixed before the test:** both ways learn from all 62,405 volumes with 500 trees, mask 0; both are counted once on 2017 and 2018 against FAITHFUL.md, and the one that counts is "all points".
 - **The one test, 09:36 UTC: fallen short** (RESULT.md). Area 0.816 (needed 0.87), best CSI 0.25 (0.33), and the highest reflectivity instead of the highest shear leads. The paper's own two rounds: area 0.61.
+- **The one repair** (allowed by the parent session, 09:49 UTC). Reason, found by the keeper on the learning years: our azimuthal shear is 1.5 to 2 times smaller than the paper's. I had seen 84 instead of 92 of 100 on the first night and hadn't followed it up. Step 1: window and smoothing by the paper's counts alone, rule in scale.py, written before the count. Step 2: the mask at reports, and the way of learning, by the number of settle.py. Then a stop: the last test only if the learning years come near the limits.
 
 # What comes next
-Open, the parent session decides: one repair is allowed, but no clear reason for one has been found; or asking the authors. The tables are on `torp-rebuild-data`, `rest` too now.
+Step 1, step 2, report. If it still falls short: write it up as it is, no further try.
