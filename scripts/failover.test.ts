@@ -19,9 +19,10 @@ for a in "$@"; do case "$a" in /dev/fd/* | @/dev/fd/*) said+=" $(cat "\${a#@}")"
 echo "$said" >>${dir}/said
 case "$said" in
   *ntfy.sh*) while [ "$1" != -d ]; do shift; done; echo "$2" >>${dir}/told ;;
+  *backup.test/api/health*) cat ${dir}/backup 2>/dev/null || exit 22 ;;
   *api/health*) cat ${dir}/health 2>/dev/null || exit 22 ;;
   *"-X "*) echo "$*" >>${dir}/changed; echo '{"success":true}' ;;
-  *) echo '{"success":true,"result":[{"type":"A","content":"192.0.2.1","proxied":true,"id":"r"}]}' ;;
+  *) if [ -f ${dir}/on-backup ]; then echo '{"success":true,"result":[{"type":"CNAME","content":"backup.test","proxied":true,"id":"r"}]}'; else echo '{"success":true,"result":[{"type":"A","content":"192.0.2.1","proxied":true,"id":"r"}]}'; fi ;;
 esac
 `,
     { mode: 0o755 },
@@ -74,6 +75,7 @@ describe.skipIf(process.platform !== "linux")("vps/failover.sh", () => {
   });
 
   it("shows other users of the server neither the token nor the topic", () => {
+    writeFileSync(path.join(dir, "backup"), '{"ok":true}');
     minutes(3, null);
     // All a list of processes has of it, and what reached curl.
     expect(lines("args").join("\n")).not.toMatch(/the-token|the-topic/);
@@ -90,10 +92,37 @@ describe.skipIf(process.platform !== "linux")("vps/failover.sh", () => {
   });
 
   it("still moves the app to the backup after three minutes without it", () => {
+    writeFileSync(path.join(dir, "backup"), '{"ok":true,"host":"vercel"}');
     minutes(2, null);
     expect(lines("changed")).toEqual([]);
     minutes(1, null);
     expect(lines("changed")).toEqual([expect.stringContaining('"content":"backup.test"')]);
     expect(lines("told")).toEqual([expect.stringMatching(/runs on the backup/)]);
+  });
+
+  it.each([["says nothing", null], ["is switched off, with a page of its host", "<html>This deployment is paused</html>"], ["isn't well", '{"ok":false}']])("doesn't move it to a backup that %s, and says so once", (_, says) => {
+    if (says) writeFileSync(path.join(dir, "backup"), says);
+    minutes(9, null);
+    expect(lines("changed")).toEqual([]);
+    expect(lines("told")).toEqual([expect.stringMatching(/^SERVER DOWN, COPY DEAD, NOTHING SWITCHED: .*\(backup\.test\) doesn't say it's well\./)]);
+    // The next time the server is down it's told again; and a backup that is back by then is used.
+    minutes(1, push("off"));
+    minutes(3, null);
+    expect(lines("told")).toHaveLength(2);
+    writeFileSync(path.join(dir, "backup"), '{"ok":true}');
+    minutes(1, null);
+    expect(lines("changed")).toEqual([expect.stringContaining('"content":"backup.test"')]);
+  });
+
+  it("leaves a backup that dies while it's in use, not for one lost answer", () => {
+    writeFileSync(path.join(dir, "on-backup"), "");
+    writeFileSync(path.join(dir, "backup"), '{"ok":true}');
+    minutes(5, null);
+    rmSync(path.join(dir, "backup"));
+    minutes(2, null);
+    expect(lines("changed")).toEqual([]);
+    minutes(1, null);
+    expect(lines("changed")).toEqual([expect.stringContaining('"content":"192.0.2.1"')]);
+    expect(lines("told")).toEqual([expect.stringMatching(/^SERVER DOWN, COPY DEAD, THE ADDRESS LEAVES THE COPY: /)]);
   });
 });
