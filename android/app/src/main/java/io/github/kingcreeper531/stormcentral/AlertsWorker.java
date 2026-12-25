@@ -890,6 +890,12 @@ public final class AlertsWorker extends Worker {
         return worst;
     }
 
+    /** The soonest storm, when it isn't the one that is told and wasn't told yet: it's named beside it. Null else. */
+    private static JSONObject stormToldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, long now) {
+        JSONObject s = storms.optJSONObject(0);
+        return s != null && s != told && stormTold(seen, placeId + ":" + str(s, "id"), s, now) < 0 ? s : null;
+    }
+
     /** For each place, a strong storm due within the hour (from our server; see stormToAnnounce), announced once. */
     private static int checkStorms(Context ctx, JSONObject cfg, String server, List<Place> places, long now) throws Exception {
         JSONObject seen = readJson(ctx, STORMS_SEEN);
@@ -907,8 +913,10 @@ public final class AlertsWorker extends Worker {
             }
             JSONObject s = stormToAnnounce(storms, seen, p.id, now);
             if (s == null) continue;
-            String key = p.id + ":" + str(s, "id");
-            seen.put(key, new JSONArray().put(now).put(stormDanger(s)));
+            // The soonest may be here before the next check: one notification names both.
+            JSONObject first = stormToldFirst(storms, s, seen, p.id, now);
+            seen.put(p.id + ":" + str(s, "id"), new JSONArray().put(now).put(stormDanger(s)));
+            if (first != null) seen.put(p.id + ":" + str(first, "id"), new JSONArray().put(now).put(stormDanger(first)));
 
             boolean tvs = !str(s, "tvs").isEmpty();
             int level = s.optInt("level", 0);
@@ -933,6 +941,10 @@ public final class AlertsWorker extends Worker {
             int eta = Math.max(1, s.optInt("etaMin", 1));
             StringBuilder body = new StringBuilder(Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
                     "time", WarningText.clock(arrives, TimeZone.getDefault(), es, h24), "n", roundMinutes(eta)));
+            if (first != null) {
+                body.append(" ").append(Lang.fill(Lang.pick(es, "Another storm gets here first, around {time} (in about {n} min).", "Antes llega otra tormenta, cerca de las {time} (en unos {n} min)."),
+                        "time", WarningText.clock(first.optLong("arrivesAt", now), TimeZone.getDefault(), es, h24), "n", roundMinutes(Math.max(1, first.optInt("etaMin", 1)))));
+            }
             if (hail >= 0.5) {
                 String size = inches(cfg) ? (Math.round(hail * 100) / 100.0) + " in" : Math.round(hail * 25.4) + " mm";
                 body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
