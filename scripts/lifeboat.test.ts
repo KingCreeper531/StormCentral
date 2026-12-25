@@ -6,7 +6,7 @@ import checks from "../src/lib/alerting/reader-checks.json";
 import { readAlerts, type RawAlertFeature } from "../src/lib/alerts";
 import { ES } from "../src/lib/i18n/es";
 import { addWords, translator } from "../src/lib/i18n/core";
-import { ask, EVERY_MS, forCounty, groups, isDue, nameOf, NotCovered, questions, radarPicture, stateNumber, untilOf, wordOf, type Answer } from "../src/lifeboat/ask";
+import { ask, EVERY_MS, forCounty, groups, floodMeans, isDue, nameOf, NotCovered, questions, radarPicture, stateNumber, untilOf, wordOf, type Answer } from "../src/lifeboat/ask";
 import { LIFEBOAT } from "../src/lifeboat/words";
 import { US_STATES } from "../src/lib/us-states";
 import floods from "./lifeboat-floods.json";
@@ -37,7 +37,7 @@ describe("the lifeboat page", () => {
   });
 
   it("is one small file that needs nobody but the weather service", () => {
-    expect(gzipSync(made.html).length).toBeLessThan(33_000);
+    expect(gzipSync(made.html).length).toBeLessThan(35_000);
     expect(made.html).not.toMatch(/<script[^>]+src=|<link[^>]+stylesheet|@import/);
     const hosts = new Set([...made.html.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]));
     expect([...hosts].sort()).toEqual(["api.weather.gov", "app.stormcentralwx.com", "forecast.weather.gov", "opengeo.ncep.noaa.gov", "radar.weather.gov", "www.weather.gov"]);
@@ -173,14 +173,21 @@ describe("what it says", () => {
   });
 
   it("says of real floods how long they last, and never puts them under \"Also out\"", () => {
-    // Morris County, New Jersey, on December 25, 2026, cut short. All three messages run out that evening; none of the floods does.
+    // Morris County, New Jersey, on December 25, 2026. All three messages run out that evening; none of the floods does.
     const now = Date.parse("2026-12-25T11:30:00Z");
     const { alerts } = readAlerts(floods as unknown as RawAlertFeature[], now);
     expect(forCounty(floods, "NJC027")).toHaveLength(3);
     addWords("es", ES);
     const said = (lang: "en" | "es") => alerts.map((a) => untilOf(a, "America/New_York" as never, now, translator(lang)));
-    expect(said("en")).toEqual(["until further notice", "from 7:00 AM EST until Sun 10:00 PM EST", "until Sat 10:00 AM EST"]);
-    expect(said("es")[0]).toBe("hasta nuevo aviso");
+    expect(said("en")).toEqual(["until Sat 10:00 AM EST", "until further notice", "from 7:00 AM EST until Sun 10:00 PM EST"]);
+    expect(said("es")[1]).toBe("hasta nuevo aviso");
+    // Each by its river, not three times the same.
+    const names = (lang: "en" | "es") => alerts.map((a) => nameOf(a, translator(lang)));
+    expect(names("en")).toEqual(["Major flooding forecast: Pompton River at Pompton Plains", "Moderate flooding now: Rockaway River", "Minor flooding now: Passaic River at Millington"]);
+    expect(names("es")[0]).toMatch(/Pompton River.*Pompton Plains$/);
+    expect(floodMeans(alerts[0]!, now, translator("en"))).toBe("Flood Warning. Highest this morning. It's flooding already. Many buildings and roads can be under water.");
+    expect(floodMeans(alerts[0]!, now, translator("es"))).toMatch(/^Aviso de inundación\. .+/);
+    expect(floodMeans(readAlerts([alert("Tornado Warning")], NOW).alerts[0]!, NOW, translator("en"))).toBe("");
     const all = [...alerts, ...readAlerts([alert("Tornado Warning"), alert("Wind Advisory")], NOW).alerts];
     const { slabs, warnings, others } = groups(all);
     expect([slabs, warnings, others].map((g) => g.map((a) => a.event))).toEqual([["Tornado Warning"], Array(3).fill("Flood Warning"), ["Wind Advisory"]]);
