@@ -173,6 +173,20 @@ describe("announceNew", () => {
     expect(announceNew([alert("3", "Tornado Warning", { references: ["1", "2"] })], said, NORMAN, say)).toBeNull();
   });
 
+  it("says no time of the device's before the place's zone is known, and the end once it is", () => {
+    const said: Said = { ends: {}, levels: {} };
+    const a = alert("1", "Tornado Warning", { source: "eccc" });
+    const unknown = { ...say, timeZone: null };
+    expect(announceNew([a], said, NORMAN, unknown)).toMatch(/^Tornado Warning\. Take cover now\. Norman is inside/);
+    expect(announceLonger([a], said, NORMAN, unknown)).toBeNull();
+    expect(announceNew([a], said, NORMAN, say)).toBeNull();
+    expect(plain(announceLonger([a], said, NORMAN, say)!)).toBe("Tornado Warning red, until 8:00 PM.");
+    expect(announceLonger([a], said, NORMAN, say)).toBeNull();
+    // Somebody who chose the device's zone hears it at once.
+    setTimePrefs({ clock: "auto", zone: "device" });
+    expect(plain(announceNew([alert("2", "Tornado Warning")], { ends: {}, levels: {} }, NORMAN, unknown)!)).toMatch(/^Tornado Warning until 8:00 PM\./);
+  });
+
   it("speaks up again when it became worse, or for another warning", () => {
     const said: Said = { ends: {}, levels: {} };
     announceNew([alert("1", "Tornado Warning")], said, NORMAN, say);
