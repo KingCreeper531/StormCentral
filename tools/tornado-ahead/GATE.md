@@ -111,3 +111,17 @@ tornado-scans found it from `control.json` and learning days alone, without any 
 A and B rise at every step. **The control has one small step down below 0.05** (3.1 to 2.9; difference −0.2, 99% range over days −1.3 to 1.0) and hardly rises there (highest minus lowest 0.5, 99% −0.7 to 1.8). By the letter of the agreement that goes to the keeper before the count. For A and B the numbers flatter a little: the pass kept was chosen on the same left-out fold. A isn't ahead of B here; that isn't the gate, but it is seen before it and is written down for that reason.
 
 **The keeper's answer (2026-12-25 02:05 UTC):** count once with `nets2/` as it stands, rule unchanged; a flat control is right below 0.05. A decides. If A fails, B is not a second chance; if both pass, the simpler one may be a question for later.
+
+## THE GATE IS COUNTED, once (2026-12-25 02:07 UTC): **PASSED**
+Scores: `scores2.parquet` of tornado-scans-scores, commit 42c47976, SHA-256 6582b0cd…, made by tornado-scans without the truth. Everything printed is in `gate-count.txt`. 664 rows with a tornado 3 to 30 minutes ahead (273 tornadoes, 35 days), 3,700 without. In how many of 100 pairs with the same final chance of path 1 is the score higher for the one with a tornado to come (50 says nothing):
+
+| | all | 99% range | without the three biggest days | 99% range |
+|---|---|---|---|---|
+| **A, three looks** | **66.7** | 58.1 to 72.8 | 63.8 | 53.9 to 74.0 |
+| B, one look | 64.5 | 56.2 to 70.8 | 62.5 | 52.1 to 73.0 |
+| new control, no pictures | 54.1 | 47.6 to 60.4 | 53.2 | 46.0 to 63.2 |
+| old control | 47.7 | 43.8 to 52.6 | 48.5 | 42.3 to 55.1 |
+
+A minus the new control: +12.5 (99% 5.0 to 19.9), without the three biggest days +10.6 (1.8 to 20.7), with all three looks +13.1 (5.4 to 20.6). All six conditions met. Learned on 2020 to 2022 only, counted on 2023 to 2025: the nearest learning day is 26 days from any gate day.
+
+**What it doesn't say:** that marks get better. These are pairs with the same chance, not marks. What the older looks add isn't shown: A is 2.2 ahead of B and no range was named or counted for that. A also tells a tornado on the ground from an ordinary storm about as well (66.5, 99% 60.0 to 70.0), so it isn't a sign of "still to come" alone. Tries: seven of ten.
