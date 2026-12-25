@@ -1,0 +1,11 @@
+{
+ "rotation_at_least_m_s": 10,
+ "within_km_of_the_expected_place": 15,
+ "step_from_the_rotation_km": {
+  "ahead": 0.03,
+  "right": 0.59
+ },
+ "learned_on": "663 open days, October 2020 to December 2022",
+ "right_marks_there": 449,
+ "today": 426
+}

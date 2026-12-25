@@ -93,3 +93,15 @@ Right marks at 2.7 a day against today's place (1,790 marks, 426 right, 248 of t
 **Not tested:** idea 6's own marks, the 140 days, other numbers of marks, a smaller circle, the mark moved again with each new scan.
 
 Files: `place_read.py`, `place_count.py`, `place_ceiling.py`, `place_seen.py`, `place_near.py`, `test_place.py`; what they printed: `place-count.txt`, `place-ceiling.txt`, `place-seen.txt`, `place-near.txt`.
+
+## The keeper: a) is a lead for a later version (04:04 UTC)
+Above zero at 90%, also without the three biggest days, on left-out folds. **Not for tonight's joined version.** For the version after it: one try, unchanged, told as a gain of the place, with ProbTor's marks moved the same way. b) is closed.
+
+**The one setting, picked on all 663 learning days (`place-setting.json`), so that nobody chooses again:**
+- **Which rotation:** in the lowest tilt of the newest scan that was there (at most 12 minutes old), the strongest one within **15 km** of the expected place (`at_tornado`, carried to the same moment), if it has **10 m/s or more**. Its strength is the weaker of the two lowest tilts, as `place_read.py` measures it.
+- **Where the mark stands:** the rotation's middle, carried on to the mark's moment with the list's motion, then **0.03 km ahead and 0.59 km to the right** of that motion. It isn't moved by `at_tornado` again.
+- **Motion:** the list's, as today.
+- **No such rotation, or no scan:** today's place.
+- **What there is to expect:** on left-out folds +17 of 426. The +23 with this setting on all days is too good, because it was picked on them.
+
+15 km was the widest reach that was tried and 10 m/s the lowest speed, so the best may lie beyond both. That wasn't tried and would be a new try.
