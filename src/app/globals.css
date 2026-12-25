@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Lists of class names, not uses of them. */
+@source not "../lib/class-merge.ts";
+@source not "../lib/class-merge.test.ts";
 
 /*
  * Storm Central design tokens — see docs/DESIGN.md.
