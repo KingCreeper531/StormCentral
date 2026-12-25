@@ -8,7 +8,7 @@ def get(url):
     for k in range(4):
         r = subprocess.run(['curl', '-sS', '-f', '-m', '290', url], capture_output=True, text=True)
         if r.returncode == 0 and ',' in r.stdout[:300]: return r.stdout
-        time.sleep(15 * (k + 1))
+        time.sleep(60 * (k + 1))
     print('FAILED', url, r.stderr[:100], flush=True)
 def keep(name, make):
     path = f'{OUT}/{name}'

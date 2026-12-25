@@ -79,3 +79,11 @@ December 25, 2026, before the first count: Kalispell and Yuma under their presen
 - The Blend got new versions in these years; every year is shown by itself.
 - An airport isn't a town, and the Blend isn't every app's forecast.
 - 240 rain periods a year share the same weather over many places: that's why whole blocks of days are drawn.
+
+## How the closed years are judged (written before they were opened)
+`verdict.py` holds the tables of 2022 and 2024 together against the rules above and prints yes or no; each year is shown by itself and decides nothing.
+- High: day 8 to 10. Low: day 9 to 11, but `count.py` stops at day 10 for all places together, so an 11 can't come out. Rain: day 7 to 9.
+- San Diego, San Francisco, Los Angeles, Brownsville, New Orleans and Abilene against the middle place.
+- The ranges: a day ahead with fewer than 75 of 100 inside missed because the range was too narrow, one with more than 85 because it was too wide. Both count as a miss. If the
+  range fails only by being too wide, it's told like that: it didn't hold, but it promised too little, not too much. The high of day 1 stands at 85.2 on the open years already.
+- "Clearly better" is a bar of our own (20 and 10%); it's named wherever the days are told. The answer for rain is for a chance in 12 hours, not for a whole day.

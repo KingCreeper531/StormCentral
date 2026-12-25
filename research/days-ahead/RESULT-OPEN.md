@@ -5,7 +5,7 @@ of a high or a low, 2,117,769 of rain in 12 hours, each day from 1 to 11 days ah
 
 ## The test of the days came first
 What came, moved by a day either way or in its place: highs one day ahead 5.2, **1.98**, 5.2 °F off, and at each of the 104 places the right day is
-the best one. Lows two days ahead 4.2, **2.5**, 4.9. Rain moved by -12, -2, -1, 0, 1, 2, 12 hours: 0.126, 0.074, 0.072, **0.072**, 0.073, 0.076, 0.129.
+the best one. Lows two days ahead 4.2, **2.5**, 4.9. Rain moved by -12, -2, -1, 0, 1, 2, 12 hours: 0.1260, 0.0739, 0.0722, **0.0720**, 0.0733, 0.0760, 0.1292.
 
 ## The three answers, to be tested once on 2022 and 2024
 | | clearly better than the usual until | still a little better until |
@@ -18,11 +18,11 @@ They hold if the closed years give the same day or the one beside it.
 
 | Day ahead | High off by (°F) | the usual | gain (range) | Low off by | gain (range) | Rain: gain (range) |
 |---|---|---|---|---|---|---|
-| 1 | 2.0 | 7.1 | 72% (71–73) | | | 51% (49–53) |
+| 1 | 2.0 | 7.1 | 72% (71–73) | | | 51% (48–53) |
 | 3 | 2.5 | 7.1 | 64% (63–66) | 2.6 | 56% (54–57) | 40% (37–42) |
-| 5 | 3.3 | 7.1 | 54% (52–55) | 3.1 | 48% (47–50) | 28% (26–30) |
+| 5 | 3.3 | 7.1 | 53% (52–55) | 3.1 | 48% (47–50) | 28% (26–30) |
 | 7 | 4.4 | 7.1 | 38% (36–41) | 3.7 | 37% (35–39) | 15% (14–17) |
-| 8 | 4.9 | 7.1 | 31% (29–34) | 4.1 | 31% (29–34) | 11% (9–12) |
+| 8 | 4.9 | 7.1 | 31% (29–33) | 4.1 | 31% (29–34) | 11% (9–12) |
 | 9 | 5.4 | 7.1 | 24% (22–26) | 4.4 | 26% (24–28) | 7% (6–9) |
 | 10 | 5.8 | 7.1 | 18% (15–20) | 4.7 | 20% (18–22) | 5% (4–6) |
 | 11 | 6.1 | 7.1 | 13% (11–16) | 5.0 | 16% (14–18) | 3% (2–4) |
