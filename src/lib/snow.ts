@@ -6,7 +6,7 @@
  * weak spot: of 101 cases with 6 inches or more, 21 went over the top of the range.
  */
 import type { Forecast } from "./api/open-meteo";
-import { todayIndex } from "./weather/view";
+import { todayIndex } from "./weather/day-view";
 
 /** In inches of the amount, tomorrow and the day after: [slope, add] of the line one in ten stays under, and of the one nine in ten do. */
 const LINES = [
@@ -16,6 +16,9 @@ const LINES = [
 /** Less than this (inches) isn't said: a quarter of those days or more had none. */
 const LEAST = 1;
 const CM = 2.54;
+
+/** Alerts whose text can name an amount of snow (./snow-warning, which only then has to be read). */
+export const WINTER = /snow|winter|blizzard|ice storm/i;
 
 export interface SnowRange {
   /** Index into `f.daily`. */

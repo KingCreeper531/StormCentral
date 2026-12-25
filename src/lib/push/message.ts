@@ -69,7 +69,8 @@ function alertOf(o: Packed): WeatherAlert {
     f & 2 && "FLASH FLOOD EMERGENCY.",
     f & 4 && "PARTICULARLY DANGEROUS SITUATION.",
     f & 8 && "UNTIL FURTHER NOTICE.",
-    f & 768 && `* WHAT...${f & 512 ? "MAJOR" : "MODERATE"} FLOODING.`,
+    // A flood's own lines, from which its river and its crest are read. They say how bad it is, too.
+    typeof o.b === "string" ? o.b : f & 768 && `* WHAT...${f & 512 ? "MAJOR" : "MODERATE"} FLOODING.`,
   ];
   if (f & 48) parameters.tornadoDetection = [f & 16 ? "OBSERVED" : "POSSIBLE"];
   if (f & 64) parameters[/thunderstorm/i.test(name) ? "thunderstormDamageThreat" : "flashFloodDamageThreat"] = ["CONSIDERABLE"];
@@ -81,7 +82,8 @@ function alertOf(o: Packed): WeatherAlert {
       id,
       event: name,
       headline: typeof o.h === "string" ? o.h : null,
-      sent: iso(sent),
+      // In the place's own time: "tomorrow" in the text goes by it.
+      sent: iso(sent, o.b ? o.u : undefined),
       effective: iso(sent),
       ...(typeof o.o === "number" && { onset: iso(o.o, o.w ?? o.u) }),
       expires: ends ?? iso(sent),

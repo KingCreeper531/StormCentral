@@ -12,7 +12,8 @@
  * failing the whole feed.
  */
 import type { LatLon } from "../geo";
-import { cellSeverity, MESO_RANK } from "./cell-track";
+import { MESO_RANK } from "./cell-track";
+import { cellSeverity } from "./cell-path";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
 

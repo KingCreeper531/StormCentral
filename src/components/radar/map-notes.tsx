@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
-import { useIntlTimes } from "@/hooks/queries";
+import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
@@ -18,6 +18,7 @@ import { LayerPart } from "../map/layers/layer-part";
 import { floodKey } from "./flood-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
+import { ToldOnce, type OnceNote } from "../ui/told-once";
 import { useLoop } from "./loop-context";
 import { GroundNote } from "./ground-note";
 import { NextHour } from "./next-hour-parts";
@@ -82,12 +83,17 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   // Where the browser can't repaint pictures, the layer leaves Canada's out (intl-radar-layer).
   const canRecolor = useCanRecolor();
   const unpainted = !canRecolor && d.layers.intlRadar && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]).filter((r) => r.beyondNoaa) : [];
-  const ahead = loop.frames[loop.index];
-  // The model ends near the border; our estimate goes as far as NOAA's radar.
-  const inCanada = !ahead?.nowcast && loop.area === "conus" && inView && !lower48InView(at);
-  // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
-  const left = ahead?.nowcast ? loop.without : ahead?.forecast ? [...loop.beside.map((b) => b.id), ...(inCanada ? ["eccc"] : [])] : [];
-  const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
+  /** What one picture of the loop can't show. `about`: which of these it is, whatever its words. `ear`: for who can't see the stripes. */
+  const lacks = (f: (typeof loop.frames)[number] | undefined): (OnceNote & { ear?: string }) | null => {
+    // The model ends near the border; our estimate goes as far as NOAA's radar.
+    const inCanada = !f?.nowcast && loop.area === "conus" && inView && !lower48InView(at);
+    // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
+    const left = f?.nowcast ? loop.without : f?.forecast ? [...loop.beside.map((b) => b.id), ...(inCanada ? ["eccc"] : [])] : [];
+    const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
+    if (others.length) return { about: `left ${others.join()}`, text: t("The forecast on the map leaves out {places}.", { places: list(others) }) };
+    if (f?.forecast && !f.nowcast && loop.pastNoaa) return { about: "edge", text: t("Past the edge of NOAA's radar the map has no forecast.") };
+    return isStriped(f) ? { about: "striped", text: brief ? t("Striped: unknown. It may rain.") : t("Striped: what moves in there comes from beyond what the radar shows. It may rain."), ear: t("Part of the estimate is unknown. It may rain there.") } : null;
+  };
   const text =
     // The place by its name from the first moment, before the map has told where it looks.
     loop.unavailable === "nowhere" && !(unseen && (inView || !bbox))
@@ -104,21 +110,22 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
             ? t("The radar for {places} couldn't be loaded.", { places: list(unpainted.map((r) => r.country)) })
           : loop.missing.length
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
-            : others.length
-              ? t("The forecast on the map leaves out {places}.", { places: list(others) })
-              : ahead?.forecast && !ahead.nowcast && loop.pastNoaa
-                ? t("Past the edge of NOAA's radar the map has no forecast.")
-                : isStriped(ahead)
-                  ? brief ? t("Striped: unknown. It may rain.") : t("Striped: what moves in there comes from beyond what the radar shows. It may rain.")
-                  : null;
+            : null;
+  const seen = text ?? lacks(loop.frames[loop.index])?.text;
+  // These come and go with the pictures. Spoken where they stand they'd be heard again on every pass of the loop, also
+  // under a tornado warning: a screen reader is told once, by the whole loop.
+  const told = text ? [] : [...new Map(loop.frames.flatMap((f) => lacks(f) ?? []).map((n) => [n.about, { about: `${n.about} ${loc.lat},${loc.lon}`, text: n.ear ?? n.text }])).values()];
   return (
-    text && (
-      // Under a warning with very large text, on the smallest phones and held sideways, no room is left beside the place: then it's only read out.
-      <p role="status" className={cn(NOTE, brief && "max-[15rem]:px-[10px] max-[15rem]:py-[6px] max-[11rem]:sr-only [@media(max-height:13.5rem)]:sr-only")}>
-        <CircleAlert className={cn("mt-px size-3.5 shrink-0 text-caution", brief && "max-[15rem]:hidden")} aria-hidden />
-        <span>{text}</span>
-      </p>
-    )
+    <>
+      <ToldOnce notes={told} />
+      {seen && (
+        // Under a warning with very large text, on the smallest phones and held sideways, no room is left beside the place: then it's only read out.
+        <p role={text ? "status" : undefined} className={cn(NOTE, brief && "max-[15rem]:px-[10px] max-[15rem]:py-[6px] max-[11rem]:sr-only [@media(max-height:13.5rem)]:sr-only")}>
+          <CircleAlert className={cn("mt-px size-3.5 shrink-0 text-caution", brief && "max-[15rem]:hidden")} aria-hidden />
+          <span>{seen}</span>
+        </p>
+      )}
+    </>
   );
 }
 

@@ -1,0 +1,34 @@
+/** The code that reads flood warnings (lib/rivers), once the first one is there: until then they go by their plain names. */
+import { useEffect, useSyncExternalStore } from "react";
+import type { WeatherAlert } from "./api/types";
+import type { Translator } from "./i18n/core";
+import { eventName } from "./i18n/nws-events";
+
+type Rivers = typeof import("./rivers");
+type Read = Pick<WeatherAlert, "event"> & Partial<Pick<WeatherAlert, "description" | "sent">>;
+const told = new Set<() => void>();
+let part: Rivers | undefined;
+let asked: Promise<unknown> | undefined;
+export const loadRivers = () =>
+  (asked ??= import("./rivers").then(
+    (m) => ((part = m), told.forEach((tell) => tell())),
+    // The next page or list with one asks again.
+    () => (asked = undefined),
+  ));
+
+const listen = (tell: () => void) => (told.add(tell), () => void told.delete(tell));
+/** Asks for it when one of these is a flood warning, and draws again once it's here. */
+export function useRivers(alerts: readonly Read[]) {
+  const wanted = alerts.some((a) => a.event === "Flood Warning" && a.description);
+  useEffect(() => void (wanted && loadRivers()), [wanted]);
+  return useSyncExternalStore(listen, () => part, () => undefined);
+}
+
+const readable = (a: Read): a is WeatherAlert => !!a.description;
+/** "Major flooding forecast: Passaic River at Pine Brook", or the name as it is. */
+export const withRiver = (name: string, a: Read, t: Translator) => (part && readable(a) ? part.withRiver(name, a, t) : name);
+/** What stands under that: the warning's official name, when it's highest, and what that means. Null where it isn't known. */
+export function floodMeaning(a: Read, now: number, t: Translator) {
+  const under = part && readable(a) && part.underName(a, now, t);
+  return under ? `${eventName(t.lang, a.event)}. ${under}` : null;
+}

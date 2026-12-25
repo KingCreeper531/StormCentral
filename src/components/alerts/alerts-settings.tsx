@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { searchPlaces } from "@/lib/api/open-meteo";
+import { searchPlaces } from "@/lib/api/open-meteo-more";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
-import { nobodyWarns } from "@/lib/abroad";
+import { nobodyWarns } from "@/lib/abroad-words";
 import { canadaLate, lastCanadaCheck, looksCanadian, type CanadaCheck } from "@/lib/alerting/canada-check";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
@@ -34,7 +34,8 @@ import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { PlaceCredit } from "../ui/place-credit";
 import { Button, IconButton } from "../ui/button";
-import { EmptyState, Skeleton, Toggle } from "../ui/misc";
+import { EmptyState, Skeleton } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
@@ -207,7 +208,7 @@ function CanadaPart({ watched, native }: { watched: readonly SavedPlace[]; nativ
           { value: "fr", label: "Français" },
         ]}
       />
-      <p className="note mt-1.5">{t("For notifications. The app's pages have Canada's text in English.")}</p>
+      <p className="note mt-1.5">{t("For notifications and a warning's full text. The rest of the app stays as it is.")}</p>
       {!native && enabled && check && (
         <p role="status" className={cn("note mt-2", late && "font-medium text-ink")}>
           {late
@@ -381,7 +382,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
 
 /** Distance choices in the person's units, stored in km. */
 function distanceOptions(imperial: boolean, km: readonly number[]) {
-  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)} mi` : `${k} km` }));
+  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)}\u00a0mi` : `${k}\u00a0km` }));
 }
 
 const SELECT =

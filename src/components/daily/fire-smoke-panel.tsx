@@ -3,7 +3,8 @@
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
-import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
+import { useAlertsHere, useLocalAlerts } from "@/hooks/queries";
+import { useRecentPrecip, useWildfires } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useUsListTells } from "@/hooks/use-us-list";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
@@ -16,7 +17,8 @@ import { compassPoint } from "@/lib/geo";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { rainTotals } from "@/lib/rainfall";
-import { pm25ToAqi, usAqiCategory } from "@/lib/science/air";
+import { usAqiCategory } from "@/lib/science/air";
+import { pm25ToAqi } from "@/lib/science/pollen";
 import { cn } from "@/lib/utils";
 import { clockIn, dayFmtIn } from "@/lib/weather/view";
 import { useAddonsStore } from "@/store/addons-store";
@@ -144,7 +146,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
                   <span className="block">{t(smoke.detail)}</span>
                   {smoke.peak != null && smoke.now != null && smoke.peak > Math.max(15, smoke.now * 1.5) && smoke.peakTime && (
                     <span className="block font-semibold text-ink">
-                      {t("Worsening: up to {n} µg/m³ around {day} {time}", {
+                      {t("Worsening: up to {n}\u00a0µg/m³ around {day} {time}", {
                         n: Math.round(smoke.peak),
                         day: dayFmt.format(smoke.peakTime),
                         time: clockIn(f.timezone, smoke.peakTime, t.locale),

@@ -6,12 +6,11 @@
  */
 import type { Forecast } from "../api/forecast-shape";
 import type { NowWord } from "../aviation/word";
-import { isIce, isStorm } from "../day-chance";
+import { isIce, isSnow, isStorm } from "../day-chance";
 import { intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
-import { measuredNow } from "./view";
+import { measuredNow } from "./day-view";
 
 const isWet = (code: number | null | undefined): code is number => code != null && code >= 51;
-const isSnow = (code: number) => (code >= 71 && code <= 77) || code === 85 || code === 86;
 const OLDEST_MS = 3_600_000;
 /** Everything heavy, and the word without "heavy". */
 const LESS: Record<number, number> = { 55: 53, 57: 56, 65: 63, 67: 66, 75: 73, 82: 81, 86: 85 };

@@ -2,7 +2,7 @@
 
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { useMemo } from "react";
-import { useOutlook } from "@/hooks/queries";
+import { useOutlook } from "@/hooks/radar-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";

@@ -25,12 +25,12 @@ final class AlertReader {
 
     /** Every name there is, the most serious first (HAZARD_COLORS and baseRank in alerts.ts; alert-reader.test.ts holds the two together). */
     static final String[] NAMES = {
-            "Tornado Warning", "Tsunami Warning", "Extreme Wind Warning", "Hurricane Warning", "Storm Surge Warning", "Flash Flood Warning",
+            "Tornado Warning", "Tsunami Warning", "Extreme Wind Warning", "Hurricane Warning", "Typhoon Warning", "Storm Surge Warning", "Flash Flood Warning",
             "Severe Thunderstorm Warning", "Snow Squall Warning", "Blizzard Warning", "Tornado Watch", "Severe Thunderstorm Watch",
             "Special Marine Warning", "Dust Storm Warning", "Ice Storm Warning", "Winter Storm Warning", "Extreme Heat Warning",
             "Excessive Heat Warning", "Flood Warning", "High Wind Warning", "Red Flag Warning", "Shelter In Place Warning", "Evacuation Immediate",
             "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Fire Warning",
-            "Law Enforcement Warning", "Typhoon Warning", "Lake Effect Snow Warning", "Blowing Dust Warning", "Tropical Storm Warning",
+            "Law Enforcement Warning", "Lake Effect Snow Warning", "Blowing Dust Warning", "Tropical Storm Warning",
             "Avalanche Warning", "Earthquake Warning", "Volcano Warning", "Ashfall Warning", "Coastal Flood Warning", "Lakeshore Flood Warning",
             "High Surf Warning", "Extreme Cold Warning", "Wind Chill Warning", "Freeze Warning", "Hard Freeze Warning", "Local Area Emergency",
             "Child Abduction Emergency", "Mesoscale Discussion", "Mesoscale Precipitation Discussion", "Tsunami Watch", "Flash Flood Watch",
@@ -51,7 +51,7 @@ final class AlertReader {
     };
 
     /** Storms' kinds, and the watches and long dangers that count most, by the weather service's code and by that of weather radios. */
-    static final String CODES = "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement";
+    static final String CODES = "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;TYW:Typhoon Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement";
 
     private static final Map<String, Integer> KNOWN = new HashMap<>();
     private static final Map<String, String> CODED = new HashMap<>();
@@ -228,6 +228,12 @@ final class AlertReader {
         String type = text(p.opt("messageType"));
         String headline = text(p.opt("headline"));
         boolean cancels = type.isEmpty() ? LINE_OVER.matcher(line).find() || CANCELLED.matcher(headline).find() : type.toLowerCase(Locale.US).startsWith("cancel");
+
+        if (StatementHeadline.isStatement(event)) {
+            List<String> own = texts(params.opt("NWSheadline"));
+            String about = own.isEmpty() ? "" : StatementHeadline.of(own.get(0), text(p.opt("description")), text(p.opt("areaDesc")));
+            if (!about.isEmpty()) headline = about;
+        }
 
         JSONObject out = new JSONObject();
         out.put("id", first(text(p.opt("id")), lastPart(raw.opt("id")), lastPart(p.opt("@id")), event + "-" + sent + "-" + first(line, text(p.opt("areaDesc")))));
