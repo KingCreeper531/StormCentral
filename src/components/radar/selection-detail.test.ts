@@ -13,7 +13,7 @@ const storm = (id: string, km: number, ago: number) =>
 it("sends nobody to a window for a storm far off while one was overhead when its radar stopped", () => {
   const far = storm("GLD-N1", 40, 4);
   const card = (allCells: StormCell[]) => {
-    const alerts = { ranked: [], warnings: [], warningsFailed: false, warningsLoading: false, warningsOld: false };
+    const alerts = { ranked: [], holding: [], warningsFailed: false, warningsLoading: false, warningsOld: false };
     const data = { now: NOW, timeZone: "America/Chicago", loc, archived: false, alerts, cellList: [far], allCells };
     return renderToString(createElement(SelectionBody, { active: { kind: "cell", id: far.id, cell: far }, data, opening: {} } as unknown as React.ComponentProps<typeof SelectionBody>));
   };
