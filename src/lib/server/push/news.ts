@@ -24,8 +24,6 @@ export interface Message {
   codes: string[];
   /** Cancels, ends or has been replaced by another. */
   over: boolean;
-  /** The emergencies it only names (onlyNamed). */
-  named: number;
 }
 
 export function readMessage(raw: NwsMessage, now: number): Message {
@@ -33,31 +31,14 @@ export function readMessage(raw: NwsMessage, now: number): Message {
   if (!f) throw new Error("nothing says what it is");
   const p = f.properties;
   const a = asAlert(f);
-  const m: Message = {
+  return {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
     headline: (p.headline || p.areaDesc || "").replace(/\s+/g, " ").trim(),
     rings: a.geometry && ringsOf(a.geometry),
     codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
     over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),
-    named: 0,
   };
-  return { ...m, named: onlyNamed(f, m) };
-}
-
-/**
- * The emergencies its text names that aren't its own, as the first two bits of FLAGS: "may be issued", or "remains in
- * effect for" another county. One of its own has the tag for it, or is announced: "...FLASH FLOOD EMERGENCY FOR ROSWELL...",
- * "This is a FLASH FLOOD EMERGENCY for", "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." On Android `NightRules.emergency`.
- */
-function onlyNamed(f: NwsMessage, { a, text }: Message): number {
-  const more = f.properties.parameters ?? {};
-  const headline = (more.NWSheadline?.[0] ?? "").toUpperCase();
-  return (["TORNADO", "FLASH FLOOD"] as const).reduce((bits, kind, i) => {
-    const announced = new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
-    const own = more[i ? "flashFloodDamageThreat" : "tornadoDamageThreat"]?.[0] === "CATASTROPHIC" || announced.test(text) || announced.test(headline);
-    return a.tags.includes(`${kind} EMERGENCY`) && !own ? bits | (1 << i) : bits;
-  }, 0);
 }
 
 const sentAt = (m: Message) => Date.parse(m.a.sent);
@@ -187,7 +168,6 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     ...(before != null && before !== zone && { w: before }),
     d: level,
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
-    ...(m.named && { n: m.named }),
     ...(change && { c: 1 }),
     h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
     at,

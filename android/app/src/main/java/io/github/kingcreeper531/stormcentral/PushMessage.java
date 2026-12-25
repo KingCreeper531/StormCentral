@@ -143,10 +143,8 @@ final class PushMessage {
         if ((flags & 48) != 0) parameters.put("tornadoDetection", new JSONArray().put((flags & 16) != 0 ? "OBSERVED" : "POSSIBLE"));
         if ((flags & 64) != 0) parameters.put(name.contains("Thunderstorm") ? "thunderstormDamageThreat" : "flashFloodDamageThreat", new JSONArray().put("CONSIDERABLE"));
         if ((flags & 128) != 0) parameters.put("thunderstormDamageThreat", new JSONArray().put("DESTRUCTIVE"));
-        // Its own, unless our server says that the text only names it ("remains in effect for" another county).
-        int own = flags & 3 & ~(o.has("n") ? (int) whole(o, "n", 0, 3) : 0);
-        if ((own & 1) != 0) parameters.put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC"));
-        if ((own & 2) != 0) parameters.put("flashFloodDamageThreat", new JSONArray().put("CATASTROPHIC"));
+        if ((flags & 1) != 0) parameters.put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC"));
+        if ((flags & 2) != 0) parameters.put("flashFloodDamageThreat", new JSONArray().put("CATASTROPHIC"));
         if ((flags & 768) != 0) says.append("* WHAT...").append((flags & 512) != 0 ? "MAJOR" : "MODERATE").append(" FLOODING.");
 
         JSONObject props = new JSONObject()

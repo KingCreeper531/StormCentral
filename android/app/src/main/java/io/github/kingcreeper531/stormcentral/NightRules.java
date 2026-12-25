@@ -16,7 +16,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
-import java.util.regex.Pattern;
 
 /**
  * When the alarm for tornado warnings rings, what for, and what it says ({@link NightAlarm} does the ringing).
@@ -52,15 +51,6 @@ final class NightRules {
     private static final String MISSING = "missing";
     private static final long GAP_MS = 60_000L;
 
-    /**
-     * How the NWS announces an emergency: "...FLASH FLOOD EMERGENCY FOR ROSWELL..." or "This is a FLASH FLOOD EMERGENCY for",
-     * or in the middle of a sentence: "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." (Charleston, September 27, 2024, without the tag).
-     * Not every text with the words does: "a Flash Flood Emergency may be issued", or "remains in effect for" another county.
-     */
-    private static final String ANNOUNCED = "\\bTHIS IS AN? %1$s EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )%1$s EMERGENCY FOR\\b(?![^.]*\\bCANCEL)";
-    private static final Pattern TORNADO_EMERGENCY = Pattern.compile(String.format(ANNOUNCED, "TORNADO"));
-    private static final Pattern FLOOD_EMERGENCY = Pattern.compile(String.format(ANNOUNCED, "FLASH FLOOD"));
-
     private NightRules() {}
 
     // ---- Which warnings, and where ----------------------------------------------
@@ -74,21 +64,13 @@ final class NightRules {
         }
     }
 
-    /** By the NWS's tag for it, or announced in its text or headline: this warning's own emergency, not one it only mentions. */
-    private static boolean emergency(JSONObject props, String tag, Pattern announced) {
-        if (WarningRules.is(props, tag, "CATASTROPHIC")) return true;
-        JSONObject more = props.optJSONObject("parameters");
-        JSONArray headline = more == null ? null : more.optJSONArray("NWSheadline");
-        return announced.matcher(WarningRules.text(props)).find() || (headline != null && announced.matcher(headline.optString(0, "").toUpperCase(Locale.US)).find());
-    }
-
     /** What to do about a warning it rings for: "tornado", "wind" or "flood". "" for one it doesn't ring for. */
     static String kind(JSONObject props) {
         String event = WarningRules.str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return "";
-        if ("Tornado Warning".equals(event) || emergency(props, "tornadoDamageThreat", TORNADO_EMERGENCY)) return "tornado";
+        if ("Tornado Warning".equals(event) || WarningRules.tornadoEmergency(props)) return "tornado";
         if ("Extreme Wind Warning".equals(event)) return "wind";
-        return emergency(props, "flashFloodDamageThreat", FLOOD_EMERGENCY) ? "flood" : "";
+        return WarningRules.floodEmergency(props) ? "flood" : "";
     }
 
     /** The name it goes by, in English. */
@@ -97,7 +79,7 @@ final class NightRules {
             case "flood":
                 return "Flash Flood Emergency";
             case "tornado":
-                return emergency(props, "tornadoDamageThreat", TORNADO_EMERGENCY) ? "Tornado Emergency" : "Tornado Warning";
+                return WarningRules.tornadoEmergency(props) ? "Tornado Emergency" : "Tornado Warning";
             default:
                 return WarningRules.str(props, "event");
         }

@@ -2,6 +2,7 @@ import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
 import { nearAlerts } from "./abroad";
+import emergencies from "./alerting/emergency-checks.json";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import { broadcastWarnings } from "./broadcast/warnings";
 import type { HazardsResponse } from "./feeds/hazards";
@@ -58,6 +59,11 @@ describe("alerts", () => {
     expect(out[0]!.motion?.headingDeg).toBe(45);
     expect(out[1]!.tags).toEqual(["DESTRUCTIVE"]);
     expect(out[1]!.hazards.maxHail).toBe("2.75");
+  });
+
+  it.each(emergencies.texts)("reads from the words whether it's an emergency: $from", ({ event, is, description, NWSheadline }) => {
+    const [a] = normalizeAlerts([feature(event, { flashFloodDamageThreat: ["CONSIDERABLE"], ...(NWSheadline && { NWSheadline: [NWSheadline] }) }, { description: description ?? "Flash flooding is ongoing." })]);
+    expect(a!.tags.filter((tag) => tag.endsWith("EMERGENCY"))).toEqual(is ? [is === "flood" ? "FLASH FLOOD EMERGENCY" : "TORNADO EMERGENCY"] : []);
   });
 
   it("keeps the messages an update replaces, and never shows a cancellation as a warning", () => {

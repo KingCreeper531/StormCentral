@@ -507,6 +507,33 @@ export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">): string
   return a.states?.length ? [area, a.states.join("/")].filter(Boolean).join(", ") : area;
 }
 
+const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
+/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
+const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER IN THE) (?:FLASH )?$/;
+/** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
+const NOT_AFTER = /^(?: (?:MAY|WILL) BE (?:ISSUED|NECESSARY)|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\b/;
+/** A flash flood warning's own words for it, mostly where a dam fails. */
+const PLAIN_EMERGENCY = /\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\b/;
+
+/**
+ * Whether the words of a warning call it an emergency, in its text or only in its headline, for all of its area or a part
+ * ("remains in effect for Jackson County"). Any mention counts but those that say it's over or not there yet: one too many
+ * is better than one too few. What it has to answer is in alerting/emergency-checks.json. On Android
+ * `WarningRules.tornadoEmergency` and `floodEmergency`.
+ */
+export function emergencyIn(event: string, ...says: readonly (string | null | undefined)[]): { tornado: boolean; flood: boolean } {
+  const found = { tornado: false, flood: false };
+  for (const words of says) {
+    // The text is sent in lines of 69 letters: any of these can be split over two.
+    const s = (words ?? "").toUpperCase().replace(/\s+/g, " ");
+    for (const m of s.matchAll(EMERGENCY)) {
+      if (!NOT_BEFORE.test(s.slice(0, m.index)) && !NOT_AFTER.test(s.slice(m.index + m[0].length))) found[m[1] === "FLOOD" ? "flood" : "tornado"] = true;
+    }
+    if (/flood/i.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = true;
+  }
+  return found;
+}
+
 /** One message, read with care; throws when nothing says what it is. */
 export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const read = readable(f);
@@ -523,15 +550,15 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   const tstmThreat = first(params, "thunderstormDamageThreat");
   const ffThreat = first(params, "flashFloodDamageThreat");
   const description = p.description ?? "";
-  // The text is sent in lines of 69 letters: any of these can be split over two.
+  const emergency = emergencyIn(p.event, description, first(params, "NWSheadline"));
   const { tags, bonus } = impactTags({
     event: p.event,
     tornadoThreat,
     tstmThreat,
     ffThreat,
     tornadoDetection,
-    tornadoEmergency: /TORNADO\s+EMERGENCY/i.test(description),
-    ffEmergency: /FLASH\s+FLOOD\s+EMERGENCY/i.test(description),
+    tornadoEmergency: emergency.tornado,
+    ffEmergency: emergency.flood,
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
   const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;

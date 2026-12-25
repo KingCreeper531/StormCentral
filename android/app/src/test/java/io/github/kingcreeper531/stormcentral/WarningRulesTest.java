@@ -26,9 +26,26 @@ public class WarningRulesTest {
     private static final long HOUR = 60 * MINUTE;
 
     private static JSONObject checks() throws IOException, JSONException {
+        return checks("warning-checks.json");
+    }
+
+    /** One of the files the page's own tests answer to as well. */
+    static JSONObject checks(String name) throws IOException, JSONException {
         File dir = new File("").getAbsoluteFile();
-        while (dir != null && !new File(dir, "src/lib/alerting/warning-checks.json").exists()) dir = dir.getParentFile();
-        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/warning-checks.json").toPath()), StandardCharsets.UTF_8));
+        while (dir != null && !new File(dir, "src/lib/alerting/" + name).exists()) dir = dir.getParentFile();
+        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/" + name).toPath()), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void readsFromTheWordsWhetherItsAnEmergency() throws Exception {
+        JSONArray texts = checks("emergency-checks.json").getJSONArray("texts");
+        for (int i = 0; i < texts.length(); i++) {
+            JSONObject t = texts.getJSONObject(i), parameters = new JSONObject();
+            if (t.has("NWSheadline")) parameters.put("NWSheadline", new JSONArray().put(t.getString("NWSheadline")));
+            JSONObject props = new JSONObject().put("event", t.getString("event")).put("description", t.optString("description")).put("parameters", parameters);
+            assertEquals(t.toString(), t.getString("is").equals("tornado"), WarningRules.tornadoEmergency(props));
+            assertEquals(t.toString(), t.getString("is").equals("flood"), WarningRules.floodEmergency(props));
+        }
     }
 
     /** The names of the messages told about at a place. As AlertsWorker does it: ask what's news, show it, note it. */

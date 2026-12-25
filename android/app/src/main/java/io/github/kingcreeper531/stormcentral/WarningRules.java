@@ -100,15 +100,41 @@ final class WarningRules {
 
     /** The text in capitals on one line: it's sent in lines of 69 letters, which can split any of the words looked for. */
     static String text(JSONObject props) {
-        return str(props, "description").toUpperCase(Locale.US).replaceAll("\\s+", " ");
+        return oneLine(str(props, "description"));
+    }
+
+    private static String oneLine(String s) {
+        return s.toUpperCase(Locale.US).replaceAll("\\s+", " ");
+    }
+
+    private static final Pattern EMERGENCY = Pattern.compile("\\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\\b");
+    /** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
+    private static final Pattern NOT_BEFORE = Pattern.compile("\\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER IN THE) (?:FLASH )?$");
+    /** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
+    private static final Pattern NOT_AFTER = Pattern.compile("^(?: (?:MAY|WILL) BE (?:ISSUED|NECESSARY)|(?:(?! WARNING|\\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\\b");
+    /** A flash flood warning's own words for it, mostly where a dam fails. */
+    private static final Pattern PLAIN_EMERGENCY = Pattern.compile("\\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\\b");
+
+    /**
+     * Whether the words of a warning call it an emergency, in its text or only in its headline, for all of its area or a part.
+     * Any mention counts but those that say it's over or not there yet: one too many is better than one too few (emergencyIn in src/lib/alerts.ts).
+     */
+    private static boolean emergencyIn(JSONObject props, boolean flood) {
+        for (String s : new String[] {text(props), oneLine(param(props, "NWSheadline"))}) {
+            for (Matcher m = EMERGENCY.matcher(s); m.find(); ) {
+                if (m.group(1).equals("FLOOD") == flood && !NOT_BEFORE.matcher(s.substring(0, m.start())).find() && !NOT_AFTER.matcher(s.substring(m.end())).find()) return true;
+            }
+            if (flood && str(props, "event").toLowerCase(Locale.US).contains("flood") && PLAIN_EMERGENCY.matcher(s).find()) return true;
+        }
+        return false;
     }
 
     static boolean tornadoEmergency(JSONObject props) {
-        return is(props, "tornadoDamageThreat", "CATASTROPHIC") || text(props).contains("TORNADO EMERGENCY");
+        return is(props, "tornadoDamageThreat", "CATASTROPHIC") || emergencyIn(props, false);
     }
 
     static boolean floodEmergency(JSONObject props) {
-        return is(props, "flashFloodDamageThreat", "CATASTROPHIC") || text(props).contains("FLASH FLOOD EMERGENCY");
+        return is(props, "flashFloodDamageThreat", "CATASTROPHIC") || emergencyIn(props, true);
     }
 
     /** Whether it's a tornado warning ("tornado"), a flash flood warning ("flood") or anything else (""), also an emergency sent in another kind of alert (warningKind and slabLevel in src/lib/warning-advice.ts). */
