@@ -115,7 +115,9 @@ export function ClimatePanel({ f, now, className, fold }: PanelProps & { f: Fore
   const monthPct = pct(totals?.monthToDate, normalMonth?.toDate);
   const d30Pct = pct(totals?.last30d, normal30);
   const monthName = dayFmtIn(f.timezone, { month: "long" }, t.locale).format(now);
-  const norm = (value: string) => t("Normal {value}", { value });
+  // A station can have records and no normals, as in Cancún.
+  const hasNormals = c.hi.some((v) => v != null) || c.lo.some((v) => v != null);
+  const norm = (value: string) => (hasNormals ? t("Normal {value}", { value }) : undefined);
   const words = headline(diff, unit, t);
   /** "April rain 0.50 in, 19% of normal." */
   const amount = (label: string, mm: number | null | undefined, p: number | null) => `${label} ${fmt.precip(mm)}${p != null ? `, ${t("{pct}% of normal", { pct: p })}` : ""}.`;
@@ -154,7 +156,7 @@ export function ClimatePanel({ f, now, className, fold }: PanelProps & { f: Fore
         </div>
       </div>
 
-      <DepartureStrip f={f} c={c} now={now} />
+      {hasNormals && <DepartureStrip f={f} c={c} now={now} />}
 
       {totals && normalMonth && (
         <p className="note mt-3">
@@ -166,7 +168,7 @@ export function ClimatePanel({ f, now, className, fold }: PanelProps & { f: Fore
         items={[
           {
             id: "normals",
-            label: t("Normals and source"),
+            label: hasNormals ? t("Normals and source") : t("Source"),
             body: (
               <div className="note space-y-1.5">
                 {normalMonth && (
@@ -177,7 +179,11 @@ export function ClimatePanel({ f, now, className, fold }: PanelProps & { f: Fore
                 )}
                 <p>
                   {t(
-                    c.distanceKm >= 15
+                    !hasNormals
+                      ? c.distanceKm >= 15
+                        ? "Records since {since} for {station} ({distance} away), from NOAA ACIS. It has no normals."
+                        : "Records since {since} for {station}, from NOAA ACIS. It has no normals."
+                      : c.distanceKm >= 15
                       ? "Official {from}–{to} normals and records since {since} for {station} ({distance} away), from NOAA ACIS."
                       : "Official {from}–{to} normals and records since {since} for {station}, from NOAA ACIS.",
                     { from: c.normalYears[0], to: c.normalYears[1], since: c.recordYears[0], station: c.station, distance: fmt.distanceKm(c.distanceKm) },

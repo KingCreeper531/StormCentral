@@ -22,6 +22,11 @@ final class WarningText {
 
     /** {@code all}: everything listed for the place, to say it when it's under a tornado and a flash flood warning at once. */
     static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24) {
+        return body(props, all, now, es, h24, false);
+    }
+
+    /** {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
+    static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24, boolean example) {
         StringBuilder body = new StringBuilder(says(props, es));
         if (body.length() > 0) body.append(' ');
         long ends = WarningRules.endOf(props);
@@ -38,11 +43,21 @@ final class WarningText {
             // Spanish clock times already end in a period.
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
-        body.append(also(props, all, now, es));
+        String also = also(props, all, now, es);
+        if (example && also.isEmpty() && on(props, now)) {
+            String danger = WarningRules.danger(props);
+            if (danger.equals("tornado")) body.append(es ? "Si estás ahí: refúgiate ahora. " : "If you're there: take cover now. ");
+            else if (danger.equals("flood")) body.append(es ? "Si estás ahí: ve a un terreno más alto ahora. " : "If you're there: move to higher ground now. ");
+        }
+        body.append(also);
         String detail = WarningRules.str(props, "headline");
         detail = (detail.isEmpty() ? WarningRules.str(props, "areaDesc") : detail).replaceAll("\\s+", " ").trim();
         if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
-        return body.append(detail).toString().trim();
+        body.append(detail);
+        // The NWS's headlines end without a period.
+        if (example && detail.matches(".*\\w")) body.append('.');
+        if (example) body.append(es ? " ¿Es este tu lugar? Di dónde estás." : " Is this your place? Say where you are.");
+        return body.toString().trim();
     }
 
     /**

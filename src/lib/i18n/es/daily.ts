@@ -152,6 +152,9 @@ export const DAILY: Record<string, string> = {
   "No active wildfires within {distance}.": "Sin incendios forestales activos a menos de {distance}.",
   "{n} active wildfire within {distance}.": "{n} incendio forestal activo a menos de {distance}.",
   "{n} active wildfires within {distance}.": "{n} incendios forestales activos a menos de {distance}.",
+  "No active US wildfires within {distance}.": "Sin incendios forestales activos en EE. UU. a menos de {distance}.",
+  "{n} active US wildfire within {distance}.": "{n} incendio forestal activo en EE. UU. a menos de {distance}.",
+  "{n} active US wildfires within {distance}.": "{n} incendios forestales activos en EE. UU. a menos de {distance}.",
   "Fire weather from humidity and wind; smoke from PM2.5": "Tiempo de incendios según humedad y viento; humo según PM2.5",
   "Gusts {wind}": "Ráfagas {wind}",
   "{n} days since meaningful rain, so vegetation is drying out.":
@@ -166,6 +169,7 @@ export const DAILY: Record<string, string> = {
   "Size unknown, {pct}% contained": "Tamaño desconocido, {pct}% contenido",
   "Size unknown": "Tamaño desconocido",
   "and {n} more": "y {n} más",
+  "Chance of precipitation today": "Probabilidad de precipitación hoy",
   "Guidance only. Official fire danger comes from your country's weather service and fire agencies.":
     "Solo como orientación. El peligro de incendio oficial lo indican el servicio meteorológico y las agencias de bomberos de tu país.",
   "Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.":
@@ -234,6 +238,9 @@ export const DAILY: Record<string, string> = {
   "Record low": "Mínima récord",
   "{pct}% of normal": "{pct}% de lo normal",
   "Last 30 days": "Últimos 30 días",
+  "Records since {since} for {station}, from NOAA ACIS. It has no normals.": "Récords desde {since} de {station}, de NOAA ACIS. No tiene valores normales.",
+  "Records since {since} for {station} ({distance} away), from NOAA ACIS. It has no normals.":
+    "Récords desde {since} de {station} (a {distance}), de NOAA ACIS. No tiene valores normales.",
   "Official {from}–{to} normals and records since {since} for {station}, from NOAA ACIS.":
     "Normales oficiales {from}–{to} y récords desde {since} para {station}, de NOAA ACIS.",
   "Official {from}–{to} normals and records since {since} for {station} ({distance} away), from NOAA ACIS.":

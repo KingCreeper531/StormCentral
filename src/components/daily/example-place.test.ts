@@ -1,10 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
+import { preloadPart } from "@/hooks/use-part";
+import { loadNeedsPlace } from "../shell/needs-place-part";
 import type { Forecast } from "@/lib/api/open-meteo";
+import { useAlertsStore } from "@/store/alerts-store";
 import { Doubt } from "./doubt";
 import { QuietHero, QuietWords } from "./now";
+
+// It loads only for whoever has notifications on.
+beforeAll(() => preloadPart(loadNeedsPlace));
 
 const place = vi.hoisted(() => ({ example: true }));
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example }));
@@ -36,4 +42,18 @@ it.each([["with the temperature", QuietHero], ["without it", QuietWords]] as con
   expect(example.html).toContain(own.h1.slice(0, 5));
   // But "dry and sunny" isn't said under a warning to act on.
   expect(heading(part, true, true).html).not.toContain(own.h1.slice(0, 5));
+});
+
+it.each([QuietHero, QuietWords])("says beside it that notifications need a place, when they're on and there's none", (part) => {
+  const line = "Notifications need a place.";
+  const alerts = useAlertsStore.getInitialState();
+  const { settings } = alerts;
+  expect(heading(part, true).html).not.toContain(line);
+  Object.assign(alerts, { settings: { ...settings, enabled: true } });
+  expect(heading(part, true).html).toMatch(/Notifications need a place\..*<button[^>]*>Where are you\?<\/button>/);
+  expect(heading(part, false).html).not.toContain(line);
+  // For a saved one they come.
+  Object.assign(alerts, { places: [{ id: "a", name: "Tulsa, OK", lat: 36.15, lon: -95.99 }] });
+  expect(heading(part, true).html).not.toContain(line);
+  Object.assign(alerts, { settings, places: [] });
 });
