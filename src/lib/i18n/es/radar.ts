@@ -808,7 +808,7 @@ export const RADAR: Record<string, string> = {
   "NOAA and Environment Canada": "NOAA y Environment Canada",
   "Past the edge of NOAA's radar the map has no forecast.": "Más allá del borde del radar de la NOAA, el mapa no tiene pronóstico.",
   "The nearest radar is too far from {place} to see most of the rain there.": "El radar más cercano está demasiado lejos de {place} para ver la mayor parte de la lluvia.",
-  "No rain to follow": "Sin lluvia que seguir",
+  "No rain to follow": "Nada que seguir",
   "Too little rain to follow": "Muy poca lluvia para seguirla",
   "It couldn't be worked out": "No se pudo calcular",
   "No estimate here": "Sin estimación aquí",

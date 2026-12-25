@@ -122,3 +122,10 @@ describe("a storm that turns but leads the page only for its rain or hail", () =
     expect(draw([cell("N5", 30, { meso: null, maxDbz: 60 })]).lead("full")).not.toContain(ACT);
   });
 });
+
+it("in Radar's sheet puts what a storm without minutes brings under its time, not once under it and once beside it", () => {
+  const line = (time: string) => ({ id: time, from: "arriving", at: NOW, minutes: 24, vague: true, time, detail: "", storm: { id: time }, plain: { head: "Storm with rain near you", rest: "" } });
+  const model = { opening: { kind: "quiet" }, tracks: [line("Within the hour, maybe soon"), line("Within the hour")], marks: [], trackNote: null, soon: null, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
+  const html = renderToString(createElement(StormTracking, { model, size: "minutes" }));
+  expect(html.match(/<span class="[^"]*\bbasis-full\b[^"]*">Within the hour/g)).toHaveLength(2);
+});

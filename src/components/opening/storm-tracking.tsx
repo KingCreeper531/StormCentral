@@ -100,7 +100,7 @@ function Minutes({ line: l, brief }: { line: TrackLine; brief: boolean }) {
   return (
     <li className="relative flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 first:border-t-0 first:pt-0 min-[380px]:gap-x-3 max-[17rem]:block">
       {/* With very large text the words run on after the minutes: a column of their own would be a word wide. */}
-      <span className={cn("min-w-[3.375rem] font-bold min-[380px]:min-w-[4.25rem] text-est tabular", l.vague ? "text-[1.0625rem] leading-[1.75rem]" : "whitespace-nowrap min-[380px]:text-right")}>
+      <span className={cn("min-w-[3.375rem] font-bold min-[380px]:min-w-[4.25rem] text-est tabular", l.vague ? "basis-full text-[1.0625rem] leading-[1.75rem]" : "whitespace-nowrap min-[380px]:text-right")}>
         {l.vague && l.time}
         <span aria-hidden hidden={l.vague}>
           <span className={cn("leading-[1.75rem] tracking-[-0.03em]", soon ? "text-[1.25rem]" : "text-[1.5rem] min-[380px]:text-[1.625rem]")}>{soon ? t("Now") : l.minutes}</span>
