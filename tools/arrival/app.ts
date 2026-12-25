@@ -28,7 +28,7 @@ moments.forEach(({ day, t }, m) => {
   places.forEach(([lat, lon], p) => {
     const at = { lat, lon };
     const over = stormOver(cells, at, now);
-    incomingStorms(cells, at, now, warned).forEach((s, k) => rows.push({ m, p, k, told: minutesTo(s.arrivesAt, now), eta: (s.arrivesAt - now) / MIN, dbz: s.maxDbz, hail: s.maxHailIn, km: s.distanceKm, kt: s.speedKt, radar: s.radar, lat: s.lat, lon: s.lon, over: over != null }));
+    incomingStorms(cells, at, now, warned).forEach((s, k) => rows.push({ m, p, k, told: minutesTo(s.arrivesAt, now), eta: (s.arrivesAt - now) / MIN, dbz: s.maxDbz, hail: s.maxHailIn, km: s.distanceKm, kt: s.speedKt, deg: s.headingDeg, radar: s.radar, lat: s.lat, lon: s.lon, over: over != null }));
   });
 });
 writeFileSync(out, JSON.stringify({ rows, cells: count }));

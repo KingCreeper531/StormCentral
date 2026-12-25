@@ -43,3 +43,14 @@ Chosen on A, then read once on B. If B misses a limit by more than its range all
 
 ## What this can't show
 The picture is radar, not a rain gauge. Two years, not this season. Alaska, Hawaii and Puerto Rico aren't in it. The app refreshes every 2 minutes, and here each line is judged as it stands at one moment.
+
+## What B has to confirm (written 2026-12-25, 08:16 UTC, after A was counted and before B is opened)
+On A "heavy rain here" came true far too seldom, so I checked the count first. The positions are right: the strongest rain of NOAA's picture lies exactly where the lists put the storms, and any shift makes it worse. But **50 dBZ in the radars' list is one spot anywhere in the storm, often high up.** Right at the middle of such a storm the picture is "heavy" by the app's own word (50 dBZ) at 16 of 100, 45 dBZ at 49, moderate or more at 90. So 40 dBZ is counted as well from here on, about 12 mm an hour; the weather service calls rain heavy from 7.6 mm an hour on, about 37 dBZ. That line was added after A was seen.
+
+Chosen on A, to be read once on B (`check.py`, with the limits in it):
+1. **"Heavy rain here" isn't justified** for any time told: under 50 of 100, also at 45 and at 40 dBZ.
+2. **"Rain here" is,** within 10 minutes of the time told: 75 of 100 up to 45 minutes, 50 up to 60. Often it rains already.
+3. **"May be heavy"** only up to 15 minutes and from 55 dBZ in the list.
+4. **"Storm near you"** up to 15 minutes.
+5. **The minutes:** "about N min" up to 15. From 16 on the time is up to 20 off, from 31 on up to 25, so no single minute and no clock time there.
+6. **"Within the hour"** from 16 minutes on, for rain.
