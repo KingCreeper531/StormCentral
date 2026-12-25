@@ -67,7 +67,7 @@ export function SelectionBody({
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
       // Not in the archive: that sky is gone.
       const look = whereToLook(a.cell, { cells: d.cellList, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
-      return <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.warnings, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      return <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     }
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
