@@ -104,3 +104,8 @@ Its gate scans are read here without knowing the outcome, and scored with its ne
 - **Why it matters:** its network has to beat the control. One that points the wrong way may be too easy to beat.
 - **Asked for:** nothing is counted until it is settled with the keeper. Suggested: the control learned once more with weights for the draw, and the network has to beat both.
 - **Settled with the keeper (00:53 UTC):** the networks and the control are learned again with a fixed term for the share each kind was taken with (`tornado-ahead`, 378d2442; read here, no mistake found). The network has to be above both controls. The first networks and scores are dropped, never counted and marked so on the branch.
+
+### Scored again, and its gate passed (2026-12-25)
+- `scores2.parquet` (42c47976) from the networks learned again (0b864759). `tornado-ahead` counted once on it: **66.7 of 100 [58.1 to 72.8]**, its control 54.1, difference +12.5 [5.0 to 19.9] (its `GATE.md`, 5cbcfce7).
+- **That doesn't contradict the no above.** Here the published network's inner layer was asked, learned from on 128 days. There a network of its own learned from the pictures of 663 days, around the place where the tornado usually is, and only for tornadoes still to come. The gate here said that the knowledge isn't in that inner layer; it couldn't say that it isn't in the scans.
+- It says nothing yet about marks. That is the second step of that session.
