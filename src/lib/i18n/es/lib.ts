@@ -386,13 +386,13 @@ export const LIB: Record<string, string> = {
   "Last Quarter": "Cuarto menguante",
   "Waning Crescent": "Luna menguante",
 
-  // ─── feeds/parse.ts (SPC outlook) ──────────────────────────────────────────
+  // ─── feeds/parse.ts (SPC outlook; its own Spanish names: level 4, "moderate", is "alto") ──────────────────────────────────────────
   "General thunderstorms": "Tormentas eléctricas generales",
-  "Marginal risk": "Riesgo marginal",
-  "Slight risk": "Riesgo ligero",
-  "Enhanced risk": "Riesgo mejorado",
-  "Moderate risk": "Riesgo moderado",
-  "High risk": "Riesgo alto",
+  "Marginal risk": "Riesgo mínimo",
+  "Slight risk": "Riesgo bajo",
+  "Enhanced risk": "Riesgo moderado",
+  "Moderate risk": "Riesgo alto",
+  "High risk": "Riesgo extremo",
   "Significant tornado (EF2 or stronger)": "Tornado significativo (EF2 o más fuerte)",
   "Significant hail (2 in. or larger)": "Granizo significativo (2 in o más grande)",
   "Significant wind (75 mph or stronger)": "Viento significativo (75 mph o más fuerte)",
