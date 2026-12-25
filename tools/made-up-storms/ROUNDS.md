@@ -19,7 +19,7 @@ Rules: `RULES.md`. An experiment, not a warning.
 
 ## B. Other versions of a day: no (2026-12-25 06:41 UTC)
 Decided by the three conditions in the rules, from file lists and our own logs. Nothing was downloaded, learned or counted.
-- **Years.** The reforecast's folders begin with 2000 and end with January 2020. Path 1's and path 2's days begin on 2020-10-14, with ProbSevere's files. Not one day in common. (Its successor, the daily GEFS in `noaa-gefs-pds`, runs from 2017 on and would overlap.)
+- **Years.** The reforecast covers 2000 to 2019 (its folder "2020" holds one misplaced run of July 2010). Path 1's and path 2's days begin on 2020-10-14, with ProbSevere's files. Not one day in common. (Its successor, the daily GEFS in `noaa-gefs-pds`, runs from 2017 on and would overlap.)
 - **Which model would take it.** The surroundings in our models are the air at one storm at one moment, from ProbSevere and HRRR. Path 2 has asked what that air is worth: nothing clear at 4 marks a day (+0.3, -1.7 to 2.1), +0.8 of 100 at 13 (rounds 3 to 5 there). How unsure a coarser model is about the same air can hardly be worth more than the air itself. That is a reason, not a count.
 - **The coming days.** No model of ours learns the storm chance of the coming days. The automatic outlook is a fixed sum on HRRR for the next hours.
 - **The label.** A member that differs from what happened has none. To give it the day's own label is to invent one wherever the member is wrong, and those are just the members that would add something.
