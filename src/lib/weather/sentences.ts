@@ -9,7 +9,7 @@
  * person's clock settings (lib/clock), like every other time in the app.
  */
 import type { AirQuality, Forecast } from "../api/open-meteo";
-import { chanceIn, isStorm as isStormCode, NO_CHANCE, someChance, SOME_CHANCE, worksOutDays } from "../day-chance";
+import { chanceIn, isIce, isStorm as isStormCode, NO_CHANCE, someChance, SOME_CHANCE, worksOutDays } from "../day-chance";
 import type { Translator } from "../i18n/core";
 import { usAqiCategory } from "../science/air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
@@ -405,7 +405,18 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const over = say.noDry ? null : dryAgain(f, now, list, end);
     // One rain has one end: the 15-minute figures' own, where they have it (`rainHeading`).
     const stop = spellEnd(f, now);
-    first = over == null || (stop != null && stop !== over) ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
+    // Ice or thunder still to come, where what falls now is milder: with its time, and before any end.
+    const kind = word == null ? kindOf(f, here) : sceneOf(word) === "snow" ? "snow" : "rain";
+    const worst = word != null && isIce(word) ? "freezing" : word == null || isStormCode(word) ? kindOf(f, here) : "rain";
+    const later = list.filter((h) => h.from > now);
+    const next =
+      worst === "storm"
+        ? undefined
+        : (later.find((h) => isStorm(f, h) || (worst !== "freezing" && isIce(f.hourly.code[h.i] ?? 0))) ??
+          // Rain that turns to snow, or snow to rain, isn't "over by" the end of both. Not where only an airport says it snows.
+          (worst === "freezing" || kind === "mix" || kindOf(f, here) !== kind ? undefined : later.find((h) => h.state === "wet" && kindOf(f, [h]) === (kind === "snow" ? "rain" : "snow"))));
+    if (next) first = t((next.chance ?? 100) >= LIKELY ? "{what} now, {then} from {time}." : "{what} now, {then} possible from {time}.", { what, then: t(NOUN[kindOf(f, [next])]), time: atHour(f.timezone, next.from, t) });
+    else first = over == null || (stop != null && stop !== over) ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {
     first = say.noDry ? "" : flat(f, now, list) ? drySentence(f, say, night, morning, end) : littleSentence(f, say, night, morning, end, list);
   } else {
@@ -424,6 +435,9 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
   return [oneStop(first), temp].filter(Boolean).join(" ") || null;
 }
+
+/** Up to when "today" or "tonight" reaches (ms); null for a forecast that doesn't have now. */
+export const lastHour = (f: Forecast, now: number): number | null => (hourNow(f, now) < 0 ? null : period(f, now).end);
 
 /** When the thunderstorms begin that this heading speaks of (ms), now at the earliest; null when it doesn't. */
 export function thunderIn(heading: string | null, f: Forecast, { t, now }: Say): number | null {
