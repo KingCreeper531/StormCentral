@@ -41,7 +41,7 @@ final class Notifier {
     private static final int ICON_BLUE = 0xFF2A62D8;
     /** Warnings that flash the Glyph lights faster and longer. */
     private static final java.util.regex.Pattern LIFE_THREATENING = java.util.regex.Pattern.compile(
-            "tornado|extreme wind|emergency|particularly dangerous|hurricane warning", java.util.regex.Pattern.CASE_INSENSITIVE);
+            "tornad[oe]|extreme wind|emergency|particularly dangerous|hurricane warning", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private Notifier() {}
 

@@ -151,8 +151,8 @@ export function NativeStatus({ status }: { status: NativeAlertsStatus & { say?: 
   );
 }
 
-/** For places in Canada: the language to read its warnings in, and whether its list is coming. */
-function CanadaPart({ watched }: { watched: readonly SavedPlace[] }) {
+/** For places in Canada: the language to read its warnings in, and whether its list is coming. Of Android's own checks NativeStatus says that. */
+function CanadaPart({ watched, native }: { watched: readonly SavedPlace[]; native: boolean }) {
   const t = useT();
   const { canadaLang, enabled } = useAlertsStore((s) => s.settings);
   const setSettings = useAlertsStore((s) => s.setSettings);
@@ -181,7 +181,7 @@ function CanadaPart({ watched }: { watched: readonly SavedPlace[] }) {
           { value: "fr", label: "Français" },
         ]}
       />
-      {enabled && check && (
+      {!native && enabled && check && (
         <p role="status" className={cn("note mt-2", late && "font-medium text-ink")}>
           {late
             ? check.asOf == null
@@ -208,6 +208,8 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   // A custom alert brings its own place.
   const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled));
   const nativeChecks = useNativeStatus();
+  // Android asks Canada itself since December 2026.
+  const canada = !native || !!nativeChecks.status?.features?.includes("canada");
   const [tested, setTested] = useState<"no" | "sent" | "failed">("no");
   const t = useT();
 
@@ -270,11 +272,11 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
         </div>
       </div>
       <p className="note mt-2">
-        {native
+        {native && !canada
           ? t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")
           : t("Notifications go by the U.S. National Weather Service and, in Canada, by Environment Canada. For places elsewhere none come: no notification doesn't mean no warning there.")}
       </p>
-      {!native && <CanadaPart watched={watched} />}
+      {canada && <CanadaPart watched={watched} native={native} />}
       <div className="mt-3">
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented

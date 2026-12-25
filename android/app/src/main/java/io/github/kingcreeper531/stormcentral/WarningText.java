@@ -22,6 +22,7 @@ final class WarningText {
 
     /** {@code all}: everything listed for the place, to say it when it's under a tornado and a flash flood warning at once. */
     static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24) {
+        if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
         StringBuilder body = new StringBuilder(says(props, es));
         if (body.length() > 0) body.append(' ');
         long ends = WarningRules.endOf(props);
@@ -107,7 +108,7 @@ final class WarningText {
     }
 
     /** The zone a time of the NWS is written in, which is the place's own; the phone's for one without. */
-    private static TimeZone zone(String iso) {
+    static TimeZone zone(String iso) {
         TimeZone zone = IsoTime.zone(iso);
         return zone == null ? TimeZone.getDefault() : zone;
     }

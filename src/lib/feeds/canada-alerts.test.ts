@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { alertCategory, alertMatchesLevel } from "../alerting/engine";
+import { dangerLevel } from "../alerting/told";
 import { HttpError } from "../api/http-error";
+import type { WeatherAlert } from "../api/types";
 import { canadaNotification, frenchTime } from "../alerting/canada-words";
 import { canadaLangOf, canadaZone } from "../canada";
 import "../i18n/all";
@@ -97,18 +99,27 @@ describe("the notification", () => {
     const en = canadaNotification(a, "White River", now, "en", false);
     expect(en.title).toBe("Snow squall warning: White River");
     expect(a.said!.text.split(/\n\s*\n/).length).toBeGreaterThan(2);
-    expect(en.body).toBe(`Orange. From 11 AM until Fri 11 PM. White River - Dubreuilville. ${a.said!.text} (Environment Canada)`);
+    expect(en.body).toBe(`Orange. From 11 AM until Fri 11 PM. White River - Dubreuilville. Environment Canada: ${a.said!.text}`);
   });
   it("in French names the day of its end too, when that isn't today", () => {
     const a = { ...at("replaces", 1, "fr")[0]!, onset: "2026-12-26T00:00:00-05:00", ends: "2026-12-26T13:00:00-05:00" };
     expect(canadaNotification(a, "White River", now, "en", false).body.replaceAll("\u00a0", " ")).toMatch(/^Orange\. Début : samedi à 0 h\. Fin : samedi à 13 h\. /);
+  });
+  it("says what Android's says (CanadaTextTest.java)", () => {
+    const { cases } = JSON.parse(readFileSync(join(__dirname, "../alerting/canada-checks.json"), "utf8")) as { cases: { at: string; place: string; alert: WeatherAlert; title: string; en: string; es: string; level: number; category: string }[] };
+    expect(cases.length).toBeGreaterThan(10);
+    for (const c of cases) {
+      for (const lang of ["en", "es"] as const) expect(canadaNotification(c.alert, c.place, Date.parse(c.at), lang, true)).toEqual({ title: c.title, body: c[lang] });
+      expect(dangerLevel(c.alert)).toBe(c.level);
+      expect(alertCategory(c.alert.event, "eccc")).toBe(c.category);
+    }
   });
   it("in French has no English in it, whatever the app's language", () => {
     for (const lang of ["en", "es"] as const) {
       const fr = canadaNotification(at("replaces", 1, "fr")[0]!, "White River", now, lang, false);
       expect(fr.title).toBe("Avertissement de bourrasques de neige\u00a0: White River");
       expect(fr.body).toMatch(/^Orange\. Début\u00a0: 11\u00a0h\. Fin\u00a0: vendredi à 23\u00a0h\. /);
-      expect(fr.body).toMatch(/ \(Environnement Canada\)$/);
+      expect(fr.body).toContain(". Environnement Canada\u00a0: ");
       expect(fr.body).not.toMatch(/until|hasta|From|Desde/i);
     }
   });

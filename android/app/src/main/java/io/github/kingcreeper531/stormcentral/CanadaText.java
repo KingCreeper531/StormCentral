@@ -1,0 +1,107 @@
+package io.github.kingcreeper531.stormcentral;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.Calendar;
+import java.util.Locale;
+import java.util.TimeZone;
+
+/**
+ * One of Environment Canada's warnings, as our server hands it over (src/lib/feeds/canada-alerts.ts): its own name and
+ * its own text, whole, in English or French, and as few words of ours as there can be.
+ *
+ * <p>The page words it in src/lib/alerting/canada-words.ts, and src/lib/alerting/canada-checks.json holds both to the
+ * same answers (CanadaTextTest): change them together. Nothing of Android in here, so that test runs without a phone.
+ */
+final class CanadaText {
+
+    private static final String[] DAYS = {"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"};
+    private static final String[] MONTHS = {"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"};
+    private static final long DAY = 24 * 3_600_000L;
+    /** No line ends before a colon or within a time. */
+    private static final String NB = "\u00a0";
+
+    private CanadaText() {}
+
+    static boolean is(JSONObject props) {
+        return props.optJSONObject("said") != null;
+    }
+
+    private static String said(JSONObject props, String key) {
+        return WarningRules.str(props.optJSONObject("said"), key);
+    }
+
+    private static boolean french(JSONObject props) {
+        return "fr".equals(said(props, "lang"));
+    }
+
+    /**
+     * Our server's answer in the form of the NWS's: "features" with "properties", and "updated" for when the list last
+     * changed. Without that when it may lack some: then nothing is taken down by it. Without a list it has no features.
+     */
+    static JSONObject asNws(JSONObject answer) throws JSONException {
+        JSONObject out = new JSONObject();
+        JSONArray alerts = answer.optJSONArray("alerts");
+        if (alerts == null) return out;
+        JSONArray features = new JSONArray();
+        for (int i = 0; i < alerts.length(); i++) if (alerts.optJSONObject(i) != null) features.put(new JSONObject().put("properties", alerts.getJSONObject(i)));
+        out.put("features", features);
+        return answer.optBoolean("partial", false) ? out : out.put("updated", WarningRules.str(answer, "listChanged"));
+    }
+
+    static String title(JSONObject props, String place) {
+        return said(props, "name") + (french(props) ? NB : "") + ": " + place;
+    }
+
+    /** {@code es}: the app is in Spanish, for our words around an English warning. A French one has French ones. */
+    static String body(JSONObject props, long now, boolean es, boolean h24) {
+        StringBuilder body = new StringBuilder();
+        if (!said(props, "color").isEmpty()) body.append(said(props, "color")).append(". ");
+        body.append(french(props) ? frenchWhen(props, now) : when(props, now, es, h24)).append(' ');
+        String area = WarningRules.str(props, "areaDesc");
+        if (!area.isEmpty()) body.append(area).append(". ");
+        // All of the text: its warnings may be passed on, not altered. What a shorter one leaves out can be the advice.
+        return body.append(french(props) ? "Environnement Canada" + NB + ": " : "Environment Canada: ").append(said(props, "text").trim()).toString();
+    }
+
+    /** When it begins, or {@link IsoTime#NONE} once it has. */
+    private static long startOf(JSONObject props, long now) {
+        long start = IsoTime.parse(WarningRules.str(props, "onset"));
+        return start > now ? start : IsoTime.NONE;
+    }
+
+    private static String when(JSONObject props, long now, boolean es, boolean h24) {
+        long start = startOf(props, now);
+        boolean ahead = start != IsoTime.NONE;
+        String end = WarningText.until(WarningRules.endOf(props), ahead ? start : now, WarningText.zone(WarningRules.endText(props)), es, h24);
+        String text = ahead
+                ? (es ? "Desde " : "From ") + WarningText.until(start, now, WarningText.zone(WarningRules.str(props, "onset")), es, h24) + (es ? " hasta " : " until ") + end
+                : (es ? "Hasta " : "Until ") + end;
+        // Spanish clock times already end in a period.
+        return text.endsWith(".") ? text : text + ".";
+    }
+
+    /** "Début" and "Fin" with a colon need no "au" or "le" that would have to fit the time after them. */
+    private static String frenchWhen(JSONObject props, long now) {
+        String end = "Fin" + NB + ": " + frenchTime(WarningRules.endText(props), now) + ".";
+        return startOf(props, now) == IsoTime.NONE ? end : "Début" + NB + ": " + frenchTime(WarningRules.str(props, "onset"), now) + ". " + end;
+    }
+
+    /** "16 h", "16 h 5", and with the day when it isn't today: "jeudi à 16 h", "4 janvier à 16 h". */
+    static String frenchTime(String iso, long now) {
+        TimeZone zone = WarningText.zone(iso);
+        long ms = IsoTime.parse(iso);
+        Calendar c = Calendar.getInstance(zone, Locale.US);
+        c.setTimeInMillis(ms);
+        int min = c.get(Calendar.MINUTE);
+        String clock = c.get(Calendar.HOUR_OF_DAY) + NB + "h" + (min > 0 ? NB + min : "");
+        Calendar today = Calendar.getInstance(zone, Locale.US);
+        today.setTimeInMillis(now);
+        if (c.get(Calendar.YEAR) == today.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) return clock;
+        int date = c.get(Calendar.DAY_OF_MONTH);
+        String day = Math.abs(ms - now) < 6 * DAY ? DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] : (date == 1 ? "1er" : String.valueOf(date)) + " " + MONTHS[c.get(Calendar.MONTH)];
+        return day + " à " + clock;
+    }
+}
