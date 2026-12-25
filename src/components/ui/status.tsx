@@ -15,7 +15,7 @@ export function StatusText({ status, label, className }: { status: FactorStatus;
   const m = MAP[status];
   const Icon = m.icon;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-ink", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap max-[17rem]:whitespace-normal text-ink", className)}>
       <Icon className="size-4 shrink-0" style={{ color: m.color }} aria-hidden />
       {label ?? t(m.label)}
     </span>
