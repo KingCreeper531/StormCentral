@@ -58,7 +58,7 @@ Alone 19, in a group 43, in a row 46. Summer 42, spring 34, fall 31, winter 31. 
 - The notifications say "Strong storm heading for {place}" (`lib/alerting/extras.ts:334`, `AlertsWorker.java:827`). That promises no rain at the place, so it can stay by these numbers; whatever time goes with it has the same limits.
 
 ## Not counted, not shown
-- Times on a warned storm's path and for the towns in it (`storm-path.ts`), also up to 60 minutes with clock times. A gap; those storms are stronger and followed by forecasters, so these numbers don't carry over.
+- Times on a warned storm's path and for the towns in it (`storm-path.ts`): counted afterwards, `RESULT-PATH.md`. and those storms are stronger, so the numbers here don't carry over.
 - Rain gauges: this is radar against radar. Alaska, Hawaii, Puerto Rico. The years since 2023.
 - 40 dBZ was added after A had been seen, before B. The hour's words and the 55 dBZ were chosen on A.
 - About 76 of some 11,000 pictures in NOAA's archive are cut short; they count as missing scans.
