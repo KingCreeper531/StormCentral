@@ -53,7 +53,7 @@ export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basem
   const askOwnMap =
     ownMap &&
     `var O=q.get("ownmap");if(O!=="on"&&O!=="off")try{O=localStorage.getItem(${JSON.stringify(OWN_MAP_KEY)})}catch(e){}
-window.__ownMap=O==="on"||O!=="off"&&${ownMap.forAll};`;
+window.__ownMap=O!=="off"&&${ownMap.forAll};`;
   const style = (id: Exclude<BasemapId, "auto">) => withBasemapKey(basemapUrl(id, o.maptilerKey), o.basemapKey);
   const askWarnings = `
 var E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
@@ -69,7 +69,7 @@ var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href
 if(window.__ownMap)p(${JSON.stringify(ownMap && new URL(ownMap.url).origin)});else{p("https://tiles.basemaps.cartocdn.com");a(U[b])} // our own map's style is in the app
 if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 if(R.showWarnings!==false)a(${JSON.stringify(nationalAlertsUrl())},N);
-var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
+var o=matchMedia("(min-width: 48rem)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
 if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});o(${JSON.stringify(stormReportsPath(LSR_HOURS))});
 var W=${JSON.stringify(mapWorkerUrl(maplibre.version))},H=${JSON.stringify(packsUrl("nws"))};L.push(W);
 if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l(H);

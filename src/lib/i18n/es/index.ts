@@ -40,6 +40,7 @@ import { CANADA_EVENTS } from "./canada-events";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
+import { EVENTS } from "./events";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
 import { LAYERS } from "./layers";
@@ -48,6 +49,7 @@ import { MAP } from "./map";
 import { MAP_DETAIL } from "./map-detail";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
+import { NEXT_HOUR } from "./next-hour";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
@@ -65,6 +67,7 @@ import { WHAT_CAME } from "./what-came";
 
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
+  ...EVENTS,
   ...CANADA_EVENTS,
   ...COMMON,
   ...SHELL,
@@ -95,4 +98,5 @@ export const ES: Readonly<Record<string, string>> = {
   ...SENTENCES,
   ...LAYERS,
   ...AUTO_OUTLOOK,
+  ...NEXT_HOUR,
 };

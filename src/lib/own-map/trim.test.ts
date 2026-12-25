@@ -11,7 +11,7 @@ const NAMES = { name: "München", "name:en": "Munich", "name:es": "Múnich", "na
 
 /** One of everything a tile of the world can have, as far as the style or the trimming tells it apart. */
 const EVERYTHING: Record<string, Feature[]> = {
-  water: [1, 2, 3].flatMap((t) => ["ocean", "sea", "lake", "river", "canal", "stream", "water", "fountain", "swimming_pool"].flatMap((kind) => [feature(t as Kind, { kind, ...NAMES }), feature(t as Kind, { kind })])),
+  water: [1, 2, 3].flatMap((t) => ["ocean", "sea", "lake", "river", "canal", "stream", "drain", "ditch", "water", "fountain", "swimming_pool"].flatMap((kind) => [feature(t as Kind, { kind, ...NAMES }), feature(t as Kind, { kind })])),
   boundaries: [2, 4, 6, 8].map((kind_detail) => feature(2, { kind: "x", kind_detail })),
   landuse: [...GREENS, "residential", "farmland", "industrial", "military"].map((kind) => feature(3, { kind, sort_rank: 189 })),
   roads: [
@@ -79,6 +79,11 @@ describe("trimming a tile", () => {
     }
   });
 
+  it("keeps creeks in concrete beds close in", () => {
+    const kinds = (z: number) => readTile(trimTile(writeTile([{ name: "water", extent: 4096, features: ["drain", "ditch", "stream"].map((kind) => feature(2, { kind })) }]), z)).flatMap((l) => l.features.map((f) => f.props.kind));
+    expect(kinds(12)).toEqual(["stream"]);
+    expect(kinds(13)).toEqual(["drain", "ditch", "stream"]);
+  });
   it("makes it small: no other languages, nothing that isn't drawn", () => {
     const text = JSON.stringify(readTile(trimTile(raw, 12)));
     for (const gone of ["wikidata", "name:de", "farmland", "restaurant", "earth", "sort_rank", "611"]) expect(text).not.toContain(gone);
@@ -125,8 +130,15 @@ describe("houses and house numbers", () => {
     const addresses = writeTile([{ name: "address", extent: 4096, features: [feature(1, { number: "12 1/2", street: "Oak", sources: PUBLIC }), feature(1, { number: "14", sources: JSON.stringify([{ license: "LicenseRef-Proprietary" }]) }), feature(1, { sources: PUBLIC })] }]);
     const { tile, ...count } = trimHouses(buildings, addresses);
     expect(count).toEqual({ houses: 1, numbers: 1, left: 1 });
-    expect(readTile(tile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["buildings", [{}]], ["housenumber", [{ n: "12 1/2" }]]]);
+    expect(readTile(tile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["buildings", [{ h: 5 }, { kind: "building_part" }]], ["housenumber", [{ n: "12 1/2" }]]]);
     expect(trimHouses(null, null).tile).toHaveLength(0);
+  });
+  it("says how high a house is where that's known, and guesses nothing", () => {
+    const of = (name: string, ...props: Props[]) => readTile(trimHouses(writeTile([{ name, extent: 4096, features: props.map((p) => feature(3, p)) }]), null).tile)[0]!.features.map((f) => f.props);
+    expect(of("building", { height: 7.3 }, { height: 442.1 }, { num_floors: 2 }, { num_floors: 40 }, {}, { height: 0 }, { height: -3 }, { height: 9999 }, { height: 0.2 })).toEqual([{ h: 7.5 }, { h: 442 }, { h: 6.5 }, { h: 132 }, {}, {}, {}, {}, { h: 1 }]);
+    expect(of("building", { height: 30, has_parts: true })).toEqual([{ h: 30, p: 1 }]);
+    // A part may begin above the ground, but not above its own top.
+    expect(of("building_part", { height: 60, min_height: 20 }, { num_floors: 10, min_floor: 3 }, { height: 10, min_height: 12 }, { min_height: 5 })).toEqual([{ h: 60, m: 20 }, { h: 33, m: 10 }, { h: 10 }, {}].map((p) => ({ ...p, kind: "building_part" })));
   });
 });
 

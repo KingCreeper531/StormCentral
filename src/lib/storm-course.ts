@@ -15,8 +15,8 @@ import type { StormCell } from "./feeds/storm-cells";
 import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/cell-track";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import { CORRIDOR_KM, PASS_KM } from "./storm-eta";
-import { warningKind } from "./warning-advice";
+import { CORRIDOR_KM, OVER_KM, PASS_KM } from "./storm-eta";
+import { toCover, warningKind } from "./warning-advice";
 import { atSide } from "./weather/say-time";
 
 /** Slower than this (knots), where a storm goes isn't certain: of those that seemed to go away, 1 in 5 came 2 miles closer. */
@@ -25,8 +25,6 @@ const SLOW_KT = 10;
 const NEAR_KM = 24;
 /** Up to 10 miles off, "passes close by": 1 in 4 came right over the place. */
 const CLOSE_KM = 16;
-/** The middle of a storm this near (3 miles) is over the place or right beside it: "moving away" would sound like the all-clear. */
-const OVER_KM = 5;
 /** Not counted farther out than 150 miles, and nobody there asks. */
 const REACH_KM = 240;
 
@@ -97,12 +95,13 @@ export function courseWords(c: StormCourse, t: Translator, distance: (km: number
 export const EDGE_KM = 3.2;
 
 /**
- * Which warning for a storm holds for the place, or right beside it: a tornado's (or one of extreme wind, where people
- * take cover too), another storm's, or it isn't known whether there is one.
+ * Which warning for a storm holds for the place ("here"), or right beside it: a tornado's (or one of extreme wind, where
+ * people take cover too), another storm's, or it isn't known whether there is one.
  */
-export type Warned = "tornado" | "storm" | "unknown" | null;
+export type Warned = "here" | "tornado" | "storm" | "unknown" | null;
 export function warnedAt(near: readonly Pick<NearAlert, "alert" | "distanceKm">[], known: boolean): Warned {
   const kinds = near.filter((x) => x.distanceKm <= EDGE_KM).map((x) => warningKind(x.alert));
+  if (near.some((x) => x.distanceKm === 0 && toCover(x.alert))) return "here";
   if (kinds.some((k) => k === "tornado" || k === "wind")) return "tornado";
   if (kinds.some((k) => k === "thunderstorm" || k === "marine")) return "storm";
   return known ? null : "unknown";
@@ -121,6 +120,6 @@ export function atStorm(c: StormCell, warnings: Parameters<typeof stormWarned>[0
 const calms = (c: StormCourse) => c.kind === "toward-late" || c.kind === "near" || c.kind === "away" || c.kind === "pass" || c.kind === "pass-late";
 
 /** What the card may say of the course: under a tornado warning nothing, under another storm's nothing that calms. */
-export const courseUnder = (c: StormCourse | null, warned: Warned) => (c && (warned === "tornado" || (warned && calms(c))) ? null : c);
+export const courseUnder = (c: StormCourse | null, warned: Warned) => (c && (warned === "here" || warned === "tornado" || (warned && calms(c))) ? null : c);
 
 export const COURSE_NOTE = "By its motion now, and for this storm only. Storms turn, and new ones form.";

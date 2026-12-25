@@ -4,9 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { inEffect } from "@/lib/alerts";
-import { getJson } from "@/lib/api/http";
-import { reportsNear, type AirportsNowResponse } from "@/lib/aviation/now";
-import type { LatLon } from "@/lib/geo";
+import { reportsNear } from "@/lib/aviation/now";
 import type { PageStorm } from "@/lib/radar/reading-storm";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
@@ -23,25 +21,12 @@ import { useAppStore } from "@/store/app-store";
 import { useAlertsHere, useForecast, useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { usePlaceZone } from "./use-place-zone";
+import { airportsNow } from "./use-airports-now";
 import type { RadarLoop } from "./use-radar-loop";
 
 const source = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
 /** The pictures it's read from reach back this far. */
 const BACK_MIN = 40;
-
-/** What falls at the airports around a place (lib/aviation/now), asked for by a tenth of a degree: neighbours share the answer. */
-function useAirportsNow({ lat, lon }: LatLon, enabled: boolean) {
-  const at = `lat=${lat.toFixed(1)}&lon=${lon.toFixed(1)}`;
-  return useQuery({
-    queryKey: ["aviation", "now", at],
-    // The sentence stands without it: nobody waits long, and a refusal isn't asked about again right away.
-    queryFn: ({ signal }) => getJson<AirportsNowResponse>(`/api/aviation/now?${at}`, { signal, timeoutMs: 8_000 }),
-    enabled,
-    retry: false,
-    staleTime: 4 * 60_000,
-    refetchInterval: 5 * 60_000,
-  });
-}
 
 /**
  * What the radar shows around the place, in words. From NOAA's mosaic, whichever radar or moment the map shows: its
@@ -107,7 +92,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   // NOAA's picture can't be had while the map shows somebody else's: there's nothing to say about it, but still about freezing rain.
   const down = on && !shared && (usable === false || times.isError);
   // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
-  const airports = useAirportsNow({ lat, lon }, !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken || down));
+  const airports = useQuery({ ...airportsNow({ lat, lon }), refetchInterval: 5 * 60_000, enabled: !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken || down) });
   const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon }, now), [airports.data, lat, lon, now]);
   const waiting = airports.isLoading;
   const quiet = on && !!seen && !seen.here && !seen.coming && !seen.nearest && !seen.over;

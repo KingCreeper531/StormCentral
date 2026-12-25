@@ -258,8 +258,12 @@ function beforeTime(word: string, day: string, time: string, t: Translator): str
   return [word, day && t.lang === "es" ? `el ${day}` : day || article(time, t)].filter(Boolean).join(" ");
 }
 
-/** Two warnings share some ground: a corner of one is inside the other. */
+/** Two warnings share some ground: a corner of one is inside the other. Where one has no outline: they are for the same county, or zone. */
 function meets(a: WeatherAlert, b: WeatherAlert): boolean {
+  if (!a.geometry || !b.geometry) {
+    const areas = new Set(a.areaDesc.split(/;\s*/).filter(Boolean));
+    return b.areaDesc.split(/;\s*/).some((area) => areas.has(area));
+  }
   const cornerIn = (x: WeatherAlert, y: WeatherAlert) => (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates.flat(2) : (x.geometry?.coordinates.flat(1) ?? [])).some((p) => geometryContains(y.geometry, { lon: p[0]!, lat: p[1]! }));
   return cornerIn(a, b) || cornerIn(b, a);
 }
@@ -304,8 +308,10 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
   const { t, timeZone } = i;
   const end = Date.parse(a.ends ?? a.expires);
   const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
-  const time = airTime(end, timeZone, t) + beside;
-  const day = dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
+  // Without an end that can be read there's only where it is.
+  const ends = Number.isFinite(end);
+  const time = ends ? airTime(end, timeZone, t) + beside : "";
+  const day = !ends || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
   const midnight = midnightOf(end, i.now, timeZone, t);
@@ -317,7 +323,7 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
     color: KINDS[airKind(a) ?? "tor"].line,
     name: code ?? airName(a, t),
     // Where comes before until when, once there's only room for one of them.
-    texts: [...places.map((area) => t("{area}, until {when}", { area, when })), ...places.slice(-1), t("until {when}", { when })],
+    texts: ends ? [...places.map((area) => t("{area}, until {when}", { area, when })), ...places.slice(-1), t("until {when}", { when })] : places.length ? places : [""],
     count: t("{n} of {total}", { n: n + 1, total: i.warnings.length }),
   };
 }

@@ -25,6 +25,10 @@ on:
         description: "Go back to this month instead (2026-11), if it's still there"
         type: string
         default: ""
+      month:
+        description: "Build the next month ahead of its time (2027-01), when the squares themselves changed. The daily runs then leave that month out"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -84,4 +88,5 @@ jobs:
           OWN_MAP_BY_HAND: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           ACCEPT: ${{ inputs.accept && '--accept' || '' }}
           USE: ${{ inputs.use }}
-        run: node own-map.mjs $ACCEPT ${USE:+--use "$USE"}
+          MONTH: ${{ inputs.month }}
+        run: node own-map.mjs $ACCEPT ${USE:+--use "$USE"} ${MONTH:+--month "$MONTH"}

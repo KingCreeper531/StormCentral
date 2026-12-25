@@ -1,7 +1,5 @@
 package io.github.kingcreeper531.stormcentral;
 
-import android.content.Context;
-
 import org.json.JSONObject;
 
 import java.util.HashMap;
@@ -12,19 +10,15 @@ import java.util.Map;
  * Notification language for the native side: the app's choice, saved in the
  * page's config ({@code lang}, see lib/alerting/types.ts), else the phone's.
  * Wording matches src/lib/i18n/es/notify.ts.
+ * Nothing of Android in here, so what uses it is tested without a phone.
  */
 final class Lang {
 
     private Lang() {}
 
-    /** True when notifications should be in Spanish. */
-    static boolean spanish(Context ctx) {
-        JSONObject cfg = AlertsWorker.readConfig(ctx);
-        return spanish(cfg);
-    }
-
+    /** True when notifications should be in Spanish. {@code cfg}: {@link AlertsWorker#readConfig}. */
     static boolean spanish(JSONObject cfg) {
-        String lang = cfg == null ? "" : AlertsWorker.str(cfg, "lang");
+        String lang = cfg == null ? "" : WarningRules.str(cfg, "lang");
         if (lang.isEmpty()) lang = Locale.getDefault().getLanguage();
         return lang.startsWith("es");
     }

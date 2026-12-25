@@ -38,8 +38,26 @@ export interface Current {
   skip?: string;
 }
 
+/**
+ * The world outside the US (world.json, asked for only by who looks there): zoom 9 to 12 in a file for each square of
+ * zoom 8, and closer in the same files as in the US, but only for squares of zoom 10 with houses. The rest, desert and
+ * open sea, isn't there.
+ */
+export const FAR_ZOOM = 8;
+export const FAR_ZOOMS = [9, 10, 11, 12] as const;
+export const NEAR_ZOOMS = [13, 14, 15] as const;
+export interface WorldNote {
+  version: 1;
+  /** The folder in use: world-2026-12. */
+  folder: string;
+  /** Squares of zoom 8. */
+  far: Cover;
+  /** Squares of zoom 10, each with streets and houses. */
+  near: Cover;
+}
+
 export const tilePath = (month: string, z: number, x: number, y: number) => `${month}/t/${z}/${x}/${y}.bin`;
-export const cellPath = (month: string, what: "m" | "h", [x, y]: Cell) => `${month}/${what}/${x}-${y}.bin`;
+export const cellPath = (month: string, what: "m" | "h" | "f", [x, y]: Cell) => `${month}/${what}/${x}-${y}.bin`;
 
 export function coverOf(cells: Iterable<Cell>): Cover {
   const bits = new Map<string, number[]>();
@@ -81,4 +99,13 @@ export function readCurrent(raw: unknown): Current | null {
   const c = raw as Partial<Current> | null;
   if (!c || c.version !== 1 || typeof c.month !== "string" || !MONTH.test(c.month) || !isCover(c.cover) || !isCover(c.houses)) return null;
   return { version: 1, month: c.month, cover: c.cover, houses: c.houses, ...(typeof c.skip === "string" && MONTH.test(c.skip) && { skip: c.skip }) };
+}
+
+export const WORLD_FOLDER = /^world-\d{4}-\d{2}$/;
+
+/** world.json as it should be, or null. */
+export function readWorld(raw: unknown): WorldNote | null {
+  const w = raw as Partial<WorldNote> | null;
+  if (!w || w.version !== 1 || typeof w.folder !== "string" || !WORLD_FOLDER.test(w.folder) || !isCover(w.far) || !isCover(w.near)) return null;
+  return { version: 1, folder: w.folder, far: w.far, near: w.near };
 }

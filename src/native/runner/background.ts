@@ -78,9 +78,10 @@ let off = 0;
 const io: EngineIO = {
   now: () => Date.now() + off,
   fetchAlerts: async (lat, lon) => {
-    const raw = (await getJson(`https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=${lat.toFixed(3)},${lon.toFixed(3)}`, {
-      Accept: "application/geo+json",
-    })) as { features?: RawAlertFeature[]; updated?: string };
+    const point = `point=${lat.toFixed(3)},${lon.toFixed(3)}`;
+    const ask = (words: string) => getJson(`https://api.weather.gov/alerts/active?${words}${point}`, { Accept: "application/geo+json" });
+    // Refused as it's asked: once more with the point alone, as on the page (lib/feeds/alerts.ts).
+    const raw = (await ask("status=actual&message_type=alert,update&").catch((err) => (/^Error: HTTP 400 /.test(String(err)) ? ask("") : Promise.reject(err)))) as { features?: RawAlertFeature[]; updated?: string };
     // Without a list it says nothing about warnings, and none is over because of it.
     if (!Array.isArray(raw?.features)) throw new Error("no list of alerts");
     off = clockOff(raw.updated, Date.now());

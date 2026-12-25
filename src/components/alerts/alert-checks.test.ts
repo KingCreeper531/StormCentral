@@ -94,7 +94,7 @@ function inCanada(key: string, name: string, more: Partial<WatchConfig["settings
       const lang = url.includes("lang=fr") ? "fr" : "en";
       const features = canada ? [{ ...after, properties: { ...after.properties, ...(canada as object) } }] : [];
       const asOf = new Date(now).toISOString();
-      return { alerts: alertsAt({ features, asOf, partial: false }, { lat, lon }, lang, now), updated: asOf, listChanged: asOf, ...answer };
+      return { alerts: alertsAt({ features, asOf, partial: false, unread: 0 }, { lat, lon }, lang, now), updated: asOf, listChanged: asOf, ...answer };
     });
     return checkWarnings(place, pageIO);
   };

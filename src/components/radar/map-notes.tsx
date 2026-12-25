@@ -20,14 +20,15 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { useLoop } from "./loop-context";
 import { GroundNote } from "./ground-note";
-import { OutlookLegend } from "./outlook-legend";
+import { NextHour } from "./next-hour-parts";
 import { ScanNote } from "./scan-note";
-import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 import { useStorm3d } from "@/store/storm-3d-store";
 
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
+const outlookLegend = () => import("./outlook-legend").then((m) => m.OutlookLegend);
+const snowLegend = () => import("./snow-legend").then((m) => m.SnowLegend);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 /** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
 export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
@@ -46,14 +47,17 @@ export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line
   return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
 }
 
-/** The outlook's and the snow map's own legends, while those layers are on. */
+/** The outlook's and the snow map's own legends, while those layers are on: few have them on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {
+  const t = useT();
   const { layers, radar, archived, outlook, loc } = d;
+  const says = { loading: t("Loading the map key"), failed: t("The map key couldn't load. Trying again."), card: "overlay px-2.5 py-2" };
   const outside = useIn48(loc) === false;
   return (
     <>
-      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} outside={outside} />}
-      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} outside={outside} />}
+      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <LayerPart load={outlookLegend} props={{ kind: radar.outlookKind, features: outlook.data?.features ?? [], outside }} says={says} />}
+      {layers.showNextHour && <NextHour as="legend" data={d} />}
+      {!archived && radar.snow !== "off" && <LayerPart load={snowLegend} props={{ map: radar.snow, threshold: radar.snowThreshold, outside }} says={says} />}
     </>
   );
 }
@@ -116,12 +120,14 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   );
 }
 
+const HOUR_MS = 3_600_000;
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
 function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
   const t = useT();
   const { loop, satImage } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
   const { site, isSite, productCode } = product;
+  const hours = Math.round((loop.frames[loop.liveCount - 1]?.time ?? 0) / HOUR_MS - (loop.frames[0]?.time ?? 0) / HOUR_MS);
   const sat = layers.satellite !== "off" && satImage ? satelliteLabel(satImage.band, satImage.slotMs, timeZone, satImage.sat, t) : null;
   return (
     <>
@@ -129,6 +135,11 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} />
+      {loop.newestOnly && !loop.offline && loop.liveCount > 1 && (
+        <p role="status" className="overlay px-2.5 py-1 text-xs text-ink-2">
+          {loop.goingFailed ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
+        </p>
+      )}
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
@@ -195,6 +206,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />
+          {!calm && layers.showNextHour && <NextHour as="line" data={d} />}
         </div>
       )}
       {on3d && !d.archived && <LayerPart load={storm3dCard} props={{ now: d.now, timeZone, calm, brief: !legends, place: d.loc }} says={{ loading: t("Loading"), failed: t("The 3D storm couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}

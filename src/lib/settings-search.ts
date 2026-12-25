@@ -33,6 +33,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { ...MAP, label: "Basemap", words: "dark light streets map background oscuro claro calles mapa fondo" },
   { ...MAP, label: "Terrain shading", words: "hillshade hills mountains relief elevation 3d cerros montañas relieve elevación" },
   { ...MAP, label: "3D terrain", words: "3d tilt mountains hills height elevation inclinar montañas cerros altura elevación" },
+  { ...MAP, label: "3D buildings", words: "3d tilt houses towers skyscrapers city height inclinar edificios casas torres rascacielos ciudad altura" },
   { ...MAP, label: "Countries", words: "borders lines country color width fronteras líneas país" },
   { ...MAP, label: "States and provinces", words: "state borders lines color width fronteras líneas estado" },
   { ...MAP, label: "Counties", words: "county borders lines color width fronteras líneas condado" },

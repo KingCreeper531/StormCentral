@@ -80,7 +80,7 @@ export function Editor({ model, items, hidden, c, onDone }: { model: OpeningMode
   const t = useT();
   const layout = useAppStore((s) => s.dailyLayout);
   const setLayout = useAppStore((s) => s.setDailyLayout);
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const page = dailyPage(items);
   const box = useRef<HTMLDivElement>(null);
   const intro = useRef<HTMLParagraphElement>(null);

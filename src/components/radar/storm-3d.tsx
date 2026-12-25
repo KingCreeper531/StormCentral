@@ -9,25 +9,27 @@ import { CircleAlert, Info } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
-import { useSafeColors } from "@/hooks/use-safe-colors";
+import { useCanRecolor, useSafeColors } from "@/hooks/use-safe-colors";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";
-import { MAX_PITCH, skyFor } from "@/lib/map/style";
+import { MAX_PITCH, skyFor, TERRAIN_SOURCE } from "@/lib/map/style";
 import { stormScanOffThread } from "@/lib/pro/isosurface-client";
 import { finishedInPieces, volumeName, type Level2Volume } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import type { Toward } from "@/lib/pro/nexrad/sector";
 import { DECODED_SCALES } from "@/lib/pro/scales";
 import { slowConnection } from "@/lib/connection";
+import { mercator } from "@/lib/pro/volume-over-map";
+import type { Map as MlMap } from "maplibre-gl";
 import { legendOf } from "@/lib/radar/safe-colors";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
-import { useMapStyleStore } from "@/store/map-style-store";
 import { closeStorm3d, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { Storm3dLayer } from "../map/layers/storm-3d-layer";
+import { WARNINGS_SRC } from "../map/layers/warnings-style";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
@@ -68,6 +70,31 @@ const MOVED_KM = 10;
 /** The storm counts as in the picture with its middle on the map, this near to the map's, and seen from no higher than this zoom. */
 const SEEN = { km: 80, zoom: 8 };
 
+/** The ground's height at a place, km over the sea, from one of the pictures 3D terrain is made of. */
+async function groundUnder({ lat, lon }: LatLon): Promise<number> {
+  const at = mercator({ lat, lon });
+  const n = 2 ** GROUND_ZOOM;
+  const [x, y] = [at.x * n, at.y * n];
+  const r = await fetch(TERRAIN_SOURCE.tiles[0]!.replace("{z}", String(GROUND_ZOOM)).replace("{x}", String(Math.floor(x))).replace("{y}", String(Math.floor(y))));
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const picture = await createImageBitmap(await r.blob());
+  const c = new OffscreenCanvas(1, 1).getContext("2d")!;
+  c.drawImage(picture, -Math.floor((x % 1) * picture.width), -Math.floor((y % 1) * picture.height));
+  const [red, green, blue] = c.getImageData(0, 0, 1, 1).data;
+  return Math.max(0, red! * 256 + green! + blue! / 256 - 32768) / 1000;
+}
+const GROUND_ZOOM = 9;
+
+/** The warnings' outlines once more, over the storm: it never covers an official warning. */
+const OVER = "-over-storm";
+function warningsOver(map: MlMap) {
+  for (const l of map.getStyle().layers)
+    if (l.type === "line" && l.source === WARNINGS_SRC && !l.id.endsWith(OVER) && !map.getLayer(l.id + OVER) && map.getLayer(LAYER)) map.addLayer({ ...l, id: l.id + OVER }, SLOTS.tracks);
+}
+function withoutWarningsOver(map: MlMap) {
+  for (const l of map.getStyle().layers) if (l.id.endsWith(OVER)) map.removeLayer(l.id);
+}
+
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
 export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon }) {
@@ -106,25 +133,19 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     leaves.current = moved;
     if (moved) closeStorm3d();
   }, [moved]);
-  // The ground under the storm, as soon as the map in 3D knows it; the radar's own until then.
-  const [groundKm, setGroundKm] = useState<number | null>(null);
+  // The ground under the storm; the radar's own until that's known, and where it can't be.
+  const canRead = useCanRecolor();
+  const groundKm = useQuery({ queryKey: ["storm-3d-ground", cell.lat, cell.lon], queryFn: () => groundUnder(cell), enabled: canRead, staleTime: Infinity, retry: 1 }).data ?? null;
+  const groundNow = useRef(groundKm);
   const filled = useStorm3d((s) => s.filled);
   const layer = useRef<Storm3dLayer | null>(null);
 
-  // 3D as the map has it, for as long as the storm stands there, and as it was afterwards.
-  const in3d = useMapStyleStore((s) => s.style.terrain3d);
+  // The map tilts for as long as the storm stands there, by the same rule as for all that stands on it (map/basemap-style).
   useEffect(() => {
-    const turn = (terrain3d: boolean) => useMapStyleStore.getState().setStyle({ terrain3d });
-    if (useMapStyleStore.getState().style.terrain3d) return;
-    turn(true);
-    // It's a setting that stays: whoever leaves the page with the storm open didn't choose it.
-    const leave = () => turn(false);
-    window.addEventListener("pagehide", leave);
-    return () => {
-      window.removeEventListener("pagehide", leave);
-      leave();
-    };
-  }, []);
+    useStorm3d.setState({ map });
+    return () => useStorm3d.setState({ map: null });
+  }, [map]);
+  const in3d = useStorm3d((s) => s.map === map);
 
   useEffect(() => {
     if (!map || !in3d || !mapAlive(map)) return;
@@ -133,6 +154,7 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     // From the person's place towards the storm, or from the southeast. The map's middle is a little on this side of it.
     const near = haversineKm(place, cell) <= FROM_HERE_KM && haversineKm(place, cell) > 2;
     const bearing = near ? bearingDeg(place, cell) : -30;
+    const highest = map.getMaxPitch();
     map.setMaxPitch(HIGHEST_PITCH);
     // Tilted this far, one sees past the last of the ground there is: that's haze too, and not a white stripe.
     const canvas = map.getCanvas();
@@ -145,12 +167,12 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     return () => {
       canvas.style.background = "";
       if (!mapAlive(map)) return;
-      map.setMaxPitch(map.getTerrain() ? MAX_PITCH : map.getMaxPitch());
+      map.setMaxPitch(Math.max(MAX_PITCH, highest));
       // The map is on its way to the other place already.
       if (leaves.current) return void map.setPadding(before.padding);
       // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that.
       setTimeout(() => {
-        if (mapAlive(map)) map.easeTo({ ...before, pitch: map.getTerrain() ? Math.min(before.pitch, MAX_PITCH) : 0, duration: reduced ? 0 : 700 });
+        if (mapAlive(map)) map.easeTo({ ...before, pitch: map.dragRotate.isEnabled() ? Math.min(before.pitch, MAX_PITCH) : 0, duration: reduced ? 0 : 700 });
       }, 60);
     };
     // The place as it was when the storm was opened: a GPS fix shouldn't turn the map.
@@ -159,21 +181,31 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
 
   useEffect(() => {
     if (!map || !storm || !mapAlive(map)) return;
+    const over = () => warningsOver(map);
     const made = new Storm3dLayer(storm, storm.groundKm * 1000, dark ? [0.043, 0.059, 0.09] : [0.93, 0.95, 0.97], LAYER);
     made.setFilled(useStorm3d.getState().filled);
+    if (groundNow.current != null) made.setGround(groundNow.current * 1000);
     try {
       map.addLayer(made, map.getLayer(SLOTS.tracks) ? SLOTS.tracks : undefined);
       layer.current = made;
+      warningsOver(map);
+      map.on("idle", over);
     } catch {
       // Graphics that can't: the flat map stays, and the card says so.
       useStorm3d.setState({ broken: true });
     }
     return () => {
       layer.current = null;
+      map.off("idle", over);
+      if (mapAlive(map)) withoutWarningsOver(map);
       if (mapAlive(map) && map.getLayer(LAYER)) map.removeLayer(LAYER);
     };
   }, [map, storm, dark]);
   useEffect(() => layer.current?.setFilled(filled), [filled]);
+  useEffect(() => {
+    groundNow.current = groundKm;
+    if (groundKm != null) layer.current?.setGround(groundKm * 1000);
+  }, [groundKm]);
 
   useEffect(() => {
     if (!map || !mapAlive(map)) return;
@@ -184,16 +216,10 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
       const inView = x >= 0 && y >= 0 && x <= clientWidth && y <= clientHeight && map.getZoom() >= SEEN.zoom && haversineKm({ lat, lon: lng }, cell) <= SEEN.km;
       if (useStorm3d.getState().inView !== inView) useStorm3d.setState({ inView });
     };
-    const measure = () => {
-      const [drawn, terrain] = [map.queryTerrainElevation([cell.lon, cell.lat]), map.getTerrain()];
-      if (terrain && drawn != null) setGroundKm(Math.round(drawn / (terrain.exaggeration ?? 1)) / 1000);
-    };
     look();
     map.on("move", look);
-    map.on("idle", measure);
     return () => {
       map.off("move", look);
-      map.off("idle", measure);
     };
   }, [map, cell]);
 

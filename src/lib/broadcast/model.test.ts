@@ -54,6 +54,30 @@ const texts = (v: unknown): string[] => (typeof v === "string" ? [v] : v && type
 const said = (m: ReturnType<typeof airModel>) => texts(m).join("\n");
 const words = (r?: { text: string }[] | null) => (r ?? []).map((x) => x.text).join(" ");
 
+describe("a warning with less in its message", () => {
+  const less = (more: Partial<WeatherAlert>) => alert(more);
+  it("whose end can't be read has a line in the ticker and leads the picture, with no time", () => {
+    for (const lang of [en, es]) for (const mode of ["one", "scroll"] as const) {
+      const a = less({ ends: null, expires: "" });
+      const m = airModel(input({ t: lang, warnings: [a], lead: a, look: { ...DEFAULT_LOOK, tickerMode: mode } }));
+      expect(m.lead!.until).toBeNull();
+      expect(JSON.stringify([m.ticker, m.lead])).not.toMatch(/Invalid|NaN|undefined|until |hasta /i);
+      expect(JSON.stringify(m.ticker)).toContain("Culbertson");
+    }
+  });
+  it("and without its outline has the advice that is safe beside a flash flood warning for the same county, not for one elsewhere", () => {
+    const flood = alert({ ...ffw, areaDesc: "Hitchcock, NE" });
+    const advice = (warnings: WeatherAlert[]) => airModel(input({ warnings, lead: tor })).lead!.advice;
+    expect(advice([tor, flood])).not.toEqual(advice([tor]));
+    expect(advice([tor, ffw])).toEqual(advice([tor]));
+  });
+  it("says that warnings can't be had where one is out that nobody can read, not that there are none", () => {
+    const words = (nearby: object) => JSON.stringify(airModel(input({ warnings: [], lead: null, nearby: { warnings: 0, other: null, all: false, covered: true, ...nearby } })));
+    expect(words({ old: true })).toContain("Warnings unavailable");
+    expect(words({ old: true })).not.toMatch(/No (storm )?warnings/);
+  });
+});
+
 describe("what the picture says", () => {
   it("has its times in the person's own clock and time zone, and names the zone once", () => {
     const zone = process.env.TZ;

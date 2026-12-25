@@ -1,8 +1,9 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from "maplibre-gl";
+import { frameBudget, type FrameLevel } from "@/lib/map/frame-budget";
 import { mercator, type StormOverMap } from "@/lib/pro/volume-over-map";
 
-const SLOW_MS = 45;
-const LEAST_SHARE = 1 / 8;
+/** How many of the points are drawn at each level of the map's shared drawing time (lib/map/frame-budget). They're shuffled, so it's always the whole storm. */
+const SHARE: Record<FrameLevel, number> = { full: 1, less: 0.5, least: 0.25 };
 /** Weaker echo is drawn as a thin haze, stronger as solid: from and to these dBZ. */
 const HAZE = [20, 50] as const;
 
@@ -45,21 +46,24 @@ export class Storm3dLayer implements CustomLayerInterface {
   private vao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private most = 64;
-  /** How much of the storm is drawn: less where the map couldn't be moved smoothly. */
   private share = 1;
+  private leave = () => {};
   private filled = true;
-  private gaps: number[] = [];
-  private last = 0;
 
   constructor(
     private readonly storm: StormOverMap,
-    /** The ground's height over the sea there, for a map without terrain. */
-    private readonly groundM: number,
+    /** The ground's height over the sea under the storm. */
+    private groundM: number,
     /** The air's color far away, 0 to 1. */
     private readonly air: readonly [number, number, number] = [0.05, 0.07, 0.11],
     id = "storm-3d",
   ) {
     this.id = id;
+  }
+
+  setGround(m: number) {
+    this.groundM = m;
+    this.map?.triggerRepaint();
   }
 
   /** Whether what's worked out between the beams is drawn as well. */
@@ -71,6 +75,10 @@ export class Storm3dLayer implements CustomLayerInterface {
   onAdd(map: MlMap, context: WebGLRenderingContext | WebGL2RenderingContext) {
     const gl = context as WebGL2RenderingContext;
     this.map = map;
+    this.leave = frameBudget(map).join("storm", (level) => {
+      this.share = SHARE[level];
+      map.triggerRepaint();
+    });
     const program = gl.createProgram()!;
     for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
       const shader = gl.createShader(kind)!;
@@ -115,10 +123,8 @@ export class Storm3dLayer implements CustomLayerInterface {
     const perMeter = o.perM * 512 * 2 ** map.getZoom();
     gl.useProgram(program);
     gl.uniformMatrix4fv(gl.getUniformLocation(program, "matrix"), false, matrix);
-    // In 3D the map's ground can be drawn higher than it is. The storm stands on it at its own height, not stretched.
-    const drawn = map.queryTerrainElevation({ lng: storm.origin.lon, lat: storm.origin.lat }) ?? 0;
-    const real = map.getTerrain() ? drawn / (map.getTerrain()!.exaggeration ?? 1) : this.groundM;
-    gl.uniform1f(gl.getUniformLocation(program, "lift"), drawn - real);
+    // The map's ground is flat, at height 0; the storm's heights count from the sea.
+    gl.uniform1f(gl.getUniformLocation(program, "lift"), -this.groundM);
     gl.uniform1f(gl.getUniformLocation(program, "pixels"), (perMeter * tall) / (2 * Math.tan(fov / 2)));
     gl.uniform1f(gl.getUniformLocation(program, "most"), this.most);
     gl.uniform1f(gl.getUniformLocation(program, "filled"), this.filled ? 1 : 0);
@@ -130,23 +136,13 @@ export class Storm3dLayer implements CustomLayerInterface {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.vao);
-    this.keepUp(map);
     gl.drawArrays(gl.POINTS, 0, Math.ceil(storm.count * this.share));
     gl.bindVertexArray(null);
   }
 
-  /** While the map moves: with most frames later than this, half of the points go. They're shuffled, so it's still the whole storm. */
-  private keepUp(map: MlMap) {
-    const now = performance.now();
-    if (map.isMoving() && now - this.last < 1000) this.gaps.push(now - this.last);
-    this.last = now;
-    if (this.gaps.length < 12) return;
-    if (this.gaps.sort((a, b) => a - b)[6]! > SLOW_MS && this.share > LEAST_SHARE) this.share /= 2;
-    this.gaps = [];
-  }
-
   onRemove(_map: MlMap, context: WebGLRenderingContext | WebGL2RenderingContext) {
     const gl = context as WebGL2RenderingContext;
+    this.leave();
     this.buffers.forEach((b) => gl.deleteBuffer(b));
     gl.deleteVertexArray(this.vao);
     gl.deleteProgram(this.program);

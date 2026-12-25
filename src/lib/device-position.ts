@@ -7,6 +7,7 @@
  * in the country or on a lake. So: ask for GPS, skip fixes that are stale or
  * vague, and wait a little for a current one.
  */
+import { desktopBridge } from "./native/desktop";
 
 /** A fix older than this is where the phone was, not where it is. */
 export const FRESH_MS = 2 * 60_000;
@@ -14,6 +15,9 @@ export const FRESH_MS = 2 * 60_000;
 export const VAGUE_M = 10_000;
 /** Following you, move at least this far before the location (and its forecast) updates. */
 export const MIN_MOVE_KM = 2;
+
+/** The Linux app's browser has nobody to ask where it is: "position unavailable" comes at once, and nothing after it. */
+export const NO_FIX_ON_LINUX = "The Linux app can't find out where you are.";
 
 export interface FixQuality {
   /** How old the fix is, in ms (never negative). */
@@ -55,6 +59,8 @@ export interface FreshPositionOptions {
    * device says it can't tell. The time only runs once the person has allowed it, however long they read the question.
    */
   quick?: boolean;
+  /** "Position unavailable" is the last word: nothing follows it here (the Linux app). */
+  final?: boolean;
   now?: () => number;
 }
 
@@ -80,7 +86,7 @@ export class PositionError extends Error {
  * fixes are never returned, so a cached location from elsewhere can't win.
  */
 export function getFreshPosition(geo: Geolocation, opts: FreshPositionOptions = {}): Promise<GeolocationPosition> {
-  const { timeoutMs = 20_000, goodAccuracyM = opts.quick ? 3_000 : 100, quick = false, now = Date.now } = opts;
+  const { timeoutMs = 20_000, goodAccuracyM = opts.quick ? 3_000 : 100, quick = false, final = desktopBridge()?.platform === "linux", now = Date.now } = opts;
   return new Promise((resolve, reject) => {
     let best: GeolocationPosition | null = null;
     let done = false;
@@ -112,6 +118,7 @@ export function getFreshPosition(geo: Geolocation, opts: FreshPositionOptions = 
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) finish(null, new PositionError("Location permission denied", true));
+        else if (final && err.code === err.POSITION_UNAVAILABLE && !best) finish(null, new PositionError(NO_FIX_ON_LINUX));
         // Timeouts and "unavailable" can be followed by a fix while the GPS warms up; the overall timer decides.
         else if (quick) settleIn(err.code === err.TIMEOUT ? 0 : QUICK_UNAVAILABLE_MS);
       },

@@ -3,7 +3,7 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
-import { normalizeAlert, type RawAlertFeature } from "../../alerts";
+import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS } from "../../alerting/told";
 import { ALERT_CATEGORIES } from "../../alerting/types";
@@ -28,9 +28,11 @@ export interface Message {
   named: number;
 }
 
-export function readMessage(f: NwsMessage, now: number): Message {
+export function readMessage(raw: NwsMessage, now: number): Message {
+  const f = readable(raw);
+  if (!f) throw new Error("nothing says what it is");
   const p = f.properties;
-  const a = normalizeAlert(f);
+  const a = asAlert(f);
   const m: Message = {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
@@ -178,7 +180,7 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     // Of one without a number, an update may go by its first message's id.
     ...(!NUMBERED.test(event) && a.references && { r: [...new Set([...a.references.slice(-5), event])].filter((r) => r !== a.id) }),
     e: a.event,
-    s: seconds(a.sent),
+    s: seconds(a.sent) || Math.round(at / 1000),
     ...(a.onset && { o: seconds(a.onset) }),
     x: Math.round(ends / 1000),
     ...(zone != null && { u: zone }),
