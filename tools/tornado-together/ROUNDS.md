@@ -237,3 +237,27 @@ The pause is lifted the same morning. The main session asks that the join be cou
 The late-list files hold reserve days. Only the shared days are taken from them, the rest is dropped while loading. The 140 days beside the exam stay out of everything.
 
 **Rehearsed at 05:13 UTC** with random chances in place of both paths' on every fourth of the shared days: `join.py`, the 99.5% range (new in `count.py`) and `gain.py` run through in under a minute, and from the real-times file only the listed days are loaded. No real chance was joined or counted.
+
+## Ideas 2 and 3, counted once (2026-12-25, 06:54 UTC): not passed
+Path 2's version 4 (tornado-tables 78bef7c3), 232 shared open days, 1,743 tornadoes. None of these days is a compare day, a closed day or a reserve day. Right of 100 at 2.7 marks a day, days weighted as they are among the free days:
+
+| | Right of 100 | Found | EF2+ | More right than path 1 alone, 90% | 99% | 99.5% |
+|---|---|---|---|---|---|---|
+| Path 1 alone (idea 6), **the base** | 41.0 [32.4 to 50.0] | 29.3 | 64.9 | | | |
+| Path 2 alone (`blend`) | 37.2 [30.3 to 44.0] | 28.2 | 60.7 | -3.8 [-7.6 to -0.6] | [-9.6 to 1.3] | [-10.2 to 1.6] |
+| **The line** | 43.7 [34.8 to 51.3] | 29.8 | 63.9 | **+2.7 [0.3 to 4.3]** | **[-1.5 to 5.4]** | [-1.9 to 5.7] |
+| The line, without the three biggest days | 38.0 (base 35.9) | 30.1 | 60.6 | +2.1 [0.6 to 4.3] | [-0.5 to 5.4] | [-0.7 to 5.6] |
+| Trees, two draws | 45.2 and 45.5 | 30.4 | 64.2, 64.5 | +4.2 [0.9 to 5.7], +4.5 [0.7 to 5.9] | [-0.6 to 6.9], [-1.2 to 7.1] | |
+| Trees, without the three biggest days | 39.0 both | 30.3 | 61.4, 61.3 | +3.1 [1.3 to 5.4], +3.1 [1.3 to 5.7] | [0.1 to 6.6], [0.1 to 7.0] | |
+
+- **Idea 2 (the line) isn't passed:** the 99% range reaches below zero.
+- **Idea 3 (the trees) isn't passed:** against the line +1.5 [-0.6 to 2.5] and +1.8 [-0.6 to 2.7]; against path 1 alone the 99% range reaches below zero too.
+- **All are leads:** above zero at 90%, with and without the three biggest days.
+- **With the lists' real times** (nothing to take away any more): line +1.7 [-0.5 to 3.5], trees +3.1 and +3.6. With real times plus one minute: line +2.6 [-0.1 to 4.2].
+- **The common `gain.py`, days not weighted, is less sure:** line 369 right marks against 359, +10 [-16 to +37] at 90%; trees +6 [-23 to +36]. Tornadoes still to come: +19 [+2 to +38] for the line; already on the ground: -12 [-27 to +3]. So the lead is much weaker there, and by that count alone it wouldn't be one.
+- **Seen beside it, deciding nothing:** at 5 and 8 marks a day the line is above path 1 also at 99.5% (+2.3 [0.6 to 4.9], +3.4 [1.7 to 4.9]). That is not the number that was fixed beforehand. Whoever wants to use it has to write it down first and count it on other days.
+- **`either`,** shown only: +3.7 [0.9 to 4.8], 99% [-0.2 to 5.8].
+
+**What follows, by the plan:** path 1 freezes idea 6 alone. These 232 days are used up for the join. The reserve hasn't been touched and stays closed.
+
+`counted/`: the days and each list's rows from a chance of 0.2 on, for `gain.py`. The levels at 2.7 marks a day lie between 0.46 and 0.53, and the cut file for path 1 against the line gives exactly the same count as the full one.
