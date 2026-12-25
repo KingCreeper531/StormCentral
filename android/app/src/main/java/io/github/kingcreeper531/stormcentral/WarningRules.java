@@ -119,6 +119,21 @@ final class WarningRules {
         return (floodEmergency(props) && !event.contains("Tornado")) || "Flash Flood Warning".equals(event) ? "flood" : "";
     }
 
+    private static final Pattern ACT_NOW = Pattern.compile("(?i)tornado|extreme wind|special marine|thunderstorm|flash flood|snow ?squall|dust storm|tsunami|storm surge|^(hurricane|typhoon) warning|evacuation|shelter in place|civil (danger|emergency)|nuclear|radiological|hazardous materials|law enforcement|^fire warning");
+
+    /** Whether it's one of those that lead the app's page, red or orange (slabLevel in src/lib/warning-advice.ts). */
+    static boolean leads(JSONObject props) {
+        String event = str(props, "event");
+        if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
+        if (tornadoEmergency(props) || floodEmergency(props)) return true;
+        return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || ACT_NOW.matcher(event).find());
+    }
+
+    /** A tornado or thunderstorm watch (isStormWatch in src/lib/warning-advice.ts). */
+    static boolean watches(JSONObject props) {
+        return str(props, "event").matches("(?i)(tornado|severe thunderstorm) watch");
+    }
+
     /** Called a "particularly dangerous situation". */
     static boolean dangerousSituation(JSONObject props) {
         return is(props, "tornadoDamageThreat", "CONSIDERABLE") || text(props).contains("PARTICULARLY DANGEROUS SITUATION");

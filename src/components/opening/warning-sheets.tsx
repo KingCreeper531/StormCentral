@@ -13,7 +13,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { isAnswered, untilText, warningName, whatToDo } from "@/lib/opening";
 import { hasTrackedTime } from "@/lib/opening-tracks";
-import { agencyOf, creditLine } from "@/lib/warning-advice";
+import { agencyOf, creditLine, inEnglish, wordsOf } from "@/lib/warning-advice";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -57,6 +57,7 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
   const w = whatToDo(alert, m.opening.alerts, m.say);
   // What the slab leaves out with two dangers at once.
   const lead = m.opening.warning?.alert.id === alert.id && m.opening.warning;
+  const english = inEnglish(alert, t) && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t("In English:")}</p>;
   const credited = w.steps.some((s) => s.credit);
   return (
     <>
@@ -73,7 +74,8 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
       {w.ours && <p className="pb-3 text-[0.8125rem] leading-[1.125rem] text-pretty text-ink-2">{w.ourNote}</p>}
       {w.both?.texts.map((x) => (
         <section key={x.name} className="border-t border-line pt-[11px] pb-3">
-          <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{t("{name}, in the words of {agency}", { name: x.name, agency: x.agency })}</h3>
+          <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{wordsOf(x.agency, t, x.name)}</h3>
+          {english}
           <div className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
             {x.official.map((p) => (
               <p key={p}>{p}</p>
@@ -84,7 +86,8 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
       {/* None of the agency's own words could be sorted into steps (they're in its language, or unlike any other): all of them, as they are. */}
       {!w.both && !credited && w.official.length > 0 && (
         <section className="border-t border-line pt-[11px] pb-3">
-          <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{t("In the words of {agency}", { agency: w.agency })}</h3>
+          <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{wordsOf(w.agency, t)}</h3>
+          {english}
           <div className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
             {w.official.map((p) => (
               <p key={p}>{p}</p>
@@ -120,8 +123,10 @@ const loadDetail = () => import("../radar/alert-detail").then((m) => m.AlertDeta
 
 /** The full warning as its agency wrote it, while the details' own code isn't there. */
 function PlainText({ alert: a }: { alert: WeatherAlert }) {
+  const t = useT();
   return (
     <div className="space-y-3 border-t border-line pt-3 pb-4 text-[0.9375rem] leading-[1.3125rem] text-pretty">
+      {inEnglish(a, t) && <p className="text-[0.8125rem] text-ink-2">{t("In English:")}</p>}
       {[a.headline, a.description && withoutCodes(a.description), a.instruction].filter(Boolean).map((text, i) => (
         <p key={i} className="whitespace-pre-line">
           {text}
@@ -240,7 +245,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
             aria-labelledby="warning-sheet-title"
             className={cn(BODY_ROOMY, "shrink-0 overscroll-contain px-5")}
           >
-            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : !AlertDetail ? <PlainText alert={a} /> : <AlertDetail key={a.id} alert={a} now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
+            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : !AlertDetail ? <PlainText alert={a} /> : <AlertDetail key={a.id} alert={a} own now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
           </div>
           <div className="grid shrink-0 gap-2.5 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)_+_16px)] md:pb-5">
             {view.kind === "do" ? (

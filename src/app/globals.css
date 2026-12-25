@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Lists of class names, not uses of them. */
+@source not "../lib/class-merge.ts";
+@source not "../lib/class-merge.test.ts";
 
 /*
  * Storm Central design tokens — see docs/DESIGN.md.
@@ -79,6 +82,10 @@
   --color-warn-ink: #ffffff;
   --color-urgent: #c24f00;
   --color-urgent-2: #9c3f00;
+
+  /* The practice warning (components/practice), and nothing else: purple beside white, never a warning's red or orange. */
+  --color-practice: #6d28d9;
+  --color-practice-ink: #ffffff;
 
   /* The quiet-day column. Only while the alert check succeeded and is fresh. */
   --color-sky: #173354;
@@ -468,6 +475,20 @@ select option {
   --color-accent: var(--color-warn-ink);
   background-color: var(--color-urgent);
   color: var(--color-warn-ink);
+}
+
+/* Stripes on every edge of the practice warning: its look isn't only a colour. */
+@utility practice-stripes {
+  background: repeating-linear-gradient(135deg, var(--color-practice) 0 14px, var(--color-practice-ink) 14px 28px);
+}
+/* The page behind stays put: one that is a little too wide would take the frame, and the word, off the screen with it. */
+html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
+  overflow: hidden;
+}
+@utility on-practice {
+  --color-accent: var(--color-practice-ink);
+  background-color: var(--color-practice);
+  color: var(--color-practice-ink);
 }
 
 /* The bars and the rail have fixed sizes, so icons and buttons in them don't grow with the browser's

@@ -1,5 +1,6 @@
 "use client";
 
+import { sayTold } from "../warning-told";
 import type { AppNotification } from "./types";
 
 /**
@@ -37,6 +38,7 @@ export async function nativePermission(request: boolean): Promise<NativePermissi
 }
 
 export async function showNativeNotification(n: AppNotification) {
+  if (n.kind === "warning") sayTold();
   await ensureChannels();
   const ln = await plugin();
   await ln.schedule({

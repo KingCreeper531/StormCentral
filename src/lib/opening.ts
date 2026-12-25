@@ -18,10 +18,10 @@ import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
 import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES } from "./storm-path";
-import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
-import { clockIn, issuedIn, untilIn } from "./weather/view";
+import { dayUnlessToday, endIn, issuedIn, untilIn } from "./weather/view";
 
 export interface Place extends LatLon {
   name: string;
@@ -39,6 +39,8 @@ export interface Speaking {
 const MIN = 60_000;
 /** "No warnings" may come from an answer at most this old (`alertsUnknown` in lib/alerts gives up on a failing feed after as long). */
 export const FRESH_MS = 10 * MIN;
+/** Whether a list of warnings from then is too old for that. */
+export const isOldList = (at: number, now: number): boolean => now - at > FRESH_MS;
 /** Names longer than this are "your area" inside sentences. */
 const LONG_NAME = 18;
 
@@ -70,7 +72,7 @@ export function isOver(a: Pick<WeatherAlert, "event" | "headline">): boolean {
 const NOT_FOR_PLACES = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);
 
 const LEVEL_ORDER = { red: 2, orange: 1 } as const;
-const levelRank = (a: WeatherAlert) => {
+export const levelRank = (a: WeatherAlert) => {
   const level = slabLevel(a);
   if (level && isTornadoNow(a)) return 3;
   return level ? LEVEL_ORDER[level] : 0;
@@ -151,10 +153,9 @@ export function endsLine(a: WeatherAlert, { t, now, timeZone }: Pick<Speaking, "
   if (openEnded(a)) return start ? t("In effect from {start} until further notice.", { start }) : t("In effect until further notice.");
   const end = endAfter(a, begins ?? -Infinity);
   if (end == null) return null;
-  if (begins != null && start) return t("In effect from {start} until {when} unless it is extended.", { start, when: untilIn(timeZone, end, begins, t) });
-  const when = untilIn(timeZone, end, now, t);
-  // Today: just the clock.
-  const today = when === withArticle(clockIn(timeZone, end, t.locale), t);
+  if (begins != null && start) return t("In effect from {start} until {when} unless it is extended.", { start, when: endIn(timeZone, end, now, t, begins) });
+  const when = endIn(timeZone, end, now, t);
+  const today = dayUnlessToday(timeZone, new Date(end - 1), now, t.locale) === null;
   return today && isWarning(a) ? t("The warning ends at {time} unless it is extended.", { time: when }) : t("In effect until {when} unless it is extended.", { when });
 }
 
@@ -234,6 +235,8 @@ export interface WarningWords {
   instruction: Instruction;
   /** The same as one line: "National Weather Service: Move to a basement…", without a name when it's ours. */
   instructionLine: string;
+  /** A tornado: "In a mobile home or outdoors: go to the closest sturdy building."; null when the line before says so, and for other warnings. */
+  outside: string | null;
   /** "Issued 7:21 PM, 25 min left." */
   timing: string | null;
   /** Who issued it: "National Weather Service", "Environment and Climate Change Canada". */
@@ -270,6 +273,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
     threat: threatLine(a, say),
     instruction,
     instructionLine: creditLine(instruction, t),
+    outside: outsideLine(a, instruction.text, !!both, t),
     timing: timingLine(a, say),
     agency: agencyOf(a, t),
     tags: a.tags.map((tag) => t(tagLabel(tag))),
@@ -333,12 +337,14 @@ export interface StormWords {
   from: "warning" | "arriving" | "passing";
   /** "Rain and hail about 7:48 PM". */
   title: string;
-  /** "In 13 min, 7 mi west now. Our estimate from radar." */
+  /** "7 mi west now, arrives in 13 min. Our estimate from radar." */
   detail: string;
   /** "Follow official warnings." Belongs next to every estimate. */
   note: string;
   /** When it arrives, or is closest. */
   at: number;
+  /** `at` is when it's closest: the radar's track has it go by. */
+  passes?: boolean;
   alert?: WeatherAlert;
   storm?: IncomingStorm | PassingStorm;
 }
@@ -367,7 +373,7 @@ export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): S
       : t("Strong storm about {time}", { time });
   const n = minutesTo(s.arrivesAt, now);
   const where = whereNow(s, place, say);
-  const detail = n >= 1 ? t("In {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
+  const detail = n >= 1 ? t("{distance} {side} now, arrives in {n} min. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
   return { from: "arriving", title, detail, note: t("Follow official warnings."), at: s.arrivesAt, storm: s };
 }
 
@@ -379,8 +385,8 @@ export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): Sto
   const title = t("Rotating storm passes {distance} {side} about {time}", { distance: closest, side: atSide(t(compassWord(s.sideDeg)), t), time });
   const n = minutesTo(s.passesAt, now);
   const where = whereNow(s, place, say);
-  const detail = n >= 1 ? t("Closest in {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
-  return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, storm: s };
+  const detail = n >= 1 ? t("{distance} {side} now, closest in {n} min. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
+  return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, passes: true, storm: s };
 }
 
 /**
@@ -397,6 +403,7 @@ function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords |
     detail: tracked?.detail ?? t("Arrival in about {n} min. Our estimate from the storm's motion in the warning.", { n }),
     note: t("Follow official warnings."),
     at: tracked?.at ?? now + etaMin * MIN,
+    passes: tracked?.passes,
     alert: a,
   };
 }
@@ -413,10 +420,12 @@ export interface TrackingRow {
   at: number;
   minutes: number;
   time: string;
+  /** It turns, and leads the page for its rain or hail: it has that name here too. One storm, one name. */
+  asRain?: boolean;
 }
 
 /** Every storm still to come, soonest first: the ones that arrive and the rotating ones that pass. */
-export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking): TrackingRow[] {
+export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking, turning: readonly (IncomingStorm | PassingStorm)[] = [], lead?: Pick<Opening, "kind" | "storm">): TrackingRow[] {
   const { t, units, now, timeZone } = say;
   const fmt = formatters(units);
   const row = (storm: IncomingStorm | PassingStorm, from: TrackingRow["from"], at: number, title: string, detail: string[]): TrackingRow => ({
@@ -428,16 +437,19 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
     minutes: minutesTo(at, now),
     time: hourIn(timeZone, at, t),
   });
+  // One that turns, but not so that it may lead, has its line with the rotation instead of the one for its rain.
+  const lines = turning.filter((s): s is IncomingStorm => "arrivesAt" in s);
   return [
-    ...storms.filter(stillComing(now)).map((s) => {
+    ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter(stillComing(now)).map((s) => {
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
-      const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
+      const asRain = isRotating(s) && lead?.kind === "storm" && lead.storm?.storm?.id === s.id && !isRotating(lead.storm.storm);
+      const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
       if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
-      return row(s, "arriving", s.arrivesAt, title, detail);
+      return { ...row(s, "arriving", s.arrivesAt, title, detail), asRain };
     }),
-    ...(passing ?? []).filter(stillPassing(now)).map((s) => {
+    ...[...(passing ?? []), ...turning.filter((s): s is PassingStorm => "passesAt" in s)].filter(stillPassing(now)).map((s) => {
       const side = atSide(t(compassWord(s.sideDeg)), t);
       const where = whereNow(s, place, say);
       const detail = t("{distance} {side} now, {closest} {closestSide} at its closest.", { ...where, closest: fmt.distanceKm(s.closestKm), closestSide: side });
@@ -489,6 +501,8 @@ export interface OpeningInput {
   answered?: boolean;
   /** When the local alerts were last loaded (`dataUpdatedAt`), epoch ms; 0 for never. */
   checkedAt: number;
+  /** It says nothing about now (hooks/use-list-old): also when the device slept since then, however short it was. */
+  old?: boolean;
   /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
   covered?: boolean;
   /**
@@ -505,19 +519,23 @@ export interface OpeningInput {
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
+  /** Rotating ones that don't lead, and are in the storm tracking. */
+  turning?: readonly (IncomingStorm | PassingStorm)[];
   /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
   lookingBack?: boolean;
+  /** Nobody chose the place (lib/first-visit): nothing here may read as the reader's own answer. */
+  example?: boolean;
 }
 
 /**
  * What leads:
  * - `red`, `orange`: `warning` says it.
  * - `unknown`: warnings can't be checked; `notice` says so.
- * - `storm`: no warning here, but one is coming; `storm` says when.
+ * - `storm`: no warning of any kind here, but a storm is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
  * - `uncovered`: the NWS doesn't warn for this place; `notice` says so, or what Environment Canada says. Not calm.
  * - `partial`: nothing leads, but only the storm-based warnings could be loaded; `notice` says so. Not calm.
- * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty.
+ * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty. Also an example's, whatever its alerts.
  */
 export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "partial" | "quiet";
 
@@ -528,8 +546,13 @@ export interface AlertRow {
   level: SlabLevel | null;
 }
 
-/** An alert on one line, for a row of its own. */
-export const alertRow = (a: WeatherAlert, say: Speaking): AlertRow => ({ alert: a, name: warningName(a, say.t), until: untilText(a, say), level: slabLevel(a) });
+/** An alert on one line, for a row of its own. `example`: the place's name when it isn't the reader's: it says where, and isn't red. */
+export const alertRow = (a: WeatherAlert, say: Speaking, example?: string | null): AlertRow => ({
+  alert: a,
+  name: example ? `${example}: ${warningName(a, say.t)}` : warningName(a, say.t),
+  until: untilText(a, say),
+  level: example ? null : slabLevel(a),
+});
 
 export interface Opening {
   kind: OpeningKind;
@@ -546,16 +569,25 @@ export interface Opening {
   notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
-  /** A warning leads, and the place's list couldn't be refreshed: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
+  /** A warning leads, and the place's list couldn't be refreshed or is old and being asked for again: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
   stale: string | null;
   /** All of the place's alerts, most urgent first. */
   alerts: WeatherAlert[];
+  /** The place's name when nobody chose it ("Norman, OK"): then nothing leads, and there's no word of warnings but rows that name it. */
+  example: string | null;
+  /** With `example`, which has no notice: whether its warnings aren't known in full. */
+  unsure: boolean;
+  /** With `example`: the storm that would lead, were the place the reader's. */
+  unled: StormWords | null;
 }
 
 const MAX_ROWS = 2;
 
 /** The place's own list is there and recent: what isn't in it isn't in effect here any more. */
-export const isAnswered = (o: Pick<Opening, "stale" | "notice">) => !o.stale && !["unknown", "checking", "partial"].includes(o.notice?.about ?? "");
+export const isAnswered = (o: Pick<Opening, "stale" | "notice"> & Partial<Pick<Opening, "unsure">>) => !o.unsure && !o.stale && !["unknown", "checking", "partial"].includes(o.notice?.about ?? "");
+
+/** Whether a warning to act on is in effect at the place: also at the example's, where none leads. Nothing that calms may be said beside it. */
+export const actsHere = (o: Pick<Opening, "warning" | "example" | "alerts">): boolean => !!o.warning || (o.example != null && o.alerts.some(slabLevel));
 
 /** "Last checked 7:21 PM, 14 min ago." */
 function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string | null {
@@ -640,18 +672,23 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
 export function openingState(input: OpeningInput, say: Speaking): Opening {
   const { t, now } = say;
   const { place, checkedAt, answered = true, covered = true } = input;
+  const example = input.example ? place.name : null;
   const alerts = alertsFor(place, input.local, input.national ?? [], now);
-  const level = alerts[0] ? slabLevel(alerts[0]) : null;
-  const fresh = !input.unknown && answered && checkedAt > 0 && now - checkedAt <= FRESH_MS;
-  const storm = leadingStorm(input, alerts, say);
+  const level = alerts[0] && !example ? slabLevel(alerts[0]) : null;
+  const fresh = !input.unknown && answered && !input.old && checkedAt > 0 && !isOldList(checkedAt, now);
+  const coming = leadingStorm(input, alerts, say);
+  const storm = example ? null : coming;
   const name = placeInSentence(place.name);
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
   const known: OpeningKind = !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial ? "partial" : "quiet";
-  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : known);
+  // Our estimate never stands above an official warning for the place, whatever it's for (a Flood Warning, high wind):
+  // the storm is in the tracking list then. One that has a warning itself, and is coming, is official too.
+  const under = storm != null && storm.from !== "warning" && alerts.some(isWarning);
+  const kind: OpeningKind = example ? (fresh || input.unknown ? "quiet" : "checking") : level ?? (input.unknown ? "unknown" : storm && !under ? "storm" : known);
 
   const rest = level ? alerts.slice(1) : alerts;
-  const rows = rest.slice(0, MAX_ROWS).map((a) => alertRow(a, say));
+  const rows = rest.slice(0, MAX_ROWS).map((a) => alertRow(a, say, example));
   const more = rest.length - rows.length;
 
   // What can be said about warnings when none leads: a storm on its way doesn't answer that.
@@ -663,8 +700,9 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const some = alerts.some((a) => !inNationalList(a));
   const newer = t("There may be a newer warning we can't see.");
   const maybe = t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
-  const notice: Opening["notice"] =
-    kind === "unknown"
+  const notice: Opening["notice"] = example
+    ? null
+    : kind === "unknown"
       ? { about: "unknown", title: t("We can't check warnings right now"), detail: checked ? `${checked} ${maybe}` : maybe }
       : check === "checking"
         ? { about: "checking", title: t("Checking warnings"), detail: checked ?? t("This takes a few seconds.") }
@@ -689,7 +727,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   return {
     kind,
-    calm: kind === "quiet" && covered,
+    calm: kind === "quiet" && covered && !coming && !input.turning?.length && !(example && (alerts.length || !fresh)),
     warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
     more,
@@ -697,12 +735,15 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     storm,
     notice,
     noWarnings:
-      check === "quiet" && !alerts.length
+      check === "quiet" && !alerts.length && !example
         ? input.lookingBack
           ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
           : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
-    stale: !level ? null : input.unknown ? `${checked ?? `${t("We can't check warnings right now")}.`} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
+    stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
+    example,
+    unsure: example != null && (!fresh || !!input.partial || !covered),
+    unled: example ? coming : null,
   };
 }

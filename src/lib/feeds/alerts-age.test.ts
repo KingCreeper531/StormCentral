@@ -36,3 +36,26 @@ it.each(["scope=national", "lat=35&lon=-97"])("says how old a list is only while
   later(16_000);
   expect(await load(query)).not.toHaveProperty("old");
 });
+
+it("gives a page that asks for now no list from a minute ago, and leaves our server's as it is", async () => {
+  let asked = 0;
+  setUpstreamTransport(async () => (asked++, { features: [] }));
+  const point = "lat=36&lon=-98";
+  await load(point);
+  later(30_000);
+  // On the server the words change nothing.
+  await load(`${point}&now=1`);
+  expect(asked).toBe(1);
+  vi.stubGlobal("window", {});
+  try {
+    await load(point);
+    expect(asked).toBe(1);
+    await load(`${point}&now=1`);
+    expect(asked).toBe(2);
+    // Everything else on the page has that newer one too.
+    await load(point);
+    expect(asked).toBe(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

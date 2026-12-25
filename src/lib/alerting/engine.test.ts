@@ -4,7 +4,7 @@ import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
-import { clockAt, clockFromIso, dayKeyAt, hashId, untilFromIso } from "./format";
+import { clockAt, clockFromIso, dayKeyAt, endFromIso, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { Told } from "./told";
 import type { AppNotification, WatchConfig } from "./types";
@@ -622,6 +622,18 @@ describe("format and metrics", () => {
     expect(untilFromIso("2026-12-21T13:00:00-08:00", issued, "es")).toBe("la 1 p. m.");
     expect(untilFromIso("2027-01-04T12:00:00-08:00", issued)).toBe("Jan 4 12 PM");
   });
+
+  it("names an end at midnight by the day that ends with it", () => {
+    const monday = Date.parse("2026-12-21T18:00:00-08:00");
+    const end = (iso: string, lang: "en" | "es" = "en", from?: number) => endFromIso(iso, monday, lang, false, from);
+    expect(end("2026-12-22T00:00:00-08:00")).toBe("midnight tonight");
+    expect(end("2026-12-22T00:00:00-08:00", "es")).toBe("la medianoche de hoy");
+    expect(end("2026-12-26T00:00:00-08:00")).toBe("midnight Friday");
+    expect(end("2026-12-26T00:00:00-08:00", "es")).toBe("la medianoche del viernes");
+    expect(end("2026-12-23T00:00:00-08:00", "en", Date.parse("2026-12-22T06:00:00-08:00"))).toBe("midnight");
+    expect(end("2027-01-05T00:00:00-08:00")).toBe("midnight Jan 4");
+    expect(end("2026-12-22T00:30:00-08:00")).toBe("Tue 12:30 AM");
+    });
 
   it("hashes to a positive 31-bit integer", () => {
     for (const s of ["", "a", "tor@current", "x".repeat(500)]) {

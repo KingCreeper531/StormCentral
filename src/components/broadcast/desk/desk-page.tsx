@@ -24,6 +24,7 @@ import { canOpenPicture, endPicture, fullScreenPicture, isThere, usePicture } fr
 import { Ask, AskEnd } from "../questions";
 import { SamplePicture } from "../sample-picture";
 import { useSaveScene } from "../scene-controls";
+import { SickRadarOnAir } from "../sick-on-air";
 import { AirMap, AirStudio, useDarkMap, useStudio, useStudioMaybe } from "../studio";
 import { LinkedMap, useDeskLink } from "../use-air-link";
 import { useAirKeys } from "../use-air-keys";
@@ -166,6 +167,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
                 </div>
               )}
             </div>
+            <SickRadarOnAir />
             {setup && satellite && <p className="note">{t("Satellite pictures only show under Right now. The samples have a dark map.")}</p>}
             {setup ? <SetupFoot dark={dark} wide={wide} /> : <RunFoot />}
             {setup && !wide && !upright && vertical}

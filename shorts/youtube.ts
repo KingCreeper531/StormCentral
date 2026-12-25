@@ -8,6 +8,7 @@
  * playlists).
  */
 import { readFileSync, statSync } from "node:fs";
+import { HttpError, isTransient } from "../src/lib/api/http-error";
 
 interface YouTubeCredentials {
   clientId: string;
@@ -37,6 +38,9 @@ export class YouTubeError extends Error {
   }
 }
 
+/** Whether it's Google that doesn't answer or is busy, not a "no" that stays one. */
+export const passing = (err: unknown) => !(err instanceof YouTubeError) || isTransient(new HttpError(err.message, err.status));
+
 /** Credentials from the environment (GitHub secrets), or null when any is missing. */
 export function credentialsFromEnv(env: Record<string, string | undefined> = process.env): YouTubeCredentials | null {
   const c = { clientId: env.YT_CLIENT_ID, clientSecret: env.YT_CLIENT_SECRET, refreshToken: env.YT_REFRESH_TOKEN };
@@ -49,7 +53,19 @@ async function failure(res: Response, what: string): Promise<YouTubeError> {
   return new YouTubeError(`${what} failed (${res.status})${detail ? `: ${detail}` : ""}`, res.status);
 }
 
-export async function accessToken(c: YouTubeCredentials): Promise<string> {
+/** Up to three tries while Google doesn't answer; a login it refuses fails at once. */
+export async function accessToken(c: YouTubeCredentials, waits: readonly number[] = [5_000, 20_000]): Promise<string> {
+  for (let i = 0; ; i++) {
+    try {
+      return await askToken(c);
+    } catch (err) {
+      if (waits[i] === undefined || !passing(err)) throw err;
+      await new Promise((r) => setTimeout(r, waits[i]));
+    }
+  }
+}
+
+async function askToken(c: YouTubeCredentials): Promise<string> {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },

@@ -169,6 +169,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     },
     {
+      // The height of the land around a place (lib/valley): mountains stay as they are.
+      source: "/valleys/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+    },
+    {
       source: "/sw.js",
       headers: [
         { key: "Cache-Control", value: "no-cache" },
@@ -221,8 +226,9 @@ const nextConfig: NextConfig = {
         images: { unoptimized: true },
       }
     : { pageExtensions: ["server.tsx", "tsx", "ts"] }),
-  // Static exports can't set response headers.
-  ...(!isStaticExport && { headers }),
+  // Static exports can't set response headers, nor send anybody on.
+  // "/radar" is written by hand and guessed: the place in the address goes along.
+  ...(!isStaticExport && { headers, redirects: async () => [{ source: "/radar", destination: "/?mode=severe", permanent: false }] }),
 };
 
 export default nextConfig;

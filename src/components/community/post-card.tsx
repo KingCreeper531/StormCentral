@@ -7,7 +7,7 @@ import { useState } from "react";
 import { getJson } from "@/lib/api/http";
 import { soundsLikeDanger } from "@/lib/automod/danger";
 import { badgeFor, CATEGORIES, DEVELOPER_BADGE, SEVERITY_LABELS, type CommentDto, type PostDto, type PostedDto, isGenericPlace } from "@/lib/community";
-import { placeName, reportRegion, reportTitle } from "@/lib/feeds/storm-parse";
+import { placeName, reportRegion, reportTitle } from "@/lib/feeds/report-words";
 import { NWS_BONUS, type NwsReportRef } from "@/lib/nws-match";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";

@@ -19,6 +19,7 @@ import {
   motionField,
   rainArea,
   uniformMotion,
+  UNKNOWN,
   type Motion,
 } from "./nowcast";
 import { gridCorners, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsTileUrl, wmsUrl } from "./nowcast-view";
@@ -193,6 +194,12 @@ describe("several radars", () => {
     const under = new Uint8ClampedArray([1, 1, 1, 255, 2, 2, 2, 255]);
     layOver(under, new Uint8ClampedArray([9, 9, 9, 0, 8, 8, 8, 200]));
     expect([...under]).toEqual([1, 1, 1, 255, 8, 8, 8, 200]);
+  });
+
+  it("hides no echo with what the other doesn't know", () => {
+    const under = new Uint8ClampedArray([1, 1, 1, 255, 0, 0, 0, 0]);
+    layOver(under, new Uint8ClampedArray(new Uint32Array([UNKNOWN, UNKNOWN]).buffer));
+    expect([...new Uint32Array(under.buffer)]).toEqual([0xff010101, UNKNOWN]);
   });
 
   it("brings an older scan up to the newest one's time first", () => {

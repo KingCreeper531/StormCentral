@@ -8,13 +8,23 @@ import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList,
 import { useAppStore } from "@/store/app-store";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
+import type { SpotterWords } from "@/lib/warngen/on-map";
 import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
 import { useLasting } from "./use-lasting";
+import { useListOld } from "./use-list-old";
 import { useNow } from "./use-now";
 
 const NONE: WeatherAlert[] = [];
 /** The country's list comes every 45 seconds: one this old is late. */
 const LATE_MS = 2 * 60_000;
+/** The code for spotter warnings (lib/warngen/on-map): what draws them, or with `out`, when there are any, what words them as well. */
+export const spotterWordsQuery = (out: boolean) => ({
+  queryKey: ["code", "spotter-alerts", out],
+  queryFn: async () => (await import("@/lib/warngen/on-map")).spotterWords(out),
+  refetchInterval: ({ state }: { state: { data?: SpotterWords; status: string } }) => (state.data?.late || state.status === "error" ? 10_000 : false),
+  staleTime: Infinity,
+  gcTime: Infinity,
+});
 
 /**
  * The polygons every radar map draws: NWS storm-based warnings, plus the
@@ -43,6 +53,9 @@ export function useMapAlerts(shown?: boolean) {
   const now = archiveAt ?? liveNow;
   const warnings = useMemo(() => inEffectAt(national.data?.alerts ?? NONE, archiveAt, liveNow), [national.data, archiveAt, liveNow]);
   const warningsFailed = archiveAt != null ? archived.isError && !archived.data : alertsUnknown(live, liveNow);
+  // Of these an empty list says nothing about now: made too long ago, or before the device slept. A new one is on its way.
+  const liveOld = useListOld(live, liveNow);
+  const warningsOld = archiveAt == null && liveOld;
   const { here, latest } = useKnownAlerts(useLocalAlerts());
   // An older list of the place says nothing against the country's: what that lacks has been cancelled since.
   const countryAt = live.data ? knownAt(live) : 0;
@@ -67,10 +80,11 @@ export function useMapAlerts(shown?: boolean) {
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
-  const spotters = useMemo(() => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active") : []), [spotterQ.data, showSpotter, archiveAt]);
-  // Only members get any, and few are ever out: the code that words them comes with the first.
-  const words = useQuery({ queryKey: ["code", "spotter-alerts"], queryFn: async () => ({ of: (await import("@/lib/warngen/alerts")).spotterAlert }), enabled: spotters.length > 0, staleTime: Infinity, gcTime: Infinity }).data;
+  const spotters = useMemo(() => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active" && w.expiresAt > liveNow) : []), [spotterQ.data, showSpotter, archiveAt, liveNow]);
+  // What draws them is there first, and does until their words are.
+  const plain = useQuery({ ...spotterWordsQuery(false), enabled: !!spotterQ.data }).data;
+  const words = useQuery({ ...spotterWordsQuery(true), enabled: spotters.length > 0 }).data ?? plain;
   const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
-  return { national, warnings, warningsFailed, hazards, hazardsFailed, spotter, all };
+  return { national, warnings, warningsFailed, warningsOld, hazards, hazardsFailed, spotter, all };
 }

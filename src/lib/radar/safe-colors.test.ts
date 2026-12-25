@@ -3,7 +3,9 @@ import { HAZARD_COLORS } from "../alerts";
 import { BUILTIN_PALETTES } from "../pro/palettes";
 import { NOAA_REFLECTIVITY } from "../pro/scales";
 import { FAMILIES } from "./products";
-import { recolor, scaleOf } from "./recolor";
+import measured from "../pro/noaa-colors.json";
+import { scaleOf } from "./picture-colors";
+import { recolor } from "./recolor";
 import { legendOf, safeColor } from "./safe-colors";
 
 type Rgb = readonly number[];
@@ -52,10 +54,19 @@ describe("the colour-blind safe radar colours", () => {
   });
 
   it("are in the legend, for reflectivity only", () => {
-    expect(legendOf("reflectivity", true).map((s) => s.value)).toEqual(FAMILIES.reflectivity.legend.map((s) => s.value));
-    expect(rgb(legendOf("reflectivity", true).find((s) => s.value === 50)!.color)).toEqual(safeColor(50));
-    expect(legendOf("reflectivity", false)).toBe(FAMILIES.reflectivity.legend);
-    expect(legendOf("velocity", true)).toBe(FAMILIES.velocity.legend);
+    expect(legendOf("reflectivity", "safe").map((s) => s.value)).toEqual(FAMILIES.reflectivity.legend.map((s) => s.value));
+    expect(rgb(legendOf("reflectivity", "safe").find((s) => s.value === 50)!.color)).toEqual(safeColor(50));
+    expect(legendOf("reflectivity", "classic")).toBe(FAMILIES.reflectivity.legend);
+    expect(legendOf("velocity", "safe")).toBe(FAMILIES.velocity.legend);
+  });
+
+  it("aren't the usual legend's, which has the colours NOAA's pictures have at each value", () => {
+    const legend = legendOf("reflectivity", "noaa");
+    expect(legend.map((s) => s.value)).toEqual(FAMILIES.reflectivity.legend.map((s) => s.value));
+    for (const { value, color } of legend) {
+      const seen = (measured as Record<string, number[]>)[value];
+      if (seen) seen.forEach((v, i) => expect(Math.abs(v - rgb(color)[i]!), `${value} dBZ`).toBeLessThanOrEqual(2));
+    }
   });
 });
 

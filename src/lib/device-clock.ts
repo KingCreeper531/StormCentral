@@ -19,6 +19,27 @@ const LIST_AT_MOST_MS = 20 * 60_000;
 const JUMP_MS = 30_000;
 
 let heard = false;
+/** A device that slept this long may have missed a warning. */
+const SLEPT_MS = 60_000;
+/**
+ * On Windows the even clock goes on while the device sleeps, but `watchClock`'s looks don't. Longer than the minute that
+ * a browser makes a page in the background wait for its next one.
+ */
+const NO_LOOK_MS = 75_000;
+let watched = 0;
+/** When the device last woke, by its own clock; 0 for not since the page was opened. */
+let wokeAt = 0;
+const wakers = new Set<() => void>();
+
+/** Calls `woke` as soon as it's noticed that the device, or only this page, slept a minute or more. The browser doesn't always say so: with a laptop's lid nothing may tell the page. */
+export function onWake(woke: () => void): () => void {
+  wakers.add(woke);
+  return () => void wakers.delete(woke);
+}
+
+/** Whether the device slept since this moment by its own clock (a query's `dataUpdatedAt`): what's known from then says nothing about now. */
+export const sleptSince = (at: number): boolean => at > 0 && at < wokeAt;
+
 /** The clock was set, or may have been: the server is to be asked. */
 let unsure = false;
 /** ...and not only within the next few seconds. */
@@ -27,9 +48,13 @@ let askNow = false;
 let list: { changed: number; even: number } | null = null;
 const listeners = new Set<() => void>();
 
-/** Calls `changed` when it turns out that the clock is wrong, or by how much, or that it was put right. */
-export function onClockChange(changed: () => void): () => void {
+/**
+ * Calls `changed` when it turns out that the clock is wrong, or by how much, or that it was put right. `known`: what it
+ * was off by when the caller last looked. If that has changed before it began to listen, it's told at once.
+ */
+export function onClockChange(changed: () => void, known = clockOffset()): () => void {
   listeners.add(changed);
+  if (known !== clockOffset()) changed();
   return () => void listeners.delete(changed);
 }
 
@@ -52,8 +77,19 @@ let last = { own: Date.now(), even: evenly() };
 export function lookAtClock(): void {
   const now = { own: Date.now(), even: evenly() };
   const jump = now.own - last.own - (now.even - last.even);
+  const missed = watched > 0 && now.own - last.own >= NO_LOOK_MS;
   last = now;
-  if (Math.abs(jump) < JUMP_MS) return;
+  // Set back: every answer to come would be from before.
+  if (jump <= -JUMP_MS) wokeAt = 0;
+  const putRight = jumped(jump);
+  if (putRight || jump <= -JUMP_MS || (jump < SLEPT_MS && !missed)) return;
+  wokeAt = now.own;
+  for (const tell of [...wakers]) tell();
+}
+
+/** What a jump of the clock says about how wrong it is. Returns whether that was somebody putting it right. */
+function jumped(jump: number): boolean {
+  if (Math.abs(jump) < JUMP_MS) return false;
   unsure = true;
   // What was surely past stays so by the clock as it is now; forward only when that put it right (else it's sleep, and
   // that time went by).
@@ -65,11 +101,14 @@ export function lookAtClock(): void {
   const off = clockOffset();
   if (!clockIsSure()) set(0, false);
   else if (jump < 0) set(Math.abs(off - jump) > OFF_MS ? off - jump : 0, true);
-  else if (off && Math.abs(off - jump) < OFF_MS) set(0, true);
-  else {
+  else if (off && Math.abs(off - jump) < OFF_MS) {
+    set(0, true);
+    return true;
+  } else {
     heard = false;
     askNow = true;
   }
+  return false;
 }
 
 /** The Windows app's server runs on the device itself: its time is the same wrong one. */
@@ -146,6 +185,7 @@ export function watchClock(reload: () => void): { look: () => void; stop: () => 
   let reloadedAt = -Infinity;
   let askedAt = -Infinity;
   let wait = ASK_AGAIN_MS;
+  watched++;
   const ask = async () => {
     askedAt = evenly();
     const sentAt = moment();
@@ -172,6 +212,7 @@ export function watchClock(reload: () => void): { look: () => void; stop: () => 
       askNow = false;
     },
     stop: () => {
+      watched--;
       off();
       clearTimeout(asking);
       clearTimeout(reloading);

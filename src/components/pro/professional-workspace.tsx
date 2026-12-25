@@ -29,6 +29,7 @@ import { holdDraft, lookAt, tidyDraft } from "@/store/layer-draft";
 import { PANE_COUNT, useProStore, type Layout, type ProState } from "@/store/pro-store";
 import { AlertDetail } from "../radar/alert-detail";
 import { ArchivePicker } from "../radar/archive-picker";
+import { useAtStorm, usePlaceWarned } from "./use-place-warned";
 import { StormCellDetail } from "../radar/storm-detail";
 import { AlertKindsPicker } from "../radar/alert-kinds";
 import { Button, IconButton } from "../ui/button";
@@ -152,12 +153,14 @@ export function ProfessionalWorkspace({
   // ── Shared overlays ───────────────────────────────────────────────────────
   // Storm-based warnings plus the picked hazard-map products (the same kinds as on the radar map), while a panel shows them.
   const warned = panes.some((p) => p.warnings);
-  const { all: mapAlerts } = useMapAlerts(warned);
+  const mapped = useMapAlerts(warned);
+  const { all: mapAlerts } = mapped;
   const alerts = useMemo(() => mapAlerts.filter((a) => a.geometry), [mapAlerts]);
   // Looking back at the archive: that moment stands in for now (and storm cells are live only).
   const archiveAt = useAppStore((s) => s.archiveAt);
   const liveNow = useNow();
   const now = archiveAt ?? liveNow;
+  const placeWarned = usePlaceWarned(mapped, home, now, archiveAt != null);
   // Storm-relative velocity panels, and layers that need the storm's motion, default to the cells' mean motion.
   const moving = panes.some((p) => (layers.has(p.id) ? /\bstorm_wind\b|_before\b/.test(layers.get(p.id)!.code) : p.product === "vol-srv"));
   const { query: cellsQ, cells } = useLiveCells(moving || panes.some((p) => p.cells));
@@ -246,6 +249,7 @@ export function ProfessionalWorkspace({
   // In front of the warning, which stays picked: its motion may be the one storm-relative velocity takes out.
   const [selectedCell, setSelectedCell] = useState<string | null>(null);
   const activeCell = selectedCell ? cells.find((c) => c.id === selectedCell) : undefined;
+  const atCell = useAtStorm(mapped, activeCell, now);
   // Gone from every radar's list: it doesn't open again by itself when it comes back.
   if (selectedCell && !activeCell && !cellsQ.isFetching) setSelectedCell(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -402,7 +406,7 @@ export function ProfessionalWorkspace({
     setGuideOpen(false);
     setPanelOpen(true);
   }, []);
-  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools, followed: followed || !!popout, openLayers: popout ? undefined : openLayers }), [sync, probes, tools, followed, popout, openLayers]);
+  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools, followed: followed || !!popout, onAir: !!onLoop, openLayers: popout ? undefined : openLayers }), [sync, probes, tools, followed, popout, onLoop, openLayers]);
   // A layer from a link opens next to its picture; it's kept only when somebody says so.
   useEffect(() => {
     // On air nobody's link opens over the picture: it waits for the way back.
@@ -560,13 +564,13 @@ export function ProfessionalWorkspace({
           onClearPoints={clearToaPoints}
         />
       );
-    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
+    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} warned={placeWarned.warned} at={atCell} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (
         <IbwInspector alert={activeAlert} onClose={() => setSelectedAlert(null)} />
       ) : (
-        <AlertDetail alert={activeAlert} now={now} timeZone={timeZone} onClose={() => setSelectedAlert(null)} className="p-3" />
+        <AlertDetail alert={activeAlert} own={placeWarned.isOwn(activeAlert.id)} now={now} timeZone={timeZone} onClose={() => setSelectedAlert(null)} className="p-3" />
       );
     return (
       <div className="space-y-3 p-3">

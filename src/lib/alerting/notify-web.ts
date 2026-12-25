@@ -2,6 +2,7 @@
 
 import { wasSwitchedOn } from "../push/store";
 import { showNote } from "../push/show";
+import { sayTold } from "../warning-told";
 import type { AppNotification } from "./types";
 
 /**
@@ -56,6 +57,7 @@ const showing = new Map<number, { note: Notification; since: number }>();
 /** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. False when it isn't allowed or nothing can show it. */
 export async function showWebNotification(n: AppNotification, silent = false): Promise<boolean> {
   if (webPermission() !== "granted") return false;
+  if (n.kind === "warning" && !silent) sayTold();
   const options: NotificationOptions = {
     body: n.body,
     tag: tagOf(n.id),

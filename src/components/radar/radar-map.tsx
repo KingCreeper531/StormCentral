@@ -12,7 +12,7 @@ import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useSafeLoop } from "@/hooks/use-safe-loop";
 import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
 import { airMapStyle } from "@/lib/broadcast/map-style";
-import { cellSeverity } from "@/lib/feeds/storm-parse";
+import { cellSeverity } from "@/lib/feeds/cell-track";
 import type { Insets } from "@/lib/map-labels";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
@@ -38,7 +38,7 @@ import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
-import { ModelFieldLayer } from "../map/layers/model-field-layer";
+import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
@@ -67,14 +67,17 @@ import { WebcamsLayer } from "../map/layers/webcams-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapView } from "../map/map-view";
 import { OpeningPicture } from "../map/opening-picture";
-import { MeasureTool } from "../map/measure-tool";
 import { useLoop } from "./loop-context";
 import { useJoinedStatus } from "./own-map";
+import { floodKey } from "./flood-code";
+import { Measuring } from "./on-demand";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
 import type { RadarData } from "./use-radar-data";
+
+const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
 
@@ -283,12 +286,16 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {radar.satelliteMap && <SatelliteMapLayer />}
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
-      {!broadcasting && layers.showFlood && <FloodLayer />}
+      {!broadcasting && layers.showFlood && (
+        <OnceThere load={floodKey}>
+          <FloodLayer />
+        </OnceThere>
+      )}
       {!broadcasting && SHOWN_KINDS.length > 0 && layers.placeSigns.length > 0 && <Signs kinds={layers.placeSigns} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       {!calm && <LoopSatellite data={d} />}
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && !calm && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
-      {layers.modelField !== "off" && model.grid && <ModelFieldLayer field={layers.modelField} grid={model.grid} hour={model.index} particles={radar.modelParticles} />}
+      {layers.modelField !== "off" && model.grid && <LayerPart load={modelField} props={{ field: layers.modelField, grid: model.grid, hour: model.index, particles: radar.modelParticles }} />}
       {layers.showOutlook && <OutlookLayer features={d.outlook.data?.features ?? []} kind={d.outlook.data?.kind ?? radar.outlookKind} />}
       {!calm && d.autoOutlook.areas.length > 0 && (
         // An experiment never takes the map or a warning with it.
@@ -338,7 +345,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
       {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
-      {measuring && <MeasureTool cells={d.cellList} onClose={onStopMeasuring} />}
+      <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
       {drawings && <OwnDrawing />}

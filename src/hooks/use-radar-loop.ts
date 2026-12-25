@@ -14,6 +14,7 @@ import { useOnline } from "./use-online";
 import { SEES_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import { RADAR_SITES } from "@/lib/radar/site-utils";
 import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
+import { OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
 import { trueNow, trueTime } from "@/lib/feeds/true-time";
@@ -35,7 +36,7 @@ export interface RadarLoopOptions {
   /** Append this many hours of HRRR model forecast (national mosaic only). */
   futureHours?: number;
   /** Future radar: the newest scan extrapolated an hour ahead over this map's view (reflectivity only). */
-  nowcast?: { map: NowcastMap | null; enabled: boolean };
+  nowcast?: { map: NowcastMap | null; enabled: boolean; /** Scans it mustn't be made from (their times): they show the ground. */ leaveOut?: ReadonlySet<number> };
   /** Spread the loop's frames over this many minutes of history (0: the latest scans). */
   historyMinutes?: number;
   /** Look back at the archive: the loop ends at this past time (epoch ms). IEM's tiles only, no forecast. */
@@ -98,6 +99,9 @@ export interface RadarLoop {
   veiled: boolean;
   veil: (on: boolean) => void;
 }
+
+/** A list that can't be renewed stands while its newest scan is younger than this. A radar's own scans come up to ten minutes apart. */
+const LATELY_MS = 15 * 60_000;
 
 /**
  * Failed, or has only ever failed: a new try clears `isError` while it runs,
@@ -165,7 +169,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // Only the scans there were: an estimate or a model run counted from an old scan would be no forecast any more.
   const scansOnly = !!kept && !listed;
   const unlisted = onlyFailed(noaaTimes);
-  const noaaFailed = noaaOk === false || (!kept && (unlisted || (noaaTimes.isSuccess && !noaaList?.length)));
+  const now = useNow();
+  // Our server gives the list, NOAA the pictures: while only the server is gone, the scans we know of are still there.
+  const lately = !!listed?.length && now - Date.parse(listed.at(-1)!) < LATELY_MS;
+  const noaaFailed = noaaOk === false || (!kept && ((unlisted && !lately) || (noaaTimes.isSuccess && !noaaList?.length)));
   // Back online, a list that failed without a connection doesn't wait for its next turn.
   const { refetch: listAgain } = noaaTimes;
   const wasOnline = useRef(online);
@@ -225,9 +232,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     const at = site && RADAR_SITES.find((s) => s.icao === site);
     return at ? { at, km: SEES_KM } : site || !areas.seen ? null : { area: areas.area ?? "conus" };
   }, [site, areas.seen, areas.area]);
-  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees);
+  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
-  const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
+  // After sleep the newest scan is hours old until the next is here: what was coming then, or that nothing was, says nothing of the next hour.
+  const past = now - lastLive > OLD_MIN * 60_000;
+  const ahead = useMemo(() => (past ? [] : extrapolated.filter((f) => f.time > lastLive)), [past, extrapolated, lastLive]);
   // The model forecast picks up where future radar ends, or will end.
   const lastAhead = ahead.at(-1)?.time ?? (estimateComing ? lastLive + NOWCAST_LEADS.at(-1)! * 60_000 : lastLive);
   const future = useMemo(
@@ -246,7 +255,6 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const [place, setPlace] = useState<Place>({ list: NO_FRAMES, frames: NO_FRAMES, index: 0, next: false });
   // When someone last pressed or moved something of the loop, and the time now.
   const [touchedAt, setTouchedAt] = useState(0);
-  const now = useNow();
   let at = place;
   if (place.list !== list) {
     // Without a map that says what's in (Pro has a clock of its own for these frames) there's nothing to wait for.
@@ -369,7 +377,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
-    gap: named && live.length && !ahead.length ? gap : null,
+    gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few" || extrapolated.length) ? "failed" : gap) : null,
     without,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,

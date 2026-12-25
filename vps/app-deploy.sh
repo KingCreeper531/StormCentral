@@ -14,6 +14,8 @@
 # The running version is /opt/stormcentral/app/current (a link into releases/);
 # the newest three releases are kept for rolling back by hand:
 #   sudo ln -sfn /opt/stormcentral/app/releases/<sha> /opt/stormcentral/app/current && sudo systemctl restart stormcentral-app
+# That lasts until main moves on. To stay there longer, no updates (vps/setup.sh turns them on again, and updates at once):
+#   sudo systemctl disable --now stormcentral-app-deploy.timer
 set -euo pipefail
 # The clone runs as the service user, and git (2.5x) refuses to start in a folder that user can't read: setup.sh run
 # from root's home, or a CI checkout ("fatal: Invalid path ... Permission denied"). Start somewhere everyone can.
@@ -38,8 +40,15 @@ fi
 if [ "${1:-}" != --force ]; then
   case $(systemctl is-active apt-daily-upgrade.service 2>/dev/null || true) in activating | active | reloading) exit 0 ;; esac
 fi
-mkdir -p "$APP/releases" "$KEPT" "$PLACES"
-chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
+# Everything under $APP belongs to the user the web app runs as. Whoever got into the app could put a link there, and root
+# would write, or give away, what it points to. So these run as that user from here on, whoever calls them, and nothing
+# in this script writes there in any other way (tested in scripts/app-deploy.test.ts).
+for tool in cat cp find ln mkdir mv rm touch; do
+  eval "$tool() { runuser -u \"\$SVC_USER\" -- $tool \"\$@\"; }"
+done
+# write FILE "Its one line": put in its place whole, also over one that isn't the user's.
+write() { runuser -u "$SVC_USER" -- sh -c 'printf "%s\n" "$2" >"$1.new" && mv -Tf "$1.new" "$1"' sh "$1" "$2"; }
+if [ ! -d "$APP/releases" ] || [ ! -d "$KEPT" ] || [ ! -d "$PLACES" ]; then mkdir -p "$APP/releases" "$KEPT" "$PLACES"; fi
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
 force=${1:-}
@@ -48,12 +57,13 @@ if [ -z "$sha" ]; then
   # Somebody who asked for it is told that nothing was done.
   if [ "$force" = --force ]; then exit 1; else exit 0; fi
 fi
-[ "$force" != --force ] && [ "$sha" = "$(cat "$APP/deployed" 2>/dev/null)" ] && exit 0
+# (Only compared, never shown. Not as that user: it's asked every five minutes, and each time would be in the server's log.)
+[ "$force" != --force ] && [ "$sha" = "$(command cat "$APP/deployed" 2>/dev/null)" ] && exit 0
 # A commit that wouldn't build gets one more try after an hour: in a storm, a build may only have run out of memory.
 again=""
 if [ "$force" != --force ]; then
-  case "$(cat "$APP/failed" 2>/dev/null || true)" in
-    "$sha") if [ -z "$(find "$APP/failed" -mmin +60)" ]; then exit 0; fi; again=" again" ;;
+  case "$(command cat "$APP/failed" 2>/dev/null || true)" in
+    "$sha") if [ -z "$(command find "$APP/failed" -mmin +60)" ]; then exit 0; fi; again=" again" ;;
     "$sha again") exit 0 ;;
   esac
 fi
@@ -63,9 +73,9 @@ if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
   # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
-  # run by hand).
+  # run by hand), unless somebody switched it off meanwhile (systemctl disable).
   if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
-    trap 'systemctl start --no-block stormcentral-mosaic || true' EXIT
+    trap 'if systemctl is-enabled -q stormcentral-mosaic; then systemctl start --no-block stormcentral-mosaic || true; fi' EXIT
     systemctl stop stormcentral-mosaic || true
   fi
   rm -rf "$rel"
@@ -117,11 +127,11 @@ if [ ! -f "$rel/.built" ]; then
     build_as_app env TYPES_CHECKED=1 npx next build); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
-    echo "$sha$again" >"$APP/failed"
+    write "$APP/failed" "$sha$again"
     echo "Build of $sha failed; still running $(cat "$APP/deployed" 2>/dev/null || echo nothing)."
     exit 1
   fi
-  echo "DEPLOYMENT_VERSION=$sha" >"$rel/.deploy.env"
+  write "$rel/.deploy.env" "DEPLOYMENT_VERSION=$sha"
   touch "$rel/.built"
 fi
 # The version to go back to if this one doesn't come up (none on the very first install).
@@ -194,7 +204,7 @@ healthy() {
 if ! healthy; then
   echo "$sha didn't come up; rolling back. The app's last words:"
   journalctl -u stormcentral-app -n 40 --no-pager 2>/dev/null || true
-  echo "$sha again" >"$APP/failed" # it did build: no second try
+  write "$APP/failed" "$sha again" # it did build: no second try
   if [ -n "$prev" ] && [ -f "$prev/.built" ]; then
     with_kept_files "$prev"
     ln -sfn "$prev" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"
@@ -202,7 +212,7 @@ if ! healthy; then
   fi
   exit 1
 fi
-echo "$sha" >"$APP/deployed"
+write "$APP/deployed" "$sha"
 rm -f "$APP/failed"
 echo "Now running $sha."
 # Only now, with the app up and the version before it gone, and only where setup.sh installed it: our own radar map
@@ -213,7 +223,10 @@ if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
     rm -f "$rel/.mosaic.mjs"
     echo "Couldn't build our own radar map of $sha; the one that runs stays."
   elif cp "$rel/.mosaic.mjs" "$APP/mosaic.mjs.new" && mv -f "$APP/mosaic.mjs.new" "$APP/mosaic.mjs"; then
-    systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+    # (Asked again: somebody may have switched it off while it was packed.)
+    if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
+      systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+    fi
   else
     echo "Couldn't put our own radar map of $sha in place; the one that runs stays."
   fi

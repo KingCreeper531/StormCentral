@@ -1,6 +1,6 @@
 import maplibre from "maplibre-gl/package.json";
-import { LSR_HOURS, noaaTimesPath, STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
-import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
+import { LSR_HOURS, noaaTimesPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
+import { nationalAlertsUrl } from "@/lib/feeds/alerts";
 import { packsUrl } from "@/lib/hazard-packs";
 import { SHELL } from "@/lib/i18n/es/shell";
 import { WORDS_AFTER_MS } from "@/lib/loading-words";

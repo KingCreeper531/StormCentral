@@ -30,7 +30,8 @@ async function main() {
 }
 
 main().catch((err) => {
-  // A failed look is a skipped run, not a failed one: the next run in 10 minutes tries again.
+  // A failed look is a skipped run, not a failed one: the next run in 10 minutes tries again. What a look can't load or read
+  // is a warning on the run's page (findEvents), and the daily health check fails when that stays so.
   console.warn(`::warning::Breaking check failed: ${err instanceof Error ? err.message : err}`);
   setOutput(env, "event", "");
 });

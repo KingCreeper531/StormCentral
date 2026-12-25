@@ -25,6 +25,7 @@ import { eventName } from "../i18n/nws-events";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
 import { zoneKey, zonesFor } from "./zones";
+import { midnightWords } from "../midnight";
 
 export interface NoteData {
   /** Safari has no tags: those with the same one are closed before it is shown again. */
@@ -160,7 +161,8 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   }
   const on = here.filter((x) => !isOver(x.a, now));
   if (!on.length) {
-    const time = clockFromIso(here[0]!.a.ends ?? here[0]!.a.expires, t.lang, cfg.clock === "24");
+    const ended = here[0]!.a.ends ?? here[0]!.a.expires;
+    const time = /T00:00/.test(ended) ? midnightWords(null, t.lang) : clockFromIso(ended, t.lang, cfg.clock === "24");
     // "4:45 p. m.." in Spanish.
     return past(t("It was in effect until {time}. Open Storm Central to see what is on now.", { time }).replace("..", "."));
   }

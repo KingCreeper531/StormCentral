@@ -13,7 +13,7 @@ export const SENTENCES: Record<string, string> = {
   "{what} now.": "{what} ahora.",
   "{what} now, dry by {time}.": "{what} ahora, seco para {time}.",
   "{what} from about {time}.": "{what} desde cerca de {time}.",
-  "{what} from about {time}, {p}% chance.": "{what} desde cerca de {time}, {p}% de probabilidad.",
+  "{p}% chance of {what} from about {time}.": "{p}% de probabilidad de {what} desde cerca de {time}.",
   "{p}% chance of {what} today.": "{p}% de probabilidad de {what} hoy.",
   "{p}% chance of {what} tonight.": "{p}% de probabilidad de {what} esta noche.",
   "{p}% chance of {what} for the rest of the day.": "{p}% de probabilidad de {what} el resto del día.",

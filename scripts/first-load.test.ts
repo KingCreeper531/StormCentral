@@ -19,8 +19,9 @@ const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feed
 const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 110.5 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 130.9 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 182 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 181 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
+  // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575.4 },
 } as const;
@@ -29,6 +30,7 @@ const NAMES = Object.keys(PAGES) as Page[];
 
 /** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
 const NOWHERE_AT_FIRST = [
+  /(components|lib)\/practice\//,
   /community\/chaser-beacon\.tsx/,
   /lib\/alerting\/(engine|extras)/,
   /lib\/i18n\/es\//,
@@ -56,8 +58,10 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   daily: [
     ...NOWHERE_AT_FIRST,
     /layers\/sign-key/,
+    /lib\/map-labels/,
     /lib\/map\/(style|presets)/,
     /lib\/report-changes/,
+    /lib\/warngen\/on-map/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
     /place-credits-dialog/,
@@ -68,19 +72,23 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
-    /radar\/archive-picker/,
     ...NOWHERE_AT_FIRST,
     /auto-outlook\/(check|balloons|words)/,
+    /draw\/draw-tools/,
     /layers\/gis-layers/,
     /layers\/sign-key/,
     /lib\/aviation\/(decode|now|weather)/,
     /lib\/gis\//,
     /lib\/own-map\/(style|tiles|pmtiles)/,
     /lib\/report-changes/,
+    /map\/measure-tool/,
+    /model-field-(bar|layer)/,
+    /lib\/warngen\/on-map/,
     /node_modules\/@capacitor\//,
     /own-map-protocol/,
     /place-credits-dialog/,
     /places\/(credits|answer|squares|load|format|gaps)/,
+    /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
     /radar\/storms-tab/,
     /signs-(layer|style)/,

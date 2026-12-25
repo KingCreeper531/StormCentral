@@ -172,9 +172,9 @@ const MARGIN = 96;
 const BESIDE = 1484;
 const ALONE = 1500;
 
-/** "6:00 PM" → "6:00" and a smaller "PM"; "6:00 p. m." and "18:00" work too. */
+/** "6:00 PM" → "6:00" and a smaller "PM"; "6:00 p. m." and "18:00" work too. A day ("tonight") stays whole. */
 const splitTime = (time: string): [string, string] => {
-  const m = /^(\S+)\s+(\D.*)$/.exec(time);
+  const m = /^(\d\S*)\s+(\D.*)$/.exec(time);
   return m ? [m[1]!, m[2]!] : [time, ""];
 };
 
@@ -915,7 +915,7 @@ function tallSlab(pen: Pen, lead: AirLead, y0: number, W: number): number {
   if (lead.until) {
     const until = [lead.until.label, lead.until.time].filter(Boolean).join(" ");
     const both = `${until}${lead.left}`;
-    const when = pen.fit(both, inner - (lead.left ? 72 : 0), 70, 48, { weight: 820, spacing: -2 }).style;
+    const when = pen.fit(both, inner - (lead.left ? 72 : 0), 70, 40, { weight: 820, spacing: -2 }).style;
     y += 8;
     let x = body.text(until, TALL_PAD, y, 80, when, c.ink);
     if (lead.left) {

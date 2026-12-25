@@ -167,6 +167,14 @@ public class WarningRulesTest {
             // One sent ahead of time.
             tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-23T18:00:00-06:00");
             assertEquals("From Wed 6:00 AM until 6:00 PM. " + rest, WarningText.body(tornado, none, now, false, false));
+            // Midnight goes by the day that ends with it.
+            tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-24T00:00:00-06:00");
+            assertEquals("From Wed 6:00 AM until midnight. " + rest, WarningText.body(tornado, none, now, false, false));
+            tornado.remove("onset");
+            assertEquals("Until midnight Wednesday. " + rest, WarningText.body(tornado, none, now, false, false));
+            assertEquals("Hasta la medianoche del miércoles. " + rest, WarningText.body(tornado, none, now, true, true));
+            tornado.put("ends", "2026-12-23T00:00:00-06:00");
+            assertEquals("Until midnight tonight. " + rest, WarningText.body(tornado, none, now, false, false));
             // Without an offset: by the phone's clock.
             tornado.remove("onset");
             tornado.put("ends", "2026-12-23T00:45:00Z");
@@ -194,6 +202,19 @@ public class WarningRulesTest {
         JSONObject radar = new JSONObject().put("event", "Tornado Warning").put("parameters", new JSONObject().put("tornadoDetection", new JSONArray("[\"POSSIBLE\"]")));
         assertEquals("", WarningText.says(radar, false));
         assertEquals(0, WarningRules.dangerLevel(radar), 0);
+    }
+
+    /** As slabLevel in warning-advice.ts: warning-advice.test.ts has the same names. */
+    @Test
+    public void knowsWhatLeadsThePage() throws Exception {
+        for (String event : new String[] {"Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Special Marine Warning", "Snow Squall Warning", "Dust Storm Warning", "Tsunami Warning", "Storm Surge Warning", "Hurricane Warning", "Typhoon Warning", "Evacuation Immediate", "Shelter In Place Warning", "Civil Danger Warning", "Fire Warning"})
+            assertTrue(event, WarningRules.leads(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Tornado Watch", "Flood Watch", "Flash Flood Statement", "Flood Warning", "Flood Advisory", "Winter Storm Warning", "Tropical Storm Warning", "Hurricane Force Wind Warning", "Red Flag Warning", "High Wind Warning", "Extreme Heat Warning", "Special Weather Statement", ""})
+            assertFalse(event, WarningRules.leads(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Tornado Watch", "Severe Thunderstorm Watch"}) assertTrue(event, WarningRules.watches(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Flood Watch", "Tornado Warning", "Winter Storm Watch"}) assertFalse(event, WarningRules.watches(new JSONObject().put("event", event)));
+        assertTrue(WarningRules.leads(new JSONObject().put("event", "Flash Flood Statement").put("description", "This is a FLASH FLOOD EMERGENCY for Norman.")));
+        assertFalse(WarningRules.leads(new JSONObject().put("event", "Tornado Watch").put("description", "This is a PARTICULARLY DANGEROUS SITUATION.")));
     }
 
     /** As on the page (engine.test.ts). */

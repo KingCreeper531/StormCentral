@@ -54,6 +54,13 @@ describe("counting", () => {
     expect(r.airports[0]!.leads[0]).toMatchObject({ n: 30, ours: { high: 30 } });
   });
 
+  it("marks the day our formula changed, while days from before it count", () => {
+    const saved = Array.from({ length: 60 }, (_, i) => ({ ...forecast(addDays(D, i), [40, 30, 0], [40, 30, 0]), ...(i >= 10 && { formula: 2 }) }));
+    const measured = Array.from({ length: 58 }, (_, i) => was(addDays(D, i + 1), 40, 30, 0));
+    expect(countRecord(all, saved.slice(0, 22), measured.slice(0, 20), addDays(D, 22)).changes).toEqual([{ day: addDays(D, 10), formula: 2 }]);
+    expect(countRecord(all, saved, measured, addDays(D, 60)).changes).toEqual([]);
+  });
+
   it("a day without a forecast is a gap that says so, today isn't one yet", () => {
     const failed: SavedDay = { day: addDays(D, 1), saved: [], calls: 30, ours: {}, nws: {}, trouble: ["Open-Meteo: 429 from api.open-meteo.com"] };
     const r = countRecord(all, [forecast(D, [40, 30, 0], [40, 30, 0]), failed, forecast(addDays(D, 3), [40, 30, 0], [40, 30, 0])], [was(addDays(D, 1), 40, 30, 0), was(addDays(D, 2), 40, 30, 0)], addDays(D, 4));

@@ -1,6 +1,6 @@
 import type { Forecast } from "./api/forecast-shape";
 import { chanceIn } from "./day-chance";
-import { fallsIn, skyIn } from "./weather/hour-row";
+import { fallsIn } from "./weather/hour-row";
 import { currentHourIndex, todayIndex } from "./weather/view";
 
 /**
@@ -24,6 +24,8 @@ export interface StoredForecast {
   days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
   /** `rest`: the chance of rain or snow from the hour on to the end of its day, for a briefing sent hours after this was stored. */
   hours: { time: string; code: number | null; tempC: number | null; pop: number | null; rest: number | null }[];
+  /** For the background script's next forecast of this place, which can't look it up itself (lib/valley). */
+  deep?: number;
 }
 
 /** For the selected location, which the widgets show. */
@@ -55,9 +57,9 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   const hours: StoredForecast["hours"] = [];
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
-    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[skyIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i) });
+    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[fallsIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i) });
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), days, hours };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), days, hours, ...(f.deep != null && { deep: f.deep }) };
 }

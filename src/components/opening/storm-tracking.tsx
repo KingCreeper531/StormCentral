@@ -12,7 +12,8 @@ import { MAX_TRACKS, mainTracks, saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { Skeleton } from "../ui/misc";
-import { PAD, PlainHeading } from "./parts";
+import { useAppStore } from "@/store/app-store";
+import { COVER, PAD, PlainHeading } from "./parts";
 import { RotationKey, type Mapped } from "./rotation-key";
 
 /** "7:48 PM CDT" → the clock, and the zone beside it in small letters (only there when the place's clock isn't yours). */
@@ -45,21 +46,33 @@ function Eta({ line: l, compact }: { line: TrackLine; compact: boolean }) {
 
 const rowKey = (l: TrackLine) => l.id;
 
+/** What a storm is, as the button that shows it on Radar: a press anywhere on its line counts. */
+function Head({ line: l, className }: { line: TrackLine; className?: string }) {
+  const t = useT();
+  const show = useAppStore((s) => s.showRotation);
+  return (
+    <button type="button" data-back={`cell-${l.storm.id}`} onClick={() => show(l.storm.id, !!l.storm.tvs)} className={cn("text-left break-words", COVER, className)}>
+      {l.plain.head}
+      <span className="sr-only">. {t("Show this storm")}</span>
+    </button>
+  );
+}
+
 /** One storm in the column: the time, the sign it has on the map, what it brings and where it is. */
 function Row({ line: l }: { line: TrackLine }) {
   const t = useT();
   const fmt = useFormat();
   const s = l.storm;
   return (
-    <li className="flex flex-wrap items-start gap-x-3 border-t border-line py-[9px] first:border-t-0">
+    <li className="relative flex flex-wrap items-start gap-x-3 border-t border-line py-[9px] first:border-t-0">
       <Eta line={l} compact={false} />
       <span className="block min-w-0 grow basis-32 pt-1">
         <span className="flex items-center gap-[7px] text-[0.9375rem] leading-[1.25rem] font-semibold">
           <StormMarkIcon kind={l.kind} size={20} className="shrink-0" />
-          <span className="min-w-0 break-words">{l.plain.head}</span>
+          <Head line={l} className="min-w-0" />
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {l.plain.risk} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
+          {!l.asRain && l.plain.risk} {l.plain.act} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
         </span>
       </span>
     </li>
@@ -69,11 +82,11 @@ function Row({ line: l }: { line: TrackLine }) {
 /** One storm of the row under a phone's map: time and a few words. */
 function Cell({ line: l }: { line: TrackLine }) {
   return (
-    <li className="min-w-0 grow basis-[8.5rem] border-l border-line pl-[14px]">
+    <li className="relative min-w-0 grow basis-[8.5rem] border-l border-line pl-[14px]">
       <Eta line={l} compact />
-      <span className="block text-sm leading-[1.125rem] font-semibold break-words">{l.plain.head}</span>
+      <Head line={l} className="block text-sm leading-[1.125rem] font-semibold" />
       {/* The time stands above. Of a storm that turns, also how far off it passes, and what that means. */}
-      <span className="block text-[0.8125rem] leading-[1.0625rem] break-words text-ink-2">{"closestKm" in l.storm ? l.plain.rest : l.plain.risk}</span>
+      <span className="block text-[0.8125rem] leading-[1.0625rem] break-words text-ink-2">{"closestKm" in l.storm ? l.plain.rest : !l.asRain && l.plain.risk}</span>
       <span className="sr-only">{l.detail}</span>
     </li>
   );
@@ -84,7 +97,7 @@ function Minutes({ line: l, brief }: { line: TrackLine; brief: boolean }) {
   const t = useT();
   const soon = l.minutes < 1;
   return (
-    <li className="flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 first:border-t-0 first:pt-0 min-[380px]:gap-x-3 max-[17rem]:block">
+    <li className="relative flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 first:border-t-0 first:pt-0 min-[380px]:gap-x-3 max-[17rem]:block">
       {/* With very large text the words run on after the minutes: a column of their own would be a word wide. */}
       <span className="min-w-[3.375rem] font-bold min-[380px]:min-w-[4.25rem] min-[380px]:text-right whitespace-nowrap text-est tabular">
         <span aria-hidden>
@@ -94,7 +107,7 @@ function Minutes({ line: l, brief }: { line: TrackLine; brief: boolean }) {
         <span className="sr-only">{soon ? t("Now") : t.plural(l.minutes, "in {n} minute", "in {n} minutes")}</span>
       </span>{" "}
       <span className="min-w-min grow basis-32">
-        <span className="block text-[0.9375rem] leading-[1.25rem] font-bold break-words text-ink min-[380px]:text-base max-[17rem]:inline">{l.plain.head}</span>
+        <Head line={l} className="block text-[0.9375rem] leading-[1.25rem] font-bold text-ink min-[380px]:text-base max-[17rem]:inline" />
         <span className={cn("block text-[0.84375rem] leading-[1.125rem] break-words text-ink-2", brief && "sr-only")}>{l.plain.rest}</span>
       </span>
     </li>

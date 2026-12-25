@@ -5,13 +5,9 @@
  * Pure, so the scales can be tested and shared by the map and the legend.
  */
 import { convertPrecip, convertTemp, convertWind, WIND_LABEL, type UnitPrefs } from "../weather/units";
+import type { ModelFieldId } from "./fields";
 
-export const MODEL_FIELDS = ["wind", "temp", "gusts", "cape", "precip", "snow"] as const;
-export type ModelFieldId = (typeof MODEL_FIELDS)[number];
-/** The radar setting: a field, or the model maps off. */
-export type ModelFieldSetting = ModelFieldId | "off";
-
-export const isModelFieldSetting = (v: unknown): v is ModelFieldSetting => v === "off" || (MODEL_FIELDS as readonly unknown[]).includes(v);
+export { isModelFieldSetting, MODEL_FIELDS, type ModelFieldId, type ModelFieldSetting } from "./fields";
 
 /** Open-Meteo hourly variables behind the fields (wind direction drives the particles). */
 export type ModelVariable = "wind_speed_10m" | "wind_direction_10m" | "wind_gusts_10m" | "temperature_2m" | "cape" | "precipitation" | "snowfall";

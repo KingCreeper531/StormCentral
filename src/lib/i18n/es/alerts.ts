@@ -14,6 +14,9 @@ export const ALERTS: Record<string, string> = {
   "Notify me about": "Notificarme sobre",
   "My custom alerts": "Mis alertas personalizadas",
   Sent: "Enviada",
+  Sound: "Sonido",
+  "is set in your phone's notification settings, for each kind of Storm Central's notifications.": "se ajusta en la configuración de notificaciones del teléfono, para cada tipo de notificación de Storm Central.",
+  "is up to your browser and your device: look for it in their notification settings.": "depende de tu navegador y de tu dispositivo: búscalo en su configuración de notificaciones.",
   "Send a test notification": "Enviar una notificación de prueba",
   "Notifications are working. Warnings for your places will look like this.": "Las notificaciones funcionan. Los avisos para tus lugares se verán así.",
   "Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.":
@@ -125,8 +128,8 @@ export const ALERTS: Record<string, string> = {
   "No place is being watched: turn on Watch my selected location, or save a place.":
     "No se vigila ningún lugar: activa Vigilar mi ubicación seleccionada o guarda un lugar.",
   "Nothing is checked while Notify me is off.": "No se comprueba nada mientras Notificarme está desactivado.",
-  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (the Windows app keeps checking from the tray).":
-    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (la app de Windows sigue comprobando desde la bandeja del sistema).",
+  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).":
+    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (instalada en una computadora, la app puede seguir revisando desde la bandeja).",
   "No place is being watched now.": "Ahora no se vigila ningún lugar.",
   "Save {name}": "Guardar {name}",
   "Notify me about (used once Notify me is on)": "Notificarme sobre (se usa cuando Notificarme está activado)",

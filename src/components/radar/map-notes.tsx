@@ -13,14 +13,12 @@ import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
-import { usePart } from "@/hooks/use-part";
-import { untilThere } from "@/lib/until-there";
 import { untilIn } from "@/lib/weather/view";
+import { LayerPart } from "../map/layers/layer-part";
+import { floodKey } from "./flood-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
-import { later } from "../ui/later";
 import { useLoop } from "./loop-context";
-import { FloodKey } from "./flood-key";
 import { GroundNote } from "./ground-note";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
@@ -28,13 +26,22 @@ import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 
-const SickRadarNote = later(() => import("./sick-radar-note").then((m) => m.SickRadarNote));
-const ModelFieldBar = later(() => import("./model-field-bar").then((m) => m.ModelFieldBar));
-const WaveLegend = later(() => import("./wave-legend").then((m) => m.WaveLegend));
+const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
+const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
+/** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
+export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
+const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
 function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
   return text.split(/\{(\w+)\}/g).map((s, i) => (i % 2 ? <Fragment key={i}>{parts[s] ?? `{${s}}`}</Fragment> : s));
+}
+
+/** What the flood zones' patterns mean (flood-key), for who has them on. */
+export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line" | "key" }) {
+  const t = useT();
+  const says = { loading: t("Loading flood zones"), failed: t("Flood zones didn't load. Trying again."), card: props.variant === "line" ? undefined : "overlay px-2.5 py-2" };
+  return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
 }
 
 /** The outlook's and the snow map's own legends, while those layers are on. */
@@ -118,7 +125,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
-      {site && <SickRadarNote icao={site.icao} warned={d.alerts.ranked.length > 0} brief={!legends && led} setRadar={setRadar} />}
+      {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} />
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
@@ -159,16 +166,13 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
   );
 }
 
-const loadStrip = untilThere(() => import("./archive-picker").then((m) => m.ArchiveStrip));
-
 /**
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
-export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place leads the page, red or orange. */ led?: boolean; onPickDate: () => void; className?: string }) {
+export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place, or a storm on its way: a phone's map has to show both, so the notes on it are short. */ led?: boolean; onPickDate: () => void; className?: string }) {
+  const t = useT();
   const { layers, timeZone, waves, model } = d;
-  // Asked for again until it's there: it says which day the map shows, and leads back to now.
-  const { Part: Strip } = usePart(loadStrip, d.archived);
   return (
     <div
       {...MAP_OVERLAY}
@@ -178,22 +182,22 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       {legends && <LayerLegends data={d} />}
       {legends ? (
         <>
-          <FloodKey data={d} />
+          <FloodZonesKey data={d} />
           <GroundNote data={d} />
           <ScanNote data={d} />
         </>
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
         <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink-2 tabular empty:hidden">
-          <FloodKey data={d} variant="line" />
+          {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />
         </div>
       )}
       <LoopNotes data={d} legends={legends} led={led} />
-      {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
-      {!calm && layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
-      {Strip && <Strip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />}
+      {!calm && layers.showWaves && <LayerPart load={waveLegend} props={{ grid: waves.data, hour: d.waveHour, onHour: d.setWaveHour, pending: waves.isLoading, error: waves.error, timeZone }} says={{ loading: t("Loading"), failed: t("The wave forecast couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
+      {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
+      <LayerPart load={archiveStrip} on={d.archived} props={{ timeZone, onPick: onPickDate, className: "w-full max-w-sm" }} says={{ loading: t("Radar archive"), failed: t("Radar archive"), card: "overlay px-2.5 py-2" }} />
     </div>
   );
 });

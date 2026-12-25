@@ -3,7 +3,7 @@ import "./i18n/all";
 import { impactTags } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { translate, translator } from "./i18n/core";
-import { actionFor, ADVICE, agencyOf, BOTH_ADVICE, creditLine, officialText, shortInstruction, slabLevel, stepsFor, warningKind } from "./warning-advice";
+import { actionFor, ADVICE, agencyOf, BOTH_ADVICE, creditLine, inEnglish, officialText, shortInstruction, slabLevel, stepsFor, warningKind, wordsOf } from "./warning-advice";
 
 const en = translator("en");
 const es = translator("es");
@@ -77,6 +77,12 @@ describe("slabLevel", () => {
     expect(level("Tornado Warning", { tags: ["PDS", "OBSERVED"] })).toBe("red");
     expect(level("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] })).toBe("red");
     expect(level("Severe Weather Statement", { tags: ["TORNADO EMERGENCY"] })).toBe("red");
+  });
+  it("gives the answers Android has (WarningRulesTest.java)", () => {
+    for (const e of ["Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Special Marine Warning", "Snow Squall Warning", "Dust Storm Warning", "Tsunami Warning", "Storm Surge Warning", "Hurricane Warning", "Typhoon Warning", "Evacuation Immediate", "Shelter In Place Warning", "Civil Danger Warning", "Fire Warning"])
+      expect(level(e), e).not.toBeNull();
+    for (const e of ["Tornado Watch", "Flood Watch", "Flash Flood Statement", "Flood Warning", "Flood Advisory", "Winter Storm Warning", "Tropical Storm Warning", "Hurricane Force Wind Warning", "Red Flag Warning", "High Wind Warning", "Extreme Heat Warning", "Special Weather Statement"])
+      expect(level(e), e).toBeNull();
   });
   it("is orange for the other warnings to act on now, severe thunderstorms among them", () => {
     for (const e of ["Severe Thunderstorm Warning", "Flash Flood Warning", "Snow Squall Warning", "Dust Storm Warning", "Special Marine Warning", "Tsunami Warning", "Hurricane Warning", "Storm Surge Warning", "Evacuation Immediate"])
@@ -232,7 +238,7 @@ describe("stepsFor", () => {
   const steps = (event: string, instruction: string | null, o: Partial<WeatherAlert> = {}, t = en) => stepsFor(alert(event, { instruction, ...o }), t);
   it("sorts the official words by where someone is, and fills in the rest with ours", () => {
     const s = steps("Tornado Warning", TORNADO);
-    expect(s.map((x) => x.title)).toEqual(["In a building", "In a mobile home, a vehicle or outdoors", "If you can't get to a shelter", "Stay away from windows"]);
+    expect(s.map((x) => x.title)).toEqual(["In a building", "In a mobile home, a vehicle or outdoors", "Only if you can't get to a shelter", "Stay away from windows"]);
     expect(s[0]).toEqual({ title: "In a building", text: "Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows.", credit: "National Weather Service" });
     expect(s[1]!.text).toMatch(/^If you are outdoors, in a mobile home, or in a vehicle, move to/);
     expect(s[1]!.credit).toBe("National Weather Service");
@@ -279,5 +285,13 @@ describe("the reviewed advice", () => {
   });
   it("has actions short enough for a slab", () => {
     for (const a of Object.values(ADVICE)) for (const l of ["en", "es"] as const) expect(translate(l, a.action).length).toBeLessThanOrEqual(42);
+  });
+});
+
+describe("whose words they are, in Spanish", () => {
+  it("says the service's name as Spanish does, and that the text is English", () => {
+    expect(wordsOf("Servicio Nacional de Meteorología", es)).toBe("En palabras del Servicio Nacional de Meteorología");
+    expect(wordsOf("Environment Canada", es, "Aviso de tornado")).toBe("Aviso de tornado, en palabras de Environment Canada");
+    expect([inEnglish({ source: "nws" }, es), inEnglish({ source: "dwd" }, es), inEnglish({ source: "nws" }, translator("en"))]).toEqual([true, false, false]);
   });
 });

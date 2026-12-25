@@ -164,7 +164,7 @@ function AnglerMode() {
       </Sections>
 
       <Sections>
-        <Rivers sites={sites} selected={site} onSelect={setRiverGauge} error={rivers.error} loading={rivers.isLoading} timeZone={tz} />
+        <Rivers sites={sites} selected={site} onSelect={setRiverGauge} error={rivers.error} loading={rivers.isPending} timeZone={tz} />
       </Sections>
     </>
   );

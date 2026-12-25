@@ -3,7 +3,7 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type { ExpressionSpecification } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
-import { cellSeverity, cellTrack, type CellLevel } from "@/lib/feeds/storm-parse";
+import { cellSeverity, cellTrack, type CellLevel } from "@/lib/feeds/cell-track";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { TVS_PINK } from "@/lib/tvs-marks";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
