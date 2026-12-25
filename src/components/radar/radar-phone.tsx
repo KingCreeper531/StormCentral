@@ -46,7 +46,7 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; br
 }
 
 /** The browser's text size against a phone's width: twice the usual size on 430 px. */
-const LARGE_TEXT = "(max-width: 13.5rem)";
+const LARGE_TEXT = "(max-width: 13.5rem), (max-height: 13.5rem)";
 /** The sheet's one line at rest: a row to press (min-h-14). */
 const PEEK_LINE = 56;
 /** What the sheet takes at rest until it has measured itself. It must be right at the usual text size, or the sheet and the time bar above it jump. */

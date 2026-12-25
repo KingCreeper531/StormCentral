@@ -16,7 +16,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
-import { PhoneLead } from "../opening/brief-lead";
+import { PhoneLead, VERY_LARGE } from "../opening/brief-lead";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
@@ -163,7 +163,7 @@ export function SevereMode() {
 
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
-  const large = useMediaQuery("(max-width: 15rem)");
+  const large = useMediaQuery(VERY_LARGE);
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.

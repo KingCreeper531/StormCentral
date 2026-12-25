@@ -11,7 +11,7 @@ import { UNIT_PRESETS } from "@/lib/weather/units";
 import { PhoneLead } from "./brief-lead";
 
 const page = vi.hoisted(() => ({ lang: "en", large: true }));
-vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => page.large && q === "(max-width: 15rem)", useIsDesktop: () => false }));
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => page.large && q.includes("15rem"), useIsDesktop: () => false }));
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
 vi.mock("./warnings-age", () => ({ WarningsAge: () => null }));
 beforeEach(() => Object.assign(page, { lang: "en", large: true }));
@@ -49,7 +49,13 @@ describe("a warning over Radar's map, on a phone with very large text", () => {
     expect(words(html(tornado, alert("Flash Flood Warning", ["FLASH FLOOD EMERGENCY"], 100)))).toMatch(/emergency/i);
   });
   it("says where to go with a flood, and what makes this one worse", () => {
-    expect(html(tornado, flood)).toContain("Lowest floor that stays dry");
+    // Never hidden for want of room: "Take cover now" alone sends people to a basement.
+    for (const lang of ["en", "es"]) {
+      page.lang = lang;
+      const line = /<p class="([^"]*)">(Lowest floor that stays dry|Piso más bajo que siga seco)/.exec(html(tornado, flood))!;
+      expect(line[1]).not.toMatch(/hidden|sr-only|max-height/);
+    }
+    page.lang = "en";
     expect(words(html(alert("Tornado Warning", ["OBSERVED"], 130)))).toMatch(/seen|observed|on the ground|confirmed/i);
   });
   it("is a storm's title and whose estimate it is when that leads, with the first alert by its name", () => {

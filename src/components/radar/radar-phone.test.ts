@@ -14,7 +14,7 @@ vi.mock("./reading-line", () => ({ ReadingLine: () => null, useReadingText: () =
 vi.mock("../shell/place-header", () => ({ useExampleTitle: () => null, usePlaceName: () => "Norman" }));
 vi.mock("./radar-panel", () => ({ DetailBox: () => null, DetailHeader: () => null, PanelTabs: () => null, TabBody: () => null }));
 
-const LARGE = "(max-width: 13.5rem)";
+const LARGE = "(max-width: 13.5rem), (max-height: 13.5rem)";
 const LOW = "(max-height: 24rem)";
 const quiet = { opening: { kind: "quiet", warning: null, notice: null }, tracks: [], trackNote: null, marks: [], unshown: [] } as unknown as OpeningModel;
 const NOTE = "No arrival time right now. The radar track is not clear enough.";

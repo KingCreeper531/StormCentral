@@ -13,6 +13,9 @@ import { OpeningLead } from "./opening";
 import { COVER, fitWords, PlainHeading, PrintedText } from "./parts";
 import type { Mapped } from "./rotation-key";
 
+/** Text so large that a phone has no room for the slab, upright or on its side. */
+export const VERY_LARGE = "(max-width: 15rem), (max-height: 15rem)";
+
 /**
  * What leads over Radar's map on a phone. With very large text the whole slab left nothing of the map: then a warning
  * is what to do, its name and until when, a storm that leads is its title and whose estimate that is, never cut, and a
@@ -20,7 +23,7 @@ import type { Mapped } from "./rotation-key";
  */
 export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: Mapped }) {
   const t = useT();
-  const large = useMediaQuery("(max-width: 15rem)");
+  const large = useMediaQuery(VERY_LARGE);
   // Open for this one only: another warning starts with its first words again.
   const [openFor, setOpenFor] = useState<string | null>(null);
   const { warning: w, alerts, stale, kind } = m.opening;
@@ -77,8 +80,8 @@ export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: M
                 </span>
               )}
             </button>
-            {/* Two dangers at once: where to go stands there too, where a taller phone has the lines for it. */}
-            {w?.both && <p className="text-[0.84375rem] leading-[1.125] font-semibold [@media(max-height:799px)]:hidden">{w.both.short}</p>}
+            {/* Two dangers at once: where to go stands there on every screen, whatever it costs the map. "Take cover now" alone sends people to a basement that can flood. */}
+            {w?.both && <p className="text-[0.84375rem] leading-[1.125] font-semibold">{w.both.short}</p>}
             {/* A tornado seen, an emergency: on any screen, as in the slab. */}
             {w && w.alert.tags.length > 0 && w.threat && <p className="text-[0.84375rem] leading-[1.125]">{w.threat}</p>}
             {stale && <p className="text-[0.75rem] leading-[1.125]">{stale}</p>}
