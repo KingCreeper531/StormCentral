@@ -116,11 +116,11 @@ describe("keepFailedSources", () => {
     expect(keepFailedSources(answer([], ["nws"]), out, now, now + 14 * 60_000).alerts).toEqual([]);
   });
 
-  it("one to take cover for stays until its own end, in every country, and the list says how old it is", () => {
+  it("one to take cover for stays until its own end, an hour at most when that can't be read or it's Germany's, and the list says how old it is", () => {
     const as = (a: WeatherAlert, more: Partial<WeatherAlert>) => ({ ...a, category: "warning", ...more }) as WeatherAlert;
     const had = answer([
-      as(alert("tornado", "eccc"), { event: "Tornado Warning", severity: "Severe" }), as(alert("red", "eccc", 30), { event: "Rainfall Warning", severity: "Extreme" }), as(alert("orange", "eccc"), { event: "Snow Squall Warning", severity: "Severe" }),
-      as(alert("emergency", "nws"), { event: "Flash Flood Warning", tags: ["FLASH FLOOD EMERGENCY"] }), as(alert("us", "nws"), { event: "Flood Warning", severity: "Extreme" }), as(alert("orkan", "dwd"), { event: "Extreme Windböen", severity: "Extreme" }),
+      as(alert("tornado", "eccc", 200), { event: "Tornado Warning", severity: "Severe" }), as(alert("red", "eccc", 30), { event: "Rainfall Warning", severity: "Extreme" }), as(alert("orange", "eccc"), { event: "Snow Squall Warning", severity: "Severe" }),
+      as(alert("endless", "eccc"), { event: "Tornado Warning", severity: "Severe", expires: "" }), as(alert("emergency", "nws"), { event: "Flash Flood Warning", tags: ["FLASH FLOOD EMERGENCY"], geometry: { type: "Polygon", coordinates: [] } }), as(alert("us", "nws"), { event: "Flood Warning", severity: "Extreme" }), as(alert("orkan", "dwd", 300), { event: "Extreme Windböen", severity: "Extreme" }),
     ]);
     const all = ["eccc", "nws", "dwd"] as AlertSource[];
     const loaded = now - 60_000;
@@ -129,15 +129,26 @@ describe("keepFailedSources", () => {
       list = keepFailedSources(answer([], all), list, list === had ? loaded : now, now + min * 60_000);
       return list.alerts.map((a) => a.id).sort();
     };
-    expect(ids(1)).toHaveLength(6);
-    expect(ids(20)).toEqual(["emergency", "orkan", "red", "tornado"]);
-    expect(list.kept).toEqual({ eccc: loaded, nws: loaded, dwd: loaded });
+    expect(ids(1)).toHaveLength(7);
+    // The country's own list says of a storm's warning in the US when it's over.
+    expect(ids(20)).toEqual(["endless", "orkan", "red", "tornado"]);
+    expect(list.kept).toEqual({ eccc: loaded, dwd: loaded });
     expect(list.failed).toEqual(all);
-    expect(ids(40)).toEqual(["emergency", "orkan", "tornado"]);
+    expect(ids(40)).toEqual(["endless", "orkan", "tornado"]);
+    expect(ids(62)).toEqual(["tornado"]);
     // Over at its own end, and with a list that came again.
-    expect(ids(70)).toEqual([]);
+    expect(ids(201)).toEqual([]);
     expect(list.kept ?? {}).toEqual({});
     expect(keepFailedSources(answer([]), had, loaded, now + 20 * 60_000).alerts).toEqual([]);
+  });
+
+  it("counts from when our server really loaded a list, also once that fails, and still says that it may lack some", () => {
+    const had = { ...answer([alert("squall", "eccc")]), read: { eccc: now - 4 * 60_000 }, unsure: true as const };
+    const first = keepFailedSources(had, undefined, 0, now);
+    expect(first.kept).toEqual({ eccc: now - 4 * 60_000 });
+    const then = keepFailedSources(answer([], ["eccc"]), first, now, now + 5 * 60_000);
+    expect(then).toMatchObject({ kept: { eccc: now - 4 * 60_000 }, unsure: true, alerts: [{ id: "squall" }] });
+    expect(keepFailedSources(answer([], ["eccc"]), then, now + 5 * 60_000, now + 12 * 60_000).alerts).toEqual([]);
   });
 
   it("keeps exactly what an answer says it lacks, and not what was cancelled", () => {
@@ -157,15 +168,15 @@ describe("keepFailedSources", () => {
 
   it("counts the server's own old list from when that was loaded, not from when it arrived", () => {
     const asOf = now - 5 * 60_000;
-    const old = keepFailedSources({ ...answer([alert("watch", "nws")]), asOf }, before, now, now);
+    const old = keepFailedSources({ ...answer([alert("watch", "nws")]), read: { nws: asOf } }, before, now, now);
     expect(old).toMatchObject({ failed: [], kept: { nws: asOf } });
-    expect(keepFailedSources({ ...answer([alert("watch", "nws")]), asOf }, undefined, 0, now).kept).toEqual({ nws: asOf });
+    expect(keepFailedSources({ ...answer([alert("watch", "nws")]), read: { nws: asOf } }, undefined, 0, now).kept).toEqual({ nws: asOf });
     const next = keepFailedSources(answer([], ["nws"]), old, now, now + 9 * 60_000);
     expect(next.alerts.map((a) => a.id)).toEqual(["watch"]);
     expect(next.kept).toEqual({ nws: asOf });
     expect(keepFailedSources(answer([], ["nws"]), next, now + 9 * 60_000, now + 10 * 60_000).alerts).toEqual([]);
     // Which shapes are missing is no less true of an old list.
-    expect(keepFailedSources({ ...answer([], ["nws"]), missing: ["b"], asOf }, before, now, now)).toMatchObject({ failed: ["nws"], missing: ["b"], kept: { nws: asOf } });
+    expect(keepFailedSources({ ...answer([], ["nws"]), missing: ["b"], read: { nws: asOf } }, before, now, now)).toMatchObject({ failed: ["nws"], missing: ["b"], kept: { nws: asOf } });
   });
 
   it("leaves a complete answer, or one with nothing before it, alone", () => {

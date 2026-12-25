@@ -35,9 +35,9 @@ export const openEnded = (a: Pick<WeatherAlert, "ends" | "headline" | "descripti
  * more than its name and which the color of a row alone can't tell everybody: "red, until 8:00 PM".
  */
 export function whenText(a: Timed & Partial<Pick<WeatherAlert, "source" | "severity">>, zone: PlaceZone, now: number, t: Translator): string | null {
-  const color = canadaColor({ source: a.source, severity: a.severity ?? "" });
+  const color = canadaColor(a);
   const when = timeText(a, zone, now, t);
-  return !color ? when : when ? t(IN_COLOR[color], { when }) : t(color);
+  return !color ? when : when ? t(IN_COLOR[color], { when }) : t(color.toLowerCase());
 }
 
 const IN_COLOR = { Red: "red, {when}", Orange: "orange, {when}", Yellow: "yellow, {when}" };

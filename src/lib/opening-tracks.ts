@@ -217,14 +217,15 @@ const noteUntil = (said: Said, names: readonly string[], until: number) => {
 };
 
 /**
- * That a warning which was said already lasts longer now: once for each later end, or null; and the end `announceNew` left out. It's no new warning and
- * nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
+ * That a warning which was said already lasts longer now: once for each later end, or null; and the end `announceNew`
+ * left out. It's no new warning and nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
  */
 export function announceLonger(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const out: string[] = [];
   if (deviceByName(say.timeZone)) return null;
   for (const a of alerts) {
-    if (!slabLevel(a) || isOver(a, say.now)) continue;
+    // One without an end that can be read (`readable` leaves it empty) has nothing to be later than.
+    if (!slabLevel(a) || isOver(a, say.now) || !(a.ends || a.expires)) continue;
     const names = namesOf(a, said, "");
     const told = names.map((name) => said.until?.[name]).filter((at) => at != null);
     if (!told.length) continue;
@@ -233,8 +234,7 @@ export function announceLonger(alerts: readonly WeatherAlert[], said: Said, plac
     noteUntil(said, names, Math.max(was, until));
     if (until - was < 60_000) continue;
     const w = describeWarning(a, place, say, { applies: true });
-    if (w.until && was === UNSAID) out.push(`${w.name} ${w.until}.`);
-    else if (w.until) out.push(say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
+    if (w.until) out.push(was === UNSAID ? `${w.name} ${w.until}.` : say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
   }
   return out.length ? oneStop(out.join(" ")) : null;
 }

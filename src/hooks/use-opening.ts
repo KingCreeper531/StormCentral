@@ -197,14 +197,15 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const country = useMemo(() => ({ at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
   // While our server can't load it, its answers keep coming with what we had.
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
-  const canadaAt = trueTime(canadaList.data?.kept?.eccc ?? canadaList.dataUpdatedAt);
+  const theirList = inCanada ? canadaList : hazards;
+  const theirAt = trueTime(theirList.data?.kept?.[inCanada ? "eccc" : "dwd"] ?? theirList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, unread, othersAt, canada, canadaAt, canadaUnsure, mexico, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, unread, othersAt, checkedAt, old, canada, canadaAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));

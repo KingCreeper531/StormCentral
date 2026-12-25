@@ -30,7 +30,7 @@ describe("whenText", () => {
     expect(plain(whenLine({ ...squall, severity: "Moderate" }, ZONE, NOW, es))).toMatch(/^Nivel amarillo, hasta /);
     expect(plain(whenLine({ ...squall, severity: "Minor" }, ZONE, NOW, en))).toBe("Until Wed 6:00 PM");
     expect(plain(whenLine({ ...squall, source: "nws" }, ZONE, NOW, en))).toBe("Until Wed 6:00 PM");
-    expect(whenText({ ...squall, ends: null, expires: "" }, ZONE, NOW, en)).toBe("Orange");
+    expect(whenText({ ...squall, ends: null, expires: "" }, ZONE, NOW, en)).toBe("orange");
   });
   it("names both days when it ends on another", () => {
     const storm = { ...redFlag, onset: "2026-12-23T00:00:00-06:00", ends: "2026-12-24T12:00:00-06:00" };

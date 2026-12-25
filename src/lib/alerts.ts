@@ -3,7 +3,7 @@
  * (PDS / emergency / observed / destructive) and a severity rank used for
  * sorting and z-ordering polygons.
  */
-import { isPast, trueNow, trueTime } from "./feeds/true-time";
+import { isPast, ownTime, trueNow, trueTime } from "./feeds/true-time";
 import { eventLine } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
@@ -645,19 +645,27 @@ export function visibleHazards(hazards: readonly WeatherAlert[], warnings: reado
 
 /** How long a failed source's last polygons stay on the map. */
 const KEEP_MS = 15 * 60_000;
-/** One to take cover for, of any country: a tornado, and what is called the worst there is. It stays for as long as it's out. */
-const isGrave = (a: WeatherAlert) => /^(?:Tornado|Extreme Wind) Warning$/.test(a.event) || a.tags.some((tag) => tag === "PDS" || /EMERGENCY/.test(tag)) || ((a.source === "eccc" || a.source === "dwd") && a.category === "warning" && a.severity === "Extreme");
+/** One without an end that can be read (it's empty then) stays this long at most, and Germany's. */
+const KEEP_GRAVE_MS = 60 * 60_000;
+/**
+ * One of Canada's or Germany's to take cover for: a tornado, or the worst color they have. Not of the US: the country's
+ * own list says when those are over, and has rules of its own for when it can't be had.
+ */
+const isGrave = (a: WeatherAlert) => (a.source === "eccc" || a.source === "dwd") && a.category === "warning" && (a.severity === "Extreme" || a.event === "Tornado Warning");
+/** Whether one from a list this old still stands while its service can't be reached. */
+const staysKept = (a: WeatherAlert, age: number) => age < KEEP_MS || (isGrave(a) && (age < KEEP_GRAVE_MS || (a.source !== "dwd" && !!(a.ends || a.expires))));
 
 /**
  * An answer with a source missing would wipe that source's watches and
  * advisories off the map: keep the ones from the last answer (`before`, loaded
- * at `loadedAt`) that haven't ended, for a while, and those to take cover for until their own end: with no word from
+ * at `loadedAt`) that haven't ended, for a while, and those to take cover for until their own end (`staysKept`): with no word from
  * there, that such a warning is gone is the worse mistake. `kept` says how old they are. When the answer says which
  * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
- * When the server's US list is old itself (`asOf`), it counts as kept since then.
+ * When a list of the server's is old itself (`read`), it counts as kept since then.
  */
 export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
-  if (next.asOf) next = { ...next, kept: { nws: next.asOf } };
+  const { read } = next;
+  if (read) next = { ...next, kept: Object.fromEntries(Object.entries(read).map(([source, at]) => [source, ownTime(at)])) };
   if (!next.failed.length || !before) return next;
   const on = (a: WeatherAlert) => !hasEnded(a, trueTime(now));
   const lacking = next.missing && new Set(next.missing);
@@ -668,16 +676,18 @@ export function keepFailedSources(next: HazardsResponse, before: HazardsResponse
   for (const source of next.failed) {
     if (source === "nws" && lacking) continue;
     const at = before.kept?.[source] ?? (before.failed.includes(source) && !(source === "nws" && missing) ? undefined : loadedAt);
-    if (at != null && (now - at < KEEP_MS || before.alerts.some((a) => a.source === source && isGrave(a) && on(a)))) kept[source] = at;
+    if (at != null && (now - at < KEEP_MS || before.alerts.some((a) => a.source === source && staysKept(a, now - at) && on(a)))) kept[source] = at;
   }
   if (!Object.keys(kept).length && !lacking) return next;
   const have = new Set(next.alerts.map((a) => a.id));
-  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a) && (now - kept[a.source]! < KEEP_MS || isGrave(a)));
+  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a) && staysKept(a, now - kept[a.source]!));
   return {
     ...next,
     alerts: [...next.alerts, ...held, ...old].sort((a, b) => b.rank - a.rank),
     failed: lacking && !lacking.size ? next.failed.filter((s) => s !== "nws") : next.failed,
     kept,
+    // What it may have lacked it still lacks.
+    ...(before.unsure && { unsure: true as const }),
     ...(missing && { missing }),
   };
 }

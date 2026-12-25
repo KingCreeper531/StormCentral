@@ -146,7 +146,7 @@ export function ageText(time: number, now: number, t: Translator): string {
 
 /** The name to show: emergencies and particularly dangerous situations by their own names. */
 export function airName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "source" | "severity">>, t: Translator): string {
-  if (a.source === "eccc") return colored(canadaColor({ source: a.source, severity: a.severity ?? "" }), a.event, t);
+  if (a.source === "eccc") return colored(canadaColor(a), a.event, t);
   if (a.tags.includes("TORNADO EMERGENCY")) return eventName(t.lang, "Tornado Emergency");
   if (a.tags.includes("FLASH FLOOD EMERGENCY")) return eventName(t.lang, "Flash Flood Emergency");
   if (a.tags.includes("PDS")) return t("PDS {event}", { event: eventName(t.lang, a.event) });
