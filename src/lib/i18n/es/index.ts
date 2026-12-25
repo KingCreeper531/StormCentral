@@ -51,6 +51,7 @@ import { NEXT_HOUR } from "./next-hour";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PRACTICE } from "./practice";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
 import { PUSH } from "./push";
@@ -88,6 +89,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...RECORD,
   ...OPENING,
   ...ADDONS,
+  ...PRACTICE,
   ...PRIVACY,
   ...SENTENCES,
   ...LAYERS,

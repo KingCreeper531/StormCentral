@@ -66,7 +66,7 @@ function Lines({ state, blind, past, storms, brief = false, className }: { state
     );
   const hatched = blind && (
     <span className="flex items-center gap-1.5">
-      <span aria-hidden className="h-3 w-5 shrink-0 rounded-[3px] border border-ink-2 bg-[repeating-linear-gradient(135deg,currentColor_0_1.5px,transparent_1.5px_5px)] text-ink-2" />
+      <span aria-hidden className="h-3 w-5 shrink-0 rounded-[3px] border border-ink-2 text-ink-2" style={{ backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 5px)" }} />
       {brief ? t("Hatched: no estimate") : t("Hatched: no estimate, too little radar data")}
     </span>
   );
