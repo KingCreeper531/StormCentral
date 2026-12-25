@@ -56,7 +56,6 @@ import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
 import { StormReportsLayer } from "../map/layers/storm-reports-layer";
 import { StreetLinesLayer, useStreetKinds } from "../map/layers/street-lines-layer";
-import { TropicalLayer } from "../map/layers/tropical-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
 import { useMarkColors } from "../map/layers/use-mark-colors";
 import { UserMarker } from "../map/layers/user-marker";
@@ -89,6 +88,9 @@ function LoopSatellite({ data }: { data: RadarData }) {
   const sat = satelliteTimes(loop.drawn.frames, loop.drawn.index, data.now);
   return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
 }
+
+/** Tropical storms: on most days there are none, anywhere. */
+const tropicalLayer = () => import("../map/layers/tropical-layer").then((m) => m.TropicalLayer);
 
 /** The way of warned storms: only where one is moving somewhere, which on most days is nowhere. */
 const stormPathLayer = () => import("../map/layers/storm-path-layer").then((m) => m.StormPathLayer);
@@ -353,7 +355,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           <NextHour data={d} alerts={opening?.opening.alerts} avoid={cellList} />
         </PanelBoundary>
       )}
-      {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
+      {layers.showTropical && <LayerPart load={tropicalLayer} on={d.storms.length > 0} props={{ storms: d.storms, timeZone: d.timeZone, now: d.now, selectedId: picked("storm"), onSelect: (id: string) => onSelect("storm", id) }} />}
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
       {!calm && <AddedLayers />}
