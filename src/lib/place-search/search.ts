@@ -1,7 +1,7 @@
 import type { LatLon } from "../geo";
 import { FLIGHTS, type Flights } from "./flights";
 import { cellOf, CELLS, KIND, type Kind, type PlaceList, WORD } from "./format";
-import { fold, spellOut } from "./text";
+import { fold, nameKey, spellOut } from "./text";
 
 /** A place as the search shows it (Place in lib/api/open-meteo). */
 export interface FoundPlace {
@@ -54,6 +54,14 @@ const BY_CITY = 60;
 const BY_CITY_KM = 40;
 /** "Denver airport": the word says what is meant. */
 const OF_KIND = 40;
+/**
+ * And then the airport is meant that people fly from, not the one most is written about: with scheduled flights an
+ * airport weighs this, and 12 for every tenfold in passengers. Around a city, one without weighs less than any with.
+ */
+const FLOWN_FROM = 130;
+const PER_TENFOLD = 12;
+/** One with the city's name goes before a neighbour's, however big: "Newark airport" isn't JFK. */
+const CALLED_SO = 60;
 /** Next door, in the same part of the country, in the same country. */
 const nearness = (km: number) => 95 * Math.exp(-km / 45) + 20 * Math.exp(-km / 800);
 /** Nobody says from where they ask; most are in the United States. */
@@ -85,7 +93,8 @@ interface Wish {
   bonus: number;
   regions?: Set<number>;
   countries?: Set<string>;
-  around?: LatLon & { km: number };
+  /** Around a city: the middle, how far, its country and its name. */
+  around?: LatLon & { km: number; cc: string; name: string };
   kind?: Kind;
   /** Only the whole name: "West Hartford" isn't West Springfield near Hartford, "Los Angeles" not Los Angeles County. */
   whole?: boolean;
@@ -178,7 +187,7 @@ export function placeSearch(list: PlaceList) {
   /* ---------- What was typed, read every way that makes sense ---------- */
 
   /** The biggest city of exactly this name, of 50,000 people or more, or in these states and countries of a thousand. */
-  function city(name: string, where?: Pick<Wish, "regions" | "countries">): (LatLon & { km: number }) | null {
+  function city(name: string, where?: Pick<Wish, "regions" | "countries">): Wish["around"] | null {
     const least = where ? KNOWN : 140;
     const there = (p: number) => !where || !!where.regions?.has(region(p)) || !!where.countries?.has(head.regions[region(p)]!.cc);
     const key = utf8.encode(spellOut(name));
@@ -190,7 +199,7 @@ export function placeSearch(list: PlaceList) {
       const p = wordPlace(i);
       if (kind[p] === KIND.place && weight[p]! >= least && there(p) && (best < 0 || weight[p]! > weight[best]!)) best = p;
     }
-    return best < 0 ? null : { ...at(best), km: BY_CITY_KM };
+    return best < 0 ? null : { ...at(best), km: BY_CITY_KM, cc: head.regions[region(best)]!.cc, name };
   }
 
   function readings(typed: string, comma: number): Wish[] {
@@ -252,6 +261,19 @@ export function placeSearch(list: PlaceList) {
     return out;
   }
 
+  /** What each American airport with scheduled flights weighs when an airport is asked for. Worked out when the first is. */
+  let flown: Map<number, number> | undefined;
+  function flownFrom(): Map<number, number> {
+    if (!flown) {
+      flown = new Map();
+      for (const flights of new Set(FLIGHTS.values())) {
+        const { airport } = byCode(flights.code.toLowerCase(), flights);
+        if (airport !== undefined) flown.set(airport, FLOWN_FROM + PER_TENFOLD * Math.log10(Math.max(1, flights.passengers)));
+      }
+    }
+    return flown;
+  }
+
   /* ---------- Looking ---------- */
 
   /** Kept from search to search, as making one each time costs more memory than the list. */
@@ -309,7 +331,8 @@ export function placeSearch(list: PlaceList) {
     /** What it counts to be where the search is made from. */
     const here = (p: LatLon, cc: string) => (near ? nearness(roughKm(near, p.lat, p.lon)) + (cc === home ? SAME_COUNTRY : 0) : cc === "US" ? MOSTLY_US : 0);
     const consider = (place: number, wish: Wish, match: number): boolean => {
-      const plain = weight[place]! + wish.bonus + match;
+      const flights = wish.kind === KIND.airport ? flownFrom().get(place) : undefined;
+      const plain = (flights ? flights + (match > 0 ? CALLED_SO : 0) : weight[place]!) + wish.bonus + match;
       if (plain + MOST_NEAR <= least || (near && plain + SAME_COUNTRY + nearnessIn(cellAt[place]!) <= least) || !fits(place, wish)) return false;
       note(place, plain + here(at(place), head.regions[region(place)]!.cc));
       return true;
@@ -320,8 +343,17 @@ export function placeSearch(list: PlaceList) {
     let whole = false;
     for (const wish of wishes) {
       if (!wish.text) {
-        // Any of the kind around a city ("Atlanta airport").
-        sure = aroundCity(wish, consider) || sure;
+        // Any of the kind around a city ("Atlanta airport"). All are as near as the city is: it was asked for, not the nearest of them.
+        sure =
+          aroundCity(wish, (place) => {
+            if (!fits(place, wish)) return false;
+            // Of an airport over the border from one of our cities it isn't known here whether people fly from it: Laredo's own comes first.
+            const { cc, name } = wish.around!;
+            const flights = flownFrom().get(place);
+            const weighs = flights ? flights + (` ${nameKey(nameOf(place))} `.includes(` ${spellOut(name)} `) ? CALLED_SO : 0) : (cc === "US" ? Math.min(weight[place]!, FLOWN_FROM - 1) : weight[place]!);
+            note(place, weighs + wish.bonus + WHOLE + here(wish.around!, cc));
+            return true;
+          }) || sure;
         continue;
       }
       const key = utf8.encode(wish.text);
@@ -407,13 +439,13 @@ export function placeSearch(list: PlaceList) {
     return { airport, towns };
   }
 
-  function aroundCity(wish: Wish, consider: (place: number, wish: Wish, match: number) => boolean) {
+  function aroundCity(wish: Wish, consider: (place: number) => boolean) {
     const { lat, lon } = wish.around!;
     let found = false;
     for (let y = -1; y <= 1; y++)
       for (let x = -1; x <= 1; x++) {
         const c = cellOf(lat + y, lon + x);
-        for (let p = cells[c]!; p < cells[c + 1]!; p++) if (kind[p] === wish.kind && consider(p, wish, WHOLE)) found = true;
+        for (let p = cells[c]!; p < cells[c + 1]!; p++) if (kind[p] === wish.kind && consider(p)) found = true;
       }
     return found;
   }

@@ -47,6 +47,20 @@ describe("our own place search", () => {
     ["St George airport UT", "Saint George Municipal Airport, Utah"],
     ["Cincinnati airport OH", "Cincinnati/Northern Kentucky International Airport, Kentucky"],
     ["Jackson airport WY", "Jackson Hole Airport, Wyoming"],
+    // Where people fly from, and of several the one with the most passengers.
+    ["Oklahoma City airport", "Will Rogers World Airport, Oklahoma"],
+    ["Columbus airport", "John Glenn Columbus International Airport, Ohio"],
+    ["Detroit airport", "Detroit Metropolitan Wayne County Airport, Michigan"],
+    ["Baltimore airport", "Baltimore-Washington International Airport, Maryland"],
+    ["Tampa airport", "Tampa International Airport, Florida"],
+    ["Wichita airport", "Wichita Mid-Continent Airport, Kansas"],
+    ["Newark airport", "Newark Liberty International Airport, New Jersey"],
+    ["Oakland airport CA", "Oakland International Airport, California"],
+    ["Long Beach airport", "Long Beach Airport, California"],
+    ["Laredo airport", "Laredo International Airport, Texas"],
+    ["Rickenbacker airport", "Rickenbacker International Airport, Ohio"],
+    ["Westheimer airport", "University of Oklahoma Westheimer Airport, Oklahoma"],
+    ["OUN", "University of Oklahoma Westheimer Airport, Oklahoma"],
     ["Grand Canyon", "Grand Canyon National Park, Arizona"],
     ["NYC", "New York, New York"],
     ["Nueva York", "New York, New York"],
@@ -155,6 +169,14 @@ describe("our own place search", () => {
     expect((await findPlaces("London Heathrow", null)).map((p) => p.name).join()).not.toMatch(/Terminal \d/);
     // The old field, 10 km away, was closed when this one opened.
     expect(haversineKm((await findPlaces("SGU", NORMAN))[0]!, { lat: 37.036, lon: -113.51 })).toBeLessThan(1);
+  });
+
+  it("gives a city's main airport from there too, where a small field is nearer", async () => {
+    expect(await first("Oklahoma City airport", NORMAN)).toBe("Will Rogers World Airport, Oklahoma");
+    expect(await first("Miami airport", { lat: 26, lon: -80 })).toBe("Miami International Airport, Florida");
+    expect(await first("Omaha airport", { lat: 41.5, lon: -96 })).toBe("Eppley Airfield, Nebraska");
+    // Its own airport for somebody in Columbus, Georgia.
+    expect(await first("Columbus airport", { lat: 32.5, lon: -85 })).toBe("Columbus Airport, Georgia");
   });
 
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {
