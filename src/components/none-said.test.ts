@@ -40,6 +40,8 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ 
 const NOW = Date.parse("2026-12-24T18:14:00Z");
 const MIN = 60_000;
 const store = useAppStore.getInitialState();
+// Somebody's own place: of an example the page says nothing calming (lib/first-visit).
+Object.assign(store, { location: { ...store.location, source: "search" } });
 const { location: place, radiusKm } = store;
 const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const f = { timezone: "America/Chicago", current: {}, hourly: { time: [], precip: [], humidity: [], wind: [], gust: [] }, daily: { time: [], precip: [], precipSum: [] } } as unknown as Forecast;

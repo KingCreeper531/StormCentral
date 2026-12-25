@@ -39,7 +39,7 @@ beforeEach(async () => {
   const page = barePage();
   Object.assign(document, { visibilityState: "visible" });
   // Nothing is asked for here: the answers are given.
-  useAppStore.setState({ hydrated: false, location: DEFAULT_LOCATION });
+  useAppStore.setState({ hydrated: false, location: { ...DEFAULT_LOCATION, source: "search" } });
   client = new QueryClient();
   await answer();
   root = createRoot(page);
