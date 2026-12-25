@@ -246,6 +246,13 @@ export function joinVolumes(archive: readonly RemoteFile[], live: readonly Chunk
   ];
 }
 
+/** The newest finished volumes in pieces where they're still there, though the archive may have them whole by now: of pieces only some need loading (sector.ts). */
+export async function finishedInPieces(icao: string, minutes: number, signal?: AbortSignal): Promise<Level2Volume[]> {
+  const pieces = await liveVolumes(icao, 3, signal).catch(() => []);
+  const recent = pieces.filter((v) => v.done && v.bytes && v.time >= Date.now() - minutes * 60_000);
+  return recent.length ? recent.map((v) => ({ time: v.time, files: { urls: v.urls }, bytes: v.bytes!, done: true })) : finishedVolumes(icao, minutes, null, signal);
+}
+
 /** A radar's volumes that are all there, of the last `minutes` up to `until` (null: now), oldest first. */
 export async function finishedVolumes(icao: string, minutes: number, until: number | null, signal?: AbortSignal): Promise<Level2Volume[]> {
   const since = (until ?? Date.now()) - minutes * 60_000;

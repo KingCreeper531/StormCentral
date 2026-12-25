@@ -14,6 +14,8 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
+import { clockIn } from "@/lib/weather/view";
+import type { PlaceZone } from "@/lib/clock";
 import { closeStorm3d, useStorm3d } from "@/store/storm-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
@@ -60,16 +62,40 @@ function around({ lat, lon }: LatLon): PolygonalGeometry {
 }
 
 /** The loop's keys: Space plays and pauses, the arrows step. */
+/** A storm stands in 3D over the map: it's one scan, and the loop waits. */
+const still = () => useStorm3d.getState().state.is === "shown";
+
+/** The time bar, or in its place what the map shows instead of the loop. It keeps its height, so the map doesn't move. */
+function AtRest({ timeZone, scale, children }: { timeZone: PlaceZone; /** The colour scale of a phone's bar: that stays. */ scale?: React.ReactNode; children: React.ReactNode }) {
+  const t = useT();
+  const time = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  return (
+    <div className="relative z-20 shrink-0">
+      <div inert={time != null} className={cn(time != null && "invisible")}>
+        {children}
+      </div>
+      {time != null && (
+        <div data-chrome className="on-frame absolute inset-0 flex flex-col justify-center overflow-hidden border-t border-line bg-frame px-3 text-[min(0.875rem,18px)] leading-[1.35] text-ink-2 tabular">
+          {scale}
+          <p className={cn("flex-none", scale ? "pt-1.5" : "px-2")}>
+            <span className="font-semibold text-ink">{t("3D radar scan from {time}.", { time: clockIn(timeZone, time, t.locale) })}</span> {t("The loop waits while 3D is open.")}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function LoopKeys() {
   const { loop } = useLoop();
   useHotkeys({
     " ": (e) => {
       e.preventDefault();
-      loop.toggle();
+      if (!still()) loop.toggle();
     },
     // With Shift they turn the map in 3D.
-    ArrowLeft: (e) => !e.shiftKey && loop.step(-1),
-    ArrowRight: (e) => !e.shiftKey && loop.step(1),
+    ArrowLeft: (e) => !e.shiftKey && !still() && loop.step(-1),
+    ArrowRight: (e) => !e.shiftKey && !still() && loop.step(1),
   });
   return null;
 }
@@ -449,11 +475,15 @@ export function SevereMode() {
         </div>
 
         {desktop && !short ? (
-          <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
+          <AtRest timeZone={timeZone}>
+            <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
+          </AtRest>
         ) : (
           // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).
           <div ref={barRef} inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
+            <AtRest timeZone={timeZone} scale={scale}>
             <PhoneTimeBar {...bar} more={barMore} onMore={onMore} row={desktop} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
+            </AtRest>
           </div>
         )}
         {!desktop && (

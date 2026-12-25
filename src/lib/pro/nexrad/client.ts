@@ -9,6 +9,7 @@ import type { DecodedScaleId, ValueScale } from "../scales";
 import { volumeName, type VolumeFiles } from "./aws";
 import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
+import type { Toward } from "./sector";
 import { deriveKey, type DecodeRequest, type DecodeResponse, type CutPart, type DeriveSpec, type PartsResponse, type PatternResponse, type TrailResponse, type VolumeResponse } from "./protocol";
 import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
@@ -570,16 +571,16 @@ const volumes = new Map<string, Promise<DecodedVolume>>();
 const MAX_VOLUMES = 4;
 
 /** Every cut of `moment` in a finished Level II volume, decoded once (failures aren't kept, so a retry decodes again). */
-export function decodeVolume(files: VolumeFiles, moment: Moment, site?: { lat: number; lon: number; heightM?: number }): Promise<DecodedVolume> {
+export function decodeVolume(files: VolumeFiles, moment: Moment, site?: { lat: number; lon: number; heightM?: number }, toward?: Toward): Promise<DecodedVolume> {
   const url = volumeName(files);
-  const key = `${url}|${moment}`;
+  const key = `${url}|${moment}${toward ? `|${toward.az.toFixed(1)} ${toward.half.toFixed(1)}` : ""}`;
   let p = volumes.get(key);
   if (p) {
     volumes.delete(key);
     volumes.set(key, p);
     return p;
   }
-  p = post<VolumeResponse>({ id: nextId++, kind: "l2volume", urls: "urls" in files ? files.urls : [url], live: "urls" in files, moment, site }, url).then((r) => {
+  p = post<VolumeResponse>({ id: nextId++, kind: "l2volume", urls: "urls" in files ? files.urls : [url], live: "urls" in files, moment, site, toward }, url).then((r) => {
     if (!r.ok) throw new Error(r.error);
     return { url, sweeps: r.sweeps, complete: r.complete };
   });

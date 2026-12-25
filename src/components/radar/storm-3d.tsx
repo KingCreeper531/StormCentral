@@ -4,7 +4,7 @@
  * One storm's radar volume in the map's own space, at its true height, for whoever pressed "See it in 3D over the map"
  * (see-in-3d.tsx): the map's part and the card that says what's seen. Both come in this file only then.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { CircleAlert, Info } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,12 +15,13 @@ import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";
 import { MAX_PITCH, skyFor } from "@/lib/map/style";
 import { stormScanOffThread } from "@/lib/pro/isosurface-client";
-import { finishedVolumes, volumeName } from "@/lib/pro/nexrad/aws";
+import { finishedInPieces, volumeName, type Level2Volume } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
+import type { Toward } from "@/lib/pro/nexrad/sector";
 import { DECODED_SCALES } from "@/lib/pro/scales";
 import { slowConnection } from "@/lib/connection";
 import { legendOf } from "@/lib/radar/safe-colors";
-import { radarTown } from "@/lib/radar/site-utils";
+import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
@@ -38,7 +39,7 @@ const LEAST_DBZ = 20;
 /** Points a phone and a computer get at most, with what's worked out between the beams; a big storm near its radar has about 250,000. */
 const MOST = { phone: 150_000, computer: 450_000 };
 /** The eye looks past the usual 60 degrees, or a storm 12 km tall wouldn't fit under the map's upper edge. */
-const PITCH = 79;
+const PITCH = 77;
 const HIGHEST_PITCH = 82;
 /** From this height over the ground on it's worth a word how high the lowest beam passes. */
 const BLIND_KM = 0.6;
@@ -46,14 +47,31 @@ const BLIND_KM = 0.6;
 const FROM_HERE_KM = 90;
 const LAYER = "storm-3d";
 
+/** Of a live scan only the pieces looking this way are loaded (lib/pro/nexrad/sector.ts); in 72 tries on six radars that saved 46 to 71%, 60% in the mean, and the storm was the same. */
+const LIVE_SHARE = 0.5;
+const cost = (v: Level2Volume) => (v.bytes / 1e6) * ("urls" in v.files ? LIVE_SHARE : 1);
+
+/** Which way the storm is from its radar, and how wide what's shown of it is from there. */
+function toward(radar: LatLon | undefined, storm: LatLon): Toward {
+  const km = radar ? haversineKm(radar, storm) : 0;
+  return { az: radar ? bearingDeg(radar, storm) : 0, half: km > RADIUS_KM * 1.05 ? (Math.asin(RADIUS_KM / km) * 180) / Math.PI + 2 : 180 };
+}
+
+const WARNINGS_FIRST_MS = 10_000;
+/** While warnings are being asked for, this much bigger download waits; not for ever, should they not come. */
+async function afterWarnings(client: QueryClient) {
+  for (const until = Date.now() + WARNINGS_FIRST_MS; client.isFetching({ queryKey: ["alerts"] }) && Date.now() < until; ) await new Promise((r) => setTimeout(r, 200));
+}
+
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
 export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon }) {
+  const client = useQueryClient();
   const { map, dark } = useMapContext();
   const safe = useSafeColors();
   const wanted = useStorm3d((s) => s.wanted);
   const broken = useStorm3d((s) => s.broken);
-  const list = useQuery({ queryKey: ["storm-3d-list", cell.icao], queryFn: ({ signal }) => finishedVolumes(cell.icao, 30, null, signal), refetchInterval: 120_000, staleTime: 60_000, retry: 1 });
+  const list = useQuery({ queryKey: ["storm-3d-list", cell.icao], queryFn: ({ signal }) => finishedInPieces(cell.icao, 30, signal), refetchInterval: 120_000, staleTime: 60_000, retry: 1 });
   const newest = list.data?.at(-1) ?? null;
   // The first one there is stays until a newer one is asked for: each is many megabytes. A phone, and a connection that costs, ask before the first too.
   useEffect(() => {
@@ -64,7 +82,8 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
   const scan = useQuery({
     queryKey: ["storm-3d", name, cell.lat, cell.lon, safe],
     queryFn: async () => {
-      const { sweeps } = await decodeVolume(file!.files, "REF");
+      await afterWarnings(client);
+      const { sweeps } = await decodeVolume(file!.files, "REF", undefined, toward(radarSite(cell.icao), cell));
       const scale = safe ? { ...DECODED_SCALES.ref, stops: [...legendOf("reflectivity", "safe")] } : DECODED_SCALES.ref;
       return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, maxPoints: touch() ? MOST.phone : MOST.computer });
     },
@@ -99,7 +118,6 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     // From the person's place towards the storm, or from the southeast. The map's middle is a little on this side of it.
     const near = haversineKm(place, cell) <= FROM_HERE_KM && haversineKm(place, cell) > 2;
     const bearing = near ? bearingDeg(place, cell) : -30;
-    const middle = destination(cell, (bearing + 180) % 360, 9);
     map.setMaxPitch(HIGHEST_PITCH);
     // Tilted this far, one sees past the last of the ground there is: that's haze too, and not a white stripe.
     const canvas = map.getCanvas();
@@ -107,7 +125,8 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     const { clientHeight: tall, clientWidth: wide } = map.getContainer();
     // On a phone the card stands over the foot of the map: the place stays above it.
     const card = wide < 700 ? 130 : 0;
-    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: 10.9, padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, tall * 0.45), bottom: Math.max(before.padding.bottom ?? 0, card) }, duration: reduced ? 0 : 1500 });
+    const middle = destination(cell, (bearing + 180) % 360, wide < 700 ? 9 : 6);
+    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: wide < 700 ? 10.7 : 10.1, padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, tall * (wide < 700 ? 0.45 : 0.5)), bottom: Math.max(before.padding.bottom ?? 0, card) }, duration: reduced ? 0 : 1500 });
     return () => {
       canvas.style.background = "";
       if (!mapAlive(map)) return;
@@ -144,7 +163,7 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     if (list.isError || scan.isError) return { is: "failed" };
     if (list.isLoading) return { is: "looking" };
     if (!newest) return { is: "none" };
-    const about = { mb: (file ?? newest).bytes / 1e6, time: (file ?? newest).time };
+    const about = { mb: cost(file ?? newest), time: (file ?? newest).time };
     return { is: scan.data === null ? "empty" : file ? "loading" : "asking", ...about };
   }, [broken, scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
   useEffect(() => useStorm3d.setState({ state }), [state]);

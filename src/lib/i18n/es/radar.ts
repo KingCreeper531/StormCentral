@@ -507,6 +507,8 @@ export const RADAR: Record<string, string> = {
   "Real height, not stretched. Only this storm is shown, {distance} around its middle.": "Altura real, sin estirar. Solo se muestra esta tormenta, {distance} alrededor de su centro.",
   "The radar looks in bands. Between them it's worked out, and drawn softer. Wide gaps stay open: they aren't clear air.": "El radar mira en franjas. Entre ellas está calculado y se dibuja más tenue. Los huecos anchos quedan abiertos: no son aire despejado.",
   "The radar looks in bands. Between them it didn't look: gaps aren't clear air.": "El radar mira en franjas. Entre ellas no miró: los huecos no son aire despejado.",
+  "3D radar scan from {time}.": "Escaneo del radar en 3D de las {time}.",
+  "The loop waits while 3D is open.": "La animación espera mientras 3D está abierto.",
   "Load {n} MB": "Descargar {n} MB",
   "Newer scan, {time}": "Escaneo más nuevo, {time}",
   "Looking for the radar's newest full scan": "Buscando el escaneo completo más nuevo del radar",
