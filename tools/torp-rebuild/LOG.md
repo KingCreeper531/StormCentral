@@ -19,6 +19,7 @@ Every try, also the failed ones. Times UTC.
 - **Paused at 04:55 UTC on 2026-12-25** by the parent session, until it writes again (after December 28). The reading of the 86,700 volumes runs to its end; nothing is chosen, learned or tested. The choice of mask and learning way had not begun to count.
 
 - **Going on** (05:03 UTC): the owner lifted the pause. When the reading is through: the choice, learning, the one test.
+- **The choice ran earlier than told.** At the pause I said that the waiting job was cancelled; the stop command had missed it. It began after its first 15,000 volumes, a few minutes after the pause had been lifted. It is the count as pushed (5b0bd863), folds 2013 to 2016. **Fixed before looking at it:** these four and 2012 on the same table are the choice; there is no second one.
 
 # What comes next
 1. **Fetch the tables**, if the machine is gone: branch `torp-rebuild-data`, `python pack.py unpack <folder> train <run>` (and `test`). Checked: the same rows and labels as before packing, numbers within 0.05 of 100. Storm Events files newest edition per year (2026-11-19 for 2011, 2012 and 2016 to 2018, 2026-03-23 for 2013 to 2015).
