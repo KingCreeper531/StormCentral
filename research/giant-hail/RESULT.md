@@ -29,4 +29,8 @@ Only storms with no earlier hail report we could connect with them are in the ma
 - The difference between the open and the closed days (2.29 against 0.90) would come by chance in about 5 of 1,000 tries by the calculated ranges, 24 of 1,000 by the redrawn ones (rough estimates). Picking the best of four signs on the open days probably explains part of it; we didn't measure how much.
 - Side numbers, which decide nothing: updraft width 1.34 (0.95 to 1.90), the opposite way from the open days (0.72, 0.53 to 0.97); turning right 0.76 (0.57 to 1.03). None is a finding.
 
+## Two things PLAN.md says less exactly
+- It says two of the first conditions weren't met on the open days. It was one, the second measure, missed by both signs that were kept (1.25, 0.94 to 1.67; 1.17, 0.96 to 1.43). That condition was dropped. Two others, which had been met, were made easier: the tools' error and the biggest day. The fake test, the ranges and the check for earlier hail became stricter.
+- Other tests here had used 388 of the 683 closed days to 2025 and 81 of the 135 of 2026 (without the comparison of weather models), none for this question. On days nobody had used the pair is 0.53 (0.21 to 1.35), 47 groups.
+
 It must not be turned round: a storm without the sign is not a storm with only small hail.
