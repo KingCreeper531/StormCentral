@@ -240,7 +240,9 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
     if (m.kind === "check") {
       const state = await io.store.get("state").catch(() => undefined);
       const last = Math.max(state?.registeredAt ?? 0, state?.heardAt ?? 0);
-      const names = cfg ? watchedPlaces(cfg).map((p) => p.name).join("; ") : "";
+      // Not those the NWS doesn't warn for: our server watches nobody else.
+      const zones = await io.store.get("zones").catch(() => undefined);
+      const names = cfg ? watchedPlaces(cfg).filter((p) => zones?.[zoneKey(p)]?.length !== 0).map((p) => p.name).join("; ") : "";
       return {
         notes: [{ title: t("Warnings are still on"), body: [t("Nothing is happening. This is only a check that this device can be reached."), last ? t("Before this, the last contact was on {day}.", { day: day(last, t) }) : "", names && t("Warnings come for {places}. Is that still right? Open Alerts in the settings to change it.", { places: names })].filter(Boolean).join(" "), silent: true, data: { tag: tagOf(hashId("push-check")), at: now, ends: now + 86_400_000 } }],
         later: nothing,

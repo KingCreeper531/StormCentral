@@ -752,6 +752,8 @@ export const RADAR: Record<string, string> = {
     "El Servicio Nacional de Meteorología de EE. UU. y nuestros observadores no tienen ninguno a menos de {distance} de {place} en las últimas {n} horas.",
   "The US National Weather Service has none within {distance} of {place} from the last {n} hours.": "El Servicio Nacional de Meteorología de EE. UU. no tiene ninguno a menos de {distance} de {place} en las últimas {n} horas.",
   "Our spotters have none within {distance} of {place} from the last {n} hours.": "Nuestros observadores no tienen ninguno a menos de {distance} de {place} en las últimas {n} horas.",
+  "The storms are on the map.": "Las tormentas están en el mapa.",
+  "The storms are on the map. The list covers US radars.": "Las tormentas están en el mapa. La lista abarca los radares de EE. UU.",
   "No storm cells near {place}. The list covers US radars.": "No hay celdas de tormenta cerca de {place}. La lista abarca los radares de EE. UU.",
   "No detected rotation near {place}. The list covers US radars.": "No se ha detectado rotación cerca de {place}. La lista abarca los radares de EE. UU.",
   "your place": "tu lugar",

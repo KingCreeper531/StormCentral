@@ -47,6 +47,11 @@ describe("whether any storm comes", () => {
     const warning = { event: "Severe Thunderstorm Warning", source: "nws", ends: null, expires: new Date(NOW + 30 * 60_000).toISOString(), geometry: { type: "Polygon", coordinates: [[[w, far.lat - 0.5], [e, far.lat - 0.5], [e, far.lat + 0.5], [w, far.lat + 0.5], [w, far.lat - 0.5]]] } } as unknown as WeatherAlert;
     expect(stormsNear([far], HOME, NOW, [warning])).not.toHaveProperty("vague");
   });
+  it("counts an ordinary storm on its way here, as the list has a row for it", () => {
+    const plain = { maxHailIn: null, severeHailProb: 0, hailProb: 0, maxDbz: 47 };
+    expect(is(AWAY(), storm(225, 24, 225, 30, plain))).toMatchObject({ is: "comes", n: 1 });
+    expect(is(AWAY(), storm(45, 24, 225, 30, plain))).toEqual({ is: "none" });
+  });
   it("doesn't rule out one that passes no farther off than its track may be wrong", () => {
     const beside = (km: number) => ({ ...storm(0, 0, 270, 40), ...destination(destination(HOME, 180, km), 270, 65) });
     expect(is(beside(20))).toEqual({ is: "close" });

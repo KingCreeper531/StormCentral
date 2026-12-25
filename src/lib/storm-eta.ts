@@ -108,6 +108,8 @@ export interface StormEtaResponse {
   overAt?: LatLon[];
   /** A strong storm is within `PASS_KM` of the place now: one that was due here may still be. */
   near?: boolean;
+  /** A strong storm was over the place (then), due here (then), or near it by the last scan of a radar that has stopped sending (lib/silent-radar). */
+  lost?: { over?: number; due?: number };
   /** When the radar data was fetched. */
   updated: string;
 }

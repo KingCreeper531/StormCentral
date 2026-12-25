@@ -3,7 +3,7 @@
  * (PDS / emergency / observed / destructive) and a severity rank used for
  * sorting and z-ordering polygons.
  */
-import { isPast, trueNow, trueTime } from "./feeds/true-time";
+import { isPast, ownTime, trueNow, trueTime } from "./feeds/true-time";
 import { eventLine } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
@@ -184,7 +184,7 @@ const knownNames = () => (names ??= new Map([...Object.keys(HAZARD_COLORS), "Adm
 
 /**
  * A warning or an emergency by a name nobody here knows ("Dam Break Emergency"): shown as one to act on (`slabLevel` in
- * warning-advice.ts), never as a quiet row. Too red is the better mistake.
+ * warning-advice.ts), never as a quiet row. Too red is the better mistake. On Android `AlertReader.unknownDanger`.
  */
 export const isUnknownDanger = (event: string): boolean => /warning|emergency/i.test(event) && !PRACTICE.test(event) && !knownNames().has(squashed(event));
 
@@ -403,8 +403,8 @@ const zonesOf = (codes: readonly string[], event: string) =>
 /**
  * A message of the weather service with every field as the rest of the app expects it. What is missing, empty or of
  * another kind comes from whatever else in the message says the same: a warning is shown with what's left. Null only when
- * nothing says what it is. The page, the push and the hazard map all read through this. What it has to answer is in
- * alerting/reader-checks.json.
+ * nothing says what it is. The page, the push and the hazard map all read through this. On Android `AlertReader`; both
+ * are held to the same answers by alerting/reader-checks.json: change them together.
  */
 export function readable(f: unknown): RawAlertFeature | null {
   const raw = fields(f);
@@ -645,16 +645,30 @@ export function visibleHazards(hazards: readonly WeatherAlert[], warnings: reado
 
 /** How long a failed source's last polygons stay on the map. */
 const KEEP_MS = 15 * 60_000;
+/** One without an end that can be read (it's empty then) stays this long at most, and Germany's. */
+const KEEP_GRAVE_MS = 60 * 60_000;
+/**
+ * Whether one from a list this old still stands while its service can't be reached. Longer than the rest: Canada's and
+ * Germany's to take cover for, a tornado or the worst color they have. Not the US's: the country's own list says when
+ * those are over, and has rules of its own for when it can't be had.
+ */
+const staysKept = (a: WeatherAlert, age: number) => {
+  const canada = a.source === "eccc";
+  const grave = (canada || a.source === "dwd") && a.category === "warning" && (a.severity === "Extreme" || a.event === "Tornado Warning");
+  return age < (!grave ? KEEP_MS : canada && (a.ends || a.expires) ? Infinity : KEEP_GRAVE_MS);
+};
 
 /**
  * An answer with a source missing would wipe that source's watches and
  * advisories off the map: keep the ones from the last answer (`before`, loaded
- * at `loadedAt`) that haven't ended, for a while. When the answer says which
+ * at `loadedAt`) that haven't ended, for a while, and those to take cover for longer (`staysKept`): with no word from there,
+ * that such a warning is gone is the worse mistake. `kept` says how old they are. When the answer says which
  * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
- * When the server's US list is old itself (`asOf`), it counts as kept since then.
+ * When a list of the server's is old itself (`read`), it counts as kept since then.
  */
 export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
-  if (next.asOf) next = { ...next, kept: { nws: next.asOf } };
+  const { read } = next;
+  if (read) next = { ...next, kept: Object.fromEntries(Object.entries(read).map(([source, at]) => [source, ownTime(at)])) };
   if (!next.failed.length || !before) return next;
   const on = (a: WeatherAlert) => !hasEnded(a, trueTime(now));
   const lacking = next.missing && new Set(next.missing);
@@ -665,16 +679,18 @@ export function keepFailedSources(next: HazardsResponse, before: HazardsResponse
   for (const source of next.failed) {
     if (source === "nws" && lacking) continue;
     const at = before.kept?.[source] ?? (before.failed.includes(source) && !(source === "nws" && missing) ? undefined : loadedAt);
-    if (at != null && now - at < KEEP_MS) kept[source] = at;
+    if (at != null && (now - at < KEEP_MS || before.alerts.some((a) => a.source === source && staysKept(a, now - at) && on(a)))) kept[source] = at;
   }
   if (!Object.keys(kept).length && !lacking) return next;
   const have = new Set(next.alerts.map((a) => a.id));
-  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a));
+  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a) && staysKept(a, now - kept[a.source]!));
   return {
     ...next,
     alerts: [...next.alerts, ...held, ...old].sort((a, b) => b.rank - a.rank),
     failed: lacking && !lacking.size ? next.failed.filter((s) => s !== "nws") : next.failed,
     kept,
+    // What it may have lacked it still lacks.
+    unsure: before.unsure,
     ...(missing && { missing }),
   };
 }
@@ -697,7 +713,7 @@ export function sameHazards(before: unknown, next: unknown): HazardsResponse {
       return b && (a === b || JSON.stringify(a) === JSON.stringify(b)) ? b : a;
     });
   }
-  const said = ({ failed, missing, asOf, kept, part, unsure }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part, unsure]);
+  const said = ({ failed, missing, kept, part, unsure }: HazardsResponse) => JSON.stringify([failed, missing, kept, part, unsure]);
   if (alerts.length !== old.alerts.length || !alerts.every((a, i) => a === old.alerts[i])) return { ...now, alerts };
   // The same alerts in a later answer: which one it was counts for telling an older one (newestHazards).
   return said(old) === said(now) && old.made?.run === now.made?.run && old.made?.n === now.made?.n ? old : { ...now, alerts: old.alerts };

@@ -7,9 +7,10 @@ const AGAIN_MS = 30 * 86_400_000;
 
 export const zoneKey = (p: Pick<SavedPlace, "lat" | "lon">) => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
 
-/** Asked of the National Weather Service itself: our server isn't told where exactly. */
+/** Asked of the National Weather Service itself: our server isn't told where exactly. None where it has no zones, across a border: its own answer to that, not just any 404. */
 async function askZones(p: SavedPlace): Promise<string[]> {
   const res = await fetch(`https://api.weather.gov/points/${zoneKey(p)}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (res.status === 404 && /\/InvalidPoint$/.test(String(((await res.json()) as { type?: unknown } | null)?.type))) return [];
   if (!res.ok) throw new Error(`api.weather.gov answered ${res.status}`);
   const { properties: at = {} } = (await res.json()) as { properties?: Record<string, unknown> };
   const code = (key: string) => /[A-Z]{3}\d{3}$/.exec(String(at[key] ?? ""))?.[0];

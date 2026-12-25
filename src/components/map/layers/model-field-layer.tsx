@@ -3,7 +3,8 @@
 import type { CanvasSource, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { latFromMercatorY, mercatorY } from "@/lib/geo";
-import { WindSampler, type ModelGrid } from "@/lib/model-fields/grid";
+import { type ModelGrid } from "@/lib/model-fields/grid";
+import { WindSampler } from "@/lib/model-fields/sample";
 import { paintField } from "@/lib/model-fields/paint";
 import { particleBudget, Particles, TRAIL, type ParticleView } from "@/lib/model-fields/particles";
 import { FIELDS, type ModelFieldId } from "@/lib/model-fields/scales";

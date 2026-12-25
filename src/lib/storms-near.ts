@@ -4,11 +4,11 @@
  */
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellSeverity } from "./feeds/cell-track";
+import { cellDanger, hailUnseen } from "./feeds/hail-unseen";
 import { haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { WeatherAlert } from "./api/types";
 import { MINUTES_HOLD, rainKind } from "./only-rain";
-import { hailUnseen } from "./feeds/hail-unseen";
 import { oneEach } from "./one-each";
 import { placeNow, stormWarned } from "./rotation-rule";
 import { surelyMisses } from "./opening-tracks";
@@ -31,7 +31,9 @@ export type StormsNear =
   | { is: "unsure"; n: number };
 
 export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number, warnings: readonly WeatherAlert[] = []): StormsNear {
-  const storms = oneEach(cells.filter((c) => (isNotableCell(c) || cellSeverity(c) >= 1) && Math.abs(c.lat - at.lat) < 3), now);
+  // Every storm the list has a row for (lib/storm-list), also an ordinary one on its way here, and the strong ones it leaves out.
+  const counts = (c: StormCell) => isNotableCell(c) || cellSeverity(c) >= 1 || cellDanger(c) >= 2 || cellEta(c, at, { now }) != null;
+  const storms = oneEach(cells.filter((c) => Math.abs(c.lat - at.lat) < 3 && counts(c)), now);
   const etas: { eta: number; vague: boolean }[] = [];
   const inWarning = stormWarned(warnings, now, true).inside;
   let [over, later, close, near] = [false, false, false, false];
