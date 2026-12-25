@@ -37,3 +37,28 @@ Not found in a public archive: LightningCast, the newer chance from satellite pi
 **The one number for all three:** first strokes seen (of all first strokes in the next 30 minutes), covering as much ground as NOAA's chance of 50% within 10 km does. 99% range of the difference over days, blocks of 5 days, above zero, also without the three days with most strokes. Never an input: place, hour, season, warnings.
 
 **Days set aside** as my own check before any look: `check-days.txt`, 60 free days. A final test needs new days from the keeper.
+
+## Before any model is trained (2026-12-25 00:03 UTC)
+**The safety line, whatever comes out:** thunder heard means go inside, whatever the number says. A low chance is never "safe". No text here or in the app says anything else.
+
+**Over what a gain is:** over the MRMS chance only. NOAA's LightningCast isn't in a public archive that was found, so nothing here is "better than NOAA".
+
+**Two outcomes, each decided by itself.** Next 30 minutes, "now" and "struck here" as above.
+
+*A. First strokes.* As fixed: first strokes seen, of all first strokes, covering as much ground as NOAA's 50% within 10 km; 99% range of the difference above zero, also without the three days with most first strokes.
+
+*B. An honest chance for the place.* All of these:
+1. In every tenth from 10 to 90 with at least 2,000 places on at least 20 days, said and came lie at most 5 points apart.
+2. It says more than the simplest honest chances: its Brier score is lower than that of (a) NOAA's chance put through one curve, and (b) one curve each for "a stroke within 10 km in the last 30 minutes" and "none"; 99% range of both differences beyond zero.
+3. Shown apart for places without a stroke so far and with one, because a mean can hide that one of them is wrong.
+Curves and models are always made on other days.
+
+**Days:** `learn-days.txt`, 150 open days since August 2022, the 48 of the gate among them, two of April to September for each other one. Every day is scored by a model that hasn't learned from it or the 3 days around it. The 60 check days stay closed until one frozen version, one count.
+
+**The tries** (at most ten, like before):
+0. NOAA's chance through one curve: the measuring rod for B, not an idea.
+1. Idea 1: strokes and satellite flashes, moved on.
+2. Idea 2: radar at -10 and -20 °C with its growth, and cloud tops, for places without a stroke in the last 30 minutes; elsewhere it says what the simple rule's curve says.
+3. Idea 3: NOAA's chance around the place and where it will be after 10, 20 and 30 minutes, the storm's edge and motion.
+4. All three together in one model.
+Trees for all of them, with the same settings, not tuned. A fifth try only if one of these four points to it, written down first.

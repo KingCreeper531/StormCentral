@@ -16,3 +16,11 @@ for name, x in (("days.txt", [*a[:32], *b[:16]]), ("check-days.txt", [*a[32:72],
     with open(f"{HERE}/{name}", "w") as f:
         f.write("\n".join(sorted(map(str, x))) + "\n")
     print(name, len(x), "of", len(days))
+    if name == "days.txt":
+        gate = set(map(str, x))
+c = [d for d in map(str, [*a[72:], *b[36:]]) if d not in gate]
+warm = [d for d in c if "04" <= d[5:7] <= "09"][: 100 - 32]
+cold = [d for d in c if not "04" <= d[5:7] <= "09"][: 50 - 16]
+with open(f"{HERE}/learn-days.txt", "w") as f:
+    f.write("\n".join(sorted([*gate, *warm, *cold])) + "\n")
+print("learn-days.txt", len(gate) + len(warm) + len(cold))
