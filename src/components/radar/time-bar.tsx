@@ -10,6 +10,7 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { frameAt, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
+import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { clockIn, fmtIn } from "@/lib/weather/view";
 import { frameOnScreen, useOwnMap, type OwnMap } from "@/store/own-map-store";
@@ -143,6 +144,7 @@ function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: 
 
 /** `slim`: a phone's bar beside the play button, without the forecast; `phone`: all of it, once "More" is open. */
 type Size = "wide" | "phone" | "row" | "slim";
+const HOUR_MS = 3_600_000;
 /** In units (--u): the bar's height, the names' top, the track's top and height, the labels' top, the knob's size. */
 const GEOMETRY: Record<Size, { h: number; name: number; top: number; fh: number; axis: number; knob: number }> = {
   wide: { h: 96, name: 12, top: 38, fh: 14, axis: 62, knob: 24 },
@@ -286,7 +288,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
  * The bar: drag across it or press a place on it; the arrow keys, Home and End move it frame by frame. Every frame of
  * the loop is on it, and nothing that can't be shown.
  */
-export function TimeScale({ size, now, timeZone, className }: { size: Size; now: number; timeZone?: PlaceZone; className?: string }) {
+export function TimeScale({ size, now, timeZone, archived = false, className }: { /** Looking back: every frame is old. */ archived?: boolean; size: Size; now: number; timeZone?: PlaceZone; className?: string }) {
   const t = useT();
   const { loop } = useLoop();
   const { frames, index } = loop;
@@ -303,6 +305,10 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
   const cell = bar.cells.find((c) => c.i === index);
   const at = cell && (cell.x0 + cell.x1) / 2;
   const shown = frame && bareTime(frameOnScreen(frame, own).time, timeZone, t);
+  // After hours asleep the loop is last night's until the new scans are here, and a time alone doesn't say that.
+  const scan = frames.findLast((f) => !f.forecast && !f.nowcast);
+  const ago = size === "slim" && !archived && scan && frame && now - scan.time >= HOUR_MS ? timeAgo(frameOnScreen(frame, own).time, now, t) : null;
+  const half = shown ? `${(shown.length * 0.3 + (ago ? ago.length * 0.25 + 0.5 : 0)).toFixed(1)}em` : "0px";
 
   /** `press`: also onto the frame that's showing, which stops the loop there. */
   const scrubTo = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
@@ -381,8 +387,11 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
       </div>
       {/* Which picture is showing, over the knob: the slim bar has no other place for it. */}
       {size === "slim" && at != null && shown && (
-        <span aria-hidden className="pointer-events-none absolute top-0 -translate-x-1/2" style={{ left: `clamp(${(shown.length * 0.3).toFixed(1)}em, ${pc(at)}, 100% - ${(shown.length * 0.3).toFixed(1)}em)` }}>
-          <FrameTime loop={loop} timeZone={timeZone} className="font-bold" />
+        <span aria-hidden className="pointer-events-none absolute top-0 -translate-x-1/2" style={{ left: `clamp(${half}, ${pc(at)}, 100% - ${half})` }}>
+          <span className="whitespace-nowrap">
+            <FrameTime loop={loop} timeZone={timeZone} className="font-bold" />
+            {ago && <small className="ml-1.5 text-[0.85em] font-medium text-ink-2">{ago}</small>}
+          </span>
         </span>
       )}
     </div>
@@ -500,7 +509,7 @@ export function PhoneTimeBar({
       {/* The same bar and button before and after, so the focus stays where it was. */}
       <div className={cn("flex items-center gap-[calc(12*var(--u))]", more ? "pt-[calc(6*var(--u))]" : "pt-[calc(5*var(--u))]")}>
         {!more && play}
-        <TimeScale key="bar" size={more ? "phone" : "slim"} now={now} timeZone={timeZone} className="min-w-0 flex-1" />
+        <TimeScale key="bar" size={more ? "phone" : "slim"} now={now} timeZone={timeZone} archived={archived} className="min-w-0 flex-1" />
         {toggle}
       </div>
     </div>

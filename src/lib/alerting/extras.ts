@@ -16,7 +16,7 @@ import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { fallsIn } from "../weather/hour-row";
-import { slabLevel } from "../warning-advice";
+import { isStormWatch, slabLevel } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
 import { isOver } from "./told";
@@ -188,7 +188,7 @@ export function parseBriefingTime(t: string | undefined): number {
   return Number.isFinite(minutes) && minutes >= 0 && minutes < 1440 ? minutes : 420;
 }
 
-/** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. `warned`: a warning leads the page, and nothing here promises dry weather. */
+/** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. `warned`: a warning leads the page, or a storm watch is in effect, and nothing here promises dry weather. */
 export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned = false): string {
   const d = f.daily;
   const off = f.utcOffsetSeconds;
@@ -255,7 +255,7 @@ export async function checkBriefing(cfg: WatchConfig, io: ExtrasIO): Promise<App
   const f = await io.fetchForecast(place.lat, place.lon);
   const alerts = (await io.fetchAlerts?.(place.lat, place.lon).catch(() => null)) ?? [];
   io.kvSet(BRIEFING_KEY, day);
-  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), alerts.some((a) => slabLevel(a) && !isOver(a, io.now()))), kind: "briefing" };
+  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), alerts.some((a) => (slabLevel(a) || isStormWatch(a)) && !isOver(a, io.now()))), kind: "briefing" };
   await io.notify(n);
   return n;
 }
