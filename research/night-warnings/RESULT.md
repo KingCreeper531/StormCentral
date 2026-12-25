@@ -1,6 +1,6 @@
 # Do tornadoes at night come with less warning?
 
-**Undecided.** With strength, region, season, distance from the radar and time held equal, night tornadoes had 5 minutes or more of warning a little less often in both halves, but the difference can be chance. **Radar's own list noticed them more often, not less.** That more of them kill is shown plainly, as known, but not with the rest held equal.
+**Undecided.** With strength, region, season, distance from the radar and time held equal, night tornadoes had 5 minutes or more of warning a little less often in both halves, but the difference can be chance. **Radar's own list noticed them more often, not less, but partly by chance, as marks lie about more often at night, and perhaps because by day more weak tornadoes form without a rotating storm;** the tornado mark alone shows no difference. That more of them kill is shown plainly in the closed half, as known, but not with the rest held equal.
 
 Tornadoes and warnings of 2008 to 2025, half of the years closed and opened once after a keeper had read rules, code and first half (`PLAN.md`, `FIRST.md`). Closed half: 10,291 tornadoes, 2,020 of them at night (from 2 hours after sunset to sunrise) on 402 days. All tables: `first.txt`, `second.txt`.
 
