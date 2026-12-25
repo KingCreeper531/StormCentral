@@ -50,3 +50,19 @@ CM1 (github.com/NCAR/CM1), its own supercell case, 120 x 120 km, 40 levels, 4 co
 - 15,061 scans to learn from and 9,037 for the gate, none failed. 8,499 of 8,640 moments can be used, 5,475 of them also from farther away: 1,108 of 1,708 with a tornado to come, 4,367 of 6,791 without.
 - **The check against real far radars again,** with the final code (it had been made faster since) and 200 pairs of storms; `two-radars.txt` is this one. Strongest turning at the lowest tilt: near 11.4, made far 7.5, really far 7.2; made minus real +0.09 in the middle (90% -0.38 to 0.57). Storm by storm (rank correlation) 0.45, the near view itself 0.27.
 - **A limit of the made storms:** in the learning set they turn more weakly than the really far ones there (9.4 and 10.9 with a tornado to come, 8.3 and 9.7 without). The pairs say that it isn't the picture. It fits with who is on the list at all: a far storm needs strong rotation to get a chance of 0.02, a storm made far was picked when it was near. So M also learns from weak far storms that it will seldom be asked about. The mix was fixed beforehand and stays.
+
+## A. The networks are learned (2026-12-25 15:02 UTC); no score has met an outcome of the gate yet
+Lowest loss on the real storms of the fold left out, and the pass it came at. Hashes in `nets.sha256`.
+
+| start, fold left out | M: changed storms | L: trained longer | W: far storms weigh more |
+|---|---|---|---|
+| 1, 0 | 0.577 (pass 37) | 0.583 (pass 16) | 0.607 (pass 24) |
+| 1, 1 | 0.608 (pass 29) | 0.604 (pass 23) | 0.615 (pass 17) |
+| 1, 2 | 0.534 (pass 31) | 0.553 (pass 21) | 0.556 (pass 17) |
+| 2, 2 | 0.586 (pass 37) | 0.558 (pass 25) | 0.618 (pass 8) |
+| 2, 3 | 0.556 (pass 34) | 0.545 (pass 22) | 0.577 (pass 25) |
+| 2, 4 | 0.662 (pass 28) | 0.665 (pass 18) | 0.691 (pass 20) |
+| 3, 0 | 0.572 (pass 37) | 0.611 (pass 20) | 0.598 (pass 25) |
+| 3, 1 | 0.611 (pass 27) | 0.608 (pass 23) | 0.611 (pass 18) |
+| 3, 4 | 0.645 (pass 20) | 0.679 (pass 25) | 0.680 (pass 17) |
+| **mean** | **0.595** | **0.601** | **0.617** |
