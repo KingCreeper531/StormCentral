@@ -40,6 +40,8 @@ describe("the name of a warning", () => {
   it("has a particularly dangerous situation beside it, or on the air in it", () => {
     const a = alert("Tornado Warning", ["PDS"]);
     expect([alertName("en", a), tagsBeside(a), airName(a, translator("en"))]).toEqual(["Tornado Warning", ["PDS"], "PDS Tornado Warning"]);
+    // An emergency's name says more than "PDS", which its bulletin mostly says too.
+    for (const tag of ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"]) expect(airName({ event: tag.startsWith("T") ? "Tornado Warning" : "Flash Flood Warning", tags: [tag, "PDS"] }, translator("en")).toUpperCase()).toBe(tag);
   });
 
   it("says a particularly dangerous situation in full on a line of its own, and not of an emergency", () => {

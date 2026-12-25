@@ -149,7 +149,7 @@ export function ageText(time: number, now: number, t: Translator): string {
 /** The name to show: emergencies and particularly dangerous situations by their own names. */
 export function airName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "source" | "severity">>, t: Translator): string {
   const name = nameAlone(a, t);
-  return a.tags.includes("PDS") && !a.tags.includes("TORNADO EMERGENCY") ? t("PDS {event}", { event: name }) : name;
+  return a.tags.includes("PDS") && !a.tags.some((tag) => / EMERGENCY$/.test(tag)) ? t("PDS {event}", { event: name }) : name;
 }
 
 /** "Red: Tornado Warning": Canada's color in words too. */
