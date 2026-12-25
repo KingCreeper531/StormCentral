@@ -14,7 +14,7 @@ import { readWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
-import { isTheirsAfterAll } from "@/lib/first-visit";
+import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
@@ -63,15 +63,13 @@ export function restoreStores(stores: readonly RestorableStore[] = [useAppStore,
 }
 
 /**
- * All of them. Whoever comes back from before there was a question, and has notifications on, has the place's warnings
- * sent: it's theirs, and they aren't asked. The answer is saved at once, so ones switched on later don't pass for that.
+ * All of them. The first time that these settings are read by a version that knows of it, it's written down whether the
+ * example's place has its warnings sent: ones switched on later don't pass for that.
  */
 export function restoreAll() {
   const saved = savedSettings();
   restoreStores();
-  if (!saved || saved.includes('"placeAsked"')) return;
-  const { location, placeAsked } = useAppStore.getState();
-  useAppStore.setState({ placeAsked: placeAsked || isTheirsAfterAll(location, useAlertsStore.getState(), true) });
+  if (saved && !saved.includes('"exampleWatched"')) useAppStore.setState((s) => ({ exampleWatched: wasWatched(s.location, useAlertsStore.getState()) }));
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -137,12 +135,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const hydrated = useAppStore((s) => s.hydrated);
   // Before the paint: nobody's own place shows as an example first.
   const location = useAppStore((s) => s.location);
-  const asked = useAppStore((s) => s.placeAsked);
-  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s, asked));
+  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s));
   useLayoutEffect(() => {
     const { location, setLocation } = useAppStore.getState();
     if (hydrated && theirs) setLocation({ ...location, source: "search" });
   }, [hydrated, theirs]);
+  // Switched off once, the example's warnings don't come back with the next ones.
+  const off = useAlertsStore((s) => s.hydrated && !s.settings.enabled);
+  const exampleWatched = useAppStore((s) => s.exampleWatched);
+  useEffect(() => {
+    if (hydrated && off && exampleWatched) useAppStore.setState({ exampleWatched: false });
+  }, [hydrated, off, exampleWatched]);
   const custom = useAddonsStore(selectActiveTheme);
   const addonsHydrated = useAddonsStore((s) => s.hydrated);
   useEffect(() => {

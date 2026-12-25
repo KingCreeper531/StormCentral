@@ -4,7 +4,17 @@ export const ALERTS: Record<string, string> = {
   Notifications: "Notificaciones",
   "Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.":
     "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. Para lugares fuera de EE. UU. y sus territorios no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
-  "NWS warnings for your places, and your custom alerts": "Avisos del NWS para tus lugares y tus alertas personalizadas",
+  "Notifications go by the U.S. National Weather Service and, in Canada, by Environment Canada. For places elsewhere none come: no notification doesn't mean no warning there.":
+    "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. y, en Canadá, a Environment Canada. Para lugares de otros países no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
+  "Canada's warnings in": "Avisos de Canadá en",
+  "For notifications. The app's pages have Canada's text in English.": "Para las notificaciones. Las páginas de la app tienen el texto de Canadá en inglés.",
+  "Canada's warnings couldn't be checked. No notification doesn't mean no warning.": "No se pudieron consultar los avisos de Canadá. Que no haya notificación no significa que no haya aviso.",
+  "Canada's warnings couldn't be checked: the last list is from {ago}. No notification doesn't mean no warning.":
+    "No se pudieron consultar los avisos de Canadá: la última lista es de {ago}. Que no haya notificación no significa que no haya aviso.",
+  "Data source: Environment and Climate Change Canada.": "Fuente de los datos: Environment and Climate Change Canada.",
+  "Its license": "Su licencia",
+  "Canada's warnings last checked: {ago}.": "Última consulta de los avisos de Canadá: {ago}.",
+  "Warnings for your places, and your custom alerts": "Avisos para tus lugares y tus alertas personalizadas",
   "Notify me": "Notificarme",
   "Watch my selected location": "Vigilar mi ubicación seleccionada",
   "Which alerts: warnings only, or warnings plus watches and advisories": "Qué alertas: solo avisos, o avisos más vigilancias y advertencias",
@@ -14,7 +24,7 @@ export const ALERTS: Record<string, string> = {
   "Notify me about": "Notificarme sobre",
   "My custom alerts": "Mis alertas personalizadas",
   Sent: "Enviada",
-  Sound: "Sonido",
+  Sound: "El sonido",
   "is set in your phone's notification settings, for each kind of Storm Central's notifications.": "se ajusta en la configuración de notificaciones del teléfono, para cada tipo de notificación de Storm Central.",
   "is up to your browser and your device: look for it in their notification settings.": "depende de tu navegador y de tu dispositivo: búscalo en su configuración de notificaciones.",
   "Send a test notification": "Enviar una notificación de prueba",
@@ -85,7 +95,10 @@ export const ALERTS: Record<string, string> = {
 
   // ─── Saved places ──────────────────────────────────────────────────────────
   "Saved places": "Lugares guardados",
-  "Warnings are checked for each place (up to {n})": "Se buscan avisos para cada lugar (hasta {n})",
+  "No warnings come for {places}, whatever is switched on below.": "Para {places} no llegan avisos, actives lo que actives abajo.",
+  "None come for {places}: no US radar reaches there.": "Para {places} no llega ninguna: allí no alcanza ningún radar de EE. UU.",
+  "Up to {n} places": "Hasta {n} lugares",
+  "No warnings come for this place: only the US and Canada have theirs here.": "Para este lugar no llegan avisos: aquí solo están los de EE. UU. y Canadá.",
   "Save current": "Guardar el actual",
   "No saved places": "No hay lugares guardados",
   "Save home, work or the cabin to get warnings for them wherever you are.": "Guarda tu casa, tu trabajo o la cabaña para recibir sus avisos estés donde estés.",

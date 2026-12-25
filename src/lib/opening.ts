@@ -512,6 +512,8 @@ export interface OpeningInput {
   canada?: "none" | "loading" | "unknown";
   /** When that list was loaded, epoch ms. */
   canadaAt?: number;
+  /** The NWS doesn't cover the place, and it is in Mexico. */
+  mexico?: boolean;
   /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
   partial?: boolean;
   /** With `partial`: when the alerts of other kinds in it were last checked, epoch ms. */
@@ -566,7 +568,7 @@ export interface Opening {
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet, or nobody we ask covers the place. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
   /** A warning leads, and the place's list couldn't be refreshed or is old and being asked for again: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
@@ -711,10 +713,11 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           : check === "uncovered"
             ? {
                 about: "uncovered",
-                title: t("Check your national weather service"),
+                title: input.mexico ? t("Check Mexico's weather service") : t("Check your national weather service"),
                 detail: name
                   ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })
                   : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
+                ...(input.mexico && { link: { label: "Servicio Meteorológico Nacional", href: "https://smn.conagua.gob.mx/es/" } }),
               }
             : // Beside a warning that leads too: a watch may be missing.
               input.partial && (fresh || level)
