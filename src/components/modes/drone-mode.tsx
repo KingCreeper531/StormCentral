@@ -3,19 +3,19 @@
 import { ArrowUp, ChevronDown } from "lucide-react";
 import { Fragment, useId, useMemo } from "react";
 import { densityAltitudeM } from "@/lib/science/atmosphere";
-import { DRONE_PROFILES, underWarning } from "@/lib/science/scores";
+import { DRONE_PROFILES, withFactor } from "@/lib/science/scores";
 import { bulkShear } from "@/lib/science/wind";
 import { convertWind } from "@/lib/weather/units";
-import { whenText } from "@/lib/alert-when";
-import { dangerAt } from "@/lib/danger-here";
-import { warningName } from "@/lib/opening";
 import { flyabilityAt, WIND_LEVELS } from "@/lib/weather/hourly-scores";
 import { fmtIn } from "@/lib/weather/view";
 import { hourRange } from "@/lib/weather/day-view";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { useAlertsHere, useForecast } from "@/hooks/queries";
+import { useForecast } from "@/hooks/queries";
 import { useGnss, useSpaceWeather } from "@/hooks/later-queries";
+import { alertRow } from "@/lib/opening";
+import { standsAgainst } from "@/lib/warned-hours";
+import { useOpening } from "@/hooks/use-opening";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -61,7 +61,6 @@ function DroneMode() {
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const kp = useSpaceWeather();
   const gnss = useGnss();
-  const alerts = useAlertsHere();
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: panels share rows and stretch to their tallest neighbour.
@@ -74,6 +73,9 @@ function DroneMode() {
   const altOptions = fmt.units.height === "ft" ? ALT_FT : ALT_M;
   const altitudeM = snap(altOptions, drone.altitudeM);
   const f = forecast.data;
+  // The warnings that stand above this page.
+  const { opening, asking, unanswered, checked, say } = useOpening({ estimate: false });
+  const { alerts } = opening;
 
   const sky = gnss.data ?? null;
   const skyTimeline = gnss.data?.timeline;
@@ -90,8 +92,7 @@ function DroneMode() {
       const kpRaw = k === 0 ? kpCurrent : kpAt(kpSeries, time);
       const kpHour = kpRaw != null ? roundKp(kpRaw) : null;
       const tl = skyTimeline?.find((s) => Math.abs(s.time - time) < 1_800_000);
-      const danger = dangerAt(alerts, time, now);
-      const { prof, atAlt, gustAtAlt, ceiling, result } = flyabilityAt(f, i, {
+      const { prof, atAlt, gustAtAlt, ceiling, result: scored } = flyabilityAt(f, i, {
         altitudeM,
         profile,
         lat: loc.lat,
@@ -100,14 +101,24 @@ function DroneMode() {
         satellitesVisible: tl?.count ?? null,
         t,
       });
-      const scored = danger ? underWarning(result, t("Warning"), [warningName(danger, t), whenText(danger, f.timezone, now, t)].filter(Boolean).join(" ")) : result;
       // Describe Kp with the same words as the Kp panel (the status already agrees:
       // both use the 5 / 7 thresholds on the rounded value).
       // Cloud clearance in the user's height unit (the scorer works in metres).
       const clearance = ceiling?.baseM != null ? ceiling.baseM - altitudeM : null;
-      const shown = {
-        ...scored,
-        factors: scored.factors.map((fa) =>
+      // No green hour under a warning, nor while nobody can say whether one is on.
+      const against = standsAgainst(alerts, !asking && !unanswered, time, time + 3_600_000, now);
+      const row = against?.alert && alertRow(against.alert, say);
+      const judged = against
+        ? withFactor(scored, {
+            key: "warnings",
+            label: t("Official warnings"),
+            status: against.level === "stop" ? "no-go" : "caution",
+            detail: row ? [row.name, row.until].filter(Boolean).join(" ") : [t(asking ? "Checking warnings" : "We can't check warnings right now"), checked].filter(Boolean).join(". "),
+          })
+        : scored;
+      const result = {
+        ...judged,
+        factors: judged.factors.map((fa) =>
           fa.unknown && ((fa.key === "kp" && kpLoading) || (fa.key === "gnss" && skyLoading))
             ? { ...fa, detail: t("Loading…") }
             : fa.key === "kp" && kpHour != null
@@ -117,9 +128,9 @@ function DroneMode() {
               : fa,
         ),
       };
-      return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result: shown };
+      return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
     });
-  }, [f, now, alerts, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t]);
+  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, asking, unanswered, checked, say]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
 import type { WeatherAlert } from "../api/types";
+import { HttpError } from "../api/http";
 import type { ActivityItem, PostDto } from "../community";
 import { withDayChances } from "../day-chance";
 import type { IncomingStorm } from "../storm-eta";
@@ -216,8 +217,10 @@ describe("morning briefing", () => {
     expect(await body(async () => [])).toBe(usual);
     expect(await body(async () => [{ ...flood, event: "Flood Watch" }])).toBe(usual);
     expect(await body(async () => [{ ...flood, ends: new Date(NOW - 60_000).toISOString() }])).toBe(usual);
-    // The list can't be had: the briefing still comes.
-    expect(await body(async () => Promise.reject(new Error("offline")))).toBe(usual);
+    // The list can't be had: the briefing still comes, and promises nothing. Where nobody warns it says what the page says.
+    expect(await body(async () => Promise.reject(new Error("offline")))).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await body(async () => Promise.reject(new HttpError("down", 503, "")))).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await body(async () => Promise.reject(new HttpError("out of bounds", 400, "")))).toBe(usual);
     expect(await body(async () => [flood], forecast())).toContain("80% chance of rain");
   });
 

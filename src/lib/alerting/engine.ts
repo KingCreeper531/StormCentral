@@ -14,7 +14,6 @@ import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { canadaColor } from "../canada";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { calledEvent, hasEnded, tagLabel } from "../alerts";
-import { dangerAt } from "../danger-here";
 import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
@@ -22,6 +21,9 @@ import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
+import { warnedByCanada } from "../canada";
+import { isStorm } from "../day-chance";
+import { warnedBetween } from "../warned-hours";
 import { canadaNotification } from "./canada-words";
 import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
@@ -349,22 +351,20 @@ function alarmRings(io: EngineIO): boolean {
   return left > 0 && left < ALARM_MAX_MS;
 }
 
-/** The rules that call somebody out to fly or fish. */
-const callsOut = ({ metric, op }: AlertRule) => ((metric === "flyability" || metric === "bite") && op === "above") || (metric === "uavWind" && op === "below");
-
-/**
- * Whether a warning to act on is in effect at a place now or in the hour a rule would name, or nobody can say. The page
- * says "Grounded" and "Stay off the water" then (lib/danger-here).
- */
-async function warnedThen(place: SavedPlace, hour: number, io: EngineIO): Promise<boolean> {
+/** The place's list, by whoever warns there, for a rule that says "go": null when nobody can say whether a warning is on, a list that may lack some included. Where the weather service doesn't warn at all, none is known, as on the page. */
+async function listFor(place: SavedPlace, io: EngineIO): Promise<WeatherAlert[] | null> {
   try {
-    const { alerts, partial, unread } = await (io.fetchWarned?.(place.lat, place.lon) ?? io.fetchAlerts(place.lat, place.lon).then((alerts): Pick<AlertsResponse, "alerts" | "partial" | "unread"> => ({ alerts })));
-    const now = io.now();
-    return !!partial || !!unread || !!dangerAt(alerts, now, now) || !!dangerAt(alerts, hour, now);
+    if (!io.fetchWarned) return await io.fetchAlerts(place.lat, place.lon);
+    const { alerts, partial, unread } = await io.fetchWarned(place.lat, place.lon);
+    return partial || unread ? null : alerts;
   } catch (err) {
-    return !((err as { status?: number }).status === 400 || /\bHTTP 400\b/.test(String(err)));
+    const refused = (err as { status?: number }).status === 400 || /\bHTTP 400\b/.test(String(err));
+    return refused && (io.fetchWarned || !warnedByCanada(place, null)) ? [] : null;
   }
 }
+
+/** Rules that wait for a good hour outdoors: such a notification reads like a go-ahead. */
+const isGoAhead = ({ metric, op }: AlertRule) => (op === "above" ? metric === "flyability" || metric === "bite" : metric === "uavWind");
 
 /**
  * Evaluate enabled custom alerts. Each rule notifies at most once per local
@@ -375,6 +375,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
   const rules = cfg.rules.filter((r) => r.enabled);
   const fired = readJson<Record<string, string>>(io, FIRED_KEY, {});
   const now = io.now();
+  const lists = new Map<string, WeatherAlert[] | null>();
 
   for (const rule of rules) {
     const place = cfg.places.find((p) => p.id === rule.placeId);
@@ -394,14 +395,23 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       }
       const water = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
       const series = metricSeries(rule.metric, { forecast: f, air, waterTempC: water?.tempC, flowChange24h: water?.flowChange24h, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
-      const hit = firstHit(series, rule.op, rule.value);
+      let hit = firstHit(series, rule.op, rule.value);
       if (!hit) continue;
+      if (isGoAhead(rule) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
+        if (!lists.has(place.id)) lists.set(place.id, await listFor(place, io));
+        const list = lists.get(place.id);
+        // Not known: the next check asks again.
+        if (!list) continue;
+        // Nobody is called out while one to act on is on, not even for tonight: it's told once that's over, if it's still so.
+        if (warnedBetween(list, now, now + 1, now)?.level === "stop") continue;
+        const thunder = (at: number) => isStorm(f.hourly.code[fallsIn(f, f.hourly.time.indexOf(at / 1000))]);
+        hit = firstHit(series.filter((p) => !thunder(p.t) && !warnedBetween(list, Math.max(p.t, now), p.t + 3_600_000, now)), rule.op, rule.value);
+        if (!hit) continue;
+      }
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
       if (fired[rule.id] === day) continue;
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
-      // Nor does one call anybody out under a warning: it's told once that's over, if it's still so.
-      if (callsOut(rule) && (await warnedThen(place, hit.t, io))) continue;
       fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);

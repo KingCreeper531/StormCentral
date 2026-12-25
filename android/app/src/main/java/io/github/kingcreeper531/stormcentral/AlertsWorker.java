@@ -275,6 +275,7 @@ public final class AlertsWorker extends Worker {
             // Then a place is told twice.
         }
         for (Place p : warningPlaces) {
+            boolean isHome = p == home || (home != null && p == sameSpot(all, home));
             try {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
                 warnings += r[0];
@@ -283,11 +284,13 @@ public final class AlertsWorker extends Worker {
                 // With a message that can't be read there's no "no warnings", nor a dry day.
                 if (r[3] > 0) result.problem(CheckResult.WARNINGS, p.name);
                 else known++;
-                if (p == home || (home != null && p == sameSpot(all, home))) homeWarned = r[2] + r[3] > 0;
+                if (isHome) homeWarned = r[2] + r[3] > 0;
             } catch (NotCovered e) {
                 // Asking again won't help, and its silence is no "no warnings".
                 result.problem(CheckResult.NOT_COVERED, p.name);
             } catch (Exception e) {
+                // Not known isn't "none": the briefing promises no dry day.
+                if (isHome) homeWarned = true;
                 missed[0] = true;
                 result.problem(CheckResult.WARNINGS, p.name);
             }

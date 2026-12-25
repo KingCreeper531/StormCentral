@@ -1,0 +1,116 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/lib/i18n/all";
+import { qk } from "@/hooks/queries";
+import type { Forecast } from "@/lib/api/open-meteo";
+import type { WeatherAlert } from "@/lib/api/types";
+import { setClock } from "@/lib/feeds/true-time";
+import { translator } from "@/lib/i18n/core";
+import { standsAgainst } from "@/lib/warned-hours";
+import { DEFAULT_LOCATION } from "@/store/app-store";
+import { AnglerModePage } from "./angler-mode";
+import { DroneModePage } from "./drone-mode";
+
+const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
+vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
+
+/** Noon in Norman, on a calm, clear day. */
+const NOW = Date.parse("2026-06-24T17:00:00Z");
+const H = 3_600_000;
+const iso = (h: number) => new Date(NOW + h * H).toISOString();
+const alert = (event: string, from: number, to: number, o: Partial<WeatherAlert> = {}): WeatherAlert =>
+  ({ id: event, event, headline: null, severity: "Severe", urgency: "Expected", certainty: "Likely", sent: iso(-1), effective: iso(-1), onset: iso(from), expires: iso(to), ends: iso(to), areaDesc: "", sender: "NWS", description: "", instruction: null, hazards: {}, tags: [], color: "#888", rank: 30, motion: null, geometry: null, source: "nws", ...o }) as WeatherAlert;
+
+function calm(): Forecast {
+  const start = Date.parse("2026-06-24T05:00:00Z") / 1000;
+  const time = Array.from({ length: 96 }, (_, i) => start + i * 3600);
+  const all = (v: number) => time.map(() => v);
+  const days = [0, 1, 2, 3];
+  return {
+    lat: DEFAULT_LOCATION.lat, lon: DEFAULT_LOCATION.lon, elevation: 350, timezone: "America/Chicago", utcOffsetSeconds: -18_000, fetchedAt: NOW, minutely15: null,
+    current: { time: NOW / 1000, temp: 24, feelsLike: 24, rh: 40, code: 0, cloud: 0, isDay: 1, precip: 0, windSpeed: 2, windDir: 180, windGust: 3, pressureMsl: 1015, surfacePressure: 975 },
+    hourly: { time, temp: all(24), feelsLike: all(24), dewPoint: all(8), rh: all(40), precip: all(0), precipProb: all(0), snowfall: all(0), code: all(0), cloud: all(0), cloudLow: all(0), cloudMid: all(0), cloudHigh: all(0), visibility: all(30_000), wind10: all(2), wind80: all(3), wind120: all(3), wind180: all(3), dir10: all(180), dir80: all(180), dir120: all(180), dir180: all(180), gust10: all(3), pressureMsl: all(1015), surfacePressure: all(975), isDay: all(1), uv: all(3), cape: all(0) },
+    daily: { time: days.map((d) => start + d * 86_400), code: days.map(() => 0), tMax: days.map(() => 28), tMin: days.map(() => 18), sunrise: days.map(() => null), sunset: days.map(() => null), precipSum: days.map(() => 0), precipProbMax: days.map(() => 0), uvMax: days.map(() => 5), windMax: days.map(() => 3), gustMax: days.map(() => 4), windDir: days.map(() => 180) },
+  } as unknown as Forecast;
+}
+
+/** The page's words. `min`: how old the place's list of warnings is. */
+function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0): string {
+  const client = new QueryClient();
+  client.setQueryData(qk.forecast(DEFAULT_LOCATION), calm());
+  client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: new Date(NOW - min * 60_000).toISOString() }, { updatedAt: NOW - min * 60_000 });
+  // What the satellites and the sun do is known, and quiet.
+  client.setQueryData(qk.kp, { series: Array.from({ length: 20 }, (_, i) => ({ time: iso(3 * i - 30), kp: 1, source: "observed" })), maxNext24h: 1 });
+  client.setQueryData(qk.gnss(DEFAULT_LOCATION), { elementsFetched: iso(-1), time: NOW, count: 24, byConstellation: {}, sats: [], dop: null, timeline: Array.from({ length: 30 }, (_, i) => ({ time: NOW + i * H, count: 24, pdop: 1 })) });
+  return renderToString(createElement(QueryClientProvider, { client }, createElement(part))).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|").replace(/[\u00a0\u202f]/g, " ").replace(/ CDT/g, "");
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  setClock(0, true);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  setClock(0, false);
+  shown.lang = "en";
+});
+
+describe("what stands against an hour outdoors", () => {
+  const tornado = alert("Tornado Warning", -0.2, 0.75);
+  const watch = alert("Severe Thunderstorm Watch", -1, 6);
+  const at = (alerts: WeatherAlert[], h: number, known = true) => standsAgainst(alerts, known, NOW + h * H, NOW + (h + 1) * H, NOW)?.level ?? null;
+  it("a warning for the hours it covers, then a watch; nobody knowing weighs more than the watch, less than the warning", () => {
+    expect([0, 1, 7].map((h) => at([watch, tornado], h))).toEqual(["stop", "care", null]);
+    expect([0, 1, 7].map((h) => at([watch, tornado], h, false))).toEqual(["stop", "unknown", "unknown"]);
+    // One for tonight leaves the afternoon alone, one without an end that can be read holds.
+    expect([0, 9].map((h) => at([alert("Tornado Warning", 9, 10)], h))).toEqual([null, "stop"]);
+    expect(at([alert("Tornado Warning", -1, 1, { ends: "", expires: "" })], 5)).toBe("stop");
+  });
+  it("not one that's over, nor a river's flood for weeks, nor an advisory", () => {
+    expect(at([alert("Tornado Warning", -2, -1), alert("Flood Warning", -90, 300), alert("Heat Advisory", -1, 9)], 0)).toBeNull();
+  });
+});
+
+describe("UAV", () => {
+  const green = (s: string) => /Good to fly|Bueno para volar|Buenas condiciones/.test(s);
+  it("is good to fly on a calm day, and never in an hour with a warning", () => {
+    const quiet = page(DroneModePage, []);
+    expect(quiet).toContain("12 PM: Good to fly");
+    expect(quiet).not.toContain("Official warnings");
+    const warned = page(DroneModePage, [alert("Tornado Warning", -0.2, 0.75)]);
+    expect(warned).toContain("12 PM: Grounded");
+    expect(warned).toContain("1 PM: Good to fly");
+    expect(warned).toMatch(/Official warnings\|Tornado Warning until 12:45 PM/);
+    const watch = page(DroneModePage, [alert("Tornado Watch", -1, 3)]);
+    expect(watch).toContain("2 PM: Fly with caution");
+    expect(watch).toContain("3 PM: Good to fly");
+  });
+  it("has no green hour and no best window while the list is old or not here", () => {
+    for (const lang of ["en", "es"] as const) {
+      shown.lang = lang;
+      const old = page(DroneModePage, [], 15);
+      expect(green(old), lang).toBe(false);
+      expect(old).toContain(lang === "en" ? "Official warnings|Checking warnings. Last checked 11:45 AM, 15 min ago." : "Avisos oficiales|Comprobando los avisos. ");
+    }
+    shown.lang = "en";
+    expect(page(DroneModePage, [], 15)).toContain("Best window|No window");
+  });
+});
+
+describe("Angler", () => {
+  it("says to stay off the water under a warning, and that nobody can tell", () => {
+    expect(page(AnglerModePage, [])).not.toMatch(/Safety:/);
+    const warned = page(AnglerModePage, [alert("Tornado Warning", -0.2, 0.75)]);
+    expect(warned).toContain("Tornado Warning until 12:45 PM: stay off the water.");
+    // Nor how well they bite just now; for tonight's warning that stays.
+    expect(warned).not.toContain("Main factors");
+    expect(page(AnglerModePage, [alert("Tornado Warning", 9, 10)])).toMatch(/stay off the water\..*Main factors/);
+    expect(page(AnglerModePage, [alert("Tornado Watch", -1, 3)])).toContain("Tornado Watch until 3:00 PM: storms are likely, so be careful on the water.");
+    expect(page(AnglerModePage, [], 15)).toMatch(/Safety: \|Checking warnings\. Last checked 11:45 AM, 15 min ago\./);
+    shown.lang = "es";
+    expect(page(AnglerModePage, [alert("Tornado Warning", -0.2, 0.75)])).toContain("no salgas al agua.");
+  });
+});

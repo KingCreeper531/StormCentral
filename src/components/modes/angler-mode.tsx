@@ -1,28 +1,28 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus, Sunrise, TriangleAlert, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, Sunrise, Zap } from "lucide-react";
 import { useMemo } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
-import type { RiverSite, WeatherAlert } from "@/lib/api/types";
+import type { RiverSite } from "@/lib/api/types";
 import { moonIllumination } from "@/lib/astro/moon";
 import type { SolunarForecast, SolunarPeriod } from "@/lib/astro/solunar";
 import type { WaterKind } from "@/lib/science/water-gauges";
 import { agoInText } from "@/lib/time";
-import { whenText } from "@/lib/alert-when";
-import { dangerAt } from "@/lib/danger-here";
-import { warningName } from "@/lib/opening";
 import { tendencyAt } from "@/lib/science/pressure";
 import type { BiteIndex } from "@/lib/science/scores";
 import { convertPressure } from "@/lib/weather/units";
 import { anglerModel } from "@/lib/weather/hourly-scores";
 import { currentHourIndex, fmtIn } from "@/lib/weather/view";
 import { useT } from "@/lib/i18n/use-t";
+import { alertRow } from "@/lib/opening";
+import { standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { cn } from "@/lib/utils";
-import { useAlertsHere, useForecast } from "@/hooks/queries";
+import { useForecast } from "@/hooks/queries";
 import { useRivers } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
+import { useOpening } from "@/hooks/use-opening";
 import { useWaterHere } from "@/hooks/use-water-here";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
@@ -71,7 +71,6 @@ function AnglerMode() {
   const forecast = useForecast();
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const rivers = useRivers();
-  const alerts = useAlertsHere();
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: the chart shares a row with the bite panel, so it can be taller.
@@ -79,6 +78,14 @@ function AnglerMode() {
   const loc = useAppStore((s) => s.location);
   const setRiverGauge = useAppStore((s) => s.setRiverGauge);
   const f = forecast.data;
+
+  // The index is about the fish. Whether to be out there, the warnings above this page say.
+  const { opening, asking, unanswered, checked, say } = useOpening({ estimate: false });
+  const against = standsAgainst(opening.alerts, !asking && !unanswered, now, now + 24 * 3_600_000, now);
+  const row = against?.alert && alertRow(against.alert, say);
+  const danger = row
+    ? t(against!.level === "stop" ? "{warning}: stay off the water." : "{warning}: storms are likely, so be careful on the water.", { warning: [row.name, row.until].filter(Boolean).join(" ") })
+    : against && [asking ? `${t("Checking warnings")}.` : t("We can't check warnings right now. Before you go out on the water, look elsewhere whether one is on."), checked].filter(Boolean).join(" ");
 
   const sites = rivers.data?.sites ?? NO_SITES;
 
@@ -115,7 +122,7 @@ function AnglerMode() {
       <h1 className="sr-only">{t("Angler")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <BiteNow bite={cur.bite} danger={dangerAt(alerts, now, now)} timeZone={tz} now={now} />
+        <BiteNow bite={cur.bite} danger={danger} only={warnedBetween(opening.alerts, now, now + 1, now)?.level === "stop"} />
 
         <Section title={t("Bite index by hour")} subtitle={t("Next 24 hours")}>
           <TimeSeriesChart
@@ -176,23 +183,18 @@ function AnglerMode() {
   );
 }
 
-function BiteNow({ bite, danger, timeZone, now }: { bite: BiteIndex; danger: WeatherAlert | undefined; timeZone: string; now: number }) {
+function BiteNow({ bite, danger, only }: { bite: BiteIndex; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string | null; /** A warning to act on is on right now. */ only: boolean }) {
   const t = useT();
-  // How well they bite is nothing to say to somebody who should be indoors, least of all "before the storm".
-  if (danger)
+  // How well they bite is nothing to say to somebody who should be indoors, least of all "feeding burst likely before the storm".
+  if (only && danger)
     return (
       <Section title={t("Bite index")} subtitle={t("Current hour")}>
-        <p className="flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-ink">
-          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-nogo" aria-hidden />
-          <span>
-            <span className="block font-semibold">{[warningName(danger, t), whenText(danger, timeZone, now, t)].filter(Boolean).join(" ")}</span>
-            {t("Stay off the water and away from the shore until it's over.")}
-          </span>
-        </p>
+        <Safety text={danger} className="" />
       </Section>
     );
   return (
     <Section title={t("Bite index")} subtitle={t("Current hour")}>
+      {danger && <Safety text={danger} className="mb-4" />}
       <div className="@container">
         <div className="grid grid-cols-1 gap-4 @min-[24rem]:grid-cols-[minmax(min-content,9rem)_minmax(0,1fr)] @min-[24rem]:gap-6">
           <ScoreReadout score={bite.score} color={BITE_COLOR} label={t("Bite index")} caption={<p className="text-[0.9375rem] font-semibold text-ink">{t(bite.label)}</p>} />
@@ -216,16 +218,21 @@ function BiteNow({ bite, danger, timeZone, now }: { bite: BiteIndex; danger: Wea
         </div>
       </div>
       {bite.missing.length > 0 && <p className="mt-4 text-sm text-ink">{t("No data: {list}. The index is less sure, so be careful on the water.", { list: bite.missing.join(", ") })}</p>}
-      {bite.safety && (
-        <p className="mt-4 flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-sm text-ink">
-          <Zap className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />
-          <span>
-            <span className="sr-only">{t("Safety:")} </span>
-            {bite.safety}
-          </span>
-        </p>
-      )}
+      {bite.safety && <Safety text={bite.safety} className="mt-4" />}
     </Section>
+  );
+}
+
+function Safety({ text, className }: { text: string; className: string }) {
+  const t = useT();
+  return (
+    <p className={cn("flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-sm text-ink", className)}>
+      <Zap className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />
+      <span>
+        <span className="sr-only">{t("Safety:")} </span>
+        {text}
+      </span>
+    </p>
   );
 }
 

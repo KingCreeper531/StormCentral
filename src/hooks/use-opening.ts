@@ -10,7 +10,7 @@ import { useRivers } from "@/lib/flood-part";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { FRESH_MS, dueLine, isAnswered, isRecent, isWarned, lostDueLine, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
+import { FRESH_MS, dueLine, isAnswered, lastChecked, isRecent, isWarned, lostDueLine, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
 import { onlyRainAt } from "@/lib/only-rain";
 import { ownTracks } from "@/lib/own-tracks";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
@@ -56,6 +56,8 @@ export interface OpeningModel {
   asking: boolean;
   /** The warnings can't be had: the page says so, and promises no dry weather beside it (`doubt` in components/daily/stage). */
   unanswered: boolean;
+  /** "Last checked 7:21 PM, 14 min ago.", of the list of whoever warns there; null when none came yet. */
+  checked: string | null;
   /** The page's surface under the opening: "sky" only on a day that is known to be quiet. */
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
@@ -316,6 +318,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     known: isAnswered(opening) && opening.notice?.about !== "beside" && canada !== "loading" && canada !== "unknown",
     asking: opening.kind === "checking" || (opening.kind === "uncovered" && canada === "loading"),
     unanswered: opening.kind === "unknown" || (opening.kind === "uncovered" && canada === "unknown"),
+    checked: lastChecked(inCanada ? (canadaList.data ? theirAt : 0) : local.data ? checkedAt : 0, say),
     tone: opening.calm ? "sky" : "frame",
     tracks,
     unshown,
