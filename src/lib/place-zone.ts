@@ -4,12 +4,45 @@
  */
 import type { WeatherAlert } from "./api/types";
 import { haversineKm, type LatLon } from "./geo";
+import { in48 } from "./us-outline";
 
 /**
  * The Aleutians west of 169.5° W keep Hawaii's time with daylight saving ("America/Adak"). The weather service says
  * "America/Anchorage" there and writes its warnings by it, its office's own clock: an hour ahead of who lives there.
  */
 export const aleutian = (zone: string | undefined, { lat, lon }: LatLon): string | undefined => (zone === "America/Anchorage" && lat < 56 && (lon < -169.5 || lon > 170) ? "America/Adak" : zone);
+
+/**
+ * The zone of most places in the 48 states by where they lie alone, so that the first word on the screen has their time:
+ * [west, east, south, north, zone]. Checked against the zones' own map (timezone-boundary-builder) at every 0.05 degrees.
+ * Between them are the strips where the borders wind along rivers and counties: undefined there, and outside.
+ */
+const SURE: readonly (readonly [west: number, east: number, south: number, north: number, zone: string])[] = [
+  [-84.5, -66, 24, 50, "America/New_York"],
+  [-86.3, -84.4, 38.1, 46.2, "America/New_York"],
+  [-100.2, -90.5, 24, 50, "America/Chicago"],
+  [-90.6, -86, 30, 36.5, "America/Chicago"],
+  [-90.6, -87.55, 39.4, 45.2, "America/Chicago"],
+  // Not on the 49th parallel itself: Saskatchewan across it doesn't change its clocks.
+  [-113.9, -105.1, 37.1, 48.98, "America/Denver"],
+  [-109, -105.1, 24, 37.1, "America/Denver"],
+  [-105.2, -102.1, 37.1, 40.9, "America/Denver"],
+  [-117, -113.8, 42.1, 44.7, "America/Denver"],
+  [-114, -109.1, 24, 34.8, "America/Phoenix"],
+  [-126, -118.3, 24, 50, "America/Los_Angeles"],
+  [-118.4, -114.8, 32, 41.5, "America/Los_Angeles"],
+  [-118.4, -117.1, 46.1, 48.98, "America/Los_Angeles"],
+];
+/** The same for boxes that hold nobody else's land: Hawaii, Alaska but its panhandle and the western Aleutians, and Puerto Rico with the Virgin Islands. */
+const ISLANDS: typeof SURE = [
+  [-161, -154, 18, 23, "Pacific/Honolulu"],
+  [-168.9, -141.1, 52, 72, "America/Anchorage"],
+  [-67.5, -64.4, 17.5, 18.7, "America/Puerto_Rico"],
+];
+export function zoneByPlace({ lat, lon }: LatLon): string | undefined {
+  const at = (list: typeof SURE) => list.find(([w, e, s, n]) => lon > w && lon < e && lat > s && lat < n)?.[4];
+  return at(ISLANDS) ?? (in48(lat, lon) ? at(SURE) : undefined);
+}
 
 /** Where the NWS warns, except the two below. */
 const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "Pacific/Guam", "Pacific/Pago_Pago"];
@@ -67,13 +100,17 @@ const KEPT_KEY = "stormcentral:place-zone";
 const SAME_PLACE_KM = 5;
 
 type Kept = LatLon & { zone: string };
-/** undefined: not looked yet. */
-let kept: Kept | null | undefined;
+/** As many as somebody goes back and forth between. */
+const MOST_KEPT = 12;
+/** The last one first. undefined: not looked yet. */
+let kept: Kept[] | undefined;
+const whole = (k: unknown): k is Kept => !!k && typeof (k as Kept).zone === "string" && Number.isFinite((k as Kept).lat) && Number.isFinite((k as Kept).lon);
+const near = (k: Kept, place: LatLon) => haversineKm(k, place) <= SAME_PLACE_KM;
 
-/** For the next time the app opens: the zone the forecast named for this place. */
+/** For the next time this place is opened: the zone the forecast named for it. */
 export function keepZone({ lat, lon }: LatLon, zone: string): void {
   if (zone === keptZone({ lat, lon })) return;
-  kept = { lat, lon, zone };
+  kept = [{ lat, lon, zone }, ...(kept ?? []).filter((k) => !near(k, { lat, lon }))].slice(0, MOST_KEPT);
   try {
     localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
   } catch {
@@ -85,11 +122,11 @@ export function keepZone({ lat, lon }: LatLon, zone: string): void {
 export function keptZone(place: LatLon): string | undefined {
   if (kept === undefined) {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEPT_KEY) ?? "null") as Partial<Kept> | null;
-      kept = saved && typeof saved.zone === "string" && Number.isFinite(saved.lat) && Number.isFinite(saved.lon) ? (saved as Kept) : null;
+      // One alone from versions before.
+      kept = [JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]") as unknown].flat().filter(whole);
     } catch {
-      kept = null;
+      kept = [];
     }
   }
-  return kept && haversineKm(kept, place) <= SAME_PLACE_KM ? kept.zone : undefined;
+  return kept.find((k) => near(k, place))?.zone;
 }

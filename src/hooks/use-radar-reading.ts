@@ -20,12 +20,15 @@ import { convertDistanceKm } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { useAlertsHere, useForecast } from "./queries";
 import { useNoaaTimes, useRadarScans } from "./radar-queries";
+import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 import { usePlaceZone } from "./use-place-zone";
 import { airportsNow } from "./use-airports-now";
 import type { RadarLoop } from "./use-radar-loop";
 
 const source = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
+/** So long the sentence waits for the place's time zone. */
+const ZONE_MS = 4_000;
 /** The pictures it's read from reach back this far. */
 const BACK_MIN = 40;
 
@@ -39,7 +42,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const timeZone = usePlaceZone();
   const units = useAppStore((s) => s.units);
   const { lat, lon } = useAppStore((s) => s.location);
-  const { temp, code, time: tempAt } = useForecast().data?.current ?? {};
+  const forecast = useForecast();
+  const { temp, code, time: tempAt } = forecast.data?.current ?? {};
   const tempOld = !measuredNow(tempAt, now);
   const alerts = useAlertsHere();
   const rainAlert = useMemo(() => inEffect(alerts, now).some((a) => tellsOfRain(a.event)), [alerts, now]);
@@ -95,7 +99,10 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
   const airports = useQuery({ ...airportsNow({ lat, lon }), refetchInterval: 5 * 60_000, enabled: !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken || down) });
   const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon }, now), [airports.data, lat, lon, now]);
-  const waiting = airports.isLoading;
+  // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
+  const unnamed = timeZone === null && forecast.isLoading;
+  const late = useLasting(unnamed, ZONE_MS);
+  const waiting = airports.isLoading || (unnamed && !late);
   const quiet = on && !!seen && !seen.here && !seen.coming && !seen.nearest && !seen.over;
   const site = useMemo(() => radarToMiss({ lat, lon }), [lat, lon]);
   const scans = useRadarScans(quiet && site ? iemSiteId(site) : null, "N0B", 60);
