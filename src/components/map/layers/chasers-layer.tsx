@@ -3,7 +3,8 @@
 import type { FeatureCollection } from "geojson";
 import type { MapStyleImageMissingEvent } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
-import { CHASER_STALE_MS, type ChaserDto } from "@/lib/chasers";
+import { CHASER_STALE_MS } from "@/lib/chaser-times";
+import type { ChaserDto } from "@/lib/chasers";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
