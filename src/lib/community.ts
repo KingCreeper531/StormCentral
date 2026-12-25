@@ -26,8 +26,6 @@ export const CATEGORIES = {
 export type Category = keyof typeof CATEGORIES;
 export const CATEGORY_IDS = Object.keys(CATEGORIES) as [Category, ...Category[]];
 
-export const SEVERITY_LABELS = ["Info", "Notable", "Significant", "Dangerous"] as const;
-
 export const TIERS = [
   { min: 500, name: "Legend", color: "#f472b6" },
   { min: 100, name: "Storm Chaser", color: "#f97316" },
@@ -36,23 +34,8 @@ export const TIERS = [
   { min: 0, name: "Observer", color: "#94a3b8" },
 ] as const;
 
-export function tierFor(reputation: number) {
-  return TIERS.find((t) => reputation >= t.min) ?? TIERS[TIERS.length - 1]!;
-}
-
 /** Confirmations needed for the Trusted Spotter rank. */
 export const TRUSTED_SPOTTER_MIN = TIERS.find((t) => t.name === "Trusted Spotter")!.min;
-
-/** What someone ranks as: their confirmations, raised to Trusted Spotter when they were granted it (TRUSTED_SPOTTERS). */
-export const rankOf = (author: { reputation: number; trusted?: boolean }) => (author.trusted ? Math.max(author.reputation, TRUSTED_SPOTTER_MIN) : author.reputation);
-
-/** Shown instead of the rank for the people who build Storm Central. */
-export const DEVELOPER_BADGE = { name: "Developer", color: "#5b9cf6" } as const;
-
-/** The badge next to someone's name: Developer, or their rank. */
-export function badgeFor(author: { reputation: number; developer?: boolean; trusted?: boolean }) {
-  return author.developer ? DEVELOPER_BADGE : tierFor(rankOf(author));
-}
 
 /** The most posts one answer for a part of the map has. */
 export const MAX_VIEW_POSTS = 300;
@@ -182,15 +165,6 @@ export interface QueueDto {
 export interface ModerationDto extends QueueDto {
   suspended: SuspendedDto[];
 }
-
-/** Placeholder names that say nothing about where a report is ("My location"). */
-export const isGenericPlace = (p: string | null | undefined) => !p || /^(my|current|your)( current)? location$/i.test(p.trim());
-
-/**
- * "5 km al N de Norman, OK": how far from a town a phone puts itself, in its person's units and language. A report everybody
- * reads doesn't take that; the server says it in miles and English, like every other report.
- */
-export const isMeasuredPlace = (p: string) => /^\d+ (?:mi|km) (?:[NESWO]{1,2} of|al [NESO]{1,2} de) /.test(p.trim());
 
 /** Public URL of a profile picture stored in `media`. */
 export const avatarUrl = (mediaId: string | null | undefined) => (mediaId ? `/api/media/${mediaId}` : null);

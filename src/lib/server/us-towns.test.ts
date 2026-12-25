@@ -1,5 +1,5 @@
 import { beforeAll, expect, it } from "vitest";
-import { knownAbroad } from "../abroad";
+import { knownAbroad } from "../abroad-words";
 import { warnsAt } from "../feeds/everything";
 import { outsideUs } from "../outside-us";
 import { KIND } from "../place-search/format";

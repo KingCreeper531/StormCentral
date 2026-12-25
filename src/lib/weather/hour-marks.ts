@@ -1,7 +1,8 @@
 /** What the big hour chart points out: the warmest hours ahead, and the next sunset or sunrise. */
 import type { Forecast } from "../api/open-meteo";
 import type { Translator } from "../i18n/core";
-import { atHour, hourSpan } from "./say-time";
+import { atHour } from "./say-time";
+import { hourSpan } from "./say-hours";
 import { convertTemp, type UnitPrefs } from "./units";
 import { clockIn } from "./view";
 

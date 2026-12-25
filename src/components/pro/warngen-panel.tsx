@@ -3,7 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { qk, useSession, useSpotterWarnings } from "@/hooks/queries";
+import { qk, useSession } from "@/hooks/queries";
+import { useSpotterWarnings } from "@/hooks/radar-queries";
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { useNow } from "@/hooks/use-now";
 import { reverseGeocode } from "@/lib/api/open-meteo";

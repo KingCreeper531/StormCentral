@@ -2,7 +2,8 @@ import type { Forecast } from "./api/forecast-shape";
 import { chanceIn, someChance, SOME_CHANCE } from "./day-chance";
 import { dayFalls, maybeWet, type Falls } from "./weather/day-rain";
 import { fallsIn } from "./weather/hour-row";
-import { currentHourIndex, todayIndex } from "./weather/view";
+import { currentHourIndex } from "./weather/view";
+import { todayIndex } from "./weather/day-view";
 
 /**
  * The forecast Android's own code uses while the app is closed, exactly as the

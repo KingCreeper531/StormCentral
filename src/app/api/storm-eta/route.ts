@@ -5,7 +5,8 @@ import { hazardsFeed } from "@/lib/feeds/hazards";
 import { stormCellsFeed } from "@/lib/feeds/storm-cells";
 import type { LatLon } from "@/lib/geo";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
-import { isRotating, stormWarned } from "@/lib/rotation-rule";
+import { stormWarned } from "@/lib/rotation-rule";
+import { isRotating } from "@/lib/rotation-told";
 import { incomingStorms, passingStorms, stormOver, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
 import { trueNow } from "@/lib/feeds/true-time";
 

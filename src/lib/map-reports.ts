@@ -3,37 +3,8 @@
  * they become one with a count. Official NWS reports are dark squares, spotter posts light circles, so shape says
  * who is speaking and the sign says what about. Pure.
  */
-import type { Category } from "./community";
-import type { StormReportKind } from "./feeds/storm-reports";
 import { latFromMercatorY, mercatorY, type LatLon } from "./geo";
 import type { GlyphId } from "./map-glyphs";
-
-/** Only an official report of a tornado (landspout, waterspout) gets the tornado sign. */
-export const REPORT_GLYPH: Record<StormReportKind, GlyphId> = {
-  tornado: "tornado",
-  funnel: "funnel",
-  hail: "hail",
-  wind: "wind",
-  "wind-damage": "wind",
-  flood: "flood",
-  rain: "rain",
-  snow: "snow",
-  other: "other",
-};
-
-/** Spotter posts. "Tornado / funnel" is one choice there and nobody has confirmed it, so it's an eye: somebody is watching something. */
-export const POST_GLYPH: Record<Category, GlyphId> = {
-  observation: "note",
-  rain: "rain",
-  snow: "snow",
-  hail: "hail",
-  wind: "wind",
-  tornado: "eye",
-  flooding: "flood",
-  lightning: "bolt",
-  fog: "fog",
-  sky: "camera",
-};
 
 /** From this zoom marks are tiles with signs; further out they're small coloured squares and dots, as many hundreds of them have to share the map. */
 export const TILE_ZOOM = 7;

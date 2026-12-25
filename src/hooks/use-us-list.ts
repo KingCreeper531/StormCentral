@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { usListTells } from "@/lib/abroad";
+import { usListTells } from "@/lib/abroad-words";
 import type { LatLon } from "@/lib/geo";
 import { useLocalAlerts } from "./queries";
 import { useOutlineHere } from "./use-in48";

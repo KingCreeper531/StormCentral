@@ -7,7 +7,8 @@ import { getJson } from "@/lib/api/http";
 import { GRANTABLE_ROLES, ROLE_LABELS, type GrantableRole, type GrantedListDto, type RoleChange, type RoleInfoDto } from "@/lib/community";
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "../ui/button";
-import { ErrorNote, Skeleton, Toggle } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section } from "../ui/section";
 import { errorText, sendJson } from "./moderation";
 

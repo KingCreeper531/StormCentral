@@ -13,10 +13,12 @@ import { chanceIn, isStorm as isStormCode, NO_CHANCE, someChance, SOME_CHANCE, w
 import type { Translator } from "../i18n/core";
 import { usAqiCategory } from "../science/air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
-import { atHour, hourSpan, oneStop } from "./say-time";
+import { atHour, oneStop } from "./say-time";
+import { hourSpan } from "./say-hours";
 import { convertTemp, formatters, type UnitPrefs } from "./units";
 import { worse } from "./now-word";
-import { dayFmtIn, measuredNow } from "./view";
+import { dayFmtIn } from "./view";
+import { measuredNow } from "./day-view";
 import { describeCode } from "./wmo";
 
 export interface Say {

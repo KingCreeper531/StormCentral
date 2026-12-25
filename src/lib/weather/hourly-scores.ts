@@ -7,14 +7,16 @@
  */
 import type { Forecast } from "../api/open-meteo";
 import { solunarForecast, type SolunarForecast, type SolunarPeriod } from "../astro/solunar";
-import { skyPhase, sunCrossings, sunPosition } from "../astro/sun";
+import { sunPosition } from "../astro/sun";
+import { skyPhase, sunCrossings } from "../astro/sun-day";
 import { estimateCeiling, estimateWaterTempC } from "../science/atmosphere";
 import { tendencyAt } from "../science/pressure";
 import type { Translator } from "../i18n/core";
 import { biteIndex, droneFlyability, type BiteIndex, type DroneProfile, type ScoreResult } from "../science/scores";
 import { windAtHeight, type WindSample } from "../science/wind";
 import { mean } from "../utils";
-import { currentHourIndex, hourRange } from "./view";
+import { currentHourIndex } from "./view";
+import { hourRange } from "./day-view";
 import { fallsIn } from "./hour-row";
 
 /** Heights (m) with model wind levels. */

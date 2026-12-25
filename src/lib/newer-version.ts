@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { knownAlerts, qk } from "@/hooks/queries";
 import { useAppStore } from "@/store/app-store";
-import { hasUnsaved } from "@/store/shared-storage";
+import { hasUnsaved } from "@/store/take-settings";
 import { alertCategory, inEffect } from "./alerts";
 import type { AlertsResponse } from "./api/types";
 import { trueNow } from "./feeds/true-time";

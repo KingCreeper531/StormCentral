@@ -13,10 +13,12 @@ import { dayFalls, kindAt, maybeWet, type Falls } from "./day-rain";
 import { fallsIn, skyName } from "./hour-row";
 import { hourWord } from "./hour-word";
 import { intensityOf, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
-import { rainToCome } from "./rain-to-come";
-import { hourSpan, oneStop } from "./say-time";
+import { rainToCome } from "./rain-total";
+import { oneStop } from "./say-time";
+import { hourSpan } from "./say-hours";
 import { convertPrecip, formatters, type PrecipUnit, type UnitPrefs } from "./units";
-import { dayFmtIn, fmtIn, middayOf, todayIndex } from "./view";
+import { dayFmtIn, fmtIn } from "./view";
+import { middayOf, todayIndex } from "./day-view";
 import { describeCode } from "./wmo";
 
 export interface Detail {

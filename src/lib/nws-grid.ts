@@ -7,7 +7,8 @@
  */
 import type { Forecast } from "./api/forecast-shape";
 import { trueNow } from "./feeds/true-time";
-import { sunCrossings, sunPosition } from "./astro/sun";
+import { sunPosition } from "./astro/sun";
+import { sunCrossings } from "./astro/sun-day";
 
 const HOUR = 3600;
 const DAY = 86_400;

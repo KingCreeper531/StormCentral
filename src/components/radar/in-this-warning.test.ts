@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import { Figures, InThisWarning, type Counted } from "./in-this-warning";
 
-vi.mock("@/lib/places/places", async (real) => ({ ...(await real<object>()), SHOWN_KINDS: ["airport", "school", "care", "mobileHomes", "hospital", "emergencyHospital"], insideArea: vi.fn(async () => null), PEOPLE_YEAR: 2020 }));
+vi.mock("@/lib/places/kinds", () => ({ SHOWN_KINDS: ["airport", "school", "care", "mobileHomes", "hospital", "emergencyHospital"] }));
+vi.mock("@/lib/places/places", async (real) => ({ ...(await real<object>()), insideArea: vi.fn(async () => null), PEOPLE_YEAR: 2020 }));
 
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const show = (counted: Counted) => plain(renderToString(createElement(Figures, { counted })));

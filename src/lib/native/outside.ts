@@ -7,7 +7,7 @@
  * or the person's browser.
  */
 import { currentLang } from "@/lib/i18n/use-t";
-import { hasNativePlugin } from "@/lib/platform";
+import { hasNativePlugin } from "@/lib/native/app-shell-facts";
 import { desktopBridge } from "./desktop";
 
 interface OutsidePagePlugin {

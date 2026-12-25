@@ -1,4 +1,5 @@
-import { GITHUB_REPO, hasNativePlugin } from "../platform";
+import { GITHUB_REPO } from "../platform";
+import { hasNativePlugin } from "@/lib/native/app-shell-facts";
 
 /**
  * Update check for the Android app: compares the installed version with the

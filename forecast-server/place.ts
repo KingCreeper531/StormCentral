@@ -3,7 +3,8 @@
  * out of the runs. Pure. Where each value comes from is written down in README.md.
  */
 import type { Forecast, Series } from "../src/lib/api/forecast-shape";
-import { sunCrossings, sunPosition } from "../src/lib/astro/sun";
+import { sunPosition } from "../src/lib/astro/sun";
+import { sunCrossings } from "../src/lib/astro/sun-day";
 import { withDayChances } from "../src/lib/day-chance";
 import { offsetIn } from "../src/lib/nws-grid";
 import { feelsLike, humidity, pressureAt, uvIndex, windAt } from "./air";

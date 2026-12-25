@@ -6,7 +6,8 @@ import { chanceIn, someChance, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
-import { atHour, hourSpan } from "./say-time";
+import { atHour } from "./say-time";
+import { hourSpan } from "./say-hours";
 import { convertTemp, UNIT_PRESETS } from "./units";
 
 // As if the phone were in Norman, so times there carry no zone name.

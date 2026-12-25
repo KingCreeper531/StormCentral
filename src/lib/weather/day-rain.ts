@@ -2,8 +2,8 @@
 import type { Forecast } from "../api/forecast-shape";
 import { isStorm } from "../day-chance";
 import { precipKind, WET_MM } from "./rain-outlook";
-import { rainToCome } from "./rain-to-come";
-import { todayIndex } from "./view";
+import { rainToCome } from "./rain-total";
+import { todayIndex } from "./day-view";
 import { describeCode } from "./wmo";
 
 export type Falls = "rain" | "snow" | "freezing rain" | "rain or snow";

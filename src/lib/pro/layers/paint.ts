@@ -10,7 +10,8 @@
 import type { CutParts } from "../nexrad/protocol";
 import { alignTo, BLOCK, centres, sameGates, worth, type Grid } from "../nexrad/polar";
 import { motionAlongBeam, type SrvMotion } from "../nexrad/srv";
-import { azimuthIndex, groundRange, polarOf, R_EARTH_KM, slantRange, type Sweep } from "../nexrad/sweep";
+import { azimuthIndex, R_EARTH_KM, slantRange, type Sweep } from "../nexrad/sweep";
+import { groundRange, polarOf } from "../nexrad/sweep-read";
 import { UNSURE } from "../../stormy/compiler/layer";
 import type { ReadyLayer } from "./compile";
 import { FIRST_RULE, isRead, LAYER_COLORS, NO_DATA, NO_DATA_RGBA, PER_RULE, readOf, stripeOver, type LayerPicture, type Note, type ReadName } from "./model";

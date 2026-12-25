@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isSnowMap, isSnowThreshold, NOHRSC_SNOW, parseSnowLegend, snowLegendUrl, snowSource, snowThresholdLabel, snowTileUrl, WPC_WINTER } from "./snow";
+import { isSnowMap, isSnowThreshold, NOHRSC_SNOW, snowSource, snowTileUrl, WPC_WINTER } from "./snow";
+import { parseSnowLegend, snowLegendUrl, snowThresholdLabel } from "./snow-legend";
 
 describe("snow maps", () => {
   it("picks WPC's layer for each day and threshold", () => {

@@ -2,7 +2,8 @@
 
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { firstWords, withoutCodes } from "@/lib/alert-text";
+import { withoutCodes } from "@/lib/alert-text";
+import { firstWords } from "@/lib/alert-first-words";
 import { whenLine, whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
@@ -29,7 +30,8 @@ import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
-import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/report-words";
+import { placeName, reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
+import { sourceLabel } from "@/lib/feeds/report-words-more";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";

@@ -2,7 +2,8 @@
 
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
-import { SNOW_THRESHOLDS, snowThresholdLabel } from "@/lib/radar/snow";
+import { SNOW_THRESHOLDS } from "@/lib/radar/snow";
+import { snowThresholdLabel } from "@/lib/radar/snow-legend";
 import type { RadarSettings } from "@/store/app-store";
 import { Segmented } from "../ui/segmented";
 import { SnowLegend } from "./snow-legend";

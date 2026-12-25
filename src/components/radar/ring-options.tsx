@@ -4,7 +4,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { RING_STEPS } from "@/lib/range-rings";
 import type { RadarSettings } from "@/store/app-store";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 
 /** The rings' spacing and bearing lines: one choice for the radar map and every Professional mode panel. */

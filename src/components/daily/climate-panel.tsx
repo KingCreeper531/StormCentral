@@ -1,15 +1,17 @@
 "use client";
 
 import { Thermometer } from "lucide-react";
-import { useClimate, useRecentPrecip } from "@/hooks/queries";
+import { useClimate, useRecentPrecip } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import { isoDateIn, normalPrecipOver, normalPrecipToDate, slotOf, type ClimateTable } from "@/lib/climate";
+import type { ClimateTable } from "@/lib/climate";
+import { isoDateIn, normalPrecipOver, normalPrecipToDate, slotOf } from "@/lib/climate-normals";
 import { rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
-import { dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
+import { dayFmtIn } from "@/lib/weather/view";
+import { middayOf, todayIndex } from "@/lib/weather/day-view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, type PanelProps } from "./chapter";
 

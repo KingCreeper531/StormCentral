@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { drawTile, patternCell, REPEAT, TILE } from "./draw";
-import { cellsOf, MASK_SIZE } from "./mask";
+import { MASK_SIZE } from "./mask";
+import { cellsOf } from "./mask-pack";
 import { ZONE } from "./shown";
 
 const square = (paint: (x: number, y: number) => number) => {

@@ -299,7 +299,7 @@ describe("without a connection the lists on Radar say so: a question only waits 
 
 /**
  * Two sentences of Daily's that say "none" of the whole surroundings without waiting to hear who warns for the place
- * (lib/abroad `usListTells`): in the 48 states that's known. Each still waits for its own list.
+ * (lib/abroad-words `usListTells`): in the 48 states that's known. Each still waits for its own list.
  */
 describe("in the 48 states no word is needed from the weather service, but one from the list itself", () => {
   const fires = [qk.wildfires(place), { fires: [], radiusKm: 250 }] as const;

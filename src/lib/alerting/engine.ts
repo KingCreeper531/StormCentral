@@ -17,14 +17,16 @@ import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
-import { currentHourIndex, todayIndex } from "../weather/view";
+import { currentHourIndex } from "../weather/view";
+import { todayIndex } from "../weather/day-view";
 import { canadaNotification } from "./canada-words";
 import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { dangerLevel, floodLevel, forget, goneForGood, isAnothers, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
+import { dangerLevel, floodLevel, isOver, LEVELS, newsFor, remember, type Missing, type News, type Spots, type Told } from "./told";
+import { forget, goneForGood, isAnothers, sinceTold, spotTold } from "./told-more";
 import { spotOf, watchedPlaces } from "./watch";
 
 export interface EngineIO {

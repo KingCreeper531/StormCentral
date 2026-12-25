@@ -26,7 +26,7 @@ it("lets long links and buttons wrap when the text is very large, so the page ne
 });
 
 it("breaks a long word in a switch's name before it pushes the switch off a small phone", () => {
-  expect(readFileSync(path.join(root, "ui/misc.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
+  expect(readFileSync(path.join(root, "ui/toggle.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
 });
 
 it("keeps the button beside a section's heading on the page: its box can't be wider than the section", () => {

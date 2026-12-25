@@ -4,11 +4,11 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const show = async (kinds: string[]) => {
   vi.resetModules();
-  vi.doMock("@/lib/places/places", () => ({ SHOWN_KINDS: kinds }));
+  vi.doMock("@/lib/places/kinds", () => ({ SHOWN_KINDS: kinds }));
   const { SignPicker } = await import("./sign-picker");
   return renderToString(createElement(SignPicker, { value: ["school"], onChange: () => {} }));
 };
-afterEach(() => vi.doUnmock("@/lib/places/places"));
+afterEach(() => vi.doUnmock("@/lib/places/kinds"));
 
 it("has a switch for each kind there is a list for, and nothing at all without lists", async () => {
   const html = await show(["airport", "school", "hospital", "emergencyHospital"]);

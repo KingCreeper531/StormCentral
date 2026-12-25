@@ -11,7 +11,7 @@ import type { Forecast } from "./api/open-meteo";
 import { sunPosition } from "./astro/sun";
 import { type About, spellOf } from "./cold";
 import { fToC } from "./weather/units";
-import { todayIndex } from "./weather/view";
+import { todayIndex } from "./weather/day-view";
 
 const KELVIN = 273.15;
 const STEFAN = 5.6696e-8;

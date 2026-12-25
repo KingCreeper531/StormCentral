@@ -8,12 +8,13 @@
  */
 import type { NearAlert } from "./abroad";
 import { sunPosition } from "./astro/sun";
-import { CELL_OLD_MS, cellSeverity } from "./feeds/cell-track";
+import { CELL_OLD_MS } from "./feeds/cell-track";
+import { cellSeverity } from "./feeds/cell-path";
 import type { StormCell } from "./feeds/storm-cells";
 import { bearingDeg, compassWord, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { placeInSentence } from "./opening";
-import { isRotating, placeNow } from "./rotation-rule";
+import { isRotating, placeNow } from "./rotation-told";
 import { EDGE_KM } from "./storm-course";
 import { slabLevel } from "./warning-advice";
 

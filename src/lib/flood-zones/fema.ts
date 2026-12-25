@@ -1,4 +1,5 @@
-import { femaMaps, latOf, lonOf, type Mask, MASK_SIZE, unmapped } from "./mask";
+import { type Mask, MASK_SIZE } from "./mask";
+import { femaMaps, latOf, lonOf, unmapped } from "./mask-pack";
 import { type Zone, ZONE } from "./shown";
 
 /**

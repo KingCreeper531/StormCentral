@@ -1,5 +1,5 @@
 import { moonIllumination, moonPosition } from "./moon";
-import { sunCrossings } from "./sun";
+import { sunCrossings } from "./sun-day";
 
 /**
  * Solunar theory (Knight, 1926): fish & game are most active when the moon is

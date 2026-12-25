@@ -7,7 +7,7 @@ import { airEstimate } from "@/lib/broadcast/estimate";
 import { airTime, timeWords } from "@/lib/broadcast/model";
 import { useT } from "@/lib/i18n/use-t";
 import type { PathPlace } from "@/lib/storm-path";
-import { cellHeading } from "@/lib/feeds/cell-track";
+import { cellHeading } from "@/lib/feeds/cell-path";
 import { tvsCells } from "@/lib/tvs-marks";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive, useMapContext } from "../map/map-view";
