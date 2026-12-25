@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { OWN_MAP_URL } from "./src/lib/own-map/address";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -44,7 +43,7 @@ const CONNECT = [
   "https://s3.amazonaws.com",
   "https://*.cartocdn.com",
   // Our own background map (lib/own-map), where it's built to.
-  new URL(OWN_MAP_URL).origin,
+  ...(process.env.NEXT_PUBLIC_OWN_MAP_URL ? [new URL(process.env.NEXT_PUBLIC_OWN_MAP_URL).origin] : []),
   "https://api.maptiler.com",
   "https://api.bigdatacloud.net",
   // Android app: in-app update check against GitHub Releases; add-on search.
