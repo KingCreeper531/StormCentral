@@ -75,3 +75,5 @@ Six columns more than in the other files: `net_place`, `net_place_max30` the net
 ## `reserve-140.parquet`: for the keeper only
 
 **For the keeper only; the reserve for the joined version, not for learning, choosing or counting.** The 140 open days of 2023 to 2025 within two days of an exam day (`reserve-140.txt`), scored by the fold models of the 420 newer days, which learned nothing from them. Columns as above, places at the list's own place, no outcomes.
+
+Rows with a first chance of 0.004 or more in either version (`second` or `second6`, 0 where that version has none).
