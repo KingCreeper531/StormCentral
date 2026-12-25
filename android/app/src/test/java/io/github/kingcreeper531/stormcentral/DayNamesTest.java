@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a day is called, here and on the page: 40 made-up days with rain, snow, ice and thunder in them, written by
+ * What a day is called, here and on the page: 42 made-up days with rain, snow, ice and thunder in them, written by
  * src/lib/day-danger.test.ts with the page's words. From the stored forecast, now and hours later, and from hours of our own.
  */
 public class DayNamesTest {
@@ -70,6 +70,8 @@ public class DayNamesTest {
             StoredForecast.course(t, 99, left, -18_000, d.getLong("now"));
             // A forecast of our own names unlikely hours too: it hasn't put the sky in their place.
             if (d.optBoolean("faint")) continue;
+            // Thunder or ice that only the day itself has isn't in its hours.
+            if (d.optBoolean("own")) continue;
             if ((!known && t.code == 99) || (t.runs.length == 0 && d.getInt("code") > 50)) continue;
             assertEquals("day " + i, d.getInt("code"), t.code);
             assertEquals("day " + i, d.getString("what"), t.what);

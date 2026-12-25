@@ -63,14 +63,22 @@ describe("600 made-up days with everything in them", () => {
   /** The same file is read by DayNamesTest.java: the code, the words and the chance's kind, from the hours and from what's stored. */
   it("is what Android's own words are tested with", async () => {
     const some = days.filter((d) => d.k === 0 && d.source === "us").slice(0, Number(process.env.JAVA_DAYS ?? 40));
-    const of = some.map(({ f, now }) => {
+    // Two days more: rain from 9 AM, both from noon, heavy snow from 3 PM, and thunder or ice that only the day itself has.
+    const { f: any, now: then } = days.find((d) => d.k === 0 && d.source === "us" && d.now < (MIDNIGHT + 8 * 3600) * 1000 && !d.hole)!;
+    const codes = any.hourly.time.map((_, i) => (i > 9 && i <= 12 ? 63 : i > 12 && i <= 15 ? 68 : i > 15 && i <= 19 ? 75 : 3));
+    const made = [95, 66].map((code) => {
+      const fall = (rain: number, dry: number) => codes.map((c) => (c > 50 ? rain : dry));
+      const f = { ...any, codes: undefined, hourly: { ...any.hourly, code: codes, precipProb: fall(90, 3), precip: fall(1.5, 0), snowfall: codes.map((c) => (c === 75 ? 2 : 0)) }, daily: { ...any.daily, code: [code, ...any.daily.code.slice(1)] } };
+      return { f: withDayChances(f, null, then), now: then, own: true };
+    });
+    const of = [...some.map((d) => ({ ...d, own: false })), ...made].map(({ f, now, own }) => {
       const at = f.hourly.time.flatMap((t, i) => (t * 1000 > now && t <= f.daily.time[1]! ? [i] : []));
       const s = storedForecast(f, f, now);
       const later = Math.min(now + 3 * 3_600_000, f.daily.time[1]! * 1000 - 60_000);
       const words = (when: number, lang: "en" | "es") => briefingText(withDayChances(f, null, when), cfg(lang), when).split(/ (?=High|Máxima)/)[0]!;
       const { kind } = dayFalls(f, 0, now);
       return JSON.stringify({
-        now: Math.round(now), ...(dayCourse(f, 0, now)?.runs.some((r) => r.faint) && { faint: true }), later: Math.round(later), code: f.daily.code[0], what: kind, en: words(now, "en"), es: words(now, "es"), then: words(later, "en"), entonces: words(later, "es"),
+        now: Math.round(now), ...(dayCourse(f, 0, now)?.runs.some((r) => r.faint) && { faint: true }), ...(own && { own }), later: Math.round(later), code: f.daily.code[0], what: kind, en: words(now, "en"), es: words(now, "es"), then: words(later, "en"), entonces: words(later, "es"),
         // From when (seconds after midnight), code, chance, mm, cm.
         hours: at.map((i) => [f.hourly.time[i]! - MIDNIGHT - 3600, f.hourly.code[i] ?? -1, f.hourly.precipProb[i], f.hourly.precip[i], f.hourly.snowfall[i]]),
         stored: { utcOffsetSeconds: s.utcOffsetSeconds, days: s.days.slice(0, 1), hours: s.hours.filter((h) => Date.parse(h.time) <= later) },
