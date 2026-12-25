@@ -56,8 +56,8 @@ export const ALERTS: Record<string, string> = {
   "{warnings} for {n} places": "{warnings} para {n} lugares",
   "{n} notification sent": "{n} notificación enviada",
   "{n} notifications sent": "{n} notificaciones enviadas",
-  "the National Weather Service doesn't cover {place}": "el Servicio Meteorológico Nacional no cubre {place}",
-  "warnings for {place} failed": "fallaron los avisos para {place}",
+  "the National Weather Service doesn't cover {place}": "el Servicio Nacional de Meteorología no cubre {place}",
+  "warnings for {place} failed": "no se pudieron comprobar los avisos para {place}",
   "the lightning check failed": "falló la comprobación de rayos",
   "spotter reports failed": "fallaron los reportes de observadores",
   "the morning briefing failed": "falló el resumen matutino",
@@ -238,7 +238,7 @@ export const ALERTS: Record<string, string> = {
   "Look here again before a night with storms: this only shows how the phone is set right now. Leave it on the charger, as Battery Saver can turn on by itself.":
     "Vuelve a mirar aquí antes de una noche con tormentas: esto solo muestra cómo está configurado el teléfono ahora. Déjalo cargando, porque el Ahorro de batería puede activarse solo.",
   "Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.":
-    "Deja activadas las alertas de emergencia inalámbricas en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
+    "Deja activadas las Alertas Inalámbricas de Emergencia en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
   "Rings for: {places}": "Suena por: {places}",
   "This alarm needs Android 8 or newer.": "Esta alarma necesita Android 8 o posterior.",
   "In the way right now: {n}": "Impedimentos ahora mismo: {n}",

@@ -69,7 +69,7 @@ final class Lang {
                 {"Storm Surge Watch", "Vigilancia de marejada ciclónica"},
                 {"Winter Storm Warning", "Aviso de tormenta invernal"},
                 {"Winter Storm Watch", "Vigilancia de tormenta invernal"},
-                {"Winter Weather Advisory", "Advertencia de tiempo invernal"},
+                {"Winter Weather Advisory", "Advertencia de condiciones invernales"},
                 {"Blizzard Warning", "Aviso de ventisca"},
                 {"Snow Squall Warning", "Aviso de turbonada de nieve"},
                 {"Lake Effect Snow Warning", "Aviso de nieve por efecto de lago"},
@@ -109,9 +109,9 @@ final class Lang {
                 {"Gale Watch", "Vigilancia de vientos de galerna"},
                 {"Storm Warning", "Aviso de tormenta"},
                 {"Beach Hazards Statement", "Comunicado de peligros en la playa"},
-                {"Rip Current Statement", "Comunicado de corrientes de resaca"},
-                {"High Surf Advisory", "Advertencia de oleaje alto"},
-                {"High Surf Warning", "Aviso de oleaje alto"},
+                {"Rip Current Statement", "Comunicado de corrientes marinas"},
+                {"High Surf Advisory", "Advertencia de oleaje fuerte"},
+                {"High Surf Warning", "Aviso de oleaje fuerte"},
         };
         for (String[] p : pairs) EVENTS.put(p[0], p[1]);
     }
