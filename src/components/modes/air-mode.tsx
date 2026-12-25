@@ -347,7 +347,7 @@ function AirMode() {
                 thresholds={[{ value: 100, label: t("Limit for sensitive groups"), color: USG_COLOR }]}
                 series={[aqiBars]}
               />
-              <div className="mt-4 border-t border-line pt-3">
+              {view.idx.some((k) => a.hourly.uv[k] != null) && <div className="mt-4 border-t border-line pt-3">
                 <p className="note mb-1">{t("UV index")}</p>
                 <TimeSeriesChart
                   ariaLabel={t("UV index, next 48 hours")}
@@ -367,7 +367,7 @@ function AirMode() {
                     },
                   ]}
                 />
-              </div>
+              </div>}
             </>
           ) : (
             <Skeleton className="h-72" />

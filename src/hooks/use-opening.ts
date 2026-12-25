@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { FrameTone } from "@/components/shell/frame-tone";
 import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
-import { warnedByCanada } from "@/lib/canada";
+import { isMexicanZone, warnedByCanada } from "@/lib/canada";
 import { isExample } from "@/lib/first-visit";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
@@ -151,6 +151,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const partial = local.data?.partial;
   const othersAt = othersTold && trueTime(othersTold);
   const inCanada = uncovered && warnedByCanada(loc, timeZone);
+  const mexico = uncovered && isMexicanZone(timeZone);
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
@@ -187,10 +188,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, mexico, storms, passing, turning, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, mexico, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));

@@ -14,6 +14,9 @@ describe("the credit under the forecast", () => {
   it("says that it fills the gaps in Google's forecast", () => {
     expect(at({ source: "google" })).toBe("Google's forecast, with gaps filled from {name}, {licence}");
   });
+  it("names Environment Canada and its license, as that asks", () => {
+    expect(at({ source: "eccc", us: false, lat: 43.7, lon: -79.4 })).toBe("Data source: {canada} ({license})");
+  });
   it("isn't there for the National Weather Service's own", () => {
     expect(at({ source: "nws" })).toBeNull();
   });
