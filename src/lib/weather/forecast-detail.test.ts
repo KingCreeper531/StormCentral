@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
 import { translator } from "../i18n/core";
-import { dayDetail, dayLimit, hourDetail, hourLimit } from "./forecast-detail";
+import { dayLimit } from "./amounts";
+import { dayDetail, hourDetail, hourLimit } from "./forecast-detail";
 import { hourWord } from "./hour-word";
 import { UNIT_PRESETS } from "./units";
 import { skyName } from "./hour-row";
@@ -79,7 +80,7 @@ describe("a tapped hour", () => {
     expect(text(hourDetail(f, 12, at))).toMatch(/^Now: Rain \| 30% chance of rain from noon to 1 PM\./);
   });
   it("in Spanish and in millimetres", () => {
-    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| Si llueve, por lo general no más de 5 mm\. .*desde el sur/);
+    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| De ligera a moderada, según el pronóstico\. \| Si llueve, por lo general no más de 5 mm\. .*desde el sur/);
   });
   it("gives no amount where none is known by the hour, and no 0%", () => {
     expect(at3({ source: "nws" })).not.toMatch(/ in\b/);
@@ -99,8 +100,8 @@ describe("a tapped day", () => {
   const day = (i: number, s?: Shape) => text(dayDetail(forecast(s), i, say()));
   it("has the whole day's rain, today only what is to come", () => {
     // 12 hours of 1 mm are left of today.
-    expect(day(0)).toBe("Today: Rain | 87% chance of rain in the rest of the day. | Usually no more than 0.75 in. | High 59°, low 41°. | Wind up to 13 mph, gusts to 27 mph.");
-    expect(day(1, { pop: 30 })).toContain("Friday, December 25: Rain | 30% chance of rain. | If it rains, usually no more than 1.5 in.");
+    expect(day(0)).toBe("Today: Rain | 87% chance of rain in the rest of the day. | Mostly light. | The forecast has about 0.5 in. | Usually no more than 0.75 in. | High 59°, low 41°. | Wind up to 13 mph, gusts to 27 mph.");
+    expect(day(1, { pop: 30 })).toContain("Friday, December 25: Rain | 30% chance of rain. | Mostly light. | The forecast has about 0.9 in. | If it rains, usually no more than 1.5 in.");
   });
   it("a trace of snow doesn't take the rain's amount away, real snow does", () => {
     const f = forecast({ pop: 30 });
