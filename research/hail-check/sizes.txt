@@ -1,0 +1,9 @@
+big 12 hours, reports 3/4 up 226 1 up 204 2 up 9 always 1.25 off 7.62 mm
+small 10 hours, reports 3/4 up 82 1 up 67 2 up 5 always 1.25 off 7.79 mm
+all 308 always 1.25 off 7.66 mm = 0.30 inch
+
+The 12 earlier hours (height/code/cases.py draws them again, set exam):
+12 cases, 256 reports of 1.0 inch and more, within 3 km
+noaa             0.5%:71.9 1%:91.0 2%:97.7 3%:98.4 5%:98.8 8%:99.2 | mean 92.9, against noaa +0.0 (+0.0 to +0.0), better/worse in 0/0 cases | size: corr 0.08, error 16.9 mm, shows 41 for 39
+fill1            0.5%:82.0 1%:94.1 2%:97.7 3%:99.2 5%:99.2 8%:99.6 | mean 95.3, against noaa +2.5 (+0.6 to +3.6), better/worse in 7/2 cases | size: corr 0.12, error 24.2 mm, shows 55 for 39
+280 reports from 3/4 inch, 256 from 1 inch, 63 of 2 inches and more; always 1.25 inch off 12.63 mm
