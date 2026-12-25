@@ -19,10 +19,24 @@ final class StormRules {
     /** The same storm isn't announced twice for a place within this long. */
     private static final long REPEAT_MS = 90 * 60_000L;
     private static final int TORNADO_SIGNATURE = 10;
+    private static final int LIKE_HAIL_DBZ = 58;
 
     /** How dangerous the radar makes a storm look (stormDanger in lib/alerting/extras.ts). */
     static int danger(JSONObject s) {
-        return WarningRules.str(s, "tvs").isEmpty() ? s.optInt("level", 0) : TORNADO_SIGNATURE;
+        if (!WarningRules.str(s, "tvs").isEmpty()) return TORNADO_SIGNATURE;
+        int level = s.optInt("level", 0);
+        // Hail nobody could look for isn't none (dangerWith in lib/feeds/cell-track.ts).
+        return level < 2 && s.optBoolean("hailUnseen") && !s.isNull("maxDbz") && s.optDouble("maxDbz", 0) >= LIKE_HAIL_DBZ ? 2 : level;
+    }
+
+    /** Its minutes don't hold: a storm told for its rain alone (the server says which), more than 15 minutes off (isVague in lib/only-rain.ts). */
+    static boolean vague(JSONObject s) {
+        return s.optBoolean("onlyRain") && s.optInt("etaMin", 0) > 15;
+    }
+
+    /** Of those: up to 30 minutes off its rain often comes well before (maybeSoon in lib/only-rain.ts). */
+    static boolean maybeSoon(JSONObject s) {
+        return s.optInt("etaMin", 0) <= 30;
     }
 
     /** When a storm or lightning was announced: [time, how dangerous it looked, where], or only the time from versions before that was kept. */

@@ -6,6 +6,7 @@
 import type { StormCell } from "./feeds/storm-cells";
 import { CELL_OLD_MS, type CellLevel } from "./feeds/cell-track";
 import { cellEta, cellHeading, cellSeverity } from "./feeds/cell-path";
+import { cellDanger, dangerWith, hailUnseen } from "./feeds/hail-unseen";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 import type { StormWarned } from "./rotation-rule";
 import { isClear, isRotating, placeNow, rotationTold } from "./rotation-told";
@@ -45,6 +46,12 @@ export interface IncomingStorm {
   lon: number;
   /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
   unwarned?: true;
+  /** Too far from every radar that lists it to tell hail: nobody may read "none" there. */
+  hailUnseen?: true;
+  /** By one of its entries it's over the place or right beside it already (`stormOver`): when the radar saw it, epoch ms. A slow one has an arrival all the same, of its middle. */
+  over?: number;
+  /** It's told for its rain alone (lib/only-rain): the page says so by the warnings it has, the server for the notifications. */
+  onlyRain?: true;
   /** From the server, for the notifications: it turns, but not so that it may lead as a rotating storm (`turning` has it too). */
   turns?: true;
 }
@@ -81,6 +88,8 @@ export interface PassingStorm {
   lon: number;
   /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
   unwarned?: true;
+  hailUnseen?: true;
+  over?: number;
 }
 
 export interface StormEtaResponse {
@@ -97,6 +106,12 @@ export interface StormEtaResponse {
   turning?: (IncomingStorm | PassingStorm)[];
   /** A strong storm is over the place or right beside it (`stormOver`): when the radar saw it, epoch ms. It has no arrival any more. */
   over?: number;
+  /** Where those are now. */
+  overAt?: LatLon[];
+  /** A strong storm is within `PASS_KM` of the place now: one that was due here may still be. */
+  near?: boolean;
+  /** A strong storm was over the place (then), due here (then), or near it by the last scan of a radar that has stopped sending (lib/silent-radar). */
+  lost?: { over?: number; due?: number };
   /** When the radar data was fetched. */
   updated: string;
 }
@@ -105,16 +120,22 @@ export interface StormEtaResponse {
 export const isNotableCell = (c: Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb" | "maxDbz">) =>
   cellSeverity(c) >= 1 || (c.maxDbz ?? 0) >= STRONG_DBZ;
 
+const danger = (s: { level: CellLevel; hailUnseen?: true; maxDbz: number | null }) => dangerWith(s.level, !!s.hailUnseen, s.maxDbz);
+
 /** The next one, then the most dangerous, in order of time: behind five ordinary storms a tornado signature was cut off, from the page and the notifications. */
-function worth<T extends { level: CellLevel }>(soonest: readonly T[], limit: number): T[] {
-  const kept = new Set([...soonest.slice(0, 1), ...soonest.slice(1).sort((a, b) => b.level - a.level)].slice(0, limit));
+function worth<T extends { level: CellLevel; hailUnseen?: true; maxDbz: number | null }>(soonest: readonly T[], limit: number): T[] {
+  const kept = new Set([...soonest.slice(0, 1), ...soonest.slice(1).sort((a, b) => danger(b) - danger(a))].slice(0, limit));
   return soonest.filter((s) => kept.has(s));
 }
 
-/** When a radar last saw a notable cell that, moved on to where it is now, is over the place or right beside it (epoch ms); nothing without one. */
-export function stormOver(cells: readonly StormCell[], p: LatLon, now: number): number | undefined {
-  const seen = cells.filter((c) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= OVER_KM).map((c) => Date.parse(c.time));
-  return seen.length ? Math.max(...seen) : undefined;
+/** Whether a notable cell, moved on to where it is now, is over the place or right beside it. `km`: or this near. */
+const isOver = (c: StormCell, p: LatLon, now: number, km = OVER_KM) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= km;
+const lastSeen = (cells: readonly StormCell[]) => Math.max(...cells.map((c) => Date.parse(c.time)));
+
+/** The strong storms over the place, and whether one is near: those parts of an answer (`StormEtaResponse`). */
+export function overhead(cells: readonly StormCell[], p: LatLon, now: number): Pick<StormEtaResponse, "over" | "overAt" | "near"> {
+  const over = cells.filter((c) => isOver(c, p, now));
+  return { ...(over.length > 0 && { over: lastSeen(over), overAt: over.map((c) => placeNow(c, now)).map(({ lat, lon }) => ({ lat, lon })) }), near: cells.some((c) => isOver(c, p, now, PASS_KM)) };
 }
 
 /** Farther than this no storm comes within the hour. */
@@ -126,10 +147,12 @@ interface Storm extends StormCell {
   also: string[];
   /** How its rotation is told: by the entry that shows it most. Its `tvs` and `meso` are that one's. */
   told: ReturnType<typeof rotationTold>;
+  hailUnseen: boolean;
+  over: number | null;
 }
 
 const worst = (cells: readonly StormCell[]): StormCell | undefined =>
-  [...cells].sort((a, b) => cellSeverity(b) - cellSeverity(a) || (b.maxHailIn ?? 0) - (a.maxHailIn ?? 0) || (b.maxDbz ?? 0) - (a.maxDbz ?? 0) || Date.parse(b.time) - Date.parse(a.time) || a.id.localeCompare(b.id))[0];
+  [...cells].sort((a, b) => cellDanger(b) - cellDanger(a) || (b.maxHailIn ?? 0) - (a.maxHailIn ?? 0) || (b.maxDbz ?? 0) - (a.maxDbz ?? 0) || Date.parse(b.time) - Date.parse(a.time) || a.id.localeCompare(b.id))[0];
 const most = (all: readonly (number | null)[]) => all.reduce((x, y) => (x == null || y == null ? (x ?? y) : Math.max(x, y)), null);
 
 /**
@@ -152,6 +175,9 @@ function storms(cells: readonly StormCell[], p: LatLon, now: number, warned: Sto
       maxHailIn: most(all.map((c) => c.maxHailIn)),
       maxDbz: most(all.map((c) => c.maxDbz)),
       severeHailProb: most(all.map((c) => c.severeHailProb)),
+      hailProb: most(all.map((c) => c.hailProb)),
+      hailUnseen: all.every(hailUnseen),
+      over: all.some((c) => isOver(c, p, now)) ? lastSeen(all.filter((c) => isOver(c, p, now))) : null,
       also: all.filter((c) => c !== one).map((c) => c.id),
       told: turns ? rotationTold(turns, now, warned) : null,
     };
@@ -189,6 +215,8 @@ function arriving(all: readonly Storm[], p: LatLon, now: number, warned: StormWa
       lat: c.lat,
       lon: c.lon,
       ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
+      ...(c.hailUnseen && { hailUnseen: true }),
+      ...(c.over != null && { over: c.over }),
     });
   }
   return worth(out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level), limit);
@@ -230,6 +258,8 @@ function goingBy(all: readonly Storm[], p: LatLon, now: number, warned: StormWar
       lat: c.lat,
       lon: c.lon,
       ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
+      ...(c.hailUnseen && { hailUnseen: true }),
+      ...(c.over != null && { over: c.over }),
     });
   }
   return worth(out.sort((a, b) => a.passesInMin - b.passesInMin || b.level - a.level), limit);

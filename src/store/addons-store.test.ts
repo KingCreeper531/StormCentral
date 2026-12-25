@@ -72,3 +72,16 @@ describe("a plugin's Show on maps", () => {
     expect(store().plugins.at(-1)).toMatchObject({ enabled: true, hidden: [] });
   });
 });
+
+it("gives whoever has one of our own plugins its newest version after the start, with what they chose kept", async () => {
+  const old = { ...boundaries, version: "1.0.0", layers: boundaries.layers.map((l) => ({ ...l, name: `old ${l.name}` })) };
+  const other = { ...old, id: "https://raw.githubusercontent.com/someone/else/main/stormcentral.json" };
+  useAddonsStore.setState({ plugins: [old, other].map((p) => ({ ...p, enabled: true, opacity: 0.5, hidden: ["counties"] })) });
+  await updateBundled();
+  expect(mine()).toMatchObject({ version: boundaries.version, layers: boundaries.layers, enabled: true, opacity: 0.5, hidden: ["counties"] });
+  expect(store().plugins[1]).toMatchObject(other);
+  // Nothing newer: nothing changes.
+  const before = store().plugins;
+  await updateBundled();
+  expect(store().plugins).toBe(before);
+});
