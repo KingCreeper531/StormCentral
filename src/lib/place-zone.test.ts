@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aleutian, writtenElsewhere, zoneOfAlerts } from "./place-zone";
+import { ownZone, writtenElsewhere, zoneOfAlerts } from "./place-zone";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const zone = (sent: string, place = NORMAN, source?: "nws" | "eccc") => zoneOfAlerts([{ sent, source }], place);
@@ -32,8 +32,14 @@ describe("the zone in an alert's own times", () => {
     // Dutch Harbor goes by Anchorage's.
     expect(zone("2026-12-22T21:45:00-09:00", { lat: 53.89, lon: -166.54 })).toBe("America/Anchorage");
     expect(writtenElsewhere([{ sent: "2026-12-22T21:45:00-09:00" }], "America/Adak")).toBe(false);
-    expect(aleutian("America/Anchorage", adak)).toBe("America/Adak");
-    expect(aleutian("America/Chicago", NORMAN)).toBe("America/Chicago");
+    expect(ownZone("America/Anchorage", adak)).toBe("America/Adak");
+    expect(ownZone("America/Chicago", NORMAN)).toBe("America/Chicago");
+  });
+
+  it("is Puerto Rico's own in San Juan's harbor, where the weather service says New York's", () => {
+    expect(ownZone("America/New_York", { lat: 18.47, lon: -66.11 })).toBe("America/Puerto_Rico");
+    expect(ownZone("America/St_Thomas", { lat: 18.34, lon: -64.93 })).toBe("America/St_Thomas");
+    expect(ownZone("America/New_York", { lat: 25.76, lon: -80.19 })).toBe("America/New_York");
   });
 
   it("isn't told in the hour when a zone that has gone back reads like the next one, which hasn't yet", () => {

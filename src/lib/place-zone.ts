@@ -5,17 +5,24 @@
 import type { WeatherAlert } from "./api/types";
 import { haversineKm, type LatLon } from "./geo";
 
+const inCaribbean = ({ lat, lon }: LatLon) => lat < 20 && lon > -70;
+
 /**
- * The Aleutians west of 169.5° W keep Hawaii's time with daylight saving ("America/Adak"). The weather service says
- * "America/Anchorage" there and writes its warnings by it, its office's own clock: an hour ahead of who lives there.
+ * The zone the weather service names for a place, put right where it's an hour off.
+ * - The Aleutians west of 169.5° W keep Hawaii's time with daylight saving ("America/Adak"). It says "America/Anchorage"
+ *   there and writes its warnings by it, its office's own clock: an hour ahead of who lives there.
+ * - Off Puerto Rico and in San Juan's harbor, where the city's point ends up when it's rounded, it says "America/New_York".
  */
-export const aleutian = (zone: string | undefined, { lat, lon }: LatLon): string | undefined => (zone === "America/Anchorage" && lat < 56 && (lon < -169.5 || lon > 170) ? "America/Adak" : zone);
+export function ownZone(zone: string | undefined, place: LatLon): string | undefined {
+  if (zone === "America/Anchorage" && place.lat < 56 && (place.lon < -169.5 || place.lon > 170)) return "America/Adak";
+  return zone === "America/New_York" && inCaribbean(place) ? "America/Puerto_Rico" : zone;
+}
 
 /** Where the NWS warns, except the two below. */
 const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "Pacific/Guam", "Pacific/Pago_Pago"];
 
 /** In summer Arizona's clock reads like California's, and Puerto Rico's like New York's: the zone to try first there. */
-const first = ({ lat, lon }: LatLon) => (lat < 20 && lon > -70 ? "America/Puerto_Rico" : lat < 37 && lon > -114.8 && lon < -109 ? "America/Phoenix" : null);
+const first = (p: LatLon) => (inCaribbean(p) ? "America/Puerto_Rico" : p.lat < 37 && p.lon > -114.8 && p.lon < -109 ? "America/Phoenix" : null);
 
 const clocks = new Map<string, Intl.DateTimeFormat>();
 /** What a clock in the zone reads: "19:21". */
@@ -50,7 +57,7 @@ export function zoneOfAlerts(alerts: readonly Sent[], place: LatLon): string | u
     const here = first(place);
     if (here && reads(here, w.at) === w.clock) return here;
     const [zone, another] = ZONES.filter((z) => reads(z, w.at) === w.clock);
-    if (zone && !another) return aleutian(zone, place);
+    if (zone && !another) return ownZone(zone, place);
   }
   return undefined;
 }
