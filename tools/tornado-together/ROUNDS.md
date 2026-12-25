@@ -261,3 +261,17 @@ Path 2's version 4 (tornado-tables 78bef7c3), 232 shared open days, 1,743 tornad
 **What follows, by the plan:** path 1 freezes idea 6 alone. These 232 days are used up for the join. The reserve hasn't been touched and stays closed.
 
 `counted/`: the days and each list's rows from a chance of 0.2 on, for `gain.py`. The levels at 2.7 marks a day lie between 0.46 and 0.53, and the cut file for path 1 against the line gives exactly the same count as the full one.
+
+## A lead, named for a later count (2026-12-25, 06:57 UTC, before that count)
+By GAIN.md's rule 5, once more, unchanged, on days that nobody has looked at for it.
+- **What:** `line` as counted this morning, against idea 6 alone. **The number: right marks at 5 a day.** 8 a day is shown and decides nothing.
+- **Learned from** the 232 days of `counted/days.txt` and nothing else, leaving out for each judged day the days within 3 of it. Path 2 is `blend` of version 4 or, if that is what goes on by then, a later version, named before the count.
+- **Days:** those of `storms/newer-days.txt` that path 2 hadn't read by version 4 (188), once it has read them all. Not the reserve.
+- **It counts if** the 90% range lies above zero there too, and the middle also without the three biggest days. At 5 marks a day the four limits of RULES.md have to be looked at anew; this says nothing about them.
+
+## Where the two paths differ on the used days: what will be looked at (06:57 UTC, before looking)
+Asked by the main session, only to know what a second opinion would have to bring. No model, no choice, no new day: the 232 days, idea 6 and `blend` alone, each at 2.7 marks a day.
+- **Tornadoes** found by both, only one, neither. **Wrong marks** that both make (same storm, `together` in `differ.py`) or only one.
+- **For each:** EF2 and stronger, length of the path; distance to the nearest radar; hour by the sun; winter half of the year; a tornado warning in force at the place and time; the listed storm there (within 15 km, the last 10 minutes): its rotation rank, its speed; and by the nearest radar's list, whether other storms of 45 dBZ or more stand within 75 km: alone (none or one), in a row (five or more, their spread at least 2.5 times longer than wide), or in a group. That is a rough measure of a line. Wrong marks also: a tornado within 25 km and an hour.
+- **How close the other path was:** its highest chance within 10 km in the half hour before, against its own level.
+- 90% ranges over blocks of 5 days for the difference between "only path 1" and "only path 2". With so many rows some will stand out by chance.
