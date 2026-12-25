@@ -75,3 +75,26 @@ Both sides count, the strong echo on the left at least as much as the free side 
 - "net-line" learned here again is the published one: largest difference 0.0004.
 - The weight of `end` in the five folds: -0.40, -0.44, -0.36, -0.31, -0.37; the others hardly move.
 - Counted with `gain.py` of tornado-look-test at ad8b619.
+
+## Why doesn't it help? (rule, 00:28 UTC, after the count; only explains, only the 140 choosing days)
+`where.py`: the gate's own fit for `end`, once for rows with a chance of 0.01 to 0.1 and once for 0.1 and more (marks at 2.7 a day begin at about 0.23, too few rows there alone). If `end` works below and not above, that is why.
+
+**Its result: no, that isn't why.** Odds for a standard deviation of `end`: 0.65 (0.53 to 0.81) at a chance of 0.01 to 0.1 (34,317 rows, 608 with a tornado), 0.66 (0.55 to 0.80) at 0.1 and more (1,964 rows, 243 with one). So on the choosing days it works where the higher chances are, too. Why the marks don't get better stays open. What is known: 4,211 of the 4,881 rows above the old level are also above the new one, so only a small part of the marks can change; the gate looks only at tornadoes that haven't begun, and half of the right marks are about ones that have. Whether `end` is weaker on the 280 days was not looked at.
+
+## Result of try 1, counted once: NO
+280 days that chose nothing, 1,080 tornadoes, 2.7 marks a day, both moved by `at_tornado`.
+
+| | net-line | with `end` | difference, 99.5% range | 90% range | without the 3 biggest days, 90% |
+|---|---|---|---|---|---|
+| **right marks (the one number)** | 286 (37.9 of 100) | 283 (37.4 of 100) | **-3 (-24 to +16)** | -15 to +9 | -1 (-11 to +9) |
+| to come | 139 | 140 | +1 (-14 to +14) | -7 to +9 | +1 (-7 to +8) |
+| on the ground | 116 | 111 | -5 (-22 to +11) | -15 to +5 | -5 (-13 to +2) |
+| over | 31 | 32 | +1 (-14 to +16) | -8 to +10 | +3 (-5 to +11) |
+| before a warning or without one | 42 | 42 | 0 (-10 to +10) | -6 to +6 | -2 (-7 to +3) |
+| tornadoes found | 297 | 293 | -4 (-25 to +16) | -16 to +7 | -6 (-17 to +5) |
+
+Shown only, at 5 a day: right 378 and 380, +2 (-14 to +21); early 76 and 70, -6 (-18 to +4).
+
+By the rule: not passed, and no lead either (the 90% range holds zero, the middle is below it). A gain of more than about 16 right marks (2 in 100 marks) is unlikely. The version isn't used, no columns go to the joining session, the reserve days stay untouched. 1 of 10 tries used; no second one is named: nothing else passed the gate.
+
+Not tested: mergers with enough cases (20 rows with a tornado), mergers the rule missed, the thin line of outflow air, `end` in another kind of model.
