@@ -27,3 +27,10 @@ One level for all of it, set so that there are 2.7 marks a day. A large negative
 For the join, the rule, path 1 and path 2 alone, and for official tornado warnings at the same tornadoes: before touchdown, 5, 10 and 15 minutes or more; EF2 and stronger; right marks; wrong marks a day. For the rule minus the join: 90%, 99% and 99.5% ranges (10,000 draws of blocks of 5 days), also without the three biggest days, and each half by itself. Beside it the common `gain.py` (days not weighted). The settings both halves chose: if they differ much, the setting isn't to be trusted.
 
 **It is a lead for days of its own if** the 90% range of "before touchdown" lies above zero, the middle stays above zero without the three biggest days and in both halves, and right marks in all are at least 95 of 100 of the join's. Whether it gets such days is for the keeper to say. If not, it is dropped and not tried in another form on these days.
+
+## Changed on the keeper's word (2026-12-25, 10:06 UTC, before any count)
+- **a and b only from never, -1, 0, +1,** with J in or out: 31 settings instead of 127. On a half there are about 165 tornadoes before touchdown, and among 127 the choice would mostly pick noise.
+- **Two lists run along that need no choice:** both side by side (J out, a = b = 0), and `either` from `join.py` (the higher of both chances, each first set right by itself; counted this morning). **If the chosen rule doesn't have more tornadoes before touchdown than both of them on the looked-at halves together, the simplest is the candidate: both side by side.** The bar for a lead then holds for that one.
+- **Right of 100** is shown as well; a proof block asks for 25.
+- **Double marks:** how many marks begin while another one still holds within 20 km (within 10 the judge allows none). Path 1 marks where the tornado usually is, path 2 at the rotation.
+- **Whatever comes out is frozen at once:** setting, rule for the level, checksum. Whether it or the line gets the one count on the 307 days, the main session and the keeper decide before the reserve is read. Until then nothing about version 2 changes.
