@@ -10,9 +10,9 @@ Checked on 24 December 2026. "Read" means that the page itself or the files them
 | ECMWF AIFS (AI model) 0.25°, 6-hourly | the same | CC BY 4.0 (read) | yes | the same, with AIFS | from April 2024 (dynamical.org) | 05:35 (day 10) | about the same per field; a quarter of the steps |
 | ECMWF IFS 9 km | Open-Meteo on AWS, `data_run/ecmwf_ifs` | CC BY 4.0 | yes | ECMWF and Open-Meteo | about 95 days | 08:25 | 350–700 MB per field, whole globe, but a single place can be read with two small requests |
 | ICON global, ICON-EU, ICON-D2 (Germany) | Open-Meteo on AWS; ICON-EU also dynamical.org on AWS | CC BY 4.0 (read) | yes | "Source: Deutscher Wetterdienst", and say it was changed | about 95 days; ICON-EU from 10 February 2026 to 3 December 2026 at dynamical.org | ICON-EU 03:20–04:15 | ICON-EU 13–47 MB per field |
-| ARPEGE, AROME (France) | Open-Meteo on AWS | Licence Ouverte 2.0 (search) | yes | Météo-France and the date of the data | about 95 days | 02:50–03:30 | 6–100 MB per field |
+| ARPEGE, AROME (France) | Open-Meteo on AWS | Licence Ouverte 2.0 (text read; that it applies: search) | yes | Météo-France and the date of the data | about 95 days | 02:50–03:30 | 6–100 MB per field |
 | MET Norway (Nordic, 1 km) | Open-Meteo on AWS | NLOD and CC BY 4.0 (read) | yes | "Based on data from MET Norway" | about 95 days | 00:50 | 30–105 MB per field |
-| HARMONIE: KNMI (Netherlands), DMI (Denmark) | Open-Meteo on AWS | CC BY 4.0 (search; for DMI only through another site) | yes | KNMI, DMI | about 95 days | 02:35–02:45 | KNMI 1–6 MB, DMI 40–100 MB per field |
+| HARMONIE: KNMI (Netherlands), DMI (Denmark) | Open-Meteo on AWS | KNMI: CC BY 4.0 (read); DMI: CC BY 4.0 (search) | yes | KNMI, DMI | about 95 days | 02:35–02:45 | KNMI 1–6 MB, DMI 40–100 MB per field |
 | UK Met Office global 10 km, UK 2 km | AWS `met-office-atmospheric-model-data`, Open-Meteo | **CC BY-SA** (search) | yes, but what is made from it has to carry the same share-alike license | "British Crown copyright, the Met Office" | 2 years, rolling | 07:10 / 04:20 | 230–270 / 30 MB per field |
 | GFS, GEFS (NOAA) | AWS `noaa-gfs-bdp-pds`, `noaa-gefs-pds`, Open-Meteo, dynamical.org | NOAA open data; terms not read for this list | expected yes, not confirmed here | NOAA | GFS from 2021, GEFS from 2017 | 05:25 | single fields through `.idx` |
 | GEM global 15 km (Canada) | Open-Meteo on AWS | ECCC Data Servers End-use Licence (search) | yes | "Data Source: Environment and Climate Change Canada" | about 95 days | 04:55 | 80–240 MB per field |
@@ -37,13 +37,26 @@ Open-Meteo's own licence page (read) lists the data of ECMWF, DWD, MET Norway, K
 - "Unless specified otherwise, all data and products are licensed under the Norwegian Licence for Open Government Data (NLOD) 2.0 and Creative Commons 4.0 BY International licences. Credit should be given to The Norwegian Meteorological Institute, shortened MET Norway, as the source of data. Some suggestions: 'Data from MET Norway', 'Based on data from MET Norway'." <https://developer.yr.no/doc/License/>
 - "You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use." <https://developer.yr.no/doc/TermsOfService/>
 
+**KNMI (HARMONIE, best match in the Netherlands, Belgium and at Dunkirk): the same.** Read on 25 December 2026.
+- "License: Creative Commons Attribution 4.0", "Use limitation: No use limitations". <https://dataplatform.knmi.nl/dataset/harmonie-arome-cy43-p1-1-0>
+- To be named: KNMI, the licence, and that it was changed. KNMI's limits on requests are for its own interface, which isn't used here, and weren't read.
+
+**Météo-France (AROME, ARPEGE, best match on French coasts and in northern Spain): use, change and pass on, also commercially.** The text of the Licence Ouverte 2.0 was read in the SPDX list's copy (npm package `spdx-license-list` 6.12.0), as Étalab's own address leads to a refused host. That Météo-France's data has this licence is known from search results only.
+- The user is free "de l'adapter, la modifier, l'extraire et la transformer, pour créer des « Informations dérivées », des produits ou des services" and "de la communiquer, la diffuser, la redistribuer", on condition of naming "sa source (au moins le nom du « Concédant ») et la date de dernière mise à jour".
+- The credit "ne doit pas suggérer une quelconque reconnaissance ou caution". The licence says it is made to be compatible with CC BY. It has no limits on requests.
+- **One thing more than the others ask:** the date of the data's last update. A link to the source is enough for it, says the licence. The page says when the forecast was fetched, not of when the model's run is.
+
+**DMI (HARMONIE, best match from Poland to Serbia and in Iceland): not read at the source.** `opendatadocs.dmi.govcloud.dk` answers "not found" on every page tried. The terms have moved to <https://www.dmi.dk/friedata/dokumentation/terms-of-use> (host not opened). A search result says of them: CC BY 4.0, credit in any reasonable form, no wording prescribed, no suggestion that DMI endorses the use.
+
 **The credit line this asks for** (the page's present one names ECMWF, ICON and what was changed, but not MET Norway, nor that the data is "adapted" and "based on"):
 
 > Weather data by Open-Meteo.com, CC BY 4.0. Temperatures combined and adjusted by Storm Central: adapted from ECMWF IFS and AIFS forecast data by ECMWF, and based on data from Deutscher Wetterdienst (ICON) and, in northern Europe, MET Norway.
 
 with links to Open-Meteo, the licence and each service, and a row for each in the README's list of data.
 
-**Not read at the source yet:** Météo-France, KNMI and DMI, whose models are best match in parts of France and Spain, in the Netherlands, and from Poland to Serbia and in Iceland. The app shows them today through Open-Meteo. The mix changes their figures too, so they belong in the credit there. Canada's GEM and NOAA's GFS and GEFS aren't in the version for the app.
+**In those countries the line has to name the service whose model is in it:** Météo-France, KNMI or DMI in place of MET Norway. The app shows their figures today through Open-Meteo; the mix changes them.
+
+**Not read at the source yet:** DMI's terms, ECMWF's separate Terms of Use, and Météo-France's own statement that its data is under the Licence Ouverte. Nothing read so far forbids what is planned. Canada's GEM and NOAA's GFS and GEFS aren't in the version for the app.
 
 ## Measurements
 
