@@ -58,3 +58,11 @@ Today's place has 1,790 marks and 426 right ones there (the same number of marks
 | 25 km (the reach of c) | 95 | 5.3 | 22.3 |
 
 **So the stop limit of 3 on 100 marks asks a) for a perfect place.** On these days far more marks have no tornado near at all than on the 140. The keeper is asked before any result whether the number stays. Until there is an answer it does.
+
+## The stop limit changed by the keeper (03:40 UTC, on the ceiling alone, before any measured rotation has met an outcome)
+- **Was:** 3 more right marks on 100 marks (54 here) and 5 of 100 of today's right ones (22 here), both.
+- **Is: at least 22 more right marks on the learning days** (5 of 100 of today's 426), on left-out folds, **and above zero without the three biggest days.**
+- **The keeper's reason:** the first number came from the 140 days, where every second mark is right. Here three of four marks have no tornado near, so the same number on 100 marks asks for a perfect place. 22 is about the same share of the ceiling as was meant.
+- **An earlier stop, named now:** of today's marks that have a tornado in the right minutes within 15 km, count those with a rotation of 10 m/s or more within 15 km of the expected place in the newest scan. If that is fewer than half, it stops there and nothing is learned.
+- 22 is 42 of 100 of the ceiling. A measured rotation is seldom that good, so a no stays the likely answer.
+- The bar on the 140 days is the parent session's: 10 more right marks than 199, the 95% range above zero, above zero without the three biggest days, "to come" not falling. A pass there is a lead only.
