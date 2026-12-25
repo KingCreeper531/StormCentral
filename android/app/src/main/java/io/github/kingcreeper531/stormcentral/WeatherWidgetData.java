@@ -699,13 +699,18 @@ final class WeatherWidgetData {
      * would be Spanish and the "until 8:15 PM" after it English. The phone's region stays, and its dark mode.
      */
     static Context speaking(Context context) {
-        Configuration phone = context.getResources().getConfiguration();
-        String app = Lang.spanish(AlertsWorker.readConfig(context)) ? "es" : "en";
-        Locale now = phone.getLocales().get(0);
-        if (app.equals(now.getLanguage())) return context;
-        Configuration own = new Configuration(phone);
-        own.setLocale(new Locale(app, now.getCountry()));
-        return context.createConfigurationContext(own);
+        try {
+            Configuration phone = context.getResources().getConfiguration();
+            String app = Lang.spanish(AlertsWorker.readConfig(context)) ? "es" : "en";
+            Locale now = phone.getLocales().get(0);
+            if (app.equals(now.getLanguage())) return context;
+            Configuration own = new Configuration(phone);
+            own.setLocale(new Locale(app, now.getCountry()));
+            return context.createConfigurationContext(own);
+        } catch (RuntimeException e) {
+            // Two languages in one line are better than no widget.
+            return context;
+        }
     }
 
     /** The language {@code context} speaks ({@link #speaking}). */
