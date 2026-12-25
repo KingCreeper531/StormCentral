@@ -41,10 +41,13 @@ it("keeps a credit's link off the one in the line above it: a finger's tap there
 });
 
 it("keeps titles, verdicts and rows on a small phone at twice the text size", () => {
-  // "Configuración" and "Vuela con precaución" ran off a 320 px page and made it wider; "Hide these buttons" ran out of its button.
+  // "Configuración" and "Vuela con precaución" ran off a 320 px page and made it wider; "Hide these buttons" ran out of
+  // its button, "Open radar" out of the map, and a detail's first line was cut in the middle of a word.
   const has = (f: string, c: string) => expect(readFileSync(path.join(root, f), "utf8"), f).toContain(c);
   has("ui/section.tsx", "max-[12rem]:text-[min(1.4375rem,12vw)]");
   has("ui/status.tsx", "whitespace-nowrap max-[17rem]:whitespace-normal");
   has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
+  has("daily/radar-bar.tsx", "size-[0.9375rem] max-[12rem]:hidden");
+  has("daily/chapter.tsx", "break-words hyphens-auto");
   has("broadcast/one-window.tsx", "flex gap-[7px] max-[17rem]:flex-wrap");
 });
