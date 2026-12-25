@@ -7,7 +7,7 @@ import nights from "./nights-as-read.json";
 import type { AppNotification, WatchConfig } from "./types";
 
 /**
- * Four days as somebody there would have found them on their phone, with today's code: the weather service's own
+ * Five times as somebody there would have found them on their phone, with today's code: the weather service's own
  * bulletins go in, look by look, and the list comes out. Read it as that person when you change it: what is too much,
  * what is missing, what is unclear?
  *
@@ -21,6 +21,8 @@ interface Bulletin {
   sent: string;
   event: string;
   vtec: string;
+  /** Several warnings in one bulletin, as those for hurricanes are: api.weather.gov makes an alert of each, all with the whole text. */
+  events?: Pick<Bulletin, "event" | "vtec" | "over">[];
   /** It ended, or left the place. */
   over?: boolean;
   onset?: string;
@@ -48,7 +50,8 @@ const asListed = (b: Bulletin): RawAlertFeature =>
     properties: { ...b, id: `${eventIn(b.vtec)}-${b.sent}`, effective: b.sent, messageType: "Alert", severity: "Severe", areaDesc: "", parameters: { ...b.parameters, VTEC: [b.vtec] } },
   }) as unknown as RawAlertFeature;
 
-async function phoneOf({ place, zone, from, to, bulletins }: Night): Promise<string[]> {
+async function phoneOf({ place, zone, from, to, bulletins: sent }: Night): Promise<string[]> {
+  const bulletins = sent.flatMap((b) => b.events?.map((e) => ({ ...b, ...e })) ?? [b]);
   const cfg = { settings: { enabled: true, level: "warnings", watchCurrent: false, custom: false }, places: [{ id: "home", ...place }], rules: [], units: UNIT_PRESETS.imperial, clock: "12", drone: { altitudeM: 0, profileId: "" } } as unknown as WatchConfig;
   const kv = new Map<string, string>();
   const screen = new Map<number, AppNotification>();
@@ -192,6 +195,34 @@ describe("the phone's list, the next morning", () => {
       "Mon 12:00 AM  now  Winter Storm Warning | Until 4 AM. WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST MONDAY",
       "Mon 12:32 AM  now  Winter Storm Warning | Until 4 AM. WINTER STORM WARNING REMAINS IN EFFECT UNTIL 4 AM EST EARLY THIS MORNING",
       "Mon 3:44 AM  gone  Winter Storm Warning",
+    ]);
+  }, 60_000);
+
+  // The bulletins' own words for the water, none of which is on this list: "5-8 feet above ground" on Monday, "8-12 feet"
+  // and "historic" on Tuesday at 11:16 AM, "12-16 feet" on Wednesday at 7:07 AM, "12-18 feet" at 9:19. Until Tuesday night they
+  // said "Leave immediately if evacuation orders are given for your area", from Wednesday at 5:27 AM on "Move to upper
+  // floors to escape rising water if necessary". Between Tuesday 5:08 AM and Wednesday 10:46 AM nothing made a sound.
+  it("Fort Myers Beach, September 26 to 29, 2022: Hurricane Ian", async () => {
+    expect(await read("FortMyersBeach")).toEqual([
+      "Mon 5:10 PM  SOUND  Storm Surge Warning | Until further notice. STORM SURGE WARNING IN EFFECT... ...TROPICAL STORM WARNING IN EFFECT... ...HURRICANE WATCH IN EFFECT",
+      "Mon 5:10 PM  SOUND  Tropical Storm Warning | Until further notice. STORM SURGE WARNING IN EFFECT... ...TROPICAL STORM WARNING IN EFFECT... ...HURRICANE WATCH IN EFFECT",
+      "Mon 11:16 PM  now  Storm Surge Warning | Until further notice. STORM SURGE WARNING REMAINS IN EFFECT... ...TROPICAL STORM WARNING REMAINS IN EFFECT... ...HURRICANE WATCH REMAINS IN EFFECT",
+      "Mon 11:16 PM  now  Tropical Storm Warning | Until further notice. STORM SURGE WARNING REMAINS IN EFFECT... ...TROPICAL STORM WARNING REMAINS IN EFFECT... ...HURRICANE WATCH REMAINS IN EFFECT",
+      "Tue 5:08 AM  SOUND  Hurricane Warning | Until further notice. HURRICANE WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT",
+      "Tue 5:08 AM  now  Storm Surge Warning | Until further notice. HURRICANE WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT",
+      "Tue 5:10 AM  gone  Tropical Storm Warning",
+      "Tue 8:06 AM  now  Storm Surge Warning | Until further notice. HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT",
+      "Tue 8:06 AM  now  Hurricane Warning | Until further notice. HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT",
+      "Wed 10:46 AM  SOUND  Extreme Wind Warning | Until 12:45 PM. Extreme Wind Warning issued September 28 at 10:46AM EDT until September 28 at 12:45PM EDT by NWS Tampa Bay Ruskin FL",
+      "Wed 12:46 PM  gone  Extreme Wind Warning",
+      "Wed 3:04 PM  SOUND  Extreme Wind Warning | Until 6 PM. Extreme Wind Warning issued September 28 at 3:03PM EDT until September 28 at 6:00PM EDT by NWS Tampa Bay Ruskin FL",
+      "Wed 6:00 PM  gone  Extreme Wind Warning",
+      "Thu 5:10 AM  SOUND  Tropical Storm Warning | Until further notice. TROPICAL STORM WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT... ...HURRICANE WARNING IS CANCELLED",
+      "Thu 5:10 AM  now  Storm Surge Warning | Until further notice. TROPICAL STORM WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT... ...HURRICANE WARNING IS CANCELLED",
+      "Thu 5:12 AM  gone  Hurricane Warning",
+      "Thu 8:26 AM  now  Tropical Storm Warning | Until further notice. TROPICAL STORM WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING IS CANCELLED",
+      "Thu 8:28 AM  gone  Storm Surge Warning",
+      "Thu 11:32 AM  gone  Tropical Storm Warning",
     ]);
   }, 60_000);
 });
