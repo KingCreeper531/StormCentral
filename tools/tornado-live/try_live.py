@@ -77,6 +77,7 @@ def report(L, feed, out, t0):
         "hours": round((time.time() - t0) / 3600, 2),
         "seconds": {k: spread(L.m[k]) for k in KEEP},
         "lists later than 7.5 minutes, of 100": round(100 * float((lists > 450).mean()), 1) if len(lists) else None,
+        "lists later than so many minutes, of 100": {str(m): round(100 * float((lists > 60 * m).mean()), 1) for m in (6, 7, 7.5, 8, 9, 10, 12, 15, 20)} if len(lists) else None,
         "looks later than the tests assume, of 100": round(100 * float((late > 0).mean()), 1) if len(late) else None,
         "errors": dict(L.errors),
         "scans asked for too early": L.count.get("too early", 0),

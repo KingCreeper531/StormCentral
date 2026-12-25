@@ -12,3 +12,5 @@ It runs with stand-in models (random numbers in a network of the real shape), so
 5. How long a calculation takes, how many were made, the longest gap between two; memory; what came over the line; errors by kind; how far the clock is off.
 
 **What would count as trouble:** more than 1 in 10 lists later than 7.5 minutes; looks later than the tests assume in more than 1 of 10; a gap of over 5 minutes; memory above 1.5 GB; or errors in more than 1 of 50 scans.
+
+**Changed while it ran (2026-12-25, 01:24 UTC):** path 1's session needs the share of lists later than 8, 10 and 15 minutes, and the first program kept only 7.5. So it was stopped, what it had written stays as part one, and part two runs for the rest of the same 6 hours with more shares. Nothing else is different.
