@@ -17,6 +17,8 @@ Counted 2026-12-25 by `PLAN.md` with `learn.py` and `judge.py`: 150 open days, e
 
 **More than half of them, 54 of 100, are still not seen by the best try at this level.**
 
+**Read with it:** "first strokes" are places at a moment, not storms. And about half of the gain needs no learning, see `BEFORE-THE-COUNT.md`: 150 days, same ground, first strokes seen of 100 (places at a moment): the MRMS chance 20.0 [18.5, 21.3]; moved along with the storm, nothing learned 33.7 [31.4, 35.7]; the model 46.2 [43.9, 48.5], more than the moved chance 12.5 [11.2, 13.8].
+
 ## B. An honest chance for the place
 | Try | Farthest off, 10 to 90, all places | No stroke yet / with one | Brier better than the MRMS chance's curve | than the simple rule's curve | |
 |---|---|---|---|---|---|
@@ -25,7 +27,7 @@ Counted 2026-12-25 by `PLAN.md` with `learn.py` and `judge.py`: 150 open days, e
 | 3 | 2.2 | **9.8 / 13.6** | 27.2 [24.9 to 29.4] | 19.9 [17.7 to 21.9] | passes as written, **but not honest apart** |
 | 4 | **2.6** | 2.5 / 2.9 | **48.0 [46.6 to 49.6]** | **42.9 [41.7 to 44.1]** | passes |
 
-- **Does "60 of 100" come true 60 times?** Try 4: where it said 55, it came 53 [52 to 54]; 65 → 62 [62 to 63]; 75 → 72 [72 to 73]; 85 → 83 [82 to 84]; 96 → 96 [95 to 96]. It says 1 to 3 points too much between 45 and 85, more than chance would. That is inside the 5 points fixed before.
+- **Does "60 of 100" come true 60 times?** Try 4: where it said 55, it came 53 [52 to 54]; 65 → 62 [62 to 63]; 75 → 72 [72 to 73]; 85 → 83 [82 to 84]; 96 → 96 [95 to 96]. It says 1 to 3 points too much between 45 and 85, more than chance would. That is inside the 5 points fixed before. The frozen version, learned on fewer days, is further off (`final/RULE.md`).
 - **Try 3 shows why the places had to be split:** right in the mean, but where it says 65, places without a stroke yet get 56 [54 to 58] and places with one 70 [68 to 72]. The mean hides it, so on its own it isn't a chance to show anybody.
 - A curve on the MRMS chance is right in the mean too, and up to 28.5 points off for places without a stroke yet.
 

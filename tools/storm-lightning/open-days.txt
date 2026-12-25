@@ -88,3 +88,6 @@ only places without a flash within 10 km, at the ground NOAA's 50% covers there
 
 $ there.py
 first strokes at times without a grid: 0.5 of 100. With one: NOAA 20.2 [18.7, 21.4], all three 46.7 [44.4, 48.9], more 26.5 [23.5, 29.4]
+
+$ moved.py
+150 days, same ground, first strokes seen of 100 (places at a moment): the MRMS chance 20.0 [18.5, 21.3]; moved along with the storm, nothing learned 33.7 [31.4, 35.7]; the model 46.2 [43.9, 48.5], more than the moved chance 12.5 [11.2, 13.8]
