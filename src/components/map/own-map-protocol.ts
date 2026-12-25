@@ -72,7 +72,7 @@ function ask(own: OwnTiles, url: string): Asked {
   const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
   const stop = new AbortController();
   const drop = () => asked.get(url) === tile && asked.delete(url);
-  const answer = own.get(what === HOUSES_AGAIN ? "houses" : (what as What), Number(z), Number(x), Number(y), stop.signal).then(
+  const answer = own.get(what!.split("-")[0] as What, Number(z), Number(x), Number(y), stop.signal).then(
     ({ data, from }) => {
       someCame = true;
       if (from === "carto" && !cartoUsed) {
@@ -146,14 +146,14 @@ export function startOwnMap() {
   addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
 }
 
-/** The same houses under another address. */
-const HOUSES_AGAIN = "houses-again";
+/** How often houses were given a new address. */
+let addresses = 0;
 /**
  * 3D buildings were switched on: where the houses on the map were left to CARTO, ours take their place. Under an address
- * of their own, because MapLibre keeps what it cut out of a tile by its address and would show CARTO's again.
+ * they never had, because MapLibre keeps what it cut out of a tile by its address and would show CARTO's again.
  */
 export function ownHousesAbroad(map: MlMap) {
-  if (tiles?.tookCartosAbroad()) map.getSource<VectorTileSource>(HOUSES_SOURCE)?.setTiles([`${SCHEME}://${HOUSES_AGAIN}/{z}/{x}/{y}`]);
+  if (tiles?.leftToCarto) map.getSource<VectorTileSource>(HOUSES_SOURCE)?.setTiles([`${SCHEME}://houses-${++addresses}/{z}/{x}/{y}`]);
 }
 
 /** One tile of the whole world: true when there's a map to be had again. */
@@ -163,6 +163,9 @@ export async function ownMapThere(signal: AbortSignal): Promise<boolean> {
     () => false,
   );
 }
+
+/** On the way in between these zooms, what comes next is in a file of its own: the streets from zoom 11, the houses from 14. */
+const AHEAD: readonly [from: number, to: number, what: What][] = [[10.05, 11, "map"], [13.05, 14, "houses"]];
 
 /** Names CARTO on this map once one of its tiles is on a map. `none` runs when neither its tiles nor ours come. */
 export function watchOwnMap(map: MlMap, none: () => void): () => void {
@@ -176,7 +179,17 @@ export function watchOwnMap(map: MlMap, none: () => void): () => void {
   };
   watching.add(look);
   map.on("style.load", look);
+  let zoom = Infinity;
+  const zoomed = () => {
+    const was = zoom;
+    zoom = map.getZoom();
+    if (zoom <= was) return;
+    const what = AHEAD.find(([from, to]) => zoom > from && zoom < to)?.[2];
+    if (what) void tiles?.ahead(what, map.getCenter().lat, map.getCenter().lng);
+  };
+  map.on("zoom", zoomed);
   return () => {
+    map.off("zoom", zoomed);
     watching.delete(look);
     map.off("style.load", look);
   };

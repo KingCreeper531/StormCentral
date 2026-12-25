@@ -6,7 +6,7 @@
  * thin line, isn't one of them. A line that hangs never says so: after GIVE_UP_MS without a single byte it has failed.
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
-import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
+import { CELL_ZOOM, cellOf, cellPath, type Cell, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
 import { closer } from "./mvt";
 import { findEntry, readEntries, readHeader, START_BYTES, tileId, type Entry } from "./pmtiles";
 
@@ -103,13 +103,8 @@ export class OwnTiles {
     this.now = setup.now ?? Date.now;
   }
 
-  /** Whether a tile abroad was left to CARTO since this was last asked. */
-  private passedOver = false;
-  tookCartosAbroad(): boolean {
-    const did = this.passedOver;
-    this.passedOver = false;
-    return did;
-  }
+  /** Whether any tile abroad was left to CARTO, because ours weren't wanted then. */
+  leftToCarto = false;
 
   /** Which month is in use. The one of the last visit does at once, and today's is fetched for after it. */
   month(): Promise<Current | null> {
@@ -269,7 +264,7 @@ export class OwnTiles {
   /** Outside the US. Null: neither there nor here, so it's CARTO's. */
   private async abroad(what: What, z: number, x: number, y: number, signal: AbortSignal): Promise<Tile | null> {
     if (this.setup.abroad?.() === false) {
-      this.passedOver = true;
+      this.leftToCarto = true;
       return null;
     }
     if (!this.world || this.now() - this.world.at >= WORLD_MS) {
@@ -382,6 +377,18 @@ export class OwnTiles {
     asked.catch(() => this.squares.delete(path));
     if (this.squares.size > LISTS) this.squares.delete(this.squares.keys().next().value!);
     return asked;
+  }
+
+  /**
+   * Somebody zooms in on this place: the list of its square is fetched before the first of its tiles is asked for, which
+   * saves them a way to the storage and back. The start of the file, which has the list, is fetched in any case then.
+   */
+  async ahead(what: What, lat: number, lon: number): Promise<void> {
+    if (this.now() < this.restUntil) return;
+    const n = 2 ** CELL_ZOOM;
+    const cell: Cell = [Math.floor(((lon + 180) / 360) * n), Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n)];
+    const current = await this.month();
+    if (current && covers(what === "map" ? current.cover : current.houses, cell)) await this.square(cellPath(current.month, what === "map" ? "m" : "h", cell)).catch(() => {});
   }
 
   private async piece(path: string, id: number, signal: AbortSignal): Promise<ArrayBuffer | null> {
