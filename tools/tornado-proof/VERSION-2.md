@@ -32,6 +32,23 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 - If neither idea passes, the count above is made as written, on all 307 days.
 - If one passes, the joined list with it takes the place of the one named here. Its rule is written before the reserve is read: the same number, bar, conditions and days, and the opponent stays idea 6 alone. The version named here is then not counted at all.
 
+**The line may be replaced by "one path may speak alone when it is sure"** (`tools/tornado-together/ALONE.md`). Decided with the parent session and written 10:06 UTC, before that rule was counted on any day. It is counted on the 232 used days, where the idea was found.
+
+*It becomes a lead only if all of this holds,* rule minus the join's line, both at 2.7 marks a day, both left-out halves together:
+1. more **tornadoes with a right mark before touchdown:** the 90% range above zero;
+2. the middle above zero in each half by itself;
+3. the middle above zero without the three biggest days;
+4. right marks at least 95 of 100 of the line's. At the same number of marks that is at most about 0.06 wrong marks a day more.
+
+*Which setting:* the one that its own way of choosing (most tornadoes before touchdown, points 4 kept, the least speaking alone if level) takes on all 232 days. If the chosen settings aren't ahead of both simple lists on the left-out halves, the simplest of the lists that meet points 1 to 4 is taken instead. It is frozen with a checksum before the reserve is read.
+
+*If it is a lead,* it takes the line's place on the 307 days, and **the line isn't counted there at all.** Its count, once:
+- the number: tornadoes with a right mark before touchdown at **2.7** marks a day (days not weighted), minus idea 6 alone;
+- passed if the 99% range is above zero, the middle above zero without the three biggest days, right marks at least 95 of 100 of idea 6's, and all of it in the middle with the storm lists' real times too.
+- The days, their order, path 2's models and "once" stay as below and above.
+
+*If it isn't a lead,* nothing changes, and the rule isn't tried in another form. If the trial with changed storms passes too, the better one is taken by a rule written before the reserve is read; one version, one count.
+
 **What it can show.** On the 232 days the 99% range reached about 30 marks to either side, and those days were rich in tornadoes. So a real gain of the size seen there shows in perhaps every second case. A "no" means "not shown".
 
 **What a pass means:** the joined list becomes the candidate for version 2, with a hand-over, a run from the raw files, a freeze, an exam and a block of its own. It isn't a gain for the app, and it isn't added to version 1 or to the contest with TORP.
