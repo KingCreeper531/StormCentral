@@ -12,7 +12,9 @@ Written before the first count (2026-12-25):
 - The way with the highest mean over all folds and seeds is taken. If another is within the spread between seeds of it, the one nearer to the paper's wording is
   taken: two rounds before all points. For the mask there is no wording; there the smaller cut is taken.
 - The masks: areas under a size taken out; and "clean", the paper's quality-controlled reflectivity in short: an object goes if three quarters of the gates within
-  2.5 km have a correlation coefficient under 0.85 (insects, clutter). With each: how many of the tornado points over 0.006 still have their automatic object.
+  2.5 km have a correlation coefficient under 0.85 and the middle one has under 30 dBZ (insects, clutter; debris has a low coefficient too, but a strong echo).
+  With each: how many of the tornado points over 0.006 still have their automatic object, and the same for EF2 and stronger. If "clean" costs more of those
+  than the other masks do, it is left out whatever the number says (the keeper's condition).
 - Learning from all points isn't an open point but a departure from the paper. If it is chosen, both ways are tested, and every sentence says "with one change".
 """
 import sys
@@ -34,7 +36,7 @@ def at_mask(d, name):
     size, clean = MASKS[name]
     k = ((d["sizes"].to_numpy() >> SIZES.index(size)) & 1).astype(bool)
     if clean:
-        k &= ~(d.RHO_val_p75.to_numpy() < 0.85)
+        k &= ~((d.RHO_val_p75.to_numpy() < 0.85) & (d.REF_val_med.to_numpy() < 30))
     rep = (d.src == "report").to_numpy()
     return d[k | rep].assign(auto=k[k | rep]).reset_index(drop=True)
 
@@ -73,7 +75,7 @@ if __name__ == "__main__":
         x = at_mask(d, mask)
         y = np.maximum(x.day.str[:4].astype(int), 2012)
         t = (x.src == "report") & (x.rkind == 0) & (x.shear >= 0.006)
-        print(f"-- mask {mask}: {x.auto.sum() / d.key.nunique():.2f} automatic objects a volume; {100 * x.auto[t].mean():.1f} of 100 tornado points over 0.006 are one themselves", flush=True)
+        print(f"-- mask {mask}: {x.auto.sum() / d.key.nunique():.2f} automatic objects a volume; {100 * x.auto[t].mean():.1f} of 100 tornado points over 0.006 are one themselves, of EF2 and more {100 * x.auto[t & (x.ef >= 2)].mean():.1f} ({int((t & (x.ef >= 2)).sum())})", flush=True)
         for name, learn in WAYS.items():
             r = np.array([[found(x[y == f], learn(x[y != f].reset_index(drop=True), trees, s)(x[y == f]), d.key[year == f].nunique()) for f in folds] for s in (1, 2)])
             m = r.mean((0, 1))
