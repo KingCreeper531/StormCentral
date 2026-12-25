@@ -7,7 +7,7 @@
  * are fetched and drawn in recolor.worker.ts.
  */
 import { valueFromColor } from "../pro/sample";
-import { MOSAIC_AREAS } from "./areas";
+import { NOAA_LEADS } from "./areas";
 import { CANADA_RAIN } from "./canada-colors";
 import { familyScale, NOAA_REFLECTIVITY } from "../pro/scales";
 import type { PictureScale } from "./picture-colors";
@@ -86,7 +86,7 @@ const xOf = (lon: number) => (R * lon * Math.PI) / 180;
 const yOf = (lat: number) => R * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 
 /**
- * Empties what NOAA's mosaics of the lower 48 and Alaska show themselves out of a picture `w` pixels wide that covers
+ * Empties what NOAA's mosaics of the lower 48 and Alaska show themselves (NOAA_LEADS) out of a picture `w` pixels wide that covers
  * `box` ([west, south, east, north] in Web Mercator metres). Canada's composite has the same radars in it: both at
  * once would draw every storm twice, a few minutes apart.
  */
@@ -96,7 +96,7 @@ export function keepBeyondNoaa(rgba: Uint8ClampedArray, w: number, box: readonly
   const [west, south, east, north] = box;
   const col = (x: number) => Math.max(0, Math.min(w, Math.round(((x - west) / (east - west)) * w)));
   const row = (y: number) => Math.max(0, Math.min(h, Math.round(((north - y) / (north - south)) * h)));
-  for (const { bounds } of [MOSAIC_AREAS.conus, MOSAIC_AREAS.alaska]) {
+  for (const bounds of NOAA_LEADS) {
     const [x0, x1, y0, y1] = [col(xOf(bounds[0])), col(xOf(bounds[2])), row(yOf(bounds[3])), row(yOf(bounds[1]))];
     for (let y = y0; y < y1 && x1 > x0; y++) px.fill(0, y * w + x0, y * w + x1);
   }
