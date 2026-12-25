@@ -25,3 +25,7 @@ export function rainToCome(f: Forecast, now: number): number | null {
 
 /** For the next so many hours, the one we're in included. */
 export const rainAhead = (f: Forecast, now: number, hours: number): number | null => rainUntil(f, now, now / 1000 + hours * 3600);
+
+/** So little (mm) that under a warning the forecast may have missed (`Say.noDry`) the amount would promise dry weather: it isn't shown then. */
+const LITTLE_MM = 1;
+export const isLittle = (mm: number | null | undefined): boolean => mm != null && mm < LITTLE_MM;

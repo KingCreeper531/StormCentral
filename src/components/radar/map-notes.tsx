@@ -13,7 +13,6 @@ import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
-import { untilThere } from "@/lib/until-there";
 import { untilIn } from "@/lib/weather/view";
 import { LayerPart } from "../map/layers/layer-part";
 import { floodKey } from "./flood-code";
@@ -30,8 +29,8 @@ import { OwnMapLine } from "./own-map-parts";
 
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
-/** Asked for again until it's there: it says which day the map shows, and leads back to now. */
-const archiveStrip = untilThere(() => import("./archive-strip").then((m) => m.ArchiveStrip));
+/** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
+export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
 const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */

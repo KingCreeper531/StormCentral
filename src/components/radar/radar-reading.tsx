@@ -2,12 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import { useRadarReading } from "@/hooks/use-radar-reading";
+import { setOverhead } from "@/hooks/use-overhead";
 import type { StormWords } from "@/lib/opening";
 import { Told } from "@/lib/radar/reading-told";
 import { useAppStore } from "@/store/app-store";
 import { useLoop } from "./loop-context";
 import { setReading } from "./reading-line";
 
+/** This long after the last reading Daily goes by it: the picture is a few minutes old, and what falls moves on. */
+const HERE_MS = 15 * 60_000;
+const FALLS: ReadonlySet<string> = new Set(["rain", "snow", "mix", "storm"]);
 /** Long enough to be read out; then it's gone, so nobody comes across the words a second time. */
 const CLEAR_MS = 15_000;
 
@@ -26,6 +30,8 @@ export function Reading({ archived, warned, storm = null }: { archived: boolean;
   useEffect(() => {
     words.current = said?.text ?? "";
     setReading(said);
+    const falls = said && FALLS.has(said.weather);
+    if (falls || said?.weather === "dry") setOverhead(useAppStore.getState().location, falls ? Date.now() + HERE_MS : 0);
   }, [said]);
   useEffect(() => () => setReading(null), []);
   // Told once it's complete: not first without the airport's report and then again with it.
