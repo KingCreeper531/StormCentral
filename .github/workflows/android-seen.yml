@@ -44,6 +44,9 @@ jobs:
           bash scripts/android-seen/prepare.sh "$RUNNER_TEMP/keys" "$SITE_HOST"
           node scripts/build-native.mjs android
           (cd android && ./gradlew assembleDebug --no-daemon --stacktrace)
+          # Out of the way of the server's build, which reads every file it finds in the project.
+          mv android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app.apk"
+          rm -rf out android/app/build android/app/src/main/assets
       - name: Server
         id: server
         continue-on-error: true
@@ -87,7 +90,7 @@ jobs:
           nohup node scripts/android-seen/stand-in.mjs > "$OUT/notes/stand-in.txt" 2>&1 &
           NODE_OPTIONS="--require $PWD/scripts/android-seen/server-fetch.cjs" nohup npx next start -p 3000 > "$OUT/notes/server.txt" 2>&1 &
           sleep 15
-          adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
+          adb install -r -g "$RUNNER_TEMP/app.apk"
           node scripts/android-seen/look.mjs 2>&1 | tee "$OUT/notes/look.txt"
       - uses: actions/upload-artifact@v6
         if: always()
@@ -102,6 +105,8 @@ jobs:
         run: |
           echo "Steps: app ${{ steps.app.outcome }}, server ${{ steps.server.outcome }}, emulator ${{ steps.emulator.outcome }}" >> "$RUNNER_TEMP/seen/README.md"
           cd "$RUNNER_TEMP/seen"
+          # Not a version of the site: Vercel leaves it alone, as it does the other branches with data.
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
           git init -q -b android-pictures
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
