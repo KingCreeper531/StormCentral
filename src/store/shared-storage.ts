@@ -10,6 +10,12 @@ const unsaved = new Set<string>();
 export const hasUnsaved = (): boolean => unsaved.size > 0;
 
 /**
+ * The stores of `sharedSettings` that haven't read what's saved yet. Until they do, they hold only the defaults: saved
+ * then, those would go over the place and everything else the person chose, for every tab and for good.
+ */
+const unread = new Set<string>();
+
+/**
  * This device's storage for a store. None when site data is blocked: the store then runs on its defaults.
  *
  * With no room left at all, a change holds for this visit and goes with the next save. Thrown on, it would come out of
@@ -57,6 +63,7 @@ export function sharedSettings<S, P>({ upgrade = (saved) => saved, tells, ...opt
    */
   let mine: P | undefined;
   let loading = false;
+  unread.add(options.name);
   /** What is stored now, or null when there is nothing to join with. */
   const stored = (name: string, version?: number): P | null => {
     try {
@@ -71,11 +78,14 @@ export function sharedSettings<S, P>({ upgrade = (saved) => saved, tells, ...opt
     storage: {
       ...json,
       getItem: (name) => {
+        // Also when it can't be read: there is nothing to keep then.
+        unread.delete(name);
         const saved = json.getItem(name);
         loading = true;
         return saved;
       },
       setItem: (name, value) => {
+        if (unread.has(name)) return;
         const theirs = mine === undefined ? null : stored(name, value.version);
         const saved = json.setItem(name, theirs ? { ...value, state: mergeChanges(mine, value.state, theirs, "mine") } : value);
         // A change that couldn't be saved (no room) goes with the next save.
@@ -145,7 +155,8 @@ export function followOtherTabs<S extends object>(store: FollowingStore<S>, keys
   const { name, merge } = store.persist?.getOptions() ?? {};
   if (!name || !merge) return;
   window.addEventListener("storage", (e) => {
-    if (e.key !== name) return;
+    // A tab that is only opening reads it all in a moment.
+    if (e.key !== name || unread.has(name)) return;
     let saved: unknown;
     try {
       saved = (JSON.parse(localStorage.getItem(name) ?? "null") as { state?: unknown } | null)?.state;
