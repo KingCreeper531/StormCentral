@@ -99,7 +99,8 @@ export function LeadCard({ className, compact = false, count }: { className?: st
         <p className={cn("truncate font-[650]", compact ? "text-[15px] leading-5" : "text-base leading-6")}>{title}</p>
         <p className="truncate text-[13.5px] leading-[18px] text-ink-2">{line}</p>
       </div>
-      {count && <p className="shrink-0 text-[13.5px] font-semibold text-ink-2">{count}</p>}
+      {/* On a phone's narrow card, words that aren't about a number come first. */}
+      {count && (!shown || pick === "none" || (state === "ready" && nearby?.all)) && <p className="shrink-0 text-[13.5px] font-semibold text-ink-2">{count}</p>}
     </div>
   );
 }
@@ -184,7 +185,7 @@ export function LeadControls({ rows = 3 }: { rows?: number }) {
         <li>
           <button type="button" onClick={() => openPanel("warnings")} className="flex min-h-[42px] w-full items-center gap-3 px-3.5 text-left text-[14.5px] font-semibold text-ink hover:bg-surface-2 pointer-coarse:min-h-12">
             <Search className="size-4 shrink-0 text-ink-2" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{list.length ? t.plural(list.length, "The only warning in the U.S.", "All {n} warnings") : t("Search the warnings")}</span>
+            <span className="min-w-0 flex-1 truncate">{list.length ? t.plural(list.length, "The only warning", "All {n} warnings") : t("Search the warnings")}</span>
             <ChevronRight className="size-4 shrink-0 text-ink-2" aria-hidden />
           </button>
         </li>

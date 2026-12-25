@@ -198,7 +198,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const held = holding && holds && !!loop;
   const [kept, setKept] = useState<AirInput | null>(null);
   const still = held && !!kept;
-  const { now, clock, archived, warnings, state, standsIn, old, local } = useAirWarnings();
+  const { now, clock, archived, warnings, state, standsIn, old, local, canada } = useAirWarnings(scene);
   const { measure, family: letters } = useAirMeasure();
   const credits = useCredits(map);
   const view = useBounds(map, !!scene);
@@ -230,7 +230,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const sign = airSign({ replay: archived, playing: (loop ?? panels)?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : (panels?.newest ?? null), now: clock, live });
   const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, view: scene ? view : null }).length), [lead, warnings, place, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
-  const nearby = useMemo<Nearby>(() => ({ standsIn, old, warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered }), [standsIn, old, near, scene, local.other, local.all, covered]);
+  const nearby = useMemo<Nearby>(() => ({ standsIn, old, warnings: near, other: scene ? null : local.other, color: local.color, all: !scene && local.all, covered, ...(canada && { canada }) }), [standsIn, old, near, scene, local.other, local.color, local.all, covered, canada]);
   const radarFailed = !!loop?.unavailable;
   const tileUrl = loop?.frames[loop.index]?.tileUrl ?? null;
   const hasRadar = !!loop;

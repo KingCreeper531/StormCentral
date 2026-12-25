@@ -6,6 +6,7 @@
 import { startsAt } from "../alert-when";
 import { inEffect } from "../alerts";
 import type { WeatherAlert } from "../api/types";
+import { canadaColor } from "../canada";
 import { distanceToGeometryKm, geometryContains, type BBox, type LatLon } from "../geo";
 import { isTornadoNow } from "../warning-advice";
 import { isEmergency } from "./kinds";
@@ -21,7 +22,12 @@ export const following = (id: string, alerts: readonly WeatherAlert[]): WeatherA
 
 /** Emergencies and a tornado that is there, then the kind, then its own rank (observed, destructive). */
 const KIND_RANK: Readonly<Record<string, number>> = { "Tornado Warning": 3, "Extreme Wind Warning": 3, "Severe Thunderstorm Warning": 1, "Flash Flood Warning": 1 };
-const seriousness = (a: WeatherAlert) => (isEmergency(a) || isTornadoNow(a) ? 1000 : 0) + (KIND_RANK[a.event] ?? 0) * 200 + a.rank;
+/** Among Canada's its color counts too, and a red one of any kind is a storm's equal. */
+const COLOR = { Red: 100, Orange: 50, Yellow: 0 };
+const seriousness = (a: WeatherAlert) => {
+  const color = canadaColor(a);
+  return (isEmergency(a) || isTornadoNow(a) ? 1000 : 0) + (KIND_RANK[a.event] ?? (color === "Red" ? 1 : 0)) * 200 + a.rank + (color ? COLOR[color] : 0);
+};
 
 function corners(a: WeatherAlert): number[][] {
   const g = a.geometry;

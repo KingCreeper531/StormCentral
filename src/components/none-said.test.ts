@@ -154,6 +154,12 @@ describe("warnings", () => {
     expect(read(useAirWarnings, only, 0).local.covered).toBe(true);
     Object.assign(store, { location: { ...was, lat: 43.65, lon: -79.38 } });
     expect(read(useAirWarnings, only, 0).local.covered).toBe("loading");
+    // In Canada its own list answers: with none, and not without it.
+    const abroad: Seed = [...only, [qk.localAlerts({ lat: 43.65, lon: -79.38 }), { ...noAlerts, covered: false }]];
+    expect(read(useAirWarnings, abroad, 0)).toMatchObject({ canada: "failed", local: { all: false } });
+    const list: Seed = [...abroad, [["hazards", "eccc"], { alerts: [], updated: "", failed: [] }]];
+    expect(read(useAirWarnings, list, 0)).toMatchObject({ canada: "ready", local: { all: true } });
+    expect(read(useAirWarnings, list, 11)).toMatchObject({ canada: "failed", local: { all: false } });
     Object.assign(store, { location: was });
   });
 
