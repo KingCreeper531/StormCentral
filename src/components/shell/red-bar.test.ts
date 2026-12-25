@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
 import type { WeatherAlert } from "@/lib/api/types";
 import { DEFAULT_LOCATION } from "@/store/app-store";
@@ -29,6 +29,10 @@ const draw = (el: React.ReactNode, alerts?: WeatherAlert[]) => {
 const Daily = () => createElement(OpeningLead, { model: useOpening({ estimate: false }), size: "bar" });
 
 describe("the red warning's bar", () => {
+  // Around midnight the times come with their day.
+  beforeEach(() => void vi.useFakeTimers({ now: Date.parse("2026-05-20T18:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => void vi.useRealTimers());
+
   const bar = (...alerts: WeatherAlert[]) => draw(createElement(RedBar), alerts);
 
   it("says what to do and until when", () => {
