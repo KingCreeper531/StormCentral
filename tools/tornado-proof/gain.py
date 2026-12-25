@@ -4,7 +4,8 @@ Does a new version have more right marks than the old one? The common count for 
   python gain.py <work> <days.txt> <old.parquet> <new.parquet> [marks a day, 2.7] [--listed] [--without days.txt]
 
 Both files as judge.py wants them (day, t, lat, lon, east, north, score, id). <work> needs only events/ (Storm Events) and, for the
-marks before a warning, warn/ (prepare.py fetches both). --listed: places are the storm list's and are moved with at_tornado first.
+marks before a warning, warn/ (prepare.py fetches both). --listed: the places of BOTH files are the storm list's and are moved with
+at_tornado first. If only one side stands there (a rebuild of TORP stands at the rotation), use contest.py instead.
 
 Each version's level is set so that it makes as many marks as asked for on all days together. Right marks are told apart by the
 tornadoes they are right about:
@@ -90,14 +91,14 @@ def main():
         print(f"{name}: level {h:.4g}, {g['marks'] / len(days):.2f} marks a day, right {g['right']} ({100 * g['right'] / max(g['marks'], 1):.1f} of 100): to come {g['to come']}, on ground {g['on ground']}, over {g['over']}; before a warning or without one {g['early']}; tornadoes found {g['found']} of {int(total.sum())}")
     J.DRAWS = DRAWS
     w, big = J.draws(days), np.argsort(-total, kind="stable")[:3]
-    print(f"\n{len(days)} days, {int(total.sum())} tornadoes; the three biggest: {', '.join(days[k] for k in big)}\nnew minus old, in all [99.5%] [99%] [90%]; without the three biggest days [90%]")
+    print(f"\n{len(days)} days, {int(total.sum())} tornadoes; the three biggest: {', '.join(days[k] for k in big)}\nnew minus old, in all [99.5%] [99%] [95%] [90%]; without the three biggest days [90%]")
     for k in (*KINDS, "found"):
         d = got["new"][k] - got["old"][k]
         r = d @ w
         e = d.copy()
         e[big] = 0
         span = lambda x, p: "[{:+.0f} to {:+.0f}]".format(*np.percentile(x, [50 - p / 2, 50 + p / 2]))
-        print(f"  {k:10s} {d.sum():+5.0f} {span(r, 99.5)} {span(r, 99)} {span(r, 90)}; {e.sum():+5.0f} {span(e @ w, 90)}")
+        print(f"  {k:10s} {d.sum():+5.0f} {span(r, 99.5)} {span(r, 99)} {span(r, 95)} {span(r, 90)}; {e.sum():+5.0f} {span(e @ w, 90)}")
 
 
 if __name__ == "__main__":

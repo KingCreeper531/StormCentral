@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "0d29520edf0d3a111537552eafdfe2cdf7c17b8a7f1e58a2ab83a883186ade52",
+  "RULES.md": "3b4798e96f44d5d6ea524ffe990b7a33ab78c14cb83af488a7a138520a303c94",
   "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
@@ -16,15 +16,22 @@
   "../tornado-look/run.py": "64b3f31c7a62a4e45e1cc0109f2f83d7ead2778293a74d9a167e78dd646c48f2",
   "../tornado-look/score.py": "d4953000bc6c3423302d5e88b1103951dff98a091d5f4829dd434f87a3b74b68",
   "../tornado-look/jobs.py": "eedaf85827261c014213582a7852fe880842a4f1c676653505ba54e9e23a4331",
-  "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac"
+  "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac",
+  "TORP.md": "b9883dcc3f3d8b70f92f83db22f5f1df86ed7cfe2641ec3379dee739c9b07488",
+  "contest.py": "165d862b5b9b42e0dd79850c9cc902ea344a3d8845b58a6c1ec74ef208784bc0",
+  "gain.py": "60761227a61d2419c49a63cc3a91fd2d6e8b2f4ea8550fd24916cb8fecd9948e",
+  "torp-days/learn.txt": "31fdc7dae885abee523889a13408b5a0705927195fe29ba20a10834ad7623edd",
+  "torp-days/choose.txt": "1342392730ac480edebafde0a1947877145549036c59e65b36fe4de8c459f675",
+  "torp-days/count.txt": "1421b7e456112957317089d6208f5e0eb7b21106d132754413ec238f6d74e952"
  },
- "version": 4,
+ "version": 5,
  "changes": [
   "Version 2, 2026-12-24 05:51 UTC, before any candidate was handed over: \"ProbTor, listed storms\" had counted at storms up to 17 minutes before the storm list naming them could be read. Now a storm counts only from then on, as its last readable scan showed it. All other sources are counted as before. prepare.py makes older tables again by itself.",
   "Version 3, 2026-12-24 18:51 UTC, before any candidate was handed over: ProbSevere files that really came more than 30 minutes late had been taken for later copies and counted as 2 minutes late. Now their real upload time counts from March 22, 2023 on. On the free days that is 28 files on four dates; tables of version 2 stay good except for 2023-05-23, 2023-05-24, 2024-03-19, 2025-06-26, 2025-06-27, 2025-10-19 and 2025-10-20 (and 2024-03-18, which is not a free day). prepare.py makes those again by itself.",
   "Version 4, 2026-12-24 19:15 UTC, before any candidate was handed over: what is said at listed storms (ProbTor, TVS, warnings) now stands where a tornado usually is, 5 km behind the listed place and 3.7 km to the right of the motion (place.py). Confirmed on 240 other days of 2021 and 2022. ProbTor at listed storms gets clearly stronger by it. Tables stay good, the move is made while judging.",
   "Still version 4, 2026-12-24 21:08 UTC: days for a hail and wind test were added (RULES.md, `rest` in draw_blocks.py). Nothing that judges a tornado candidate changed, and the three blocks still match their hashes.",
   "Still version 4, 2026-12-24 22:09 UTC: RULES.md now points to LIVE.md. Known since today: storms.py drops 0.09 of 100 listed cells because of a scan that comes later (LEDGER.md); it hits candidate and ProbTor alike and stays as it is.",
-  "Still version 4, 2026-12-24 22:45 UTC: RULES.md allows a candidate six hours instead of four for 170 days."
+  "Still version 4, 2026-12-24 22:45 UTC: RULES.md allows a candidate six hours instead of four for 170 days.",
+  "Version 5, 2026-12-25 03:26 UTC, before any candidate was handed over frozen, before the exam and before any block: a second opponent, a rebuild of the published recipe of NOAA's TORP (TORP.md, contest.py). judge.py, prepare.py, the four limits, all days and the three blocks are the same as in version 4, so nothing has to be counted again. gain.py only prints one more range (95%)."
  ]
 }

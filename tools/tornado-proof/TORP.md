@@ -1,63 +1,113 @@
 # TORP as a second opponent
 
-Written 2026-12-25 03:02 UTC. **Agreed by the parent session at 03:05 UTC:** the two bars, the count on the 420 open days first, and the second form. It goes into RULES.md and `judge.py` as version 5 once a second reader has been through it, before the exam and before any block. No exam day and no block has been opened.
+Part of the rules since version 5 (2026-12-25). Written before the rebuild had learned anything, and before any exam day or block was opened. A second reader looked for faults first (`TORP-SECOND-READER.md` on branch `torp-rules-read`); what became of each is at the end.
 
-TORP is NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189), notes in `TORP-PAPER.md`): 500 trees on the lowest scan of one radar. Its trained model isn't public, so the opponent is **a rebuild of the published recipe**, and every sentence about it says so.
+TORP is NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189), notes in `TORP-PAPER.md`): 500 trees on the lowest scan of one radar. Its trained model isn't public, so the opponent is **a rebuild of the published recipe**, and every sentence about it says so. "Ours" is the candidate that goes to the exam.
 
-## Does a second opponent fit the proof?
-Yes. The four limits stay as they are.
-- **No second block.** The candidate's marks are made once, and both opponents are held against the same marks on the same opening. An opponent isn't a candidate. A change to the candidate *or* to the rebuild after the opening needs a new block.
-- **Two sentences, two bars, both written down before.**
-  1. *Good enough for a visible setting:* the four limits with their 90% ranges, ProbTor and TVS in them as before.
-  2. *Better than our rebuild of TORP:* more right marks at the same number of marks, with the **95%** range above zero, also above zero (middle value) without the three biggest days. The stricter range is the price of a second chance to be wrong: a candidate that has to pass both needs none, but each sentence will also be told alone.
-- **The exam** keeps its one condition (ProbTor). TORP is shown beside it. 55 days are there to catch a gross mistake; the open days say ten times better who is ahead.
+## The question
+**At the same number of marks, who has more right ones?** Marks and "right" are RULES.md's: a tornado within 10 km of the moving mark, from 5 minutes before to 30 after it begins. Ours marks at its strong level; the rebuild's level is set so that it makes as many. `contest.py` counts, the keeper runs it.
 
-**How big must the lead be?** (`second_opponent.py`: idea 6 at 2.9 marks a day on the 420 open days that chose nothing, against stand-ins with errors of their own; 1,500 made-up blocks)
+- **Ours is ahead:** the 95% range of the difference lies above zero, and so does its middle value without the three biggest days.
+- **The rebuild is ahead:** both below zero.
+- **Otherwise: no difference shown.** Never "equal".
 
-| The opponent has … of 100 of the candidate's right marks | one block shows the lead at 90% | at 95% | at 99% |
-|---|---|---|---|
-| 93 to 96 | 35 of 100 times | 25 | 11 |
-| 87 | 67 | 56 | 34 |
-| 80 | 88 | 80 | 63 |
-| 67 to 71 | 99 | 97 to 99 | 90 to 96 |
-| ProbTor today: 50 | 100 | 100 | 99 |
+(10,000 draws of blocks of 5 days. 95% instead of the 90% of the four limits, because this is a second sentence that is told alone.)
 
-**So first count it on the open days.** If the rebuild has more than about 75 of 100 of idea 6's right marks there, one block will often not show the lead, and the block is better kept for a stronger candidate.
+**Beside it, each with its 95% range:** marks *ahead* of a tornado still to come and marks *now* (on the ground or just over); tornadoes found, because several marks can be right about one; the same marks at 5 km, and at 15 minutes instead of 30; right marks before or without a warning; both sides at 2.7 and 5 marks a day. They decide nothing, but the sentence names each one that points the other way.
+
+## Two counts
+**1. The open count, once: the 420 days of `torp-days/count.txt`.** It is a preview. These days aren't untouched for our side: idea 6 was preferred to net-line after both had been counted on them (367 right marks to 343), and its level was set on them. The rebuild has learned from no day after 2022. So "ours is ahead" must also hold
+- with **net-line** in idea 6's place, which was fixed before these days were counted,
+- with idea 6's second step learned **from the 140 choosing days alone** (folds, 3 days clear),
+- with the **storm lists' real delays.**
+
+Each of them at the same number of marks. If the join changes idea 6, the count is on the 399 of these days that path 2 hadn't read.
+
+**2. The block, once,** together with the four limits: the same marks, the same opening, 170 secret days. Only this may say "better than our rebuild". A change to either side after the opening needs a new block. The exam keeps its one condition (ProbTor); the rebuild is shown beside it.
+
+**Is a block worth it?** (`second_opponent.py`, stand-ins with errors of their own; 1,500 made-up blocks)
+
+| The rebuild has … of 100 of our right marks | one block shows our lead (95%) | the 420 days do (second reader) |
+|---|---|---|
+| 93 to 96 | 25 of 100 times | about 50 |
+| 87 | 56 | 85 to 90 |
+| 80 | 80 | |
+| 67 to 71 | 97 to 99 | |
+
+If the rebuild has more than 75 of 100 on the open days, the parent session decides before any block.
+
+## The only sentences allowed
+`contest.py` writes them, with the numbers in place:
+- *After the open count:* "On 420 days open to us, at 1,230 marks each, our system had X right marks, a rebuild of TORP's published recipe Y (95% range of the difference A to B). Only the test on secret days decides. N of our X came before the tornado, M of its Y. We found F of 1,471 tornadoes, it found G. Ours also reads NOAA's ProbSevere, storm lists and a second tilt; the recipe reads one scan of one radar. NOAA's own TORP wasn't tested." If no difference is shown or the rebuild was ahead, it says that instead.
+- *After the block:* the same with "170 secret days", and only then "better than our rebuild of TORP's published recipe".
+- Never "beats NOAA", never "warns earlier". A win doesn't show that our network reads a radar better: part of what ours knows is NOAA's own ProbSevere.
 
 ## Which days for the rebuild?
-| What for | Days | Why |
+| What for | Days |
+|---|---|
+| Learning the published form, and settling what the paper leaves open (whole years left out in turn) | 2011 to 2016 |
+| Proving it faithful, once | 2017 and 2018 |
+| Learning the second form | `torp-days/learn.txt`: 669 free days, the last one 5 days before the first exam day |
+| Choosing the form and its settings, at 2.93 marks a day | `torp-days/choose.txt`: 140 days; idea 6 was picked on them too |
+| Only to keep away from | `torp-days/count.txt`: the 420 |
+
+Also not for it: compare days, the builders' 120 closed days, anything off limits. Every exam day is farther than 3 days from its learning days, so one model serves all counts.
+
+**Truth.** For the published form as in the paper: single rows of Storm Events, minute by minute, with their source, and the hail and wind reports beside them. For everything else `../tornado-look/truth.py`. NOAA keeps several files for a year: take the newest.
+
+## Faithful
+2017 and 2018, mixed as in the paper without its hand-picked storms, weighted so that 7.4 of 100 objects are tornadic; tornado reports without an object are missed. **All must hold,** pushed before the first result:
+
+| | limit | paper |
 |---|---|---|
-| **Learning** the published form | 2011 to 2016, as in the paper | Before every day of ours, so nothing can touch. The raw files are public (looked up for 2012, 2015 and 2018) |
-| **Proving it faithful** | 2017 and 2018, as in the paper | The paper's own test years. Its numbers can only be compared on a mix like its own: 6.9 of 100 tornadic there, 10.4 while learning |
-| **Learning a second form** on our kind of question (a tornado from 5 minutes before to 30 after) | Free days up to 2022-12-28, without the compare days and the builders' closed days: about 670 | Farther than 3 days from every exam day. So one model serves the open days, the exam and the block |
-| **Choosing** between the forms and settings | The 140 days of `storms/chosen-140.txt` | Idea 6 was picked on them too, so both have the same advantage |
-| **The count against idea 6** | The 420 open days that chose nothing, once | Named here: right marks at idea 6's own number at level 0.25 (2.9 a day), 95% range |
+| CSI at 50% | 0.33 or more | 0.36 |
+| found at 50% | 50 to 63 of 100 | 57 |
+| false at 50% | 42 to 55 of 100 | 50, about 48 without the hand-picked |
+| **at 80%,** nearer to where marks begin: found | 22 or more | about 28 |
+| at 80%: right of those said | 70 or more | about 76 |
+| area under the ROC curve | 0.87 or more | 0.89 |
+| most important input | largest AzShear | largest AzShear |
 
-The days as plain lists, nothing else in them: `torp-days/learn.txt` (669, the last one 5 days before the first exam day), `choose.txt` (140), `count.txt` (420, only to keep away from them).
+Better than the paper is good for the opponent, but above a CSI of 0.42 a leak is looked for first. One repair, with its reason written down before; then no contest under TORP's name.
 
-**Truth.** For the published form as in the paper: single rows of Storm Events, laid out minute by minute, with their source ("NWS Storm Survey" or not), and the hail and wind reports beside them. For the second form, the choice and the count: `../tornado-look/truth.py`, joined over county lines, as in the proof. It reads the files of 2011, 2014 and 2018 without a change (tried). NOAA keeps several files for a year: take the newest.
+## Fair to the recipe
+A weak rebuild would make the win worthless.
+- **Where the paper leaves something open, the stronger way is taken.**
+- **Two forms:** as published (what is happening now), and learned on what the judge counts (5 minutes before to 30 after). NOAA has tried forests that look ahead as well ([testbed report](https://repository.library.noaa.gov/view/noaa/71175)). The form with more right marks on the 140 days competes, both are shown. At most twelve versions there, as many as ours had.
+- **All its objects, or only those near a listed storm:** whichever is stronger on the 140 days. For ProbTor the second was stronger by far.
+- **Its marks stand where it sees the rotation** and are never moved like a listed storm's.
+- **A mark's motion** decides whether it is still near the tornado after 30 minutes. The paper's tracking (9 km, last four places, at most 15.5 m/s) only links objects. For the mark: its own track without that cap, or the nearest listed storm's motion as known at that time, whichever is stronger on the 140 days. A new object never stands still.
+- **Every lowest scan counts,** also the extra ones in the middle of a volume, from 45 seconds after its last ray.
+- **The same unfolding of the velocity** when it learns and when it is counted. The weather service's own unfolded file may check it; as an input it would count only from its upload, and only if the learning years have it too.
+- **Which scans:** the nearest radar within 160 km of a listed storm with rotation rank 3 or more or a TVS, as ours; only if the scan's own list or one of the 15 minutes before names it, never because of a later one. If that is too much, rank 3 and rank 5 are compared on all 140 days before anything is left out. (The 340 a day from rank 5 on that stood here are *volumes*, not scans.)
+- **Time is measured first** on two days with all lowest scans, and planned from there with exam and block. The six hours of RULES.md are for candidates.
+- **Two teams.** Who rebuilds TORP builds no candidate and opens no rows or marks of idea 6. Idea 6 takes in nothing from TORP in this version.
 
-Not for the rebuild: the compare days, the builders' 120 closed days, the 420 days before its form is fixed, and anything off limits.
+## The order
+1. Ours is frozen, and I check the freeze.
+2. The rebuild is frozen: code, models, settings, hashes, three free days. I run it from the raw files and look for leaks *and* for whatever makes it weaker than it has to be.
+3. Its rows for the 420 days are made without seeing an outcome; missing scans are told before the count.
+4. The open count.
+5. The exam.
+6. The block. Neither side changes in between.
 
-**Is it faithful?** On 2017 and 2018, at 50%: 56 of 100 found, 50 of 100 false, CSI 0.36. The 18,067 storms that were picked by hand can't be rebuilt; the paper says that they move the false share by 2 to 3 points only. The limits for "faithful" are written down before the numbers are seen.
+**What is published when.** The count goes on this branch first as a SHA-256, the numbers after TORP's authors have them. The same holds for the rebuild's branch; its own test on 2017 and 2018 may be public at once.
 
-## A fair opponent
-A weak rebuild would make the win worthless. So:
-- **Where the paper leaves something open, the stronger way is taken.** The opponent in the proof is the stronger of the two forms on the 140 days. The published form is asked what is happening now; ours is learned on what the judge counts. Without the second form a win might only show that.
-- **Every lowest scan counts,** also the extra ones in the middle of a volume, from its last ray plus 15 seconds and 30 for the calculation, like a candidate's raw data.
-- **Its marks stand where it sees the rotation,** not moved like a listed storm's. Whether another place is better for it is looked up on the 140 days.
-- **At listed storms,** like the stronger form of ProbTor. TORP on every scan of all radars would be about 40,000 volumes a day, too many to run. At the storms with strong rotation it is about 340 a day, 58,000 a block, twice as many as idea 6 reads. The six hours of RULES.md are for candidates; the opponent may take longer.
-- **Two teams.** Who rebuilds TORP doesn't build a candidate and doesn't see idea 6's marks before the rebuild is frozen. It is handed over like a candidate (code, model, hashes, three free days), and I also look for whatever makes it weaker than it has to be.
-- **Not an input.** Idea 6 doesn't take in anything from TORP in this version.
+## If the rebuild takes too long
+Exam and block could go ahead with ProbTor alone without losing the block for TORP: the SHA-256 of the candidate's marks is published at once, the block's list stays secret until TORP has been counted on it, and the rebuild is frozen without anybody who builds it knowing the list or the days' results. Agreed by the parent session, which decides when.
 
 ## If TORP's authors help
 They were asked on 2026-12-25 for TORP's real output on the 420 open days or its trained forest, whether it has changed since the paper, and for a look over the rebuild. Nothing waits for an answer.
-- **They see the result before it is announced,** whichever way it goes. So the count against TORP goes on this public branch first as a SHA-256 only, with the numbers once they have them. The same holds for the rebuild's branch.
+- **They see the result before it is announced,** whichever way it goes.
 - **Their files stay off GitHub,** also as tables or single rows, and out of the app and of every candidate. Only totals are published.
-- With their output on the open days, the count there is made against the real TORP, and the rebuild is held against it too. For a proof block the forest is needed, or output for whole years: to ask for single days would give the secret list away.
+- With their output on the open days, the count there is made against the real TORP, and the rebuild is held against it too. For a proof block the forest is needed, or output for whole years: to ask for single days would give the secret list away. Only this could lead to a sentence without the word rebuild.
 
-## If the rebuild takes too long
-Exam and block could go ahead with ProbTor alone without losing the block for TORP, if this is written down before the opening: the SHA-256 of the candidate's marks is published at once, the block's list stays secret until TORP has been counted on it, and the rebuild is frozen without anybody who builds it knowing the list or the days' results.
+## If the recipe wins
+We say so as plainly. What it adds goes to our next version, with a count of its own.
 
-## What isn't known
-- Whether NOAA runs a newer TORP than the paper's. One that also learns from the hour before a tornado was planned in 2023. Its real output for past days wasn't found in public. Only that could show "better than TORP" without the word rebuild.
+## What the second reader's faults led to
+All sixteen are taken up. Where I do it differently:
+- *"Not untouched" days.* Learning the second step from the 140 days alone shows that no fold gives anything away. It doesn't cure that idea 6 was preferred on these days. So net-line has to be ahead as well.
+- *The weather service's unfolded velocity:* only if the years it learns from have it too. A forest that learned from one unfolding shouldn't be judged on another.
+- *Contest B,* counted the paper's way, needs idea 6's rows, which the rebuild may not open. If anybody makes it, it's the keeper, after the open count; it decides nothing.
+- *Counting:* a program of its own, `contest.py`, instead of `gain.py`. It moves only our places. With ProbTor in the rebuild's place it gives the known 382 right of 1,230 marks, 190 of them ahead, and 396 tornadoes. `gain.py` got the 95% range too.

@@ -57,6 +57,13 @@ NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports 
 
 They are version 1's. Missing one means: not good enough for a visible setting. What it does better is reported all the same.
 
+## The second opponent (version 5, 2026-12-25)
+Beside ProbTor stands **a rebuild of the published recipe of NOAA's TORP.** The four limits don't change by it. It gets a sentence of its own, "better than our rebuild of TORP's published recipe", with a bar of its own. `TORP.md` is part of these rules: the days, what makes the rebuild faithful and fair, the order, and the only sentences allowed.
+- **More right marks at the same number of marks,** the 95% range of the difference above zero, and its middle value also without the three biggest days (`contest.py`).
+- **Only a block may say so.** One opening serves both opponents: the same marks of the candidate, counted once.
+- On the 420 open days it is counted once before, as a preview. The exam keeps ProbTor as its only condition.
+- Neither side changes after the first of these counts.
+
 ## Handing a candidate over
 One folder on its branch, and the commit:
 - `marks.py <days.txt> <out.csv>`: fetches what it needs for the days itself, and writes a row whenever it says something about a storm. Columns as in the head of `judge.py`. It has to work for any day from 2023 on, in at most about six hours for 170 days on 4 cores without a graphics card, and only from public sources.
@@ -71,5 +78,7 @@ Before the block is opened the keeper looks for leaks. A candidate that is chang
 python prepare.py <work> compare-days.txt      once; about half an hour, one storm list per request with a pause
 python judge.py <work> compare-days.txt said.csv levels.json out.json
 python test_judge.py
+python contest.py <work> <days.txt> said.csv rebuild.csv out.json      ours against the rebuild of TORP
+python test_contest.py
 ```
 Packages: numpy, pandas, pyarrow, shapely, pyshp, orjson, requests, onnxruntime (only because `../tornado-look` loads it). The code uses `../tornado-look`.
