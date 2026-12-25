@@ -868,4 +868,10 @@ export const RADAR: Record<string, string> = {
   "The map may be missing some warnings.": "Es posible que falten algunos avisos en el mapa.",
   "Heavier rain follows.": "Después viene lluvia más fuerte.",
   "Heavier snow follows.": "Después viene nieve más fuerte.",
+  "From a window in {place}, look {direction}.": "Desde una ventana en {place}, mira hacia {direction}.",
+  "From a window at your place, look {direction}.": "Desde una ventana donde estás, mira hacia {direction}.",
+  "The storm stands low above the horizon.": "La tormenta está baja sobre el horizonte.",
+  "Its top is about one fist above the horizon, or higher (your fist at arm's length).": "Su parte más alta está a un puño sobre el horizonte más o menos, o más arriba (tu puño con el brazo estirado).",
+  "Its top is about {n} fists above the horizon, or higher (your fist at arm's length).": "Su parte más alta está a unos {n} puños sobre el horizonte, o más arriba (tu puño con el brazo estirado).",
+  "Clouds, trees or rain may hide it.": "Las nubes, los árboles o la lluvia pueden taparla.",
 };

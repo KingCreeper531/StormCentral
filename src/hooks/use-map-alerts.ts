@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { WeatherAlert } from "@/lib/api/types";
+import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList, sameWarning, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 import { trueTime } from "@/lib/feeds/true-time";
@@ -25,6 +25,10 @@ export const spotterWordsQuery = (out: boolean) => ({
   staleTime: Infinity,
   gcTime: Infinity,
 });
+
+/** Whether the country's list (whole, and new) says that a storm's warning on the map is over: it lacks it, and was made since. */
+const cancelledSince = (a: WeatherAlert, list: AlertsResponse): boolean =>
+  (a.source ?? "nws") === "nws" && a.event.endsWith("Warning") && inNationalList(a) && Date.parse(a.sent) <= Date.parse(list.listChanged ?? "") && ![...list.alerts, ...(list.noOutline ?? [])].some((b) => b.id === a.id || sameWarning(a, b));
 
 /**
  * The polygons every radar map draws: NWS storm-based warnings, plus the
@@ -75,10 +79,15 @@ export function useMapAlerts(shown?: boolean) {
   }, [alone, archiveAt, countryMade, here, liveNow, warnings]);
   const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
   const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
-  const hazards = useMemo(
-    () => (hazardsOn ? visibleHazards(inEffect(hazardsQ.data?.alerts ?? NONE, now), drawn, alertKinds, intlAlerts) : NONE),
-    [hazardsQ.data, drawn, now, hazardsOn, alertKinds, intlAlerts],
-  );
+  // The country's own list, when it can tell what is over: here, new, from the weather service, and read whole.
+  const says = archiveAt == null && live.data && !live.data.from && !live.data.unread && !warningsFailed && !liveOld ? live.data : undefined;
+  const hazards = useMemo(() => {
+    if (!hazardsOn) return NONE;
+    const all = inEffect(hazardsQ.data?.alerts ?? NONE, now);
+    // While the map's service is silent its last areas stay: not those of a storm's warning that has been cancelled since.
+    const left = hazardsQ.data?.kept?.nws && says ? all.filter((a) => !cancelledSince(a, says)) : all;
+    return visibleHazards(left, drawn, alertKinds, intlAlerts);
+  }, [hazardsQ.data, says, drawn, now, hazardsOn, alertKinds, intlAlerts]);
   // The first load usually takes a few seconds: only a longer one is worth a word.
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));

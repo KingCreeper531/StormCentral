@@ -41,8 +41,8 @@ final class WarningRules {
     private static final Pattern MAJOR = Pattern.compile("\\b(?:MAJOR|RECORD)(?: TO [A-Z]+)? FLOODING");
     private static final Pattern MODERATE = Pattern.compile("\\bMODERATE(?: TO [A-Z]+)? FLOODING");
 
-    /** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-    static final Pattern LISTED_TO_THE_END = Pattern.compile("^\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.");
+    /** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+    static final Pattern LISTED_TO_THE_END = Pattern.compile("^(?:\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.|eccc:)");
 
     /** The levels there are ({@link #dangerLevel}), as the notifications' ids have them. */
     static final double[] LEVELS = {0, 0.5, 1, 1.5, 2, 2.5, 3};
@@ -73,8 +73,17 @@ final class WarningRules {
 
     /** NWS event → the muteable category the settings use (mirrors alertCategory in lib/alerting/engine.ts). */
     static String category(String event) {
+        return category(event, false);
+    }
+
+    /** {@code canada}: one of Environment Canada's, which has names of its own. */
+    private static String category(String event, boolean canada) {
         String e = event.toLowerCase(Locale.US);
         if (e.contains("tornado")) return "tornado";
+        if (canada) {
+            if (e.matches("(?!freezing).*rain.*|.*(storm surge|coastal flood).*")) return "flood";
+            if (e.matches(".*(squall|flash freeze|arctic outflow).*")) return "winter";
+        }
         if (e.matches(".*(hurricane|tropical|typhoon|storm surge).*")) return "tropical";
         if (e.contains("severe thunderstorm")) return "severe";
         if (e.contains("flood")) return "flood";
@@ -127,7 +136,7 @@ final class WarningRules {
     static boolean leads(JSONObject props) {
         String event = str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
-        if (tornadoEmergency(props) || floodEmergency(props)) return true;
+        if (tornadoEmergency(props) || floodEmergency(props) || (!CanadaText.is(props) && AlertReader.unknownDanger(event))) return true;
         return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || ACT_NOW.matcher(event).find());
     }
 
@@ -155,9 +164,11 @@ final class WarningRules {
 
     /**
      * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable
-     * or major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more.
+     * or major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more. Canada's: 1 orange, 2 red.
      */
     static double dangerLevel(JSONObject props) {
+        // Canada says it by color: orange, red.
+        if (CanadaText.is(props)) return "Extreme".equals(str(props, "severity")) ? 2 : "Severe".equals(str(props, "severity")) ? 1 : 0;
         if (tornadoEmergency(props) || floodEmergency(props)) return 3;
         double level = floodLevel(props);
         if (dangerousSituation(props) || is(props, "flashFloodDamageThreat", "CONSIDERABLE") || is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) level = 2;
@@ -171,7 +182,7 @@ final class WarningRules {
         boolean all = "all".equals(settings.optString("level", "warnings"));
         if (!all && !event.matches("(?i).*(warning|emergency|evacuation).*") && !tornadoEmergency(props) && !floodEmergency(props)) return false;
         JSONObject categories = settings.optJSONObject("categories");
-        return categories == null || categories.optBoolean(category(event), true);
+        return categories == null || categories.optBoolean(category(event, CanadaText.is(props)), true);
     }
 
     /** When it ends (else when its message does), as the NWS writes it. */
@@ -186,7 +197,7 @@ final class WarningRules {
     }
 
     /** The event line of a message (VTEC, "/O.EXT.KTAE.FF.W.0062.…/"): of several, the first still going. */
-    private static String eventLine(JSONObject props) {
+    static String eventLine(JSONObject props) {
         JSONObject params = props.optJSONObject("parameters");
         JSONArray lines = params == null ? null : params.optJSONArray("VTEC");
         for (int i = 0; lines != null && i < lines.length(); i++) if (!OVER.matcher(lines.optString(i)).find()) return lines.optString(i);
@@ -355,10 +366,10 @@ final class WarningRules {
 
     /**
      * {@code place} has been told what was told here under another id (takeOverTold in src/lib/alerting/watch.ts), and only
-     * that: My location brings along what it was told at work. Of several notes the one told the worst. {@code watched}:
-     * where those places are that are told about themselves.
+     * that: My location brings along what it was told at work. Of several notes the one told the worst, and none past its
+     * end. {@code watched}: where those places are that are told about themselves.
      */
-    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, String place, double lat, double lon, Map<String, double[]> watched) throws JSONException {
+    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, String place, double lat, double lon, Map<String, double[]> watched, long now) throws JSONException {
         List<String> keys = new ArrayList<>();
         for (Iterator<String> it = told.keys(); it.hasNext(); ) keys.add(it.next());
         Set<String> taken = new HashSet<>();
@@ -367,9 +378,9 @@ final class WarningRules {
             String id = key.substring(at + 1);
             String mine = key.substring(0, at + 1) + place;
             String spot = spots.optString(key);
-            if (id.equals(place) || (told.has(mine) && !(taken.contains(mine) && levels.optDouble(key, 0) > levels.optDouble(mine, 0)))) continue;
-            double[] now = watched.get(id);
-            boolean here = kmFrom(spot, lat, lon) < HERE_KM && (now == null || kmFrom(spot, now[0], now[1]) >= THERE_KM);
+            if (id.equals(place) || told.optLong(key, 0) <= now || (told.has(mine) && !(taken.contains(mine) && levels.optDouble(key, 0) > levels.optDouble(mine, 0)))) continue;
+            double[] its = watched.get(id);
+            boolean here = kmFrom(spot, lat, lon) < HERE_KM && (its == null || kmFrom(spot, its[0], its[1]) >= THERE_KM);
             if (!here) continue;
             taken.add(mine);
             told.put(mine, told.optLong(key));
@@ -379,8 +390,8 @@ final class WarningRules {
     }
 
     /** For every watched place at once, before anything is told or taken down: the checks go place by place. */
-    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, Map<String, double[]> watched) throws JSONException {
-        for (Map.Entry<String, double[]> p : watched.entrySet()) takeOver(told, levels, spots, p.getKey(), p.getValue()[0], p.getValue()[1], watched);
+    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, Map<String, double[]> watched, long now) throws JSONException {
+        for (Map.Entry<String, double[]> p : watched.entrySet()) takeOver(told, levels, spots, p.getKey(), p.getValue()[0], p.getValue()[1], watched, now);
     }
 
     /**
@@ -427,21 +438,39 @@ final class WarningRules {
     }
 
     /**
-     * The place's notification is gone, and nobody watches it: watched again, it's told again (untell in
-     * src/lib/alerting/watch.ts), also of what is only noted by the messages' ids. {@code key}: one of {@link #leftBehind}.
+     * A notification is gone, so what it said hasn't been told any more: neither to {@code place} nor to any other with a
+     * note of it (untell in src/lib/alerting/watch.ts), also of what is only noted by the messages' ids.
      */
-    static void untell(JSONObject told, JSONObject levels, JSONObject spots, String key) {
-        String place = key.substring(key.lastIndexOf('@'));
-        List<String> gone = new ArrayList<>();
-        for (Iterator<String> it = told.keys(); it.hasNext(); ) {
+    static void untell(JSONObject told, JSONObject levels, JSONObject spots, String event, String spot, String place) {
+        untell(told, levels, spots, event, spot, place, null, 0);
+    }
+
+    /**
+     * The same when it went because it's over by what {@code place} was told, with {@code watched}: those keep their notes
+     * who were told the same. Some warnings run out and come back with the next message.
+     */
+    static void untell(JSONObject told, JSONObject levels, JSONObject spots, String event, String spot, String place, Map<String, double[]> watched, long now) {
+        Set<String> places = new HashSet<>();
+        places.add(place);
+        for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
             String k = it.next();
-            if (k.equals(key) || (k.endsWith(place) && !spots.has(k))) gone.add(k);
+            int at = k.lastIndexOf('@');
+            if (k.substring(0, at).equals(event) && spot.equals(spots.optString(k))) places.add(k.substring(at + 1));
         }
-        for (String k : gone) {
-            told.remove(k);
-            levels.remove(k);
+        for (String id : places) {
+            String key = event + "@" + id;
+            if (watched != null && (id.equals(place) || (watched.containsKey(id) && told.optLong(key, 0) <= now))) continue;
+            List<String> gone = new ArrayList<>();
+            for (Iterator<String> it = told.keys(); it.hasNext(); ) {
+                String k = it.next();
+                if (k.equals(key) || (k.endsWith("@" + id) && !spots.has(k))) gone.add(k);
+            }
+            for (String k : gone) {
+                told.remove(k);
+                levels.remove(k);
+            }
+            spots.remove(key);
         }
-        spots.remove(key);
     }
 
     /**

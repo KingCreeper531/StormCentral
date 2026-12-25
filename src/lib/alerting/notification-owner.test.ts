@@ -142,6 +142,43 @@ describe("whose a notification is", () => {
     expect(await d.check([here(35.2226), { ...home(35.2226), id: "again" }])).toEqual({ sounds: [], screen: ["Tornado Emergency: Home, 9:45 PM"] });
   });
 
+  // Extended, a flood warning goes on past the end that an older note of the same notification has.
+  const boston = here(42.36, -71.06);
+  const oklahoma = (does: string, until: string) => ({ lat }: { lat: number }) => (lat > 40 ? [] : [flood(does, until)]);
+  it.each([
+    ["Home, deleted by mistake and saved again", [[here(35.2226)], [here(35.2226), home(35.2226)], [boston, home(35.2226)]], [boston], [boston, home(35.2226)], "Home"],
+    ["My location, with another saved town looked at for a minute", [[here(35.2226), home(35.2226)], [here(35.2226)]], [boston, { ...boston, id: "b" }], [here(35.2226)], "My location"],
+    ["My location, off and on again", [[here(35.2226), home(35.2226)], [here(35.2226)]], [], [here(35.2226)], "My location"],
+  ])("a spot with two notes is told again after its notification went, though one says it goes on: %s", async (_, before, without, again, name) => {
+    const d = device();
+    d.lists(oklahoma("NEW", "2026-05-20T21:45:00Z"));
+    for (const places of before) await d.check(places);
+    d.lists(oklahoma("EXT", "2026-05-20T23:30:00Z"));
+    expect((await d.check(before.at(-1)!, 20)).screen).toHaveLength(1);
+    // Past the first end.
+    expect((await d.check(without, 30)).screen).toEqual([]);
+    const rung = `Flash Flood Warning: ${name}`;
+    expect(await d.check(again)).toEqual({ sounds: [rung], screen: [`${rung}, 11:30 PM`] });
+    expect(await d.check(again)).toEqual({ sounds: [], screen: [`${rung}, 11:30 PM`] });
+  });
+
+  it("a warning that left a place and covers it again is told again, and one missing from a single list isn't", async () => {
+    const d = device();
+    const at = [home(35.2226)];
+    const on = () => [tornado()];
+    d.lists(on);
+    await d.check(at);
+    d.lists(() => []);
+    expect((await d.check(at)).screen).toHaveLength(1);
+    d.lists(on);
+    expect((await d.check(at)).sounds).toEqual([]);
+    d.lists(() => []);
+    await d.check(at);
+    expect((await d.check(at)).screen).toEqual([]);
+    d.lists(on);
+    expect(await d.check(at)).toEqual({ sounds: ["Tornado Warning: Home"], screen: ["Tornado Warning: Home, 9:45 PM"] });
+  });
+
   it("two places have two when it gets worse, also after one took over the other's", async () => {
     const d = device();
     d.lists(() => [tornado()]);

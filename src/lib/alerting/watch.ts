@@ -69,31 +69,38 @@ export function leftBehind(told: Told, spots: Spots, watched: readonly SavedPlac
 }
 
 /**
- * The place's notification is gone, and nobody watches it: watched again, it's told again. Else one deleted by mistake
- * and saved again had neither a sound nor anything on the screen. The notes by the messages' ids name no event, so all
- * of the place's go: told twice is better than not told.
+ * A notification is gone, so what it said hasn't been told any more: neither to the place `id` nor to any other with a
+ * note of it. Else a place deleted by mistake and saved again, or one that a warning left and covers again, had neither a
+ * sound nor anything on the screen. The notes by the messages' ids name no event, so all of the place's go: told twice
+ * is better than not told. `over`: it went because it's over by what `id` was told. Then those keep their notes who were
+ * told the same: some warnings run out and come back with the next message.
  */
-export function untell(told: Told, spots: Spots, event: string, id: string) {
-  for (const k of Object.keys(told.ends)) {
-    if (k !== `${event}@${id}` && (!k.endsWith(`@${id}`) || k in spots)) continue;
-    delete told.ends[k];
-    delete told.levels[k];
+export function untell(told: Told, spots: Spots, event: string, spot: string, id: string, over?: { watched: readonly SavedPlace[]; now: number }) {
+  const noted = Object.keys(spots).filter((k) => spots[k] === spot && k.slice(0, k.lastIndexOf("@")) === event);
+  for (const p of new Set([id, ...noted.map((k) => k.slice(event.length + 1))])) {
+    if (over && (p === id || (over.watched.some((w) => w.id === p) && isPast(told.ends[`${event}@${p}`] ?? 0, over.now)))) continue;
+    for (const k of Object.keys(told.ends)) {
+      if (k !== `${event}@${p}` && (!k.endsWith(`@${p}`) || k in spots)) continue;
+      delete told.ends[k];
+      delete told.levels[k];
+    }
+    delete spots[`${event}@${p}`];
   }
-  delete spots[`${event}@${id}`];
 }
 
 /**
  * A place has been told what was told of the same spot under another id, with a notification that names that spot. `from`
  * says of an id, and of the spot it was told at, whether it's that place. Of several the one told the worst: else an
- * emergency told here already would sound once more.
+ * emergency told here already would sound once more. None that is past its end: its notification has gone, and the
+ * warning may have been extended while nobody watched the spot.
  */
-function takeOver(told: Told, spots: Spots, place: string, from: (id: string, spot: string | undefined) => boolean) {
+function takeOver(told: Told, spots: Spots, place: string, now: number, from: (id: string, spot: string | undefined) => boolean) {
   const taken = new Set<string>();
   for (const k of Object.keys(told.ends)) {
     const at = k.lastIndexOf("@");
     const [event, id] = [k.slice(0, at), k.slice(at + 1)];
     const mine = `${event}@${place}`;
-    if (id === place || !from(id, spots[k])) continue;
+    if (id === place || isPast(told.ends[k]!, now) || !from(id, spots[k])) continue;
     if (told.ends[mine] != null && !(taken.has(mine) && (told.levels[k] ?? 0) > told.levels[mine]!)) continue;
     taken.add(mine);
     told.ends[mine] = told.ends[k]!;
@@ -107,10 +114,10 @@ function takeOver(told: Told, spots: Spots, place: string, from: (id: string, sp
  * place was saved, or a saved one is only selected now. Else its warning would sound a second time. Only what was told
  * here: My location brings along what it was told at work, and home, where that warning may come later, wasn't told.
  */
-export function takeOverTold(cfg: Watching, told: Told, spots: Spots) {
+export function takeOverTold(cfg: Watching, told: Told, spots: Spots, now: number) {
   const watched = watchedPlaces(cfg);
   for (const p of watched) {
-    takeOver(told, spots, p.id, (id, spot) => kmFrom(spot, p) < HERE_KM && !watched.some((o) => o.id === id && kmFrom(spot, o) < THERE_KM));
+    takeOver(told, spots, p.id, now, (id, spot) => kmFrom(spot, p) < HERE_KM && !watched.some((o) => o.id === id && kmFrom(spot, o) < THERE_KM));
   }
 }
 
