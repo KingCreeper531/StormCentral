@@ -7,7 +7,7 @@ import { whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
-import { canadaLangOf, canadaPage } from "@/lib/canada";
+import { canadaLangOf, canadaPage } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { eventName } from "@/lib/i18n/nws-events";
