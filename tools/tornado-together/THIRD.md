@@ -33,3 +33,14 @@ Shown beside it, deciding nothing: how many places have no answer from the voice
 **Once for each voice.** No other form is tried on these days. The keeper gets the lists and counts again.
 
 **What this can't see:** storms where join and paths all stay under 0.02. A voice that knows those needs places of its own.
+
+## The program
+
+`third.py`, written and tested on 2026-12-25, 10:58 UTC, before a chance of any real voice was seen. Tested with two made-up voices on the same places:
+
+| Made-up voice | Tornadoes with a right mark before touchdown, with minus without | 95% range | By this rule |
+|---|---|---|---|
+| chance alone | +0 | -6 to +5 | not a lead |
+| made from the tornado list itself (it cheats, to see that a real gain is noticed) | +153 | +97 to +215 | a lead |
+
+The voice comes as a parquet file with `row` and `chance`, for the rows in `counted/places-for-a-third-voice.parquet`. If a voice has learned on some of the 232 days, those days and 3 days on both sides are left out for both lines.
