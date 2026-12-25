@@ -408,19 +408,6 @@ final class WarningRules {
         }
     }
 
-    /**
-     * Whether it's told without a sound: the place has another warning for the same river, at another gauge, that was told
-     * and is at least as bad, then and now (toldOfRiver in src/lib/rivers-told.ts). It's shown all the same: the two end at different times.
-     */
-    static boolean toldOfRiver(JSONObject told, JSONObject levels, News n, List<JSONObject> listed, long now) {
-        for (JSONObject other : listed) {
-            if (other == n.props || !inEffect(other, now) || !Rivers.same(n.props, other)) continue;
-            List<String> names = namesOf(other, told, n.place);
-            if (!names.get(0).equals(n.event) && Math.min(levels.optDouble(names.get(0) + "@" + n.place, -1), dangerLevel(other)) >= n.level) return true;
-        }
-        return false;
-    }
-
     /** Where a place was when its warning's notification was shown (spotTold in told.ts): the notification's id has that spot in it, and "My location" moves on. */
     static String spotTold(JSONObject spots, String event, String place, String here) {
         return spots.optString(event + "@" + place, here);
