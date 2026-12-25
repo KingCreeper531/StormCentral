@@ -10,11 +10,12 @@
 import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
-import type { WeatherAlert } from "../api/types";
+import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { calledEvent, hasEnded, tagLabel } from "../alerts";
+import { dangerAt } from "../danger-here";
 import { eventName } from "../i18n/nws-events";
-import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, slabLevel, warningKind } from "../warning-advice";
+import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex, todayIndex } from "../weather/view";
@@ -32,6 +33,8 @@ export interface EngineIO {
   now(): number;
   /** Active NWS alerts covering a point, normalised (lib/alerts). */
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
+  /** The same, by whoever warns there (Canada's list too), and whether some may be missing in it. An error with 400: nobody does. */
+  fetchWarned?(lat: number, lon: number): Promise<Pick<AlertsResponse, "alerts" | "partial" | "unread">>;
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
   /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
@@ -338,13 +341,14 @@ function alarmRings(io: EngineIO): boolean {
 const callsOut = ({ metric, op }: AlertRule) => ((metric === "flyability" || metric === "bite") && op === "above") || (metric === "uavWind" && op === "below");
 
 /**
- * Whether a warning to act on is in effect at a place, or nobody can say. The page says "Grounded" and "Stay off the
- * water" then (lib/danger-here). Outside its area the weather service answers 400: no warning of its own there.
+ * Whether a warning to act on is in effect at a place now or in the hour a rule would name, or nobody can say. The page
+ * says "Grounded" and "Stay off the water" then (lib/danger-here).
  */
-async function dangerNow(place: SavedPlace, io: EngineIO): Promise<boolean> {
+async function warnedThen(place: SavedPlace, hour: number, io: EngineIO): Promise<boolean> {
   try {
+    const { alerts, partial, unread } = await (io.fetchWarned?.(place.lat, place.lon) ?? io.fetchAlerts(place.lat, place.lon).then((alerts): Pick<AlertsResponse, "alerts" | "partial" | "unread"> => ({ alerts })));
     const now = io.now();
-    return (await io.fetchAlerts(place.lat, place.lon)).some((a) => slabLevel(a) && !isOver(a, now) && startsAt(a, now) == null);
+    return !!partial || !!unread || !!dangerAt(alerts, now, now) || !!dangerAt(alerts, hour, now);
   } catch (err) {
     return !((err as { status?: number }).status === 400 || /\bHTTP 400\b/.test(String(err)));
   }
@@ -385,7 +389,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
       // Nor does one call anybody out under a warning: it's told once that's over, if it's still so.
-      if (callsOut(rule) && (await dangerNow(place, io))) continue;
+      if (callsOut(rule) && (await warnedThen(place, hit.t, io))) continue;
       fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);

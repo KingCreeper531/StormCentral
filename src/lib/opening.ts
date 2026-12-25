@@ -22,7 +22,7 @@ import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
-import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { dayUnlessToday, endIn, issuedIn, untilIn } from "./weather/view";
@@ -64,13 +64,7 @@ const TEST_TEXT = /\bthis is (only |just )?an? (test|drill|exercise)\b|\btest\s*
 export const isTest = (a: Pick<WeatherAlert, "event" | "headline" | "description">) =>
   TEST_EVENT.test(a.event.trim()) || TEST_TEXT.test(a.headline ?? "") || TEST_TEXT.test(a.description);
 
-const OVER = /\b(cancell?ed|has ended|have ended|has expired|have expired|ended|no longer in effect)\b/i;
-
-/** Its own headline says it's over ("The Tornado Warning has been cancelled."), and not only for part of the area. */
-export function isOver(a: Pick<WeatherAlert, "event" | "headline">): boolean {
-  const h = a.headline ?? "";
-  return OVER.test(h) && h.toLowerCase().includes(a.event.toLowerCase()) && !/\bin effect\b/i.test(h.replace(/no longer in effect/gi, ""));
-}
+export { isOver };
 
 /** Outlooks, watch boxes (the NWS sends the watch itself for the place) and the unofficial spotter network: on the map, never the place's own warnings. */
 const NOT_FOR_PLACES = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);

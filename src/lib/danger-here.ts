@@ -2,8 +2,7 @@ import { inEffect } from "./alerts";
 import { startsAt } from "./alert-when";
 import { endsAt } from "./alerting/told";
 import type { WeatherAlert } from "./api/types";
-import { isOver } from "./opening";
-import { slabLevel } from "./warning-advice";
+import { isOver, slabLevel } from "./warning-advice";
 
 /**
  * The warning to act on right away (red or orange, `slabLevel`) that's in effect for the place in the hour from `hour`,
