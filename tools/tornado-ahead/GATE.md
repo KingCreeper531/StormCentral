@@ -85,3 +85,6 @@ Their check found no other mistake: no look too early, folds, weights, direction
 - 15,049 scans to learn from, 6,447 for the gate.
 
 **Final (22:56 UTC).** The keeper has no objection; nothing in the rule changes any more. If another mistake turns up once there are scores, nothing is counted until it is settled with the keeper. **A result between 50 and 57 is told as "not shown", not as "there is nothing".** One last point from tornado-scans: while learning, every ordinary storm and half hour now weighs the same, as in the gate (before, a long storm's half hours shared one weight).
+
+## The networks are learned (2026-12-25 00:43 UTC), nothing of the gate has been scored yet
+`nets/`, five of A and five of B, 25 passes each, the pass with the lowest loss on the left-out fold kept; `control.json`; hashes in `nets/SHA256`. 8,485 of 8,640 moments could be used, 8,141 with all three looks.
