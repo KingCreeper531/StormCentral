@@ -201,6 +201,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
      */
     @SuppressWarnings("deprecation") // Bundle.getParcelableArrayList(String): the typed one is API 33+
     static RemoteViews buildViews(Context context, JSONObject snapshot, Bundle options, long nowMs) {
+        context = WeatherWidgetData.speaking(context);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && options != null) {
             ArrayList<SizeF> sizes = null;
             try {
