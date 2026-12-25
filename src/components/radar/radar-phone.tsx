@@ -162,8 +162,10 @@ const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection
  * The storm times in as few words as they go: when the next one is here, or closest where none comes. In the colour of
  * our estimates; that it's one, and what to follow instead, stands in the open sheet and is told to screen readers here.
  */
-function firstStorm({ tracks }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
-  const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from).sort((a, b) => a.at - b.at)[0];
+function firstStorm({ opening, tracks }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
+  // The one that leads the page has its time up there.
+  const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
+  const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from && l.storm.id !== lead).sort((a, b) => a.at - b.at)[0];
   const l = soonest("arriving") ?? soonest("passing");
   if (!l) return { title: t("Storm tracking") };
   const n = l.minutes;
@@ -190,8 +192,9 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const large = useMediaQuery(LARGE_TEXT);
   const low = useMediaQuery("(max-height: 24rem)");
   const storms = stormsLead(d, opening, detail);
-  const named = storms && large && !!opening.opening.warning;
-  const brief = large && (low || !!opening.opening.warning || opening.opening.kind === "storm" || !!top);
+  const led = !!opening.opening.warning || opening.opening.kind === "storm";
+  const named = storms && large && led;
+  const brief = large && (low || led || !!top);
 
   if (storms && !named) {
     return (
