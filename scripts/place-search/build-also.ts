@@ -8,14 +8,19 @@
  *   A river has no one point its weather could be told for; at a gauge people live, and floods are measured.
  * - GeoNames (CC BY 4.0): universities, bridges, bases, malls and the like that are known by several names.
  * - sights.txt: what neither has, written by hand.
+ *
+ * Who picks one gets the warnings for its point, so each is put on land, in its state, and clear of every border (bank.ts):
+ * at the river in the county of the town it's called by.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { brotliCompressSync, constants } from "node:zlib";
+import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import type { AlsoFile } from "../../src/lib/place-search/also";
 import { nameKey } from "../../src/lib/place-search/text";
-import { zipLines } from "./sources";
+import { readList } from "../../src/lib/place-search/format";
+import { readBanks } from "./bank";
+import { SOURCES, zipLines } from "./sources";
 
 const dir = path.resolve(process.argv[2] ?? "");
 if (!process.argv[2]) throw new Error("usage: node scripts/place-search/run.mjs build-also <folder for the downloads>");
@@ -25,6 +30,43 @@ const get = (url: string, file: string) => {
   if (!existsSync(file)) execFileSync("curl", ["-sSf", "--retry", "4", "--retry-all-errors", "-m", "600", "-o", file, url], { stdio: ["ignore", "ignore", "inherit"] });
   return file;
 };
+
+/* ---------- Where they lie ---------- */
+
+const source = (name: "countyBounds" | "zones" | "marine") => get(SOURCES[name], path.join(dir, path.basename(SOURCES[name])));
+const banks = readBanks({ countyBounds: source("countyBounds"), zones: source("zones"), marine: source("marine") });
+
+/** The counties of the towns of a name, by name and state. */
+const towns = new Map<string, { lat: number; lon: number; county: string }[]>();
+{
+  const list = await readList(brotliDecompressSync(readFileSync(path.join(path.dirname(OUT), "search.br"))));
+  for (let cell = 0; cell + 1 < list.cells.length; cell++)
+    for (let p = list.cells[cell]!; p < list.cells[cell + 1]!; p++) {
+      const region = list.head.regions[list.region(p)]!;
+      if (region.cc !== "US" || list.kind[p]! > 1 || !list.county(p)) continue;
+      const k = `${nameKey(list.name(p))}|${region.short}`;
+      const lat = Math.floor(cell / 360) - 90 + list.lat(p) / 65_536;
+      const lon = (cell % 360) - 180 + list.lon(p) / 65_536;
+      towns.set(k, [...(towns.get(k) ?? []), { lat, lon, county: `${list.head.counties[list.county(p)]!.replace(" (city)", " city")}, ${region.short}` }]);
+    }
+}
+const flatKm = (a: { lat: number; lon: number }, lat: number, lon: number) => 111.2 * Math.hypot(a.lat - lat, (a.lon - lon) * Math.cos((lat * Math.PI) / 180));
+/** The county of the town in "at Pine Brook". */
+const countyOf = (where: string, state: string, lat: number, lon: number) =>
+  (/^at /.test(where) && (towns.get(`${nameKey(where.slice(3))}|${state}`) ?? []).filter((t) => flatKm(t, lat, lon) < 12).sort((a, b) => flatKm(a, lat, lon) - flatKm(b, lat, lon))[0]?.county) || null;
+const count = { moved: 0, far: 0, county: 0, state: 0, left: [] as string[] };
+function put(label: string, lat: number, lon: number, state: string, county: string | null) {
+  const to = banks.onLand(lat, lon, state, county);
+  const before = banks.county(lat, lon);
+  if (!to) count.left.push(`${label}, ${state}`);
+  else if (to.km) {
+    count.moved++;
+    count.far = Math.max(count.far, to.km);
+    if (before && !before.endsWith(`, ${state}`)) count.state++;
+    else if (before !== banks.county(to.lat, to.lon)) count.county++;
+  }
+  return to;
+}
 
 /* ---------- Rivers ---------- */
 
@@ -54,11 +96,13 @@ for (const { name, latitude, longitude, state } of gauges.values()) {
   let plain = name.replace(/\s*\([^)]*\)?/g, " ");
   for (const [from, to] of SHORT) plain = plain.replace(from, (w) => to || w.toLowerCase());
   plain = plain.replace(/\s+/g, " ").trim();
-  const [, river, on] = /^(.+?) ((?:at|near|above|below) [^,]+)/.exec(plain) ?? [];
-  const where = on?.trim();
+  const [, river, rest] = /^(.+?) ((?:at|near|above|below) [^,]+)/.exec(plain) ?? [];
+  const where = rest?.trim();
   if (!river || !where || !state?.abbreviation || !RUNS.test(river) || /tide|gauge|\d/i.test(river) || river.length > 40 || where.length > 45 || /\t|;/.test(plain)) continue;
+  const on = put(`${river} ${where}`, latitude, longitude, state.abbreviation, countyOf(where, state.abbreviation, latitude, longitude));
+  if (!on) continue;
   const points = rivers.get(river) ?? new Map<string, string>();
-  points.set(`${where}|${state.abbreviation}`, `${where}|${state.abbreviation}|${latitude.toFixed(3)}|${longitude.toFixed(3)}`);
+  points.set(`${where}|${state.abbreviation}`, `${where}|${state.abbreviation}|${on.lat.toFixed(4)}|${on.lon.toFixed(4)}`);
   rivers.set(river, points);
 }
 
@@ -73,8 +117,14 @@ function sight(name: string, state: string, lat: number, lon: number, others: st
     if (known) throw new Error(`${name} is there twice`);
     return;
   }
+  // A lake is meant to lie in the water.
+  const at = /^Lake | Lake$/.test(name) ? { lat, lon } : put(name, lat, lon, state, null);
+  if (!at) {
+    if (known) throw new Error(`${name} is on no land in ${state}`);
+    return;
+  }
   for (const k of [key, ...others.map(nameKey)]) taken.push({ key: k, lat, lon });
-  sights.set(`${name}|${lat}`, [name, state, lat.toFixed(3), lon.toFixed(3), known ? 1 : 0, others.join(";")].join("|"));
+  sights.set(`${name}|${lat}`, [name, state, at.lat.toFixed(4), at.lon.toFixed(4), known ? 1 : 0, others.join(";")].join("|"));
 }
 for (const line of readFileSync(path.join(import.meta.dirname, "sights.txt"), "utf8").split("\n")) {
   if (!line || line.startsWith("#")) continue;
@@ -106,3 +156,6 @@ const text = JSON.stringify(file);
 const packed = brotliCompressSync(text, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 22 } });
 writeFileSync(OUT, packed);
 console.log(`${rivers.size} rivers with ${[...rivers.values()].reduce((n, p) => n + p.size, 0)} places, ${sights.size} sights: ${Math.round(text.length / 1024)} KB, packed ${Math.round(packed.length / 1024)} KB`);
+console.log(`${count.moved} points moved, the farthest by ${count.far.toFixed(2)} km: ${count.state} from another state, ${count.county} into the county of their town`);
+console.log(`Left out, as they're on no land in their state: ${count.left.length}`);
+if (process.argv.includes("--left")) console.log(count.left.sort().join("\n"));

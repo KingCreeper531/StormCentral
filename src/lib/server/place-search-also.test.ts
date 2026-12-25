@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { haversineKm } from "../geo";
 import type { AlsoFile } from "../place-search/also";
-import { findPlaces } from "./place-search";
+import { cornerOf, SQUARE, SQUARE_STEPS, squareOf } from "../place-search/squares";
+import { findPlaces, outlinesOf } from "./place-search";
 
 /** Morris County, New Jersey, and Norman, Oklahoma, as the browser rounds them. */
 const NJ = { lat: 41, lon: -74.5 };
@@ -61,6 +62,35 @@ describe("well-known sights", () => {
 });
 
 it("a ZIP code with four more figures behind a space", async () => expect(await names("73069 1234")).toEqual(["Norman, Oklahoma"]));
+
+it("a place at a river is in its own state, by our outlines, also where the river is the border", async () => {
+  const file = JSON.parse(brotliDecompressSync(readFileSync("src/lib/place-search/data/also.br")).toString("utf8")) as AlsoFile;
+  const points = file.rivers.split("\n").flatMap((l) => l.split("\t").slice(1).map((p) => ({ river: l.slice(0, l.indexOf("\t")), p: p.split("|") as [string, string, string, string] })));
+  const borders = /^(?:Mississippi|Ohio|Delaware|Savannah|Big Sioux|Connecticut|Missouri|Snake|Columbia|Potomac|Chattahoochee|Sabine|Red|Wabash|St\.? Croix) River$/;
+  const looked = points.filter(({ river }, i) => borders.test(river) || i % 40 === 0);
+  expect(looked.length).toBeGreaterThan(500);
+  const wrong: string[] = [];
+  for (const { river, p: [where, state, y, x] } of looked) {
+    const [lat, lon] = [Number(y), Number(x)];
+    const square = squareOf(lat, lon);
+    const corner = cornerOf(square);
+    const [px, py] = [((lon - corner.lon) / SQUARE) * SQUARE_STEPS, ((lat - corner.lat) / SQUARE) * SQUARE_STEPS];
+    const at = (await outlinesOf(square)).counties.find(([, , rings]) => {
+      let odd = false;
+      for (const r of rings) {
+        const line: [number, number][] = [];
+        for (let i = 0; i < r.length; i += 2) line.push([(line.at(-1)?.[0] ?? 0) + r[i]!, (line.at(-1)?.[1] ?? 0) + r[i + 1]!]);
+        line.forEach(([ax, ay], i) => {
+          const [bx, by] = line[(i || line.length) - 1]!;
+          if (ay > py !== by > py && px < ((bx - ax) * (py - ay)) / (by - ay) + ax) odd = !odd;
+        });
+      }
+      return odd;
+    });
+    if (at && at[1] !== state) wrong.push(`${river} ${where}, ${state}: ${at[0]}, ${at[1]}`);
+  }
+  expect(wrong).toEqual([]);
+});
 
 it("every line of the list can be read, and is in the United States", () => {
   const file = JSON.parse(brotliDecompressSync(readFileSync("src/lib/place-search/data/also.br")).toString("utf8")) as AlsoFile;
