@@ -54,7 +54,7 @@ All numbers: `counted/alone.txt`. 232 used days, 1,743 tornadoes, both looked-at
 | both side by side | +10 | [-20 to +43] | [-38 to +62] | +1 | -14 | +24 |
 | `either` | -13 | [-44 to +20] | [-62 to +39] | -14 | -25 | +12 |
 
-- **The two halves chose differently:** one took both paths side by side, each speaking a little more quietly, the other took the plain join without anybody speaking alone. On their other halves that brought -14 and 0. So there is no setting to be trusted.
+- **The two halves chose differently:** one took both paths side by side (a = b = -1 without the join is the same order as a = b = 0), the other took the plain join without anybody speaking alone. On their other halves that brought -14 and 0. So there is no setting to be trusted.
 - **By the rule the candidate would be "both side by side",** as the simplest. It isn't a lead either: +10 with a range across zero, +1 without the three biggest days, and less than the join in the even blocks.
 - **The hint from WHERE-LOST.md doesn't hold at few marks.** 45 more before touchdown were seen at 1,792 marks on these days, half as many again. At 2.7 a day it is 10. Whoever has room for only a few marks takes the surest places, and there both paths mostly agree anyway.
 - **Double marks:** 25 of 100 marks of the join begin while another holds within 20 km; with both side by side 21, with the rule 22. So letting both speak doesn't make more of them.
