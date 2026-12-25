@@ -181,6 +181,17 @@ describe("what a browser shows", () => {
     expect(d.screen().map((n) => [n.data.tag, n.body.slice(0, 13)])).toEqual([[data.tag, "Until 5:15 PM"]]);
   });
 
+  it("silently one that was told of the place before it was saved", async () => {
+    const at = { ...HOME, id: "current" };
+    const settings = { ...CONFIG.settings, watchCurrent: true };
+    const d = device({ ...CONFIG, settings, places: [at] });
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    expect(await d.push(text)).toEqual([expect.stringMatching(/^!/)]);
+    d.kept.config = { ...CONFIG, settings, places: [at, { ...HOME, id: "new" }] };
+    expect(await d.push(text)).toEqual([expect.stringMatching(/^Tornado Warning: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
   it("one sound for two places", async () => {
     const d = device({ ...CONFIG, places: [HOME, WORK] });
     expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0])).map((s) => s.split(" |")[0])).toEqual(["Tornado Warning: Work", "!Tornado Warning: Home"]);

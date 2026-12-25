@@ -1,16 +1,13 @@
 /**
  * Which places the checks look at. Pure and runner-safe, like the engine.
  */
-import { haversineKm } from "../geo";
+import { isSameSpot } from "../same-spot";
+import type { Spots, Told } from "./told";
 import { CURRENT_PLACE_ID, type SavedPlace, type WatchConfig } from "./types";
 
 type Watching = Pick<WatchConfig, "settings" | "places">;
 
-/** A saved place this close to the selected location is the same spot. */
-const SAME_SPOT_KM = 1;
-
 const selected = (cfg: Watching) => cfg.places.find((p) => p.id === CURRENT_PLACE_ID);
-const sameSpot = (a: SavedPlace, b: SavedPlace) => haversineKm(a, b) < SAME_SPOT_KM;
 
 /**
  * Places warnings, lightning, storms and reports are checked for: the selected
@@ -20,11 +17,39 @@ const sameSpot = (a: SavedPlace, b: SavedPlace) => haversineKm(a, b) < SAME_SPOT
 export function watchedPlaces(cfg: Watching): SavedPlace[] {
   const saved = cfg.places.filter((p) => p.id !== CURRENT_PLACE_ID);
   const here = cfg.settings.watchCurrent ? selected(cfg) : undefined;
-  return !here || saved.some((p) => sameSpot(p, here)) ? saved : [here, ...saved];
+  return !here || saved.some((p) => isSameSpot(p, here)) ? saved : [here, ...saved];
 }
 
 /** Where a place is, for a notification's id: the same news for the same spot replaces what's showing (after saving the selected place, say) instead of adding to it. */
 export const spotOf = (place: SavedPlace) => `${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
+
+/**
+ * A place has been told what was told of the same spot under another id, with a notification that names that spot. `from`
+ * says of an id, and of the spot it was told at, whether it's that place.
+ */
+function takeOver(told: Told, spots: Spots, place: string, from: (id: string, spot: string | undefined) => boolean) {
+  for (const k of Object.keys(told.ends)) {
+    const at = k.lastIndexOf("@");
+    const [event, id] = [k.slice(0, at), k.slice(at + 1)];
+    const mine = `${event}@${place}`;
+    if (id === place || told.ends[mine] != null || !from(id, spots[k])) continue;
+    told.ends[mine] = told.ends[k]!;
+    told.levels[mine] = told.levels[k] ?? 0;
+    if (spots[k]) spots[mine] = spots[k];
+  }
+}
+
+/**
+ * Takes over what was told of a spot under another place's id, once that place isn't told about any more: the selected
+ * place was saved, or a saved one is only selected now. Else its warning would sound a second time.
+ */
+export function takeOverTold(cfg: Watching, told: Told, spots: Spots) {
+  const watched = watchedPlaces(cfg);
+  const others = cfg.places.filter((p) => !watched.includes(p));
+  for (const p of watched) {
+    takeOver(told, spots, p.id, (id, spot) => others.some((o) => o.id === id && isSameSpot(o, p)) || (spot === spotOf(p) && !watched.some((o) => o.id === id && spotOf(o) === spot)));
+  }
+}
 
 /** The place the briefing and rain are for: the selected location while it's watched, else the first saved place. */
 export function homePlace(cfg: Watching): SavedPlace | null {

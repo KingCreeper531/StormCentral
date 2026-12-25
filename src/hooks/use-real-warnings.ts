@@ -47,10 +47,10 @@ export function useRealWarnings(maxAge: number, shown?: CheckedPlace): { check: 
   const loc = useAppStore((s) => s.location);
   const saved = useAlertsStore((s) => s.places);
   const places = useMemo<CheckedPlace[]>(() => {
-    const here = { name: loc.name, lat: loc.lat, lon: loc.lon, selected: true };
-    const list = [here, ...saved.filter((p) => keyOf(p) !== keyOf(here)).map((p) => ({ name: p.name, lat: p.lat, lon: p.lon, selected: false }))];
+    const here = { name: loc.name, lat: loc.lat, lon: loc.lon, country: loc.country, selected: true };
+    const list = [here, ...saved.filter((p) => keyOf(p) !== keyOf(here)).map((p) => ({ ...p, selected: false }))];
     return !shown || list.some((p) => keyOf(p) === keyOf(shown)) ? list : [...list, { ...shown, selected: false }];
-  }, [loc.name, loc.lat, loc.lon, saved, shown]);
+  }, [loc.name, loc.lat, loc.lon, loc.country, saved, shown]);
 
   const answers = useRef(new Map<string, Answer>());
   const asking = useRef<ReturnType<typeof moment> | null>(null);

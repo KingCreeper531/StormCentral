@@ -17,7 +17,7 @@ import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/
 import { clockFromIso, hashId } from "../alerting/format";
 import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
-import { spotOf, watchedPlaces } from "../alerting/watch";
+import { spotOf, takeOverTold, watchedPlaces } from "../alerting/watch";
 import { calledEvent, normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
@@ -33,7 +33,7 @@ export interface NoteData {
   at: number;
   /** When what it says is out of date (ms). */
   ends?: number;
-  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "example">;
+  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "country" | "example">;
 }
 export interface Note {
   title: string;
@@ -117,6 +117,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const places = watchedPlaces(cfg);
   if (!places.length) return [unknown(t, now, m.alert)];
   const config = engineConfig(cfg);
+  takeOverTold(cfg, told, spots);
   const levelAt = (event: string, p: SavedPlace) => told.levels[`${event}@${p.id}`] ?? 0;
   const key = (p: SavedPlace) => `${m.event}@${p.id}`;
 

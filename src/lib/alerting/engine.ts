@@ -25,7 +25,7 @@ import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
 import { dangerLevel, floodLevel, forget, goneForGood, isAnothers, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
-import { spotOf, watchedPlaces } from "./watch";
+import { spotOf, takeOverTold, watchedPlaces } from "./watch";
 
 export interface EngineIO {
   now(): number;
@@ -221,6 +221,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
   };
   const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
+  takeOverTold(cfg, told, spots);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
     .sort((x, y) => byDanger(x.news.a, y.news.a));

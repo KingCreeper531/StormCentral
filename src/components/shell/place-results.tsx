@@ -7,6 +7,7 @@ import { preconnect } from "react-dom";
 import { PLACE_HOSTS, searchPlaces, type Place } from "@/lib/api/open-meteo";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useT } from "@/lib/i18n/use-t";
+import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
 import { PlaceCredit } from "../ui/place-credit";
 import type { SavedPlace } from "@/lib/alerting/types";
@@ -19,7 +20,8 @@ type Item =
   | { kind: "place"; place: Place };
 
 const placeName = (p: Place) => [p.name, p.countryCode === "US" ? p.region : p.country].filter(Boolean).join(", ");
-const near = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+/** A result as it is selected and saved. */
+const asPlace = (p: Place) => ({ lat: p.lat, lon: p.lon, name: placeName(p), ...(p.countryCode && { country: p.countryCode }) });
 
 /** `near`: the place shown, so that of two towns of a name the one next door comes first. */
 const geocode = (term: string, near: { lat: number; lon: number }) =>
@@ -151,21 +153,21 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     if (el?.offsetHeight && el.offsetHeight > parseFloat(el.style.getPropertyValue("--tallest") || "0")) el.style.setProperty("--tallest", `${el.offsetHeight}px`);
   });
 
-  const isSaved = (p: Place) => saved.find((s) => near(s, p));
+  const isSaved = (p: Place) => saved.find((s) => isSameSpot(s, asPlace(p)));
   const toggleSave = (p: Place) => {
     const existing = isSaved(p);
     if (existing) removePlace(existing.id);
-    else addPlace({ name: placeName(p), lat: p.lat, lon: p.lon });
+    else addPlace(asPlace(p));
   };
 
   const choose = (item: Item | undefined) => {
     if (!item) return;
     if (item.kind === "place") {
       const p = item.place;
-      setLocation({ lat: p.lat, lon: p.lon, name: placeName(p), source: "search" });
+      setLocation({ ...asPlace(p), source: "search" });
     } else if (item.kind === "saved") {
       const p = item.place;
-      setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" });
+      setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" });
     } else {
       // Stay open until there is a fix, so what went wrong can be said.
       const request = ++asked.current;

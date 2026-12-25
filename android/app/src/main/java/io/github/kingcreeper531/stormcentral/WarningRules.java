@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -315,6 +316,36 @@ final class WarningRules {
     /** Where a place was when its warning's notification was shown (spotTold in told.ts): the notification's id has that spot in it, and "My location" moves on. */
     static String spotTold(JSONObject spots, String event, String place, String here) {
         return spots.optString(event + "@" + place, here);
+    }
+
+    /**
+     * Whether two places count as one (src/lib/same-spot.ts): never in two countries, within a kilometre in one, and within
+     * 300 m where a country isn't known (""). Not told is worse than told twice.
+     */
+    static boolean isSameSpot(double lat, double lon, String country, double lat2, double lon2, String country2) {
+        boolean known = !country.isEmpty() && !country2.isEmpty();
+        if (known && !country.equals(country2)) return false;
+        double dy = (lat - lat2) * 111.195;
+        double dx = (lon - lon2) * 111.195 * Math.cos(Math.toRadians((lat + lat2) / 2));
+        return Math.sqrt(dx * dx + dy * dy) < (known ? 1 : 0.3);
+    }
+
+    /**
+     * {@code place} has been told what was told of the same spot under another id (takeOver in src/lib/alerting/watch.ts). {@code same}: ids of
+     * places that aren't told about because they're that spot. {@code watched}: those told about themselves there.
+     */
+    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, String place, String here, Set<String> same, Set<String> watched) throws JSONException {
+        List<String> keys = new ArrayList<>();
+        for (Iterator<String> it = told.keys(); it.hasNext(); ) keys.add(it.next());
+        for (String key : keys) {
+            int at = key.lastIndexOf('@');
+            String id = key.substring(at + 1);
+            String mine = key.substring(0, at + 1) + place;
+            if (id.equals(place) || told.has(mine) || !(same.contains(id) || (here.equals(spots.optString(key)) && !watched.contains(id)))) continue;
+            told.put(mine, told.optLong(key));
+            levels.put(mine, levels.optDouble(key, 0));
+            if (spots.has(key)) spots.put(mine, spots.optString(key));
+        }
     }
 
     /** Whether the notification is another place's by now (isAnothers in told.ts): the spot was saved, and {@code place} has moved on. */

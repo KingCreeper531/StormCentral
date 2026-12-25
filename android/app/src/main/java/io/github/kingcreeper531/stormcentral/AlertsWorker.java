@@ -25,10 +25,12 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 
 /**
@@ -165,13 +167,16 @@ public final class AlertsWorker extends Worker {
         final double lon;
         /** Nobody chose it: the example's, for whoever has had its warnings all along (src/lib/alerting/named-place.ts). */
         final boolean example;
+        /** Two letters, or "" where the search didn't say it (src/lib/same-spot.ts). */
+        final String country;
 
-        Place(String id, String name, double lat, double lon, boolean example) {
+        Place(String id, String name, double lat, double lon, boolean example, String country) {
             this.id = id;
             this.name = name;
             this.lat = lat;
             this.lon = lon;
             this.example = example;
+            this.country = country;
         }
     }
 
@@ -192,7 +197,7 @@ public final class AlertsWorker extends Worker {
         for (int i = 0; i < arr.length(); i++) {
             JSONObject p = arr.optJSONObject(i);
             if (p == null || !p.has("lat") || !p.has("lon")) continue;
-            out.add(new Place(p.optString("id", "p" + i), p.optString("name", "Your location"), p.optDouble("lat"), p.optDouble("lon"), p.optBoolean("example")));
+            out.add(new Place(p.optString("id", "p" + i), p.optString("name", "Your location"), p.optDouble("lat"), p.optDouble("lon"), p.optBoolean("example"), p.optString("country", "")));
         }
         return out;
     }
@@ -240,13 +245,11 @@ public final class AlertsWorker extends Worker {
         return String.format(Locale.US, "%.2f,%.2f", p.lat, p.lon);
     }
 
-    /** The other of a selected and a saved place within a kilometre of each other, or null. */
+    /** The other of a selected and a saved place that are the same spot, or null. */
     private static Place sameSpot(List<Place> all, Place p) {
         for (Place q : all) {
             if (CURRENT_PLACE.equals(p.id) == CURRENT_PLACE.equals(q.id)) continue;
-            double dy = (p.lat - q.lat) * 111.2;
-            double dx = (p.lon - q.lon) * 111.2 * Math.cos(Math.toRadians(p.lat));
-            if (dx * dx + dy * dy < 1) return q;
+            if (WarningRules.isSameSpot(p.lat, p.lon, p.country, q.lat, q.lon, q.country)) return q;
         }
         return null;
     }
@@ -414,6 +417,7 @@ public final class AlertsWorker extends Worker {
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
+            takeOver(cfg, told, levels, spots, p);
             Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
@@ -482,6 +486,24 @@ public final class AlertsWorker extends Worker {
             writeJson(ctx, SEEN_ALERT_MISSING, missing);
             writeTold(ctx, told, levels, spots);
         }
+    }
+
+    /**
+     * Takes over what was told of the place's spot under another id, once that one isn't told about any more: the selected
+     * place was saved, or a saved one is only selected now (takeOverTold in src/lib/alerting/watch.ts).
+     */
+    private static void takeOver(JSONObject cfg, JSONObject told, JSONObject levels, JSONObject spots, Place p) throws JSONException {
+        List<Place> all = places(cfg);
+        JSONObject settings = cfg.optJSONObject("settings");
+        List<Place> watched = watched(all, settings == null || settings.optBoolean("watchCurrent", true));
+        Set<String> same = new HashSet<>();
+        Set<String> others = new HashSet<>();
+        for (Place q : all) {
+            if (watched.contains(q)) {
+                if (spot(q).equals(spot(p))) others.add(q.id);
+            } else if (WarningRules.isSameSpot(p.lat, p.lon, p.country, q.lat, q.lon, q.country)) same.add(q.id);
+        }
+        WarningRules.takeOver(told, levels, spots, p.id, spot(p), same, others);
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */

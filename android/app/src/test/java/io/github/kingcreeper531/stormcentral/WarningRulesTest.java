@@ -15,7 +15,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
 
@@ -146,6 +150,48 @@ public class WarningRulesTest {
         assertTrue(WarningRules.wanted(warning, some));
         assertTrue(WarningRules.wanted(watch, new JSONObject().put("level", "all")));
         assertFalse(WarningRules.wanted(warning, new JSONObject().put("categories", new JSONObject().put("tornado", false))));
+    }
+
+    /** The page has the same answers (src/lib/same-spot.test.ts). */
+    @Test
+    public void takesNoTwoCountriesForOnePlace() {
+        double[] ny = {43.0945, -79.0567};
+        double[] ontario = {43.1001, -79.0657};
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "US", ontario[0], ontario[1], "CA"));
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "US", ny[0], ny[1], "CA"));
+        assertTrue(WarningRules.isSameSpot(ny[0], ny[1], "US", ontario[0], ontario[1], "US"));
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "", ontario[0], ontario[1], "CA"));
+        assertTrue(WarningRules.isSameSpot(ny[0], ny[1], "", ny[0] + 0.002, ny[1], "US"));
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "US", ny[0] + 0.01, ny[1], "US"));
+    }
+
+    /** The selected place was told of a warning, and is saved then. */
+    @Test
+    public void tellsNothingTwiceWhenThePlaceIsSaved() throws Exception {
+        JSONObject tornado = new JSONObject().put("event", "Tornado Warning").put("id", "t").put("sent", "2026-05-20T15:50:00-05:00").put("expires", "2026-05-20T16:45:00-05:00");
+        List<JSONObject> listed = Collections.singletonList(tornado);
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject();
+        JSONObject levels = new JSONObject();
+        JSONObject spots = new JSONObject();
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "current", now)) {
+            WarningRules.remember(told, levels, n);
+            spots.put(n.event + "@current", "35.22,-97.44");
+        }
+        Set<String> none = Collections.emptySet();
+        // Another place at the same spot that is told about itself takes nothing from it.
+        WarningRules.takeOver(told, levels, spots, "work", "35.22,-97.44", none, new HashSet<>(Arrays.asList("current", "work")));
+        assertEquals(1, WarningRules.newsFor(told, levels, listed, "work", now).size());
+        WarningRules.takeOver(told, levels, spots, "saved", "35.22,-97.44", Collections.singleton("current"), Collections.singleton("saved"));
+        assertEquals(0, WarningRules.newsFor(told, levels, listed, "saved", now).size());
+        assertEquals("35.22,-97.44", WarningRules.spotTold(spots, "t", "saved", "elsewhere"));
+        // Taken off the list again.
+        told.remove("t@current");
+        WarningRules.takeOver(told, levels, spots, "current", "35.22,-97.44", none, Collections.singleton("current"));
+        assertEquals(0, WarningRules.newsFor(told, levels, listed, "current", now).size());
+        // It got worse.
+        tornado.put("parameters", new JSONObject().put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC")));
+        assertEquals(1, WarningRules.newsFor(told, levels, listed, "saved", now).size());
     }
 
     /** As the page words them (src/lib/alerting/engine.test.ts). */
