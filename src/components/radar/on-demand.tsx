@@ -10,7 +10,7 @@ import { usePart } from "@/hooks/use-part";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { floodClipNote } from "@/lib/flood-zones/clip-note";
-import { getFloodView } from "@/lib/flood-zones/view";
+import { getFloodView } from "@/lib/flood-zones/shown";
 import { useFormat } from "@/hooks/use-format";
 import { SCAN_NOTE_ZOOM, spotWords } from "@/lib/radar/scan-words";
 import { GROUND_YEARS } from "@/lib/radar/sharp-ground";
