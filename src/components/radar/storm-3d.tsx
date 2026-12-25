@@ -5,15 +5,15 @@
  * (see-in-3d.tsx): the map's part and the card that says what's seen. Both come in this file only then.
  */
 import { useQuery } from "@tanstack/react-query";
-import { Box, CircleAlert } from "lucide-react";
+import { CircleAlert, Info } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useSafeColors } from "@/hooks/use-safe-colors";
-import { bearingDeg, destination, haversineKm, type LatLon } from "@/lib/geo";
-import type { Translator } from "@/lib/i18n/core";
+import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { MAX_PITCH } from "@/lib/map/style";
+import { placeInSentence } from "@/lib/opening";
+import { MAX_PITCH, skyFor } from "@/lib/map/style";
 import { stormScanOffThread } from "@/lib/pro/isosurface-client";
 import { finishedVolumes, volumeName } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
@@ -21,19 +21,22 @@ import { DECODED_SCALES } from "@/lib/pro/scales";
 import { savesData } from "@/lib/radar/joined-client";
 import { legendOf } from "@/lib/radar/safe-colors";
 import { radarTown } from "@/lib/radar/site-utils";
+import { cn } from "@/lib/utils";
+import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { closeStorm3d, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { Storm3dLayer } from "../map/layers/storm-3d-layer";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
 import { Button } from "../ui/button";
+import { Segmented } from "../ui/segmented";
 
 /** How far around the storm's middle the scan is shown. */
 const RADIUS_KM = 30;
 /** Weaker echo than this is left out. */
 const LEAST_DBZ = 20;
-/** Points a phone and a computer get at most; there are about 170,000 in a big storm near its radar. */
-const MOST = { phone: 90_000, computer: 300_000 };
+/** Points a phone and a computer get at most, with what's worked out between the beams; a big storm near its radar has about 250,000. */
+const MOST = { phone: 150_000, computer: 450_000 };
 /** The eye looks past the usual 60 degrees, or a storm 12 km tall wouldn't fit under the map's upper edge. */
 const PITCH = 79;
 const HIGHEST_PITCH = 82;
@@ -46,9 +49,10 @@ const LAYER = "storm-3d";
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
 export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon }) {
-  const { map } = useMapContext();
+  const { map, dark } = useMapContext();
   const safe = useSafeColors();
   const wanted = useStorm3d((s) => s.wanted);
+  const broken = useStorm3d((s) => s.broken);
   const list = useQuery({ queryKey: ["storm-3d-list", cell.icao], queryFn: ({ signal }) => finishedVolumes(cell.icao, 30, null, signal), refetchInterval: 120_000, staleTime: 60_000, retry: 1 });
   const newest = list.data?.at(-1) ?? null;
   // The first one there is stays until a newer one is asked for: each is many megabytes. A phone, and a connection that costs, ask before the first too.
@@ -70,6 +74,8 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     retry: 1,
   });
   const storm = scan.data;
+  const filled = useStorm3d((s) => s.filled);
+  const layer = useRef<Storm3dLayer | null>(null);
 
   // 3D as the map has it, for as long as the storm stands there, and as it was afterwards.
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
@@ -95,93 +101,158 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     const bearing = near ? bearingDeg(place, cell) : -30;
     const middle = destination(cell, (bearing + 180) % 360, 9);
     map.setMaxPitch(HIGHEST_PITCH);
-    const tall = map.getContainer().clientHeight;
-    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: 10.9, padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, tall * 0.45) }, duration: reduced ? 0 : 1500 });
+    // Tilted this far, one sees past the last of the ground there is: that's haze too, and not a white stripe.
+    const canvas = map.getCanvas();
+    canvas.style.background = String(skyFor(dark)["fog-color"]);
+    const { clientHeight: tall, clientWidth: wide } = map.getContainer();
+    // On a phone the card stands over the foot of the map: the place stays above it.
+    const card = wide < 700 ? 130 : 0;
+    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: 10.9, padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, tall * 0.45), bottom: Math.max(before.padding.bottom ?? 0, card) }, duration: reduced ? 0 : 1500 });
     return () => {
+      canvas.style.background = "";
       if (!mapAlive(map)) return;
       map.setMaxPitch(map.getTerrain() ? MAX_PITCH : map.getMaxPitch());
       map.easeTo({ ...before, pitch: Math.min(before.pitch, MAX_PITCH), duration: reduced ? 0 : 700 });
     };
     // The place as it was when the storm was opened: a GPS fix shouldn't turn the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, in3d, cell]);
+  }, [map, in3d, cell, dark]);
 
   useEffect(() => {
     if (!map || !storm || !mapAlive(map)) return;
-    map.addLayer(new Storm3dLayer(storm, 0, LAYER), map.getLayer(SLOTS.tracks) ? SLOTS.tracks : undefined);
+    const made = new Storm3dLayer(storm, storm.groundKm * 1000, dark ? [0.043, 0.059, 0.09] : [0.93, 0.95, 0.97], LAYER);
+    made.setFilled(useStorm3d.getState().filled);
+    try {
+      map.addLayer(made, map.getLayer(SLOTS.tracks) ? SLOTS.tracks : undefined);
+      layer.current = made;
+    } catch {
+      // Graphics that can't: the flat map stays, and the card says so.
+      useStorm3d.setState({ broken: true });
+    }
     return () => {
+      layer.current = null;
       if (mapAlive(map) && map.getLayer(LAYER)) map.removeLayer(LAYER);
     };
-  }, [map, storm]);
+  }, [map, storm, dark]);
+  useEffect(() => layer.current?.setFilled(filled), [filled]);
 
   const state = useMemo<Storm3dState>(() => {
+    if (broken) return { is: "failed" };
     if (scan.data && file) {
-      return { is: "shown", time: file.time, heightKm: scan.data.top.km, more: scan.data.top.more, awayKm: scan.data.awayKm, blindKm: scan.data.lowestKm, newer: newest && newest.time > file.time ? newest.time : null };
+      return { is: "shown", time: file.time, heightKm: scan.data.top.km - scan.data.groundKm, heavyKm: scan.data.heavyKm == null ? null : scan.data.heavyKm - scan.data.groundKm, more: scan.data.top.more, awayKm: scan.data.awayKm, blindKm: scan.data.lowestKm, newer: newest && newest.time > file.time ? newest.time : null };
     }
     if (list.isError || scan.isError) return { is: "failed" };
     if (list.isLoading) return { is: "looking" };
     if (!newest) return { is: "none" };
     const about = { mb: (file ?? newest).bytes / 1e6, time: (file ?? newest).time };
     return { is: scan.data === null ? "empty" : file ? "loading" : "asking", ...about };
-  }, [scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
+  }, [broken, scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
   useEffect(() => useStorm3d.setState({ state }), [state]);
+  // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
+  useEffect(() => () => useStorm3d.setState({ state: { is: "looking" } }), []);
   return null;
 }
 
-/** What's seen, how old it is and what it can't show; before that, what it will cost to load. */
-export function Storm3dCard({ now, timeZone, calm }: { now: number; timeZone: PlaceZone; calm: boolean }) {
+/**
+ * One line and one button over the map; what's seen in words, how to read it and what it can't show are behind the line
+ * (open from the start where there's room). Before that, what it will cost to load.
+ */
+export function Storm3dCard({ now, timeZone, calm, brief, place }: { now: number; timeZone: PlaceZone; calm: boolean; /** A phone's map is small. */ brief: boolean; place: LatLon & { name: string } }) {
   const t = useT();
-  const fmt = useFormat();
-  const { cell, state } = useStorm3d();
+  const { cell, state: s, filled } = useStorm3d();
+  const [open, setOpen] = useState(!brief);
+  const box = useRef<HTMLElement>(null);
   const load = (time: number) => useStorm3d.setState({ wanted: time });
   if (!cell) return null;
+  const shown = !calm && s.is === "shown";
+  const time = "time" in s ? clockIn(timeZone, s.time, t.locale) : "";
+  const line = calm
+    ? t("The 3D storm is put away while a warning leads.")
+    : s.is === "looking"
+      ? t("Looking for the radar's newest full scan")
+      : s.is === "none"
+        ? t("{radar} has no full scan from the last half hour.", { radar: radarTown(cell.icao) })
+        : s.is === "failed"
+          ? t("The 3D storm couldn't be loaded.")
+          : s.is === "asking"
+            ? t("The radar's full scan from {time}", { time })
+            : s.is === "loading"
+              ? t("Loading the full scan from {time}, {n} MB", { time, n: Math.max(1, Math.round(s.mb)) })
+              : s.is === "empty"
+                ? t("The scan from {time} has no storm here anymore.", { time })
+                : t("Radar scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
   return (
-    <section aria-label={t("Storm in 3D")} className="overlay max-w-[26rem] px-3 py-2 text-xs leading-[1.4] text-ink-2 tabular">
-      <div role="status">{calm ? <p>{t("The 3D storm is put away while a warning leads. \"Show all\" brings it back.")}</p> : <Says state={state} now={now} timeZone={timeZone} fmt={fmt} t={t} icao={cell.icao} />}</div>
-      <div className="mt-1.5 flex flex-wrap gap-2">
-        {!calm && state.is === "asking" && (
-          <Button size="sm" variant="primary" onClick={() => load(state.time)}>
-            {t("Load {n} MB", { n: Math.max(1, Math.round(state.mb)) })}
-          </Button>
+    <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-3 py-2 text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        {shown ? (
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 min-w-0 flex-[1_1_9em] items-center gap-1.5 text-left font-semibold text-ink pointer-coarse:min-h-11">
+            <span role="status">{line}</span>
+            <Info className="size-4 shrink-0" aria-hidden />
+          </button>
+        ) : (
+          <p role="status" className="flex min-w-0 flex-[1_1_9em] items-start gap-1.5 text-ink">
+            {(s.is === "failed" || s.is === "none") && !calm && <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />}
+            {line}
+          </p>
         )}
-        {!calm && state.is === "shown" && state.newer && (
-          <Button size="sm" onClick={() => load(state.newer!)}>
-            {t("Newer scan, {time}", { time: clockIn(timeZone, state.newer, t.locale) })}
+        <span className="flex flex-wrap gap-2">
+          {!calm && s.is === "asking" && (
+            <Button size="sm" variant="primary" onClick={() => load(s.time)}>
+              {t("Load {n} MB", { n: Math.max(1, Math.round(s.mb)) })}
+            </Button>
+          )}
+          <Button size="sm" onClick={closeStorm3d}>
+            {t("Close 3D")}
           </Button>
-        )}
-        <Button size="sm" onClick={closeStorm3d}>
-          {t("Close 3D")}
-        </Button>
+        </span>
       </div>
+      {shown && (
+        // For those who don't see the picture the words are there also while they're folded away.
+        <div className={cn(open ? "mt-1.5 min-h-0 space-y-2 overflow-y-auto overscroll-contain text-[min(0.75rem,17px)]" : "sr-only")}>
+          <InWords s={s} cell={cell} place={place} filled={filled} />
+          {open && (
+            <Segmented
+              size="sm"
+              ariaLabel={t("Between the beams")}
+              value={filled ? "filled" : "seen"}
+              onChange={(v) => useStorm3d.setState({ filled: v === "filled" })}
+              options={[
+                { value: "filled", label: t("Filled in") },
+                { value: "seen", label: t("Only what the radar saw") },
+              ]}
+            />
+          )}
+          {open && s.newer && (
+            <Button size="sm" onClick={() => load(s.newer!)}>
+              {t("Newer scan, {time}", { time: clockIn(timeZone, s.newer, t.locale) })}
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
-function Says({ state: s, now, timeZone, fmt, t, icao }: { state: Storm3dState; now: number; timeZone: PlaceZone; fmt: ReturnType<typeof useFormat>; t: Translator; icao: string }) {
-  if (s.is === "looking") return <p>{t("Looking for the radar's newest full scan")}</p>;
-  if (s.is === "none" || s.is === "failed")
-    return (
-      <p className="flex items-start gap-2">
-        <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-        {s.is === "none" ? t("{radar} has no full scan from the last half hour.", { radar: radarTown(icao) }) : t("The 3D storm couldn't be loaded.")}
-      </p>
-    );
-  const time = clockIn(timeZone, s.time, t.locale);
-  if (s.is === "asking") return <p>{t("The radar's full scan from {time} is a big file.", { time })}</p>;
-  if (s.is === "loading") return <p>{t("Loading the full scan from {time}, {n} MB", { time, n: Math.max(1, Math.round(s.mb)) })}</p>;
-  if (s.is === "empty") return <p>{t("The scan from {time} has no storm here anymore.", { time })}</p>;
-  const minutes = Math.max(0, Math.round((now - s.time) / 60_000));
-  const height = fmt.height(Math.floor((s.heightKm * 1000) / 304.8) * 304.8);
+const FT = 304.8;
+/** Thousands of feet, down: "at least" has to hold. */
+const down = (km: number) => Math.floor((km * 1000) / FT) * FT;
+
+/** The picture in words, from the numbers it's drawn from. */
+function InWords({ s, cell, place, filled }: { s: Extract<Storm3dState, { is: "shown" }>; cell: Storm3dCell; place: LatLon & { name: string }; filled: boolean }) {
+  const t = useT();
+  const fmt = useFormat();
+  const height = fmt.height(down(s.heightKm));
+  const where = { distance: fmt.distanceKm(haversineKm(place, cell)), side: atSide(t(compassWord(bearingDeg(place, cell))), t), place: placeInSentence(place.name) ?? t("your place") };
   return (
     <>
-      <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink">
-        <Box className="size-3.5 shrink-0" aria-hidden />
-        {t("Radar scan from {time}, {n} min ago", { time, n: minutes })}
+      <p className="text-ink">
+        {t(s.more ? "Storm {distance} {side} of {place}, at least {height} tall: the radar looked no higher there." : "Storm {distance} {side} of {place}, about {height} tall.", { ...where, height })}
+        {s.heavyKm != null && s.heavyKm > 0.3 && ` ${t("Its heaviest rain reaches up to {height}.", { height: fmt.height(down(s.heavyKm)) })}`}
       </p>
-      <p>{t(s.more ? "Real height, not stretched. Its top is at {height} above sea level or higher: the radar looked no higher there." : "Real height, not stretched. Its top is at {height} above sea level.", { height })}</p>
       <p>
-        {t("The bands are the radar's beams. Between them it didn't look, so gaps are not clear air.")}
-        {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} over the ground there.", { distance: fmt.distanceKm(s.awayKm), height: fmt.height(s.blindKm * 1000) })}`}
+        {t("Real height, not stretched. Only this storm is shown, {distance} around its middle.", { distance: fmt.distanceKm(RADIUS_KM) })}{" "}
+        {t(filled ? "The radar looks in bands. Between them it's worked out, and drawn softer. Wide gaps stay open: they aren't clear air." : "The radar looks in bands. Between them it didn't look: gaps aren't clear air.")}
+        {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} over the ground there.", { distance: fmt.distanceKm(s.awayKm), height: fmt.height(Math.round((s.blindKm * 1000) / 152.4) * 152.4) })}`}
       </p>
     </>
   );

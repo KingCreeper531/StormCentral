@@ -6,7 +6,7 @@
 import { haversineKm, type LatLon } from "../geo";
 import type { Sweep } from "./nexrad/sweep";
 import { volumePoints } from "./volume-points";
-import type { VolumeOptions, VolumePoints } from "./volume3d";
+import { topOf, type VolumeOptions, type VolumePoints } from "./volume3d";
 
 const R_EARTH_M = 6_371_008.8;
 /** The map's own earth is a little bigger: its circumference at the equator is 1 there. */
@@ -41,6 +41,8 @@ export interface StormOverMap {
   sizes: Float32Array;
   colors: Uint8Array;
   values: Float32Array;
+  /** Per point 0 to 255: whether the radar measured it (255) or it's worked out from the beams above and below (0); how much light it gets; how far inside the edge it is. */
+  looks: Uint8Array;
   count: number;
 }
 
@@ -52,12 +54,13 @@ function strideThrough(n: number): number {
   return step;
 }
 
-export function stormOverMap(p: VolumePoints, radar: LatLon, origin: LatLon): StormOverMap {
+export function stormOverMap(p: VolumePoints, radar: LatLon, origin: LatLon, looks: Uint8Array): StormOverMap {
   const o = mercator(origin);
   const positions = new Float32Array(p.count * 3);
   const sizes = new Float32Array(p.count);
   const colors = new Uint8Array(p.count * 3);
   const values = new Float32Array(p.count);
+  const seen = new Uint8Array(p.count * 3);
   const step = strideThrough(p.count);
   for (let k = 0, i = 0; k < p.count; k++, i = (i + step) % p.count) {
     const [x, y, z] = [p.positions[3 * i]!, p.positions[3 * i + 1]!, p.positions[3 * i + 2]!];
@@ -69,10 +72,11 @@ export function stormOverMap(p: VolumePoints, radar: LatLon, origin: LatLon): St
     positions[3 * k + 1] = (m.y - o.y) / o.perM;
     positions[3 * k + 2] = z * 1000 * grow;
     colors.set(p.colors.subarray(3 * i, 3 * i + 3), 3 * k);
+    seen.set(looks.subarray(3 * i, 3 * i + 3), 3 * k);
     values[k] = p.values[i]!;
     sizes[k] = Math.max(p.sizes[i]!, Math.hypot(east, north, z - p.radar.z) * BEAM_RAD) * 1000 * grow;
   }
-  return { origin, positions, sizes, colors, values, count: p.count };
+  return { origin, positions, sizes, colors, values, looks: seen, count: p.count };
 }
 
 /** Fewer gates than this within a cell of so many kilometers and the eight around it, over all beams, are specks: ground, birds, noise. */
@@ -96,12 +100,7 @@ export function withoutSpecks(p: VolumePoints): VolumePoints {
   }
   const kept: number[] = [];
   for (let i = 0; i < p.count; i++) if (some.has(key(cell(i, 0), cell(i, 1)))) kept.push(i);
-  if (kept.length === p.count) return p;
-  const pick = <T extends Float32Array | Uint8Array>(from: T, to: T, each: number): T => {
-    kept.forEach((i, j) => to.set(from.subarray(i * each, (i + 1) * each) as never, j * each));
-    return to;
-  };
-  return { ...p, count: kept.length, positions: pick(p.positions, new Float32Array(kept.length * 3), 3), colors: pick(p.colors, new Uint8Array(kept.length * 3), 3), sizes: pick(p.sizes, new Float32Array(kept.length), 1), values: pick(p.values, new Float32Array(kept.length), 1) };
+  return only(p, kept);
 }
 
 /**
@@ -119,9 +118,61 @@ export function topSeen(p: VolumePoints, min: number, steepest: number): { km: n
   return { km: z, more: angle > steepest - 0.5 };
 }
 
+/** With more than this many beams' room open between two of them nothing is worked out: too far apart to guess. */
+const MOST_BEAMS_OPEN = 2;
+/** So much light is left deep under a storm's top, and the storm fades out over so many of the last kilometers. */
+const SHADE = { least: 0.35, deepKm: 7 };
+const EDGE_KM = 5;
+
+/**
+ * What the drawing needs to know of each point beside its echo. In volume-points.ts a gate comes first and what's worked
+ * out between it and the beam above right after it, straight over it: that's how the two are told apart here.
+ */
+export function looksOf(p: VolumePoints, radiusKm: number): { keep: Uint8Array; looks: Uint8Array } {
+  const at = (i: number, k: number) => p.positions[3 * i + k]!;
+  const keep = new Uint8Array(p.count).fill(1);
+  const looks = new Uint8Array(p.count * 3);
+  const tops = new Map<number, number>();
+  const column = (i: number) => (Math.floor(at(i, 0)) + 4096) * 8192 + Math.floor(at(i, 1)) + 4096;
+  for (let i = 0; i < p.count; ) {
+    let end = i + 1;
+    while (end < p.count && at(end, 0) === at(i, 0) && at(end, 1) === at(i, 1) && at(end, 2) > at(i, 2)) end++;
+    looks[3 * i] = 255;
+    if (end > i + 1) {
+      // Equal steps: one more of them and it's the beam above.
+      const apart = (at(i + 1, 2) - at(i, 2)) * (end - i);
+      const beam = Math.hypot(at(i, 0) - p.radar.x, at(i, 1) - p.radar.y, at(i, 2) - p.radar.z) * BEAM_RAD;
+      if (apart > (MOST_BEAMS_OPEN + 1) * beam) keep.fill(0, i + 1, end);
+    }
+    const c = column(i);
+    tops.set(c, Math.max(tops.get(c) ?? -Infinity, at(i, 2)));
+    i = end;
+  }
+  for (let i = 0; i < p.count; i++) {
+    const deep = Math.min(1, (tops.get(column(i))! - at(i, 2)) / SHADE.deepKm);
+    looks[3 * i + 1] = 255 * (1 - (1 - SHADE.least) * Math.max(0, deep));
+    looks[3 * i + 2] = 255 * Math.min(1, Math.max(0, (radiusKm - Math.hypot(at(i, 0), at(i, 1))) / EDGE_KM));
+  }
+  return { keep, looks };
+}
+
+/** Some of the points. */
+function only(p: VolumePoints, kept: readonly number[]): VolumePoints {
+  if (kept.length === p.count) return p;
+  const pick = <T extends Float32Array | Uint8Array>(from: T, to: T, each: number): T => {
+    for (let j = 0; j < kept.length; j++) for (let k = 0; k < each; k++) to[j * each + k] = from[kept[j]! * each + k]!;
+    return to;
+  };
+  return { ...p, count: kept.length, positions: pick(p.positions, new Float32Array(kept.length * 3), 3), colors: pick(p.colors, new Uint8Array(kept.length * 3), 3), sizes: pick(p.sizes, new Float32Array(kept.length), 1), values: pick(p.values, new Float32Array(kept.length), 1) };
+}
+
 export interface StormScan extends StormOverMap {
   /** topSeen for 18 dBZ, the weather service's echo top. */
   top: { km: number; more: boolean };
+  /** The highest heavy rain (50 dBZ), km over the sea; null with none. */
+  heavyKm: number | null;
+  /** The radar's ground, km over the sea. */
+  groundKm: number;
   /** How far the radar is, and how high over the radar's own ground the middle of its lowest beam passes there, km. */
   awayKm: number;
   lowestKm: number;
@@ -131,10 +182,16 @@ export interface StormScan extends StormOverMap {
 export function stormScan(sweeps: readonly Sweep[], o: VolumeOptions): StormScan | null {
   const [first, last] = [sweeps[0], sweeps.at(-1)];
   if (!first || !last) return null;
-  const p = withoutSpecks(volumePoints(sweeps, o));
-  const top = topSeen(p, 18, last.elevation);
+  const all = withoutSpecks(volumePoints(sweeps, { ...o, fill: true }));
+  const { keep, looks } = looksOf(all, o.radiusKm);
+  const kept = Array.from(keep.keys()).filter((i) => keep[i]);
+  const p = only(all, kept);
+  const seen = Uint8Array.from({ length: kept.length * 3 }, (_, i) => looks[3 * kept[Math.floor(i / 3)]! + (i % 3)]!);
+  // What's said of it goes by every gate, however few of them this device draws.
+  const every = withoutSpecks(volumePoints(sweeps, { ...o, fill: false, maxPoints: Infinity }));
+  const top = topSeen(every, 18, last.elevation);
   if (!top) return null;
   const awayKm = haversineKm(first, o.focus);
   const lowestKm = awayKm * Math.tan(first.elevation * DEG) + awayKm ** 2 / ((8 / 3) * (R_EARTH_M / 1000));
-  return { ...stormOverMap(p, first, o.focus), top, awayKm, lowestKm };
+  return { ...stormOverMap(p, first, o.focus, seen), top, heavyKm: topOf(every, 50), groundKm: first.heightM / 1000, awayKm, lowestKm };
 }

@@ -17,14 +17,18 @@ export type Storm3dState =
   | { is: "empty"; mb: number; time: number }
   | { is: "failed" }
   | { is: "none" }
-  | { is: "shown"; time: number; heightKm: number; more: boolean; awayKm: number; blindKm: number; /** When a newer one is there. */ newer: number | null };
+  | { is: "shown"; time: number; /** Over the ground: its top, and how high its heaviest rain goes (null: none that heavy). */ heightKm: number; heavyKm: number | null; more: boolean; awayKm: number; blindKm: number; /** When a newer one is there. */ newer: number | null };
 
 export const useStorm3d = create<{
   cell: Storm3dCell | null;
   state: Storm3dState;
   /** The scan that may be loaded, by its time. On a phone each one is asked for. */
   wanted: number | null;
-}>(() => ({ cell: null, state: { is: "looking" }, wanted: null }));
+  /** What lies between the beams is worked out and drawn too. */
+  filled: boolean;
+  /** This device's graphics can't draw it. */
+  broken: boolean;
+}>(() => ({ cell: null, state: { is: "looking" }, wanted: null, filled: true, broken: false }));
 
-export const showStorm3d = (cell: Storm3dCell) => useStorm3d.setState({ cell, state: { is: "looking" }, wanted: null });
+export const showStorm3d = (cell: Storm3dCell) => useStorm3d.setState({ cell, state: { is: "looking" }, wanted: null, broken: false });
 export const closeStorm3d = () => useStorm3d.setState({ cell: null, state: { is: "looking" }, wanted: null });

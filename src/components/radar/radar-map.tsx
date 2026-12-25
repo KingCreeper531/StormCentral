@@ -115,6 +115,14 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const { radar, product, layers, bbox, archived } = data;
   const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
+  // A storm in 3D is one scan. The flat radar from another time under it, or the next hour's estimate, would read as one picture with it.
+  const alone = useStorm3d((s) => s.state.is === "shown") && !broadcasting;
+  // The time bar waits at the newest scan, beside it.
+  const rest = useRef(() => {});
+  useEffect(() => void (rest.current = () => loop.setIndex(Math.max(0, loop.liveCount - 1))));
+  useEffect(() => {
+    if (alone) rest.current();
+  }, [alone, loop.liveCount]);
   // Viewers get the usual colours, whatever the presenter reads best.
   const painted = useSafeLoop(loop, product.family, broadcasting);
   const safe = useSafeColors() && !broadcasting;
@@ -123,18 +131,18 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} />}
-      <BesideRadarLayers loop={painted} opacity={radar.opacity} />
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={alone ? 0 : radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} />}
+      <BesideRadarLayers loop={painted} opacity={alone ? 0 : radar.opacity} />
       <RadarLayer
         frames={painted.drawn.frames}
         index={painted.drawn.index}
-        opacity={loop.veiled ? 0 : radar.opacity}
+        opacity={loop.veiled || alone ? 0 : radar.opacity}
         crisp={isCrisp(data)}
         crossfadeMs={loop.crossfadeMs}
         onStatus={onPictures}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
-      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
+      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={alone ? 0 : radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
     </>
   );
 }

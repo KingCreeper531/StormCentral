@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { isStriped } from "@/lib/radar/frames";
 import { useOwnMap } from "@/store/own-map-store";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
@@ -169,7 +170,11 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
   const { loop } = useLoop();
   const own = useOwnMap();
   const f = loop.frames[loop.index];
+  // A storm in 3D is one radar's, and hides the flat map.
+  const in3d = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  const by = useStorm3d((s) => s.cell?.icao);
   const ours = ownMapCaption(own, now, t);
+  if (by && in3d != null) return t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: by }), time: clockIn(timeZone, in3d, t.locale) });
   if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;

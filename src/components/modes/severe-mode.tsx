@@ -14,7 +14,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
-import { useStorm3d } from "@/store/storm-3d-store";
+import { closeStorm3d, useStorm3d } from "@/store/storm-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
@@ -270,6 +270,7 @@ export function SevereMode() {
       else if (tools.key) tools.setKey(false);
       else if (tools.archive) tools.setArchive(false);
       else if (tools.measuring || tools.drawing) return;
+      else if (on3d) closeStorm3d();
       else clearSelection();
     },
   });
@@ -402,7 +403,7 @@ export function SevereMode() {
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {!sheetOver && <ColorHint data={data} />}
+                {!sheetOver && !on3d && <ColorHint data={data} />}
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (

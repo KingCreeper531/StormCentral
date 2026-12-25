@@ -58,6 +58,18 @@ describe("a storm over the map", () => {
     const middle = 388 + 40_000 * Math.sin((5 * Math.PI) / 180);
     expect(heights.some(([h, size]) => Math.abs(h - middle) < size / 2 + 1000)).toBe(false);
   });
+  it("works out what's between two beams close to each other, marks it, and stays between them", () => {
+    const s = stormScan([tower([2], 40)[0]!, tower([4], 60)[0]!], options)!;
+    const made = Array.from({ length: s.count }, (_, i) => i).filter((i) => !s.looks[3 * i]);
+    expect(made.length).toBeGreaterThan(0);
+    const measured = Array.from({ length: s.count }, (_, i) => i).filter((i) => s.looks[3 * i]).map((i) => onMap(s, i).height);
+    for (const i of made) {
+      expect(onMap(s, i).height).toBeGreaterThan(Math.min(...measured));
+      expect(onMap(s, i).height).toBeLessThan(Math.max(...measured));
+      expect(s.values[i]!).toBeGreaterThan(40);
+      expect(s.values[i]!).toBeLessThan(60);
+    }
+  });
   it("says that the storm may be taller where the steepest beam still saw it, and only there", () => {
     expect(stormScan(tower([0.5, 4]), options)!.top.more).toBe(true);
     expect(stormScan([...tower([0.5, 4]), sweep(19.5, () => null)], options)!.top.more).toBe(false);
@@ -71,6 +83,11 @@ describe("a storm over the map", () => {
     const speck = sweep(0.5, (az, km) => (Math.abs(az - 260) < 0.5 && Math.abs(km - 30) < 0.3 ? 40 : null));
     expect(stormScan([speck], options)).toBeNull();
     expect(stormScan([sweep(0.5, () => null)], options)).toBeNull();
+  });
+  it("says the same of a storm where fewer points are drawn", () => {
+    const [many, few] = [stormScan(tower([0.5, 10]), options)!, stormScan(tower([0.5, 10]), { ...options, maxPoints: 100 })!];
+    expect(few.count).toBeLessThan(many.count);
+    expect([few.top, few.heavyKm]).toEqual([many.top, many.heavyKm]);
   });
   it("is the whole storm with half of its points as well", () => {
     const s = stormScan(tower([0.5, 10]), options)!;

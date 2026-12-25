@@ -197,7 +197,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           <GroundNote data={d} brief />
         </div>
       )}
-      {on3d && !d.archived && <LayerPart load={storm3dCard} props={{ now: d.now, timeZone, calm }} says={{ loading: t("Loading"), failed: t("The 3D storm couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
+      {on3d && !d.archived && <LayerPart load={storm3dCard} props={{ now: d.now, timeZone, calm, brief: !legends, place: d.loc }} says={{ loading: t("Loading"), failed: t("The 3D storm couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       <LoopNotes data={d} legends={legends} led={led} />
       {!calm && layers.showWaves && <LayerPart load={waveLegend} props={{ grid: waves.data, hour: d.waveHour, onHour: d.setWaveHour, pending: waves.isLoading, error: waves.error, timeZone }} says={{ loading: t("Loading"), failed: t("The wave forecast couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
