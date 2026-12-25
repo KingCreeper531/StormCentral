@@ -9,7 +9,7 @@
  * always called ours, next to "Follow official warnings".
  */
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel, withoutCopies } from "./alerts";
+import { alertCategory, calledEvent, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
@@ -137,7 +137,11 @@ export function insideLine(a: Pick<WeatherAlert, "geometry" | "area" | "source" 
       return name ? t("{place} is outside the warning area.", { place: name }) : t("Your area is outside the warning area.");
     case "area":
       if (a.source === "eccc" || a.source === "dwd") return name ? t("It covers the region {place} is in.", { place: name }) : t("It covers the region you are looking at.");
-      return name ? t("It covers the county or zone {place} is in.", { place: name }) : t("It covers the county or zone you are looking at.");
+      return (
+        (name ? t("It covers the county or zone {place} is in.", { place: name }) : t("It covers the county or zone you are looking at.")) +
+        // A storm's warning always has an outline, and people know that: say why this one doesn't tell.
+        (lacksOutline(a) ? ` ${t("The exact area isn't given.")}` : "")
+      );
     default:
       return null;
   }
@@ -542,8 +546,10 @@ export interface OpeningInput {
    * nothing in it is at the place or beside it; `loading`; `unknown`: it can't be had, so nobody may say "none".
    */
   canada?: "none" | "loading" | "unknown";
-  /** When that list was loaded, epoch ms. */
+  /** When that list was loaded, epoch ms: the last one that came from Environment Canada, not one we kept since. */
   canadaAt?: number;
+  /** How many messages for the place nobody could read (AlertsResponse.unread). */
+  unread?: number;
   /** The NWS doesn't cover the place, and it is in Mexico. */
   mexico?: boolean;
   /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
@@ -568,7 +574,7 @@ export interface OpeningInput {
  * - `storm`: no warning of any kind here, but a storm is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
  * - `uncovered`: the NWS doesn't warn for this place; `notice` says so, or what Environment Canada says. Not calm.
- * - `partial`: nothing leads, but only the storm-based warnings could be loaded; `notice` says so. Not calm.
+ * - `partial`: nothing leads, but only the storm-based warnings could be loaded, or one came that can't be read; `notice` says so. Not calm.
  * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty. Also an example's, whatever its alerts.
  */
 export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "partial" | "quiet";
@@ -752,6 +758,9 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
   return passing[0] ? passingWords(passing[0], input.place, say) : null;
 }
 
+/** The place's own page at the National Weather Service. */
+export const weatherGov = ({ lat, lon }: LatLon) => `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
+
 /** Decides what the page opens with, and words it. */
 export function openingState(input: OpeningInput, say: Speaking): Opening {
   const { t, now } = say;
@@ -766,17 +775,17 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   // The one word on whether a warning is out, for the storm's line, "No warnings" and the calm sky alike.
   const out = noneOut(
-    { own: { alerts: input.local, at: checkedAt, whole: fresh && covered && !input.partial }, country: { alerts: input.national ?? [], ...(input.country ?? { at: 0, whole: false }) }, here: alerts },
+    { own: { alerts: input.local, at: checkedAt, whole: fresh && covered && !input.partial && !input.unread }, country: { alerts: input.national ?? [], ...(input.country ?? { at: 0, whole: false }) }, here: alerts },
     place,
     now,
     (a) => !NOT_FOR_PLACES.has(a.source) && !isTest(a) && !isOver(a),
   );
   const none = out.is === "none" || out.is === "was" || (out.is === "unknown" && out.own);
   // Its own warning has ended, and nobody has asked since: that isn't an answer either.
-  const ended = fresh && covered && !input.partial && !none && out.is !== "beside" && !alerts.some(isOfficialWarning);
+  const ended = fresh && covered && !input.partial && !input.unread && !none && out.is !== "beside" && !alerts.some(isOfficialWarning);
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
-  const known: OpeningKind = !fresh || ended ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial ? "partial" : "quiet";
+  const known: OpeningKind = !fresh || ended ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial || input.unread ? "partial" : "quiet";
   // Our estimate never stands above an official warning for the place, whatever it's for (a Flood Warning, high wind):
   // the storm is in the tracking list then. One that has a warning itself, and is coming, is official too.
   const under = storm != null && storm.from !== "warning" && alerts.some(isWarning);
@@ -791,6 +800,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const checked = lastChecked(checkedAt, say);
   // Kept from the place's last own list, while only the national one can be had.
   const othersChecked = input.partial && input.othersAt && now - input.othersAt > FRESH_MS ? lastChecked(input.othersAt, say) : null;
+  // Environment Canada's list is loaded by itself: that the NWS has just answered says nothing of how old it is.
+  const canadaChecked = alerts.some((a) => a.source === "eccc") && input.canadaAt && isOldList(input.canadaAt, now) ? lastChecked(input.canadaAt, say) : null;
   /** Some are shown all the same: from there, or from our map. */
   const some = alerts.some((a) => !inNationalList(a));
   const newer = t("There may be a newer warning we can't see.");
@@ -814,8 +825,13 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
                   : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
                 ...(input.mexico && { link: { label: "Servicio Meteorológico Nacional", href: "https://smn.conagua.gob.mx/es/" } }),
               }
+            : // Some of its warnings are listed, from an older list. A leading one says so itself.
+              !level && canadaChecked
+              ? { about: "uncovered", title: t("Check Environment Canada"), detail: `${canadaChecked} ${newer}` }
             : // Beside a warning that leads too: a watch may be missing.
-              input.partial && (fresh || level)
+              input.unread && (fresh || level)
+              ? { about: "partial", title: t("A weather alert is out that this app can't read"), detail: t("See weather.gov."), link: { label: t("See weather.gov."), href: weatherGov(place) } }
+              : input.partial && (fresh || level)
               ? {
                   about: "partial",
                   title: some ? t("Some county-wide alerts may be missing") : t("Tornado, thunderstorm and flash flood warnings only"),
@@ -841,10 +857,10 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
           : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
-    stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
+    stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : canadaChecked && alerts[0]!.source === "eccc" ? `${canadaChecked} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
     example,
-    unsure: example != null && (!fresh || !!input.partial || !covered),
+    unsure: example != null && (!fresh || !!input.partial || !!input.unread || !covered),
     unled: example ? coming : null,
   };
 }

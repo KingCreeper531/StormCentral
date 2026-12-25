@@ -25,7 +25,6 @@ import { PartFailed } from "../ui/part-failed";
 import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
-import { OpenInApp } from "./open-in-app";
 import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
@@ -108,6 +107,7 @@ function LayerLink() {
 }
 
 const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
+const loadOpenInApp = () => import("./open-in-app").then((m) => m.OpenInApp);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
@@ -167,6 +167,7 @@ export function AppShell() {
   // Only an iPhone has something to be told there, and only once its page is there.
   const quiet = useQuiet();
   const { Part: PushHint } = usePart(loadPushHint, PUSH_OFFERED && quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
+  const { Part: OpenInApp } = usePart(loadOpenInApp, quiet);
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (
@@ -215,7 +216,7 @@ export function AppShell() {
           {(id) => <View id={id as ModeId} ready={hydrated} />}
         </SwapFade>
         {/* At the page's end: over a page or a map it lay on their buttons. */}
-        {!immersive && <OpenInApp key={mode} className={cn("pt-6 pb-4", full && GUTTER)} />}
+        {!immersive && OpenInApp && <OpenInApp key={mode} className={cn("pt-6 pb-4", full && GUTTER)} />}
       </main>
 
       <TabBar />

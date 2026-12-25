@@ -6,7 +6,7 @@ import { useTimePrefs } from "@/hooks/use-time-prefs";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airColors } from "@/lib/broadcast/kinds";
 import { following, nearWarnings } from "@/lib/broadcast/lead";
-import { airName, airTime, midnightOf } from "@/lib/broadcast/model";
+import { airName, airTime, midnightOf, quietWords, type Nearby } from "@/lib/broadcast/model";
 import { midnightWords } from "@/lib/midnight";
 import { placeLines, warnedPlaces } from "@/lib/broadcast/places";
 import { openEnded } from "@/lib/alert-when";
@@ -54,11 +54,13 @@ export function useStepLead(): { list: WeatherAlert[]; at: number; step: (by: 1 
 /** The towns or counties alone: the state doesn't fit beside the arrows of a phone. */
 const namesOf = (a: WeatherAlert, t: T, first?: string) => placeLines({ ...warnedPlaces(a), states: [] }, t, { max: 2, first })[0] ?? placesOf(a, t, 2, first);
 
+const NO_WORD: Nearby = { warnings: 0, other: null, all: false, covered: "loading" };
+
 /** What leads now, in its own color; or in words why nothing does. */
 export function LeadCard({ className, compact = false, count }: { className?: string; compact?: boolean; count?: string }) {
   const t = useT();
   useTimePrefs();
-  const { lead, state, timeZone } = useAirShared();
+  const { lead, state, nearby, scene, timeZone } = useAirShared();
   const pick = useAirStore((s) => s.pick);
   const onAir = useAirStore((s) => s.since != null);
   const held = useAirStore((s) => s.held);
@@ -88,13 +90,9 @@ export function LeadCard({ className, compact = false, count }: { className?: st
   }
   const [title, line] = !shown
     ? [t("The warning box is switched off"), t("Switch on Warning to show one.")]
-    : state === "loading"
-      ? [t("Warnings are loading"), t("The picture says so too.")]
-      : state === "failed"
-        ? [t("Warnings couldn't be loaded"), t("Trying again. The picture says so too.")]
-        : pick === "none"
-          ? [t("No warning, just the place"), town]
-          : [t("No warning near {place}", { place: town }), t("One that starts comes on by itself.")];
+    : pick === "none" && state === "ready"
+      ? [t("No warning, just the place"), town]
+      : quietWords({ t, state: nearby ? state : "loading", scene: !!scene, nearby: nearby ?? NO_WORD }, scene ? t(scene) : town);
   return (
     <div className={cn(box, "border border-line-strong bg-surface-2 text-ink", state === "failed" && shown && "border-caution")} role="status">
       <div className="min-w-0">

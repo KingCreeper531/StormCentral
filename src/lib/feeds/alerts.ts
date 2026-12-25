@@ -1,5 +1,5 @@
 import { NWS, pointAlertsUrl } from "../early";
-import { clockOff, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
+import { clockOff, lacksOutline, normalizeAlert, POLYGON_EVENTS, readable, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import { type LatLon } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
@@ -10,6 +10,7 @@ import { hearList } from "../device-clock";
 import type { Feed } from "./types";
 import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
+import { noteQuestionRefused } from "./weather-service";
 import { OLD_MS } from "../warnings-age";
 
 export { NWS };
@@ -52,16 +53,37 @@ export function withAge(list: AlertsResponse): AlertsResponse {
 /** The time for a list just loaded. On a server whose clock is still fast, by the list itself (a page has more to go by: device-clock.ts). */
 export const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
 
+/**
+ * If the weather service drops one of the names we ask for, it may refuse the whole question (400), and nobody would get
+ * a storm's warning. Then our server asks for everything that is out, some 4 MB, and the names are picked from that. A
+ * browser asks our server (feeds/browser.ts).
+ */
+async function askCountry() {
+  const ask = (url: string) => upstreamJson<{ features?: RawAlertFeature[]; updated?: string; pagination?: { next?: string } }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+  try {
+    return await ask(nationalAlertsUrl());
+  } catch (err) {
+    if (typeof window !== "undefined" || !(err instanceof HttpError && err.status === 400)) throw err;
+    const raw = await ask(`${NWS}?status=actual&message_type=alert,update`);
+    if (raw.pagination?.next) throw new Error("not the whole list of alerts");
+    noteQuestionRefused("country");
+    return raw;
+  }
+}
+
 /** The last list the weather service gave, however long ago, and how often in a row it has given none since. */
 let last: AlertsResponse | undefined;
 let failed = 0;
 const nwsNational = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
     try {
-      const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(nationalAlertsUrl(), { headers: HEADERS, timeoutMs: 20_000 });
+      const raw = await askCountry();
       hearList(raw.updated);
-      const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
-      last = fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+      const read = readAlerts(featuresOf(raw), listNow(raw.updated));
+      const { unread } = read;
+      const alerts = read.alerts.filter((a) => (POLYGON_EVENTS as readonly string[]).includes(a.event));
+      const noOutline = alerts.filter(lacksOutline);
+      last = fresh({ alerts: alerts.filter((a) => a.geometry), ...(noOutline.length && { noOutline }), ...(unread.length && { unread: unread.length }), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
       failed = 0;
       return last;
     } catch (err) {
@@ -107,14 +129,41 @@ export async function national(): Promise<AlertsResponse> {
 /** With this many in line, one more question wouldn't get its turn in time. */
 const LONG_LINE = 200;
 
+/** Places it refused however it was asked, and when: it doesn't warn for those, and isn't asked twice each minute. */
+const notCovered = new Map<string, number>();
+const COVERED_AGAIN_MS = 60 * 60_000;
+
+/**
+ * A 400 is what it says of places it doesn't cover, and also what it would say if it no longer knew a word of our
+ * question. So the question is asked once more with the point alone; whoever looks after the server is told if that helps.
+ */
+async function askPoint(point: string) {
+  const ask = (url: string) => upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS });
+  try {
+    return await ask(pointAlertsUrl(point));
+  } catch (err) {
+    if (!(err instanceof HttpError && err.status === 400) || Date.now() - (notCovered.get(point) ?? -Infinity) < COVERED_AGAIN_MS) throw err;
+    const raw = await ask(`${NWS}?point=${point}`).catch((again) => {
+      if (again instanceof HttpError && again.status === 400) {
+        if (notCovered.size > 5_000) notCovered.clear();
+        notCovered.set(point, Date.now());
+      }
+      throw again;
+    });
+    noteQuestionRefused("place");
+    return raw;
+  }
+}
+
 /** One place's own list: every alert for it. */
 export async function ownList(p: LatLon, ttlMs = 60_000): Promise<AlertsResponse> {
   const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
   return withAge(await cached(`alerts:${point}`, ttlMs, async () => {
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(pointAlertsUrl(point), { headers: HEADERS });
+    const raw = await askPoint(point);
     hearList(raw.updated);
-    return fresh({ alerts: normalizeAlerts(featuresOf(raw), listNow(raw.updated)), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+    const { alerts, unread } = readAlerts(featuresOf(raw), listNow(raw.updated));
+    return fresh({ alerts, ...(unread.length && { unread: unread.length }), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));
 }
 
@@ -149,7 +198,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       // The page asks again every minute while it's open.
       return cached(`alert:${id}`, 30_000, async () => {
         const raw = await upstreamJson<RawAlertFeature>(`${NWS.replace(/\/active$/, "")}/${id}`, { headers: HEADERS, picked: true });
-        const { messageType, replacedBy, replacedAt } = raw.properties;
+        const { messageType, replacedBy, replacedAt } = readable(raw)?.properties ?? {};
         return { alert: normalizeAlert(raw), text: null, replaced: messageType === "Cancel" || !!(replacedBy || replacedAt) };
       });
     }

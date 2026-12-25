@@ -58,10 +58,15 @@ export interface AirFormat {
 /** What an upright picture leaves free at the top anyway. */
 const TOP_ROOM = 58;
 
+/** Narrower than this (window pixels) a picture is upright unless it's much wider than high: the wide one's letters would be 5 to 8 pixels high. Beside the buttons of a phone held sideways. */
+const NARROW_PX = 560;
+/** As high as such a picture is at least: under all of its boxes there's still a map. */
+const UPRIGHT_MIN = 1200;
+
 /** The picture's size for a window or a video: the design's 1080 lines, or 1080 across for an upright one, and more beside or below for other shapes. */
 export function airFormat(width: number, height: number, shape: "auto" | "wide" | "tall" = "auto"): AirFormat {
-  const tall = shape === "auto" ? width / Math.max(1, height) < 0.8 : shape === "tall";
-  const k = tall ? width / 1080 : Math.min(width / 1920, height / 1080);
+  const tall = shape === "auto" ? width / Math.max(1, height) < (width < NARROW_PX ? 1.4 : 0.8) : shape === "tall";
+  const k = tall ? Math.min(width / 1080, shape === "auto" ? height / UPRIGHT_MIN : Infinity) : Math.min(width / 1920, height / 1080);
   return { W: width / k, H: height / k, tall, k };
 }
 

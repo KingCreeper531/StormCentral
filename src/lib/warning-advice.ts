@@ -9,7 +9,7 @@
  * an agency's name on it. Each entry says which weather.gov page it was taken
  * from; change the words only together with the page (read December 2026).
  */
-import { alertCategory } from "./alerts";
+import { alertCategory, isUnknownDanger } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import type { Translator } from "./i18n/core";
 
@@ -231,6 +231,9 @@ export function warningKind(a: Named): WarningKind {
 /** Agencies other than the ones that issue warnings for places: outlooks, watch boxes and the unofficial spotter network never lead the page. */
 const NOT_A_WARNING_OFFICE = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);
 
+/** The warnings under which people take cover: with one in effect for the place, nothing speaks of it as still to come. */
+export const toCover = (a: Parameters<typeof warningKind>[0]): boolean => ["tornado", "wind"].includes(warningKind(a));
+
 /**
  * How a warning is shown: red ("take cover now": tornado and extreme wind
  * warnings, emergencies, "particularly dangerous situations" and destructive
@@ -245,6 +248,7 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
   if (category === "watch" || category === "advisory" || category === "discussion") return null;
   if (isEmergency(a)) return "red";
   if (category !== "warning") return null;
+  if ((a.source ?? "nws") === "nws" && isUnknownDanger(a.event)) return /emergency/i.test(a.event) ? "red" : "orange";
   const kind = warningKind(a);
   if (kind === "tornado" || kind === "wind" || a.tags.includes("PDS") || a.tags.includes("DESTRUCTIVE")) return "red";
   if (kind === "other" || kind === "flood") return null;
