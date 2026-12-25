@@ -18,7 +18,9 @@ describe("the river a flood warning is about, on the map", () => {
     expect(isStub([], area).stub).toBe(false);
     // Only a part of the area on the screen: by that part, and not for good.
     expect(isStub([[[-96.02, 35.7], [-96.01, 35.71]]], area, [-96.4, 35.4, -95.9, 35.9])).toEqual({ stub: true, whole: false });
-    expect(isStub([[[-96.3, 35.6], [-96.28, 35.61]]], area, [-96.32, 35.58, -96.27, 35.62])).toEqual({ stub: false, whole: false });
+    expect(isStub([[[-96.33, 35.6], [-96.28, 35.61]]], area, [-96.32, 35.58, -96.27, 35.62])).toEqual({ stub: false, whole: false });
+    // Right on top of the stub: both its ends are in view, so it's known how short it is.
+    expect(isStub([[[-96.02, 35.7], [-96.01, 35.71]]], area, [-96.025, 35.695, -96.005, 35.715])).toEqual({ stub: true, whole: false });
   });
   it("is cut where the warned area ends, also where it leaves and comes back", () => {
     const square: PolygonalGeometry = { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] };

@@ -44,7 +44,7 @@ export function RiverLayer({ alert: a }: { alert: WeatherAlert }) {
     if (!mapAlive(map) || !river || !area) return;
     const is = sameRiver(river);
     let last = "";
-    // Told for good once the whole area is on the screen: zoomed in, every line is short. Until then by what's in view.
+    // Told for good once the whole area is on the screen: zoomed in, every line is short. Until then by what's in view (isStub).
     let known: boolean | null = null;
     const read = () => {
       const source = mapAlive(map) && basemapSource(map)?.[0];

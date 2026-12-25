@@ -34,12 +34,15 @@ const LEAST_SPAN = 0.25;
 /**
  * Whether what bears the name is only a stub in the area: "Deep Fork River near Beggs" is "Deep Fork" on the map, and
  * the full name is on an old side channel 15 km away. `seen`: the part of the world on the screen; `whole` says that all
- * of the area is in it, and only then the answer holds.
+ * of the area is in it, and only then the answer holds. Until then the line is held against the part one sees, but
+ * against the whole area when it doesn't reach the screen's edge: then all of it is known, however close one is.
  */
 export function isStub(lines: readonly (readonly Position[])[], area: PolygonalGeometry, seen: Box = [-180, -90, 180, 90]): { stub: boolean; whole: boolean } {
   const all = around(area.type === "Polygon" ? area.coordinates.flat() : area.coordinates.flat(2));
   const part: Box = [Math.max(all[0], seen[0]), Math.max(all[1], seen[1]), Math.min(all[2], seen[2]), Math.min(all[3], seen[3])];
-  return { stub: lines.length > 0 && span(around(lines.flat())) < LEAST_SPAN * span(part), whole: part.every((x, i) => x === all[i]) };
+  const line = around(lines.flat());
+  const ends = line[0] > seen[0] && line[1] > seen[1] && line[2] < seen[2] && line[3] < seen[3];
+  return { stub: lines.length > 0 && span(line) < LEAST_SPAN * span(ends ? all : part), whole: part.every((x, i) => x === all[i]) };
 }
 
 /** How far along a–b, 0 to 1, it crosses c–d; null where it doesn't. */
