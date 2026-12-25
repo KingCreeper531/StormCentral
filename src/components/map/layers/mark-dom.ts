@@ -3,7 +3,7 @@ import type { LatLon } from "@/lib/geo";
 import { GLYPHS, type GlyphId } from "@/lib/map-glyphs";
 import type { StormMark, StormMarkKind } from "@/lib/map-marks";
 import { wordColors, type MapLook, type MarkColors } from "@/lib/map-mark-colors";
-import { mapAlive } from "../map-view";
+import { mapAlive } from "../map-context";
 import { ensureBlank } from "./mark-images";
 
 /**

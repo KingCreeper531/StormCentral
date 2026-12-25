@@ -6,6 +6,7 @@ import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { scaleOf } from "@/lib/radar/picture-colors";
 import type { DressedStyle } from "@/lib/map/dress";
+import { FlatCamera } from "@/lib/map/flat-camera";
 import { landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, TILE_FADE_MS as FADE_MS, SETTLE_MS, type FlatView, type Tile } from "@/lib/map/opening-picture";
 import { paintLayer, type Shape } from "@/lib/map/paint2d";
 import type { BaseLayer } from "@/lib/map/style";
@@ -88,6 +89,9 @@ function areasOf(data: FeatureCollection): Area[] {
  * Stands in for a radar map that's still being set up (lib/map/opening-picture): land on a canvas under the map's own,
  * which is clear until it has land itself (lib/map/dress: `clear`), the scan and the warnings on two over it, under its
  * markers. They follow the camera, take no touches, and each goes when the map has drawn the same.
+ *
+ * On the page's first map it's there before the map: it hangs on a camera of its own (lib/map/flat-camera) in an
+ * element of the page, and the map takes it over as it is (`takeOver`), at the same place to the pixel.
  */
 export class OpeningPicture {
   private readonly canvas = {} as Record<LayerOf, HTMLCanvasElement>;
@@ -113,7 +117,7 @@ export class OpeningPicture {
    * one by one all the same. `onWait` when some of it is missing on the map, and when it no longer is. `onGone` once the scan is the map's: the loop may run. `onEnd` once everything is.
    */
   constructor(
-    private readonly map: MlMap,
+    on: MlMap | FlatCamera,
     private readonly o: { reduced: boolean; onScan: () => void; onWait: (missing: boolean) => void; onGone: () => void; onEnd: () => void },
   ) {
     for (const part of ["land", "scan", "warnings"] as const) {
@@ -121,16 +125,51 @@ export class OpeningPicture {
       c.dataset.openingPicture = part;
       c.style.cssText = `position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none;opacity:0;${o.reduced ? "" : `transition:opacity ${FADE_MS}ms ease-out`}`;
     }
-    map.getCanvas().before(this.canvas.land);
-    map.getCanvas().after(this.canvas.scan, this.canvas.warnings);
-    map.on("move", this.follow);
-    map.on("moveend", this.load);
-    map.on("resize", this.resized);
-    map.on("render", this.painted);
+    // As long as there's no map, only what a flat camera has too is asked of it (`look` waits for its style).
+    this.camera = on instanceof FlatCamera ? on : null;
+    this.map = on as MlMap;
+    this.hang();
     const id = setInterval(() => this.look(false), 250);
     this.stop.signal.addEventListener("abort", () => clearInterval(id));
     this.turned();
     this.wait();
+  }
+
+  private map: MlMap;
+  /** As long as there's no map: `map` is this then. */
+  private camera: FlatCamera | null;
+  private box = (): HTMLElement => this.camera?.getContainer() ?? this.map.getCanvas();
+
+  /** On the map, or what stands in for it: in its element, and along with its camera. */
+  private hang() {
+    const { map } = this;
+    const { land, scan, warnings } = this.canvas;
+    if (this.camera) this.box().append(land, scan, warnings);
+    else {
+      map.getCanvas().before(land);
+      map.getCanvas().after(scan, warnings);
+    }
+    map.on("move", this.follow);
+    map.on("moveend", this.load);
+    map.on("resize", this.resized);
+    map.on("render", this.painted);
+  }
+  private letGo() {
+    this.map.off("move", this.follow);
+    this.map.off("moveend", this.load);
+    this.map.off("resize", this.resized);
+    this.map.off("render", this.painted);
+  }
+
+  /** The map is made, where the camera stood: from here on the picture is on it, with everything it has. */
+  takeOver(map: MlMap) {
+    if (this.stop.signal.aborted || map === this.map) return;
+    this.letGo();
+    this.camera = null;
+    this.map = map;
+    this.hang();
+    this.follow();
+    this.load();
   }
 
   private landFrom = 0;
@@ -141,16 +180,20 @@ export class OpeningPicture {
     else this.load();
   }
 
+  /** The land's look. The map's own, once that is here: only then is there anything to hand over to. */
   setStyle({ style, baseLayers, background }: DressedStyle) {
-    this.background = background;
+    const early = !!this.camera;
+    if (!early) this.background = background;
     const all = style.layers as unknown as BaseLayer[];
     const layers = pictureLayers(all).filter((l) => l.source);
     const source = layers[0]?.source;
     const from = source ? (style.sources[source] as { tiles?: string[]; maxzoom?: number }) : undefined;
     const ground = all.find((l) => l.type === "background" && baseLayers.some((b) => b.id === l.id))?.paint?.["background-color"];
-    if (source && from?.tiles?.[0]) this.style = { layers, source, url: from.tiles[0], maxzoom: from.maxzoom ?? 15, ground: typeof ground === "string" ? ground : "transparent" };
+    const next = source && from?.tiles?.[0] ? { layers, source, url: from.tiles[0], maxzoom: from.maxzoom ?? 15, ground: typeof ground === "string" ? ground : "transparent" } : null;
+    // The same as before the map: what's drawn stays as it is.
+    if (next && JSON.stringify(next) !== JSON.stringify(this.style)) this.style = next;
     // Only its address, or no land at all (the plain map): the map draws that by itself in no time.
-    this.so.styled = performance.now();
+    if (!early) this.so.styled = performance.now();
     this.load();
   }
 
@@ -203,10 +246,7 @@ export class OpeningPicture {
     this.stop.abort();
     for (const tiles of Object.values(this.tiles)) this.dropOthers(tiles, new Set());
     for (const t of this.timers.values()) clearTimeout(t);
-    this.map.off("move", this.follow);
-    this.map.off("moveend", this.load);
-    this.map.off("resize", this.resized);
-    this.map.off("render", this.painted);
+    this.letGo();
     for (const c of Object.values(this.canvas)) c.remove();
     this.wait();
     this.fill();
@@ -222,7 +262,7 @@ export class OpeningPicture {
     const c = m.getCenter();
     const p = m.project(c);
     const [x, y] = mercator([c.lng, c.lat]);
-    const el = m.getCanvas();
+    const el = this.box();
     return { zoom: m.getZoom(), scale, x: p.x - x * scale, y: p.y - y * scale, width: el.clientWidth, height: el.clientHeight };
   }
 
@@ -456,7 +496,7 @@ export class OpeningPicture {
   };
   /** The rotations' triangles on the view. */
   private triangles() {
-    const el = this.map.getCanvas();
+    const el = this.box();
     return this.rotations ? tvsOnMap(this.map, this.rotations).filter(({ at }) => at.x > 0 && at.y > 0 && at.x < el.clientWidth && at.y < el.clientHeight) : [];
   }
 

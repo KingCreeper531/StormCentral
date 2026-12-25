@@ -3,7 +3,7 @@
 import type { Point } from "geojson";
 import type { MapGeoJSONFeature, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 
 /** Maps where a tool (the measuring tool) has the clicks for now: their layers select nothing meanwhile. */
 const claimed = new WeakSet<MlMap>();

@@ -6,11 +6,12 @@
 import { addProtocol } from "maplibre-gl";
 import type { RadarFrame } from "./frames";
 import type { Paint } from "./recolor";
+import { SAFE_SCHEME } from "./safe-id";
 
 export type RecolorRequest = { id: number; url: string; paint: Paint } | { id: number };
 export type RecolorAnswer = { id: number; ok: true; image: ImageBitmap; cacheControl: string | null; expires: string | null } | { id: number; ok: false; status: number };
 
-const SCHEMES: Record<Paint, string> = { safe: "safe-colors", noaa: "noaa-colors" };
+const SCHEMES: Record<Paint, string> = { safe: SAFE_SCHEME, noaa: "noaa-colors" };
 
 let worker: Worker | null = null;
 let next = 1;

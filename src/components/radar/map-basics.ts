@@ -1,0 +1,58 @@
+"use client";
+
+import { useMemo } from "react";
+import type { OpeningModel } from "@/hooks/use-opening";
+import type { DressedStyle, NamedPlace } from "@/lib/map/dress";
+import { placeLabel, type StormMark } from "@/lib/map-marks";
+import { calmRotations, type CalmMap } from "@/lib/radar/calm";
+import { FAMILIES } from "@/lib/radar/products";
+import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
+import { useMapStyleStore } from "@/store/map-style-store";
+import type { Map as MlMap } from "maplibre-gl";
+import type { RadarData } from "./use-radar-data";
+
+// What the radar's map and the picture before it (./stand-in) both have to say the same way.
+
+/** A map that's made, and its style once that's here. */
+export interface MadeMap {
+  map: MlMap;
+  dressed: DressedStyle | null;
+}
+
+/** The zoom a place opens at: closer on one radar than on the whole country's. */
+export const openingZoom = (d: RadarData) => (d.product.isSite ? 7.5 : 6);
+
+/** The scan's tiles as they are, for one radar's velocity and such, or when the smoothing is off. */
+export const isCrisp = ({ product, radar }: RadarData) => (FAMILIES[product.family].crisp && product.isSite) || !radar.smooth;
+
+const NO_MARKS: readonly StormMark[] = [];
+const NO_ROTATIONS: readonly TvsDetection[] = [];
+
+/** The arrows are projected tracks too: "Projected storm tracks" in Layers hides both. */
+export const marksOf = (d: RadarData, opening: OpeningModel | null, broadcasting = false): readonly StormMark[] => (broadcasting || !d.radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS));
+export const arrowsOf = (marks: readonly StormMark[]) => new Set(marks.flatMap((m) => m.cell ?? []));
+
+/** The storms with rotation. On air they're part of the picture's own marks (AirMarks), in the picture's own size. */
+export function useRotations({ layers, cellList }: RadarData, calm: CalmMap | null, arrows: ReadonlySet<string>, broadcasting = false): readonly TvsDetection[] {
+  return useMemo(() => {
+    if (!layers.showTvs || broadcasting) return NO_ROTATIONS;
+    const found = tvsCells(cellList);
+    return calm ? calmRotations(found, calm, arrows) : found;
+  }, [layers.showTvs, broadcasting, cellList, calm, arrows]);
+}
+
+/**
+ * Whether a picture stands in for the map until that has drawn something. What others are watching changes by itself as
+ * little as possible, the archive has its times to wait for, and the satellite map has no land to draw: they open as they
+ * are. A map in 3D is tilted, and the picture is flat.
+ */
+export function useStandsIn({ archived, radar }: RadarData, broadcasting = false): boolean {
+  const flat = !useMapStyleStore((s) => s.style.terrain3d);
+  return flat && !broadcasting && !archived && !radar.satelliteMap;
+}
+
+/** The place whose name the marker carries. */
+export function useTown({ loc }: RadarData, broadcasting = false): NamedPlace | null {
+  const { name, lat, lon } = loc;
+  return useMemo(() => (broadcasting || !placeLabel(name) ? null : { name, lat, lon }), [broadcasting, name, lat, lon]);
+}

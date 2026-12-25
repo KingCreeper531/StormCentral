@@ -24,7 +24,7 @@ import type { FrameSays } from "@/lib/radar/export-loop";
 import { frameOnScreen, useOwnMap } from "@/store/own-map-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { claimClicks } from "../map/layers/use-layer-click";
-import { useMapContext } from "../map/map-view";
+import { useMapContext } from "../map/map-context";
 import { Button, IconButton } from "../ui/button";
 import type { ExportLoopProps } from "./export-loop-dialog";
 import { groundInView } from "./ground-note";

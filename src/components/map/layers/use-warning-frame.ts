@@ -4,7 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
-import { WarningFramer, type FramedView } from "@/lib/map-framer";
+import { WarningFramer, type FramedMap, type FramedView } from "@/lib/map-framer";
 import { WIDE_ZOOM } from "@/lib/map-framing";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
@@ -48,8 +48,8 @@ export function useWarningFrame({
   view: FramedView;
   showWide: () => void;
   showWarning: () => void;
-  /** For MapView's `onMap`: a warning that's known by then is in view from the first thing drawn. */
-  opens: (map: MlMap) => void;
+  /** For MapView's `onMap`: a warning that's known by then is in view from the first thing drawn. `goesOn`: something stood in for the map until now. */
+  opens: (map: FramedMap, goesOn?: boolean) => void;
   /** For buttons that zoom or move the map themselves: from then on it's the person's. */
   touched: () => void;
 } {
@@ -77,5 +77,5 @@ export function useWarningFrame({
     });
   }, [framer, map, alert, lat, lon, travelling, marks, now, padding, openingZoom, enabled]);
 
-  return useMemo(() => ({ view, opens: (map) => framer.attach(map, movable), showWide: framer.showWide, showWarning: framer.showWarning, touched: framer.touched }), [view, movable, framer]);
+  return useMemo(() => ({ view, opens: (map, goesOn) => framer.attach(map, movable, goesOn), showWide: framer.showWide, showWarning: framer.showWarning, touched: framer.touched }), [view, movable, framer]);
 }

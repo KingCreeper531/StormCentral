@@ -12,10 +12,6 @@ export interface FlatCameraState {
 }
 type Moved = { originalEvent?: unknown };
 type Hears = (e: Moved) => void;
-interface Box {
-  clientWidth: number;
-  clientHeight: number;
-}
 
 const LATEST = 85.051129;
 /** A place in parts of the world, from its top left corner. */
@@ -27,7 +23,7 @@ export class FlatCamera {
   private at: FlatCameraState;
 
   constructor(
-    private readonly box: Box,
+    private readonly box: HTMLElement,
     at: FlatCameraState,
   ) {
     this.at = { ...at, padding: this.fits(at.padding) };
@@ -45,6 +41,8 @@ export class FlatCamera {
   getCenter = () => ({ lng: this.at.center[0], lat: this.at.center[1] });
   getZoom = () => this.at.zoom;
   getPadding = (): Padding => this.at.padding;
+  /** It has no style, and never draws: whoever asks for that waits. */
+  readonly style = undefined;
   getPitch = () => 0;
   getBearing = () => 0;
   isMoving = () => this.held;

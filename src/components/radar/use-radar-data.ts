@@ -42,7 +42,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useSickNow } from "@/store/sick-radar-store";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 import { trueTime } from "@/lib/feeds/true-time";
 import { advisoryStands } from "@/lib/feeds/typhoons-parse";
 import { inTyphoonWaters } from "@/lib/radar/beyond";
