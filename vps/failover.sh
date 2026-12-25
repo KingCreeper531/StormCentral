@@ -7,7 +7,9 @@
 # Cloudflare's API, with the record proxied, so the switch takes effect at once.
 # A backup that doesn't say it's well is never switched to, and is left again: with
 # the address on a dead one, people would get its host's error page instead of the
-# app their browser has kept, which still brings the warnings (public/sw.js).
+# app their browser has kept, which still brings the warnings (public/sw.js). Nor is
+# anything switched while the app answers at its public address: then it's only this
+# watcher's own way to the server that's broken.
 #
 # Settings: /etc/stormcentral/failover.env (vps/setup.sh writes it)
 #   CF_API_TOKEN   Cloudflare token with DNS Edit on the zone (setup also needs Cache Rules and Zone Settings Edit)
@@ -25,6 +27,14 @@ STATE=/var/lib/stormcentral/failover
 mkdir -p "$STATE"
 CF=${CF_API:-https://api.cloudflare.com/client/v4}
 
+# Two runs at once, or right after each other (setup runs it by hand too), would count the same minute twice.
+exec 9>"$STATE/lock"
+flock -n 9 || exit 0
+now=${FAILOVER_NOW:-$(date +%s)}
+since=$((now - $(cat "$STATE/ran" 2>/dev/null || echo 0)))
+[ "$since" -ge 0 ] && [ "$since" -lt 20 ] && exit 0
+echo "$now" >"$STATE/ran"
+
 # The token and the topic go to curl through a pipe: every user here can read the command lines of all processes.
 api() { curl -sS -m 20 -H @<(printf 'Authorization: Bearer %s\n' "$CF_API_TOKEN") -H "Content-Type: application/json" "$@"; }
 log() { echo "$*"; logger -t stormcentral-failover "$*" 2>/dev/null || true; }
@@ -34,6 +44,10 @@ count() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 # The app server itself, bypassing Cloudflare (its certificate is Caddy's own, hence -k).
 health=$(curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN/api/health")
 healthy() { grep -q '"ok":true' <<<"$health"; }
+# The backup, by its own name, which it has whether or not the app's address leads to it.
+backup_well() { copy=$(curl -sf -m 10 --retry 1 "https://$BACKUP_HOST/api/health") && grep -q '"ok":true' <<<"$copy"; }
+# The app server through Cloudflare, as everybody reaches it. (Only while the address leads there.)
+seen_by_all() { curl -sf -m 10 "https://$APP_DOMAIN/api/health" | jq -e '.ok == true and .host == "server"' >/dev/null 2>&1; }
 
 records=$(api "$CF/zones/$CF_ZONE_ID/dns_records?name=$APP_DOMAIN")
 record=$(jq -c '[.result[]? | select(.type == "A" or .type == "CNAME")][0] // empty' <<<"$records")
@@ -66,11 +80,11 @@ point() { # main | backup
 if healthy; then
   echo 0 >"$STATE/fails"
   echo 0 >"$STATE/backup_fails"
-  rm -f "$STATE/told_both"
+  rm -f "$STATE/told_both" "$STATE/told_way"
   ok=$(($(count oks) + 1))
   echo "$ok" >"$STATE/oks"
-  # No record yet (first run), or back to health after a failover.
-  if [ -z "$record" ] || [ -n "$wrong" ] || { [ "$mode" = backup ] && [ "$ok" -ge 5 ]; }; then
+  # No record yet (first run), or back to health after a failover: at once if the backup isn't well, there's nothing to wait for on it.
+  if [ -z "$record" ] || [ -n "$wrong" ] || { [ "$mode" = backup ] && { [ "$ok" -ge 5 ] || ! backup_well; }; }; then
     if point main; then
       log "App server healthy: $APP_DOMAIN → $APP_IP."
       [ "$mode" = backup ] && notify "Back on the main server: $APP_DOMAIN is served by $APP_IP again."
@@ -97,18 +111,29 @@ else
   fails=$(($(count fails) + 1))
   echo "$fails" >"$STATE/fails"
   log "App server check failed ($fails in a row)."
-  # (Asked by its own name, which it has whether or not the app's address leads to it.)
-  if curl -sf -m 10 --retry 1 "https://$BACKUP_HOST/api/health" | grep -q '"ok":true'; then
+  if backup_well; then
     echo 0 >"$STATE/backup_fails"
+    echo "$(($(count backup_oks) + 1))" >"$STATE/backup_oks"
   else
     echo "$(($(count backup_fails) + 1))" >"$STATE/backup_fails"
+    echo 0 >"$STATE/backup_oks"
   fi
   dead=$(count backup_fails)
-  if [ "$fails" -ge 3 ] && [ "$dead" -ge 3 ]; then
+  # One that was left has to be well three times in a row before it's used again.
+  need=1
+  [ -f "$STATE/left" ] && need=3
+  if [ "$mode" = main ] && [ "$fails" -ge 3 ] && seen_by_all; then
+    log "The app answers at its public address: only this server's way to $APP_IP is broken. Nothing switched."
+    if [ ! -f "$STATE/told_way" ]; then
+      touch "$STATE/told_way"
+      notify "The watcher can't reach the app server directly, but the app answers at $APP_DOMAIN, so nothing is switched. Has the watcher's IP changed, or the server's firewall?"
+    fi
+  elif [ "$fails" -ge 3 ] && [ "$dead" -ge 3 ]; then
     log "The backup ($BACKUP_HOST) isn't answering either ($dead in a row)."
     did="NOTHING SWITCHED"
     if [ "$mode" = backup ]; then
       did="THE ADDRESS LEAVES THE COPY"
+      touch "$STATE/left"
       if point main; then log "Leaving the backup: $APP_DOMAIN → $APP_IP."; else log "Couldn't update the DNS record."; fi
     fi
     # Told once for each time the server is down.
@@ -116,10 +141,12 @@ else
       touch "$STATE/told_both"
       notify "SERVER DOWN, COPY DEAD, $did: the app server isn't answering, and the backup ($BACKUP_HOST) doesn't say it's well. Whoever has used the app before still gets warnings in it; nobody else gets in. If the backup comes back, it's switched to by itself."
     fi
-  elif [ "$mode" = main ] && [ "$fails" -ge 3 ] && [ "$dead" -eq 0 ]; then
+  elif [ "$mode" = main ] && [ "$fails" -ge 3 ] && [ "$(count backup_oks)" -ge "$need" ]; then
     if point backup; then
-      log "Failing over: $APP_DOMAIN → $BACKUP_HOST."
-      notify "The app server isn't answering, so $APP_DOMAIN now runs on the backup ($BACKUP_HOST). It switches back by itself once the server is healthy for 5 minutes."
+      rm -f "$STATE/left" "$STATE/told_both"
+      version=$(jq -r '.version // "" | tostring' <<<"$copy" 2>/dev/null | tr -cd 'A-Za-z0-9._-' | cut -c1-12)
+      log "Failing over: $APP_DOMAIN → $BACKUP_HOST (version ${version:-unknown})."
+      notify "The app server isn't answering, so $APP_DOMAIN now runs on the backup ($BACKUP_HOST, version ${version:-unknown}). It switches back by itself once the server is healthy for 5 minutes."
     else
       log "Couldn't update the DNS record to fail over."
     fi
