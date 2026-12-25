@@ -401,7 +401,7 @@ describe("openingState", () => {
   });
 
   it("says of a warning from before the device slept when it was checked, while that's asked for again", () => {
-    const before = { checkedAt: NOW - 3 * MIN, slept: true };
+    const before = { checkedAt: NOW - 3 * MIN, old: true };
     const o = open({ local: [tornado], ...before });
     expect(o.kind).toBe("red");
     expect(plain(o.stale)).toBe("Last checked 7:32 PM, 3 min ago. There may be a newer warning we can't see.");

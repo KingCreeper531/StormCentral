@@ -1,5 +1,6 @@
 "use client";
 
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
@@ -76,6 +77,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const abroad = useLocalAlerts().data?.covered === false;
   const wild =
     fires.data &&
+    (nearby.length > 0 || tellsNone(fires, now, NONE_MS.fires)) &&
     (nearby.length === 0
       ? t("No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
       : t.plural(nearby.length, "{n} active wildfire within {distance}.", "{n} active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));

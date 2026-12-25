@@ -14,12 +14,11 @@ import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, stormPosition, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
-import { sleptSince } from "@/lib/device-clock";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
 import { useCanadaWarnings, useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
-import { useLasting } from "./use-lasting";
+import { useListOld } from "./use-list-old";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { trueTime } from "@/lib/feeds/true-time";
@@ -33,8 +32,6 @@ const TRACK_MS = 20 * 60_000;
 const EDGE_KM = 2;
 /** A page that shows the national list asks for it every minute: one this much older than the place's own answer was left behind by another. */
 const LEFT_BEHIND_MS = 2 * 60_000;
-/** After sleep a new answer usually takes less. */
-const ANSWER_MS = 1_000;
 /** The server answers for the place rounded like this; so must anything worked out here, or the times would differ. */
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -177,17 +174,15 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   }, [inCanada, canadaList, now, place]);
 
   const checkedAt = trueTime(knownAt(local));
-  // A quick answer comes before the words would be read: they'd only flash, and the sky's colour with them. A list that's
-  // too old by its own age is told as old at once.
-  const slept = useLasting(sleptSince(local.dataUpdatedAt), ANSWER_MS);
+  const old = useListOld(local, now);
   const canadaAt = trueTime(canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, slept, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, slept, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, say],
+    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));

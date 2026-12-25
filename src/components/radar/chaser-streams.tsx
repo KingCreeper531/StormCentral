@@ -19,14 +19,12 @@ const LIVE_PILL = "rounded-[3px] bg-nogo px-1 text-[0.625rem] leading-4 font-bol
  */
 export function ChaserStreams({
   data,
-  pending,
   error,
   chaserFor,
   onShowOnMap,
   now,
 }: {
   data: ChaserStreamsResponse | undefined;
-  pending: boolean;
   error: unknown;
   /** The Storm Central chaser streaming this, when they're sharing their position. */
   chaserFor: (s: LiveChaserStream) => ChaserDto | null;
@@ -46,7 +44,7 @@ export function ChaserStreams({
         <ErrorNote error={error} what="the storm chaser streams" />
       </div>
     );
-  if (pending && !data) return <p className="label px-4 pt-3">{t("Loading")}</p>;
+  if (!data) return <p className="label px-4 pt-3">{t("Loading")}</p>;
 
   return (
     <div className="pb-2">

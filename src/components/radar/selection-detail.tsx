@@ -40,8 +40,10 @@ export function SelectionBody({
   const hideTitle = !onClose;
   const common = { now, timeZone, hideTitle, onClose, className };
   switch (a.kind) {
-    case "alert":
-      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
+    case "alert": {
+      const reports = d.alerts.reportsFor(a.alert);
+      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={reports.reports.length || d.none.lsr ? reports : undefined} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
+    }
     case "post":
       return (
         <>

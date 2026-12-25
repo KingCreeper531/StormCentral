@@ -1,6 +1,8 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
+import { useListOld } from "@/hooks/use-list-old";
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
@@ -187,14 +189,15 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, warningsFailed: nationalFailed, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
   const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
   const placeUnknown = usePlaceUnknown(local, answered, liveNow);
   const warningsFailed = nationalFailed || (!archived && placeUnknown);
   // The place's own list has what the national one can't place: warnings for a whole county or zone.
-  const warningsLoading = !national.data || (!archived && !answered);
+  const localOld = useListOld(local, liveNow);
+  const warningsLoading = !national.data || warningsOld || (!archived && (!answered || localOld));
   // The location's own zone alerts are today's. The national list is asked for more often: what an update in it names is over.
   const localAlerts = useMemo(() => {
     const replaced = new Set(national.data?.alerts.flatMap((a) => a.references ?? []));
@@ -244,6 +247,15 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     const names = new Set(known.map((s) => s.name.toLowerCase()));
     return [...known, ...(west ? (typhoons.data?.storms ?? []) : []).filter((s) => !names.has(s.name.toLowerCase()) && advisoryStands(s, tenMinutes))];
   }, [tropical.data, typhoons.data, west, tenMinutes]);
+  /** Which of the lists may say "none" when they're empty (lib/none). A past day's answer doesn't get old. */
+  const none = {
+    cells: tellsNone(cells, liveNow, NONE_MS.cells),
+    lsr: tellsNone(lsr, liveNow, archived ? Infinity : NONE_MS.reports),
+    // While the map moves, the view's last posts stand in for the next: those had the place's surroundings too, as a rule.
+    posts: tellsNone(nearPosts === posts ? { ...posts, isPlaceholderData: false } : nearPosts, liveNow, NONE_MS.reports),
+    tropical: tellsNone(tropical, liveNow, NONE_MS.cyclones),
+    typhoons: tellsNone(typhoons, liveNow, NONE_MS.cyclones),
+  };
   const chasers = useChasers(layers.showChasers);
   const chaserList = useMemo(() => chasers.data?.chasers ?? [], [chasers.data]);
   const webcams = useWebcams(layers.showCams);
@@ -291,7 +303,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
     lsr,
@@ -308,6 +320,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     /** Advisories from Guam that couldn't be read, while its storms are in the list. */
     unreadTyphoons: west ? (typhoons.data?.unread ?? 0) : 0,
     storms,
+    none,
     chasers,
     chaserList,
     webcams,

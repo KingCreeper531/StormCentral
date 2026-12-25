@@ -286,6 +286,16 @@ export function StormCellDetail({
 
 const REPORTS_SHOWN = 40;
 
+/** In place of "none" while that isn't known. */
+function Waits() {
+  const t = useT();
+  return (
+    <p role="status" className="px-4 pb-3 text-xs text-ink-3">
+      {t("Loading")}
+    </p>
+  );
+}
+
 /** Report counts by kind, and the reports: the nearest first, or the newest in the whole country. With none near, a sentence and the list behind a button. */
 export function StormReportsList({
   reports,
@@ -294,8 +304,11 @@ export function StormReportsList({
   timeZone,
   location,
   selectedId,
+  known = true,
   onSelect,
 }: {
+  /** The list is a recent answer: only then it's said that there's none. */
+  known?: boolean;
   reports: StormReport[];
   hours: number;
   now: number;
@@ -313,6 +326,7 @@ export function StormReportsList({
   const [order, setOrder] = useState<"nearest" | "newest">("nearest");
   const { lat, lon } = location;
   const byDistance = useMemo(() => reports.map((r) => ({ r, km: haversineKm({ lat, lon }, r) })).sort((a, b) => a.km - b.km || Date.parse(b.r.time) - Date.parse(a.r.time)), [reports, lat, lon]);
+  if (!known && !(byDistance[0] && byDistance[0].km <= NEAR_CELL_KM) && !shown) return <Waits />;
   if (!reports.length) {
     return <EmptyState title={t("No storm reports")}>{t.plural(hours, "No NWS local storm reports in the last hour.", "No NWS local storm reports in the last {n} hours.")}</EmptyState>;
   }
@@ -413,8 +427,11 @@ export function StormCellList({
   rotationsOnly = false,
   abroad = false,
   selectedId,
+  known = true,
   onSelect,
 }: {
+  /** The list is a recent answer: only then it's said that there's none. */
+  known?: boolean;
   cells: readonly StormCell[];
   now: number;
   /** The place's zone, which the scans' times read in. */
@@ -438,6 +455,7 @@ export function StormCellList({
   // Of those the list has: a weak storm nearby is on the map only.
   const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
   const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
+  if (!known && (!top.length || (far && !shown))) return <Waits />;
   if (far && !shown) {
     return (
       <Folded onShow={(e) => (focusOn(e, "[role=radio][aria-checked=true], li button"), setShown(true))} n={top.length}>

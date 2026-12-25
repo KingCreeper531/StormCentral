@@ -1,5 +1,6 @@
 "use client";
 
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { useMemo } from "react";
 import { useOutlook } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
@@ -86,6 +87,7 @@ function untilLabel(expires: string, now: number, timeZone: PlaceZone, t: Transl
 export function useSevereRisk(enabled = true) {
   const loc = useAppStore((s) => s.location);
   const inside = useIn48(loc);
+  const now = useNow(60_000);
   const categorical = useOutlook(enabled, "categorical");
   const tornado = useOutlook(enabled, "tornado");
   const hail = useOutlook(enabled, "hail");
@@ -110,10 +112,14 @@ export function useSevereRisk(enabled = true) {
     return { level, hazards, expires: expires ?? null };
   }, [cat, torn, hl, wnd, loc.lat, loc.lon]);
 
+  // An outlook past its time says nothing, and one of this morning can't say that there's no risk by now.
+  const over = risk.expires != null && Date.parse(risk.expires) <= now;
+  const old = over || !tellsNone(categorical, now, NONE_MS.outlook);
+  const unreachable = categorical.isError || categorical.failureCount > 1 || categorical.fetchStatus === "paused";
   const loading = [categorical, tornado, hail, wind].some((q) => q.data === undefined && !q.isError);
   const some = !!risk.level || HAZARDS.some(({ kind }) => (risk.hazards[kind]?.pct ?? 0) > 0 || risk.hazards[kind]?.significant);
   // Left out, the panel would say what it says on a quiet day.
-  const state = categorical.isError && !cat ? (inside === false ? "none" : "failed") : loading ? "loading" : some ? "shown" : "none";
+  const state = unreachable && (!cat || over || (old && !some)) ? (inside === false ? "none" : "failed") : loading || over ? "loading" : some ? "shown" : "none";
   return { ...risk, byHazard: { tornado, hail, wind }, state } as const;
 }
 

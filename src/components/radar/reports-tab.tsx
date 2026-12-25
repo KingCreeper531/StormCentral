@@ -64,7 +64,7 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
   const { layers, nearby, archived } = d;
   const official = layers.showStormReports;
   const spotters = layers.showReports && COMMUNITY_ENABLED;
-  const waiting = (official && d.lsr.isLoading) || (spotters && d.nearPosts.isLoading);
+  const waiting = (official && !d.none.lsr) || (spotters && !d.none.posts);
   const failed = (official && !!d.lsr.error) || (spotters && !!d.nearPosts.error);
   const pick = (r: NearbyReport) => (r.kind === "lsr" ? onFocus("lsr", r.id, r.report.lon, r.report.lat) : onFocus("post", r.id, r.post.lon, r.post.lat));
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
@@ -86,7 +86,7 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
             <Row key={`${r.kind}-${r.id}`} item={r} now={d.now} timeZone={d.timeZone} selected={selection?.kind === r.kind && selection.id === r.id} onSelect={pick} />
           ))}
         </ul>
-      ) : waiting ? (
+      ) : waiting && !failed ? (
         <div role="status" className="space-y-3 px-4 py-3 md:px-6">
           <span className="sr-only">{t("Loading reports")}</span>
           {[0, 1, 2].map((i) => (
