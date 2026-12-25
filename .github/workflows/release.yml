@@ -400,6 +400,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: release-notes
       - uses: actions/download-artifact@v7
         with:
           path: assets
@@ -415,6 +418,11 @@ jobs:
         run: |
           tag="v$VERSION"
           {
+            # What's new, in plain words, written before the release.
+            if [ -s "release-notes/$VERSION.md" ]; then
+              cat "release-notes/$VERSION.md"
+              echo
+            fi
             echo "## Download"
             echo
             echo "| Device | File |"
