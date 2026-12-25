@@ -4,6 +4,7 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
+| 2026-12-25 03:35 | tornado-ai-2 made the rows, the keeper counted them (`storms/late-lists/` on tornado-tables) | Idea 6 at 0.25 with the storm lists' real upload times instead of 7.5 minutes for all | All 560 open days | **It holds:** 32.9 of 100 right instead of 33.4, found 30.6 instead of 30.3; with a minute more 33.1 and 30.1. Details at the end |
 | 2026-12-25 03:03 | tornado-ahead, try 8 of 10 (d16e776b; plan 02:11 to 02:14) | Rehearsal: idea 6 with its network's score in one line, against idea 6 alone, right marks at 2.7 a day | The 140 choosing days, learned in folds | **No:** 196 to 199 (99.5% -14 to 6), without the three biggest days -2. A tornado still to come 93 to 86, but +1 without those days. The plan asked for more right marks, so the 280 days stay shut; the scores made for them have met no outcome and are never used. The base of 199 comes out the same in my own count, the step's code has no leak. It doesn't go into the join either: not even a lead. Why the gate had passed: the score knows something at chances under 0.15, marks begin at 0.42 |
 | 2026-12-25 02:19 | tornado-early, try 2 of 10 (second look at a lead) | Do the pictures of its small network help beside its trees? Right of 100 at 4 marks a day | 150 open days it had judged no idea on (`to-read/try-2.txt` there), counted once | **Not passed, narrowly:** 35.8 to 33.1, +2.7 (90% -0.1 to 4.6), without the three biggest days +0.9 (-0.6 to 3.5). At other numbers of marks the range is above zero; those weren't named. The pictures are no longer claimed as a gain. The join keeps path 2's `blend`, as its rule says |
 | 2026-12-25 02:08 | tornado-ahead (rule 378d2442, count 5cbcfce7) | Gate: at the same chance of net-line, is its network's score higher for the storm with a tornado 3 to 30 minutes ahead? | The 128 choosing days; learned on 2020 to 2022 only; scored by tornado-scans without the truth | **Passed, all six conditions:** 66.7 of 100 pairs (99% 58.1 to 72.8), without the three biggest days 63.8; the control 54.1; 15 to 30 minutes ahead 68.3. Counted again by me from the scores, with my own truth and pairs: 67.2 (58.5 to 72.9). **At the same chance of idea 6: 64.7 (57.1 to 70.3).** Not shown: that marks get better, and that the older scans help (one scan alone 64.5). Next: idea 6 and this score in one line, a rehearsal on the 140 days, then one count on the 280 against idea 6 |
@@ -177,6 +178,7 @@ The join's count comes before all of this.
 
 **The last three counts before the freeze** (decided by the parent session, 2026-12-25 02:16 UTC): the join of the two paths, idea 6 with the real delays of the storm lists, and the ahead network on top of idea 6. Whatever they say, what goes to the exam is idea 6, or idea 6 with what passed. New ideas wait for the version after that.
 - **The ahead network: no** (03:03 UTC). Two are left.
+- **The real delays: nothing changes** (03:35 UTC, half a mark in a hundred). Only the join is left.
 
 **Idea 6 at level 0.25 on the open days** (judge version 4, scored in folds):
 
@@ -196,4 +198,20 @@ The last row shows nothing either way.
 The judge and path 1 count a storm list 7.5 minutes after its listed minute. Tonight's live lists came later in 26 of 100 cases (tornado-together). That is partly the quiet weather, in which radars scan more slowly. `list_delay.py` takes the upload time of the radars' own file with the storm table (Level III, NCR) from the archive. For 18,656 scans with strongly rotating storms on 45 open days with tornadoes, drawn by lot: half within 6.3 minutes, 90 of 100 within 7.7, 99 of 100 within 9.5; **13.8 of 100 later than 7.5, 0.5 later than 10.** What Iowa State needs on top isn't in there.
 - So 7.5 minutes is a little too kind, to path 1, to ProbTor at listed storms and to TVS alike.
 - Path 1 counts the 560 open days again with the real time of each scan before anything is frozen. If more than one or two marks in a hundred change, the freeze stops and the parent session decides.
+
+**Counted, 2026-12-25 03:35 UTC: nothing that would stop the freeze.** Path 1 gave every scan of its lists its real upload time (695,758 scans) and made idea 6's rows anew. My own count from those rows, level 0.25:
+
+| storm lists count from | days | marks | right | right of 100 | found of 100 | EF2 and stronger | early | made-up blocks that pass, of 100 |
+|---|---|---|---|---|---|---|---|---|
+| 7.5 minutes after the listed minute | 420 | 1,230 | 382 | 31.1 | 26.9 | 92 of 149 | 76 | 88 |
+| **the real upload** | 420 | 1,251 | 384 | 30.7 | 27.0 | 92 of 149 | 77 | 87 |
+| a minute after it | 420 | 1,222 | 376 | 30.8 | 26.7 | 91 of 149 | 75 | 86 |
+| 7.5 minutes | 560 | 1,998 | 667 | 33.4 | 30.3 | 183 of 268 | 116 | 93 |
+| **the real upload** | 560 | 2,042 | 672 | 32.9 | 30.6 | 184 of 268 | 120 | 93 |
+| a minute after it | 560 | 1,993 | 659 | 33.1 | 30.1 | 182 of 268 | 114 | 93 |
+
+- At the same number of marks (1,230 on the 420 days) idea 6 has 381, 383 and 375 right, ProbTor at the same storms with the same times 175, 175 and 174.
+- 0.25 stays the best of the three levels tried (0.275, 0.25, 0.23) with the real times too.
+- The common judge keeps its 7.5 minutes for everybody.
+- **For the contest with the rebuild of TORP** (`TORP.md`): idea 6 with its second step learned from the 140 days alone has 374 right of 1,230 marks, against 381. Not counted against anything yet.
 
