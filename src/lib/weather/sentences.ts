@@ -268,8 +268,13 @@ function peakOrLow(f: Forecast, say: Say, end: number, night: boolean): string |
   const top = Math.max(...deg);
   // Where it hardly gets warmer, the fall below freezing is what matters, and it's the same however the thermometer wavers.
   const ice = units.temp === "F" ? 32 : 0;
-  const cold = deg.findIndex((_, k) => deg.slice(k).every((d) => d < ice));
-  if (!night && cold > 0 && Math.min(...here) >= ice && top - Math.min(...here) < (units.temp === "F" ? 5 : 3)) return oneStop(t("Below freezing from {time}.", { time: atHour(f.timezone, at(f, list[cold]!), t) }));
+  const cold = deg.findIndex((d) => d < ice);
+  // Only when it stays there: a fall that comes and goes has its low instead.
+  if (!night && cold > 0 && deg.slice(cold).every((d) => d < ice) && Math.min(...here) >= ice && top - Math.min(...here) < (units.temp === "F" ? 5 : 3)) {
+    const from = atHour(f.timezone, at(f, list[cold]!), t);
+    const least = deg.indexOf(Math.min(...deg));
+    return oneStop(deg[least]! < ice - (units.temp === "F" ? 15 : 8) ? t("Below freezing from {from}, down to {temp} by {time}.", { from, ...line(least, false) }) : t("Below freezing from {time}.", { time: from }));
+  }
   if (!night && top > Math.max(...here)) return oneStop(t("{temp} by {time}.", line(deg.indexOf(top), true)));
   const low = Math.min(...deg);
   if (low < Math.min(...here)) return oneStop(t("Down to {temp} by {time}.", line(deg.indexOf(low), false)));
@@ -350,12 +355,12 @@ function chanceSentence(p: number, what: string, night: boolean, morning: boolea
   return morning ? t("{p}% chance of {what} today.", vars) : t("{p}% chance of {what} for the rest of the day.", vars);
 }
 
-/** Thunder, and ice from `ICE_SAID` on, in these hours that `lead` isn't: the first hour of each, with the chance of its likeliest. */
+/** Thunder, and ice from `ICE_SAID` on, in these hours that `lead` isn't: of each the first hour that's likely, or without one the first. */
 const dangersIn = (f: Forecast, list: readonly Hour[], lead: Kind | null): Hour[] =>
   (["storm", "freezing"] as const)
     .flatMap((k) => {
       const all = k === lead ? [] : list.filter((h) => kindOf(f, [h]) === k && (k === "storm" || (h.chance ?? 100) >= ICE_SAID));
-      return all.length ? [{ ...all[0]!, chance: Math.max(...all.map((h) => h.chance ?? 100)) }] : [];
+      return all.find((h) => (h.chance ?? 100) >= LIKELY) ?? all[0] ?? [];
     })
     .sort((a, b) => a.from - b.from);
 
