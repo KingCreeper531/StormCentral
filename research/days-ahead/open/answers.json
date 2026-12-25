@@ -1,0 +1,270 @@
+{
+ "answers": {
+  "hi all": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo all": {
+   "clearly": 10,
+   "still": 11
+  },
+  "hi coast": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo coast": {
+   "clearly": 9,
+   "still": 11
+  },
+  "hi east": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo east": {
+   "clearly": 10,
+   "still": 11
+  },
+  "hi mountains": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo mountains": {
+   "clearly": 9,
+   "still": 11
+  },
+  "hi plains": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo plains": {
+   "clearly": 10,
+   "still": 11
+  },
+  "hi west": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo west": {
+   "clearly": 10,
+   "still": 11
+  },
+  "hi fall": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo fall": {
+   "clearly": 9,
+   "still": 11
+  },
+  "hi spring": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo spring": {
+   "clearly": 9,
+   "still": 11
+  },
+  "hi summer": {
+   "clearly": 8,
+   "still": 11
+  },
+  "lo summer": {
+   "clearly": 9,
+   "still": 11
+  },
+  "hi winter": {
+   "clearly": 10,
+   "still": 11
+  },
+  "lo winter": {
+   "clearly": 10,
+   "still": 11
+  },
+  "hi 2021": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo 2021": {
+   "clearly": 9,
+   "still": 11
+  },
+  "hi 2023": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo 2023": {
+   "clearly": 10,
+   "still": 11
+  },
+  "hi 2025": {
+   "clearly": 9,
+   "still": 11
+  },
+  "lo 2025": {
+   "clearly": 10,
+   "still": 11
+  },
+  "rain all": {
+   "clearly": 8,
+   "still": 11
+  },
+  "rain coast": {
+   "clearly": 8,
+   "still": 11
+  },
+  "rain east": {
+   "clearly": 8,
+   "still": 11
+  },
+  "rain mountains": {
+   "clearly": 7,
+   "still": 11
+  },
+  "rain plains": {
+   "clearly": 7,
+   "still": 11
+  },
+  "rain west": {
+   "clearly": 10,
+   "still": 11
+  },
+  "rain fall": {
+   "clearly": 8,
+   "still": 11
+  },
+  "rain spring": {
+   "clearly": 8,
+   "still": 11
+  },
+  "rain summer": {
+   "clearly": 6,
+   "still": 9
+  },
+  "rain winter": {
+   "clearly": 9,
+   "still": 11
+  },
+  "rain 2021": {
+   "clearly": 7,
+   "still": 11
+  },
+  "rain 2023": {
+   "clearly": 8,
+   "still": 11
+  },
+  "rain 2025": {
+   "clearly": 8,
+   "still": 11
+  }
+ },
+ "left out": {
+  "PWM rain years": 1,
+  "BOS rain years": 1,
+  "PVD rain years": 1,
+  "JFK rain years": 1,
+  "ACY rain years": 1,
+  "ORF rain years": 1,
+  "ILM rain years": 1,
+  "CHS rain years": 1,
+  "SAV rain years": 1,
+  "JAX rain years": 1,
+  "MIA rain years": 1,
+  "TPA rain years": 1,
+  "PNS rain years": 1,
+  "MOB rain years": 1,
+  "GPT rain years": 1,
+  "MSY rain years": 1,
+  "GLS rain years": 1,
+  "CRP rain years": 1,
+  "BRO rain years": 1,
+  "SAN rain years": 1,
+  "LAX rain years": 1,
+  "SFO rain years": 1,
+  "AST rain years": 1,
+  "SEA rain years": 1,
+  "FAR rain years": 1,
+  "BIS rain years": 1,
+  "MOT rain years": 1,
+  "ABR rain years": 1,
+  "PIR rain years": 1,
+  "FSD rain years": 1,
+  "OMA rain years": 1,
+  "LBF rain years": 1,
+  "GRI rain years": 1,
+  "GLD rain years": 1,
+  "DDC rain years": 1,
+  "ICT rain years": 1,
+  "TOP rain years": 1,
+  "MCI rain years": 1,
+  "DSM rain years": 1,
+  "MSP rain years": 1,
+  "OKC rain years": 1,
+  "GAG rain years": 1,
+  "TUL rain years": 1,
+  "LBB rain years": 1,
+  "AMA rain years": 1,
+  "ABI rain years": 1,
+  "DFW rain years": 1,
+  "SPS rain years": 1,
+  "MSO rain years": 1,
+  "BZN rain years": 1,
+  "HLN rain years": 1,
+  "GTF rain years": 1,
+  "GPI rain years": 1,
+  "PIH rain years": 1,
+  "IDA rain years": 1,
+  "CPR rain years": 1,
+  "LND rain years": 1,
+  "RKS rain years": 1,
+  "DEN rain years": 1,
+  "COS rain years": 1,
+  "PUB rain years": 1,
+  "ALS rain years": 1,
+  "GJT rain years": 1,
+  "EGE rain years": 3,
+  "SLC rain years": 1,
+  "CDC rain years": 1,
+  "ABQ rain years": 1,
+  "GUP rain years": 1,
+  "FLG rain years": 1,
+  "RNO rain years": 1,
+  "ELY rain years": 1,
+  "EKO rain years": 1,
+  "BTV rain years": 1,
+  "ALB rain years": 1,
+  "BGR rain years": 1,
+  "SYR rain years": 1,
+  "BUF rain years": 1,
+  "PIT rain years": 1,
+  "CMH rain years": 1,
+  "IND rain years": 1,
+  "ORD rain years": 1,
+  "GRB rain years": 1,
+  "DTW rain years": 1,
+  "SDF rain years": 1,
+  "BNA rain years": 1,
+  "MEM rain years": 1,
+  "LIT rain years": 1,
+  "ATL rain years": 1,
+  "BHM rain years": 1,
+  "CLT rain years": 1,
+  "RDU rain years": 1,
+  "ROA rain years": 1,
+  "CRW rain years": 1,
+  "STL rain years": 1,
+  "JAN rain years": 1,
+  "BWI rain years": 1,
+  "PHX rain years": 1,
+  "TUS rain years": 1,
+  "LAS rain years": 1,
+  "NYL rain years": 1,
+  "FAT rain years": 1,
+  "SAC rain years": 1,
+  "MFR rain years": 1,
+  "PDX rain years": 1,
+  "faults": 32
+ },
+ "temps": 2349526,
+ "rain": 2117769,
+ "places": 104
+}

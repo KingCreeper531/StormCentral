@@ -69,6 +69,8 @@ position must have the smallest miss on the first day ahead. If not, the mistake
 December 25, 2026, after the keeper of the days had read the first version (2f918a054): the usual for rain from ten years of its own, the rules for
 broken gauges, what may be chosen, where the ranges have to hold, a bar for the spread, and the test of the days.
 
+December 25, 2026, before the first count: Kalispell and Yuma under their present codes (GPI, NYL); the old ones have an empty archive.
+
 ## Known weak spots
 - Rain gauges catch snow badly: rain chances in winter in the mountains will look too high.
 - The bulletin's low is the night's, the airport's is the calendar day's: a cold evening makes it lower. That counts against the forecast, not

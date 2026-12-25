@@ -1,0 +1,2022 @@
+{
+"spread": {
+"hi 1 fall coast": [
+1.0,
+2.0
+],
+"hi 1 fall east": [
+1.0,
+2.0
+],
+"hi 1 fall mountains": [
+1.0,
+2.0
+],
+"hi 1 fall plains": [
+2.0,
+2.0
+],
+"hi 1 fall west": [
+1.0,
+2.0
+],
+"hi 1 spring coast": [
+1.0,
+2.0
+],
+"hi 1 spring east": [
+2.0,
+2.0
+],
+"hi 1 spring mountains": [
+2.0,
+2.0
+],
+"hi 1 spring plains": [
+2.0,
+3.0
+],
+"hi 1 spring west": [
+1.0,
+2.0
+],
+"hi 1 summer coast": [
+1.0,
+2.0
+],
+"hi 1 summer east": [
+1.0,
+2.0
+],
+"hi 1 summer mountains": [
+1.0,
+2.0
+],
+"hi 1 summer plains": [
+2.0,
+2.0
+],
+"hi 1 summer west": [
+1.0,
+2.0
+],
+"hi 1 winter coast": [
+1.0,
+2.0
+],
+"hi 1 winter east": [
+2.0,
+2.0
+],
+"hi 1 winter mountains": [
+2.0,
+3.0
+],
+"hi 1 winter plains": [
+2.0,
+3.0
+],
+"hi 1 winter west": [
+1.0,
+2.0
+],
+"hi 10 fall coast": [
+2.0,
+2.0
+],
+"hi 10 fall east": [
+2.0,
+3.0
+],
+"hi 10 fall mountains": [
+2.0,
+4.0
+],
+"hi 10 fall plains": [
+3.0,
+4.0
+],
+"hi 10 fall west": [
+2.0,
+3.0
+],
+"hi 10 spring coast": [
+2.0,
+3.0
+],
+"hi 10 spring east": [
+3.0,
+4.0
+],
+"hi 10 spring mountains": [
+3.0,
+5.0
+],
+"hi 10 spring plains": [
+3.0,
+5.0
+],
+"hi 10 spring west": [
+2.0,
+4.0
+],
+"hi 10 summer coast": [
+1.0,
+2.0
+],
+"hi 10 summer east": [
+2.0,
+3.0
+],
+"hi 10 summer mountains": [
+2.0,
+3.0
+],
+"hi 10 summer plains": [
+2.0,
+4.0
+],
+"hi 10 summer west": [
+2.0,
+3.0
+],
+"hi 10 winter coast": [
+2.0,
+3.0
+],
+"hi 10 winter east": [
+3.0,
+4.0
+],
+"hi 10 winter mountains": [
+3.0,
+4.0
+],
+"hi 10 winter plains": [
+4.0,
+5.0
+],
+"hi 10 winter west": [
+2.0,
+3.0
+],
+"hi 11 fall coast": [
+1.0,
+1.0
+],
+"hi 11 fall east": [
+1.0,
+2.0
+],
+"hi 11 fall mountains": [
+1.0,
+2.0
+],
+"hi 11 fall plains": [
+2.0,
+3.0
+],
+"hi 11 fall west": [
+1.0,
+2.0
+],
+"hi 11 spring coast": [
+1.0,
+2.0
+],
+"hi 11 spring east": [
+2.0,
+2.0
+],
+"hi 11 spring mountains": [
+2.0,
+3.0
+],
+"hi 11 spring plains": [
+2.0,
+3.0
+],
+"hi 11 spring west": [
+1.0,
+2.0
+],
+"hi 11 summer coast": [
+1.0,
+1.0
+],
+"hi 11 summer east": [
+1.0,
+2.0
+],
+"hi 11 summer mountains": [
+1.0,
+2.0
+],
+"hi 11 summer plains": [
+1.0,
+2.0
+],
+"hi 11 summer west": [
+1.0,
+2.0
+],
+"hi 11 winter coast": [
+1.0,
+2.0
+],
+"hi 11 winter east": [
+2.0,
+3.0
+],
+"hi 11 winter mountains": [
+2.0,
+3.0
+],
+"hi 11 winter plains": [
+2.0,
+3.0
+],
+"hi 11 winter west": [
+1.0,
+2.0
+],
+"hi 2 fall coast": [
+1.0,
+2.0
+],
+"hi 2 fall east": [
+1.0,
+2.0
+],
+"hi 2 fall mountains": [
+1.0,
+2.0
+],
+"hi 2 fall plains": [
+2.0,
+3.0
+],
+"hi 2 fall west": [
+1.0,
+2.0
+],
+"hi 2 spring coast": [
+1.0,
+2.0
+],
+"hi 2 spring east": [
+2.0,
+2.0
+],
+"hi 2 spring mountains": [
+2.0,
+2.0
+],
+"hi 2 spring plains": [
+2.0,
+3.0
+],
+"hi 2 spring west": [
+1.0,
+2.0
+],
+"hi 2 summer coast": [
+1.0,
+2.0
+],
+"hi 2 summer east": [
+2.0,
+2.0
+],
+"hi 2 summer mountains": [
+1.0,
+2.0
+],
+"hi 2 summer plains": [
+2.0,
+3.0
+],
+"hi 2 summer west": [
+1.0,
+2.0
+],
+"hi 2 winter coast": [
+1.0,
+2.0
+],
+"hi 2 winter east": [
+2.0,
+3.0
+],
+"hi 2 winter mountains": [
+2.0,
+3.0
+],
+"hi 2 winter plains": [
+2.0,
+3.0
+],
+"hi 2 winter west": [
+2.0,
+2.0
+],
+"hi 3 fall coast": [
+1.0,
+2.0
+],
+"hi 3 fall east": [
+2.0,
+2.0
+],
+"hi 3 fall mountains": [
+2.0,
+2.0
+],
+"hi 3 fall plains": [
+2.0,
+3.0
+],
+"hi 3 fall west": [
+1.0,
+2.0
+],
+"hi 3 spring coast": [
+1.0,
+2.0
+],
+"hi 3 spring east": [
+2.0,
+3.0
+],
+"hi 3 spring mountains": [
+2.0,
+3.0
+],
+"hi 3 spring plains": [
+2.0,
+3.0
+],
+"hi 3 spring west": [
+1.0,
+2.0
+],
+"hi 3 summer coast": [
+1.0,
+2.0
+],
+"hi 3 summer east": [
+2.0,
+2.0
+],
+"hi 3 summer mountains": [
+2.0,
+2.0
+],
+"hi 3 summer plains": [
+2.0,
+3.0
+],
+"hi 3 summer west": [
+1.0,
+2.0
+],
+"hi 3 winter coast": [
+2.0,
+2.0
+],
+"hi 3 winter east": [
+2.0,
+3.0
+],
+"hi 3 winter mountains": [
+2.0,
+3.0
+],
+"hi 3 winter plains": [
+2.0,
+3.0
+],
+"hi 3 winter west": [
+2.0,
+2.0
+],
+"hi 4 fall coast": [
+1.0,
+2.0
+],
+"hi 4 fall east": [
+2.0,
+2.0
+],
+"hi 4 fall mountains": [
+2.0,
+2.0
+],
+"hi 4 fall plains": [
+2.0,
+3.0
+],
+"hi 4 fall west": [
+1.0,
+2.0
+],
+"hi 4 spring coast": [
+1.0,
+2.0
+],
+"hi 4 spring east": [
+2.0,
+3.0
+],
+"hi 4 spring mountains": [
+2.0,
+3.0
+],
+"hi 4 spring plains": [
+2.0,
+3.0
+],
+"hi 4 spring west": [
+1.0,
+2.0
+],
+"hi 4 summer coast": [
+1.0,
+2.0
+],
+"hi 4 summer east": [
+2.0,
+2.0
+],
+"hi 4 summer mountains": [
+1.0,
+2.0
+],
+"hi 4 summer plains": [
+2.0,
+3.0
+],
+"hi 4 summer west": [
+1.0,
+2.0
+],
+"hi 4 winter coast": [
+1.0,
+2.0
+],
+"hi 4 winter east": [
+2.0,
+3.0
+],
+"hi 4 winter mountains": [
+2.0,
+3.0
+],
+"hi 4 winter plains": [
+2.0,
+3.0
+],
+"hi 4 winter west": [
+1.0,
+2.0
+],
+"hi 5 fall coast": [
+1.0,
+2.0
+],
+"hi 5 fall east": [
+2.0,
+3.0
+],
+"hi 5 fall mountains": [
+2.0,
+3.0
+],
+"hi 5 fall plains": [
+2.0,
+3.0
+],
+"hi 5 fall west": [
+2.0,
+2.0
+],
+"hi 5 spring coast": [
+1.0,
+2.0
+],
+"hi 5 spring east": [
+2.0,
+3.0
+],
+"hi 5 spring mountains": [
+2.0,
+3.0
+],
+"hi 5 spring plains": [
+3.0,
+4.0
+],
+"hi 5 spring west": [
+2.0,
+2.0
+],
+"hi 5 summer coast": [
+1.0,
+2.0
+],
+"hi 5 summer east": [
+2.0,
+3.0
+],
+"hi 5 summer mountains": [
+2.0,
+2.0
+],
+"hi 5 summer plains": [
+2.0,
+3.0
+],
+"hi 5 summer west": [
+1.0,
+2.0
+],
+"hi 5 winter coast": [
+2.0,
+2.0
+],
+"hi 5 winter east": [
+2.0,
+3.0
+],
+"hi 5 winter mountains": [
+2.0,
+3.0
+],
+"hi 5 winter plains": [
+3.0,
+4.0
+],
+"hi 5 winter west": [
+2.0,
+2.0
+],
+"hi 6 fall coast": [
+1.0,
+2.0
+],
+"hi 6 fall east": [
+2.0,
+3.0
+],
+"hi 6 fall mountains": [
+2.0,
+3.0
+],
+"hi 6 fall plains": [
+3.0,
+4.0
+],
+"hi 6 fall west": [
+2.0,
+3.0
+],
+"hi 6 spring coast": [
+2.0,
+2.0
+],
+"hi 6 spring east": [
+2.0,
+3.0
+],
+"hi 6 spring mountains": [
+2.0,
+3.0
+],
+"hi 6 spring plains": [
+3.0,
+4.0
+],
+"hi 6 spring west": [
+2.0,
+3.0
+],
+"hi 6 summer coast": [
+1.0,
+2.0
+],
+"hi 6 summer east": [
+2.0,
+3.0
+],
+"hi 6 summer mountains": [
+2.0,
+3.0
+],
+"hi 6 summer plains": [
+2.0,
+4.0
+],
+"hi 6 summer west": [
+1.0,
+2.0
+],
+"hi 6 winter coast": [
+2.0,
+3.0
+],
+"hi 6 winter east": [
+2.0,
+3.0
+],
+"hi 6 winter mountains": [
+2.0,
+3.0
+],
+"hi 6 winter plains": [
+3.0,
+4.0
+],
+"hi 6 winter west": [
+2.0,
+3.0
+],
+"hi 7 fall coast": [
+2.0,
+2.0
+],
+"hi 7 fall east": [
+2.0,
+3.0
+],
+"hi 7 fall mountains": [
+2.0,
+4.0
+],
+"hi 7 fall plains": [
+3.0,
+4.0
+],
+"hi 7 fall west": [
+2.0,
+3.0
+],
+"hi 7 spring coast": [
+2.0,
+3.0
+],
+"hi 7 spring east": [
+3.0,
+4.0
+],
+"hi 7 spring mountains": [
+3.0,
+4.0
+],
+"hi 7 spring plains": [
+3.0,
+5.0
+],
+"hi 7 spring west": [
+2.0,
+3.0
+],
+"hi 7 summer coast": [
+1.0,
+2.0
+],
+"hi 7 summer east": [
+2.0,
+3.0
+],
+"hi 7 summer mountains": [
+2.0,
+3.0
+],
+"hi 7 summer plains": [
+3.0,
+4.0
+],
+"hi 7 summer west": [
+2.0,
+3.0
+],
+"hi 7 winter coast": [
+2.0,
+3.0
+],
+"hi 7 winter east": [
+3.0,
+4.0
+],
+"hi 7 winter mountains": [
+3.0,
+4.0
+],
+"hi 7 winter plains": [
+4.0,
+5.0
+],
+"hi 7 winter west": [
+2.0,
+3.0
+],
+"hi 8 fall coast": [
+2.0,
+3.0
+],
+"hi 8 fall east": [
+3.0,
+4.0
+],
+"hi 8 fall mountains": [
+3.0,
+4.0
+],
+"hi 8 fall plains": [
+3.0,
+5.0
+],
+"hi 8 fall west": [
+2.0,
+3.0
+],
+"hi 8 spring coast": [
+2.0,
+3.0
+],
+"hi 8 spring east": [
+3.0,
+4.0
+],
+"hi 8 spring mountains": [
+3.0,
+5.0
+],
+"hi 8 spring plains": [
+4.0,
+5.0
+],
+"hi 8 spring west": [
+3.0,
+4.0
+],
+"hi 8 summer coast": [
+1.0,
+2.0
+],
+"hi 8 summer east": [
+2.0,
+3.0
+],
+"hi 8 summer mountains": [
+2.0,
+3.0
+],
+"hi 8 summer plains": [
+3.0,
+4.0
+],
+"hi 8 summer west": [
+2.0,
+3.0
+],
+"hi 8 winter coast": [
+2.0,
+3.0
+],
+"hi 8 winter east": [
+3.0,
+4.0
+],
+"hi 8 winter mountains": [
+3.0,
+4.0
+],
+"hi 8 winter plains": [
+4.0,
+6.0
+],
+"hi 8 winter west": [
+2.0,
+3.0
+],
+"hi 9 fall coast": [
+2.0,
+3.0
+],
+"hi 9 fall east": [
+3.0,
+4.0
+],
+"hi 9 fall mountains": [
+3.0,
+4.0
+],
+"hi 9 fall plains": [
+4.0,
+5.0
+],
+"hi 9 fall west": [
+2.0,
+3.0
+],
+"hi 9 spring coast": [
+2.0,
+3.0
+],
+"hi 9 spring east": [
+3.0,
+5.0
+],
+"hi 9 spring mountains": [
+4.0,
+5.0
+],
+"hi 9 spring plains": [
+4.0,
+6.0
+],
+"hi 9 spring west": [
+3.0,
+4.0
+],
+"hi 9 summer coast": [
+2.0,
+2.0
+],
+"hi 9 summer east": [
+2.0,
+3.0
+],
+"hi 9 summer mountains": [
+2.0,
+3.0
+],
+"hi 9 summer plains": [
+3.0,
+4.0
+],
+"hi 9 summer west": [
+2.0,
+3.0
+],
+"hi 9 winter coast": [
+2.0,
+4.0
+],
+"hi 9 winter east": [
+3.0,
+5.0
+],
+"hi 9 winter mountains": [
+3.0,
+5.0
+],
+"hi 9 winter plains": [
+4.0,
+6.0
+],
+"hi 9 winter west": [
+2.0,
+3.0
+],
+"lo 10 fall coast": [
+2.0,
+2.0
+],
+"lo 10 fall east": [
+2.0,
+3.0
+],
+"lo 10 fall mountains": [
+2.0,
+3.0
+],
+"lo 10 fall plains": [
+2.0,
+4.0
+],
+"lo 10 fall west": [
+2.0,
+3.0
+],
+"lo 10 spring coast": [
+2.0,
+2.0
+],
+"lo 10 spring east": [
+2.0,
+3.0
+],
+"lo 10 spring mountains": [
+2.0,
+4.0
+],
+"lo 10 spring plains": [
+2.0,
+4.0
+],
+"lo 10 spring west": [
+2.0,
+3.0
+],
+"lo 10 summer coast": [
+1.0,
+1.0
+],
+"lo 10 summer east": [
+2.0,
+2.0
+],
+"lo 10 summer mountains": [
+2.0,
+3.0
+],
+"lo 10 summer plains": [
+2.0,
+2.0
+],
+"lo 10 summer west": [
+2.0,
+2.0
+],
+"lo 10 winter coast": [
+2.0,
+3.0
+],
+"lo 10 winter east": [
+3.0,
+4.0
+],
+"lo 10 winter mountains": [
+3.0,
+4.0
+],
+"lo 10 winter plains": [
+3.0,
+5.0
+],
+"lo 10 winter west": [
+2.0,
+3.0
+],
+"lo 11 fall coast": [
+1.0,
+2.0
+],
+"lo 11 fall east": [
+2.0,
+3.0
+],
+"lo 11 fall mountains": [
+2.0,
+3.0
+],
+"lo 11 fall plains": [
+3.0,
+4.0
+],
+"lo 11 fall west": [
+2.0,
+3.0
+],
+"lo 11 spring coast": [
+2.0,
+2.0
+],
+"lo 11 spring east": [
+3.0,
+4.0
+],
+"lo 11 spring mountains": [
+2.0,
+4.0
+],
+"lo 11 spring plains": [
+3.0,
+4.0
+],
+"lo 11 spring west": [
+2.0,
+3.0
+],
+"lo 11 summer coast": [
+1.0,
+2.0
+],
+"lo 11 summer east": [
+2.0,
+2.0
+],
+"lo 11 summer mountains": [
+2.0,
+3.0
+],
+"lo 11 summer plains": [
+2.0,
+3.0
+],
+"lo 11 summer west": [
+2.0,
+2.0
+],
+"lo 11 winter coast": [
+2.0,
+4.0
+],
+"lo 11 winter east": [
+3.0,
+5.0
+],
+"lo 11 winter mountains": [
+3.0,
+5.0
+],
+"lo 11 winter plains": [
+3.0,
+5.0
+],
+"lo 11 winter west": [
+2.0,
+3.0
+],
+"lo 2 fall coast": [
+1.0,
+2.0
+],
+"lo 2 fall east": [
+2.0,
+2.0
+],
+"lo 2 fall mountains": [
+2.0,
+3.0
+],
+"lo 2 fall plains": [
+2.0,
+2.0
+],
+"lo 2 fall west": [
+2.0,
+3.0
+],
+"lo 2 spring coast": [
+1.0,
+2.0
+],
+"lo 2 spring east": [
+2.0,
+2.0
+],
+"lo 2 spring mountains": [
+2.0,
+3.0
+],
+"lo 2 spring plains": [
+2.0,
+3.0
+],
+"lo 2 spring west": [
+2.0,
+2.0
+],
+"lo 2 summer coast": [
+1.0,
+1.0
+],
+"lo 2 summer east": [
+1.0,
+2.0
+],
+"lo 2 summer mountains": [
+2.0,
+2.0
+],
+"lo 2 summer plains": [
+2.0,
+2.0
+],
+"lo 2 summer west": [
+2.0,
+2.0
+],
+"lo 2 winter coast": [
+2.0,
+2.0
+],
+"lo 2 winter east": [
+2.0,
+3.0
+],
+"lo 2 winter mountains": [
+3.0,
+4.0
+],
+"lo 2 winter plains": [
+2.0,
+3.0
+],
+"lo 2 winter west": [
+2.0,
+3.0
+],
+"lo 3 fall coast": [
+1.0,
+2.0
+],
+"lo 3 fall east": [
+2.0,
+2.0
+],
+"lo 3 fall mountains": [
+2.0,
+3.0
+],
+"lo 3 fall plains": [
+2.0,
+3.0
+],
+"lo 3 fall west": [
+2.0,
+3.0
+],
+"lo 3 spring coast": [
+1.0,
+2.0
+],
+"lo 3 spring east": [
+2.0,
+2.0
+],
+"lo 3 spring mountains": [
+2.0,
+3.0
+],
+"lo 3 spring plains": [
+2.0,
+3.0
+],
+"lo 3 spring west": [
+2.0,
+2.0
+],
+"lo 3 summer coast": [
+1.0,
+1.0
+],
+"lo 3 summer east": [
+1.0,
+2.0
+],
+"lo 3 summer mountains": [
+2.0,
+2.0
+],
+"lo 3 summer plains": [
+2.0,
+2.0
+],
+"lo 3 summer west": [
+2.0,
+2.0
+],
+"lo 3 winter coast": [
+2.0,
+2.0
+],
+"lo 3 winter east": [
+2.0,
+3.0
+],
+"lo 3 winter mountains": [
+3.0,
+4.0
+],
+"lo 3 winter plains": [
+2.0,
+3.0
+],
+"lo 3 winter west": [
+2.0,
+3.0
+],
+"lo 4 fall coast": [
+1.0,
+2.0
+],
+"lo 4 fall east": [
+2.0,
+2.0
+],
+"lo 4 fall mountains": [
+2.0,
+3.0
+],
+"lo 4 fall plains": [
+2.0,
+3.0
+],
+"lo 4 fall west": [
+2.0,
+2.0
+],
+"lo 4 spring coast": [
+1.0,
+2.0
+],
+"lo 4 spring east": [
+2.0,
+3.0
+],
+"lo 4 spring mountains": [
+2.0,
+3.0
+],
+"lo 4 spring plains": [
+2.0,
+3.0
+],
+"lo 4 spring west": [
+2.0,
+2.0
+],
+"lo 4 summer coast": [
+1.0,
+1.0
+],
+"lo 4 summer east": [
+1.0,
+2.0
+],
+"lo 4 summer mountains": [
+2.0,
+2.0
+],
+"lo 4 summer plains": [
+1.0,
+2.0
+],
+"lo 4 summer west": [
+2.0,
+2.0
+],
+"lo 4 winter coast": [
+2.0,
+2.0
+],
+"lo 4 winter east": [
+2.0,
+3.0
+],
+"lo 4 winter mountains": [
+3.0,
+4.0
+],
+"lo 4 winter plains": [
+2.0,
+3.0
+],
+"lo 4 winter west": [
+2.0,
+3.0
+],
+"lo 5 fall coast": [
+1.0,
+2.0
+],
+"lo 5 fall east": [
+2.0,
+2.0
+],
+"lo 5 fall mountains": [
+2.0,
+3.0
+],
+"lo 5 fall plains": [
+2.0,
+3.0
+],
+"lo 5 fall west": [
+2.0,
+3.0
+],
+"lo 5 spring coast": [
+1.0,
+2.0
+],
+"lo 5 spring east": [
+2.0,
+3.0
+],
+"lo 5 spring mountains": [
+2.0,
+3.0
+],
+"lo 5 spring plains": [
+2.0,
+3.0
+],
+"lo 5 spring west": [
+2.0,
+2.0
+],
+"lo 5 summer coast": [
+1.0,
+1.0
+],
+"lo 5 summer east": [
+1.0,
+2.0
+],
+"lo 5 summer mountains": [
+2.0,
+2.0
+],
+"lo 5 summer plains": [
+2.0,
+2.0
+],
+"lo 5 summer west": [
+2.0,
+2.0
+],
+"lo 5 winter coast": [
+2.0,
+2.0
+],
+"lo 5 winter east": [
+2.0,
+3.0
+],
+"lo 5 winter mountains": [
+3.0,
+4.0
+],
+"lo 5 winter plains": [
+3.0,
+4.0
+],
+"lo 5 winter west": [
+2.0,
+3.0
+],
+"lo 6 fall coast": [
+1.0,
+2.0
+],
+"lo 6 fall east": [
+2.0,
+3.0
+],
+"lo 6 fall mountains": [
+2.0,
+3.0
+],
+"lo 6 fall plains": [
+2.0,
+3.0
+],
+"lo 6 fall west": [
+2.0,
+3.0
+],
+"lo 6 spring coast": [
+2.0,
+2.0
+],
+"lo 6 spring east": [
+2.0,
+3.0
+],
+"lo 6 spring mountains": [
+2.0,
+3.0
+],
+"lo 6 spring plains": [
+2.0,
+3.0
+],
+"lo 6 spring west": [
+2.0,
+3.0
+],
+"lo 6 summer coast": [
+1.0,
+1.0
+],
+"lo 6 summer east": [
+1.0,
+2.0
+],
+"lo 6 summer mountains": [
+2.0,
+2.0
+],
+"lo 6 summer plains": [
+2.0,
+2.0
+],
+"lo 6 summer west": [
+2.0,
+2.0
+],
+"lo 6 winter coast": [
+2.0,
+3.0
+],
+"lo 6 winter east": [
+3.0,
+4.0
+],
+"lo 6 winter mountains": [
+3.0,
+4.0
+],
+"lo 6 winter plains": [
+3.0,
+4.0
+],
+"lo 6 winter west": [
+2.0,
+3.0
+],
+"lo 7 fall coast": [
+2.0,
+2.0
+],
+"lo 7 fall east": [
+2.0,
+3.0
+],
+"lo 7 fall mountains": [
+2.0,
+3.0
+],
+"lo 7 fall plains": [
+2.0,
+3.0
+],
+"lo 7 fall west": [
+2.0,
+3.0
+],
+"lo 7 spring coast": [
+2.0,
+2.0
+],
+"lo 7 spring east": [
+3.0,
+4.0
+],
+"lo 7 spring mountains": [
+3.0,
+3.0
+],
+"lo 7 spring plains": [
+3.0,
+4.0
+],
+"lo 7 spring west": [
+2.0,
+3.0
+],
+"lo 7 summer coast": [
+1.0,
+2.0
+],
+"lo 7 summer east": [
+2.0,
+2.0
+],
+"lo 7 summer mountains": [
+2.0,
+2.0
+],
+"lo 7 summer plains": [
+2.0,
+3.0
+],
+"lo 7 summer west": [
+2.0,
+2.0
+],
+"lo 7 winter coast": [
+2.0,
+3.0
+],
+"lo 7 winter east": [
+3.0,
+4.0
+],
+"lo 7 winter mountains": [
+3.0,
+4.0
+],
+"lo 7 winter plains": [
+3.0,
+5.0
+],
+"lo 7 winter west": [
+2.0,
+3.0
+],
+"lo 8 fall coast": [
+2.0,
+3.0
+],
+"lo 8 fall east": [
+2.0,
+4.0
+],
+"lo 8 fall mountains": [
+2.0,
+3.0
+],
+"lo 8 fall plains": [
+3.0,
+4.0
+],
+"lo 8 fall west": [
+2.0,
+3.0
+],
+"lo 8 spring coast": [
+2.0,
+3.0
+],
+"lo 8 spring east": [
+3.0,
+4.0
+],
+"lo 8 spring mountains": [
+3.0,
+4.0
+],
+"lo 8 spring plains": [
+3.0,
+4.0
+],
+"lo 8 spring west": [
+2.0,
+3.0
+],
+"lo 8 summer coast": [
+1.0,
+2.0
+],
+"lo 8 summer east": [
+2.0,
+3.0
+],
+"lo 8 summer mountains": [
+2.0,
+3.0
+],
+"lo 8 summer plains": [
+2.0,
+3.0
+],
+"lo 8 summer west": [
+2.0,
+3.0
+],
+"lo 8 winter coast": [
+2.0,
+4.0
+],
+"lo 8 winter east": [
+3.0,
+5.0
+],
+"lo 8 winter mountains": [
+3.0,
+5.0
+],
+"lo 8 winter plains": [
+4.0,
+5.0
+],
+"lo 8 winter west": [
+2.0,
+3.0
+],
+"lo 9 fall coast": [
+2.0,
+3.0
+],
+"lo 9 fall east": [
+3.0,
+4.0
+],
+"lo 9 fall mountains": [
+3.0,
+4.0
+],
+"lo 9 fall plains": [
+3.0,
+4.0
+],
+"lo 9 fall west": [
+2.0,
+3.0
+],
+"lo 9 spring coast": [
+2.0,
+3.0
+],
+"lo 9 spring east": [
+3.0,
+4.0
+],
+"lo 9 spring mountains": [
+3.0,
+4.0
+],
+"lo 9 spring plains": [
+3.0,
+5.0
+],
+"lo 9 spring west": [
+2.0,
+3.0
+],
+"lo 9 summer coast": [
+1.0,
+2.0
+],
+"lo 9 summer east": [
+2.0,
+3.0
+],
+"lo 9 summer mountains": [
+2.0,
+3.0
+],
+"lo 9 summer plains": [
+2.0,
+3.0
+],
+"lo 9 summer west": [
+2.0,
+3.0
+],
+"lo 9 winter coast": [
+3.0,
+4.0
+],
+"lo 9 winter east": [
+4.0,
+5.0
+],
+"lo 9 winter mountains": [
+3.0,
+5.0
+],
+"lo 9 winter plains": [
+4.0,
+6.0
+],
+"lo 9 winter west": [
+3.0,
+3.0
+]
+},
+"range": {
+"hi 1 fall": [
+-3.0,
+2.0
+],
+"hi 1 spring": [
+-4.0,
+3.0
+],
+"hi 1 summer": [
+-4.0,
+1.0
+],
+"hi 1 winter": [
+-4.0,
+4.0
+],
+"hi 2 fall": [
+-3.0,
+3.0
+],
+"hi 2 spring": [
+-4.0,
+3.0
+],
+"hi 2 summer": [
+-4.0,
+2.0
+],
+"hi 2 winter": [
+-4.0,
+4.0
+],
+"hi 3 fall": [
+-4.0,
+3.0
+],
+"hi 3 spring": [
+-5.0,
+4.0
+],
+"hi 3 summer": [
+-4.0,
+2.0
+],
+"hi 3 winter": [
+-5.0,
+5.0
+],
+"hi 4 fall": [
+-4.0,
+4.0
+],
+"hi 4 spring": [
+-5.0,
+4.0
+],
+"hi 4 summer": [
+-5.0,
+2.0
+],
+"hi 4 winter": [
+-5.0,
+5.0
+],
+"hi 5 fall": [
+-5.0,
+5.0
+],
+"hi 5 spring": [
+-6.0,
+5.0
+],
+"hi 5 summer": [
+-6.0,
+3.0
+],
+"hi 5 winter": [
+-6.0,
+6.0
+],
+"hi 6 fall": [
+-6.0,
+6.0
+],
+"hi 6 spring": [
+-7.0,
+6.0
+],
+"hi 6 summer": [
+-6.0,
+3.0
+],
+"hi 6 winter": [
+-7.0,
+7.0
+],
+"hi 7 fall": [
+-7.0,
+7.0
+],
+"hi 7 spring": [
+-8.2,
+7.0
+],
+"hi 7 summer": [
+-7.0,
+4.0
+],
+"hi 7 winter": [
+-8.0,
+8.0
+],
+"hi 8 fall": [
+-7.0,
+8.0
+],
+"hi 8 spring": [
+-10.0,
+8.0
+],
+"hi 8 summer": [
+-7.0,
+5.0
+],
+"hi 8 winter": [
+-9.0,
+9.0
+],
+"hi 9 fall": [
+-8.0,
+9.0
+],
+"hi 9 spring": [
+-10.1,
+9.0
+],
+"hi 9 summer": [
+-8.0,
+5.0
+],
+"hi 9 winter": [
+-10.0,
+10.0
+],
+"hi 10 fall": [
+-8.0,
+10.0
+],
+"hi 10 spring": [
+-11.0,
+9.0
+],
+"hi 10 summer": [
+-9.0,
+5.0
+],
+"hi 10 winter": [
+-10.0,
+12.0
+],
+"hi 11 fall": [
+-9.0,
+10.0
+],
+"hi 11 spring": [
+-12.0,
+10.0
+],
+"hi 11 summer": [
+-9.0,
+6.0
+],
+"hi 11 winter": [
+-11.0,
+12.0
+],
+"lo 2 fall": [
+-4.0,
+3.0
+],
+"lo 2 spring": [
+-4.0,
+4.0
+],
+"lo 2 summer": [
+-3.0,
+3.0
+],
+"lo 2 winter": [
+-6.0,
+4.0
+],
+"lo 3 fall": [
+-4.0,
+3.0
+],
+"lo 3 spring": [
+-4.0,
+4.0
+],
+"lo 3 summer": [
+-3.0,
+3.0
+],
+"lo 3 winter": [
+-6.0,
+5.0
+],
+"lo 4 fall": [
+-5.0,
+4.0
+],
+"lo 4 spring": [
+-5.0,
+4.0
+],
+"lo 4 summer": [
+-3.0,
+3.0
+],
+"lo 4 winter": [
+-6.0,
+5.0
+],
+"lo 5 fall": [
+-5.0,
+4.0
+],
+"lo 5 spring": [
+-5.0,
+5.0
+],
+"lo 5 summer": [
+-4.0,
+4.0
+],
+"lo 5 winter": [
+-7.0,
+6.0
+],
+"lo 6 fall": [
+-6.0,
+5.0
+],
+"lo 6 spring": [
+-6.0,
+5.0
+],
+"lo 6 summer": [
+-4.0,
+4.0
+],
+"lo 6 winter": [
+-7.0,
+6.1
+],
+"lo 7 fall": [
+-6.0,
+6.0
+],
+"lo 7 spring": [
+-7.0,
+6.0
+],
+"lo 7 summer": [
+-4.0,
+4.0
+],
+"lo 7 winter": [
+-8.0,
+7.0
+],
+"lo 8 fall": [
+-7.0,
+6.0
+],
+"lo 8 spring": [
+-7.0,
+6.0
+],
+"lo 8 summer": [
+-5.0,
+5.0
+],
+"lo 8 winter": [
+-9.0,
+8.0
+],
+"lo 9 fall": [
+-7.0,
+7.0
+],
+"lo 9 spring": [
+-8.0,
+7.0
+],
+"lo 9 summer": [
+-5.0,
+5.0
+],
+"lo 9 winter": [
+-9.9,
+9.0
+],
+"lo 10 fall": [
+-8.0,
+7.0
+],
+"lo 10 spring": [
+-8.0,
+7.0
+],
+"lo 10 summer": [
+-5.0,
+5.0
+],
+"lo 10 winter": [
+-10.0,
+10.0
+],
+"lo 11 fall": [
+-8.0,
+8.0
+],
+"lo 11 spring": [
+-9.0,
+8.0
+],
+"lo 11 summer": [
+-6.0,
+6.0
+],
+"lo 11 winter": [
+-11.0,
+10.1
+]
+}
+}
