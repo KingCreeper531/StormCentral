@@ -130,13 +130,14 @@ export function clockIn(zone: PlaceZone, at: Date | number | string, locale?: st
   return shortZone(clockFmt(tz, true, locale).format(d), tz ?? deviceZone());
 }
 
-/** Names their people use for zones that browsers write as an offset: Chamorro time, and Newfoundland's, where clocks also change. */
+/** Names their people use for zones that browsers write as an offset: Chamorro time, Samoa's, and Newfoundland's, where clocks also change. */
 const NAMES: Record<string, Record<string, string>> = {
   "Pacific/Guam": { "+10": "ChST" },
   "Pacific/Saipan": { "+10": "ChST" },
+  "Pacific/Pago_Pago": { "-11": "SST" },
   "America/St_Johns": { "-3:30": "NST", "-2:30": "NDT" },
 };
-const shortZone = (clock: string, zone: string | null | undefined) => clock.replace(/(?:GMT|UTC)([+\-−]\d+(?::\d+)?)/, (all, offset: string) => NAMES[zone ?? ""]?.[offset.replace("−", "-")] ?? all);
+export const shortZone = (clock: string, zone: string | null | undefined) => clock.replace(/(?:GMT|UTC)([+\-−]\d+(?::\d+)?)/, (all, offset: string) => NAMES[zone ?? ""]?.[offset.replace("−", "-")] ?? all);
 
 /** Day formatters by zone, locale and kind. */
 const days = new Map<string, Intl.DateTimeFormat>();

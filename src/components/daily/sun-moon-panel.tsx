@@ -6,7 +6,7 @@ import { moonIllumination } from "@/lib/astro/moon";
 import { useT } from "@/lib/i18n/use-t";
 import { oneStop } from "@/lib/weather/say-time";
 import { fmtIn, todayIndex } from "@/lib/weather/view";
-import { daylight } from "@/lib/weather/daylight";
+import { daylight, sunAllDayText } from "@/lib/weather/daylight";
 import { MoonDisc } from "../ui/dials";
 import { Chapter, Fact, type PanelProps } from "./chapter";
 
@@ -57,8 +57,9 @@ export function SunMoonPanel({ f, now, className, fold }: PanelProps & { f: Fore
   const min = next ? Math.max(1, Math.round((next - s) / 60)) : null;
   const soon = min != null && min < 100;
   const other = up ? t("sunset {time}", { time: at(sunset) }) : t("sunrise {time}", { time: at(sunrise) });
+  const allDay = sunAllDayText(f.daily.daylight?.[d], t);
   const title =
-    next == null ? t("Sun and moon") : soon ? t(up ? "Sunrise in {n} min" : "Sunset in {n} min", { n: min! }) : t(up ? "Sunrise {time}" : "Sunset {time}", { time: at(next) });
+    allDay ?? (next == null ? t("Sun and moon") : soon ? t(up ? "Sunrise in {n} min" : "Sunset in {n} min", { n: min! }) : t(up ? "Sunrise {time}" : "Sunset {time}", { time: at(next) }));
 
   return (
     <Chapter

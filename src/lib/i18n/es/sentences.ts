@@ -10,6 +10,7 @@ export const SENTENCES: Record<string, string> = {
   "rain or snow": "lluvia o nieve",
   "freezing rain": "lluvia helada",
   thunderstorms: "tormentas eléctricas",
+  "heavy snow": "nieve fuerte",
   "{what} now.": "{what} ahora.",
   "{what} now, over by {time}.": "{what} ahora, termina para {time}.",
   Sunny: "Soleado",

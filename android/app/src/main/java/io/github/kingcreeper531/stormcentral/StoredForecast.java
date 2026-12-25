@@ -229,6 +229,16 @@ final class StoredForecast {
         }
     }
 
+    /** From this chance (%) on an hour is likely (lib/day-code.ts). */
+    private static final int LIKELY = 50;
+
+    /** Ice or thunder that's likely in no hour of the day; rain between the thunder doesn't make it so (dayCourse in lib/day-course.ts). */
+    private static boolean maybe(String kind, List<Hour> wet) {
+        if (!"ice".equals(kind) && !"storm".equals(kind)) return false;
+        for (Hour h : wet) if (kind.equals(h.kind) && h.chance >= LIKELY && ("ice".equals(kind) || h.code >= 95)) return false;
+        return true;
+    }
+
     private static boolean isHeavySnow(int code) {
         return code == 75 || code == 86;
     }
@@ -237,6 +247,7 @@ final class StoredForecast {
     private static List<Hour> wet(List<Hour> left) {
         List<Hour> wet = new ArrayList<>();
         long thunder = IsoTime.NONE;
+        boolean likely = false;
         boolean known = true;
         boolean danger = false;
         // An hour or two of ice at under 10% aren't told (slightIce in lib/day-chance.ts).
@@ -246,8 +257,10 @@ final class StoredForecast {
             known &= h.code >= 0;
             if (h.code < WET_CODE || (slight <= 2 && isIce(h.code) && h.chance < 10)) continue;
             h.kind = h.code >= 95 ? "storm" : isIce(h.code) ? "ice" : isSnow(h.code) ? "snow" : h.code == 68 ? "mix" : "rain";
-            // Rain so soon after thunder is still the thunderstorms'.
-            if ("rain".equals(h.kind) && thunder != IsoTime.NONE && h.at - thunder <= 3 * HOUR) h.kind = "storm";
+            // Rain so soon after thunder is still the thunderstorms', but not likely rain after unlikely thunder.
+            boolean near = thunder != IsoTime.NONE && h.at - thunder <= 3 * HOUR;
+            if ("rain".equals(h.kind) && near && (likely || h.chance < LIKELY)) h.kind = "storm";
+            if (h.code >= 95) likely = h.chance >= LIKELY || (near && likely);
             if ("storm".equals(h.kind)) thunder = h.at;
             danger |= "storm".equals(h.kind) || ("ice".equals(h.kind) && h.chance >= 20);
             wet.add(h);
@@ -332,12 +345,13 @@ final class StoredForecast {
         for (int i = runs.size() - 2; i >= 0; i--) {
             Hour first = runs.get(i).get(0);
             Hour next = runs.get(i + 1).get(0);
-            if (runs.get(i).size() == 1 && "rain".equals(first.kind) && "storm".equals(next.kind) && next.at - first.at == HOUR) runs.remove(i);
+            if (runs.get(i).size() == 1 && "rain".equals(first.kind) && (first.chance < LIKELY || !maybe("storm", wet)) && "storm".equals(next.kind) && next.at - first.at == HOUR) runs.remove(i);
         }
         t.runs = new String[runs.size()];
         t.runHours = new int[runs.size()];
         t.runHeavy = new int[runs.size()];
         t.runFaint = new boolean[runs.size()];
+        t.runMaybe = new boolean[runs.size()];
         t.runLater = new boolean[runs.size()];
         String falls = falls(t.code, t.hiC);
         boolean rain = falls.startsWith("rain");
@@ -346,6 +360,7 @@ final class StoredForecast {
         for (int i = 0; i < t.runs.length; i++) {
             String kind = runs.get(i).get(0).kind;
             t.runs[i] = kind;
+            t.runMaybe[i] = maybe(kind, wet);
             t.runLater[i] = runs.get(i).get(0).at - now > HOUR;
             t.runHours[i] = clockHour(runs.get(i).get(0).at, offsetSeconds);
             t.runHeavy[i] = -1;
@@ -365,7 +380,7 @@ final class StoredForecast {
         for (Hour h : wet) {
             if (!kind.equals(h.kind)) continue;
             n++;
-            if (h.chance >= 50 || ("snow".equals(kind) && h.cm >= 1) || isHeavySnow(h.code)) return true;
+            if (h.chance >= LIKELY || ("snow".equals(kind) && h.cm >= 1) || isHeavySnow(h.code)) return true;
         }
         return n > 1;
     }
@@ -406,6 +421,8 @@ final class StoredForecast {
         int[] runHeavy = {};
         /** Heavy snow with so small a chance that it's only "a chance of". */
         boolean[] runFaint = {};
+        /** Ice or thunder without a likely hour: "possible". */
+        boolean[] runMaybe = {};
         /** Begins more than an hour from now. */
         boolean[] runLater = {};
     }
@@ -442,11 +459,13 @@ final class StoredForecast {
             t.runHours = new int[runs.length()];
             t.runHeavy = new int[runs.length()];
             t.runFaint = new boolean[runs.length()];
+            t.runMaybe = new boolean[runs.length()];
             t.runLater = new boolean[runs.length()];
             for (int i = 0; i < t.runs.length; i++) {
                 JSONObject r = runs.optJSONObject(i);
                 t.runs[i] = r == null ? "" : r.optString("kind");
                 t.runFaint[i] = r != null && r.optBoolean("faint");
+                t.runMaybe[i] = r != null && r.optBoolean("maybe");
                 t.runLater[i] = r != null && r.optLong("at") - now > HOUR;
                 t.runHeavy[i] = r == null || !r.has("heavy") ? -1 : clockHour(r.optLong("heavy"), f.optLong("utcOffsetSeconds", 0));
                 t.runHours[i] = r == null ? 0 : clockHour(r.optLong("at"), f.optLong("utcOffsetSeconds", 0));

@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a day is called, here and on the page: 42 made-up days with rain, snow, ice and thunder in them, written by
+ * What a day is called, here and on the page: 46 made-up days with rain, snow, ice and thunder in them, written by
  * src/lib/day-danger.test.ts with the page's words. From the stored forecast, now and hours later, and from hours of our own.
  */
 public class DayNamesTest {
