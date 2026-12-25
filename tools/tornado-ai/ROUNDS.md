@@ -477,3 +477,14 @@ The keeper counted all 560 open days with its own tables (`../tornado-proof/LEDG
 
 ### The keeper's check of idea 6 passed (2026-12-25, 01:58 UTC)
 From the raw files on the keeper's machine: the three days, all 11,924 rows identical; 40 of the counted days with the fold models, 341 tornadoes: at 0.25 121 right of 334 marks (counted tables 121 of 324), at 0.189 140 of 451 (142 of 448). `both-places/` stays exactly as at commit abc8e29c until the join is counted. What it needs on a server is in `server.md`, outside that folder.
+
+### Storm lists as late as they really were (2026-12-25, 03:33 UTC; no choice made by it)
+Every scan's real upload time of the radar's own storm table (NCR) for the 560 open days, 695,440 scans: half within 6.1 minutes of the listed minute, 90 of 100 within 7.6, 99 within 9.3; 11.8 of 100 later than the 7.5 counted so far, 0.3 later than 10. ProbTor at listed storms and TVS get the same times. Idea 6 at 0.25:
+
+| lists known after | marks a day | right | of 100 marks | found of 100 | early | ProbTor right, same number of marks |
+|---|---|---|---|---|---|---|
+| 7.5 minutes | 3.57 | 667 | 33.4 (29.4 to 37.1) | 30.3 | 116 | 357 |
+| **their real time** | 3.65 | 672 | 32.9 (28.9 to 36.6) | 30.6 | 120 | 360 |
+| a minute later than that | 3.56 | 659 | 33.1 (29.0 to 36.8) | 30.1 | 114 | 354 |
+
+On the 420 days that chose nothing: 31.1, 30.7 and 30.8 of 100 right, 26.9, 27.0 and 26.7 found. It changes next to nothing. How much later Iowa State's list is than the radar's file is being measured by tornado-together.

@@ -19,16 +19,18 @@ Measured on 2023-03-31, the second biggest of the 420 newer days (1,103 to 1,161
 
 **What idea 6 adds to "net-line":** the rotation, about 0.02 seconds a storm (timed on 8 storms; already in the 2 seconds above, not in the live numbers), the second reading of the same maps, and the trees (milliseconds).
 
-**The whole live loop, measured here (2026-12-25).** tornado-together's loop with idea 6, 2023-03-31 from 20 to 02 UTC, one core, decoder held down, `MALLOC_ARENA_MAX=1`, memory of all its processes together every 2 seconds: 610 scans, 1,475 storms looked at, at full speed in 30 minutes.
+**The whole live loop, measured here (2026-12-25).** tornado-together's loop with idea 6 on 2023-03-31, one core, decoder held down, `MALLOC_ARENA_MAX=1`, memory of all its processes together every 2 seconds:
 
-| | at most |
-|---|---|
-| all together, shared parts counted once | **0.80 GB** |
-| all together, simple sum | 0.90 GB |
-| loop alone, decoder alone | 0.60, 0.43 GB |
+| | scans | all together, shared parts once | simple sum | loop, decoder alone |
+|---|---|---|---|---|
+| **the whole day, at full speed (73 minutes)** | 1,098 | **0.95 GB** | 1.05 GB | 0.75, 0.43 GB |
+| its six busiest hours, at full speed | 610 | 0.80 GB | 0.90 GB | 0.60, 0.43 GB |
+| 22:30 to 24 UTC, at real speed | | 0.76 GB | 0.85 GB | 0.60, 0.42 GB |
 
-It doesn't grow: 0.73, 0.80 and 0.79 GB in the three thirds of the run. At full speed the scans follow each other without a pause, so real speed can't need more for the scans; 90 minutes at real speed (22:30 to 24 UTC) are measured beside it. It has not run for days on end.
+The two peaks don't meet, so the sum stays under them added up (1.18 GB). In the quarters of an hour of the whole day the most was 0.79, 0.86, 0.87, 0.95 and 0.93 GB: it grows for about an hour of calculation and then stays about level. More than one day on end hasn't been run, and on tornado-together's machine loop and decoder took 40 MB more each.
 
-**So:** one core and 1 GB of memory of its own. It doesn't need a graphics card.
+**So: plan 1.5 GB of memory of its own and one core.** 1 GB is too tight. It doesn't need a graphics card.
+
+**Time on that day:** every 2 minutes 1.5 seconds for the storms, 6.0 with the scans, 24 at most; other programs ran beside it.
 
 **What may cost quality live:** in tornado-together's first two hours of live files (winter, few storms) the scans were ready 25 seconds earlier than assumed here, but 26 of 100 storm lists came later than the 7.5 minutes assumed (90 of 100 within 7.8).
