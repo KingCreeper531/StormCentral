@@ -71,13 +71,13 @@ export function AirPanels({
 
   const name = loc.name === "My location" ? t(loc.name) : loc.name;
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name }), [loc.lat, loc.lon, name]);
-  const { lead, warnings, state, nearby, layout, format } = useAir({ map: null, loop: null, panels, family: "reflectivity", place, openingZoom: 6, scene: null, timeZone, dark: true, size });
+  const { lead, warnings, state, nearby, timeZone: zone, layout, format } = useAir({ map: null, loop: null, panels, family: "reflectivity", place, openingZoom: 6, scene: null, timeZone, dark: true, size });
   const insets = overlayInsets((layout?.taken ?? []).map((b) => ({ top: b.y * format.k, height: b.h * format.k })), size.height);
   const shrink = preview && size.width > 0 ? Math.min(1, size.width / PANELS_WIDTH) : 1;
   // For the controls; there's no map to mark.
   useEffect(() => {
-    useAirShared.setState({ lead, warnings, state, nearby });
-  }, [lead, warnings, state, nearby]);
+    useAirShared.setState({ lead, warnings, state, nearby, timeZone: zone });
+  }, [lead, warnings, state, nearby, zone]);
   useEffect(() => () => useAirShared.setState(NOTHING_SHARED, true), []);
   const heard = useMemo(
     () => (l: PanelLoop) => {

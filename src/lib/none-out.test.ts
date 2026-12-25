@@ -147,7 +147,7 @@ describe("what may be said of official warnings beside a storm", () => {
   });
 
   it("doesn't know in Canada, outside the covered area, with part of the list, or after sleep", () => {
-    for (const o of [{ covered: false }, { covered: false, canada: "none" as const, canadaAt: NOW }, { partial: true }, { old: true }, { answered: false }, { country: undefined }]) expect(line(o), JSON.stringify(o)).toBe(UNKNOWN);
+    for (const o of [{ covered: false }, { covered: false, canada: "none" as const, theirAt: NOW }, { partial: true }, { old: true }, { answered: false }, { country: undefined }]) expect(line(o), JSON.stringify(o)).toBe(UNKNOWN);
   });
 
   it("counts warnings at sea and of the authorities, and no watch, advisory or statement", () => {

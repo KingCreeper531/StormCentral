@@ -2,6 +2,8 @@
  * A notification of one of Environment Canada's warnings: its own name for it and its own text, in English or French,
  * and as few words of ours as there can be. Free of Intl like the rest of the engine.
  *
+ * Android words it in CanadaText.java; canada-checks.json holds both to the same answers: change them together.
+ *
  * NOT YET READ BY A NATIVE SPEAKER: every French phrase in this file.
  */
 import { startsAt } from "../alert-when";
@@ -52,7 +54,7 @@ export function canadaNotification(a: WeatherAlert, place: string, now: number, 
   return {
     title: said.lang === "fr" ? `${said.name}${NB}: ${place}` : `${said.name}: ${place}`,
     // In Canada's own words and all of them, for its warnings may be passed on, not altered: what a shorter text leaves
-    // out can be the advice. The device cuts it where it has no more room.
-    body: [said.color ? `${said.color}.` : "", when, a.areaDesc ? `${a.areaDesc}.` : "", said.text.trim(), said.lang === "fr" ? "(Environnement Canada)" : "(Environment Canada)"].filter(Boolean).join(" "),
+    // out can be the advice. Whose words they are comes first, since devices show or keep only the beginning.
+    body: [said.color ? `${said.color}.` : "", when, a.areaDesc ? `${a.areaDesc}.` : "", said.lang === "fr" ? `Environnement Canada${NB}:` : "Environment Canada:", said.text.trim()].filter(Boolean).join(" "),
   };
 }

@@ -3,6 +3,7 @@
 import { useContext } from "react";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
+import { isCanadianZone, isMexicanZone } from "@/lib/canada";
 import { NO_CHANCE } from "@/lib/day-chance";
 import { compassPoint } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
@@ -69,6 +70,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const ai = air ? air.hourly.time.findIndex((s) => s * 1000 > now - 3_600_000) : -1;
   const aqi = ai >= 0 ? air!.hourly.usAqi[ai] : null;
   const cat = usAqiCategory(aqi);
+  const scale = t(isCanadianZone(f.timezone) || isMexicanZone(f.timezone) ? "US scale, 0 to 500" : "US AQI");
   const longCat = !!cat && cat.label.length > 10;
   const from = c.windDir != null ? t(compassPoint(c.windDir)) : null;
   const peak = peakGust(f, now);
@@ -144,7 +146,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
               cat ? (
                 <>
                   <Swatch color={cat.color} />
-                  {longCat ? `${t(cat.label)}, ${t("US AQI")}` : t("US AQI")}
+                  {longCat ? `${t(cat.label)}, ${scale}` : scale}
                 </>
               ) : (
                 t("No data")
