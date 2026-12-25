@@ -872,32 +872,62 @@ public final class AlertsWorker extends Worker {
         return v != null ? v.optLong(0, 0) : seen.optLong(key, 0);
     }
 
+    /** A storm's name, and those other radars give it: which one stands for it can change from look to look. */
+    private static List<String> stormNames(JSONObject s) {
+        List<String> names = new ArrayList<>();
+        names.add(str(s, "id"));
+        JSONArray also = s.optJSONArray("also");
+        for (int i = 0; also != null && i < also.length(); i++) names.add(also.optString(i));
+        return names;
+    }
+
     /** How dangerous a storm looked when it was announced, -1 when it wasn't. */
-    private static int stormTold(JSONObject seen, String key, JSONObject s, long now) {
-        if (now - stormSeenAt(seen, key) >= STORM_REPEAT_MS) return -1;
-        JSONArray v = seen.optJSONArray(key);
-        return v != null ? v.optInt(1, 0) : stormDanger(s);
+    private static int stormTold(JSONObject seen, String placeId, JSONObject s, long now) {
+        int told = -1;
+        for (String name : stormNames(s)) {
+            String key = placeId + ":" + name;
+            if (now - stormSeenAt(seen, key) >= STORM_REPEAT_MS) continue;
+            JSONArray v = seen.optJSONArray(key);
+            told = Math.max(told, v != null ? v.optInt(1, 0) : stormDanger(s));
+        }
+        return told;
+    }
+
+    static void stormTell(JSONObject seen, String placeId, JSONObject s, long now) throws JSONException {
+        for (String name : stormNames(s)) seen.put(placeId + ":" + name, new JSONArray().put(now).put(stormDanger(s)));
     }
 
     /**
      * The storm to tell a place about: of the soonest and those more dangerous than what was announced, the most
      * dangerous, of equal ones the first to come (stormToAnnounce in lib/alerting/extras.ts).
      */
-    private static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
+    static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
         int most = -1;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
-            if (s != null) most = Math.max(most, stormTold(seen, placeId + ":" + str(s, "id"), s, now));
+            if (s != null) most = Math.max(most, stormTold(seen, placeId, s, now));
         }
         JSONObject worst = null;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
             if (s == null) continue;
-            int told = stormTold(seen, placeId + ":" + str(s, "id"), s, now);
+            int told = stormTold(seen, placeId, s, now);
             boolean news = told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most;
             if (news && (worst == null || stormDanger(s) > stormDanger(worst))) worst = s;
         }
         return worst;
+    }
+
+    /** The soonest storm, when it isn't the one that is told and wasn't told yet: it's named beside it. Null else. */
+    static JSONObject stormToldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, long now) {
+        JSONObject s = storms.optJSONObject(0);
+        return s != null && s != told && stormTold(seen, placeId, s, now) < 0 ? s : null;
+    }
+
+    private static void appendHail(StringBuilder body, double in, JSONObject cfg, boolean es) {
+        if (in < 0.5) return;
+        String size = inches(cfg) ? String.valueOf(Math.round(in * 100) / 100.0).replaceAll("\\.0$", "") + " in" : Math.round(in * 25.4) + " mm";
+        body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
     }
 
     /** For each place, a strong storm due within the hour (from our server; see stormToAnnounce), announced once. */
@@ -917,8 +947,10 @@ public final class AlertsWorker extends Worker {
             }
             JSONObject s = stormToAnnounce(storms, seen, p.id, now);
             if (s == null) continue;
-            String key = p.id + ":" + str(s, "id");
-            seen.put(key, new JSONArray().put(now).put(stormDanger(s)));
+            // The soonest may be here before the next check: one notification names both.
+            JSONObject first = stormToldFirst(storms, s, seen, p.id, now);
+            stormTell(seen, p.id, s, now);
+            if (first != null) stormTell(seen, p.id, first, now);
 
             boolean tvs = !str(s, "tvs").isEmpty();
             int level = s.optInt("level", 0);
@@ -943,10 +975,7 @@ public final class AlertsWorker extends Worker {
             int eta = Math.max(1, s.optInt("etaMin", 1));
             StringBuilder body = new StringBuilder(Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
                     "time", WarningText.clock(arrives, TimeZone.getDefault(), es, h24), "n", roundMinutes(eta)));
-            if (hail >= 0.5) {
-                String size = inches(cfg) ? (Math.round(hail * 100) / 100.0) + " in" : Math.round(hail * 25.4) + " mm";
-                body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
-            }
+            appendHail(body, hail, cfg, es);
             double kt = s.optDouble("speedKt", 0);
             if (kt >= 3) {
                 int i = (int) (Math.round(((s.optDouble("headingDeg", 0) % 360 + 360) % 360) / 45) % 8);
@@ -955,6 +984,18 @@ public final class AlertsWorker extends Worker {
             }
             if (s.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
             if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente atento a un aviso de tornado y listo para refugiarte."));
+            // Last, with what it brings: it counts as told from here on. In between, its hail read as the other's.
+            if (first != null) {
+                int firstLevel = first.optInt("level", 0);
+                double firstHail = first.isNull("maxHailIn") ? 0 : first.optDouble("maxHailIn", 0);
+                boolean turning = !str(first, "tvs").isEmpty() || (!first.isNull("meso") && first.optInt("meso", 0) > 0 && firstLevel >= 3);
+                String line = turning ? Lang.pick(es, "A rotating storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta rotatoria, cerca de las {time} (en unos {n} min).")
+                        : firstHail >= 1 || firstLevel == 2 ? Lang.pick(es, "A hailstorm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta con granizo, cerca de las {time} (en unos {n} min).")
+                        : Lang.pick(es, "A strong storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta fuerte, cerca de las {time} (en unos {n} min).");
+                body.append(" ").append(Lang.fill(line, "time", WarningText.clock(first.optLong("arrivesAt", now), TimeZone.getDefault(), es, h24), "n", roundMinutes(Math.max(1, first.optInt("etaMin", 1)))));
+                appendHail(body, firstHail, cfg, es);
+                if (first.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
+            }
             if (Notifier.show(ctx, id("storm:" + spot(p) + ":" + str(s, "id")), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) sent++;
         }
         Iterator<String> it = seen.keys();

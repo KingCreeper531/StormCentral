@@ -331,15 +331,41 @@ describe("storms heading your way", () => {
     expect(await checkStorms(c, x)).toHaveLength(0);
   });
 
-  it("tells of the most dangerous first when several are new, and of the soonest at the next check", async () => {
-    const storms = [storm({ id: "a", level: 1, maxHailIn: 0 }), storm({ id: "b", level: 3, meso: 8, etaMin: 30 }), storm({ id: "c", level: 4, tvs: "TVS", etaMin: 35 }), storm({ id: "d", level: 4, tvs: "TVS", etaMin: 40 })];
+  it("names the most dangerous first when several are new, and the soonest beside it, once", async () => {
+    const storms = [storm({ id: "a", level: 1, maxHailIn: 0, etaMin: 10 }), storm({ id: "b", level: 3, meso: 8, etaMin: 30 }), storm({ id: "c", level: 4, tvs: "TVS", etaMin: 35 }), storm({ id: "d", level: 4, tvs: "TVS", etaMin: 40 })];
     const { io: x } = io({ fetchIncomingStorms: async () => storms });
     const c = cfg({ storms: { enabled: true }, watchCurrent: true });
     const [first] = await checkStorms(c, x);
     expect(first!.title).toMatch(/^Storm with rotation/);
-    expect(first!.body).toContain("in about 35 min");
-    expect((await checkStorms(c, x))[0]!.title).toMatch(/^Strong storm/);
+    expect(first!.body).toMatch(/^Arriving around [^(]*\(in about 35 min\)\. .*be ready to take shelter\. A strong storm gets here first, around [^(]*\(in about 10 min\)\.$/);
     expect(await checkStorms(c, x)).toHaveLength(0);
+    // One that was told already isn't named again.
+    const { io: y } = io({ fetchIncomingStorms: async () => told });
+    let told = storms.slice(0, 1);
+    expect((await checkStorms(c, y))[0]!.body).not.toContain("gets here first");
+    told = storms;
+    const [next] = await checkStorms(c, y);
+    expect(next!.title).toMatch(/^Storm with rotation/);
+    expect(next!.body).not.toContain("gets here first");
+  });
+
+  it("says what the first one brings, since it isn't told again", async () => {
+    const tornado = storm({ id: "c", level: 4, tvs: "TVS", maxHailIn: 0, etaMin: 35 });
+    const body = async (first: Partial<Parameters<typeof storm>[0]>) => (await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), io({ fetchIncomingStorms: async () => [storm({ id: "a", etaMin: 10, ...first }), tornado] }).io))[0]!.body;
+    expect(await body({ level: 2, maxHailIn: 2.5 })).toMatch(/shelter\. A hailstorm gets here first, around [^(]*\(in about 10 min\)\. Hail up to 2\.5 in possible\.$/);
+    expect(await body({ level: 3, meso: 8, maxHailIn: 0 })).toMatch(/ A rotating storm gets here first, around [^(]*\(in about 10 min\)\.$/);
+    expect(await body({ level: 1, meso: null, maxHailIn: 0, turns: true })).toMatch(/ A strong storm gets here first, around [^(]*\(in about 10 min\)\. The radar sees it spinning\.$/);
+  });
+
+  it("knows a told storm by the name another radar gives it", async () => {
+    let storms = [storm({ id: "TLX-A0", also: ["INX-K2"], level: 2 })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true }, watchCurrent: true });
+    expect((await checkStorms(c, x)).length).toBeGreaterThan(0);
+    storms = [storm({ id: "INX-K2", also: ["VNX-Q1"], level: 2 })];
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    storms = [storm({ id: "INX-K2", also: ["TLX-A0"], level: 4, tvs: "TVS" })];
+    expect((await checkStorms(c, x))[0]!.title).toMatch(/^Storm with rotation/);
   });
 
   it("speaks up again when an announced storm gets a tornado signature, once, whatever else is behind it", async () => {

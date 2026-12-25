@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
 import { bearingDeg, destination, haversineKm } from "./geo";
-import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormPosition, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
+import { oneEach } from "./one-each";
+import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormOver, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
+import { stormPosition } from "./storm-position";
 
 /** No official warning at any storm. */
 const NONE = { inside: () => false, clear: () => true };
@@ -177,5 +179,81 @@ describe("stormPosition", () => {
     const s = { ...incomingStorms([cell], HOME, Date.parse(SCAN), NONE)[0]!, speedKt: 0 } as IncomingStorm;
     expect(Number.isFinite(stormPosition(s, HOME, Date.parse(SCAN)).distanceKm)).toBe(true);
     expect(bearingDeg(HOME, stormPosition(s, HOME, Date.parse(SCAN)))).not.toBeNaN();
+  });
+});
+
+describe("a storm that is here", () => {
+  // 17 km west, moving east at 26 kt: overhead some 21 minutes after the scan.
+  const minutes = (min: number, c = cell) => stormOver([c], HOME, Date.parse(SCAN) + min * 60_000);
+  it("is over the place from where it has moved to since the scan", () => {
+    expect([0, 10, 17].map((m) => minutes(m))).toEqual([undefined, undefined, Date.parse(SCAN)]);
+  });
+  it("isn't a weak one, nor one nobody has seen for a while", () => {
+    const here = { ...cell, ...HOME };
+    expect(minutes(0, here)).toBe(Date.parse(SCAN));
+    expect(minutes(0, { ...here, tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, maxDbz: 40 })).toBeUndefined();
+    expect(minutes(30, { ...here, motion: null })).toBeUndefined();
+  });
+});
+
+describe("a storm that two radars list", () => {
+  const now = Date.parse(SCAN) + 4 * 60_000;
+  const entry = (radar: string, km: number, o: Partial<StormCell> = {}, dir = 0): StormCell => ({ ...cell, id: `${radar}-1`, radar, tvs: null, meso: null, maxHailIn: 1, ...destination(at, dir, km), ...o });
+  const come = (...cells: StormCell[]) => incomingStorms(cells, HOME, now, NONE);
+
+  it("is one, by the soonest entry's track, with the danger and the largest hail of all", () => {
+    // Rain 12 km away by one radar, the core with rotation 19 km away by the other.
+    const [rain, core] = [entry("AAA", 0, { ...destination(HOME, 270, 12 + 3.2) }), entry("BBB", 0, { ...destination(HOME, 270, 19 + 3.2), meso: 8, topKft: 45 })];
+    const alone = [rain, core].map((c) => come(c)[0]!.etaMin);
+    expect(alone[1]! - alone[0]!).toBeGreaterThan(5);
+    expect(come(rain, core)).toEqual([expect.objectContaining({ id: "AAA-1", etaMin: alone[0], level: 3, meso: 8, also: ["BBB-1"] })]);
+    // However they lie: never later than by the soonest alone, and never less dangerous.
+    for (let k = 0; k < 400; k++) {
+      const spot = destination(HOME, (k * 37) % 360, 8 + ((k * 7) % 45));
+      const way = (k * 37 + ((k * 11) % 50) - 25 + 360) % 360;
+      const two = [0, 1].map((i) => ({ ...entry(["AAA", "BBB"][i]!, 0), ...(i ? destination(spot, (k * 71) % 360, (k * 3) % 8) : spot), motion: { fromDeg: (way + i * ((k * 5) % 30)) % 360, speedKt: 20 + ((k * (3 + i)) % 25) }, tvs: (k + i) % 3 ? null : ("TVS" as const) }));
+      const [one, each] = [come(...two), two.flatMap((c) => come(c))];
+      if (!each.length) continue;
+      expect(Math.min(...one.map((s) => s.etaMin)), `${k}`).toBe(Math.min(...each.map((s) => s.etaMin)));
+      expect(Math.max(...one.map((s) => s.level)), `${k}`).toBeGreaterThanOrEqual(Math.max(...each.map((s) => s.level)));
+    }
+  });
+
+  it("is one of three", () => {
+    const [s, ...rest] = come(entry("TLX", 0), entry("INX", 4, { tvs: "TVS", maxHailIn: null, topKft: 45 }), entry("VNX", 3, { maxHailIn: 2.5 }, 180));
+    expect(rest).toEqual([]);
+    expect(s).toMatchObject({ tvs: "TVS", level: 4, maxHailIn: 2.5 });
+    expect([s!.id, ...s!.also!].sort()).toEqual(["INX-1", "TLX-1", "VNX-1"]);
+    expect(come(entry("TLX", 0))[0]).not.toHaveProperty("also");
+  });
+
+  it("is judged at one moment, however far apart the scans are", () => {
+    // Seen 8 minutes earlier: 6.4 km further back on the same track.
+    const earlier = { ...entry("INX", 0), ...destination(at, 270, 6.4), time: new Date(Date.parse(SCAN) - 8 * 60_000).toISOString() };
+    expect(come(entry("TLX", 0), earlier)).toHaveLength(1);
+    // As far apart at the same moment, both from now: with 10 km more they are two.
+    expect(come(entry("TLX", 0), { ...earlier, ...destination(at, 270, 16.4) })).toHaveLength(2);
+  });
+
+  it("stays two where they are two", () => {
+    // Too far apart, going different ways, or told apart by one of the radars.
+    expect(come(entry("TLX", 0), entry("INX", 9))).toHaveLength(2);
+    for (const [fromDeg, n] of [[320, 2], [310, 1], [null, 1]] as const) expect(oneEach([entry("TLX", 0), entry("INX", 4, { motion: fromDeg && { fromDeg, speedKt: 26 }, time: new Date(now).toISOString() })], now), `${fromDeg}`).toHaveLength(n);
+    expect(come(entry("TLX", 0), entry("TLX", 4, { id: "TLX-2" }))).toHaveLength(2);
+    const three = come(entry("TLX", 0), entry("TLX", 6, { id: "TLX-2" }), entry("INX", 5));
+    expect(three.map((s) => [s.id, ...(s.also ?? [])].sort().join()).sort()).toEqual(["INX-1,TLX-2", "TLX-1"]);
+  });
+
+  it("isn't lost with its weaker entry, nor told twice as arriving and passing", () => {
+    // One radar has weak echoes with rotation that isn't told, the other the strong rain.
+    const weak = entry("INX", 2, { meso: 7, maxDbz: 40, maxHailIn: 0, severeHailProb: 0 });
+    const strong = entry("TLX", 0, { maxDbz: 62, maxHailIn: 0, severeHailProb: 0 });
+    expect(come(weak, strong)).toEqual([expect.objectContaining({ level: 0, meso: null, maxDbz: 62 })]);
+    // By one radar's track it arrives, by the other's it goes by: it arrives, and its rotation comes along.
+    const side = { ...entry("INX", 0, { tvs: "TVS", topKft: 45 }), ...destination(HOME, 270, 17), ...destination(destination(HOME, 180, 12), 270, 17) } as StormCell;
+    const near = { ...entry("TLX", 0), ...destination(destination(HOME, 180, 7), 270, 17) } as StormCell;
+    expect(come(side, near)).toEqual([expect.objectContaining({ id: "TLX-1", tvs: "TVS", also: ["INX-1"] })]);
+    expect(passingStorms([side, near], HOME, now, NONE)).toEqual([]);
+    expect(passingStorms([side], HOME, now, NONE)).toHaveLength(1);
   });
 });
