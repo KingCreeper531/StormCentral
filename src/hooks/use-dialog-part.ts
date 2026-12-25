@@ -5,8 +5,6 @@ import { askAgain } from "@/lib/until-there";
 import { usePart } from "./use-part";
 import { useSoon } from "./use-soon";
 
-const AGAIN_MS = 4000;
-
 /**
  * The code of a dialog that's closed when the page starts: it comes once the page is quiet, with the first press or key
  * (the finger is on the button for a moment before the tap counts), or when the dialog opens. A load that fails is tried
@@ -36,7 +34,7 @@ export function useDialogPart<P = object>(load: () => Promise<React.ComponentTyp
   }, [open, retry]);
   useEffect(() => {
     if (!failed || gone) return;
-    return askAgain(retry, AGAIN_MS);
+    return askAgain(retry);
   }, [failed, gone, retry]);
   return { Part, failed: said, gone, retry };
 }

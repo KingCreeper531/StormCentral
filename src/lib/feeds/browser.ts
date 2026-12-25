@@ -3,6 +3,7 @@ import { alertsFeed } from "./alerts";
 import type { LatLon } from "../geo";
 import { inTime } from "../in-time";
 import type { HazardsResponse } from "./hazards";
+import { held } from "../until-there";
 import type { Feed } from "./types";
 
 /**
@@ -27,7 +28,7 @@ import type { Feed } from "./types";
 const HAZARDS = "/api/hazards";
 /** A feed whose code comes when it's asked for. Without it, or while its file hangs, the server is asked. */
 function later(load: () => Promise<unknown>): () => Promise<Feed> {
-  const code = inTime(load as () => Promise<Feed>);
+  const code = inTime(held(load as () => Promise<Feed>));
   return async () => {
     const feed = await code();
     if (!feed) throw new Error("The feed's code isn't coming in");
@@ -220,7 +221,7 @@ async function usMap(url: string, server: Server<HazardsResponse>, load: () => P
 }
 
 /** The code for the packs gets this long to come in: then the whole map is asked for, and each later look asks for that at once until the code is there. */
-const packsCode = inTime(() => import("./hazard-packs-client"), 10_000);
+const packsCode = inTime(held(() => import("./hazard-packs-client")), 10_000);
 
 /** Another source's part of the map: from our server, or from the source itself when the server hasn't got it. */
 async function otherMap(load: () => Promise<HazardsResponse>, packed: () => Promise<HazardsResponse>, whole: Server<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {

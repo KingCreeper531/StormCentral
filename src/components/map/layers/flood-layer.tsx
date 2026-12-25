@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { emptyView, FLOOD_MIN_ZOOM, getFloodView, setFloodView } from "@/lib/flood-zones/shown";
+import { askAgain } from "@/lib/until-there";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
 /** Loading the code again after the connection failed. */
-const AGAIN_MS = 10_000;
 
 /**
  * FEMA's flood zones as patterns over the radar (lib/flood-zones), from zoom 13. Until someone who switched them on
@@ -38,7 +38,7 @@ export function FloodLayer() {
     if (!started || !mapAlive(map)) return;
     let gone = false;
     let remove = () => {};
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let calledOff = () => {};
     const start = async () => {
       if (!getFloodView()?.close) setFloodView(emptyView(look, { close: true, loading: true }));
       try {
@@ -47,13 +47,13 @@ export function FloodLayer() {
       } catch {
         if (gone) return;
         setFloodView(emptyView(look, { close: true, failed: "all" }));
-        timer = setTimeout(start, AGAIN_MS);
+        calledOff = askAgain(() => void start());
       }
     };
     void start();
     return () => {
       gone = true;
-      clearTimeout(timer);
+      calledOff();
       remove();
     };
   }, [map, started, look]);
