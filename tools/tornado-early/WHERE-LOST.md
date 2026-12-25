@@ -103,3 +103,21 @@ Of 100 tornadoes, minutes before touchdown (never more than 30):
 - **What is missing is something that tells a rotating storm with a tornado ahead from one without.** Four tries at that beside this path came out near nothing (measured wind, sky, lines, the ZDR column). This map doesn't show that it can't be done, only that the inputs here don't hold it.
 
 **Not tested:** what any change would really bring; whether the record's times and places are right (a wrong minute moves a tornado between "before" and "late"); the 140 and the 92 days in full (found before 20.2 and 17.6 of 100, late 11.5 and 9.7); other levels than 2.7 marks a day; the age of the newest scan at touchdown, which path 1 shows and this map doesn't. "Line" here is measured from the rain, path 1 uses a stand-in, so those two rows don't compare exactly.
+
+# A closer look at the storms scored low, and what opening the rules would cost
+
+Plan, written 2026-12-25 09:03 UTC before it is calculated. Same 232 days, same groups; it explains, it decides nothing.
+
+**The 735 scored low (E),** beside the 327 found before touchdown, split by:
+- **surroundings** at the storm's best moment: STP, helicity 0 to 1 km, shear 0 to 6 km, CAPE, in steps used by forecasters; line or single; hour by the sun; distance to the radar;
+- **the first warning** that held at the touchdown's place at that minute: how long before touchdown it was issued (whole lead, not cut at 30 minutes), or none before touchdown;
+- **path 1 and the join** (`counted/one.parquet` and `line.parquet` of the joining path), each at its own level for 2.7 marks a day: found before touchdown, late, or not.
+
+**The 60 cases to look at:** group E with a warning issued 5 minutes or more before touchdown. Sorted by strength (EF), then length of the path, then lead; one per storm, so that a storm with several tornadoes doesn't fill the list (another one within 40 km and 60 minutes is left out). With date, time, place, nearest radar, lead, this path's highest chance and rotation, and whether **another tornado had already touched down** within 40 km in the 2 hours before: then the forecaster may have warned because of that one, not because of a sign in the scans.
+
+**What a warning doesn't say:** forecasters also have reports, a view of the whole day, and they warn many storms without a tornado. So it is also counted how many warnings on these days had no tornado.
+
+**The cost of C, D and F:**
+- **F, storms held by an earlier mark:** three other ways to hold, fixed now, all three shown: a storm covered once doesn't stay covered (V1); a mark holds 5 km around itself, not 10 (V2); both (V3). Marks, right marks and tornadoes found, at the same level and at the same number of marks a day (level raised). This changes the common judge's rule, so it only shows a cost.
+- **D, a chance under 0.0112:** nothing is thrown away there; "opening" means a lower level. Marks a day at 0.03 and 0.0112.
+- **C:** nine came too late, which no filter mends. For the rest the first filter would have to be opened; how many more places that makes isn't in the stored files.
