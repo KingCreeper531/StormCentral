@@ -20,7 +20,7 @@ A list for the next task (a rebuild of NOAA NSSL's TORP as an opponent), written
 | days | scans | what for |
 |---|---|---|
 | open days 2020 to 2022 | 15,049 | learning (`learn4`) |
-| the 140 choosing days | 9,017 (and tornado-scans 6,447 for the gate, mostly the same) | gate, rehearsal |
+| the 140 choosing days | 9,017 (and tornado-scans 6,447 for the gate, 5191 of them the same) | gate, rehearsal |
 | the 280 other days | 2,269 here, 7,450 at tornado-scans | blind, never used, no outcome seen; stay shut |
 
 Each list has only scans in which a listed storm had a first chance of 0.02 or more: no quiet scans, and one radar per storm, the nearest within 150 km. An opponent that searches every scan needs its own list.
