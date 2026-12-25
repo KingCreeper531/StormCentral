@@ -23,7 +23,9 @@ set -uo pipefail
 
 # shellcheck disable=SC1091
 . /etc/stormcentral/failover.env
-STATE=/var/lib/stormcentral/failover
+# In memory: on a disk that's full every note would be left empty, no three checks in a row would ever be counted, and
+# nothing switched. A restart costs three minutes.
+STATE=/run/stormcentral/failover
 mkdir -p "$STATE"
 CF=${CF_API:-https://api.cloudflare.com/client/v4}
 

@@ -30,7 +30,7 @@ esac
     { mode: 0o755 },
   );
   const script = readFileSync(path.resolve(import.meta.dirname, "../vps/failover.sh"), "utf8");
-  writeFileSync(path.join(dir, "failover.sh"), script.replaceAll("/etc/stormcentral", dir).replace("/var/lib/stormcentral/failover", path.join(dir, "state")));
+  writeFileSync(path.join(dir, "failover.sh"), script.replaceAll("/etc/stormcentral", dir).replace("/run/stormcentral/failover", path.join(dir, "state")));
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -200,6 +200,13 @@ describe.skipIf(process.platform !== "linux")("vps/failover.sh", () => {
     await gone;
     minutes(1, null);
     expect(lines("state/fails")).toEqual(["2"]);
+  });
+
+  it("counts in memory, which a full disk doesn't stop", () => {
+    const script = readFileSync(path.resolve(import.meta.dirname, "../vps/failover.sh"), "utf8");
+    expect(script).toMatch(/^STATE=\/run\//m);
+    // Nothing else is written, anywhere.
+    expect(script.replaceAll('>"$STATE/', "").replace(/>\s?(\/dev\/null|&\d)/g, "")).not.toMatch(/[^-<=&]>>?\s?["$/\w]/);
   });
 
   it.each([["empty", ""], ["full of something else", "x y\n"], ["cut short", "0\n08"], ["a number with a zero before it", "08\n"]])("still does its work when its own files are %s", (_, left) => {
