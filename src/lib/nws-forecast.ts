@@ -3,15 +3,12 @@
  * every page reads (api/open-meteo `Forecast`): what the app shows when
  * Open-Meteo doesn't answer. US places only, about seven days. The browser
  * asks for it directly (the service allows it), so it costs our server nothing.
- * Reading its answer is lib/nws-grid. Most visits never need that code, so it comes in a quiet moment after the first screen (`nwsGrid`).
+ * Reading its answer is lib/nws-grid. Most visits never need that code, so it comes in a quiet moment after the first screen (lib/nws-reader).
  */
 import type { Forecast } from "./api/open-meteo";
 import { getJson as fetchJson, HttpError } from "./api/http";
-import { inTime } from "./in-time";
+import { nwsGrid } from "./nws-reader";
 import type { NwsPoint } from "./nws-point";
-
-/** The code that reads the answer; null when it doesn't come. Asked for ahead, so an outage of ours too finds it here. */
-export const nwsGrid = inTime(() => import("./nws-grid"));
 
 const NWS = "https://api.weather.gov";
 const DAY = 86_400;

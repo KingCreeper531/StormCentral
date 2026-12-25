@@ -76,11 +76,14 @@ describe("when Open-Meteo doesn't answer", () => {
   async function withCode(code: () => Promise<object>) {
     vi.resetModules();
     const asked = vi.fn(code);
-    vi.doMock("./nws-grid", asked);
-    return { asked, ...(await import("./forecast-load")), ...(await import("./nws-forecast")) };
+    // As in a browser, two who ask at once wait for the same file. (vitest gives the second one the real module, not the fake that's still coming.)
+    let coming: Promise<object> | undefined;
+    const file = () => (coming ??= asked().catch((err: unknown) => ((coming = undefined), Promise.reject(err))));
+    vi.doMock("./nws-reader", async () => ({ nwsGrid: (await import("./in-time")).inTime(file) }));
+    return { asked, ...(await import("./forecast-load")) };
   }
   const real = () => vi.importActual<object>("./nws-grid");
-  const undo = () => (vi.doUnmock("./nws-grid"), vi.resetModules(), vi.useRealTimers());
+  const undo = () => (vi.doUnmock("./nws-reader"), vi.resetModules(), vi.useRealTimers());
 
   it("the code that reads its answer is asked for once Open-Meteo is slow, before the service is", async () => {
     const { asked, loadForecast: load } = await withCode(real);
@@ -100,11 +103,20 @@ describe("when Open-Meteo doesn't answer", () => {
   it("fetched in a quiet moment, it's there when Open-Meteo and our own server are both gone", async () => {
     let served = true;
     const { asked, loadForecast: load, nwsReady } = await withCode(() => (served ? real() : Promise.reject(new Error("no server"))));
-    expect(await nwsReady()).toBe(true);
+    expect((await nwsReady()).every(Boolean)).toBe(true);
     served = false;
     mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: {} }));
     expect(await load(35.2, -97.4, "auto", "")).toMatchObject({ source: "nws", notice: stands });
     expect(asked).toHaveBeenCalledTimes(1);
+    undo();
+  });
+
+  it("the code that reads its answer is asked for before the service is, also when Open-Meteo refuses at once", async () => {
+    const order: string[] = [];
+    const { loadForecast: load } = await withCode(() => (order.push("code"), real()));
+    mockFetch((url) => (url.includes("weather.gov") ? (order.push("service"), nws(url)) : { status: 503, json: {} }));
+    expect((await load(35.2, -97.4, "auto", "")).source).toBe("nws");
+    expect(order[0]).toBe("code");
     undo();
   });
 
@@ -142,6 +154,13 @@ describe("when Open-Meteo doesn't answer", () => {
 });
 
 describe("at Canada's border, when Open-Meteo refuses", () => {
+  // With code of its own: the tests before this one left some that's faked.
+  let load: typeof loadForecast;
+  beforeAll(async () => {
+    vi.doUnmock("./nws-reader");
+    vi.resetModules();
+    ({ loadForecast: load } = await import("./forecast-load"));
+  });
   /** Whose forecast a place gets: `us`, how the National Weather Service answers. Canada's list is asked for, but its answer here is of no use. */
   const who = async (lat: number, lon: number, us: "answers" | "doesn't cover it" | "is down") => {
     const asked: string[] = [];
@@ -150,7 +169,7 @@ describe("at Canada's border, when Open-Meteo refuses", () => {
       if (url.includes("weather.gov") && us === "answers") return nws(url);
       return { status: url.includes("open-meteo") ? 429 : us === "is down" ? 503 : 404, json: { reason: "Too many requests" } };
     });
-    const source = await loadForecast(lat, lon, "auto", "").then((f) => f.source, () => null);
+    const source = await load(lat, lon, "auto", "").then((f) => f.source, () => null);
     return source ?? (asked.includes("api.weather.gc.ca") ? "Canada asked" : "nobody");
   };
   it("a town in Canada gets Canada's, and one in the US never does", async () => {

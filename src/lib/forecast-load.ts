@@ -4,6 +4,7 @@ import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/o
 import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { translator, type Translator } from "./i18n/core";
+import { nwsGrid } from "./nws-reader";
 import { nwsPoint } from "./nws-point";
 import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
@@ -16,7 +17,7 @@ const googleCode = inTime(() => import("./google-weather"));
 /** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
 const nwsCode = inTime(() => import("./nws-forecast"));
 /** That code with what reads the answer: asked for ahead, so an outage of ours too finds both here. */
-export const nwsReady = async (): Promise<boolean> => !!(await (await nwsCode())?.nwsGrid());
+export const nwsReady = () => Promise.all([nwsCode(), nwsGrid()]);
 /** These two come with the first forecast, not with the page. */
 const mixCode = inTime(() => import("./us-mix"));
 const valleyCode = inTime(() => import("./valley"));
@@ -112,6 +113,9 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   const nws: Try<Forecast> = {
     after: OTHER_MS + (own.length ? OWN_HEAD_START_MS : 0),
     run: async (s) => {
+      // Both files and the place's grid square at once: on a slow line each waited for the one before.
+      void nwsReady();
+      void nwsPoint(lat, lon).catch(() => {});
       const code = await nwsCode();
       if (!code) throw new Error("no connection");
       return {
