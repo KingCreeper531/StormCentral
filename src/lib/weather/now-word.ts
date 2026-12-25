@@ -37,12 +37,13 @@ export function withNowWord(f: Forecast, now: number, airport: NowWord | null | 
   const { code, temp, cloud, time } = f.current;
   const mm = amountNow(f, now);
   if (!measuredNow(time, now)) return f;
-  const put = (word: number, falls = true) => ({ ...f, current: { ...f.current, code: word, falls } });
+  const fresh = airport && now - airport.at <= OLDEST_MS ? airport : null;
+  const put = (word: number, falls = true) => ({ ...f, current: { ...f.current, code: word, falls, ...(fresh?.thunder && falls && !isStorm(word) && { thunder: fresh.thunder }) } });
   const wet = isWet(code) || (mm ?? 0) >= WET_MM;
   if (!wet) return f;
   const kind = precipKind(temp);
   // An airport's snow, up to 40 km off or up a mountain, isn't the place's where it's warm, nor its rain where it freezes.
-  const heard = airport && now - airport.at <= OLDEST_MS && (isStorm(airport.code) || (isSnow(airport.code) || isIce(airport.code) ? kind !== "rain" : kind !== "snow")) ? airport.code : null;
+  const heard = fresh?.code != null && (isStorm(fresh.code) || (isSnow(fresh.code) || isIce(fresh.code) ? kind !== "rain" : kind !== "snow")) ? fresh.code : null;
   // Nothing at all in these 15 minutes, and no airport that says otherwise. Under 0.1 mm it can well snow: gauges had less than that in 93 of 100 hours with light snow.
   if (mm === 0 && heard == null) return isStorm(code) || isIce(code!) ? f : put(cloud == null ? 3 : cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3, false);
   const force = intensityOf(mm ?? 0);

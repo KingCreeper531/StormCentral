@@ -6,12 +6,12 @@ import { useForecast } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useOnline } from "@/hooks/use-online";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
-import { compassPoint } from "@/lib/geo";
+import { compassPoint, compassWord } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { daylight } from "@/lib/weather/daylight";
 import { isLittle } from "@/lib/weather/rain-to-come";
-import { oneStop } from "@/lib/weather/say-time";
+import { atSide, oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
@@ -185,6 +185,7 @@ export function QuietHero({ f, now, className }: Props) {
       {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       {example && <NeedsPlacePart className="-mt-1.5 mb-3" />}
       {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
+      {c.thunder && <p className="mb-3 text-base leading-[1.3125rem] text-ink">{t("Thunder at {town}, {distance} {side}.", { town: c.thunder.town, distance: fmt.distanceKm(c.thunder.km), side: atSide(t(compassWord(c.thunder.deg)), t) })}</p>}
       <RiskLine f={f} at={thunderIn(heading, f, say)} today className="mb-3" />
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />

@@ -12,7 +12,7 @@ export function useNowWord(f: Forecast | undefined, now: number): Forecast | und
     queryKey: ["aviation", "word", lat, lon],
     queryFn: async () => {
       const [{ nowWord }, { airports }] = await Promise.all([import("@/lib/aviation/word"), qc.fetchQuery(airportsNow({ lat, lon }))]);
-      return nowWord(airports, { lat, lon }, Date.now());
+      return nowWord(airports, { lat, lon }, Date.now(), f?.current.temp ?? null);
     },
     enabled: !!f && fallsNow(f, now),
     retry: false,
