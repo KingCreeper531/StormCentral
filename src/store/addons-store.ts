@@ -2,9 +2,9 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { parseAddon, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
 import { changeWithNeeds, type Need } from "@/lib/needs";
+import { GITHUB_REPO } from "@/lib/platform";
 import { sharedSettings } from "./shared-storage";
 
 export interface InstalledPlugin extends PluginAddon {
@@ -54,21 +54,6 @@ function revalidate<T extends Addon>(list: unknown, type: T["type"]): T[] {
   return out;
 }
 
-/** "1.10.0" > "1.9.2"; a missing version is the oldest. */
-export function newerVersion(a: string | null, b: string | null): boolean {
-  const parts = (v: string | null) => (v ?? "").split(".").map((n) => parseInt(n, 10) || 0);
-  const x = parts(a);
-  const y = parts(b);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
-  return false;
-}
-
-/** A bundled plugin installed from an older version of the app: the bundled manifest replaces it (layers may have moved or changed). */
-export function withBundled(p: PluginAddon): PluginAddon {
-  const bundled = FEATURED_PLUGINS.find((f) => f.id === p.id);
-  return bundled && newerVersion(bundled.version, p.version) ? { ...p, ...bundled } : p;
-}
-
 /** The layers a plugin shows when it's first added: the ones its author chose, or its first. */
 function shownAtFirst(layers: PluginAddon["layers"]): string[] {
   const hidden = layers.filter((l) => !l.visible).map((l) => l.id);
@@ -90,6 +75,30 @@ const changePlugin = (p: InstalledPlugin, patch: Partial<InstalledPlugin>): Inst
   // The last layer taken off takes the plugin off: no switch says on while the maps show nothing of it.
   return next.enabled && nothingChosen(next) ? { ...next, enabled: false } : next;
 };
+
+/** A plugin with what was chosen for it, as far as that still fits its layers. */
+function asInstalled(pl: PluginAddon, stored: Partial<InstalledPlugin>): InstalledPlugin {
+  const ids = new Set(pl.layers.map((l) => l.id));
+  const hidden = Array.isArray(stored.hidden) ? stored.hidden.filter((h): h is string => typeof h === "string" && ids.has(h)) : [];
+  const nothing = pl.layers.every((l) => hidden.includes(l.id));
+  return { ...pl, enabled: stored.enabled !== false && !nothing, opacity: typeof stored.opacity === "number" ? Math.min(1, Math.max(0.1, stored.opacity)) : 1, hidden };
+}
+
+/** Whoever has one of our own plugins gets the newest one of it, a moment after the start: nobody else loads their manifests for that. */
+export async function updateBundled(): Promise<void> {
+  const ours = (p: PluginAddon) => p.id.includes(`/${GITHUB_REPO}/main/examples/addons/`);
+  if (!useAddonsStore.getState().plugins.some(ours)) return;
+  const { withBundled } = await import("@/lib/addons/featured-plugins").catch(() => ({ withBundled: null }));
+  // Without it the plugin stays as it was: that worked until now.
+  if (!withBundled) return;
+  useAddonsStore.setState(({ plugins }) => {
+    const next = plugins.map((p) => {
+      const now = withBundled(p);
+      return now === p ? p : asInstalled(now, p);
+    });
+    return next.some((p, i) => p !== plugins[i]) ? { plugins: next } : {};
+  });
+}
 
 export const useAddonsStore = create<AddonsState>()(
   persist(
@@ -139,18 +148,14 @@ export const useAddonsStore = create<AddonsState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AddonsState>;
         const themes = revalidate<ThemeAddon>(p.themes, "theme");
-        const plugins = revalidate<PluginAddon>(p.plugins, "plugin").map((saved) => {
-          const stored = saved as Partial<InstalledPlugin>;
-          const pl = withBundled(saved);
-          const ids = new Set(pl.layers.map((l) => l.id));
-          const hidden = Array.isArray(stored.hidden) ? stored.hidden.filter((h): h is string => typeof h === "string" && ids.has(h)) : [];
-          const nothing = pl.layers.every((l) => hidden.includes(l.id));
-          return { ...pl, enabled: stored.enabled !== false && !nothing, opacity: typeof stored.opacity === "number" ? Math.min(1, Math.max(0.1, stored.opacity)) : 1, hidden };
-        });
+        const plugins = revalidate<PluginAddon>(p.plugins, "plugin").map((saved) => asInstalled(saved, saved));
         const activeTheme = typeof p.activeTheme === "string" && themes.some((t) => t.id === p.activeTheme) ? p.activeTheme : null;
         return { ...current, themes, plugins, activeTheme };
       },
-      onRehydrateStorage: () => () => useAddonsStore.setState({ hydrated: true }),
+      onRehydrateStorage: () => () => {
+        useAddonsStore.setState({ hydrated: true });
+        void updateBundled();
+      },
     }),
   ),
 );

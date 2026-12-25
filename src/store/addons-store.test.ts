@@ -4,7 +4,7 @@ import { parseAddon, type PluginAddon } from "@/lib/addons/manifest";
 
 const kept = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
-const { ADDONS_STORAGE_KEY, useAddonsStore } = await import("./addons-store");
+const { ADDONS_STORAGE_KEY, updateBundled, useAddonsStore } = await import("./addons-store");
 
 const boundaries = FEATURED_PLUGINS.find((p) => p.name === "Map boundaries")!;
 const store = () => useAddonsStore.getState();
@@ -62,4 +62,17 @@ describe("a plugin's Show on maps", () => {
     store().install(shy);
     expect(store().plugins.at(-1)).toMatchObject({ enabled: true, hidden: [] });
   });
+});
+
+it("gives whoever has one of our own plugins its newest version after the start, with what they chose kept", async () => {
+  const old = { ...boundaries, version: "1.0.0", layers: boundaries.layers.map((l) => ({ ...l, name: `old ${l.name}` })) };
+  const other = { ...old, id: "https://raw.githubusercontent.com/someone/else/main/stormcentral.json" };
+  useAddonsStore.setState({ plugins: [old, other].map((p) => ({ ...p, enabled: true, opacity: 0.5, hidden: ["counties"] })) });
+  await updateBundled();
+  expect(mine()).toMatchObject({ version: boundaries.version, layers: boundaries.layers, enabled: true, opacity: 0.5, hidden: ["counties"] });
+  expect(store().plugins[1]).toMatchObject(other);
+  // Nothing newer: nothing changes.
+  const before = store().plugins;
+  await updateBundled();
+  expect(store().plugins).toBe(before);
 });

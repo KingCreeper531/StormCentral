@@ -21,16 +21,6 @@ export interface TvsDetection extends LatLon {
 
 /** What it's called in lists and details (translation keys): what the radar saw, not what it may mean. */
 export const TVS_TITLE: Record<TvsKind, string> = { TVS: "Radar-detected rotation (TVS)", ETVS: "Radar-detected rotation (ETVS)" };
-/** What it is, in one sentence. What it doesn't say follows it everywhere: TVS_CAUTION. */
-export const TVS_MEANING: Record<TvsKind, string> = {
-  // The lowest part it can see: far from the radar that is already high up.
-  TVS: "The radar found a tight, fast rotation in the lowest part of this storm it can see, called a tornado vortex signature (TVS).",
-  ETVS: "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).",
-};
-export const TVS_CAUTION = "Most of these happen without a tornado. Warnings come from the National Weather Service.";
-/** All of that where an official warning holds at the storm, or nobody knows: then nothing calms (lib/rotation-rule). */
-export const TVS_WARNED = "Warnings come from the National Weather Service.";
-
 /** Triangles closer than this would hide each other: they share one, with their number. */
 export const TVS_GROUP_PX = 18;
 /**
