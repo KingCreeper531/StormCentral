@@ -14,5 +14,5 @@ it("says what to do first in the one line that stays of a warning, in both langu
     return [name, until, level];
   };
   expect(says("en")).toEqual(["Move to higher ground now", "Flash Flood Warning until 2:45 AM EST", "orange"]);
-  expect(says("es")).toEqual(["Ve a un terreno más alto ahora", "Aviso de inundación repentina hasta las 2:45 a.m. EST", "orange"]);
+  expect(says("es")).toEqual(["Ve a un terreno más alto ahora", "Aviso de inundaciones repentinas hasta las 2:45 a.m. EST", "orange"]);
 });

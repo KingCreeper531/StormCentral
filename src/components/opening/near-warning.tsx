@@ -72,6 +72,13 @@ export function warningsBeside({ opening: o, around, place, say }: Pick<OpeningM
   return second ? [first, second] : [first];
 }
 
+/** Its line: no color, and "particularly dangerous" by name, or of two tornado warnings nothing would say why the farther one is there too. An emergency has a name of its own. */
+const titled = (near: WeatherAlert, say: OpeningModel["say"]) => {
+  const row = alertRow(near, say);
+  const pds = near.tags.includes("PDS") && !near.tags.some((x) => / EMERGENCY$/.test(x));
+  return { ...row, level: null, name: pds ? `${row.name}: ${say.t("particularly dangerous situation")}` : row.name };
+};
+
 /**
  * "Flash Flood Warning until 2:45 AM. Its edge is 3 mi west of the point we check for Willimantic." Never that the place
  * isn't in it: a searched town is one point here, and part of the town may well be. A line in the frame's color, read out
@@ -87,7 +94,7 @@ export function NearWarning({ model: m, Row }: { model: OpeningModel; Row: typeo
   const at = national.data ? trueTime(knownAt(national)) : 0;
   const old = isOldList(at, m.say.now);
   return warningsBeside(m, old ? listed : []).map((near) => (
-    <Row key={near.alert.id} row={{ ...alertRow(near.alert, m.say), level: null }} meaning={edgeLine(near, m, me, old && listed.some((a) => a.id === near.alert.id) ? at : 0)} />
+    <Row key={near.alert.id} row={titled(near.alert, m.say)} meaning={edgeLine(near, m, me, old && listed.some((a) => a.id === near.alert.id) ? at : 0)} />
   ));
 }
 

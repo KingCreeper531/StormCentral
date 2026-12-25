@@ -55,6 +55,13 @@ describe("a warning whose outline ends just beside the place", () => {
     expect(beside(model([tornado("far", 0.18), tornado("pds", 0.04, { tags: ["PDS"] })]))).toEqual(["pds"]);
   });
 
+  it("says in the title of the farther one why it's there", () => {
+    const two = (tag: string, lang: "en" | "es" = "en") => text(model([tornado("bad", 0.18, { tags: [tag] }), tornado("near", 0.04)], {}, lang));
+    expect(two("PDS")).toMatch(/^Tornado Warning until .* Tornado Warning: particularly dangerous situation until /);
+    expect(two("PDS", "es")).toMatch(/^Aviso de tornado hasta .* Aviso de tornado: situación particularmente peligrosa hasta /);
+    expect(two("TORNADO EMERGENCY")).toMatch(/^Tornado Warning until .* Tornado Emergency until /);
+  });
+
   it("isn't silenced by another kind right beside the place, which is told already", () => {
     const wind = warning("wind", 0.01, { event: "Severe Thunderstorm Warning", rank: 80 });
     for (const said of [{ notice: { about: "beside" } }, { kind: "storm", official: { is: "beside" } }]) {
