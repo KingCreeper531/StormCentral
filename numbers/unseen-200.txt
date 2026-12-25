@@ -1,0 +1,15 @@
+228 looks; area 45+ 16821 | farms keep 99.74 % | >3 weaker by farms 0
+now          kept 98.04 %  >3: 7  >5: 2  lost a third: 8
+260 drawn, 253 with files, 253 worked, 200 used
+45+ area 14620 km2, kept 98.22 % (after farms alone 99.76 %)
+more than 3 dB weaker: 6 ; more than 5: 1 ; lose over a third of 10 km2 and more: 6
+   KVTX 2026-02-16T19:30:00 ['TSTM WND DMG'] 69 km away, 53.5 to 45.8 (farms 53.5), next beam 28.4
+   KIWA 2026-12-02T04:40:00 ['TSTM WND GST'] 107 km away, 44.0 to 40.3 (farms 44.0), next beam 33.7
+   KLBB 2026-12-22T20:41:00 ['TSTM WND GST'] 69 km away, 44.5 to 40.0 (farms 44.5), next beam 31.1
+   KSGF 2026-12-23T07:31:00 ['TSTM WND DMG'] 88 km away, 53.5 to 50.2 (farms 53.5), next beam 37.3
+   KCCX 2026-03-13T22:50:00 ['TSTM WND DMG'] 43 km away, 42.5 to 37.5 (farms 42.5), next beam 27.7
+   KBMX 2026-02-27T07:25:00 ['TSTM WND GST'] 92 km away, 46.5 to 42.9 (farms 46.5), next beam 34.6
+NOAA's maps missing for 0
+too strong, before the rule: 14620 km2 of 45+; NOAA's base has no 40 within 10 km at 1.87 %, lowest 1.53 %, both 0.07 %
+too strong, after the rule: 14360 km2 of 45+; NOAA's base has no 40 within 10 km at 1.53 %, lowest 1.17 %, both 0.00 %
+cores of 45+ in both of NOAA's maps: 7862 cells, kept before 100.00 %, after 100.00 %
