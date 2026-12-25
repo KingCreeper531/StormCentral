@@ -1,5 +1,6 @@
 "use client";
 
+import { alertName } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import type { WeatherAlert } from "@/lib/api/types";
 import { tagLabel } from "@/lib/alerts";
@@ -24,7 +25,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       <div className="flex items-start gap-2">
         <span className="mt-1 size-3 shrink-0 rounded-sm" style={{ background: alert.color }} aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-ink">{t(alert.event)}</h3>
+          <h3 className="font-semibold text-ink">{alertName(t.lang, alert)}</h3>
           <p className="truncate text-ink-2" title={alert.areaDesc}>
             {alert.areaDesc}
           </p>

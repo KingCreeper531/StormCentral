@@ -226,6 +226,49 @@ describe("one of Canada's alerts, for somebody who reads French", () => {
   });
 });
 
+describe("what is happening", () => {
+  const SHASTA = "* WHAT...Heavy snow expected above 3000 feet. Winds gusting as\nhigh as 55 mph.\n\n* WHERE...Areas above 3000 feet in Siskiyou County.\n\n* WHEN...From 1 AM to 10 PM PST Saturday.";
+  const HEADLINE = "WINTER STORM WARNING WILL EXPIRE AT 4 AM PST EARLY THIS MORNING... ...WINTER STORM WARNING REMAINS IN EFFECT FROM 1 AM TO 10 PM PST SATURDAY";
+  const WHAT = "Heavy snow expected above 3000 feet. Winds gusting as high as 55 mph.";
+  const words = (over: object, props: object = {}, lang: "en" | "es" = "en") => {
+    shown.lang = lang;
+    const alert = { ...FREEZE, event: "Winter Storm Warning", headline: HEADLINE, description: SHASTA, ends: "2026-12-26T22:00:00-08:00", expires: "2026-12-26T22:00:00-08:00", lean: false, ...over } as WeatherAlert;
+    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, own: true, now: NOW, timeZone: "America/Los_Angeles", ...props })));
+    shown.lang = "en";
+    return html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
+  };
+
+  it("comes before the capitals, which began with another warning's end, and nothing is left out of the text", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const said = words({}, { whole: true, hideTitle: true });
+    expect(said).toMatch(/^\|Issued 8:55 AM PST\|Heavy snow expected above 3000 feet\. Winds gusting as high as 55 mph\.\|WINTER STORM WARNING WILL EXPIRE/);
+    expect(said).toContain(`* WHAT...${WHAT}\n\n* WHERE...Areas above 3000 feet`);
+    // Radar's own: the few lines it shows at first go on where that ends.
+    const radar = words({});
+    expect(radar.indexOf(WHAT)).toBeLessThan(radar.indexOf("WILL EXPIRE"));
+    expect(radar).toMatch(/\|\* WHERE\.\.\.Areas above/);
+    vi.useRealTimers();
+  });
+  it("is said to be in English once, before the first English words", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const said = words({}, { whole: true, hideTitle: true }, "es");
+    expect(said.match(/En inglés:/g)).toHaveLength(1);
+    expect(said.indexOf("En inglés:")).toBeLessThan(said.indexOf(WHAT));
+    vi.useRealTimers();
+  });
+  it("is the hazard of a tornado warning", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const said = words({ event: "Tornado Warning", headline: null, hazards: { tornado: "RADAR INDICATED" }, description: "At 838 AM PST, a storm was over Chico.\n\nHAZARD...Tornado and quarter size hail.\n\nSOURCE...Radar indicated rotation." }, { whole: true, hideTitle: true });
+    expect(said).toMatch(/^\|Issued 8:55 AM PST\|Tornado and quarter size hail\.\|/);
+    vi.useRealTimers();
+  });
+  it("isn't said of a warning that's over", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-27T12:00:00-08:00"), toFake: ["Date"] });
+    expect(words({}, { whole: true })).toMatch(/PST[^|]*\|WINTER STORM WARNING WILL EXPIRE/);
+    vi.useRealTimers();
+  });
+});
+
 describe("a river's flood, opened", () => {
   const text = "...The Flood Warning continues for the following rivers in New Jersey...\n\nPassaic River At Little Falls affecting Essex County.\n\n* WHAT...Major flooding is forecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* WHEN...Until further notice.\n\n* ADDITIONAL DETAILS...\n- At 4:30 AM EST Friday the stage was 20.0 feet.\n- Forecast...The river is expected to rise to a crest of 21.1 feet early tomorrow afternoon.\n- Flood stage is 19.0 feet.";
   const alert: WeatherAlert = { ...FREEZE, event: "Flood Warning", headline: "FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE", sent: "2026-12-25T05:10:00-05:00", onset: "2026-12-25T05:10:00-05:00", expires: "2026-12-25T17:30:00-05:00", ends: null, vtec: "/O.CON.KPHI.FL.W.0012.000000T0000Z-000000T0000Z/", description: text, lean: false } as WeatherAlert;
@@ -239,7 +282,10 @@ describe("a river's flood, opened", () => {
     expect(said.indexOf("20.0 ft")).toBeLessThan(said.indexOf("Little Falls"));
     // The sheet around it says so; here only the agency's own text does.
     expect(said.match(/until further notice/gi)).toHaveLength(1);
-    expect(words({})).toMatch(/Issued 5:10 AM EST, until further notice/);
+    // Nor who sent it, above: which office of theirs it was comes after the text.
+    expect(said).toMatch(/^\|Issued 5:10 AM EST\|/);
+    expect(said.indexOf("NWS Hanford CA")).toBeGreaterThan(said.indexOf("Flood stage is 19.0 feet"));
+    expect(words({})).toMatch(/NWS Hanford CA\|Issued 5:10 AM EST, until further notice/);
     expect(words({ whole: true }, { ...alert, headline: "FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE FOR THE PASSAIC RIVER" })).toContain("FOR THE PASSAIC RIVER");
     vi.useRealTimers();
   });

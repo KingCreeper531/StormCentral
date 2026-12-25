@@ -4,8 +4,8 @@
  */
 import { addWords, hasWords } from "./core";
 import type { Lang } from "./lang";
+import { askAgain } from "../until-there";
 
-const RETRY_MS = 5000;
 const told = new Set<() => void>();
 let coming: Promise<void> | undefined;
 
@@ -25,7 +25,7 @@ export function loadWords(lang: Lang): Promise<void> | undefined {
     },
     () => {
       coming = undefined;
-      setTimeout(() => void loadWords(lang), RETRY_MS);
+      askAgain(() => void loadWords(lang));
     },
   ));
 }

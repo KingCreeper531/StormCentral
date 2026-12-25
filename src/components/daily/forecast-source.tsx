@@ -9,7 +9,7 @@ import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSour
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { dataFrom } from "@/lib/own-age";
-import { ownOffered } from "@/lib/own-forecast";
+import { ownOffered } from "@/lib/own-offered";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { RecordLine } from "../record/record-line";

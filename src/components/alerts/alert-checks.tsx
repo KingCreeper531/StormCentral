@@ -139,18 +139,22 @@ function listAt({ lat, lon }: { lat: number; lon: number }): number {
   return list && !list.partial && !list.unread ? changedAt({ lat, lon }) : NaN;
 }
 
+/** A place's list, from whoever warns there. */
+async function askWarned(lat: number, lon: number): Promise<AlertsResponse> {
+  const point = pointOf(lat, lon);
+  const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
+  // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
+  const now = Date.now();
+  const data = newest(answer, lists.get(point), now);
+  lists.set(point, { data, dataUpdatedAt: now });
+  return data;
+}
+
 export const pageIO: EngineIO = {
   now: trueNow,
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
-  fetchAlerts: async (lat, lon) => {
-    const point = pointOf(lat, lon);
-    const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
-    // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
-    const now = Date.now();
-    const data = newest(answer, lists.get(point), now);
-    lists.set(point, { data, dataUpdatedAt: now });
-    return data.alerts;
-  },
+  fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
+  fetchWarned: askWarned,
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),

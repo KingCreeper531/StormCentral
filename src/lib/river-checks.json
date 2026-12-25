@@ -243,6 +243,15 @@
    "now": "2024-01-10T14:00:00Z",
    "en": "Moderate flooding now: Passaic River at Pine Brook. Highest early Saturday afternoon. Some buildings and roads near the river can be under water.",
    "es": "Inundación moderada ahora: Passaic River en Pine Brook. Nivel más alto: el sábado a primera hora de la tarde. Algunos edificios y caminos cerca del río pueden quedar bajo el agua."
+  },
+  {
+   "about": "the crest still to come is far below what's there now: it isn't the highest (Fredericksburg, December 25, 2026)",
+   "event": "Flood Warning",
+   "sent": "2026-12-25T07:20:00-05:00",
+   "description": "* WHAT...Minor flooding is occurring.\n\n* WHERE...Rappahannock River at Fredericksburg.\n\n* ADDITIONAL DETAILS...\n- At 7:00 AM EST Friday the stage was 16.5 feet.\n- Forecast...The river is expected to rise below flood stage this\nmorning and then rise to a crest of 9.5 feet this evening.\n- Flood stage is 15.5 feet.",
+   "now": "2026-12-25T13:33:00Z",
+   "en": "Minor flooding now: Rappahannock River at Fredericksburg. Low roads and low ground near the river can be under water.",
+   "es": "Inundación menor ahora: Rappahannock River en Fredericksburg. Puede haber agua en caminos y terrenos bajos cerca del río."
   }
  ]
 }

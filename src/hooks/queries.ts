@@ -11,7 +11,6 @@ import { keepPreviousData, useQueries, useQuery, useQueryClient, type QueryClien
 import { getJson, HttpError } from "@/lib/api/http";
 import { inTime } from "@/lib/in-time";
 import { PollAs, usePageMode } from "./poll-as";
-import { useIn48 } from "./use-in48";
 import { urlLocation } from "./use-url-sync";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirQuality, type GridVariable } from "@/lib/api/open-meteo";
@@ -26,8 +25,8 @@ import { haversineKm, type BBox, type LatLon } from "@/lib/geo";
 import { cleanLocation, DEFAULT_LOCATION, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollFor, type Feed, type ModeId } from "@/modes/registry";
 import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
-import type { ForecastRecord } from "@/lib/forecast-record";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
+import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { NewsResponse } from "@/lib/feeds/news";
@@ -170,7 +169,9 @@ const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
     const keep = (data: AlertsResponse) => {
-      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: Date.now() }) });
+      const at = knownAt({ data, dataUpdatedAt: Date.now() });
+      lastAnswers.set(client, { ...data, asked: loc, at });
+      keepWarnings(qk.localAlerts(loc), at, data);
       return data;
     };
     return keep(await askLocalAlerts(client, loc, { signal, late: (data) => void client.setQueryData(qk.localAlerts(loc), keep(data)) }));
@@ -211,6 +212,17 @@ export function useLocalAlerts() {
     // After a failure, or with something missing (`partial`), it's asked for again sooner.
     refetchInterval: ({ state }) => (refetchInterval && state.error ? FAILED_AGAIN_MS : state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
   });
+}
+
+/**
+ * Opened without a signal, the page shows the warnings it had for the place when it was closed, with their age: only
+ * while it has no list yet (app/providers waits for one).
+ */
+export function showKeptWarnings(client: QueryClient) {
+  const { location } = useAppStore.getState();
+  const key = qk.localAlerts(location);
+  const kept = !client.getQueryData(key) && readKeptWarnings(key, location, Date.now());
+  if (kept) client.setQueryData<AlertsResponse>(key, kept.data, { updatedAt: kept.at });
 }
 
 /** The place's answer from useLocalAlerts, as far as it has one. */
@@ -280,7 +292,7 @@ export function useNationalAlerts(force = false) {
   });
 }
 
-const US_HAZARDS = ["nws", "spc", "wpc"] as const;
+export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
 const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
@@ -336,12 +348,6 @@ export function useHazards(enabled: boolean, us = true) {
   });
 }
 
-/** The same for the US products alone: another country's service being down says nothing about warnings here. */
-export function usOnly(h: ReturnType<typeof joinHazards>): ReturnType<typeof joinHazards> {
-  const us = (s: string) => (US_HAZARDS as readonly string[]).includes(s);
-  return { ...h, data: h.data && { ...h.data, failed: h.data.failed.filter(us) }, sources: h.sources.slice(0, US_HAZARDS.length) };
-}
-
 /** The newest weather stories (refreshed every 10 minutes while the page is open). */
 export function useNews() {
   return useQuery({
@@ -388,22 +394,6 @@ export function useStormCells(enabled: boolean) {
     enabled: enabled && polling,
     refetchInterval,
     placeholderData: keepPreviousData,
-  });
-}
-
-/** How close the forecast was near the place, and in the whole country (record/). In the 48 states only: elsewhere nobody has counted. */
-export function useForecastRecord() {
-  const loc = useAppStore((s) => s.location);
-  const hydrated = useAppStore((s) => s.hydrated);
-  const inside = useIn48(loc);
-  return useQuery({
-    queryKey: qk.forecastRecord(loc),
-    queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
-    enabled: hydrated && inside !== false,
-    // It changes once a day.
-    staleTime: 3 * 3_600_000,
-    gcTime: 24 * 3_600_000,
-    retry: 1,
   });
 }
 

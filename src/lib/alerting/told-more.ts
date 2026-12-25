@@ -1,7 +1,7 @@
 /** What only the notification checks need of what was told (./told). */
 import { isPast } from "../feeds/true-time";
 import type { WeatherAlert } from "../api/types";
-import { KEEP_MS, type Told, dangerLevel, isOver, namesOf, above, LISTED_TO_THE_END, type Runs, type Spots, type Missing } from "./told";
+import { endsAt, KEEP_MS, type Told, dangerLevel, isOver, namesOf, above, LISTED_TO_THE_END, type Runs, type Spots, type Missing } from "./told";
 
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
@@ -42,4 +42,24 @@ export function goneForGood(missing: Missing, event: string, place: string, list
 export function forget(told: Told, now: number, ...others: Record<string, unknown>[]) {
   for (const [k, ends] of Object.entries(told.ends)) if (ends + KEEP_MS < now) delete told.ends[k];
   for (const noted of [told.levels, ...others]) for (const k of Object.keys(noted)) if (!(k in told.ends)) delete noted[k];
+}
+
+/** For a message that lasts as long as its warning: nothing has to come after it. */
+const TO_THE_END = 8.64e15;
+
+/** Notes that from a place's whole list. */
+export function noteRuns(runs: Runs, told: Told, alerts: readonly WeatherAlert[], place: string, now: number) {
+  for (const a of alerts) {
+    const until = Date.parse(a.expires);
+    if (isOver(a, now) || !Number.isFinite(until)) continue;
+    const key = `${namesOf(a, told, place)[0]}@${place}`;
+    if (told.ends[key] != null) runs[key] = endsAt(a) <= until ? TO_THE_END : until;
+  }
+}
+
+/** Notes that the list of `listAt` has the warning. One of the NWS's servers can be minutes behind the others: a list from before that isn't missing it. */
+export function stillListed(missing: Missing, event: string, place: string, listAt: number) {
+  const key = `${event}@${place}`;
+  if (!Number.isFinite(listAt)) delete missing[key];
+  else if (!(Math.abs(missing[key] ?? 0) > listAt)) missing[key] = -listAt;
 }

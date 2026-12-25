@@ -2,15 +2,15 @@
 
 import { ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
-import { useHazards, usOnly } from "@/hooks/queries";
+import { US_HAZARDS, useHazards } from "@/hooks/queries";
 import { useOutlook } from "@/hooks/radar-queries";
 import { useFormat } from "@/hooks/use-format";
 import type { OutlookResponse, WeatherAlert } from "@/lib/api/types";
 import { inForce, officialFor, spcRisk } from "@/lib/auto-outlook/compare";
 import type { AutoArea, AutoOutlook } from "@/lib/auto-outlook/types";
 import { outlookWords } from "@/lib/auto-outlook/words";
-import { hazardsIncomplete, inEffect } from "@/lib/alerts";
-import { eventName } from "@/lib/i18n/nws-events";
+import { inEffect, hazardsIncomplete } from "@/lib/alerts";
+import { nameAlone } from "@/lib/i18n/name-alone";
 import { useT } from "@/lib/i18n/use-t";
 import { isPast } from "@/lib/feeds/true-time";
 import type { PlaceZone } from "@/lib/clock";
@@ -23,6 +23,12 @@ import { IconButton } from "../ui/button";
 import Link from "../ui/link";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { HazardSwatch } from "./alert-list";
+
+/** The hazards of the US products alone: another country's service being down says nothing about warnings here. */
+function usOnly(h: ReturnType<typeof useHazards>): ReturnType<typeof useHazards> {
+  const us = (s: string) => (US_HAZARDS as readonly string[]).includes(s);
+  return { ...h, data: h.data && { ...h.data, failed: h.data.failed.filter(us) }, sources: h.sources.slice(0, US_HAZARDS.length) };
+}
 
 const SPC_DISCUSSIONS = "https://www.spc.noaa.gov/products/md/";
 const NWS = "https://www.weather.gov/";
@@ -93,10 +99,10 @@ function Official({ areas, alerts, alertsFailed, onAlert, now, timeZone }: Pick<
               <HazardSwatch color={a.color} />
               {opens(a) ? (
                 <button type="button" onClick={() => onAlert!(a)} className="min-h-6 text-left text-accent hover:underline pointer-coarse:min-h-11">
-                  {eventName(t.lang, a.event)}
+                  {nameAlone(a, t)}
                 </button>
               ) : (
-                <span className="text-ink">{eventName(t.lang, a.event)}</span>
+                <span className="text-ink">{nameAlone(a, t)}</span>
               )}
               <span className="text-ink-3 tabular">{t("until {when}", { when: endIn(timeZone, a.ends ?? a.expires, now, t) })}</span>
             </li>

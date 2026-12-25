@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { normalizeAlerts, type RawAlertFeature } from "../alerts";
-import type { WeatherAlert } from "../api/types";
+import type { AlertsResponse, WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
 import { clockAt, clockFromIso, dayKeyAt, endFromIso, hashId, untilFromIso } from "./format";
@@ -692,6 +692,53 @@ describe("checkRules", () => {
     };
     expect(await fired()).toBe(2);
     expect(await fired("nws")).toBe(1);
+  });
+
+  it("calls nobody out to fly or fish under a warning, and says so once it's over", async () => {
+    const time = Array.from({ length: 48 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + (i - 24) * 3600);
+    const all = (v: number) => time.map(() => v);
+    const f = { utcOffsetSeconds: -18_000, timezone: "America/Chicago", hourly: { time, temp: all(20), dewPoint: all(5), wind10: all(2), dir10: all(180), wind80: all(3), dir80: all(180), wind120: all(3), dir120: all(180), wind180: all(3), dir180: all(180), gust10: all(3), precip: all(0), precipProb: all(0), visibility: all(20_000), cloud: all(0), cloudLow: all(0), cloudMid: all(0), cloudHigh: all(0), pressureMsl: all(1015), code: all(0) }, daily: { time: [time[0]!] } } as unknown as Forecast;
+    const rule = (metric: "flyability" | "bite" | "uavWind" | "temp", op: "above" | "below", value: number) => ({ id: metric, placeId: "a", metric, op, value, hours: 3, enabled: true });
+    const c = { ...cfg(), drone: { altitudeM: 120, profileId: "" }, rules: [rule("flyability", "above", 60), rule("bite", "above", 1), rule("uavWind", "below", 6), rule("temp", "above", 10)] } as WatchConfig;
+    const { io } = fakeIO({});
+    io.fetchForecast = async () => f;
+    const told = async (answer: () => Promise<WeatherAlert[]>) => {
+      io.fetchAlerts = vi.fn(answer);
+      return (await checkRules(c, io)).sent.length;
+    };
+    // The temperature calls nobody out.
+    expect(await told(async () => [alert("t", "Tornado Warning")])).toBe(1);
+    // Nobody can say whether there's a warning.
+    expect(await told(async () => Promise.reject(new Error("HTTP 503 for x")))).toBe(0);
+    expect(await told(async () => [alert("w", "Tornado Watch"), alert("over", "Tornado Warning", { expires: "2026-05-20T20:59:00Z" })])).toBe(3);
+    // Once a day, and no question for what was told already.
+    expect(await told(async () => [])).toBe(0);
+    expect(io.fetchAlerts).not.toHaveBeenCalled();
+  });
+
+  it("doesn't name an hour that lies in a warning already out for it, nor speak on a list that may lack some", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => NOW / 1000 + i * 3600);
+    const wind = (i: number) => (i < 4 ? 20 : 2);
+    const f = { utcOffsetSeconds: 0, hourly: { time, ...Object.fromEntries(["wind10", "wind80", "wind120", "wind180"].map((k) => [k, time.map((_, i) => wind(i))])), ...Object.fromEntries(["dir10", "dir80", "dir120", "dir180"].map((k) => [k, time.map(() => 180)])) }, daily: { time: [time[0]!] } } as unknown as Forecast;
+    const c = { ...cfg(), drone: { altitudeM: 120, profileId: "" }, rules: [{ id: "r", placeId: "a", metric: "uavWind", op: "below", value: 6, hours: 12, enabled: true }] } as WatchConfig;
+    const told = async (list: Pick<AlertsResponse, "alerts" | "partial" | "unread">) => (await checkRules(c, { ...fakeIO({}).io, fetchForecast: async () => f, fetchWarned: async () => list })).sent.length;
+    const hurricane = (from: number, to: number) => alert("h", "Hurricane Warning", { onset: new Date(NOW + from * 3_600_000).toISOString(), ends: new Date(NOW + to * 3_600_000).toISOString(), expires: new Date(NOW + 3_600_000).toISOString() });
+    // The first good hour is the one in four hours.
+    expect(await told({ alerts: [hurricane(2, 9)] })).toBe(0);
+    expect(await told({ alerts: [hurricane(2, 4)] })).toBe(1);
+    expect(await told({ alerts: [hurricane(6, 9)] })).toBe(1);
+    expect(await told({ alerts: [], partial: true })).toBe(0);
+    expect(await told({ alerts: [], unread: 1 })).toBe(0);
+  });
+
+  it("asks nobody to wait where the weather service doesn't warn", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
+    const wind = Object.fromEntries(["wind10", "wind80", "wind120", "wind180", "dir10", "dir80", "dir120", "dir180"].map((k) => [k, time.map(() => 2)]));
+    const { io } = fakeIO({});
+    io.fetchForecast = async () => ({ utcOffsetSeconds: 0, hourly: { time, ...wind }, daily: { time: [time[0]!] } }) as unknown as Forecast;
+    io.fetchAlerts = async () => Promise.reject(new Error("HTTP 400 for x"));
+    const c = { ...cfg(), drone: { altitudeM: 120, profileId: "" }, rules: [{ id: "r", placeId: "a", metric: "uavWind", op: "below", value: 6, hours: 3, enabled: true }] } as WatchConfig;
+    expect((await checkRules(c, io)).sent).toHaveLength(1);
   });
 });
 

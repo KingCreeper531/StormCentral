@@ -22,10 +22,13 @@ const warning = (o: Partial<WeatherAlert> = {}): WeatherAlert => ({
   expires: "2023-04-19T20:00:00-05:00", ends: "2023-04-19T20:00:00-05:00", areaDesc: "Cleveland, OK", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: null, ...o,
 });
 
+/** Pierre, on Norman's time too, but near where Mountain time begins: where it lies doesn't tell its zone (lib/zone-by-place). */
+const PIERRE = { ...DEFAULT_LOCATION, lat: 44.37, lon: -100.35, name: "Pierre, SD" };
+
 /** When the warning on the page ends and was sent, on a device in this zone; without the forecast unless one is given. */
-function open(device: string, { alert = warning(), forecast, now = NOW, mine = false, wrong = 0, server = 0 }: { /** How far the device's clock is ahead. */ wrong?: number; /** And our server's. */ server?: number; alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
+function open(device: string, { alert = warning(), forecast, now = NOW, mine = false, place = DEFAULT_LOCATION, wrong = 0, server = 0 }: { /** In place of Norman. */ place?: typeof DEFAULT_LOCATION; /** How far the device's clock is ahead. */ wrong?: number; /** And our server's. */ server?: number; alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
   // What a page rendered on the server starts with.
-  useAppStore.getInitialState().location = { ...DEFAULT_LOCATION, source: mine ? "gps" : "default" };
+  useAppStore.getInitialState().location = { ...place, source: mine ? "gps" : "default" };
   vi.stubEnv("TZ", device);
   // Formatters are kept until a time setting changes: the last test's were made in its zone.
   setTimePrefs({ clock: "24" });
@@ -33,8 +36,8 @@ function open(device: string, { alert = warning(), forecast, now = NOW, mine = f
   vi.useFakeTimers({ now: now + wrong, toFake: ["Date"] });
   setClock(server - wrong, true);
   const client = new QueryClient();
-  client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [alert], updated: new Date(now).toISOString() });
-  if (forecast) client.setQueryData(qk.forecast(DEFAULT_LOCATION), { timezone: forecast });
+  client.setQueryData(qk.localAlerts(place), { alerts: [alert], updated: new Date(now).toISOString() });
+  if (forecast) client.setQueryData(qk.forecast(place), { timezone: forecast });
   let said = "";
   const Page = () => {
     const w = useOpening().opening.warning;
@@ -79,13 +82,16 @@ describe("a warning's times before the forecast has loaded", () => {
   it("name the device's zone when nothing tells the place's", () => {
     const z = (s: string) => new Date(s).toISOString();
     const alert = warning({ sent: z("2023-04-19T19:21:00-05:00"), ends: z("2023-04-19T20:00:00-05:00"), expires: z("2023-04-19T20:00:00-05:00") });
-    expect(open("America/New_York", { alert })).toBe("until 9:00 PM EDT / Issued 8:21 PM EDT, 25 min left.");
+    expect(open("America/New_York", { alert, place: PIERRE })).toBe("until 9:00 PM EDT / Issued 8:21 PM EDT, 25 min left.");
+    // Where it lies does.
+    expect(open("America/New_York", { alert })).toBe("until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.");
     expect(open("America/New_York", { alert, forecast: "America/Chicago" })).toBe("until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.");
   });
 
   it("name the device's zone with My location on too, when the warning was written by another clock", () => {
     // A place saved on a trip, a laptop that keeps its home zone, or a county an hour away from its NWS office.
-    expect(open("America/New_York", { mine: true })).toBe("until 9:00 PM EDT / Issued 8:21 PM EDT, 25 min left.");
+    expect(open("America/New_York", { mine: true, place: PIERRE })).toBe("until 9:00 PM EDT / Issued 8:21 PM EDT, 25 min left.");
+    expect(open("America/New_York", { mine: true })).toBe("until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.");
     expect(open("America/New_York", { mine: true, forecast: "America/Chicago" })).toBe("until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.");
   });
 
@@ -98,8 +104,8 @@ describe("a warning's times before the forecast has loaded", () => {
   });
 
   it("aren't an hour late for a warning sent in the hour before the clocks go back", () => {
-    // 1:30 AM in Norman, where it's still summer time. New York has just gone back, and its clock reads 1:30 as well.
-    const night = { now: Date.parse("2026-11-01T06:35:00Z"), alert: warning({ sent: "2026-11-01T01:30:00-05:00", effective: "2026-11-01T01:30:00-05:00", ends: "2026-11-01T02:15:00-06:00", expires: "2026-11-01T02:15:00-06:00" }) };
+    // 1:30 AM in Pierre, where it's still summer time. New York has just gone back, and its clock reads 1:30 as well.
+    const night = { place: PIERRE, now: Date.parse("2026-11-01T06:35:00Z"), alert: warning({ sent: "2026-11-01T01:30:00-05:00", effective: "2026-11-01T01:30:00-05:00", ends: "2026-11-01T02:15:00-06:00", expires: "2026-11-01T02:15:00-06:00" }) };
     expect(open("America/Chicago", night)).toMatch(/^until 2:15 AM CST /);
     expect(open("America/New_York", night)).toMatch(/^until 3:15 AM EST /);
     expect(open("America/New_York", { ...night, forecast: "America/Chicago" })).toMatch(/^until 2:15 AM CST /);

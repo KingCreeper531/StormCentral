@@ -215,6 +215,8 @@ export const OPENING: Record<string, string> = {
   "Other warnings can't be checked right now.": "En este momento no se pueden comprobar otros avisos.",
   "From the Iowa State University archive, the weather service isn't answering": "Del archivo de la Universidad Estatal de Iowa; el servicio meteorológico no responde",
   "Warnings as of {time}, the weather service isn't answering": "Avisos actualizados {time}; el servicio meteorológico no responde",
+  "Warnings as of {time}, we can't reach the weather service from here": "Avisos actualizados {time}; desde aquí no podemos conectar con el servicio meteorológico",
+  "No connection, warnings as of {time}": "Sin conexión; avisos actualizados {time}",
   "There may be a warning we can't see. Use a weather radio, local TV or weather.gov.":
     "Puede haber un aviso que no vemos. Usa una radio meteorológica, la televisión local o weather.gov.",
   "There may be a newer warning we can't see.": "Puede haber un aviso más reciente que no vemos.",
@@ -423,6 +425,8 @@ export const OPENING: Record<string, string> = {
   "There may be another alert that we can't show.": "Puede haber otra alerta que no podemos mostrar.",
   "See weather.gov.": "Consulta weather.gov.",
   "Watches may be missing too.": "También pueden faltar vigilancias.",
+  "This was asked for a place nearby": "Esto se consultó para un lugar cercano",
+  "There may be other warnings here.": "Puede haber otros avisos aquí.",
   "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
   "Leave right away.": "Sal de inmediato.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":

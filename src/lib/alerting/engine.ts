@@ -10,10 +10,12 @@
 import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
-import type { WeatherAlert } from "../api/types";
-import { canadaColor } from "../canada";
+import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
-import { calledEvent, hasEnded, tagLabel } from "../alerts";
+import { hasEnded, tagLabel } from "../alerts";
+import { dangerAt } from "../danger-here";
+import { alertName, tagsBeside } from "../i18n/alert-name";
+import { nameAlone } from "../i18n/name-alone";
 import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
@@ -29,14 +31,16 @@ import { isQuietFlood, noteRang } from "./quiet-floods";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { LISTED_TO_THE_END, dangerLevel, floodLevel, forgetDown, isOver, LEVELS, newsFor, noteRuns, remember, stillListed, wasTakenDown, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
-import { forget, goneForGood, sinceTold, spotTold } from "./told-more";
+import { LISTED_TO_THE_END, dangerLevel, floodLevel, forgetDown, isOver, LEVELS, newsFor, remember, wasTakenDown, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
+import { forget, goneForGood, sinceTold, spotTold, noteRuns, stillListed } from "./told-more";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 
 export interface EngineIO {
   now(): number;
   /** Active NWS alerts covering a point, normalised (lib/alerts). */
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
+  /** The same, by whoever warns there (Canada's list too), and whether some may be missing in it. An error with 400: nobody does. */
+  fetchWarned?(lat: number, lon: number): Promise<Pick<AlertsResponse, "alerts" | "partial" | "unread">>;
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
   /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
@@ -141,9 +145,8 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
-  const called = calledEvent(a);
   // What the title says already isn't said again.
-  const tags = a.tags.filter((t) => t !== "PDS" && t !== called.toUpperCase()).map(tagLabel);
+  const tags = tagsBeside(a).filter((t) => t !== "PDS").map(tagLabel);
   const flood = floodLead(a, now, translator(lang));
   const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
   if (level && !floodOf(a)) tags.push(level);
@@ -156,7 +159,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const both = alsoOn(a, listed, now, lang);
   return {
     id: hashId(idOf(news, spot)),
-    title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
+    title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),
     body: [lead, oneStop(when), place.example && !from ? namedAction(a, !!both, lang) : "", both, detail.length > 140 ? `${detail.slice(0, 137)}…` : place.example && /\w$/.test(detail) ? `${detail}.` : detail, place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
     kind: "warning",
   };
@@ -165,7 +168,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
 /** The warnings past the first few of a check, by name with their places, the most dangerous first. */
 function restNotification(rest: { news: News; place: SavedPlace }[], lang: Lang): AppNotification {
   const places = new Map<string, Set<string>>();
-  const nameOf = (a: WeatherAlert) => a.said?.name ?? eventName(lang, calledEvent(a));
+  const nameOf = (a: WeatherAlert) => a.said?.name ?? alertName(lang, a);
   for (const { news, place } of rest) places.set(nameOf(news.a), (places.get(nameOf(news.a)) ?? new Set()).add(place.name));
   return {
     id: hashId(`more:${rest.map(({ news, place }) => idOf(news, spotOf(place))).join()}`),
@@ -346,6 +349,23 @@ function alarmRings(io: EngineIO): boolean {
   return left > 0 && left < ALARM_MAX_MS;
 }
 
+/** The rules that call somebody out to fly or fish. */
+const callsOut = ({ metric, op }: AlertRule) => ((metric === "flyability" || metric === "bite") && op === "above") || (metric === "uavWind" && op === "below");
+
+/**
+ * Whether a warning to act on is in effect at a place now or in the hour a rule would name, or nobody can say. The page
+ * says "Grounded" and "Stay off the water" then (lib/danger-here).
+ */
+async function warnedThen(place: SavedPlace, hour: number, io: EngineIO): Promise<boolean> {
+  try {
+    const { alerts, partial, unread } = await (io.fetchWarned?.(place.lat, place.lon) ?? io.fetchAlerts(place.lat, place.lon).then((alerts): Pick<AlertsResponse, "alerts" | "partial" | "unread"> => ({ alerts })));
+    const now = io.now();
+    return !!partial || !!unread || !!dangerAt(alerts, now, now) || !!dangerAt(alerts, hour, now);
+  } catch (err) {
+    return !((err as { status?: number }).status === 400 || /\bHTTP 400\b/.test(String(err)));
+  }
+}
+
 /**
  * Evaluate enabled custom alerts. Each rule notifies at most once per local
  * day of the hour that meets it.
@@ -380,6 +400,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       if (fired[rule.id] === day) continue;
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
+      // Nor does one call anybody out under a warning: it's told once that's over, if it's still so.
+      if (callsOut(rule) && (await warnedThen(place, hit.t, io))) continue;
       fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);
@@ -437,12 +459,6 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
 /** How long a widget goes on showing a warning without an end once nobody answers any more. */
 const OPEN_SHOWN_MS = 24 * 3_600_000;
 
-/** By the names the page and the notifications have, Canada's with their color: "Red: Blizzard Warning". */
-function widgetName(a: WeatherAlert, lang: Lang): string {
-  const [event, color] = [eventName(lang, calledEvent(a)), canadaColor(a)];
-  return color ? translate(lang, "{color}: {event}", { color: translate(lang, color), event }) : event;
-}
-
 export function widgetSnapshot(
   place: SavedPlace,
   unit: "F" | "C",
@@ -472,7 +488,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: widgetName(top, lang), ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
+    alert: top ? { event: nameAlone(top, translator(lang)), ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),

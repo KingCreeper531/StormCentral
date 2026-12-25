@@ -100,7 +100,7 @@ const hasPath = (alerts: readonly WeatherAlert[]) => alerts.some((a) => a.motion
  */
 type PathProps = React.ComponentProps<Awaited<ReturnType<typeof stormPathLayer>>>;
 function PathsNow({ on, ...props }: Omit<PathProps, "shown"> & { on: boolean }) {
-  return <LayerPart load={stormPathLayer} on={on} props={{ ...props, shown: !useLater() }} />;
+  return <LayerPart load={stormPathLayer} on={on} urgent props={{ ...props, shown: !useLater() }} />;
 }
 const Marks = memo(StormMarksLayer);
 function MarksNow(props: React.ComponentProps<typeof StormMarksLayer>) {
