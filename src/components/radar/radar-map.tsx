@@ -76,15 +76,14 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
-import type { LatLon } from "@/lib/geo";
 import type { RadarData } from "./use-radar-data";
 import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
 
 const storm3d = () => import("./storm-3d").then((m) => m.Storm3dOnMap);
 /** A storm in 3D, once somebody asked for it: nobody else loads its code. */
-function Storm3d({ loc }: { loc: LatLon }) {
+function Storm3d(props: { data: RadarData; opening: OpeningModel | null }) {
   const cell = useStorm3d((s) => s.cell);
-  return cell && <LayerPart load={storm3d} props={{ cell, place: loc }} />;
+  return cell && <LayerPart load={storm3d} props={{ cell, ...props }} />;
 }
 const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
 
@@ -126,13 +125,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
   // A storm in 3D is one scan. The flat radar from another time under it, or the next hour's estimate, would read as one picture with it.
-  const alone = useStorm3d(standsAlone) && !broadcasting;
-  // The time bar waits at the newest scan, beside it.
-  const rest = useRef(() => {});
-  useEffect(() => void (rest.current = () => loop.setIndex(Math.max(0, loop.liveCount - 1))));
-  useEffect(() => {
-    if (alone) rest.current();
-  }, [alone, loop.liveCount]);
+  const opacity = useStorm3d(standsAlone) && !broadcasting ? 0 : radar.opacity;
   // Viewers get the usual colours, whatever the presenter reads best.
   const painted = useSafeLoop(loop, product.family, broadcasting);
   const safe = useSafeColors() && !broadcasting;
@@ -141,12 +134,12 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={alone ? 0 : radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} going={loop.going} onWait={loop.onWait} />}
-      <BesideRadarLayers loop={painted} opacity={alone ? 0 : radar.opacity} />
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} going={loop.going} onWait={loop.onWait} />}
+      <BesideRadarLayers loop={painted} opacity={opacity} />
       <RadarLayer
         frames={painted.drawn.frames}
         index={painted.drawn.index}
-        opacity={loop.veiled || alone ? 0 : radar.opacity}
+        opacity={loop.veiled ? 0 : opacity}
         crisp={isCrisp(data)}
         crossfadeMs={loop.crossfadeMs}
         onStatus={onPictures}
@@ -154,7 +147,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         going={loop.going}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
-      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={alone ? 0 : radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
+      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
     </>
   );
 }
@@ -384,7 +377,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onSelect={(u) => onSelect("chaser", u)} />
       )}
       {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
-      {!broadcasting && !calm && !archived && <Storm3d loc={loc} />}
+      {!broadcasting && <Storm3d data={d} opening={opening} />}
       {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}

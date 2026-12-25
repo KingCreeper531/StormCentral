@@ -31,8 +31,10 @@ export const useStorm3d = create<{
   /** The storm is in the picture. Where it isn't, the map is the flat radar's again: without it the place there would look dry. */
   inView: boolean;
   /** The map it stands on, while it's drawn or on its way: that one tilts, without 3D terrain, whose ground can be drawn higher than it is. */
-  map: object | null;
-}>(() => ({ cell: null, state: { is: "looking" }, wanted: null, filled: true, broken: false, inView: false, map: null }));
+  map?: object;
+  /** Whose scan it is and when, for the legend, in the page's language. */
+  says: string;
+}>(() => ({ cell: null, state: { is: "looking" }, wanted: null, filled: true, broken: false, inView: false, says: "" }));
 
 /** The storm stands in for the flat radar: that's put away, and the loop waits. */
 export const standsAlone = (s: { state: Storm3dState; inView: boolean }) => s.state.is === "shown" && s.inView;

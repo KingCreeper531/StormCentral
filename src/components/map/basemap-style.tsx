@@ -173,7 +173,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     map.touchZoomRotate.disableRotation();
   }, [map]);
   // The ground first, so that a map that begins to tilt has its mountains.
-  const storm = useStorm3d((s) => !!s.map && s.map === map);
+  const storm = useStorm3d((s) => s.map === map);
   const terrain = allow3d && style.terrain3d && !storm;
   useEffect(() => {
     if (!mapAlive(map) || !terrain) return;

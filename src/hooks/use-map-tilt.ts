@@ -16,7 +16,7 @@ export interface MapTilt {
 
 /** How the map is tilted and turned while 3D terrain or buildings are on, and the way there and back. Null while it's off: the map is flat then. */
 export function useMapTilt(map: MlMap | null): MapTilt | null {
-  const storm = useStorm3d((s) => !!s.map && s.map === map);
+  const storm = useStorm3d((s) => s.map === map);
   const on = useMapStyleStore((s) => tilts(s.style)) || storm;
   const subscribe = useCallback(
     (changed: () => void) => {

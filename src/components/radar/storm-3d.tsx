@@ -8,6 +8,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { CircleAlert, Info } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useFormat } from "@/hooks/use-format";
 import { useCanRecolor, useSafeColors } from "@/hooks/use-safe-colors";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "@/lib/geo";
@@ -27,9 +28,13 @@ import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
-import { closeStorm3d, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
+import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { Storm3dLayer } from "../map/layers/storm-3d-layer";
-import { WARNINGS_SRC } from "../map/layers/warnings-style";
+import { endsBy, inPicture, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { useLoop } from "./loop-context";
+import type { OpeningModel } from "@/hooks/use-opening";
+import type { RadarData } from "./use-radar-data";
+import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
@@ -65,10 +70,6 @@ async function afterWarnings(client: QueryClient) {
   for (const until = Date.now() + WARNINGS_FIRST_MS; client.isFetching({ queryKey: ["alerts"] }) && Date.now() < until; ) await new Promise((r) => setTimeout(r, 200));
 }
 
-/** A place further than this from the one before is another one, and no better fix of the same. */
-const MOVED_KM = 10;
-/** The storm counts as in the picture with its middle on the map, this near to the map's, and seen from no higher than this zoom. */
-const SEEN = { km: 80, zoom: 8 };
 
 /** The ground's height at a place, km over the sea, from one of the pictures 3D terrain is made of. */
 async function groundUnder({ lat, lon }: LatLon): Promise<number> {
@@ -89,7 +90,7 @@ const GROUND_ZOOM = 9;
 const OVER = "-over-storm";
 function warningsOver(map: MlMap) {
   for (const l of map.getStyle().layers)
-    if (l.type === "line" && l.source === WARNINGS_SRC && !l.id.endsWith(OVER) && !map.getLayer(l.id + OVER) && map.getLayer(LAYER)) map.addLayer({ ...l, id: l.id + OVER }, SLOTS.tracks);
+    if (l.type === "line" && l.source === WARNINGS && !l.id.endsWith(OVER) && !map.getLayer(l.id + OVER) && map.getLayer(LAYER)) map.addLayer({ ...l, id: l.id + OVER }, SLOTS.tracks);
 }
 function withoutWarningsOver(map: MlMap) {
   for (const l of map.getStyle().layers) if (l.id.endsWith(OVER)) map.removeLayer(l.id);
@@ -97,7 +98,14 @@ function withoutWarningsOver(map: MlMap) {
 
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
-export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon }) {
+const toNewest = (loop: RadarLoop) => loop.setIndex(Math.max(0, loop.liveCount - 1));
+
+export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data: RadarData; opening: OpeningModel | null }) {
+  const lead = opening?.opening.warning;
+  const now: Around = { place: data.loc, red: lead?.level === "red" ? lead.alert.id : null, archived: data.archived };
+  const { timeZone } = data;
+  const t = useT();
+  const { place } = now;
   const client = useQueryClient();
   const { map, dark } = useMapContext();
   const safe = useSafeColors();
@@ -125,14 +133,31 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     retry: 1,
   });
   const storm = scan.data;
-  // Another place was picked: the map goes there, and the storm stays behind.
-  const [opened] = useState(place);
-  const moved = haversineKm(opened, place) > MOVED_KM;
+  // Something came up that ends it (storm-3d-rules).
+  const [opened] = useState(now);
   const leaves = useRef(false);
+  const end = endsBy(opened, now);
   useEffect(() => {
-    leaves.current = moved;
-    if (moved) closeStorm3d();
-  }, [moved]);
+    leaves.current = end === "place";
+    if (end) closeStorm3d();
+  }, [end]);
+  // The loop waits at the newest scan, and goes on from there.
+  const { loop } = useLoop();
+  const alone = useStorm3d(standsAlone);
+  const bar = useRef(loop);
+  useEffect(() => void (bar.current = loop));
+  const played = useRef(false);
+  useEffect(() => {
+    if (!alone) return;
+    played.current = bar.current.playing;
+    return () => {
+      toNewest(bar.current);
+      if (played.current) bar.current.play();
+    };
+  }, [alone]);
+  useEffect(() => {
+    if (alone) toNewest(bar.current);
+  }, [alone, loop.liveCount]);
   // The ground under the storm; the radar's own until that's known, and where it can't be.
   const canRead = useCanRecolor();
   const groundKm = useQuery({ queryKey: ["storm-3d-ground", cell.lat, cell.lon], queryFn: () => groundUnder(cell), enabled: canRead, staleTime: Infinity, retry: 1 }).data ?? null;
@@ -142,8 +167,9 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
 
   // The map tilts for as long as the storm stands there, by the same rule as for all that stands on it (map/basemap-style).
   useEffect(() => {
+    if (!map) return;
     useStorm3d.setState({ map });
-    return () => useStorm3d.setState({ map: null });
+    return () => useStorm3d.setState({ map: undefined });
   }, [map]);
   const in3d = useStorm3d((s) => s.map === map);
 
@@ -172,7 +198,7 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
       if (leaves.current) return void map.setPadding(before.padding);
       // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that.
       setTimeout(() => {
-        if (mapAlive(map)) map.easeTo({ ...before, pitch: map.dragRotate.isEnabled() ? Math.min(before.pitch, MAX_PITCH) : 0, duration: reduced ? 0 : 700 });
+        if (mapAlive(map)) map.easeTo({ ...viewBack(before, map.dragRotate.isEnabled()), duration: reduced ? 0 : 700 });
       }, 60);
     };
     // The place as it was when the storm was opened: a GPS fix shouldn't turn the map.
@@ -210,10 +236,7 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
   useEffect(() => {
     if (!map || !mapAlive(map)) return;
     const look = () => {
-      const { x, y } = map.project([cell.lon, cell.lat]);
-      const { clientWidth, clientHeight } = map.getContainer();
-      const { lat, lng } = map.getCenter();
-      const inView = x >= 0 && y >= 0 && x <= clientWidth && y <= clientHeight && map.getZoom() >= SEEN.zoom && haversineKm({ lat, lon: lng }, cell) <= SEEN.km;
+      const inView = inPicture(map, cell);
       if (useStorm3d.getState().inView !== inView) useStorm3d.setState({ inView });
     };
     look();
@@ -235,28 +258,39 @@ export function Storm3dOnMap({ cell, place }: { cell: Storm3dCell; place: LatLon
     const about = { mb: cost(file ?? newest), time: (file ?? newest).time };
     return { is: scan.data === null ? "empty" : file ? "loading" : "asking", ...about };
   }, [broken, groundKm, scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
-  useEffect(() => useStorm3d.setState({ state }), [state]);
+  const says = state.is === "shown" ? t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: cell.icao }), time: clockIn(timeZone, state.time, t.locale) }) : "";
+  useEffect(() => useStorm3d.setState({ state, says }), [state, says]);
   // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
   useEffect(() => () => useStorm3d.setState({ state: { is: "looking" } }), []);
-  return null;
+  const [notes] = useState(() => document.querySelector("[data-map-notes]"));
+  // The offer of other colours stands right over the notes: on a small map there isn't room for both.
+  useEffect(() => {
+    const offer = document.querySelector("[data-map-notes]")?.previousElementSibling;
+    offer?.toggleAttribute("hidden", true);
+    return () => void offer?.toggleAttribute("hidden", false);
+  }, []);
+  return (
+    <>
+      {alone && <StormTime timeZone={timeZone} />}
+      {notes && createPortal(<Storm3dCard now={data.now} timeZone={timeZone} brief={(map?.getContainer().clientWidth ?? 0) < 700} place={data.loc} />, notes)}
+    </>
+  );
 }
 
 /**
  * One line and one button over the map; what's seen in words, how to read it and what it can't show are behind the line
  * (open from the start where there's room). Before that, what it will cost to load.
  */
-export function Storm3dCard({ now, timeZone, calm, brief, place }: { now: number; timeZone: PlaceZone; calm: boolean; /** A phone's map is small. */ brief: boolean; place: LatLon & { name: string } }) {
+function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: PlaceZone; /** A phone's map is small. */ brief: boolean; place: LatLon & { name: string } }) {
   const t = useT();
   const { cell, state: s, filled } = useStorm3d();
   const [open, setOpen] = useState(!brief);
   const box = useRef<HTMLElement>(null);
   const load = (time: number) => useStorm3d.setState({ wanted: time });
   if (!cell) return null;
-  const shown = !calm && s.is === "shown";
+  const shown = s.is === "shown";
   const time = "time" in s ? clockIn(timeZone, s.time, t.locale) : "";
-  const line = calm
-    ? t("The 3D storm is put away while a warning leads.")
-    : s.is === "looking"
+  const line = s.is === "looking"
       ? t("Looking for the radar's newest full scan")
       : s.is === "none"
         ? t("{radar} has no full scan from the last half hour.", { radar: radarTown(cell.icao) })
@@ -279,12 +313,12 @@ export function Storm3dCard({ now, timeZone, calm, brief, place }: { now: number
           </button>
         ) : (
           <p role="status" className="flex min-w-0 flex-[1_1_9em] items-start gap-1.5 text-ink">
-            {(s.is === "failed" || s.is === "none") && !calm && <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />}
+            {(s.is === "failed" || s.is === "none") && <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />}
             {line}
           </p>
         )}
         <span className="flex flex-wrap gap-2">
-          {!calm && s.is === "asking" && (
+          {s.is === "asking" && (
             <Button size="sm" variant="primary" onClick={() => load(s.time)}>
               {t("Load {n} MB", { n: Math.max(1, Math.round(s.mb)) })}
             </Button>
@@ -343,5 +377,31 @@ function InWords({ s, cell, place, filled }: { s: Extract<Storm3dState, { is: "s
         {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} over the ground there.", { distance: fmt.distanceKm(s.awayKm), height: fmt.height(Math.round((s.blindKm * 1000) / 152.4) * 152.4) })}`}
       </p>
     </>
+  );
+}
+
+/** In the place of the time bar while the storm stands alone: its scan's own time. The bar keeps its height, so the map doesn't move, and can't be pressed or reached. */
+function StormTime({ timeZone }: { timeZone: PlaceZone }) {
+  const t = useT();
+  const time = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  // On a phone the colour scale is the bar's first row: that stays in sight.
+  const [place] = useState(() => {
+    const at = document.querySelector<HTMLElement>("[data-time-bar]");
+    const scale = at && at.clientWidth < 700 ? (at.firstElementChild?.firstElementChild as HTMLElement | null) : null;
+    return at && { at, from: scale?.offsetHeight ?? 0 };
+  });
+  useEffect(() => {
+    const bar = document.querySelector("[data-time-bar] > *");
+    bar?.toggleAttribute("inert", true);
+    return () => void bar?.toggleAttribute("inert", false);
+  }, []);
+  if (time == null || !place) return null;
+  return createPortal(
+    <div data-chrome className={cn("on-frame absolute inset-x-0 bottom-0 z-20 flex flex-col justify-center overflow-y-auto bg-frame px-3 text-[min(0.875rem,18px)] leading-[1.35] text-ink-2 tabular", !place.from && "border-t border-line")} style={{ top: place.from }}>
+      <p className={cn("flex-none", !place.from && "px-2")}>
+        <span className="font-semibold text-ink">{t("3D radar scan from {time}.", { time: clockIn(timeZone, time, t.locale) })}</span> {t("The loop waits while 3D is open.")}
+      </p>
+    </div>,
+    place.at,
   );
 }

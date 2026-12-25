@@ -499,8 +499,6 @@ export const RADAR: Record<string, string> = {
   "Close the 3D storm": "Cerrar la tormenta en 3D",
   "Close 3D": "Cerrar 3D",
   "Storm in 3D": "Tormenta en 3D",
-  "The 3D storm couldn't load. Trying again.": "No se pudo cargar la tormenta en 3D. Se intenta de nuevo.",
-  "The 3D storm is put away while a warning leads.": "La tormenta en 3D se quita mientras hay un aviso en primer lugar.",
   "The radar's full scan from {time}": "Escaneo completo del radar de las {time}",
   "Between the beams": "Entre los haces",
   "Filled in": "Completada",
