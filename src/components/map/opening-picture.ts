@@ -118,7 +118,7 @@ export class OpeningPicture {
    */
   constructor(
     on: MlMap | FlatCamera,
-    private readonly o: { reduced: boolean; onScan: () => void; onWait: (missing: boolean) => void; onGone: () => void; onEnd: () => void },
+    private readonly o: { reduced: boolean; /** The land is seen, and the warnings with it. */ onLand?: () => void; onScan: () => void; onWait: (missing: boolean) => void; onGone: () => void; onEnd: () => void },
   ) {
     for (const part of ["land", "scan", "warnings"] as const) {
       const c = (this.canvas[part] = document.createElement("canvas"));
@@ -539,6 +539,7 @@ export class OpeningPicture {
     if (part === "warnings") c.style.transition = "none";
     c.style.opacity = String(opacity);
     if (part === "scan") this.o.onScan();
+    if (part === "land") this.o.onLand?.();
   }
 
   // ── Handing over ──────────────────────────────────────────────────────────

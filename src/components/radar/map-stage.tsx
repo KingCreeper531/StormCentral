@@ -23,6 +23,8 @@ import type { RadarData } from "./use-radar-data";
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 const noSubscribe = () => () => {};
+/** The map's code waits this long at most for the picture to be seen: starting it holds a slow phone up for a third of a second, just when the warnings come in. */
+const PICTURE_FIRST_MS = 900;
 
 interface Props extends Omit<RadarMapProps, "before" | "onNoMap" | "onMap" | "padding"> {
   padding: Padding;
@@ -51,6 +53,13 @@ export function MapStage({ onMap, framed, tilted, ...props }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<FlatCamera | null>(null);
   const [made, setMade] = useState<MadeMap | null>(null);
+  /** The picture is seen, or takes too long: now the map. */
+  const [next, setNext] = useState(!first);
+  const onLand = useCallback(() => void setTimeout(() => setNext(true)), []);
+  useEffect(() => {
+    const id = setTimeout(() => setNext(true), PICTURE_FIRST_MS);
+    return () => clearTimeout(id);
+  }, []);
   const zoom = openingZoom(data);
   const begin = useRef({ center: [loc.lon, loc.lat] as [number, number], zoom, padding, onMap });
   useLayoutEffect(() => {
@@ -90,8 +99,8 @@ export function MapStage({ onMap, framed, tilted, ...props }: Props) {
   return (
     <>
       <div ref={host} className="absolute inset-0 touch-none overflow-hidden" style={{ background: ground }} />
-      {!over && camera && <StandIn on={camera} map={made?.map ?? null} dressed={made?.dressed ?? dressed} data={data} marks={marks} rotations={rotations} onEnd={end} />}
-      {(!first || camera) && (
+      {!over && camera && <StandIn on={camera} map={made?.map ?? null} dressed={made?.dressed ?? dressed} data={data} marks={marks} rotations={rotations} onEnd={end} onLand={onLand} />}
+      {next && (
         <LayerPart
           load={radarMap}
           props={{ ...props, onMap: mapMade, before, onNoMap: end }}

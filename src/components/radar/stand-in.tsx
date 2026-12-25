@@ -34,10 +34,12 @@ export interface StandInProps {
   marks: readonly StormMark[];
   rotations: readonly TvsDetection[];
   onEnd: () => void;
+  /** The land is seen, and the warnings with it. */
+  onLand?: () => void;
 }
 
 /** The land, the newest scan and the warnings until the map has drawn the same (map/opening-picture); the loop waits for it. */
-export function StandIn({ on, map, dressed, data, marks, rotations, onEnd }: StandInProps) {
+export function StandIn({ on, map, dressed, data, marks, rotations, onEnd, onLand }: StandInProps) {
   const t = useT();
   const { loop } = useLoop();
   const { hold, veil } = loop;
@@ -47,7 +49,7 @@ export function StandIn({ on, map, dressed, data, marks, rotations, onEnd }: Sta
   useEffect(() => {
     hold(true);
     veil(true);
-    const p = new OpeningPicture(on, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, onScan: () => veil(false), onWait: setMissing, onGone: () => hold(false), onEnd });
+    const p = new OpeningPicture(on, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, onScan: () => veil(false), onWait: setMissing, onGone: () => hold(false), onEnd, onLand });
     picture.current = p;
     return () => {
       picture.current = null;
@@ -55,7 +57,7 @@ export function StandIn({ on, map, dressed, data, marks, rotations, onEnd }: Sta
       hold(false);
       veil(false);
     };
-  }, [on, hold, veil, onEnd]);
+  }, [on, hold, veil, onEnd, onLand]);
   // Before the page is painted again: the map lies over where the picture was.
   useLayoutEffect(() => {
     if (map) picture.current?.takeOver(map);
