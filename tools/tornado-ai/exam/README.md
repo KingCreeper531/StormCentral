@@ -47,6 +47,7 @@ Without the biggest day: the same table
 The proof's four limits, only shown
 
 EXAM PASSED (or FAILED): <ours> right marks to ProbTor's <theirs> at listed storms, at the same number of marks, strong level (0.25)
+A fail would mean something is really wrong, and a pass is what's expected anyway and proves little.
 ```
 The whole result goes to `result-<first 12 of frozen.json's SHA-256>.json` here, to be committed at once, whatever it says.
 

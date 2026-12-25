@@ -19,6 +19,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROOF = os.path.join(HERE, "..", "..", "tornado-proof")
 LISTED = "probtor_listed"
+# Belongs to every result, word for word (the parent session, 2026-12-25).
+WORTH = "A fail would mean something is really wrong, and a pass is what's expected anyway and proves little."
 
 
 def sha(path):
@@ -104,9 +106,9 @@ def main():
     mine, theirs = v["right_marks"]
     passed = bool(mine > theirs)
     line = f"{'PASSED' if passed else 'FAILED'}: {mine:g} right marks to ProbTor's {theirs:g} at listed storms, at the same number of marks, strong level ({levels['strong']})"
-    print(f"\n{'EXAM' if a.what == 'exam' else 'REHEARSAL'} {line}\n{now()}", flush=True)
+    print(f"\n{'EXAM' if a.what == 'exam' else 'REHEARSAL'} {line}\n{WORTH}\n{now()}", flush=True)
     clean = lambda x: x.item() if isinstance(x, np.generic) else str(x)
-    out = {"what": a.what, "utc": now(), "frozen_json_sha256": version, "rows_sha256": sha(rows), "days": days, "passed": passed, "line": line, "result": result}
+    out = {"what": a.what, "utc": now(), "frozen_json_sha256": version, "rows_sha256": sha(rows), "days": days, "passed": passed, "line": line, "what_it_is_worth": WORTH, "result": result}
     with open(book if a.what == "exam" else os.path.join(work, "result.json"), "w") as f:
         json.dump(out, f, indent=1, default=clean)
 
