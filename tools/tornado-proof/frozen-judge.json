@@ -34,6 +34,6 @@
   "Still version 4, 2026-12-24 22:45 UTC: RULES.md allows a candidate six hours instead of four for 170 days.",
   "Version 5, 2026-12-25 03:26 UTC, before any candidate was handed over frozen, before the exam and before any block: a second opponent, a rebuild of the published recipe of NOAA's TORP (TORP.md, contest.py). judge.py, prepare.py, the four limits, all days and the three blocks are the same as in version 4, so nothing has to be counted again. gain.py only prints one more range (95%).",
   "Still version 5, 2026-12-25 04:41 UTC, before any test of the rebuild: TORP.md allows it one departure from the paper (learning from all objects), says how \"faithful\" is read then, and that the sentence has to name it (contest.py --change). Nothing that counts marks changed.",
-  "Still version 5, 2026-12-25 05:07 UTC, before the join is counted: TORP.md, if a joined version goes to the contest, its count days are named anew."
+  "Still version 5, 2026-12-25 05:06 UTC, before the join is counted: TORP.md, if a joined version goes to the contest, its count days are named anew."
  ]
 }
