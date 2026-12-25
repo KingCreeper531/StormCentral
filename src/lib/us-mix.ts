@@ -45,6 +45,8 @@ interface Step {
 const HOUR = 3600;
 const F = 5 / 9;
 const MPH = 0.44704;
+/** Less than this apart, two hours are equally warm or windy: nobody forecasts a thousandth of a degree. */
+const EQUAL = 0.001;
 /** a·°F + b, as fitted, in °C: the scale's own 32° comes along. */
 const temp = (nbm: number, base: number, addF: number): Mix => ({ nbm, base, add: ((nbm + base - 1) * 32 + addF) * F });
 const highOf = (nbm: number, base: number, addF: number): HighMix => ({ ...temp(nbm, base, addF), warmer: addF * F });
@@ -276,7 +278,11 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
   };
   const plan = days.map(({ k, hours }) => {
     const s = stepFor(k - today);
-    const where = (series: Series, best: (...v: number[]) => number) => hours.find((i) => series[i] === extreme(series, hours, best))!;
+    // Of equal hours the first: how much each source counts goes with the second, and its rounding took now one, now another.
+    const where = (series: Series, best: (...v: number[]) => number) => {
+      const figure = extreme(series, hours, best);
+      return hours.find((i) => Math.abs(series[i]! - figure) < EQUAL)!;
+    };
     const top = where(hourly.temp, Math.max);
     const bottom = where(hourly.temp, Math.min);
     const windy = where(hourly.wind10, Math.max);
