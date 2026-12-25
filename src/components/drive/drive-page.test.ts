@@ -67,6 +67,6 @@ describe("the weather along a drive", () => {
     const html = draw({ warnings: [warning("Winter Storm Warning", false)], better: null, times: calm.times.map((x, i) => ({ ...x, score: 0, warned: i < 3 })) });
     expect(html.match(/warnings, watches or advisories in effect</g) ?? html.match(/warnings, watches or advisories in effect/g)).toHaveLength(3);
     expect(html).toMatch(/whatever the bar shows/);
-    expect(html).toMatch(/By the forecast alone, no other time is clearly better/);
+    expect(html).toMatch(/The bars show the forecast alone/);
   });
 });

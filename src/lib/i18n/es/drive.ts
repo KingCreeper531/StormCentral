@@ -81,7 +81,7 @@ export const DRIVE: Record<string, string> = {
   "The warnings are from {time}. New ones may be out since.": "Los avisos son de las {time}. Puede haber nuevos desde entonces.",
   "A warning to act on is out on this way right now, so no time is called better. Look again when it's over.": "Hay un aviso urgente vigente ahora mismo en esta ruta, así que no se recomienda ninguna hora. Vuelve a mirar cuando termine.",
   "Not all warnings are known, so no time is called better.": "No se conocen todos los avisos, así que no se recomienda ninguna hora.",
-  "Warnings, watches or advisories are in effect when you'd be there. By the forecast alone, no other time is clearly better.": "Hay avisos, vigilancias o advertencias vigentes para cuando pasarías. Solo por el pronóstico, ninguna otra hora es claramente mejor.",
+  "Warnings, watches or advisories are in effect when you'd be there. The bars show the forecast alone.": "Hay avisos, vigilancias o advertencias vigentes para cuando pasarías. Las barras muestran solo el pronóstico.",
   "None of those out now should still be in effect when you'd be there, but one can be extended.": "Ninguno de los vigentes ahora debería seguir cuando pases, pero se pueden prolongar.",
   "The worst part in the forecast. You'd be there from about {a} to {b}.": "El peor tramo del pronóstico. Entre {a} y {b} pasarías por ahí, más o menos.",
   "There are warnings, watches or advisories for this way.": "Hay avisos, vigilancias o advertencias para esta ruta.",
