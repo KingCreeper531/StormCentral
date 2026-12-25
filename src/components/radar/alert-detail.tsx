@@ -196,7 +196,7 @@ export function AlertDetail({
   const event = withRiver(eventName(t.lang, a.event), a, t);
   const flood = floodMeaning(a, now, t);
   // What is happening stands right under the times, in the agency's words, unless the river's own line says it.
-  const happening = useMemo(() => whatOf(text, a.event, a.source), [text, a.event, a.source]);
+  const happening = useMemo(() => whatOf(text, a.event, a.source, a.tags), [text, a.event, a.source, a.tags]);
   const what = !flood && !over && !replaced ? happening : null;
   const words = useMemo(() => {
     if (a.source === "spotter") return text;

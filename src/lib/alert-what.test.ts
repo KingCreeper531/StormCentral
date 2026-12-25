@@ -13,7 +13,7 @@ it("takes only what is said of the warning that's opened, where one bulletin spe
   expect(whatOf(EUREKA, "Coastal Flood Warning", "nws")?.what).toBe("For the Coastal Flood Warning, High astronomical tides will cause moderate flooding in low lying areas along Humboldt Bay Coast. Up to one foot of saltwater inundation is possible.");
   expect(whatOf(EUREKA, "High Surf Advisory", "nws")?.what).toBe("For the High Surf Advisory, large breaking waves of 20 to 24 feet.");
   // Named otherwise than any of them: all of it, rather than the wrong one or nothing.
-  expect(whatOf(EUREKA, "Rip Current Statement", "nws")?.what).toMatch(/moderate flooding.*20 to 24 feet\.$/);
+  expect(whatOf(EUREKA, "Coastal Flood Statement", "nws")?.what).toMatch(/moderate flooding.*20 to 24 feet\.$/);
 });
 
 it("takes the hazard from a tornado or thunderstorm warning", () => {
@@ -29,4 +29,33 @@ it("takes Canada's in either language, with its lines as they are", () => {
 
 it("gives nothing where the agency has no such paragraph", () => {
   for (const [text, source] of [["Patchy black ice is possible.", "nws"], ["* WHAT...\n\n* WHERE...Here.", "nws"], ["Water levels will rise.\n\nLocations: the coast.", "eccc"], ["* WHAT...Hail.", "spotter"], ["", "nws"]] as const) expect(whatOf(text, "Special Weather Statement", source)).toBeNull();
+});
+
+const JACKSON =
+  "At 1118 PM EDT, a confirmed large and extremely dangerous tornado was\nlocated near London, moving east at 55 mph.\n\nThis is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW!\n\nHAZARD...Damaging tornado.\n\nSOURCE...Radar confirmed tornado.\n\nIMPACT...You are in a life-threatening situation.";
+
+it("never says less than the warning: its strongest sentence comes before the hazard", () => {
+  expect(whatOf(JACKSON, "Tornado Warning", "nws")?.what).toBe("This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW! Damaging tornado.");
+  const emergency = JACKSON.replace("This is a PARTICULARLY", "TORNADO EMERGENCY for London and Corbin. This is a\nPARTICULARLY");
+  expect(whatOf(emergency, "Tornado Warning", "nws")?.what).toBe("TORNADO EMERGENCY for London and Corbin. This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW! Damaging tornado.");
+  const derecho = "At 1 PM CDT, severe thunderstorms were near Ames.\n\nTHESE ARE DESTRUCTIVE STORMS FOR AMES AND NEVADA!\n\nHAZARD...80 mph wind gusts.\n\nSOURCE...Trained spotters.";
+  expect(whatOf(derecho, "Severe Thunderstorm Warning", "nws")?.what).toBe("THESE ARE DESTRUCTIVE STORMS FOR AMES AND NEVADA! 80 mph wind gusts.");
+  // Said of the past, or not at all, it's no reason; and a tag alone, without such a sentence, leaves the milder line out.
+  const calm = JACKSON.replace("This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW!", "This is no longer a particularly dangerous situation.");
+  expect(whatOf(calm, "Tornado Warning", "nws")?.what).toBe("Damaging tornado.");
+  const tagged = JACKSON.replace("This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW!\n\n", "");
+  expect(whatOf(tagged, "Tornado Warning", "nws", ["PDS"])).toBeNull();
+  expect(whatOf(tagged, "Tornado Warning", "nws", ["OBSERVED"])?.what).toBe("Damaging tornado.");
+  expect(whatOf(tagged.replace("Damaging", "Deadly"), "Tornado Warning", "nws", ["TORNADO EMERGENCY"])?.what).toBe("Deadly tornado.");
+});
+
+it("begins a rip current statement with the rip currents, which its bulletin calls a risk", () => {
+  const text = "* WHAT...For the High Surf Advisory, large breaking waves of 8 to\n15 feet. For the High Rip Current Risk, life-threatening rip\ncurrent.\n\n* WHERE...St Croix.";
+  expect(whatOf(text, "Rip Current Statement", "nws")?.what).toBe("For the High Rip Current Risk, life-threatening rip current.");
+});
+
+it("reads the offices' slips: a fourth dot, a line set in, a word parted at its hyphen", () => {
+  expect(whatOf("HAZARD....Life-threatening flash flooding. Thunderstorms\n           producing flash flooding.\n\nSOURCE...Radar.", "Flash Flood Warning", "nws")?.what).toBe("Life-threatening flash flooding. Thunderstorms producing flash flooding.");
+  expect(whatOf("* WHAT....Overtopping of exposed coastal roads and life-\nthreatening waves on west-\nfacing beaches.\n\n* WHERE...Here.", "Coastal Flood Warning", "nws")?.what).toBe("Overtopping of exposed coastal roads and life-threatening waves on west-facing beaches.");
+  expect(whatOf("* WHAT...Life- threatening rip current and 3- to 4-foot, mid- to late-day waves.", "Rip Current Statement", "nws")?.what).toBe("Life-threatening rip current and 3- to 4-foot, mid- to late-day waves.");
 });

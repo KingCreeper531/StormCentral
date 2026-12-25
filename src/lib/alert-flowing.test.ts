@@ -31,3 +31,8 @@ it("leaves breaks that are meant: a short line, a list, a table, a new heading, 
   ])
     expect(flowing(text)).toBe(text);
 });
+
+it("joins a word the office parted at its hyphen, but not a span of numbers", () => {
+  expect(flowing("Large breaking waves of ten to fifteen feet will bring life-\nthreatening conditions.")).toBe("Large breaking waves of ten to fifteen feet will bring life-threatening conditions.");
+  expect(flowing("Snow drifts on the highest roads of all are expected to be three-\nto four-foot deep.")).toContain("three- to four-foot");
+});
