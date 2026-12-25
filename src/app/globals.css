@@ -612,6 +612,12 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   border-radius: var(--radius-panel);
 }
 
+/* Clear of a phone's camera, held sideways. */
+@utility safe-x {
+  padding-right: env(safe-area-inset-right);
+  padding-left: var(--safe-l);
+}
+
 /* Small caption label (sentence case — no letter-spaced uppercase). */
 @utility label {
   font-size: 0.75rem;

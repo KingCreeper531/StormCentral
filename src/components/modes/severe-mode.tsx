@@ -326,14 +326,16 @@ export function SevereMode() {
         // What the keyboard reaches here stops above the sheet, not under it.
         style={sheet && !desktop ? { scrollPaddingBottom: sheet.peek } : undefined}
         className={cn(
-          "on-frame absolute inset-0 flex flex-col pr-[env(safe-area-inset-right)]",
+          "on-frame absolute inset-0 flex flex-col safe-x",
+          // Where no tab bar lies under it, the time bar ends above the phone's own bar for swiping.
+          desktop && "pb-[env(safe-area-inset-bottom)]",
           // With large text on a phone it's all taller than the screen: then it scrolls, and the map keeps some room.
           !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
         )}
       >
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
-          <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame opacity-[0.999]">
+          <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame safe-x opacity-[0.999]">
             <PhoneLead model={opening} mapped={mapped} />
           </div>
         )}

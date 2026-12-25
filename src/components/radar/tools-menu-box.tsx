@@ -23,7 +23,7 @@ export function ToolsMenuBox({ button, barTop, onClose, children }: { button: Re
     return () => document.removeEventListener("pointerdown", onDown);
   }, [button, onClose]);
   return createPortal(
-    <div className="pointer-events-none fixed top-[calc(var(--topbar-h)+8px)] right-3 bottom-[calc(var(--tabbar-h)+8px)] z-40 flex max-w-[calc(100%-24px)] flex-col justify-end">
+    <div className="pointer-events-none fixed top-[calc(var(--topbar-h)+8px)] right-[max(12px,env(safe-area-inset-right))] bottom-[calc(var(--tabbar-h)+8px)] z-40 flex max-w-[calc(100%-24px)] flex-col justify-end">
       <div ref={box} tabIndex={-1} role="group" aria-label={t("Tools")} {...MAP_OVERLAY} className="on-frame map-card pointer-events-auto max-h-full w-max max-w-full shrink-0 overflow-y-auto py-1 shadow-xl outline-none">
         {children}
       </div>

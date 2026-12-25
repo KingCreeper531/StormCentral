@@ -34,7 +34,9 @@ export function usePanelFocus(ref: RefObject<HTMLElement | null>, key: string, {
     const at = document.activeElement;
     if (asked.current && at !== asked.current && at?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
     ref.current?.focus({ preventScroll: true });
-  }, [ref, key, asked]);
+    // A small phone's page has moved up to the time bar, whose button brought it: no map and no tool was in sight.
+    if (!scrollBack) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [ref, key, asked, scrollBack]);
   // From its first line, however far down the list was.
   useEffect(() => {
     if (scrollBack) ref.current?.parentElement?.scrollTo(0, 0);
