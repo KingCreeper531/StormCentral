@@ -55,10 +55,11 @@ final class NightRules {
     private static final long GAP_MS = 60_000L;
 
     /**
-     * How the NWS announces an emergency: "...FLASH FLOOD EMERGENCY FOR ROSWELL..." or "This is a FLASH FLOOD EMERGENCY for".
+     * How the NWS announces an emergency: "...FLASH FLOOD EMERGENCY FOR ROSWELL..." or "This is a FLASH FLOOD EMERGENCY for",
+     * or in the middle of a sentence: "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." (Charleston, September 27, 2024, without the tag).
      * Not every text with the words does: "a Flash Flood Emergency may be issued", or "remains in effect for" another county.
      */
-    private static final String ANNOUNCED = "\\bTHIS IS AN? %1$s EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?)%1$s EMERGENCY FOR\\b(?![^.]*\\bCANCEL)";
+    private static final String ANNOUNCED = "\\bTHIS IS AN? %1$s EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )%1$s EMERGENCY FOR\\b(?![^.]*\\bCANCEL)";
     private static final Pattern TORNADO_EMERGENCY = Pattern.compile(String.format(ANNOUNCED, "TORNADO"));
     private static final Pattern FLOOD_EMERGENCY = Pattern.compile(String.format(ANNOUNCED, "FLASH FLOOD"));
 

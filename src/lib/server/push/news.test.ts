@@ -171,12 +171,12 @@ describe("packNews", () => {
     expect(flood("Note that a flash flood\nemergency remains in place for Mitchell and Avery Counties")).toBe(2);
     expect(flood("Major flooding will be likely along and near Lake Lure and a Flash Flood Emergency may be issued.")).toBe(2);
     expect(flood("...FLASH FLOOD EMERGENCY FOR HAYWOOD COUNTY IS CANCELLED...")).toBe(2);
-    for (const own of ["...FLASH FLOOD EMERGENCY FOR SWANNANOA RIVER VALLEY...", "This is a FLASH\nFLOOD EMERGENCY for Roswell. Seek higher ground now!"]) expect(flood(own)).toBeUndefined();
+    for (const own of ["...FLASH FLOOD EMERGENCY FOR SWANNANOA RIVER VALLEY...", "This is a FLASH\nFLOOD EMERGENCY for Roswell. Seek higher ground now!", "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA.\n\nEmergency management reported"]) expect(flood(own)).toBeUndefined();
     expect(flood("A flash flood emergency remains", { flashFloodDamageThreat: ["CATASTROPHIC"] })).toBeUndefined();
     expect(flood("A flash flood emergency remains", { NWSheadline: ["FLASH FLOOD EMERGENCY FOR ROSWELL"] })).toBeUndefined();
     expect(flood("Flash flooding is expected.")).toBeUndefined();
     const tornado = (description: string) => packed(message("Tornado Warning", vtec("CON", "KPAH.TO.W.0133", { description }), box([-88.8, 36.6, -88.2, 36.9]))).n;
-    expect([tornado("A tornado emergency remains in effect for Benton."), tornado("...TORNADO EMERGENCY FOR Mayfield...")]).toEqual([1, undefined]);
+    expect([tornado("A tornado emergency remains in effect for Benton."), tornado("...TORNADO EMERGENCY FOR Mayfield..."), tornado("HAS ISSUED A\n\n* TORNADO EMERGENCY FOR...\n  CENTRAL MADISON COUNTY")]).toEqual([1, undefined, undefined]);
   });
 
   it("names zones and counties, and fire weather zones apart, since they share names", () => {
