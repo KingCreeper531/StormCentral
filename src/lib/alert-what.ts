@@ -1,4 +1,5 @@
 import { flowing } from "./alert-flowing";
+import { sentencesOf } from "./warning-advice";
 
 /**
  * What a warning says is happening, in its agency's own words: the paragraph after "* WHAT..." in the bulletins of the
@@ -17,7 +18,7 @@ const CALLED: Record<string, string> = { "Rip Current Statement": "rip current r
 
 /** The sentences that say it's worse than others of its kind. */
 const STRONG = /PARTICULARLY DANGEROUS SITUATION|\b(?:TORNADO|FLASH FLOOD) EMERGENCY\b|DESTRUCTIVE (?:STORM|THUNDERSTORM)S?\b/i;
-const NOT_NOW = /\bno longer\b|\bnot an?\b|\bhas ended\b/i;
+const NOT_NOW = /\bno longer\b|\bnot an?\b|\bhas ended\b|\b(?:will|may|could) be issued\b/i;
 /** And the shouted ones after them: "TAKE COVER NOW!" */
 const SHOUTED = /^[A-Z][A-Z ,'-]+!$/;
 /** A hazard that says so itself. */
@@ -27,7 +28,7 @@ const GRAVE = /deadly|life.threatening|catastrophic/i;
 function strongest(text: string): string {
   for (const p of text.split(/\n\s*\n/)) {
     if (!STRONG.test(p.replace(/\s+/g, " ")) || /^\s*(?:\.\.\.|[*•])/.test(p)) continue;
-    const sentences = p.replace(/\s+/g, " ").trim().split(/(?<=[.!])\s+/);
+    const sentences = sentencesOf(p.replace(/\s+/g, " "));
     const from = sentences.findIndex((x) => STRONG.test(x) && !NOT_NOW.test(x));
     if (from < 0) continue;
     let to = from + 1;
