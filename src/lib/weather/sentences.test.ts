@@ -272,6 +272,12 @@ describe("quietHeading", () => {
     const flat = (h: number) => fToC(h < 16 ? 35 : Math.max(29, 35 - h + 15));
     const daily = { tMax: Array<number>(7).fill(fToC(36)), tMin: Array<number>(7).fill(fToC(28)) };
     for (const reading of [34, 35, 36]) for (const h of [8.2, 10.5, 13]) expect(q(h, { daily, hourly: { temp: (x: number) => (x === 13 ? fToC(36) : flat(x)) }, current: { temp: fToC(reading) } })).toMatch(/ Below freezing from 7 PM\.$/);
+    // Far below, its low too.
+    const deep = (h: number) => fToC(h < 16 ? 35 : Math.max(5, 35 - 6 * (h - 15)));
+    expect(q(10.5, { daily: { ...daily, tMin: daily.tMin.map(() => fToC(5)) }, hourly: { temp: deep }, current: { temp: fToC(35) } })).toMatch(/ Below freezing from 4 PM, down to 5° by 8 PM\.$/);
+    // It freezes in the middle of the day and once more at night: not only from the night on.
+    const twice = (h: number) => fToC(h < 11 ? 34 : h <= 17 ? 25 : h < 23 ? 33 : 31);
+    expect(q(9, { daily: { ...daily, tMin: daily.tMin.map(() => fToC(25)) }, hourly: { temp: twice }, current: { temp: fToC(34) } })).toMatch(/ Down to 25° by 11 AM\.$/);
     // A day that does get warmer has its high.
     expect(q(8.2, { daily: { ...daily, tMax: daily.tMax.map(() => fToC(45)) }, hourly: { temp: (x: number) => (x === 13 ? fToC(45) : flat(x)) }, current: { temp: fToC(35) } })).toMatch(/45° by 1 PM\.$/);
   });
@@ -700,7 +706,7 @@ describe("a few hundred odd forecasts", () => {
       english.forEach((e, i) => {
         expect(!!e, `${where}: said in one language only`).toBe(!!spanish[i]);
         for (const x of [e, spanish[i]]) if (x) expect(x, where).not.toMatch(/—|NaN|undefined|null|Infinity|[{}!·]|\.\.|\s{2}|-0°|Invalid/);
-        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/(thunderstorms|freezing rain) .*from .*,/i.test(e) ? 150 : 110);
+        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/(thunderstorms|freezing rain) .*from .*,/i.test(e) ? 150 : 120);
         if (spanish[i]) expect(spanish[i], where).not.toMatch(/\b(rain|snow|dry|by|until|chance|wind|from|the|today|tonight|heavy|light|freezing|thunderstorms|breezy|windy|gusts|strong|sun|tomorrow|or)\b/i);
       });
       // Too old, or not about now.
@@ -793,7 +799,7 @@ describe("a few hundred odd forecasts", () => {
         }
         if (rest.length) {
           count("temperature");
-          const below = /^Below freezing from (.+?)\.?$/.exec(rest.join(" "))?.[1];
+          const below = /^Below freezing from (.+?)(?:, down to .+)?\.?$/.exec(rest.join(" "))?.[1];
           if (below) {
             const ice = units.temp === "F" ? 32 : 0;
             const from = when(below, (y) => H.time.includes(y / 1000) && tempAt(y) < ice);

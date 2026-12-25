@@ -137,10 +137,10 @@ it("a danger has its own time, not that of the rain before it", () => {
   // After a pause too; an unlikely one is possible, ice under 10% goes unsaid.
   expect(say(day({ 3: 61, 4: 61, 6: 66 }))[0]).toMatch(/^Freezing rain from 4 AM, .*rain from about 1 AM\./);
   expect(say(day({ 3: 61, 4: 61, 6: 95 }))[0]).toMatch(/^Thunderstorms from 4 AM, .*rain from about 1 AM\./);
-  // Not only "possible" when a later hour of it is likely.
+  // From its first likely hour, when it has one.
   const rising = day({ 3: 61, 4: 66, 5: 66 });
   const likely = { ...rising, hourly: { ...rising.hourly, precipProb: rising.hourly.precipProb.map((p, i) => (i === 4 ? 25 : p)) } };
-  expect(say(likely)[0]).toMatch(/^Freezing rain from 2 AM, /);
+  expect(say(likely)[0]).toMatch(/^Freezing rain from 3 AM, /);
   expect(say(day({ 3: 66, 4: 61 }))[0]).toMatch(/chance of freezing rain from about 1 AM\./);
   expect(say(turning, "es")[0]).toMatch(/^Lluvia helada desde las 3 a\. ?m\., .*lluvia .*la 1 a\. ?m\./);
 });
