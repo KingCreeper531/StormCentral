@@ -38,3 +38,10 @@ CM1 (github.com/NCAR/CM1), its own supercell case, 120 x 120 km, 40 levels, 4 co
 - **1 km would fit into the day, but isn't worth it.** A model shows nothing truly that is narrower than about six of its squares: 6 km there, 3 km at 500 m. The rotations that count are 1 to 5 km wide. So 1 km would teach what a rotation looks like that is too wide and too weak.
 - Extrapolated from the first minutes, when the storm is still small; a grown one takes longer, not less.
 - **Not tried:** making radar pictures from the run, a graphics card, a smaller box, storms that others have simulated already and published.
+
+## A. The gate's counting code, tried with invented scores (2026-12-25 06:48 UTC, before any network is learned)
+- Idea 6 alone on the 140 days: 199 right marks at 2.7 a day, 86 to come, 98 on the ground, 15 just over. The same as tornado-ahead counted.
+- Invented networks that know nothing (as L and W) end at 198 and 197; an invented one that knows a good deal (as M) at 231, and the gate lets it through.
+- "Distance to the radar" in the gate's tables is to the nearest radar of the list, whether it was working or not.
+- The storm's length is missing for 21 of 100 rows (mostly those with a low chance), so "lone storm" and "line" don't add up to all.
+- While learning, storms and distances are read as in `learn.py`: 40 passes, three starts of three networks each. Nothing of this will be changed after the first real score.
