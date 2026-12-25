@@ -113,6 +113,15 @@ def weight(m):
     return np.where(y, w / w[y].sum(), w / w[~y].sum()) * len(m) / 2
 
 
+def draw(m, folder):
+    """
+    Ordinary half hours were taken unevenly (share.py). A fixed term, added while learning only, takes that up: what the
+    network itself says is then the odds as in life, but for a constant. The examples and their weights stay as they are.
+    """
+    low, high = json.load(open(f"{folder}/share.json"))
+    return -np.log(np.where(m["first"] < 0.05, low, high)).astype(np.float32)
+
+
 def one(a):
     folder, way, out, passes, f = a
     import torch
@@ -126,6 +135,7 @@ def one(a):
     q, side, km = numbers(m, at), beam(m), ((m.km.to_numpy(float) - 75) / 40).astype(np.float32)
     if way == "B":
         q = q[:, :2]
+    extra = draw(m, folder)
     y, w = (m.y == 1).to_numpy(np.float32), weight(m)
     left = np.array([B.fold(d) == f for d in m.day])
     may = np.array([B.apart(d, f) for d in m.day])
@@ -143,12 +153,12 @@ def one(a):
         net.train()
         for k in np.array_split(rng.permutation(learn)[: len(learn) // size * size], len(learn) // size):
             o.zero_grad()
-            l = loss(net(batch(x, at[k], side[k], km[k], looks, rng), torch.from_numpy(q[k])), torch.from_numpy(y[k]), torch.from_numpy(w[k].astype(np.float32)))
+            l = loss(net(batch(x, at[k], side[k], km[k], looks, rng), torch.from_numpy(q[k])) + torch.from_numpy(extra[k]), torch.from_numpy(y[k]), torch.from_numpy(w[k].astype(np.float32)))
             l.backward()
             o.step()
             s.step()
         z = ask(np.flatnonzero(left))
-        v = float((w[left] * (np.logaddexp(0, z) - y[left] * z)).sum() / w[left].sum())
+        v = float((w[left] * (np.logaddexp(0, z + extra[left]) - y[left] * (z + extra[left]))).sum() / w[left].sum())
         log.append(round(v, 4))
         if v < best[0]:
             best = v, e

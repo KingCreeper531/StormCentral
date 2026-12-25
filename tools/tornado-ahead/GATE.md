@@ -88,3 +88,11 @@ Their check found no other mistake: no look too early, folds, weights, direction
 
 ## The networks are learned (2026-12-25 00:43 UTC), nothing of the gate has been scored yet
 `nets/`, five of A and five of B, 25 passes each, the pass with the lowest loss on the left-out fold kept; `control.json`; hashes in `nets/SHA256`. 8,485 of 8,640 moments could be used, 8,141 with all three looks.
+
+## A mistake found after the first scoring, before any count (2026-12-25 00:50 UTC). **Put to the keeper; nothing is counted until it is settled**
+tornado-scans found it from `control.json` and learning days alone, without any truth of the gate. I haven't opened their scores.
+- **What was wrong:** of the ordinary half hours with a first chance of 0.05 and more 50.5 of 100 were taken for learning, of those below only 8.1 (`share.py`). So a low chance looked dangerous. The control said "more likely" the lower the first chance was, for all below about 0.10; in life the share with a tornado to come rises from 2.0 of 100 (0.02 to 0.03) to 15.8 (above 0.4). A and B learned from the same moments. A control that points the wrong way may be too easy to beat, and A may be worse than it could be.
+- **The repair:** while learning, every moment gets a fixed term for how often its kind was taken (minus the logarithm of the share). What is learned is then the odds as in life. Same moments, looks, weights, folds, seeds and passes. The control learned that way rises steadily with the first chance.
+- **Learned again:** A, B and the control, all with that term (`nets2/`). The first ones (`nets/`) are dropped without having been counted, whatever they would have given.
+- **The gate only gets stricter:** wherever A had to be above the control, it now has to be above **both**, the old one and the new one.
+- **Tries:** still two (A and B), because no result of the first ones was seen by anybody.

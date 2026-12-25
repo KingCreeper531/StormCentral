@@ -73,7 +73,7 @@ def count(folder):
     print(f"{len(q)} rows, {(q.y == 1).sum()} with a tornado to come: {q[q.y == 1].who.nunique()} tornadoes on {q[q.y == 1].day.nunique()} days")
     small, big = without_big(q)
 
-    def part(name, r, ways=("A", "B", "control")):
+    def part(name, r, ways=("A", "B", "control", "control_old")):
         print(f"\n{name}: {(r.y == 1).sum()} yes, {(r.y == 0).sum()} no")
         got = {w: say(f"  {w}", r, r[w]) for w in ways}
         d = got["A"][1] - got["control"][1]
@@ -88,9 +88,9 @@ def count(folder):
         "55 or more": A[0] >= 55,
         "99% range above 50": np.percentile(A[1], 0.5) > 50,
         "above 50 without the three biggest days": rest["A"][0] > 50,
-        "above the control": A[0] > C[0],
-        "above the control without the three biggest days": rest["A"][0] > rest["control"][0],
-        "above the control with all three looks": three["A"][0] > three["control"][0],
+        "above both controls": A[0] > max(C[0], all_["control_old"][0]),
+        "above both controls without the three biggest days": rest["A"][0] > max(rest["control"][0], rest["control_old"][0]),
+        "above both controls with all three looks": three["A"][0] > max(three["control"][0], three["control_old"][0]),
     }
     print()
     for k, v in met.items():

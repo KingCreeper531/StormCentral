@@ -11,6 +11,7 @@ import sys
 import numpy as np
 
 import learn as L
+import pairs as P
 
 
 def control(m, at):
@@ -21,18 +22,19 @@ def control(m, at):
 
 if __name__ == "__main__":
     import torch
-    from sklearn.linear_model import LogisticRegression
 
     torch.set_num_threads(4)
     if sys.argv[1] == "line":
         a, _, at = L.moments(sys.argv[2])
-        line = LogisticRegression(C=1.0, max_iter=1000).fit(control(a, at), a.y == 1, sample_weight=L.weight(a))
-        json.dump([*line.coef_[0].tolist(), float(line.intercept_[0])], open(f"{sys.argv[3]}/control.json", "w"))
+        # The draw's fixed term goes in while learning, as for the networks; path 1's own small regression does that.
+        w = P.logit_fit(control(a, at), (a.y == 1).to_numpy(float), L.weight(a), L.draw(a, sys.argv[2]).astype(float), 1.0)
+        json.dump(w.tolist(), open(f"{sys.argv[3]}/control.json", "w"))
         raise SystemExit
     nets, folder = sys.argv[1:]
     w = np.array(json.load(open(f"{nets}/control.json")))
     m, x, at = L.moments(folder)
-    out = m.assign(control=control(m, at) @ w[:-1] + w[-1], looks=(at >= 0).sum(1))
+    old = np.array(json.load(open(f"{nets}/control-old.json")))  # the control as it was first learned, without the draw's term
+    out = m.assign(control=control(m, at) @ w[:-1] + w[-1], control_old=control(m, at) @ old[:-1] + old[-1], looks=(at >= 0).sum(1))
     q, side, km = L.numbers(m, at), L.beam(m), ((m.km.to_numpy(float) - 75) / 40).astype(np.float32)
     for way, looks, n in (("A", 3, 4), ("B", 1, 2)):
         files = sorted(glob.glob(f"{nets}/{way}?.pt"))
