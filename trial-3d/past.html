@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Past tornado</title>
+<link rel="stylesheet" href="/maplibre-gl.css">
+<style>
+:root{--page:#0e0f11;--s2:#16181b;--line:#33373d;--ink:#ececed;--ink2:#a8acb3;--accent:#5b9cf6}
+:root[data-look=light]{--page:#fff;--s2:#f2f3f5;--line:#d3d7dd;--ink:#16181b;--ink2:#4d545e;--accent:#1f62c4}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:1rem/1.45 ui-sans-serif,system-ui,sans-serif;background:var(--page);color:var(--ink);display:grid;grid-template-columns:23.5rem 1fr}
+#side{overflow:auto;padding:1.1rem 1.1rem 2rem;border-right:1px solid var(--line)}#map{height:100%;min-width:0}
+h1{font-size:1.25rem;line-height:1.25;margin:0 0 .2rem}h2{font-size:1rem;margin:1.3rem 0 .4rem}p{margin:.35rem 0}.q{color:var(--ink2)}.small{font-size:.875rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.15rem .8rem;margin:.7rem 0}dt{color:var(--ink2)}dd{margin:0}
+.today{border:1px solid var(--line);border-radius:6px;padding:.55rem .7rem;margin:.8rem 0;background:var(--s2)}
+input[type=range]{width:100%;height:2.2rem;accent-color:var(--accent)}output{display:block;font-size:1.05rem;font-weight:600}
+ul.key{list-style:none;padding:0;margin:.3rem 0}ul.key li{display:flex;gap:.6rem;align-items:center;padding:.12rem 0}.key i{width:1.5rem;height:1rem;border-radius:3px;border:1px solid var(--line);flex:none}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.7rem 0}button{font:inherit;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:6px;padding:.4rem .75rem;min-height:2.6rem}button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.here{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000}.here b{position:absolute;left:28px;top:-3px;white-space:nowrap;font:600 14px system-ui;color:#fff;background:#0e0f11;border:1px solid #fff;border-radius:4px;padding:2px 6px}
+.maplibregl-popup-content{color:#16181b;font:14px/1.4 system-ui}
+@media(max-width:760px){body{display:block;height:auto}#map{height:56vh;position:sticky;top:0;z-index:1}#side{border:0;overflow:visible}body{display:flex;flex-direction:column}#map{order:-1;flex:none}}
+</style><body><main id="side"></main><div id="map" role="region" aria-label="Map of the tornado's path"></div><script type="module" src="/past.js"></script></body></html>
