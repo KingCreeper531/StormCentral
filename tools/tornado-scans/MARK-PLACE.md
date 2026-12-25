@@ -1,6 +1,6 @@
 # Can a mark stand in a better place?
 
-An experiment, not a warning. **Draft, 2026-12-25, before any scan was read for it. It holds once the keeper has answered.** Asked for by the parent session after `tornado-ahead` had sorted idea 6's wrong marks (WRONG-MARKS.md there): 19 of 179 stood at the wrong neighbor, 8 just outside 10 km, 4 were a little early.
+An experiment, not a warning. **Final, 2026-12-25, 03:37 UTC, agreed with the keeper and pushed before any scan was read for it.** Asked for by the parent session after `tornado-ahead` had sorted idea 6's wrong marks (WRONG-MARKS.md there): 19 of 179 stood at the wrong neighbor, 8 just outside 10 km, 4 were a little early.
 
 **Question.** Idea 6's chance stays as it is. Does the rotation measured in the newest scan say better where its mark should stand, and how it should move?
 
@@ -37,3 +37,12 @@ Right marks at 2.7 a day on the 140 days, new minus idea 6, by the common `gain.
 ProbTor's marks get the same rule beside it. **Whatever comes out is a gain of the place, not of the forecast** (GAIN.md, point 6).
 
 **Expected:** rather a no. 10 is a third of the ceiling, and every wrong move costs a right mark.
+
+## Added by the keeper (03:35 UTC, before any scan was read); it counts where it differs from the above
+1. **A pass on the 140 days is a lead, not a gain.** Idea 6 was picked there, and this idea was made to mend exactly those marks. It would be for the version after this one, with one count of its own on the 280 days (99.5% range).
+2. **Places.** The measured rotation is the real place and isn't moved by `at_tornado`. The base stands at `at_tornado`'s place. Both files are made that way and `gain.py` runs without `--listed`. First the base has to give 199 of 378 again.
+3. **Only what was there:** a scan counts from its last ray plus 15 seconds (and its files) plus 40 seconds. The rotation is carried from the scan's time to the mark's with the motion known then. Without a rotation in the newest scan: the old place.
+4. **The stop, as a number:** on the learning days, on left-out folds, the one version needs at least **3 more right marks on 100 marks** and at least 5 of 100 more than today's right ones. Less, and the 140 days stay unopened.
+5. **c)** is decided by its own count here. But if `tornado-ahead`'s gate on the size of the rotation (TIGHT.md) fails, c) is dropped.
+6. The level is set anew for 2.7 marks a day on both sides.
+7. Today's rebuild of TORP stays out of this.
