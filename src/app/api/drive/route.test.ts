@@ -49,6 +49,14 @@ describe("/api/drive", () => {
     }
   });
 
+  it("answers without warnings when none could be had, and says that nothing was looked at", async () => {
+    vi.stubGlobal("fetch", async () => Response.json(ANSWER));
+    loadNws.mockRejectedValue(new Error("down"));
+    expect(await (await ask(q)).json()).toMatchObject({ incomplete: true, checked: null });
+    loadNws.mockResolvedValue({ alerts: [], missing: [] });
+    expect((await (await ask(q)).json()).checked).toBeGreaterThan(0);
+  });
+
   it("says what's wrong", async () => {
     loadNws.mockResolvedValue({ alerts: [], missing: [] });
     vi.stubGlobal("fetch", async () => Response.json({ error: "no way" }, { status: 404 }));

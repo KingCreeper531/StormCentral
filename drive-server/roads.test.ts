@@ -104,4 +104,11 @@ describe("the way over the roads", () => {
     expect(w.line[0]![2]).toBeGreaterThan(1000);
     expect(roads.way(place(-99.5, 41), place(-97))).toBeNull();
   });
+
+  it("finds the roads of an area by their lines", () => {
+    const north = (line: [number, number][]) => line.some(([lat]) => lat > 40.2);
+    const found = roads.edgesWhere([[39, -101, 41, -96]], north);
+    expect(refs(roads.way(place(-100), place(-97), found))).toEqual(["US 1", "US 2", "US 3"]);
+    expect(roads.edgesWhere([[30, -101, 31, -96]], () => true).size).toBe(0);
+  });
 });

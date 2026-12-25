@@ -54,12 +54,14 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
     fetch(`${SERVER}/drive`, { method: "POST", body: JSON.stringify({ from, to, leave }), signal: AbortSignal.timeout(WAIT_MS), cache: "no-store" })
       .then(async (res) => ({ status: res.status, body: (await res.json()) as DriveAnswer | { error: string } }))
       .catch(() => null),
-    nwsMap(),
+    nwsMap().catch(() => ({ alerts: [], missing: null, asOf: undefined })),
   ]);
   if (!answer) return say(503, "away");
   if ("error" in answer.body) return say(answer.status, answer.body.error);
   const now = trueNow();
   const old = alerts.asOf !== undefined && now - alerts.asOf > OLD_MS;
-  const trip = await makeTrip(answer.body, [from, to], leave, { alerts: alerts.alerts, incomplete: old || alerts.missing === null || alerts.missing.length > 0, checked: alerts.asOf ?? now }, (p) => townNear(p).catch(() => null));
+  // Neither the list nor a single warning: nothing was looked at.
+  const none = alerts.missing === null && !alerts.alerts.length;
+  const trip = await makeTrip(answer.body, [from, to], leave, { alerts: alerts.alerts, incomplete: old || alerts.missing === null || alerts.missing.length > 0, checked: none ? null : (alerts.asOf ?? now) }, (p) => townNear(p).catch(() => null));
   return Response.json(trip, { headers: { "Cache-Control": "no-store" } });
 }

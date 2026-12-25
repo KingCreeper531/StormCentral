@@ -6,10 +6,6 @@ It's off. It needs our own forecast (`forecast-server/`) with `FORECAST_DRIVE=1`
 
 ## Run it
 
-Beside the app, on its server: `NEXT_PUBLIC_DRIVES=on` in `/etc/stormcentral/app.env`, next to the line for our own forecast, and `vps/setup.sh` again. The roads have to be there first: the workflow "Drive roads" makes them.
-
-By hand:
-
 ```sh
 npx esbuild drive-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile=drive.mjs
 FORECAST_DIR=/var/lib/own-forecast DRIVE_ROADS=roads.bin node drive.mjs

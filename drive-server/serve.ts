@@ -11,7 +11,7 @@ import path from "node:path";
 import { runsIn } from "../forecast-server/load";
 import { Run } from "../forecast-server/store";
 import { insideOutline } from "../src/lib/us-outline-exact";
-import { closedEdges, drive, type Question } from "./drive";
+import { closedEdges, drive, edgesAbroad, type Question } from "./drive";
 import { Roads } from "./roads";
 
 const DIR = path.resolve(process.env.FORECAST_DIR ?? "./forecast-data");
@@ -82,6 +82,7 @@ async function main() {
   setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
   const roads = await Roads.open(ROADS);
   const closed = closedEdges(roads);
+  const abroad = edgesAbroad(roads);
   const empty = closed.filter((c) => !c.edges.size).map((c) => c.closure.name);
   if (empty.length) console.error(`No road found for the winter closure of ${empty.join(", ")}: a way may go over it`);
   await look();
@@ -97,7 +98,7 @@ async function main() {
       if (!insideOutline(q.from.lat, q.from.lon) || !insideOutline(q.to.lat, q.to.lon)) return answer(res, 422, { error: "outside" });
       if (waiting >= LINE) return answer(res, 503, { error: "busy" });
       waiting++;
-      const mine = turn.then(() => (res.destroyed ? null : drive(q as Question, roads, closed, recent())));
+      const mine = turn.then(() => (res.destroyed ? null : drive(q as Question, roads, closed, abroad, recent())));
       turn = mine.catch(() => {});
       try {
         const got = await mine;

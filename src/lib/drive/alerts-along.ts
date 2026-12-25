@@ -7,6 +7,7 @@
  * It's quick because each outline's edges are kept by latitude, in strips, so a piece is only held against those beside
  * it. The tests hold it against looking every 100 m with all edges.
  */
+import { endsAt } from "../alerting/told";
 import type { WeatherAlert } from "../api/types";
 
 /** Where the drive is after how many seconds and kilometres. */
@@ -158,12 +159,8 @@ const timeOf = (s: string | null | undefined, or: number) => {
   return Number.isFinite(t) ? t : or;
 };
 
-/**
- * When an alert ends (epoch ms), Infinity when nobody has said. A river's flood is out "until further notice": its
- * `expires` is only when that message runs out, and it's sent again before. Taken for the end, such a warning was gone
- * from every drive a day ahead. An end that can't be read counts as none, never as over.
- */
-export const endOf = (a: Pick<WeatherAlert, "event" | "ends" | "expires">): number => (!a.ends && /^Flood (Warning|Advisory)$/.test(a.event) ? Infinity : timeOf(a.ends ?? a.expires, Infinity));
+/** When an alert ends (epoch ms), Infinity until further notice (alerting/told.ts). An end that can't be read counts as none, never as over. */
+export const endOf = (a: WeatherAlert): number => endsAt(a) || Infinity;
 
 /** How far off the time at a place may be, either way: half an hour, and more the longer they've been driving. */
 export const slackMs = (seconds: number) => Math.max(30 * 60_000, seconds * 1000 * 0.2);

@@ -221,6 +221,25 @@ export class Roads {
     return [...this.edgesAround(lat, lon, 1)].filter((e) => (!refs.length || refs.includes(this.refs[this.p.ref[e]!]!)) && this.nearest(e, lat, lon)[0] <= km);
   }
 
+  /** Every edge in the squares that touch one of these boxes whose line passes a test. */
+  edgesWhere(boxes: readonly (readonly [south: number, west: number, north: number, east: number])[], test: (line: [lat: number, lon: number][]) => boolean): Set<number> {
+    const { ck, cs, ce } = this.p;
+    const looked = new Set<number>();
+    const out = new Set<number>();
+    ck.forEach((id, c) => {
+      const lat = SOUTH + Math.floor(id / ROW) / CELLS;
+      const lon = WEST + (id % ROW) / CELLS;
+      if (!boxes.some(([s, w, n, e]) => lat <= n && lat + 1 / CELLS >= s && lon <= e && lon + 1 / CELLS >= w)) return;
+      for (let i = cs[c]!; i < cs[c + 1]!; i++) {
+        const e = ce[i]!;
+        if (looked.has(e)) continue;
+        looked.add(e);
+        if (test(this.lineOf(e))) out.add(e);
+      }
+    });
+    return out;
+  }
+
   /** The edges a place is joined to the roads by. */
   private joined(lat: number, lon: number, shut: ReadonlySet<number>) {
     for (const r of [1, 2, 4, 8, 14]) {

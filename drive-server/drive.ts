@@ -2,7 +2,9 @@
 import zoneOf from "@photostructure/tz-lookup";
 import type { Run } from "../forecast-server/store";
 import { DEPARTURES, type DriveAnswer } from "../src/lib/drive/answer";
+import { isAbroad } from "../src/lib/drive/abroad";
 import { type Closure, closedOn, CLOSURES, NEAR_KM } from "../src/lib/drive/closures";
+import { BORDERS } from "../src/lib/us-outline-exact";
 import type { Roads, Way } from "./roads";
 import { weatherAt } from "./weather";
 
@@ -22,6 +24,9 @@ export interface Question {
 /** The edges of each closure, found once. */
 export const closedEdges = (roads: Roads, closures: readonly Closure[] = CLOSURES) =>
   closures.map((c) => ({ closure: c, edges: new Set(c.at.flatMap(([lat, lon]) => roads.edgesNear(lat, lon, NEAR_KM, c.refs))) }));
+
+/** The roads of Canada and Mexico in the file, found once (a second's work): nobody warns there, and a trip in the US crosses no border. */
+export const edgesAbroad = (roads: Roads) => roads.edgesWhere(BORDERS, isAbroad);
 
 /** Which points of a line stand for it: the first, one each ten minutes, and the last. */
 export function placesOn(line: Way["line"], every = EVERY_S): number[] {
@@ -48,15 +53,15 @@ export function filled(line: Way["line"], every = EVERY_S / 2): Way["line"] {
   return out;
 }
 
-export async function drive(q: Question, roads: Roads, closed: ReturnType<typeof closedEdges>, runs: readonly Run[]): Promise<DriveAnswer | "too long" | null> {
+export async function drive(q: Question, roads: Roads, closed: ReturnType<typeof closedEdges>, abroad: ReadonlySet<number>, runs: readonly Run[]): Promise<DriveAnswer | "too long" | null> {
   // By the day of leaving and the next: a pass may close in between.
   const shut = closed.filter(({ closure }) => closedOn(closure, q.leave) || closedOn(closure, q.leave + 24 * HOUR));
-  const edges = new Set(shut.flatMap((c) => [...c.edges]));
+  const edges = new Set([...abroad, ...shut.flatMap((c) => [...c.edges])]);
   const way = roads.way(q.from, q.to, edges);
   if (!way) return null;
   if (way.seconds > LONGEST_S) return "too long";
   // What the quickest way would be in summer, to say what this one goes around.
-  const summer = edges.size ? roads.way(q.from, q.to) : null;
+  const summer = edges.size > abroad.size ? roads.way(q.from, q.to, abroad) : null;
   const around = summer && summer.seconds < way.seconds - 60 ? shut.filter(({ closure }) => summer.line.some(([lat, lon]) => closure.at.some(([a, b]) => Math.abs(a - lat) < 0.03 && Math.abs(b - lon) < 0.04))).map(({ closure }) => closure.name) : [];
   const line = filled(way.line);
   const at = placesOn(line);

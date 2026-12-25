@@ -1,0 +1,69 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { Stretch, StretchAlert, Trip, TripWarning } from "@/lib/drive/trip";
+import { TripView } from "./drive-page";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/drive", useRouter: () => ({ push: () => {} }) }));
+
+const NOW = Date.UTC(2026, 4, 24, 20);
+const HOUR = 3_600_000;
+const stretch = (from: number, warned: StretchAlert[] = []): Stretch => ({ from, to: from + 1800, fromKm: from / 40, toKm: from / 40 + 45, start: "Norman, OK", end: "Moore, OK", zone: "America/Chicago", kinds: [], iceNearby: false, low: 20, high: 24, warned });
+const calm: Trip = {
+  leave: NOW, seconds: 3600, km: 90, roads: ["I 35"], off: [0, 0], around: [], unchecked: [], zones: ["America/Chicago", "America/Chicago"], stretches: [stretch(0), stretch(1800)], worst: null, cold: false, thunderUnknown: false, run: NOW - 3 * HOUR,
+  warnings: [], now: [], incomplete: false, abroad: [], checked: NOW, times: Array.from({ length: 13 }, (_, i) => ({ leave: NOW + i * HOUR, score: i ? 0 : 12, warned: false })), better: 1,
+};
+const warning = (event: string, act: boolean): TripWarning => ({ event, act, ends: NOW + HOUR, zone: "America/Chicago", parts: [{ from: 45, to: 90 }] });
+const on = (event: string, act: boolean, then = true): StretchAlert => ({ event, act, then, whole: true });
+const draw = (trip: Partial<Trip>, now = NOW) => renderToStaticMarkup(createElement(TripView, { trip: { ...calm, ...trip }, from: "Norman, OK", to: "Dallas, TX", now, onLeave: () => {}, onAgain: () => {} })).replace(/&#x27;/g, "'");
+/** What may only stand there when every warning is known and none is out. */
+const NONE = /has no warnings, watches or advisories out|The forecast has no ice/;
+const BETTER = /Leaving at .* instead|clearly less bad/;
+const GO = /No other time in the next 12 hours is clearly better|None of the times the forecast reaches/;
+
+describe("the weather along a drive", () => {
+  it("says none, and which time is better, when everything is known", () => {
+    expect(draw({})).toMatch(NONE);
+    expect(draw({})).toMatch(BETTER);
+    expect(draw({})).not.toMatch(/var\(--color-(warn|caution)\)/);
+  });
+
+  it("never when some warnings couldn't be checked, none could, the way leaves the country, or the list is more than 10 minutes old", () => {
+    for (const [trip, now, why] of [[{ incomplete: true }, NOW, /Some warnings couldn't be checked/], [{ incomplete: true, checked: null }, NOW, /The warnings couldn't be checked\./], [{ abroad: ["Canada"] }, NOW, /Part of the way is in Canada/], [{}, NOW + 11 * 60_000, /The warnings are from/]] as [Partial<Trip>, number, RegExp][])
+      for (const better of [1, null]) {
+        const html = draw({ ...trip, better }, now);
+        expect(html).toMatch(why);
+        expect(html).toMatch(/one may also be out where none is shown/);
+        for (const calmWords of [NONE, BETTER, GO]) expect(html).not.toMatch(calmWords);
+        // Before the forecast.
+        expect(html.indexOf("Warnings where you'd be")).toBeLessThan(html.indexOf("Norman, OK to Dallas, TX"));
+      }
+    expect(draw({ incomplete: true, checked: null })).not.toMatch(/Checked at/);
+  });
+
+  it("draws a stretch under a warning in its own colour, with its name and without calm words", () => {
+    const html = draw({ warnings: [warning("Tornado Warning", true)], stretches: [stretch(0), stretch(1800, [on("Tornado Warning", true)])], better: null });
+    const rows = html.split("<ol>")[1]!.split("<li").slice(1);
+    expect(rows[0]).toMatch(/No rain, snow or ice/);
+    expect(rows[1]).toMatch(/background:var\(--color-warn\).*Tornado Warning/);
+    expect(rows[1]).not.toMatch(/No rain, snow or ice|color-line-strong/);
+    expect(html).not.toMatch(NONE);
+    expect(draw({ stretches: [stretch(0, [on("Winter Storm Warning", false)]), stretch(1800)] })).toMatch(/background:var\(--color-caution\)/);
+  });
+
+  it("gives no go-ahead while a tornado warning is out on the way, whenever they'd be there", () => {
+    for (const better of [1, null]) {
+      const html = draw({ now: [warning("Tornado Warning", true)], stretches: [stretch(0), stretch(1800, [on("Tornado Warning", true, false)])], better: null, times: calm.times.map((x) => ({ ...x, score: better ? x.score : 0 })) });
+      expect(html).toMatch(/Tornado Warning, right now/);
+      expect(html).toMatch(/A warning to act on is out/);
+      for (const calmWords of [NONE, BETTER, GO]) expect(html).not.toMatch(calmWords);
+    }
+  });
+
+  it("marks a time of leaving under a warning, whatever its bar shows", () => {
+    const html = draw({ warnings: [warning("Winter Storm Warning", false)], better: null, times: calm.times.map((x, i) => ({ ...x, score: 0, warned: i < 3 })) });
+    expect(html.match(/warnings, watches or advisories in effect</g) ?? html.match(/warnings, watches or advisories in effect/g)).toHaveLength(3);
+    expect(html).toMatch(/whatever the bar shows/);
+    expect(html).toMatch(/By the forecast alone, no other time is clearly better/);
+  });
+});

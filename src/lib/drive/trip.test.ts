@@ -22,7 +22,7 @@ function answer(kinds: number[][], extra: Partial<DriveAnswer> = {}): DriveAnswe
 }
 const alert = (event: string, from: number, to: number, extra: Partial<WeatherAlert> = {}) => {
   const [w, e] = [-122 + from * 0.21, -122 + to * 0.21];
-  return { id: `${event}${from}`, event, effective: new Date(LEAVE - HOUR).toISOString(), expires: new Date(LEAVE + 9 * HOUR).toISOString(), ends: null, geometry: { type: "Polygon", coordinates: [[[w, 46.5], [e, 46.5], [e, 47.5], [w, 47.5], [w, 46.5]]] }, ...extra } as WeatherAlert;
+  return { id: `${event}${from}`, event, tags: [], description: "", headline: null, lean: true, effective: new Date(LEAVE - HOUR).toISOString(), expires: new Date(LEAVE + 9 * HOUR).toISOString(), ends: null, geometry: { type: "Polygon", coordinates: [[[w, 46.5], [e, 46.5], [e, 47.5], [w, 47.5], [w, 46.5]]] }, ...extra } as WeatherAlert;
 };
 const town = ({ lon }: { lon: number }) => Promise.resolve(`T${Math.round((lon + 122) / 0.21)}`);
 const make = (a: DriveAnswer, alerts: WeatherAlert[] = [], incomplete = false) => makeTrip(a, doors(a), LEAVE, { alerts, incomplete, checked: LEAVE }, town);
@@ -126,6 +126,42 @@ describe("a trip", () => {
     expect(t.now.map((w) => [w.event, w.act])).toEqual([["Tornado Warning", true]]);
   });
 
+  describe("a stretch under an alert", () => {
+    const calm = answer([[0, 0, 0, 0, 0, 0]]);
+    it("says so, at every stretch it lies over and no other, however calm the forecast", async () => {
+      const t = await make(answer([[rain, rain, 0, 0, snow, snow]]), [alert("Winter Storm Warning", 2.2, 5)]);
+      expect(t.stretches!.map((s) => s.warned)).toEqual([[], [{ event: "Winter Storm Warning", act: false, then: true, whole: false }], [{ event: "Winter Storm Warning", act: false, then: true, whole: true }]]);
+    });
+    it("has the ones to act on first, and one that will be over by then as out right now", async () => {
+      const over = { expires: new Date(LEAVE + 0.2 * HOUR).toISOString() };
+      const far = answer([Array.from({ length: 20 }, () => 0)]);
+      const t = await make(far, [alert("Winter Storm Warning", 0, 19), alert("Tornado Warning", 17, 18, over)]);
+      expect(t.stretches![0]!.warned).toEqual([{ event: "Tornado Warning", act: true, then: false, whole: false }, { event: "Winter Storm Warning", act: false, then: true, whole: true }]);
+    });
+    it("knows an emergency by its name", async () => {
+      const t = await make(calm, [alert("Tornado Warning", 1, 2, { tags: ["TORNADO EMERGENCY"] }), alert("Tornado Warning", 3, 4)]);
+      expect([t.now, t.warnings].map((l) => l.map((w) => w.event))).toEqual([["Tornado Emergency", "Tornado Warning"], ["Tornado Emergency", "Tornado Warning"]]);
+    });
+    it("holds at the doors too, where the way has no length", async () => {
+      const box = (lat: number, lon: number) => ({ geometry: { type: "Polygon", coordinates: [[[lon - 0.02, lat - 0.02], [lon + 0.02, lat - 0.02], [lon + 0.02, lat + 0.02], [lon - 0.02, lat + 0.02], [lon - 0.02, lat - 0.02]]] } }) as Partial<WeatherAlert>;
+      for (const at of [box(47.4, -122), box(46.6, -121.58)]) {
+        const t = await makeTrip(answer([[0, 0, 0]]), [{ lat: 47.4, lon: -122 }, { lat: 46.6, lon: -121.58 }], LEAVE, { alerts: [alert("Tornado Warning", 0, 1, at)], incomplete: false, checked: LEAVE }, town);
+        expect(t.stretches!.flatMap((s) => s.warned.map((w) => w.event))).toEqual(["Tornado Warning"]);
+      }
+    });
+    it("counts orders to leave or to stay in, a surge and a hurricane as something to act on now", async () => {
+      const events = ["Evacuation Immediate", "Shelter In Place Warning", "Civil Danger Warning", "Hazardous Materials Warning", "Storm Surge Warning", "Hurricane Warning", "Flash Flood Warning", "Snow Squall Warning", "Dust Storm Warning", "Dam Break Emergency"];
+      expect((await make(calm, events.map((e) => alert(e, 0, 5)))).now.map((w) => w.event).sort()).toEqual([...events].sort());
+      expect((await make(calm, ["Winter Storm Warning", "Tornado Watch", "Flood Warning"].map((e) => alert(e, 0, 5)))).now).toEqual([]);
+    });
+  });
+
+  it("says when the way goes through another country", async () => {
+    const angle = await makeTrip(answer([[0, 0]]), [{ lat: 48.9, lon: -95.31 }, { lat: 49.37, lon: -95.15 }], LEAVE, { alerts: [], incomplete: false, checked: LEAVE }, town);
+    expect(angle.abroad).toEqual(["Canada"]);
+    expect((await make(answer([[0, 0]]))).abroad).toEqual([]);
+  });
+
   describe("leaving later", () => {
     const bad = [snow, snow, snow, 0];
     const good = [0, 0, rain, 0];
@@ -137,6 +173,11 @@ describe("a trip", () => {
       expect((await make(answer([bad, bad, good]), [alert("Tornado Watch", 0, 1)])).better).toBeNull();
       // Over before the third hour, with half an hour to spare.
       expect((await make(answer([bad, bad, good]), [alert("Winter Storm Warning", 0, 1, { expires: new Date(LEAVE + 1.4 * HOUR).toISOString() })])).better).toBe(2);
+    });
+    it("is never better while a warning to act on is out on the way, or part of it isn't looked at", async () => {
+      const soonOver = { expires: new Date(LEAVE + 0.3 * HOUR).toISOString() };
+      expect((await make(answer([bad, bad, good]), [alert("Tornado Warning", 0, 1, soonOver)])).better).toBeNull();
+      expect((await makeTrip(answer([bad, bad, good]), [{ lat: 48.9, lon: -95.31 }, { lat: 49.37, lon: -95.15 }], LEAVE, { alerts: [], incomplete: false, checked: LEAVE }, town)).better).toBeNull();
     });
     it("is never better because thunderstorms aren't forecast that far", async () => {
       const storm = [KINDS.thunder, KINDS.thunder, KINDS.thunder, KINDS.thunder];

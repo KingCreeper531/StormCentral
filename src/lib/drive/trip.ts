@@ -1,7 +1,9 @@
 /** A trip as the page shows it, from what the drive server and the warnings say. Pure; the names of towns are put in by who has them. */
 import type { WeatherAlert } from "../api/types";
-import { alertCategory } from "../alerts";
+import { alertCategory, calledEvent } from "../alerts";
 import type { LatLon } from "../geo";
+import { slabLevel } from "../warning-advice";
+import { abroadOn } from "./abroad";
 import { alertsAlong, type AlertAlong, type DrivePoint, endOf, hasOutline } from "./alerts-along";
 import type { DriveAnswer } from "./answer";
 import { closedOn, NOT_PLACED } from "./closures";
@@ -24,6 +26,17 @@ export interface Stretch {
   /** °C */
   low: number | null;
   high: number | null;
+  /** The alerts on it, worst first: never drawn or told like a stretch without one, whatever the forecast has. */
+  warned: StretchAlert[];
+}
+
+export interface StretchAlert {
+  event: string;
+  act: boolean;
+  /** In effect when they'd be there; otherwise only right now. */
+  then: boolean;
+  /** On all of the stretch, not only a part. */
+  whole: boolean;
 }
 
 export interface TripWarning {
@@ -64,15 +77,19 @@ export interface Trip {
   now: TripWarning[];
   /** Some warnings couldn't be had: then none of the lists says that there are no others. */
   incomplete: boolean;
-  /** When the warnings were last looked at (epoch ms). */
-  checked: number;
+  /** Countries the way goes through where nobody's warnings are looked at. As with `incomplete`, no list is the whole one then. */
+  abroad: ("Canada" | "Mexico")[];
+  /** When the warnings were last looked at (epoch ms); null when they couldn't be at all. */
+  checked: number | null;
   /** Leaving an hour later each: how bad the forecast is on the way (null where it doesn't reach, or not for thunderstorms when those count), and whether a warning, watch or advisory is in effect. */
   times: { leave: number; score: number | null; warned: boolean }[];
-  /** The first of those that is clearly better and has nothing in effect on the way. */
+  /** The first of those that is clearly better and has nothing in effect on the way. None while a warning to take cover from is out on it, or some couldn't be checked. */
   better: number | null;
 }
 
-const ACT = /^(Tornado|Severe Thunderstorm|Extreme Wind|Flash Flood|Snow Squall|Dust Storm|Storm Surge|Hurricane|Tsunami) (Warning|Emergency)$/;
+/** To act on at once beside what the app shows in red or orange everywhere (`slabLevel`): what runs longer, and what isn't weather but closes the road. */
+const ACT = /^(Storm Surge|Hurricane|Typhoon|Tsunami|Avalanche|Civil Danger|Earthquake|Fire|Hazardous Materials|Law Enforcement|Nuclear Power Plant|Radiological Hazard|Shelter In Place|Volcano) Warning$|^Evacuation Immediate$/;
+const isAct = (a: WeatherAlert) => slabLevel(a) !== null || ACT.test(a.event);
 /** On the beach, in the garden or in the lungs. The page says that these aren't listed, and neither are other statements: change both together. */
 const NOT_ON_ROADS = /Rip Current|Beach|Surf|Frost|Freeze|Air Quality|Low Water/;
 /** Statements by name only: about floods and storms, or what closes roads. */
@@ -98,9 +115,10 @@ function byName(found: AlertAlong[], zoneAt: (km: number) => string): TripWarnin
   for (const { alert, parts } of found) {
     const until = endOf(alert);
     const ends = Number.isFinite(until) ? until : null;
-    const key = `${alert.event}|${ends}`;
+    const event = calledEvent(alert);
+    const key = `${event}|${ends}`;
     const same = out.get(key);
-    if (!same) out.set(key, { event: alert.event, act: ACT.test(alert.event), ends, zone: zoneAt(parts[0]!.from), parts: parts.map((p) => ({ ...p })) });
+    if (!same) out.set(key, { event, act: isAct(alert), ends, zone: zoneAt(parts[0]!.from), parts: parts.map((p) => ({ ...p })) });
     else same.parts.push(...parts.map((p) => ({ ...p })));
   }
   for (const w of out.values()) {
@@ -115,6 +133,23 @@ function byName(found: AlertAlong[], zoneAt: (km: number) => string): TripWarnin
   }
   const rank = (w: TripWarning) => (w.act ? 0 : /Warning|Emergency/.test(w.event) ? 1 : /Advisory/.test(w.event) ? 2 : 3);
   return [...out.values()].sort((a, b) => rank(a) - rank(b) || a.parts[0]!.from - b.parts[0]!.from);
+}
+
+/** The alerts over a stretch of the way, each name once. `last`: the stretch the way ends with. */
+function alertsOn({ fromKm, toKm }: Pick<Stretch, "fromKm" | "toKm">, last: boolean, there: TripWarning[], now: TripWarning[]): StretchAlert[] {
+  const out = new Map<string, StretchAlert>();
+  for (const [list, then] of [[there, true], [now, false]] as const)
+    for (const { event, act, parts } of list) {
+      // One at the very door has no length: its place is the first or the last stretch.
+      const on = parts.filter((p) => (p.from < toKm && p.to > fromKm) || (p.from <= fromKm && p.to >= fromKm) || (last && p.to >= toKm));
+      if (!on.length) continue;
+      const whole = on.some((p) => p.from <= fromKm + 1 && p.to >= toKm - 1);
+      const same = out.get(event);
+      if (!same) out.set(event, { event, act, then, whole });
+      else if (same.then === then) same.whole ||= whole;
+    }
+  // "Now" comes after "then": those to act on first all the same.
+  return [...out.values()].sort((a, b) => Number(b.act) - Number(a.act));
 }
 
 /** What stands for a place when places are joined: its worst kind. */
@@ -136,7 +171,7 @@ export function joined(bits: readonly number[]): [first: number, last: number][]
 export interface WarningsNow {
   alerts: readonly WeatherAlert[];
   incomplete: boolean;
-  checked: number;
+  checked: number | null;
 }
 
 /** The second: the places somebody asked for, which may lie far from the first and last road there is. */
@@ -156,7 +191,9 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   const there = along(leave);
   // As if they were everywhere at once, now.
   const still = whole.map(([lat, lon, , km]) => [lat, lon, 0, km] as DrivePoint);
-  const now = alertsAlong(still, warnings.checked, alerts.filter((a) => ACT.test(a.event)));
+  const now = byName(alertsAlong(still, warnings.checked ?? leave, alerts.filter(isAct)), zoneAt);
+  const then = byName(there, zoneAt);
+  const abroad = abroadOn(whole);
 
   const cold = !!weather && (weather.temp.some((v) => v === null || v <= COLD) || weather.kinds[0]!.some((b) => kindsOf(b).some((k) => k === "iceLikely" || k === "icePossible")));
   const beyondThunder = (at: number) => !!weather && at + answer.seconds * 1000 > weather.run + THUNDER_MS;
@@ -183,7 +220,7 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
         const [start, end] = await Promise.all([town({ lat: a[0], lon: a[1] }), town({ lat: b[0], lon: b[1] })]);
         const low = temps.length ? Math.min(...temps) : null;
         // Of ice both "likely" and "possible" would say the same twice.
-        return { from, to, fromKm, toKm, start, end, zone: places[first]!.zone, kinds: kinds?.filter((k) => !(k === "icePossible" && kinds.includes("iceLikely")) && !(k === "someSnow" && kinds.includes("snow"))) ?? null, iceNearby: !!kinds?.includes("icePossible") && !kinds.includes("iceLikely") && low !== null && low > TOO_WARM, low, high: temps.length ? Math.max(...temps) : null };
+        return { from, to, fromKm, toKm, start, end, zone: places[first]!.zone, kinds: kinds?.filter((k) => !(k === "icePossible" && kinds.includes("iceLikely")) && !(k === "someSnow" && kinds.includes("snow"))) ?? null, iceNearby: !!kinds?.includes("icePossible") && !kinds.includes("iceLikely") && low !== null && low > TOO_WARM, low, high: temps.length ? Math.max(...temps) : null, warned: alertsOn({ fromKm, toKm }, g === groups.length - 1, then, now) };
       }),
     );
     const badness = groups.map(([first, final]) => bits.slice(first, final + 1).reduce((n, b) => n + weigh(b), 0));
@@ -200,7 +237,7 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
       return { leave: at, score: unknown ? null : all.reduce((n, b) => n + weigh(b), 0), warned: (i ? along(at) : there).length > 0 };
     });
     const mine = times[0]!.score;
-    if (mine !== null && mine >= WORTH && !incomplete) {
+    if (mine !== null && mine >= WORTH && !incomplete && !abroad.length && !now.length) {
       const found = times.findIndex((t, i) => i > 0 && t.score !== null && t.score <= mine * CLEARLY && !t.warned);
       if (found > 0) better = found;
     }
@@ -221,9 +258,10 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
     cold,
     thunderUnknown: beyondThunder(leave),
     run: weather?.run ?? null,
-    warnings: byName(there, zoneAt),
-    now: byName(now, zoneAt),
+    warnings: then,
+    now,
     incomplete,
+    abroad,
     checked: warnings.checked,
     times,
     better,
