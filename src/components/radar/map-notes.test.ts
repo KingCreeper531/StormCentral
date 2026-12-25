@@ -48,7 +48,11 @@ describe("a loop that plays, for a screen reader", () => {
     const shown = play([scan, scan, { ...frame, unknown: 0 }, frame]);
     expect(shown.size).toBe(2);
     expect(new Set(page.told).size).toBe(1);
-    expect(page.told[0]).toMatch(/^striped \S+: Striped: what moves/);
+    expect(page.told[0]).toMatch(/^striped \S+: Part of the estimate is unknown\. It may rain there\.$/);
+    page.told = [];
+    page.lang = "es";
+    play([scan, frame]);
+    expect(page.told[0]).toContain("Parte de la estimación es desconocida. Puede llover allí.");
   });
   it("so is what the forecast leaves out, and where it ends", () => {
     play([scan, frame, model], { pastNoaa: true, without: ["alaska"], beside: [{ id: "alaska" }] });
