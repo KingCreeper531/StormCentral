@@ -1,0 +1,41 @@
+import type { BBox } from "../geo";
+import { FLOOD_MIN_ZOOM, type Look } from "./basics";
+import { xOf, yOf, zonesIn } from "./mask";
+import type { Square } from "./squares";
+import { emptyView, type FloodView } from "./view";
+
+/** The squares under a view, with the part of each that's in it. */
+export function squaresIn(b: BBox): { key: string; west: number; north: number; east: number; south: number }[] {
+  const west = xOf(b.west);
+  const east = xOf(b.east);
+  const north = yOf(Math.min(85, b.north));
+  const south = yOf(Math.max(-85, b.south));
+  const out = [];
+  for (let y = Math.floor(north); y < south; y++) {
+    for (let x = Math.floor(west); x < east; x++) {
+      out.push({ key: `${x}/${y}`, west: Math.max(0, west - x), north: Math.max(0, north - y), east: Math.min(1, east - x), south: Math.min(1, south - y) });
+    }
+  }
+  return out;
+}
+
+/** Squares the map never asked for are off in the distance of a tilted map, unless there are no others. */
+export function floodView(bounds: BBox, zoom: number, tilted: boolean, get: (key: string) => Square | undefined, look: Look): FloodView {
+  if (zoom < FLOOD_MIN_ZOOM) return emptyView(look);
+  let zones = 0;
+  let ready = 0;
+  let loading = 0;
+  let failed = 0;
+  let unasked = 0;
+  for (const s of squaresIn(bounds)) {
+    const square = get(s.key);
+    if (square?.cells) {
+      ready++;
+      zones |= zonesIn(square.cells, s.west, s.north, s.east, s.south);
+    } else if (square?.state === "failed" || square?.blank.size) failed++;
+    else if (square) loading++;
+    else unasked++;
+  }
+  const any = ready + failed > 0;
+  return { close: true, zones, loading: loading > 0 || !any, failed: !failed ? "none" : ready + loading ? "some" : "all", far: tilted && any && !loading && unasked > 0, look };
+}
