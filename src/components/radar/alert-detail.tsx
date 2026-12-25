@@ -17,7 +17,7 @@ import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
 import { everywhere, townsIntro } from "@/lib/path-list-words";
-import { anyMinute, biggestFirst, isSoon, mayCome, townTime } from "@/lib/path-words";
+import { anyMinute, isSoon, mayCome, nearestFirst, townTime } from "@/lib/path-words";
 import { type PathTown } from "@/lib/storm-path";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
 import { cn } from "@/lib/utils";
@@ -63,7 +63,7 @@ function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Pl
   );
 }
 
-/** As many towns as fit without a long scroll: the biggest. */
+/** As many towns as fit without a long scroll: the nearest, then the biggest. */
 const MAX_TOWNS = 8;
 
 /** The selected place among the towns in the path: by its name, or right beside it. */
@@ -152,7 +152,7 @@ export function AlertDetail({
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const towns = useStormPathStore((s) => s.towns[a.id]);
   // The place itself has its time above, or in the page's storm tracking.
-  const path = biggestFirst((tracked || eta != null ? towns?.filter((town) => !isPlace(town, loc)) : towns) ?? []);
+  const path = nearestFirst((tracked || eta != null ? towns?.filter((town) => !isPlace(town, loc)) : towns) ?? []);
   const timed = a.motion != null && pathTimed(a.motion, now);
   const clock = (at: number) => (timed ? withArticle(clockIn(timeZone, at, t.locale), t) : null);
   // A replay's warning is over by now, whatever its own moment says.

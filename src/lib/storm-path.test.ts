@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StormMotion } from "./api/types";
 import { destination, haversineKm } from "./geo";
-import { biggestFirst } from "./path-words";
+import { nearestFirst } from "./path-words";
 import { BEHIND_KM, coneHalfKm, samePlaces, stormNow, stormPaths, townsInPath, type PathPlace } from "./storm-path";
 import { pathTimed } from "./storm-path-rules";
 
@@ -95,9 +95,10 @@ describe("townsInPath", () => {
     expect(townsInPath(line, [ahead(-7)], NOW).map((t) => [t.here, Math.round(t.minutes)])).toEqual([[true, 0]]);
   });
 
-  it("puts the biggest towns first where not all can be named, then the soonest", () => {
-    const towns = townsInPath(EAST, [{ ...ahead(10), name: "Village", size: 2 }, { ...ahead(40), name: "City", size: 0 }, { ...ahead(30), name: "Late town" }, { ...ahead(20), name: "Early town" }], NOW);
-    expect(biggestFirst(towns).map((t) => t.name)).toEqual(["City", "Early town", "Late town", "Village"]);
+  it("puts the towns the storm is at first where not all can be named, then those within ten minutes, then the biggest and the soonest", () => {
+    const town = (name: string, size: number, minutes: number, here = false) => ({ name, size, minutes, here, at: NOW + minutes * 60_000, lat: 0, lon: 0 });
+    const towns = [town("City", 0, 40), town("Late town", 1, 30), town("Early town", 1, 20), town("Far village", 2, 11), town("Near village", 2, 10), town("Near town", 1, 10), town("Hamlet", 2, 0, true)];
+    expect(nearestFirst(towns).map((t) => t.name)).toEqual(["Hamlet", "Near town", "Near village", "City", "Early town", "Late town", "Far village"]);
   });
 
   it("gives clock times only from a motion line of the last quarter of an hour", () => {

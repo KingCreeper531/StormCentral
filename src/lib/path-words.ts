@@ -21,5 +21,10 @@ export const anyMinute = (time: string | null, t: Translator): string => (time ?
 /** Beside each town. `time`: as above. */
 export const townTime = (town: Pick<PathTown, "here">, time: string | null, t: Translator): string => (town.here ? t("now") : time ? t("middle about {time}", { time }) : t("any minute"));
 
-/** For a list or a map that can't name them all: the biggest places first, then the soonest. */
-export const biggestFirst = (towns: readonly PathTown[]): PathTown[] => [...towns].sort((a, b) => a.size - b.size || a.minutes - b.minutes);
+/** So near that no bigger town may push it off a list or a map. */
+const NEAR_MIN = 10;
+/** For a list or a map that can't name them all: those the storm is at now, then those it's nearly at, then the biggest and the soonest. */
+export const nearestFirst = (towns: readonly PathTown[]): PathTown[] => {
+  const turn = (x: PathTown) => (x.here ? 0 : x.minutes <= NEAR_MIN ? 1 : 2);
+  return [...towns].sort((a, b) => turn(a) - turn(b) || a.size - b.size || a.minutes - b.minutes);
+};

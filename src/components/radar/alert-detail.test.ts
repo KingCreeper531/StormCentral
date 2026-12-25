@@ -68,13 +68,15 @@ describe("a warning's full text", () => {
       return out;
     };
 
-    it("names the biggest first, those the storm is over as now, and says that they aren't all", () => {
+    it("names those the storm is over first, as now, then the nearest and the biggest, and says that they aren't all", () => {
       const out = html(5, [town("Hamlet", 2, 0, true), town("Bigtown", 0, 30), ...Array.from({ length: 9 }, (_, i) => town(`Middleton ${i}`, 1, 10 + i))]);
       expect(out).toContain("It can be there any minute. The times are for the middle of the storm.");
-      expect(out.indexOf("Bigtown")).toBeLessThan(out.indexOf("Middleton 0"));
+      expect(out.indexOf("Middleton 0")).toBeLessThan(out.indexOf("Bigtown"));
+      expect(out.indexOf("Bigtown")).toBeLessThan(out.indexOf("Middleton 1"));
       expect(out).toContain("middle about 5:08 PM");
       expect(out).toContain("and 3 more");
-      expect(out).not.toContain("Hamlet");
+      // A hamlet the storm is over isn't pushed out by a town half an hour away.
+      expect(out.indexOf("Hamlet")).toBeLessThan(out.indexOf("Middleton 0"));
       expect(out).toContain("Everywhere in the warned area can be hit, not only these places.");
       expect(out).not.toMatch(/in \d+ min/);
       expect(html(5, [town("Hamlet", 2, 0, true)])).toMatch(/Hamlet<\/span><span[^>]*>now</);
