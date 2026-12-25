@@ -17,11 +17,12 @@ Measured 2026-12-25 on open days with `live.py` and the archive's upload times. 
 **One run, 4 cores, loading included:**
 - **Whole country:** 4 and 11 s (9,443 and 20,245 places with something near), 4 to 12 s of one core's work.
 - **200 places drawn by chance:** 2 and 4 s, for the same files. **Saved places don't make the download smaller,** because every file holds the whole country; they save only seconds. So: one run for the country, the app looks up its place.
-- **Memory:** 1.5 GB at most.
+- **Memory:** 1.6 GB at most. **One file at a time on one core: 0.86 GB** (measured, same numbers in), and the run takes 9 and 17 s instead of 4 and 13. 0.3 GB of that is there before anything is loaded: the programs themselves.
+- **Only a thought, not built:** smaller number types for the grids of strokes, flashes and cloud tops would save roughly another 0.1 to 0.2 GB, estimated from their sizes. Then every chance must first be shown to be the same as the frozen version's, or it is another version.
 
 It ran next to the archive in a data centre. A slower line takes longer.
 
-**When it can't say anything:** on the open days 69 of 1,800 times (4 of 100) fell out because radar or strokes were missing or more than 15 minutes late, mostly in long gaps on a few days (2024-07-04: 9 of 12 times). Live it must then say "no number now", never a low one. The counts in `ROUNDS.md` leave these times out for both sides.
+**When it can't say anything:** on the open days 69 of 1,800 times (4 of 100) fell out because radar or strokes were missing or more than 15 minutes late, mostly in long gaps on a few days (2024-07-04: 9 of 12 times). Live it must then say **"no number now", never a low one**. The counts in `ROUNDS.md` leave these times out for both sides.
 **Not tested:** what happens without the satellite; runs at other minutes than 5 past the hour.
 
 **The safety line:** thunder heard means go inside, whatever the number says. A low chance is never "safe".
