@@ -52,6 +52,7 @@ Every try, also the failed ones. Times UTC.
 
   Taken by the rule: not smoothed, 2,000 m. Four of the five counts come nearer to the paper, the tornadic points move away (as feared). Hail and wind were 42.7 here before the repair, not 26 as in the keeper's count; the samples differ, so that gap was smaller than thought. No setting reaches 98 and 92.
 - **Step 2 of the repair, 10:50 UTC: not near the limits, stopped** (RESULT.md). The way taken by the rule (all points, shear inside the rain mask): area 0.787, best CSI 0.23, 16.5 found where 70 are right. Needed: 0.85, 0.30, 20. The two rounds: area 0.50 and 0.54. 2017 and 2018 weren't counted again. The machine was restarted in between; step 2 was counted anew from the beginning, the reading of the other volumes wasn't taken up again (16,500 read).
+- **One more use** (parent session, 10:52 UTC): the tested version, unchanged (forest ab67aa28…, code 503735f8, on `torp-rebuild-data`), as one more voice for the join of the two tornado paths on their 232 used days. The forest has seen none of those if they are from 2020 on (it learned from 2011 to 2016 only). I get places and times without scores or outcomes; the joining session writes the rule and counts, the keeper reads it first. **From here on this session no longer stands apart from the candidates.** If the contest with TORP is taken up again, that has to be weighed.
 
 # What comes next
-Nothing here. The rebuild has fallen short for good, and the contest with TORP waits for its authors.
+The list of the joining session; then the estimate of the scans, the chances, and the result in both logs. The contest with TORP waits for its authors.
