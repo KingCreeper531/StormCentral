@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useRadarReading } from "@/hooks/use-radar-reading";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { setOverhead } from "@/hooks/use-overhead";
+import { trueNow } from "@/lib/feeds/true-time";
 import { pageStorm } from "@/lib/radar/reading-storm";
 import { Told } from "@/lib/radar/reading-told";
 import { useAppStore } from "@/store/app-store";
@@ -32,7 +33,7 @@ export function Reading({ archived, warned, model: { opening, tracks, place: at,
     words.current = said?.text ?? "";
     setReading(said);
     const falls = said && FALLS.has(said.weather);
-    if (falls || said?.weather === "dry") setOverhead(useAppStore.getState().location, falls ? Date.now() + HERE_MS : 0);
+    if (falls || said?.weather === "dry") setOverhead(useAppStore.getState().location, falls ? trueNow() + HERE_MS : 0);
   }, [said]);
   useEffect(() => () => setReading(null), []);
   // Told once it's complete: not first without the airport's report and then again with it.

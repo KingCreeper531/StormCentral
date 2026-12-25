@@ -1,10 +1,10 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { setOverhead, useOverhead } from "@/hooks/use-overhead";
+import { lookAtStorms, useOverhead } from "@/hooks/use-overhead";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -74,15 +74,11 @@ export function doubt({ opening: { warning, storm, alerts }, tracks }: OpeningMo
 export function useDoubt(m: OpeningModel): number | null {
   const { now } = m.say;
   const { storm } = m.opening;
-  // The page looks every minute, and a storm stays in the list for one after its time. On a phone that was asleep it's
-  // gone by the next look: it has arrived too, if it was due by then.
-  const last = useRef<{ place?: object; due: number[] }>({ due: [] });
+  const known = m.trackStatus === "ready" || m.trackStatus === "off";
   useEffect(() => {
-    const due = [...m.tracks, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes)).map((s) => s.at);
-    const arrived = Math.max(0, ...due.concat(last.current.place === m.place ? last.current.due : []).filter((at) => at - now < 120_000));
-    last.current = { place: m.place, due };
-    if (arrived) setOverhead(m.place, arrived + HOUR_MS);
-  }, [m.tracks, storm, m.place, now]);
+    const coming = [...m.tracks, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
+    lookAtStorms(m.place, coming.map((s) => s.at), now, known);
+  }, [m.tracks, storm, m.place, now, known]);
   const here = useOverhead(m.place, now);
   const until = doubt(m);
   return here || until != null ? Math.max(here, until ?? 0) : null;

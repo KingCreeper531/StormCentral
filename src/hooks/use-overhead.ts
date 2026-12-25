@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
 
 /** Where a storm has arrived, or where Radar read rain or snow over the place, and until when (ms) that counts. */
@@ -9,9 +10,30 @@ const useStore = create<{ at: LatLon | null; until: number }>(() => ({ at: null,
 /** A step on the road is the same place. */
 const same = (a: LatLon | null, b: LatLon) => a != null && Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
 
-/** Of two the later counts; 0: nothing falls here any more. */
-export const setOverhead = (place: LatLon, until: number) =>
+/** The storms still to come at Daily's last look at a place. Not in the page: somebody may be on Radar when one arrives. */
+let due: { place: LatLon; times: number[] } | null = null;
+
+/** Of two the later counts; 0: nothing falls here any more, and what was to have arrived by now is forgotten. */
+export function setOverhead(place: LatLon, until: number) {
+  if (!until && due) due.times = due.times.filter((at) => at > trueNow());
   useStore.setState((s) => (!until || !same(s.at, place) || until > s.until ? { at: place, until } : s));
+}
+
+const HOUR_MS = 3_600_000;
+/** The page looks every minute, and a storm stays in the list for one after its time. */
+const SOON_MS = 2 * 60_000;
+/**
+ * Daily's look at the times storms arrive here: one that is due counts for an hour. On a phone that was asleep, or with
+ * Radar open, it's gone from the list by the next look, and has arrived too. `known`: the list could be had, so one that
+ * isn't in it any more has turned away.
+ */
+export function lookAtStorms(place: LatLon, times: readonly number[], now: number, known: boolean) {
+  const before = due && same(due.place, place) ? due.times : [];
+  const all = [...new Set([...before, ...times])];
+  const arrived = Math.max(0, ...all.filter((at) => at - now < SOON_MS));
+  due = { place, times: (known ? [...times] : all).filter((at) => at - now >= SOON_MS) };
+  if (arrived) setOverhead(place, arrived + HOUR_MS);
+}
 
 /**
  * Until when something may still be falling here although the storm has left the tracking, which only has those to come;
