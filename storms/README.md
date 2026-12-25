@@ -100,5 +100,7 @@ Idea 6's rows with a first chance of 0.004 or more: day, storm (numbered anew in
 How: only the moment from which a list is known changes. An older list that comes after a newer one holds that one up. Storms are linked as before, the scans the network looked at are the stored ones. At 7.5 minutes the same code gives all 560 tables exactly.
 
 `torp/`, the 420 days of `tools/tornado-proof/torp-days/count.txt`:
+- `version-1.parquet`: idea 6 as frozen (lists after 7.5 minutes, scored in the usual folds): its level 0.25 gives 382 right of 1,230 marks
+- `net-line.parquet`: the version before, in the same form (rows from ITS first chance of 0.004 on)
 - `real-delays.parquet`: the part of `late-lists/real.parquet` on these days
 - `from-140.parquet`: the second step learned only on the 140 choosing days (`chosen-140.txt`), for each day by the fold model that has nothing within 3 days of it; same inputs and settings, first step and network unchanged
