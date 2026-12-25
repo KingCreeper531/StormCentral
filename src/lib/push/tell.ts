@@ -15,9 +15,9 @@
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
 import { clockFromIso, hashId } from "../alerting/format";
-import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
+import { eventOf, forget, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
-import { spotOf, watchedPlaces } from "../alerting/watch";
+import { spotFor, takeOverTold, watchedPlaces } from "../alerting/watch";
 import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
@@ -33,7 +33,7 @@ export interface NoteData {
   at: number;
   /** When what it says is out of date (ms). */
   ends?: number;
-  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "example">;
+  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "country" | "example">;
 }
 export interface Note {
   title: string;
@@ -120,6 +120,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const places = watchedPlaces(cfg);
   if (!places.length) return [unknown(t, now, m.alert)];
   const config = engineConfig(cfg);
+  takeOverTold(cfg, told, spots);
   const levelAt = (event: string, p: SavedPlace) => told.levels[`${event}@${p.id}`] ?? 0;
   const key = (p: SavedPlace) => `${m.event}@${p.id}`;
 
@@ -128,8 +129,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     // All that is known to be on there, for the advice when it's two dangers at once.
     const listed = Object.entries(heard).filter(([k, h]) => k.endsWith(`@${place.id}`) && !isOver(h.alert, now)).map(([, h]) => h.alert);
     // By where the place was when it was told: "My location" moves on. Not when that is another place's by now.
-    const here = spotOf(place);
-    const spot = isAnothers(spots, event, place.id, here) ? here : spotTold(spots, event, place.id, here);
+    const spot = spotFor(spots, event, place, places);
     const { title, body } = warningNotification({ a, event, level }, listed.includes(a) ? listed : [...listed, a], place, spot, now, config);
     const names = [...new Set([event, a.id, ...(a.references ?? [])])];
     const before = names.flatMap((name) => LEVELS.filter((l) => l <= level).map((l) => tagFor(name, l, spot)));
@@ -186,7 +186,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
       loud.push(note(m.event, a, place, news.level, false));
-      spots[key(place)] ??= spotOf(place);
+      spots[key(place)] = spotFor(spots, m.event, place, places);
     } else quiet.push(note(m.event, a, place, levelAt(m.event, place), true));
     // The other one of a tornado and a flash flood warning says so too, if it's still there.
     for (const [k, h] of Object.entries(heard)) {

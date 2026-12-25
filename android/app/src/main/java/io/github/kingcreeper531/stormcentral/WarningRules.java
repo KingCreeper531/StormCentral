@@ -317,15 +317,104 @@ final class WarningRules {
         return spots.optString(event + "@" + place, here);
     }
 
-    /** Whether the notification is another place's by now (isAnothers in told.ts): the spot was saved, and {@code place} has moved on. */
-    static boolean isAnothers(JSONObject spots, String event, String place, String here) {
-        String spot = spotTold(spots, event, place, here);
-        if (spot.equals(here)) return false;
-        for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
-            String key = it.next();
-            if (key.startsWith(event + "@") && !key.equals(event + "@" + place) && spot.equals(spots.optString(key))) return true;
+    /**
+     * Whether two places count as one (src/lib/same-spot.ts): never in two countries, within a kilometre in one, and within
+     * 300 m where a country isn't known (""). Not told is worse than told twice.
+     */
+    static boolean isSameSpot(double lat, double lon, String country, double lat2, double lon2, String country2) {
+        boolean known = !country.isEmpty() && !country2.isEmpty();
+        if (known && !country.equals(country2)) return false;
+        double dy = (lat - lat2) * 111.195;
+        double dx = (lon - lon2) * 111.195 * Math.cos(Math.toRadians((lat + lat2) / 2));
+        return Math.sqrt(dx * dx + dy * dy) < (known ? 1 : 0.3);
+    }
+
+    /** How far a place is from a spot that something was told at ("35.222,-97.440"). An unknown one is nowhere near. */
+    private static double kmFrom(String spot, double lat, double lon) {
+        String[] at = spot.split(",");
+        try {
+            double dy = (lat - Double.parseDouble(at[0])) * 111.195;
+            double dx = (lon - Double.parseDouble(at[1])) * 111.195 * Math.cos(Math.toRadians(lat));
+            return Math.sqrt(dx * dx + dy * dy);
+        } catch (RuntimeException e) {
+            return Double.POSITIVE_INFINITY;
+        }
+    }
+
+    /** Nearer than any two places that are told about apart: then it's the same one. */
+    private static final double HERE_KM = 0.3;
+    /** My location is still about where it was told. */
+    private static final double THERE_KM = 1.2;
+
+    /** Whether a place is where its warning was told (isAt in src/lib/alerting/watch.ts). Notes from before had a spot to two decimals only: up to 0.75 km off. */
+    static boolean isAt(String spot, double lat, double lon) {
+        return kmFrom(spot, lat, lon) < HERE_KM + (spot.matches(".*\\.\\d{3}.*") ? 0 : 0.75);
+    }
+
+    /**
+     * {@code place} has been told what was told here under another id (takeOverTold in src/lib/alerting/watch.ts), and only
+     * that: My location brings along what it was told at work. {@code watched}: where those places are that are told about
+     * themselves.
+     */
+    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, String place, double lat, double lon, Map<String, double[]> watched) throws JSONException {
+        List<String> keys = new ArrayList<>();
+        for (Iterator<String> it = told.keys(); it.hasNext(); ) keys.add(it.next());
+        for (String key : keys) {
+            int at = key.lastIndexOf('@');
+            String id = key.substring(at + 1);
+            String mine = key.substring(0, at + 1) + place;
+            String spot = spots.optString(key);
+            if (id.equals(place) || told.has(mine)) continue;
+            double[] now = watched.get(id);
+            boolean here = kmFrom(spot, lat, lon) < HERE_KM && (now == null || kmFrom(spot, now[0], now[1]) >= THERE_KM);
+            if (!here) continue;
+            told.put(mine, told.optLong(key));
+            levels.put(mine, levels.optDouble(key, 0));
+            spots.put(mine, spot);
+        }
+    }
+
+    /**
+     * Of two places noted with one spot, because the first was saved, the notification is the nearer one's (isAnothers in
+     * src/lib/alerting/watch.ts). Only of those that are watched now: nobody else would keep it up to date.
+     */
+    static boolean isAnothers(JSONObject spots, String event, String place, Map<String, double[]> watched) {
+        String spot = spots.optString(event + "@" + place);
+        double[] mine = watched.get(place);
+        if (spot.isEmpty() || mine == null) return false;
+        for (Map.Entry<String, double[]> o : watched.entrySet()) {
+            if (!o.getKey().equals(place) && spot.equals(spots.optString(event + "@" + o.getKey())) && kmFrom(spot, o.getValue()[0], o.getValue()[1]) < kmFrom(spot, mine[0], mine[1])) return true;
         }
         return false;
+    }
+
+    /** The spot in the id of a place's notification: where it was when it was told, unless that notification is another's by now. */
+    static String spotFor(JSONObject spots, String event, String place, String here, Map<String, double[]> watched) {
+        return isAnothers(spots, event, place, watched) ? here : spotTold(spots, event, place, here);
+    }
+
+    /**
+     * Notifications nobody looks after any more, of places that aren't watched now (leftBehind in src/lib/alerting/watch.ts):
+     * over by what they say, or a watched place within a kilometre has one for the same warning. The keys in {@code spots}.
+     */
+    static List<String> leftBehind(JSONObject told, JSONObject spots, Map<String, double[]> watched, long now) {
+        List<String> out = new ArrayList<>();
+        for (Iterator<String> it = spots.keys(); it.hasNext(); ) {
+            String key = it.next();
+            int at = key.lastIndexOf('@');
+            String event = key.substring(0, at);
+            String spot = spots.optString(key);
+            if (watched.containsKey(key.substring(at + 1))) continue;
+            boolean over = told.optLong(key, 0) <= now;
+            boolean taken = false;
+            for (Map.Entry<String, double[]> p : watched.entrySet()) {
+                String theirs = event + "@" + p.getKey();
+                taken |= spot.equals(spots.optString(theirs));
+                over |= told.has(theirs) && kmFrom(spot, p.getValue()[0], p.getValue()[1]) < THERE_KM;
+            }
+            if (over && !taken) out.add(key);
+        }
+        return out;
     }
 
     /**

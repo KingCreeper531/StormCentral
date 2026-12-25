@@ -24,8 +24,8 @@ import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from ".
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { dangerLevel, floodLevel, forget, goneForGood, isAnothers, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
-import { spotOf, watchedPlaces } from "./watch";
+import { dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
+import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, watchedPlaces } from "./watch";
 
 export interface EngineIO {
   now(): number;
@@ -43,8 +43,9 @@ export interface EngineIO {
   /**
    * The notification with this id, if it's still showing, says this from now on, without a sound, or goes away (null).
    * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
+   * Without a place it goes whatever any list says.
    */
-  replace?(id: number, n: AppNotification | null, place: SavedPlace): void | Promise<void>;
+  replace?(id: number, n: AppNotification | null, place: SavedPlace | null): void | Promise<void>;
   /**
    * What reads and writes the warnings told about, and shows them, runs in here where something else on this device may
    * be telling too: one at a time, each with what the other has just told (lib/push/told-here.ts).
@@ -221,19 +222,21 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
   };
   const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
+  takeOverTold(cfg, told, spots);
+  const watched = watchedPlaces(cfg);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
     .sort((x, y) => byDanger(x.news.a, y.news.a));
 
   const rest = fresh.slice(MAX_PER_CHECK);
-  const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, spotTold(spots, f.news.event, f.place.id, spotOf(f.place)), now, cfg), about: [f] }));
+  const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, spotFor(spots, f.news.event, f.place, watched), now, cfg), about: [f] }));
   if (rest.length) list.push({ n: restNotification(rest, cfg.lang ?? "en"), about: rest });
   for (const { n, about } of list) {
     if (!(await shown(io, n))) continue;
     sent.push(n);
     for (const { news, place } of about) {
       remember(told, news);
-      spots[`${news.event}@${place.id}`] ??= spotOf(place);
+      spots[`${news.event}@${place.id}`] = spotFor(spots, news.event, place, watched);
     }
     save();
   }
@@ -246,10 +249,10 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
       // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
       // count as missing: back at the first spot, it would go by the first list, between two messages too. What was counted
       // there isn't forgotten, though, or somebody who comes and goes would keep a cancelled one.
-      const out = gone && spot !== spotOf(place);
+      const out = gone && !isAt(spot, place);
       if (!gone) delete missing[`${event}@${place.id}`];
       if (out || (gone && !goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN))) continue;
-      if (isAnothers(spots, event, place.id, spotOf(place))) continue;
+      if (isAnothers(spots, event, place, watched)) continue;
       const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
@@ -257,6 +260,15 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
         } catch (err) {
           io.log?.(`notification not replaced: ${String(err)}`);
         }
+      }
+    }
+  }
+  for (const { event, spot, level } of io.replace ? leftBehind(told, spots, watched, now) : []) {
+    for (const l of LEVELS.filter((l) => l <= level)) {
+      try {
+        await io.replace!(hashId(idOf({ event, level: l }, spot)), null, null);
+      } catch (err) {
+        io.log?.(`notification not taken down: ${String(err)}`);
       }
     }
   }
