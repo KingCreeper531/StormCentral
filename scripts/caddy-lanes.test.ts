@@ -128,7 +128,8 @@ describe.skipIf(!has)("Caddy's lanes", () => {
 
   it("know the national warnings by just what the app asks for", () => {
     const asked = readFileSync(path.resolve(import.meta.dirname, "../src/hooks/queries.ts"), "utf8").match(/"\/api\/alerts\?scope=national[^"]*"/g)!;
-    expect(new Set(asked)).toEqual(new Set([`"${NATIONAL}"`]));
+    // (Our server is asked without "now": lib/api/http.ts, http.test.ts.)
+    expect(new Set(asked.map((a) => a.replace("&now=1", "")))).toEqual(new Set([`"${NATIONAL}"`]));
   });
 
   it("let more people through to signing in than may stand in line there, so the rest are told so at once", () => {

@@ -4,7 +4,7 @@
  * sorting and z-ordering polygons.
  */
 import { isPast, ownTime, trueNow, trueTime } from "./feeds/true-time";
-import { eventLine } from "./alerting/told";
+import { endsAt, eventLine, NEVER_ENDS } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import { geometryContains, haversineKm, outlinesTouch, type LatLon, type PolygonalGeometry } from "./geo";
@@ -417,9 +417,12 @@ export function readable(f: unknown): RawAlertFeature | null {
   const references = (Array.isArray(p.references) ? p.references : []).map((r) => ({ identifier: text(fields(r).identifier), sent: zoned(fields(r).sent) }));
   // Without either of its own: when it was made, or what it updates.
   const sent = zoned(p.sent) ?? zoned(p.effective) ?? at.begins ?? references.flatMap((r) => r.sent ?? []).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? "";
-  const ends = zoned(p.ends) ?? zoned(params.eventEndingTime?.[0]) ?? at.ends ?? null;
+  const said = zoned(p.ends) ?? zoned(params.eventEndingTime?.[0]) ?? null;
+  // The event line of a hurricane warning says that it has no end. Should an end be sent all the same, it's the message's.
+  const never = NEVER_ENDS.test(event) && /-000000T0000Z\//.test(line ?? "");
+  const ends = never ? null : (said ?? at.ends ?? null);
   // An end that is there and can't be read: the time the message runs out isn't it, and nothing says that it's over.
-  const endless = !ends && !!p.ends;
+  const endless = !ends && !never && !!p.ends;
   const codes = texts(fields(p.geocode).UGC);
   const zones = texts(p.affectedZones).filter((z) => /\/zones\/\w+\/\w+$/.test(z));
   const headline = text(p.headline) ?? null;
@@ -437,7 +440,7 @@ export function readable(f: unknown): RawAlertFeature | null {
       sent,
       effective: zoned(p.effective) ?? sent,
       onset: zoned(p.onset) ?? null,
-      expires: endless ? "" : (zoned(p.expires) ?? ends ?? ""),
+      expires: endless ? "" : (zoned(p.expires) ?? said ?? ends ?? ""),
       ends,
       areaDesc: text(p.areaDesc),
       geocode: { UGC: codes.length ? codes : zones.map((z) => z.split("/").pop()!) },
@@ -650,8 +653,9 @@ export function readAlerts(features: readonly unknown[], now = trueNow()): { ale
         if (!/^cancel/i.test(text(p.messageType) ?? "") && !(end && isPast(Date.parse(end), now))) unread.push(f);
         return [];
       }
+      let a: WeatherAlert;
       // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
-      return read.properties.messageType === "Cancel" || hasEnded(read.properties, now) ? [] : asAlert(read);
+      return read.properties.messageType === "Cancel" || hasEnded((a = asAlert(read)), now) ? [] : a;
     } catch {
       unread.push(f);
       return [];
@@ -830,10 +834,11 @@ export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazar
 }
 
 /** Whether an alert has ended, by every clock there is (`isPast`). */
-export const hasEnded = (a: { ends?: string | null; expires: string }, now: number): boolean => isPast(Date.parse(a.ends ?? a.expires), now);
+export const hasEnded = (a: Ending, now: number): boolean => isPast(endsAt(a), now);
+type Ending = Parameters<typeof endsAt>[0];
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */
-export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], now: number): T[] {
+export function inEffect<T extends Ending>(alerts: T[], now: number): T[] {
   const over = (a: T) => hasEnded(a, now);
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
 }
@@ -842,7 +847,7 @@ export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alert
  * The alerts in effect at a moment in the archive (`at`), or now (null). For a moment long ago no clock has a say
  * (`isPast`): by any of them every one of its warnings has ended.
  */
-export function inEffectAt<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], at: number | null, now: number): T[] {
+export function inEffectAt<T extends Ending>(alerts: T[], at: number | null, now: number): T[] {
   return at == null ? inEffect(alerts, now) : alerts.filter((a) => Date.parse(a.ends ?? a.expires) > at);
 }
 

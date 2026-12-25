@@ -230,6 +230,26 @@ final class WarningRules {
         return categories == null || categories.optBoolean(category(event, CanadaText.is(props)), true);
     }
 
+    /** Hurricane, tropical storm and storm surge warnings never have an end: they're taken back. */
+    private static final Pattern NEVER_ENDS = Pattern.compile("(?i)(?:Hurricane|Typhoon|Tropical Storm|Storm Surge) (?:Warning|Watch)");
+    /** An event line that says "no end". Those of storms always have one, so there it's a mistake, and the message's own time counts. */
+    private static final Pattern NO_END = Pattern.compile("^/O\\.[A-Z]{3}\\.[A-Z]{4}\\.(?!(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.)[A-Z]{2}\\.[A-Z]\\.\\d{4}\\.\\d{6}T\\d{4}Z-000000T0000Z/");
+    /** One without an end counts as going on this long after its last message has run out: bulletins can be hours late. */
+    static final long HOLD_MS = 6 * HOUR;
+
+    /**
+     * Whether it goes on until further notice (openEnded in src/lib/alerting/told.ts). Then its message only runs out:
+     * the next one comes a few hours later, and read as the warning's end it would sound like the all-clear.
+     */
+    static boolean openEnded(JSONObject props) {
+        boolean says = text(props).contains("UNTIL FURTHER NOTICE") || (param(props, "NWSheadline") + " " + str(props, "headline")).toUpperCase(Locale.US).contains("UNTIL FURTHER NOTICE");
+        if (CanadaText.is(props)) return says && str(props, "ends").isEmpty();
+        boolean never = NEVER_ENDS.matcher(str(props, "event")).matches();
+        boolean noEnd = NO_END.matcher(eventLine(props)).find();
+        if (!str(props, "ends").isEmpty()) return never && noEnd;
+        return never || noEnd || says;
+    }
+
     /** When it ends (else when its message does), as the NWS writes it. */
     static String endText(JSONObject props) {
         String ends = str(props, "ends");
@@ -266,7 +286,7 @@ final class WarningRules {
     /** The message itself says that its warning is cancelled, replaced or past its end. */
     static boolean isOver(JSONObject props, long now) {
         long end = endOf(props);
-        return "Cancel".equalsIgnoreCase(str(props, "messageType")) || (end != IsoTime.NONE && end <= now) || OVER.matcher(eventLine(props)).find();
+        return "Cancel".equalsIgnoreCase(str(props, "messageType")) || (end != IsoTime.NONE && end <= now && !openEnded(props)) || OVER.matcher(eventLine(props)).find();
     }
 
     private static String idOf(JSONObject props) {
@@ -317,7 +337,8 @@ final class WarningRules {
         for (JSONObject props : alerts) {
             if (!inEffect(props, now)) continue;
             long ends = endOf(props);
-            if (ends == IsoTime.NONE) ends = now + 6 * HOUR;
+            if (ends == IsoTime.NONE) ends = now + HOLD_MS;
+            else if (openEnded(props)) ends = Math.max(ends, now) + HOLD_MS;
             List<String> names = namesOf(props, told, place);
             String event = names.get(0);
             double was = -1;
@@ -354,12 +375,19 @@ final class WarningRules {
                 listed = true;
                 if (inEffect(props, now) && (latest == null || above(props, latest))) latest = props;
             }
-            if (!listed && told.optLong(key, 0) > now && !LISTED_TO_THE_END.matcher(event).find()) continue;
+            if (!listed && told.optLong(key, 0) > now && !listedStill(event, told.optLong(key, 0), now)) continue;
             News n = new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0));
             n.gone = !listed && n.ends > now;
             out.add(n);
         }
         return out;
+    }
+
+    /** Never with an end of their own. Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
+    private static final Pattern TAKEN_BACK = Pattern.compile("^\\d+\\.\\w{4}\\.(?:HU|TY|TR|SS)\\.[WA]\\.");
+
+    private static boolean listedStill(String event, long ends, long now) {
+        return LISTED_TO_THE_END.matcher(event).find() || (TAKEN_BACK.matcher(event).find() && ends - HOLD_MS > now);
     }
 
     /** Notes that this was told. Its earlier end and danger give way to these. */
@@ -488,6 +516,16 @@ final class WarningRules {
      */
     static void untell(JSONObject told, JSONObject levels, JSONObject spots, String event, String spot, String place) {
         untell(told, levels, spots, event, spot, place, null, 0);
+    }
+
+    /**
+     * The same for what {@link #sinceTold} says is over or gone. One of LISTED_TO_THE_END that goes on after all is news
+     * too: extended at the last moment, a list that's a minute old still has it ending. Not where the new end is known
+     * here already: closed by hand, it would sound each time that one of the NWS's servers is behind the other.
+     */
+    static void untell(JSONObject told, JSONObject levels, JSONObject spots, News n, String spot, String place, Map<String, double[]> watched, long now) {
+        boolean ended = LISTED_TO_THE_END.matcher(n.event).find() && n.ends <= now;
+        untell(told, levels, spots, n.event, spot, place, n.gone || ended ? null : watched, now);
     }
 
     /**

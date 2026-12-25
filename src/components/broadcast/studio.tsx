@@ -139,7 +139,7 @@ export function AirMap({ preview = false, tours = true, below = 0 }: { preview?:
 }
 
 function Picture({ size, preview, tours, below }: { size: { width: number; height: number }; preview: boolean; tours: boolean; below: number }) {
-  const { data: d, map, setMap, overlay: overlayRef, out: outRef } = useStudio();
+  const { data: d, map, setMap, overlay: overlayRef, out: outRef, exporting } = useStudio();
   const { loop } = useLoop();
   const playing = useAirStore((s) => s.playing);
   const mirrors = useMirrors();
@@ -180,6 +180,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
     size,
     below,
     holds: !preview,
+    clip: exporting,
   });
   useEffect(() => {
     overlayRef.current = overlay;

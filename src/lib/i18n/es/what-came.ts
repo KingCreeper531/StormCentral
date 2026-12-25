@@ -2,7 +2,7 @@
 export const WHAT_CAME: Record<string, string> = {
   "Warnings of the last 7 days": "Avisos de los últimos 7 días",
   "No tornado, severe thunderstorm or flash flood warning that covered this place ended in the last 7 days.":
-    "En los últimos 7 días no terminó ningún aviso de tornado, tormenta eléctrica severa o inundación repentina que cubriera este lugar.",
+    "En los últimos 7 días no terminó ningún aviso de tornado, tormenta eléctrica severa o inundaciones repentinas que cubriera este lugar.",
   "No US warning is listed for this place in the last 7 days. Only the US National Weather Service's warnings are listed here.":
     "No hay ningún aviso de EE. UU. para este lugar en los últimos 7 días. Aquí solo aparecen los avisos del Servicio Nacional de Meteorología de EE. UU.",
   "the storm reports": "los reportes de tormenta",

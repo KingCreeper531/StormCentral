@@ -24,7 +24,7 @@ import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from ".
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -43,9 +43,9 @@ export interface EngineIO {
   /**
    * The notification with this id, if it's still showing, says this from now on, without a sound, or goes away (null).
    * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
-   * Without a place it goes whatever any list says.
+   * Without a place it goes whatever any list says. False: it's still up, so it's to be tried again.
    */
-  replace?(id: number, n: AppNotification | null, place: SavedPlace | null): void | Promise<void>;
+  replace?(id: number, n: AppNotification | null, place: SavedPlace | null): void | boolean | Promise<void | boolean>;
   /**
    * What reads and writes the warnings told about, and shows them, runs in here where something else on this device may
    * be telling too: one at a time, each with what the other has just told (lib/push/told-here.ts).
@@ -131,7 +131,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const end = a.ends ?? a.expires;
   const from = start != null && untilFromIso(a.onset!, now, lang, h24);
   const when = !from
-    ? !Number.isFinite(Date.parse(end)) ? "" : translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
+    ? openEnded(a) ? translate(lang, "Until further notice.") : !Number.isFinite(Date.parse(end)) ? "" : translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
@@ -257,14 +257,17 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
       let done = true;
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
-          await io.replace(hashId(idOf({ event, level: l }, spot)), l === level ? latest : null, place);
+          if ((await io.replace(hashId(idOf({ event, level: l }, spot)), l === level ? latest : null, place)) === false) done = false;
         } catch (err) {
           done = false;
           io.log?.(`notification not replaced: ${String(err)}`);
         }
       }
-      // Should it cover the place again, that's news.
-      if (!a && done) untell(told, spots, event, spot, place.id, gone ? undefined : { watched, now });
+      // Should it cover the place again, that's news. So is one of these that goes on after all: extended at the last
+      // moment, a list that's a minute old still has it ending. Not where the new end is known here already: closed by
+      // hand, it would sound each time that one of the NWS's servers is behind the other.
+      const ended = LISTED_TO_THE_END.test(event) && (told.ends[`${event}@${place.id}`] ?? 0) <= now;
+      if (!a && done) untell(told, spots, event, spot, place.id, gone || ended ? undefined : { watched, now });
     }
   }
   for (const { event, id, spot } of io.replace ? leftBehind(told, spots, watched, now) : []) {
@@ -376,8 +379,8 @@ export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
   now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
-  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. */
-  alert: { event: string; from?: string; until: string; fast?: number } | null;
+  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`. */
+  alert: { event: string; from?: string; until?: string; open?: true; fast?: number } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
   days?: { date: string; code: number | null; hiC: number | null; loC: number | null }[];
   /** Next hours for the hourly widget, starting with the current hour (ISO instants). */
@@ -438,7 +441,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: top.event, ...(startsAt(top, now) != null && { from: top.onset }), until: top.ends ?? top.expires } : null,
+    alert: top ? { event: top.event, ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: true } : { until: top.ends ?? top.expires }) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),
@@ -469,7 +472,7 @@ export function keepLastGood(
   if (!prev || Math.abs(prev.place.lat - next.place.lat) > 1e-4 || Math.abs(prev.place.lon - next.place.lon) > 1e-4) return next;
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
-  if (!got.alerts && prev.alert && Date.parse(prev.alert.until) > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
+  if (!got.alerts && prev.alert && (prev.alert.open || Date.parse(prev.alert.until ?? "") > own - (prev.alert.fast ?? 0))) out = { ...out, alert: prev.alert };
   return out;
 }
 

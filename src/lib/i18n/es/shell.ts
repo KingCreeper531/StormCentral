@@ -35,6 +35,7 @@ export const SHELL: Record<string, string> = {
   "{app} adds warning notifications and a tray icon.": "{app} agrega notificaciones de avisos y un ícono en la bandeja del sistema.",
   "Get it": "Obtenerla",
   "{event} until {time}": "{event} hasta {time}",
+  "{event} until further notice": "{event} hasta nuevo aviso",
   "{event} from {start}": "{event} desde {start}",
   "Remove {place} from saved places": "Quitar {place} de lugares guardados",
   "Save {place}": "Guardar {place}",

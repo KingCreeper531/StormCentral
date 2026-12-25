@@ -156,6 +156,8 @@ export interface AirOptions {
   below?: number;
   /** False: the next picture, while viewers still see the one that's held. */
   holds?: boolean;
+  /** A clip is being made of it. */
+  clip?: boolean;
 }
 
 export interface Air {
@@ -187,14 +189,14 @@ export interface Air {
  * picture says (lib/broadcast/model.ts) and where that stands (layout.ts),
  * for the window's size. Also brings the map to the warning that leads.
  */
-export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone: known, dark, size, below = 0, holds = true }: AirOptions): Air {
+export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone: known, dark, size, below = 0, holds = true, clip = false }: AirOptions): Air {
   const t = useT();
   const times = useTimePrefs();
   const { name, tagline, accent, logo, live, look: chosen } = useBroadcastStore();
   const parts = useAirParts();
-  // A ticker that runs would stand still on its first warnings for someone who asked for less motion: they take turns instead.
+  // A ticker that runs would stand still on its first warnings in a clip, made picture by picture, and for someone who asked for less motion: they take turns instead.
   const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const look = useMemo<BroadcastLook>(() => (calm && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, calm]);
+  const look = useMemo<BroadcastLook>(() => ((calm || clip) && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, calm, clip]);
   const { pick, held: holding, follow } = useAirStore();
   // The Pro view's panels go on by themselves, so there's no picture to hold.
   const held = holding && holds && !!loop;

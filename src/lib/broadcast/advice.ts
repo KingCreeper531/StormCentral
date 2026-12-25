@@ -44,7 +44,7 @@ export const AIR_ADVICE: Readonly<Record<AdviceKind, AirAdvice>> = {
   // FFWSPN: "Vire, no se ahogue cuando se encuentre con carreteras inundadas."
   flood: { lead: "Turn around, don't drown", rest: "when encountering flooded roads." },
   // FFW: "Move to higher ground now. Act quickly to protect your life."
-  // WEA: "Muévase ahora a un lugar alto" (tsunami) and "Su vida esta en peligro" (tornado emergency), the NWS's Spanish for the same two sentences.
+  // WEA: "Muévase ahora a un lugar alto" (tsunami) is the NWS's Spanish for the lead. The rest is ours, word for word: its nearest, "Su vida esta en peligro" (tornado emergency), says more than the English.
   floodEmergency: { lead: "Move to higher ground now.", rest: "Act quickly to protect your life." },
 };
 
