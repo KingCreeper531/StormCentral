@@ -8,6 +8,7 @@ import { haversineKm } from "../geo";
 import { FLIGHTS } from "../place-search/flights";
 import { KIND } from "../place-search/format";
 import { offShoreKm } from "../place-search/naming";
+import { placeSearch } from "../place-search/search";
 import { squareOf } from "../place-search/squares";
 import { placesUnavailable } from "./place-errors";
 import { findPlaces, outlinesOf, ownPlaceName, placeData, readInQuiet } from "./place-search";
@@ -57,6 +58,17 @@ describe("our own place search", () => {
     ["Newark airport", "Newark Liberty International Airport, New Jersey"],
     ["Oakland airport CA", "Oakland International Airport, California"],
     ["Long Beach airport", "Long Beach Airport, California"],
+    // A town nobody flies from has its own field first, by its name or in the town; one that has flights doesn't.
+    ["Norman airport", "University of Oklahoma Westheimer Airport, Oklahoma"],
+    ["Norman airport OK", "University of Oklahoma Westheimer Airport, Oklahoma"],
+    ["Enterprise airport AL", "Enterprise Municipal Airport, Alabama"],
+    ["Petaluma airport CA", "Petaluma Municipal Airport, California"],
+    ["Arlington airport TX", "Arlington Municipal Airport, Texas"],
+    ["Henderson airport NV", "Henderson Executive Airport, Nevada"],
+    ["Omaha airport", "Eppley Airfield, Nebraska"],
+    ["Honolulu airport", "Daniel K. Inouye International Airport, Hawaii"],
+    ["Virginia Beach airport", "Norfolk International Airport, Virginia"],
+    ["Aurora airport CO", "Denver International Airport, Colorado"],
     ["Laredo airport", "Laredo International Airport, Texas"],
     ["Rickenbacker airport", "Rickenbacker International Airport, Ohio"],
     ["Westheimer airport", "University of Oklahoma Westheimer Airport, Oklahoma"],
@@ -169,6 +181,14 @@ describe("our own place search", () => {
     expect((await findPlaces("London Heathrow", null)).map((p) => p.name).join()).not.toMatch(/Terminal \d/);
     // The old field, 10 km away, was closed when this one opened.
     expect(haversineKm((await findPlaces("SGU", NORMAN))[0]!, { lat: 37.036, lon: -113.51 })).toBeLessThan(1);
+  });
+
+  it("answers the first search for an airport like every later one", async () => {
+    const { places } = await placeData();
+    for (const q of ["Burlington airport VT", "Columbus airport GA", "Springfield airport", "Denver airport"]) {
+      const search = placeSearch(places);
+      expect(search(q, null), q).toEqual(search(q, null));
+    }
   });
 
   it("gives a city's main airport from there too, where a small field is nearer", async () => {
