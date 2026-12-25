@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
-import { FAMILIES, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/products";
+import { FAMILY_IDS, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/tilts";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { isSnowMap, isSnowThreshold, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
@@ -304,7 +304,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     ...r,
     source: oneOf(r.source, ["mosaic", "site"], d.source),
     site: typeof r.site === "string" ? r.site : null,
-    family: oneOf(r.family, Object.keys(FAMILIES) as ProductFamily[], d.family),
+    family: oneOf(r.family, FAMILY_IDS, d.family),
     tilt: oneOf(r.tilt, TILTS.map((t) => t.prefix), d.tilt),
     frames: inRange(r.frames, 1, 100) ? r.frames : d.frames,
     speed: oneOf(r.speed, SPEEDS, d.speed),

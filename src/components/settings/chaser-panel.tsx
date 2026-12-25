@@ -2,7 +2,8 @@
 
 import { useSession } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
-import { parseStream, SHARE_HOURS, type ShareHours } from "@/lib/chasers";
+import { parseStream } from "@/lib/chasers";
+import { SHARE_HOURS, type ShareHours } from "@/lib/share-hours";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
 import { clockIn } from "@/lib/weather/view";
