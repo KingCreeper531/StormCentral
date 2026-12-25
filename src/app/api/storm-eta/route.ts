@@ -5,9 +5,11 @@ import { hazardsFeed } from "@/lib/feeds/hazards";
 import { stormCellsFeed } from "@/lib/feeds/storm-cells";
 import type { LatLon } from "@/lib/geo";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
+import { onlyRainAt, rainKind } from "@/lib/only-rain";
+import { lostStorm } from "@/lib/silent-radar";
 import { stormWarned } from "@/lib/rotation-rule";
 import { isRotating } from "@/lib/rotation-told";
-import { incomingStorms, passingStorms, stormOver, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
+import { incomingStorms, passingStorms, overhead, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
 import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */
@@ -54,13 +56,16 @@ export async function GET(req: Request) {
     const at = { lat, lon };
     const rotating = cells.filter(isRotating);
     const all = { inside: () => true, clear: () => false };
-    const ask = incomingStorms(rotating, at, now, all, 1).length + passingStorms(rotating, at, now, all, 1).length > 0;
+    const spins = incomingStorms(rotating, at, now, all, 1).length + passingStorms(rotating, at, now, all, 1).length > 0;
+    // For the notifications: an ordinary storm's words are smaller, but not where an official warning holds, or may.
+    const ask = spins || incomingStorms(cells, at, now, all, 1).some(rainKind);
     const { alerts, known } = ask ? await warnings(at) : NOT_KNOWN;
     const warned = stormWarned(alerts, now, known);
     const turning = turningStorms(cells, at, now, warned);
     // The notifications read `storms` alone, and call such a storm by its rain or hail: they say that it turns too.
-    const storms = incomingStorms(cells, at, now, warned).map((s) => (turning.some((x) => x.id === s.id) ? { ...s, turns: true as const } : s));
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, over: stormOver(cells, at, now), updated };
+    const onlyRain = onlyRainAt(at, alerts, now, () => known);
+    const storms = incomingStorms(cells, at, now, warned).map((s) => (turning.some((x) => x.id === s.id) ? { ...s, turns: true as const } : onlyRain(s) ? { ...s, onlyRain: true as const } : s));
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...overhead(cells, at, now), lost: lostStorm(cells, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {

@@ -8,6 +8,7 @@ import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
+import { useStormsSeen } from "@/hooks/use-overhead";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
@@ -138,6 +139,7 @@ export function SevereMode() {
   const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening();
+  useStormsSeen(opening);
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
   if (cellGone(selection, data)) setSelection(null);

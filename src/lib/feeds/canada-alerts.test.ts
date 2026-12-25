@@ -6,6 +6,7 @@ import { dangerLevel } from "../alerting/told";
 import { HttpError } from "../api/http-error";
 import type { WeatherAlert } from "../api/types";
 import { canadaNotification, frenchTime } from "../alerting/canada-words";
+import { canadaAdvice } from "../canada-advice";
 import { canadaLangOf, canadaZone } from "../canada-details";
 import "../i18n/all";
 import { alertsAt, canadaAlertsFeed, inZone } from "./canada-alerts";
@@ -188,6 +189,13 @@ describe("the notification", () => {
       for (const lang of ["en", "es"] as const) expect(canadaNotification(c.alert, c.place, Date.parse(c.at), lang, true)).toEqual({ title: c.title, body: c[lang] });
       expect(dangerLevel(c.alert)).toBe(c.level);
       expect(alertCategory(c.alert.event, "eccc")).toBe(c.category);
+    }
+  });
+  it("leads on Android where it leads on the page, by its color", () => {
+    const { leads } = JSON.parse(readFileSync(join(__dirname, "../alerting/canada-checks.json"), "utf8")) as { leads: { alert: WeatherAlert; leads: boolean }[] };
+    for (const { alert: a, leads: yes } of leads) {
+      const advice = canadaAdvice(a.event, /\w+$/.exec(a.event)![0].toLowerCase(), a.severity);
+      expect([advice?.level, slabLevel({ ...a, tags: [], advice }) != null], a.event).toEqual([a.advice?.level, yes]);
     }
   });
   it("in French has no English in it, whatever the app's language", () => {

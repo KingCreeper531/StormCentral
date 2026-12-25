@@ -178,6 +178,9 @@ final class WarningRules {
 
     /** Whether it's one of those that lead the app's page, red or orange (slabLevel in src/lib/warning-advice.ts). */
     static boolean leads(JSONObject props) {
+        // Canada's come with it, by their color (src/lib/canada-advice.ts).
+        JSONObject advice = props.optJSONObject("advice");
+        if (advice != null) return !advice.isNull("level");
         String event = str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
         if (tornadoEmergency(props) || floodEmergency(props) || (!CanadaText.is(props) && AlertReader.unknownDanger(event))) return true;
@@ -406,19 +409,6 @@ final class WarningRules {
             told.put(name + "@" + n.place, n.ends);
             levels.put(name + "@" + n.place, n.level);
         }
-    }
-
-    /**
-     * Whether it's told without a sound: the place has another warning for the same river, at another gauge, that was told
-     * and is at least as bad, then and now (toldOfRiver in src/lib/rivers-told.ts). It's shown all the same: the two end at different times.
-     */
-    static boolean toldOfRiver(JSONObject told, JSONObject levels, News n, List<JSONObject> listed, long now) {
-        for (JSONObject other : listed) {
-            if (other == n.props || !inEffect(other, now) || !Rivers.same(n.props, other)) continue;
-            List<String> names = namesOf(other, told, n.place);
-            if (!names.get(0).equals(n.event) && Math.min(levels.optDouble(names.get(0) + "@" + n.place, -1), dangerLevel(other)) >= n.level) return true;
-        }
-        return false;
     }
 
     /** Where a place was when its warning's notification was shown (spotTold in told.ts): the notification's id has that spot in it, and "My location" moves on. */
