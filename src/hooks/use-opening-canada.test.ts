@@ -126,3 +126,12 @@ it("while Canada's list is on its way nobody has answered yet, whatever the Amer
   await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
   expect(seen.model!.asking).toBe(false);
 });
+
+it("a list of Canada's that's old, or that our server can't load, is no answer either", async () => {
+  for (const [min, kept] of [[12, false], [12, true]] as const) {
+    await show(min, kept);
+    client.setQueryData(["hazards", "eccc"], (was: object | undefined) => ({ ...was, alerts: [] }), { updatedAt: kept ? NOW : NOW - min * MIN });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+    expect([seen.model!.asking, seen.model!.unanswered], String(kept)).toEqual([false, true]);
+  }
+});

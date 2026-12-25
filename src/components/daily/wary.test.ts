@@ -11,7 +11,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { setClock } from "@/lib/feeds/true-time";
 import type { IncomingStorm } from "@/lib/storm-eta";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { Doubt } from "./doubt";
+import { Doubt, UNANSWERED } from "./doubt";
 import { QuietHero, QuietWords, useSay } from "./now";
 import { QuietFacts } from "./quiet-facts";
 import { rainAhead, RainSection } from "./rain-section";
@@ -116,9 +116,18 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(html).not.toMatch(DRY);
   });
 
-  it("goes on saying it where warnings can't be checked, or one doesn't lead", () => {
+  it("goes on saying it where an alert doesn't lead, but not where the warnings can't be had", () => {
     expect(doubt(model({ alerts: [alert("Heat Advisory")] }))).toBeNull();
-    expect(doubt(model({ alerts: [], covered: false }, { at: TORONTO }))).toBeNull();
+    expect(doubt(model({ alerts: [], covered: false }, { at: TORONTO, canada: [] }))).toBeNull();
+    const known = { alerts: [], covered: false };
+    // Environment Canada's list didn't come: "We can't tell you there are no warnings" stands there.
+    const toronto = model(known, { at: TORONTO });
+    expect([toronto.unanswered, doubt(toronto)]).toEqual([true, UNANSWERED]);
+    expect(page(toronto, none)).not.toMatch(DRY);
+    expect(page(toronto, [...none.slice(0, 4), 1, 1, ...none.slice(6)])).toMatch(/Rain/);
+    const down = { ...model({ alerts: [] }), unanswered: true };
+    expect(page(down, none)).not.toMatch(DRY);
+    expect(doubt({ ...model({ alerts: [alert("Tornado Watch")] }), unanswered: true })).toBe(0);
   });
 });
 
@@ -245,6 +254,14 @@ describe("a danger on the page that doesn't lead it", () => {
     // An answer, or that there's none to be had: no more waiting.
     for (const m of [quiet(), model({ alerts: [], partial: true }), model({ alerts: [], covered: false }, { at: TORONTO, canada: [] }), model({ alerts: [alert("Tornado Warning")] })]) expect(m.asking).toBe(false);
     expect(hero(quiet(), QuietHero)).not.toMatch(room);
+  });
+
+  it("the heading is no calmer than the line under it that says nobody can tell of warnings", () => {
+    for (const lang of ["en", "es"] as const) {
+      shown.lang = lang;
+      expect(page(model({ alerts: [], covered: false }, { at: TORONTO })), lang).not.toMatch(DRY[lang]);
+      expect(page(model({ alerts: [], covered: false }, { at: TORONTO, canada: [] })), lang).toMatch(DRY[lang]);
+    }
   });
 
   it("the sky goes unsaid until the warning ends, or an hour after the storm", () => {

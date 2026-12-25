@@ -28,7 +28,7 @@ import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section-title";
-import { Doubt } from "./doubt";
+import { Doubt, UNANSWERED } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { NowBlock, NowLine, QuietHero, QuietWords, RainLine, useSay } from "./now";
 import { rainAhead, RainSection } from "./rain-section";
@@ -76,14 +76,14 @@ const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
 /**
  * What the page shows that the forecast may have missed, for `Doubt`: a warning that leads, a storm on its way or going
  * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
- * or an hour after the storm. Under a watch, which runs for hours, it can well be clear.
+ * or an hour after the storm. Under a watch, which runs for hours, it can well be clear. Also while the warnings can't be had.
  */
-export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown }: OpeningModel): number | null {
+export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown, unanswered }: OpeningModel): number | null {
   // At the example's place none leads, and they count all the same, as its storms do.
   const acts = warning ? [warning.alert] : example != null ? alerts.filter(slabLevel) : [];
   const stormy = alerts.filter(ofStorm);
   const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks, ...unshown].map((s) => (s ? s.at + HOUR_MS : 0)));
-  return acts.length || until > 0 || stormy.length ? until : null;
+  return acts.length || until > 0 || stormy.length ? until : unanswered ? UNANSWERED : null;
 }
 
 /** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
@@ -97,7 +97,7 @@ export function useDoubt(m: OpeningModel): number | null {
   }, [m.tracks, m.unshown, storm, m.place, now, tracksAsOf]);
   const here = useOverhead(m.place, now);
   const until = doubt(m);
-  return here || until != null ? Math.max(here, until ?? 0) : null;
+  return here || until != null ? Math.max(here || UNANSWERED, until ?? 0) : null;
 }
 
 const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|\bic[ey]|freez|drizzle|sleet|hail/i;
