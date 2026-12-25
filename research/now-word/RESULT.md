@@ -85,3 +85,9 @@ Shown without deciding:
 
 `get.py om`, `get.py iem` (needs IEM's list of stations as `../wind/net.json`; one question every 30 s), `an.py`; `radar.py` (NOAA's archive
 on S3, 80 pictures; what it read is in `radar.json`), `radar_an.py`; `noecho.py` (300 pictures, `noecho.json`), `noecho_an.py`.
+
+## Left for another day
+
+A narrower rule looked better here, but only this count says so: no echo within 10 km either, and not in winter. Without an echo within 10 km it
+was dry in 91 of 100 (80–100, 45 cases, all months together); April, July and October had 87 to 92 with none within 2 km. It needs its own count,
+on days that are in none of these.
