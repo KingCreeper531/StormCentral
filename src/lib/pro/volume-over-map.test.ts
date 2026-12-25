@@ -3,7 +3,7 @@ import { MercatorCoordinate } from "maplibre-gl";
 import { bearingDeg, destination, haversineKm } from "../geo";
 import type { Sweep } from "./nexrad/sweep";
 import { DECODED_SCALES } from "./scales";
-import { BEAM_RAD, stormScan, type StormScan } from "./volume-over-map";
+import { atHeight, BEAM_RAD, COARSE, coarseSize, placeOn, mercator, stormScan, TOP_DBZ, type StormScan } from "./volume-over-map";
 
 const RADAR = { lat: 35.3331, lon: -97.2775 };
 /** Half-degree radials and gates of 250 m; `echo` says what a gate shows, dBZ. */
@@ -14,61 +14,124 @@ function sweep(elevation: number, echo: (az: number, km: number) => number | nul
   const table = Float32Array.from({ length: 256 }, (_, i) => (i < 2 ? NaN : (i - 66) / 2));
   return { ...RADAR, heightM: 388, time: 0, elevation, nRadials, nGates, firstGateKm: 0.125, gateKm: 0.25, azStart: Float32Array.from({ length: nRadials }, (_, i) => i / 2), azWidth: new Float32Array(nRadials).fill(0.5), data, table, special: [] };
 }
-/** Where the map itself (MapLibre) says a point of the storm is. */
-function onMap(s: StormScan, i: number) {
+/** The cells with echo, and where the map itself (MapLibre) says each of them is. */
+function onMap(s: StormScan) {
   const o = MercatorCoordinate.fromLngLat([s.origin.lon, s.origin.lat]);
   const m = o.meterInMercatorCoordinateUnits();
-  const c = new MercatorCoordinate(o.x + s.positions[3 * i]! * m, o.y + s.positions[3 * i + 1]! * m, s.positions[3 * i + 2]! * m);
-  const { lng, lat } = c.toLngLat();
-  return { lat, lon: lng, height: c.toAltitude() };
+  const [nx, ny, nz] = s.size;
+  const out: { lat: number; lon: number; km: number; dbz: number; part: number; measured: number; light: number; i: number; j: number; k: number }[] = [];
+  for (let k = 0; k < nz; k++)
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const [r, g, b, a] = s.cells.subarray(4 * ((k * ny + j) * nx + i));
+        if (g! < 128) continue;
+        const c = new MercatorCoordinate(o.x + (i + 0.5 - nx / 2) * s.stepM * m, o.y + (j + 0.5 - ny / 2) * s.stepM * m, (s.bottomM + k * s.upM) * m);
+        const { lng, lat } = c.toLngLat();
+        out.push({ lat, lon: lng, km: s.bottomM / 1000 + (k * s.upM) / 1000, dbz: (r! / g!) * TOP_DBZ, part: g! / 255, measured: a! / 255, light: b! / 255, i, j, k });
+      }
+  return out;
 }
 const FOCUS = destination(RADAR, 272, 40);
-const options = { focus: FOCUS, radiusKm: 30, threshold: 20, scale: DECODED_SCALES.ref };
+const options = { focus: FOCUS, radiusKm: 30, threshold: 20, scale: DECODED_SCALES.ref, across: 192 };
 /** A tower 4 km deep and 10 degrees wide around 40 km west, on these beams. */
 const tower = (elevations: number[], dbz = 50) => elevations.map((e) => sweep(e, (az, km) => (Math.abs(az - 272) < 5 && Math.abs(km - 40) < 2 ? dbz : null)));
+
+/** How high a beam's middle is, km over the sea, straight from the 4/3 earth's own sum: the slant way out, squared over its width, and the beam's rise. */
+function beamAt(away: number, elevation: number): number {
+  const [a, e] = [(4 / 3) * 6371.0088, (elevation * Math.PI) / 180];
+  const slant = (a * Math.sin(away / a)) / Math.cos(e + away / a);
+  return 0.388 + Math.sqrt(slant ** 2 + a ** 2 + 2 * slant * a * Math.sin(e)) - a;
+}
 
 describe("a storm over the map", () => {
   it("stands where the radar saw it, as high as the beam was", () => {
     const s = stormScan(tower([10]), options)!;
-    expect(s.count).toBe(20 * 16);
-    for (let i = 0; i < s.count; i += 7) {
-      const p = onMap(s, i);
+    const all = onMap(s);
+    expect(all.length).toBeGreaterThan(100);
+    const cell = s.stepM / 1000;
+    const heights = new Map<string, number[]>();
+    for (const p of all) {
       const away = haversineKm(RADAR, p);
-      expect(Math.abs(bearingDeg(RADAR, p) - 272)).toBeLessThan(5.01);
-      expect(away).toBeGreaterThan(37.2);
-      expect(away).toBeLessThan(41.5);
-      // Straight up from the 4/3 earth's own sum: the slant way out, squared over its width, and the beam's rise.
-      const [a, e] = [(4 / 3) * 6371.0088, (10 * Math.PI) / 180];
-      const slant = (a * Math.sin(away / a)) / Math.cos(e + away / a);
-      expect(p.height / 1000).toBeCloseTo(0.388 + Math.sqrt(slant ** 2 + a ** 2 + 2 * slant * a * Math.sin(e)) - a, 1);
+      expect(Math.abs(bearingDeg(RADAR, p) - 272)).toBeLessThan(5.3);
+      expect(away).toBeGreaterThan(37.2 - cell);
+      expect(away).toBeLessThan(41.5 + cell);
+      const at = `${p.i} ${p.j}`;
+      heights.set(at, [...(heights.get(at) ?? []), p.km - beamAt(away, 10)]);
+      expect(p.dbz).toBeCloseTo(50, 0);
+      expect(p.measured).toBe(1);
+    }
+    // Over each spot the middle of what's drawn is the middle of the beam, and it's as tall as the beam is wide: half a cell more or less.
+    for (const off of heights.values()) {
+      expect(Math.abs((off[0]! + off.at(-1)!) / 2)).toBeLessThan(cell * 0.6);
+      expect(Math.abs(off.length * cell - 40.6 * BEAM_RAD)).toBeLessThan(cell * 1.2);
     }
   });
   it("is as tall on the map as it's wide: one scale up and along the ground", () => {
     const s = stormScan(tower([0.5, 10]), options)!;
-    const all = Array.from({ length: s.count }, (_, i) => onMap(s, i));
-    const [low, high] = [all.reduce((a, b) => (b.height < a.height ? b : a)), all.reduce((a, b) => (b.height > a.height ? b : a))];
-    expect((high.height - low.height) / 1000).toBeGreaterThan(6);
-    expect(s.top.km).toBeCloseTo(high.height / 1000, 1);
+    expect(s.upM).toBe(s.stepM);
+    expect(s.stepM).toBe(60_000 / 192);
+    const highest = Math.max(...onMap(s).map((p) => p.km));
+    expect(Math.abs(highest - s.top.km)).toBeLessThan(40 * BEAM_RAD);
   });
-  it("draws each gate as tall as the beam was, and leaves what no beam saw open", () => {
-    const s = stormScan(tower([2, 8]), options)!;
-    const heights = Array.from({ length: s.count }, (_, i) => [onMap(s, i).height, s.sizes[i]!] as const);
-    for (const [, size] of heights) expect(size / (40_000 * BEAM_RAD)).toBeCloseTo(1, 0);
+  it("leaves open what no beam saw, and says nothing under the lowest", () => {
+    const heights = onMap(stormScan(tower([2, 8]), options)!).map((p) => p.km - beamAt(haversineKm(RADAR, p), 2));
     // Between 2 and 8 degrees, 40 km out, are over 3 km that nobody looked at.
-    const middle = 388 + 40_000 * Math.sin((5 * Math.PI) / 180);
-    expect(heights.some(([h, size]) => Math.abs(h - middle) < size / 2 + 1000)).toBe(false);
+    expect(heights.some((h) => h > 0.8 && h < 3.2)).toBe(false);
+    expect(heights.some((h) => h > 3.6)).toBe(true);
+    expect(Math.min(...heights)).toBeGreaterThan(-0.6);
   });
   it("works out what's between two beams close to each other, marks it, and stays between them", () => {
-    const s = stormScan([tower([2], 40)[0]!, tower([4], 60)[0]!], options)!;
-    const made = Array.from({ length: s.count }, (_, i) => i).filter((i) => !s.looks[3 * i]);
+    const made = onMap(stormScan([tower([2], 40)[0]!, tower([4], 60)[0]!], options)!).filter((p) => p.measured < 0.35);
     expect(made.length).toBeGreaterThan(0);
-    const measured = Array.from({ length: s.count }, (_, i) => i).filter((i) => s.looks[3 * i]).map((i) => onMap(s, i).height);
-    for (const i of made) {
-      expect(onMap(s, i).height).toBeGreaterThan(Math.min(...measured));
-      expect(onMap(s, i).height).toBeLessThan(Math.max(...measured));
-      expect(s.values[i]!).toBeGreaterThan(40);
-      expect(s.values[i]!).toBeLessThan(60);
+    for (const p of made) {
+      const away = haversineKm(RADAR, p);
+      expect(p.km).toBeGreaterThan(beamAt(away, 2));
+      expect(p.km).toBeLessThan(beamAt(away, 4));
+      expect(p.dbz).toBeGreaterThan(40);
+      expect(p.dbz).toBeLessThan(60);
+      expect(p.part).toBeLessThan(0.85);
     }
+  });
+  it("doesn't go on over a beam into one that saw nothing there", () => {
+    const beam = (z: number, part: number) => ({ z, half: 0.3, dbz: part ? 50 : 0, part });
+    expect(atHeight([beam(2, 1), beam(3, 0)], 2.5, 0.3)).toMatchObject({ part: 0, measured: 0 });
+    expect(atHeight([beam(2, 1), beam(3, 1)], 2.5, 0.2)).toMatchObject({ dbz: 50, part: 0.8, measured: 0 });
+    // With less room between them than two cells it's hardly thinner.
+    expect(atHeight([beam(2, 1), beam(2.7, 1)], 2.35, 0.3).part).toBeGreaterThan(0.95);
+    // Past two beams' room it's open.
+    expect(atHeight([beam(2, 1), beam(4, 1)], 3, 0.3)).toMatchObject({ part: 0 });
+    // Within the beam an echo is itself, over its middle and under it.
+    for (const z of [1.9, 2, 2.1]) expect(atHeight([beam(2, 1), beam(3, 0)], z, 0.3)).toEqual({ dbz: 50, part: 1, measured: 1 });
+  });
+  it("keeps an edge in its own color, and only gets darker below", () => {
+    const s = stormScan(tower([0.5, 1.5, 2.5, 3.5], 60), options)!;
+    const all = onMap(s);
+    // No greener rim around the red that no radar saw.
+    expect(Math.min(...all.map((p) => p.dbz))).toBeGreaterThan(58);
+    const column = all.filter((p) => p.i === 96 && p.j === 96).sort((a, b) => a.k - b.k);
+    expect(column.length).toBeGreaterThan(4);
+    expect(column[0]!.light).toBeLessThan(column.at(-1)!.light - 0.2);
+  });
+  it("knows of every cell with echo which block to look into", () => {
+    const s = stormScan(tower([0.5, 10]), options)!;
+    const [cx, cy, cz] = coarseSize(s.size);
+    expect(s.coarse.length).toBe(cx * cy * cz);
+    for (const { i, j, k } of onMap(s)) expect(s.coarse[(Math.floor(k / COARSE) * cy + Math.floor(j / COARSE)) * cx + Math.floor(i / COARSE)]).toBe(255);
+    expect(s.coarse.filter((v) => !v).length).toBeGreaterThan(s.coarse.length / 2);
+  });
+  it("has the radar's own colors", () => {
+    const { palette } = stormScan(tower([0.5]), options)!;
+    for (const { value, color } of DECODED_SCALES.ref.stops.filter((c) => c.value >= 20 && c.value < TOP_DBZ)) {
+      const at = Math.round((value / TOP_DBZ) * 255);
+      const near = [at - 1, at, at + 1].map((k) => Math.max(...[1, 3, 5].map((c, n) => Math.abs(palette[4 * k + n]! - parseInt(color.slice(c, c + 2), 16)))));
+      expect(Math.min(...near), color).toBeLessThan(30);
+    }
+  });
+  it("finds a place on the map and back", () => {
+    const { x, y } = mercator(FOCUS);
+    const [lat, lon] = placeOn(x, y);
+    expect(lat).toBeCloseTo(FOCUS.lat, 9);
+    expect(lon).toBeCloseTo(FOCUS.lon, 9);
   });
   it("says that the storm may be taller where the steepest beam still saw it, and only there", () => {
     expect(stormScan(tower([0.5, 4]), options)!.top.more).toBe(true);
@@ -84,15 +147,9 @@ describe("a storm over the map", () => {
     expect(stormScan([speck], options)).toBeNull();
     expect(stormScan([sweep(0.5, () => null)], options)).toBeNull();
   });
-  it("says the same of a storm where fewer points are drawn", () => {
-    const [many, few] = [stormScan(tower([0.5, 10]), options)!, stormScan(tower([0.5, 10]), { ...options, maxPoints: 100 })!];
-    expect(few.count).toBeLessThan(many.count);
-    expect([few.top, few.heavyKm]).toEqual([many.top, many.heavyKm]);
-  });
-  it("is the whole storm with half of its points as well", () => {
-    const s = stormScan(tower([0.5, 10]), options)!;
-    const high = (n: number) => Array.from({ length: n }, (_, i) => s.positions[3 * i + 2]!).filter((z) => z > 3000).length / n;
-    expect(high(s.count / 2)).toBeCloseTo(high(s.count), 1);
-    expect(high(s.count / 8)).toBeCloseTo(high(s.count), 1);
+  it("says the same of a storm that's drawn coarser", () => {
+    const [fine, coarse] = [stormScan(tower([0.5, 10]), options)!, stormScan(tower([0.5, 10]), { ...options, across: 64 })!];
+    expect(coarse.cells.length).toBeLessThan(fine.cells.length);
+    expect([coarse.top, coarse.heavyKm]).toEqual([fine.top, fine.heavyKm]);
   });
 });

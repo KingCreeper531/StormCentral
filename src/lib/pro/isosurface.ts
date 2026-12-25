@@ -311,7 +311,7 @@ export interface SurfaceJob {
   ref: string;
   vel: string | null;
   /** What to make of them: the shells, or every gate as a point. */
-  make: { surfaces: SurfaceRequest } | { points: VolumeOptions } | { storm: VolumeOptions };
+  make: { surfaces: SurfaceRequest } | { points: VolumeOptions } | { storm: VolumeOptions & { across: number } };
 }
 
 export interface SurfaceMessage {

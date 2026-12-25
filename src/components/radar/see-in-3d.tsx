@@ -7,12 +7,16 @@ import { radarSite } from "@/lib/radar/site-utils";
 import { closeStorm3d, showStorm3d, useStorm3d } from "@/store/storm-3d-store";
 import { Button } from "../ui/button";
 
+/** With large text on a phone held sideways no map is in sight: nobody should load megabytes for that. Heights in lines of text. */
+const ROOM_REM = 18;
+const roomForMap = () => typeof window === "undefined" || window.innerHeight >= ROOM_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+
 /** The way to a storm in 3D. What it opens loads only then. */
 export function SeeIn3d({ cell }: { cell: StormCell }) {
   const t = useT();
   const on = useStorm3d((s) => s.cell?.id === cell.id);
   const site = radarSite(cell.radar);
-  if (!site) return null;
+  if (!site || (!on && !roomForMap())) return null;
   return (
     <Button className="w-full" onClick={() => (on ? closeStorm3d() : showStorm3d({ id: cell.id, lat: cell.lat, lon: cell.lon, icao: site.icao }))}>
       <Box className="size-4" aria-hidden />

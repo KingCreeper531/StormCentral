@@ -1,54 +1,146 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from "maplibre-gl";
 import { frameBudget, type FrameLevel } from "@/lib/map/frame-budget";
-import { mercator, type StormOverMap } from "@/lib/pro/volume-over-map";
+import { COARSE, coarseSize, mercator, TOP_DBZ, type StormOverMap } from "@/lib/pro/volume-over-map";
 
-/** How many of the points are drawn at each level of the map's shared drawing time (lib/map/frame-budget). They're shuffled, so it's always the whole storm. */
-const SHARE: Record<FrameLevel, number> = { full: 1, less: 0.5, least: 0.25 };
-/** Weaker echo is drawn as a thin haze, stronger as solid: from and to these dBZ. */
-const HAZE = [20, 50] as const;
+/** How fine the storm is drawn at each level of the map's shared drawing time (lib/map/frame-budget): of the picture's own width and height, and cells to a step. */
+const FINE: Record<FrameLevel, { scale: number; step: number }> = { full: { scale: 0.5, step: 0.9 }, less: { scale: 0.4, step: 1.2 }, least: { scale: 0.28, step: 1.8 } };
+/** Weak echo is a haze one sees through, strong is thick: from and to these dBZ, so much of the light is held back per kilometer. */
+const THICK = { from: 18, to: 55, least: 0.035, most: 1.5 };
 
-/** Neighbors overlap by so much, and their edges melt into each other: pieces of one storm, not things. */
-const OVERLAP = 1.45;
-/** How solid what's worked out between two beams is, beside what was measured. */
-const WORKED_OUT = 0.7;
+const CORNERS = `#version 300 es
+out vec2 v_at;
+void main() { v_at = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(v_at, 0.0, 1.0); }`;
 
-const VERTEX = `#version 300 es
-in vec3 at; in float size; in float dbz; in vec3 color; in vec3 look;
-uniform mat4 matrix; uniform float lift; uniform float pixels; uniform float most; uniform float filled; uniform float middle;
-out vec3 v_color; out float v_solid; out float v_far;
+/** Follows each pixel's line of sight through the storm and adds up what's there: its color, and how far off it is. */
+const MARCH = `#version 300 es
+precision highp float; precision highp sampler3D;
+in vec2 v_at;
+uniform sampler3D cells; uniform sampler3D coarse; uniform sampler2D palette;
+uniform vec3 eye; uniform vec3 mid; uniform vec3 right; uniform vec3 up;
+uniform vec3 low; uniform vec3 high; uniform float ground; uniform vec3 blocks;
+uniform vec4 deep; uniform vec4 deepW; uniform float step_m; uniform float filled; uniform float middle; uniform vec3 haze;
+layout(location = 0) out vec4 color; layout(location = 1) out vec4 depth;
+vec3 pack(float d) { vec3 p = fract(d * vec3(1.0, 255.0, 65025.0)); return p - vec3(p.yz / 255.0, 0.0); }
 void main() {
-  gl_Position = matrix * vec4(at.xy, at.z + lift, 1.0);
-  if (look.x < 0.5 && filled < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  gl_PointSize = clamp(size * ${OVERLAP} * pixels / gl_Position.w, 1.5, most);
-  float s = clamp((dbz - ${HAZE[0].toFixed(1)}) / ${(HAZE[1] - HAZE[0]).toFixed(1)}, 0.0, 1.0);
-  v_solid = mix(0.06, 1.0, s * s) * look.z * (look.x < 0.5 ? ${WORKED_OUT} : 1.0);
-  v_color = color * mix(0.7, 1.0, look.y);
-  v_far = 0.24 * smoothstep(0.9, 2.2, gl_Position.w / middle);
-}`;
-/** Soft squares. Haze and soft edges leave pixels out by a fixed pattern: that needs no sorting, and what's behind shows through. */
-const FRAGMENT = `#version 300 es
-precision mediump float;
-in vec3 v_color; in float v_solid; in float v_far; uniform vec3 haze; out vec4 fragColor;
-void main() {
-  vec2 p = abs(gl_PointCoord * 2.0 - 1.0); float edge = 1.0 - smoothstep(0.45, 1.0, max(p.x, p.y) * 0.6 + length(p) * 0.4);
-  highp float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  if (grain > v_solid * edge) discard;
-  fragColor = vec4(mix(v_color, haze, v_far), 1.0);
+  vec3 way = normalize(mid + right * v_at.x + up * v_at.y);
+  vec3 a = (vec3(low.xy, max(low.z, ground)) - eye) / way, b = (high - eye) / way;
+  vec3 near = min(a, b), far = max(a, b);
+  float t = max(max(near.x, near.y), max(near.z, 0.0)), end = min(far.x, min(far.y, far.z));
+  color = vec4(0.0); depth = vec4(1.0);
+  if (t >= end) return;
+  vec3 whole = high - low;
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  t += step_m * grain;
+  float seen = 1.0, first = -1.0;
+  for (int i = 0; i < 420 && t < end; i++) {
+    vec3 p = (eye + way * t - low) / whole;
+    if (texture(coarse, p).r < 0.5) {
+      // Nothing in this block nor right beside it: on to where the line leaves it.
+      vec3 at = p * blocks; vec3 side = (floor(at) + step(0.0, way) - at) / blocks * whole / way;
+      t += max(step_m * 0.5, min(side.x, min(side.y, side.z)) + step_m * 0.05);
+      continue;
+    }
+    vec4 c = texture(cells, p);
+    float part = c.g * mix(c.a, 1.0, filled);
+    if (part > 0.004) {
+      float dbz = c.r / max(c.g, 0.004);
+      float s = clamp((dbz * ${TOP_DBZ.toFixed(1)} - ${THICK.from.toFixed(1)}) / ${(THICK.to - THICK.from).toFixed(1)}, 0.0, 1.0);
+      float held = 1.0 - exp(-mix(${THICK.least}, ${THICK.most.toFixed(1)}, s * s * s) * smoothstep(0.0, 0.9, part) * step_m * 0.001);
+      vec3 lit = texture(palette, vec2(dbz, 0.5)).rgb * mix(0.5, 1.12, c.b);
+      lit = mix(lit, haze, 0.24 * smoothstep(0.9, 2.2, t / middle));
+      color.rgb += min(lit, 1.0) * held * seen;
+      seen *= 1.0 - held;
+      if (first < 0.0 && seen < 0.6) first = t;
+      if (seen < 0.02) break;
+    }
+    t += step_m;
+  }
+  if (seen < 0.02) { color.rgb /= 1.0 - seen; seen = 0.0; }
+  color.a = 1.0 - seen;
+  vec4 at = vec4(eye + way * (first < 0.0 ? min(t, end) : first), 1.0);
+  depth = vec4(pack(clamp(dot(deep, at) / dot(deepW, at) * 0.5 + 0.5, 0.0, 0.99999)), first < 0.0 ? 0.0 : 1.0);
 }`;
 
-/** A storm's radar volume in the map's own space: buildings hide what's behind them, and it hides them. */
+/** Lays that over the map. "solid": only its distance, where it's thick, for what is drawn after it. */
+const LAY = `#version 300 es
+precision highp float;
+in vec2 v_at; uniform sampler2D color; uniform highp sampler2D depth; uniform vec2 room; uniform float solid; out vec4 fragColor;
+void main() {
+  vec2 p = v_at * 0.5 + 0.5; vec4 c = texture(color, p);
+  if (c.a < 0.004) discard;
+  vec4 d = texture(depth, p);
+  if (solid > 0.5 && d.a < 0.5) discard;
+  gl_FragDepth = mix(room.x, room.y, dot(d.rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)));
+  fragColor = c;
+}`;
+
+/** The far ground fades into the air, up to the line where the sky begins: the map's own ground ends short of it. */
+const AIR = `#version 300 es
+precision highp float;
+in vec2 v_at; uniform float line; uniform vec3 air; out vec4 fragColor;
+void main() {
+  float down = (line - v_at.y) * 0.5;
+  if (down < 0.0) discard;
+  float a = 1.0 - smoothstep(0.05, 0.26, down);
+  fragColor = vec4(air * a, a);
+}`;
+
+const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "line", "air"] as const;
+interface Program {
+  program: WebGLProgram;
+  at: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
+}
+
+function build(gl: WebGL2RenderingContext, fragment: string): Program {
+  const program = gl.createProgram()!;
+  for (const [kind, source] of [[gl.VERTEX_SHADER, CORNERS], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shader = gl.createShader(kind)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "The storm's shader didn't link");
+  return { program, at: Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(program, n)])) as Program["at"] };
+}
+
+type Mat = readonly number[];
+/** The inverse of a 4 by 4 matrix, column by column. */
+function inverse(m: Mat): number[] {
+  const a = Array.from({ length: 4 }, (_, r) => [...[0, 1, 2, 3].map((c) => m[4 * c + r]!), ...[0, 1, 2, 3].map((c) => +(c === r))]);
+  for (let i = 0; i < 4; i++) {
+    const best = [0, 1, 2, 3].slice(i).reduce((x, y) => (Math.abs(a[y]![i]!) > Math.abs(a[x]![i]!) ? y : x));
+    [a[i], a[best]] = [a[best]!, a[i]!];
+    const by = a[i]![i]!;
+    a[i] = a[i]!.map((v) => v / by);
+    for (let r = 0; r < 4; r++) {
+      const k = a[r]![i]!;
+      if (r !== i) a[r] = a[r]!.map((v, c) => v - k * a[i]![c]!);
+    }
+  }
+  return Array.from({ length: 16 }, (_, k) => a[k % 4]![4 + (k >> 2)]!);
+}
+const times = (m: Mat, [x, y, z, w]: readonly [number, number, number, number]) => [0, 1, 2, 3].map((r) => m[r]! * x + m[4 + r]! * y + m[8 + r]! * z + m[12 + r]! * w) as [number, number, number, number];
+const point = (m: Mat, x: number, y: number, z: number, w = 1) => ((p) => [p[0] / p[3], p[1] / p[3], p[2] / p[3]] as const)(times(m, [x, y, z, w]));
+
+/** A storm's radar volume in the map's own space, see-through like rain is: buildings hide what's behind them, and where it's thick it hides them. */
 export class Storm3dLayer implements CustomLayerInterface {
   readonly id: string;
   readonly type = "custom" as const;
   readonly renderingMode = "3d" as const;
   private map: MlMap | null = null;
-  private program: WebGLProgram | null = null;
+  private march: Program | null = null;
+  private lay: Program | null = null;
+  private sky: Program | null = null;
   private vao: WebGLVertexArrayObject | null = null;
-  private buffers: WebGLBuffer[] = [];
-  private most = 64;
-  private share = 1;
+  private textures: WebGLTexture[] = [];
+  private target: { frame: WebGLFramebuffer; color: WebGLTexture; depth: WebGLTexture; wide: number; tall: number } | null = null;
+  private fine = FINE.full;
   private leave = () => {};
   private filled = true;
+  /** What the picture that's there was made for. */
+  private made = "";
 
   constructor(
     private readonly storm: StormOverMap,
@@ -75,78 +167,186 @@ export class Storm3dLayer implements CustomLayerInterface {
   onAdd(map: MlMap, context: WebGLRenderingContext | WebGL2RenderingContext) {
     const gl = context as WebGL2RenderingContext;
     this.map = map;
+    this.march = build(gl, MARCH);
+    this.lay = build(gl, LAY);
+    this.sky = build(gl, AIR);
+    this.vao = gl.createVertexArray();
     this.leave = frameBudget(map).join("storm", (level) => {
-      this.share = SHARE[level];
+      this.fine = FINE[level];
       map.triggerRepaint();
     });
-    const program = gl.createProgram()!;
-    for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-      const shader = gl.createShader(kind)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-      gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "The storm's shader didn't link");
-    this.program = program;
-    this.most = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1]!;
-    this.vao = gl.createVertexArray();
-    gl.bindVertexArray(this.vao);
-    const { positions, sizes, values, colors, looks } = this.storm;
-    for (const [name, data, n, type] of [["at", positions, 3, gl.FLOAT], ["size", sizes, 1, gl.FLOAT], ["dbz", values, 1, gl.FLOAT], ["color", colors, 3, gl.UNSIGNED_BYTE], ["look", looks, 3, gl.UNSIGNED_BYTE]] as const) {
-      const buffer = gl.createBuffer()!;
-      this.buffers.push(buffer);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      const place = gl.getAttribLocation(program, name);
-      gl.enableVertexAttribArray(place);
-      gl.vertexAttribPointer(place, n, type, type === gl.UNSIGNED_BYTE, 0, 0);
-    }
-    gl.bindVertexArray(null);
   }
 
-  render(context: WebGLRenderingContext | WebGL2RenderingContext, { defaultProjectionData, fov }: CustomRenderMethodInput) {
-    const gl = context as WebGL2RenderingContext;
-    const { map, program, storm } = this;
-    if (!map || !program || !storm.count) return;
-    const o = mercator(storm.origin);
+  /** Only from `prerender`: after that the map sets the graphics chip up anew for itself, and after `onAdd` it doesn't. */
+  private load(gl: WebGL2RenderingContext) {
+    const { size, cells, coarse, palette } = this.storm;
+    // The map's own code sets these for its pictures: a storm's rows come as they are.
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const block = (inside: number, format: number, [x, y, z]: readonly [number, number, number], data: Uint8Array, filter: number) => {
+      const texture = gl.createTexture()!;
+      this.textures.push(texture);
+      gl.bindTexture(gl.TEXTURE_3D, texture);
+      gl.texImage3D(gl.TEXTURE_3D, 0, inside, x, y, z, 0, format, gl.UNSIGNED_BYTE, data);
+      for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, wrap, gl.CLAMP_TO_EDGE);
+      for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, f, filter);
+    };
+    block(gl.RGBA8, gl.RGBA, size, cells, gl.LINEAR);
+    block(gl.R8, gl.RED, coarseSize(size), coarse, gl.NEAREST);
+    gl.bindTexture(gl.TEXTURE_3D, null);
+    this.textures.push(this.flat(gl, 256, 1, gl.LINEAR, palette));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  }
+
+  private flat(gl: WebGL2RenderingContext, wide: number, tall: number, filter: number, data: Uint8Array | null = null) {
+    const texture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, wide, tall, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
+    for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, filter);
+    return texture;
+  }
+
+  /** From the storm's meters (east, south, up from the ground) to the screen. */
+  private matrix({ defaultProjectionData }: CustomRenderMethodInput): number[] {
+    const o = mercator(this.storm.origin);
     // Worked out in 64 bits before it goes to the graphics chip: at street level its 32 aren't enough for a place on earth.
     const m = Array.from(defaultProjectionData.mainMatrix as unknown as ArrayLike<number>);
-    const matrix = new Float32Array(16);
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 3; c++) matrix[4 * c + r] = m[4 * c + r]! * o.perM;
-      matrix[12 + r] = m[r]! * o.x + m[4 + r]! * o.y + m[12 + r]!;
+    const out = m.map((v) => v * o.perM);
+    for (let r = 0; r < 4; r++) out[12 + r] = m[r]! * o.x + m[4 + r]! * o.y + m[12 + r]!;
+    return out;
+  }
+
+  /** The storm's own picture, smaller than the map's; made anew only when something about it has changed. */
+  prerender(context: WebGLRenderingContext | WebGL2RenderingContext, input: CustomRenderMethodInput) {
+    const gl = context as WebGL2RenderingContext;
+    const { map, march, storm } = this;
+    if (!map || !march) return;
+    const { scale, step } = this.fine;
+    const [wide, tall] = [Math.max(1, Math.round(gl.drawingBufferWidth * scale)), Math.max(1, Math.round(gl.drawingBufferHeight * scale))];
+    const m = this.matrix(input);
+    const made = [wide, tall, step, this.filled, this.groundM, ...m].join();
+    if (made === this.made && this.target) return;
+    this.made = made;
+    if (!this.textures.length) this.load(gl);
+    if (this.target?.wide !== wide || this.target.tall !== tall) {
+      this.drop(gl);
+      const [color, depth, frame] = [this.flat(gl, wide, tall, gl.LINEAR), this.flat(gl, wide, tall, gl.NEAREST), gl.createFramebuffer()!];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, depth, 0);
+      this.target = { frame, color, depth, wide, tall };
     }
-    const tall = gl.drawingBufferHeight;
-    // The matrix gives the distance in the map's pixels; a meter there is so many of them, seen through this lens.
-    const perMeter = o.perM * 512 * 2 ** map.getZoom();
-    gl.useProgram(program);
-    gl.uniformMatrix4fv(gl.getUniformLocation(program, "matrix"), false, matrix);
-    // The map's ground is flat, at height 0; the storm's heights count from the sea.
-    gl.uniform1f(gl.getUniformLocation(program, "lift"), -this.groundM);
-    gl.uniform1f(gl.getUniformLocation(program, "pixels"), (perMeter * tall) / (2 * Math.tan(fov / 2)));
-    gl.uniform1f(gl.getUniformLocation(program, "most"), this.most);
-    gl.uniform1f(gl.getUniformLocation(program, "filled"), this.filled ? 1 : 0);
-    // The distance to the map's middle, in the matrix's own measure.
-    gl.uniform1f(gl.getUniformLocation(program, "middle"), map.getCanvas().clientHeight / (2 * Math.tan(fov / 2)));
-    gl.uniform3f(gl.getUniformLocation(program, "haze"), ...this.air);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target!.frame);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.viewport(0, 0, wide, tall);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+    gl.colorMask(true, true, true, true);
+    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+    gl.clearBufferfv(gl.COLOR, 1, [1, 1, 1, 0]);
+    const back = inverse(m);
+    const eye = point(back, 0, 0, 1, 0);
+    // Lines of sight: to the middle of the picture, and how they change to its right and upper edge.
+    const [mid, right, up] = [point(back, 0, 0, 1), point(back, 1, 0, 1), point(back, 0, 1, 1)];
+    const long = Math.hypot(...mid.map((v, i) => v - eye[i]!)) || 1;
+    const { size, stepM, upM, bottomM } = storm;
+    const wideM = (size[0] * stepM) / 2;
+    const floor = bottomM - upM / 2 - this.groundM;
+    const { at } = march;
+    gl.useProgram(march.program);
+    this.textures.forEach((texture, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(i < 2 ? gl.TEXTURE_3D : gl.TEXTURE_2D, texture);
+    });
+    [at.cells, at.coarse, at.palette].forEach((u, i) => gl.uniform1i(u, i));
+    gl.uniform3f(at.eye, ...eye);
+    gl.uniform3f(at.mid, ...(mid.map((v, i) => (v - eye[i]!) / long) as [number, number, number]));
+    gl.uniform3f(at.right, ...(right.map((v, i) => (v - mid[i]!) / long) as [number, number, number]));
+    gl.uniform3f(at.up, ...(up.map((v, i) => (v - mid[i]!) / long) as [number, number, number]));
+    gl.uniform3f(at.low, -wideM, -wideM, floor);
+    gl.uniform3f(at.high, wideM, wideM, floor + size[2] * upM);
+    gl.uniform1f(at.ground, 0);
+    gl.uniform3f(at.blocks, size[0] / COARSE, size[1] / COARSE, size[2] / COARSE);
+    gl.uniform4f(at.deep, m[2]!, m[6]!, m[10]!, m[14]!);
+    gl.uniform4f(at.deepW, m[3]!, m[7]!, m[11]!, m[15]!);
+    gl.uniform1f(at.step_m, step * stepM);
+    gl.uniform1f(at.filled, this.filled ? 1 : 0);
+    // How far off the map's middle is, in meters.
+    gl.uniform1f(at.middle, map.getCanvas().clientHeight / (2 * Math.tan(input.fov / 2)) / (mercator(storm.origin).perM * 512 * 2 ** map.getZoom()));
+    gl.uniform3f(at.haze, ...this.air);
+    gl.bindVertexArray(this.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    this.textures.forEach((_, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(i < 2 ? gl.TEXTURE_3D : gl.TEXTURE_2D, null);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  render(context: WebGLRenderingContext | WebGL2RenderingContext, input: CustomRenderMethodInput) {
+    const gl = context as WebGL2RenderingContext;
+    const { lay, sky, target } = this;
+    if (!lay || !sky || !target) return;
+    const m = this.matrix(input);
+    gl.bindVertexArray(this.vao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.CULL_FACE);
+    // Where the flat ground would end, however far it went: straight ahead.
+    const [x, y] = [m[3]!, m[7]!];
+    const far = m[3]! * x + m[7]! * y;
+    if (far > 0) {
+      gl.useProgram(sky.program);
+      gl.disable(gl.DEPTH_TEST);
+      gl.uniform1f(sky.at.line, (m[1]! * x + m[5]! * y) / far);
+      gl.uniform3f(sky.at.air, ...this.air);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.useProgram(lay.program);
+    [target.color, target.depth].forEach((texture, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+    });
+    gl.uniform1i(lay.at.color, 0);
+    gl.uniform1i(lay.at.depth, 1);
+    gl.uniform2fv(lay.at.room, gl.getParameter(gl.DEPTH_RANGE) as Float32Array);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(false);
+    gl.uniform1f(lay.at.solid, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.depthMask(true);
-    gl.disable(gl.BLEND);
-    gl.bindVertexArray(this.vao);
-    gl.drawArrays(gl.POINTS, 0, Math.ceil(storm.count * this.share));
+    gl.colorMask(false, false, false, false);
+    gl.uniform1f(lay.at.solid, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.colorMask(true, true, true, true);
     gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  private drop(gl: WebGL2RenderingContext) {
+    if (!this.target) return;
+    gl.deleteFramebuffer(this.target.frame);
+    gl.deleteTexture(this.target.color);
+    gl.deleteTexture(this.target.depth);
+    this.target = null;
   }
 
   onRemove(_map: MlMap, context: WebGLRenderingContext | WebGL2RenderingContext) {
     const gl = context as WebGL2RenderingContext;
     this.leave();
-    this.buffers.forEach((b) => gl.deleteBuffer(b));
+    this.drop(gl);
+    this.textures.forEach((t) => gl.deleteTexture(t));
     gl.deleteVertexArray(this.vao);
-    gl.deleteProgram(this.program);
-    this.buffers = [];
-    this.vao = this.program = this.map = null;
+    for (const p of [this.march, this.lay, this.sky]) if (p) gl.deleteProgram(p.program);
+    this.textures = [];
+    this.vao = this.march = this.lay = this.sky = this.map = null;
   }
 }

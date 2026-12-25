@@ -33,7 +33,7 @@ self.onmessage = (e: MessageEvent<SurfaceMessage>) => {
   try {
     if ("storm" in make) {
       const made = stormScan(ref, make.storm);
-      self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, made ? [made.positions, made.colors, made.sizes, made.values, made.looks].map((a) => a.buffer as ArrayBuffer) : []);
+      self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, made ? [made.cells, made.coarse, made.palette].map((a) => a.buffer as ArrayBuffer) : []);
     } else if ("points" in make) {
       const made = volumePoints(ref, make.points);
       self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, [made.positions, made.colors, made.sizes, made.values].map((a) => a.buffer as ArrayBuffer));

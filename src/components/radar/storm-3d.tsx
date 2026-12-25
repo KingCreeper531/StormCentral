@@ -5,7 +5,7 @@
  * (see-in-3d.tsx): the map's part and the card that says what's seen. Both come in this file only then.
  */
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { CircleAlert, Info } from "lucide-react";
+import { CircleAlert, Info, X } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -36,15 +36,15 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
-import { Button } from "../ui/button";
+import { Button, IconButton } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 
 /** How far around the storm's middle the scan is shown. */
 const RADIUS_KM = 30;
 /** Weaker echo than this is left out. */
 const LEAST_DBZ = 20;
-/** Points a phone and a computer get at most, with what's worked out between the beams; a big storm near its radar has about 250,000. */
-const MOST = { phone: 150_000, computer: 450_000 };
+/** So many cells along each side of the block the storm is drawn from: 470 and 310 meters each. A radar's own are 250 by about 500 meters. */
+const ACROSS = { phone: 128, computer: 192 };
 /** The eye looks past the usual 60 degrees, or a storm 12 km tall wouldn't fit under the map's upper edge. */
 const PITCH = 77;
 const HIGHEST_PITCH = 82;
@@ -125,7 +125,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       await afterWarnings(client);
       const { sweeps } = await decodeVolume(file!.files, "REF", undefined, toward(radarSite(cell.icao), cell));
       const scale = safe ? { ...DECODED_SCALES.ref, stops: [...legendOf("reflectivity", "safe")] } : DECODED_SCALES.ref;
-      return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, maxPoints: touch() ? MOST.phone : MOST.computer });
+      return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, across: touch() ? ACROSS.phone : ACROSS.computer });
     },
     enabled: !!file,
     staleTime: Infinity,
@@ -136,9 +136,11 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   // Something came up that ends it (storm-3d-rules).
   const [opened] = useState(now);
   const leaves = useRef(false);
+  const atOnce = useRef(false);
   const end = endsBy(opened, now);
   useEffect(() => {
     leaves.current = end === "place";
+    atOnce.current = end === "warning";
     if (end) closeStorm3d();
   }, [end]);
   // The loop waits at the newest scan, and goes on from there.
@@ -182,9 +184,9 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     const bearing = near ? bearingDeg(place, cell) : -30;
     const highest = map.getMaxPitch();
     map.setMaxPitch(HIGHEST_PITCH);
-    // Tilted this far, one sees past the last of the ground there is: that's haze too, and not a white stripe.
+    // Tilted this far, one sees past the last of the ground there is: that's the sky's own lowest color, and not a stripe.
     const canvas = map.getCanvas();
-    canvas.style.background = String(skyFor(dark)["fog-color"]);
+    canvas.style.background = String(skyFor(dark)["horizon-color"]);
     const { clientHeight: tall, clientWidth: wide } = map.getContainer();
     // On a phone the card stands over the foot of the map: the place stays above it.
     const card = wide < 700 ? 130 : 0;
@@ -196,9 +198,10 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       map.setMaxPitch(Math.max(MAX_PITCH, highest));
       // The map is on its way to the other place already.
       if (leaves.current) return void map.setPadding(before.padding);
-      // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that.
+      // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that. Under a red
+      // warning at once: its bar moves the map's edges a moment later, and the way back would end there, far from the place.
       setTimeout(() => {
-        if (mapAlive(map)) map.easeTo({ ...viewBack(before, map.dragRotate.isEnabled()), duration: reduced ? 0 : 700 });
+        if (mapAlive(map)) map.easeTo({ ...viewBack(before, map.dragRotate.isEnabled()), duration: reduced || atOnce.current ? 0 : 700 });
       }, 60);
     };
     // The place as it was when the storm was opened: a GPS fix shouldn't turn the map.
@@ -208,7 +211,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   useEffect(() => {
     if (!map || !storm || !mapAlive(map)) return;
     const over = () => warningsOver(map);
-    const made = new Storm3dLayer(storm, storm.groundKm * 1000, dark ? [0.043, 0.059, 0.09] : [0.93, 0.95, 0.97], LAYER);
+    const made = new Storm3dLayer(storm, storm.groundKm * 1000, dark ? [0.078, 0.106, 0.161] : [0.894, 0.929, 0.969], LAYER);
     made.setFilled(useStorm3d.getState().filled);
     if (groundNow.current != null) made.setGround(groundNow.current * 1000);
     try {
@@ -283,7 +286,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
  */
 function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: PlaceZone; /** A phone's map is small. */ brief: boolean; place: LatLon & { name: string } }) {
   const t = useT();
-  const { cell, state: s, filled } = useStorm3d();
+  const { cell, state: s, filled, inView } = useStorm3d();
   const [open, setOpen] = useState(!brief);
   const box = useRef<HTMLElement>(null);
   const load = (time: number) => useStorm3d.setState({ wanted: time });
@@ -302,10 +305,10 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
               ? t("Loading the full scan from {time}, {n} MB", { time, n: Math.max(1, Math.round(s.mb)) })
               : s.is === "empty"
                 ? t("The scan from {time} has no storm here anymore.", { time })
-                : t("Only this storm: scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
+                : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : brief ? "3D, {time}, {n} min ago" : "Only this storm: scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
   return (
     <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-3 py-2 text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+      <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !(brief && shown) && "flex-wrap")}>
         {shown ? (
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 min-w-0 flex-[1_1_9em] items-center gap-1.5 text-left font-semibold text-ink pointer-coarse:min-h-11">
             <span role="status">{line}</span>
@@ -323,9 +326,15 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
               {t("Load {n} MB", { n: Math.max(1, Math.round(s.mb)) })}
             </Button>
           )}
-          <Button size="sm" onClick={closeStorm3d}>
-            {t("Close 3D")}
-          </Button>
+          {brief && shown ? (
+            <IconButton label={t("Close 3D")} onClick={closeStorm3d}>
+              <X className="size-5" aria-hidden />
+            </IconButton>
+          ) : (
+            <Button size="sm" onClick={closeStorm3d}>
+              {t("Close 3D")}
+            </Button>
+          )}
         </span>
       </div>
       {shown && (
@@ -399,7 +408,7 @@ function StormTime({ timeZone }: { timeZone: PlaceZone }) {
   return createPortal(
     <div data-chrome className={cn("on-frame absolute inset-x-0 bottom-0 z-20 flex flex-col justify-center overflow-y-auto bg-frame px-3 text-[min(0.875rem,18px)] leading-[1.35] text-ink-2 tabular", !place.from && "border-t border-line")} style={{ top: place.from }}>
       <p className={cn("flex-none", !place.from && "px-2")}>
-        <span className="font-semibold text-ink">{t("3D radar scan from {time}.", { time: clockIn(timeZone, time, t.locale) })}</span> {t("The loop waits while 3D is open.")}
+        <span className="font-semibold text-ink">{t("3D scan from {time}, only this storm.", { time: clockIn(timeZone, time, t.locale) })}</span> {t("The loop waits while 3D is open.")}
       </p>
     </div>,
     place.at,
