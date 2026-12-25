@@ -39,6 +39,8 @@ export interface Speaking {
 const MIN = 60_000;
 /** "No warnings" may come from an answer at most this old (`alertsUnknown` in lib/alerts gives up on a failing feed after as long). */
 export const FRESH_MS = 10 * MIN;
+/** Whether a list of warnings from then is too old for that. */
+export const isOldList = (at: number, now: number): boolean => now - at > FRESH_MS;
 /** Names longer than this are "your area" inside sentences. */
 const LONG_NAME = 18;
 
@@ -497,8 +499,8 @@ export interface OpeningInput {
   answered?: boolean;
   /** When the local alerts were last loaded (`dataUpdatedAt`), epoch ms; 0 for never. */
   checkedAt: number;
-  /** The device slept since then: something may have come or gone meanwhile, however short it was. */
-  slept?: boolean;
+  /** It says nothing about now (hooks/use-list-old): also when the device slept since then, however short it was. */
+  old?: boolean;
   /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
   covered?: boolean;
   /**
@@ -654,7 +656,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const { place, checkedAt, answered = true, covered = true } = input;
   const alerts = alertsFor(place, input.local, input.national ?? [], now);
   const level = alerts[0] ? slabLevel(alerts[0]) : null;
-  const fresh = !input.unknown && answered && !input.slept && checkedAt > 0 && now - checkedAt <= FRESH_MS;
+  const fresh = !input.unknown && answered && !input.old && checkedAt > 0 && !isOldList(checkedAt, now);
   const storm = leadingStorm(input, alerts, say);
   const name = placeInSentence(place.name);
 

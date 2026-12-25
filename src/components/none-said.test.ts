@@ -1,0 +1,207 @@
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { qk } from "@/hooks/queries";
+import { useMapAlerts } from "@/hooks/use-map-alerts";
+import { useOpening } from "@/hooks/use-opening";
+import { PageMode } from "@/hooks/poll-as";
+import type { Forecast } from "@/lib/api/open-meteo";
+import type { WeatherAlert } from "@/lib/api/types";
+
+import { lookAtClock } from "@/lib/device-clock";
+import { boxAround, LSR_HOURS } from "@/lib/nearby-reports";
+import { DEFAULT_RADAR, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
+import type { ModeId } from "@/modes/registry";
+import { useAirWarnings } from "./broadcast/use-air-warnings";
+import { ModerationQueue } from "./community/moderation-queue";
+import { Feed } from "./community/feed";
+import { FireSmokePanel } from "./daily/fire-smoke-panel";
+import { RainfallPanel } from "./daily/rainfall-panel";
+import { SevereRiskPanel, useSevereRisk } from "./daily/severe-risk-panel";
+import { usePlaceWarned } from "./pro/use-place-warned";
+import { WarnGenPanel } from "./pro/warngen-panel";
+import { ChaserStreams } from "./radar/chaser-streams";
+import { PhoneSheet, type PhoneSheetProps } from "./radar/radar-phone";
+import { ReportsTab } from "./radar/reports-tab";
+import { SelectionBody } from "./radar/selection-detail";
+import { StormsTab } from "./radar/storms-tab";
+import { useRadarData, type RadarData } from "./radar/use-radar-data";
+import { WarningsTab } from "./radar/warnings-tab";
+
+// The phone's sheet has the play button; nothing here is about the loop.
+vi.mock("./radar/loop-context", () => ({ useLoop: () => ({ loop: { frames: [], index: 0, ready: [], playing: false } }), useLoopMaybe: () => null }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => {} }), useSearchParams: () => new URLSearchParams() }));
+
+/**
+ * Every sentence that says that nothing is there, with: no answer and no connection to get one; an empty answer from just
+ * now; the same from hours ago. Only the second may say it.
+ */
+const NOW = Date.parse("2026-12-24T18:14:00Z");
+const MIN = 60_000;
+const store = useAppStore.getInitialState();
+const { location: place, radiusKm } = store;
+const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const f = { timezone: "America/Chicago", current: {}, hourly: { time: [], precip: [], humidity: [], wind: [], gust: [] }, daily: { time: [], precip: [], precipSum: [] } } as unknown as Forecast;
+
+type Seed = [key: readonly unknown[], data: object][];
+/** `min`: how old the answers are; null for none. */
+function draw(mode: ModeId, page: () => React.ReactNode, seed: Seed, min: number | null): string {
+  const client = new QueryClient();
+  if (min != null) for (const [key, data] of seed) client.setQueryData(key, data, { updatedAt: NOW - min * MIN });
+  return words(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: mode }, createElement(page)))));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  lookAtClock();
+  onlineManager.setOnline(false);
+  Object.assign(store, { hydrated: true, radar: { ...DEFAULT_RADAR, showCells: true, showTropical: true, showCams: true, showStormReports: true, showReports: true } });
+});
+afterEach(() => {
+  onlineManager.setOnline(true);
+  vi.useRealTimers();
+  Object.assign(store, { hydrated: false, radar: DEFAULT_RADAR });
+});
+
+const radar = (part: (d: RadarData) => React.ReactNode) =>
+  function Radar() {
+    return part(useRadarData({ map: null, chasersOpen: false }));
+  };
+const noAlerts = { alerts: [], updated: "" };
+const lists: Seed = [[qk.localAlerts(place), noAlerts], [qk.nationalAlerts, noAlerts]];
+const home = [place.lon, place.lat];
+const tabProps = { selection: null, onFocus: () => {} };
+
+/** The page, what it goes by, the sentence, how many minutes make it old, and the page if it isn't Radar. */
+const SAID: [name: string, page: () => React.ReactNode, seed: Seed, says: RegExp, old: number, mode?: ModeId][] = [
+  ["Radar's warnings", radar((data) => createElement(WarningsTab, { data, selectedId: null, onFocus: () => {} })), lists, /No (US )?storm warnings within/, 11],
+  ["Radar's storm cells", radar((data) => createElement(StormsTab, { data, ...tabProps })), [[qk.stormCells, { cells: [] }]], /No radar cells with rotation|No storm cells near/, 11],
+  ["Radar's storm reports", radar((data) => createElement(StormsTab, { data, ...tabProps })), [[qk.stormReports(LSR_HOURS), { reports: [], hours: LSR_HOURS }]], /No storm reports/, 16],
+  ["Radar's cyclones", radar((data) => createElement(StormsTab, { data, ...tabProps })), [[qk.tropical, { storms: [], updated: "" }]], /No active tropical cyclones/, 361],
+  ["Daily's rivers", () => createElement(RainfallPanel, { f, now: NOW }), [[qk.floodGauges(place, Math.round(Math.min(MAX_GAUGE_RADIUS_KM, radiusKm))), { gauges: [], total: 3, judged: 3, flooding: 0 }]], /none flooding|No flooding on the rivers/, 121, "daily"],
+  ["Daily's fires", () => createElement(FireSmokePanel, { f, air: undefined, now: NOW }), [[qk.wildfires(place), { fires: [], radiusKm: 250 }]], /No active wildfires within/, 361, "daily"],
+];
+
+describe("nothing is said to be there only by a recent answer", () => {
+  it.each(SAID)("%s", (_, page, seed, says, old, mode = "severe") => {
+    expect(draw(mode, page, seed, null)).not.toMatch(says);
+    expect(draw(mode, page, seed, 1)).toMatch(says);
+    expect(draw(mode, page, seed, old)).not.toMatch(says);
+  });
+});
+
+/** What a hook says on a page with these answers. */
+function read<T>(hook: () => T, seed: Seed, min: number | null, mode: ModeId = "severe"): T {
+  let out: T | undefined;
+  draw(mode, () => ((out = hook()), null), seed, min);
+  return out!;
+}
+/** Eleven minutes go by on the clock alone. */
+const sleep = () => {
+  vi.setSystemTime(NOW + 11 * MIN);
+  lookAtClock();
+  vi.setSystemTime(NOW + 11 * MIN + 1000);
+};
+
+describe("warnings", () => {
+  const phone = radar((data) => {
+    const opening = useOpening();
+    return createElement(PhoneSheet, { data, opening, mapped: false, items: [{ value: "alerts", label: "Warnings" }], tab: "alerts", onTab: () => {}, selection: null, detail: null, tabsInFront: false, onBack: () => {}, actions: {}, detent: "peek", barCovered: false, onDetent: () => {}, onOpen: () => {}, onLayout: () => {} } as unknown as PhoneSheetProps);
+  });
+
+  it("the phone's line on Radar waits for the country's list when only the place's is new", () => {
+    const both = (min: number) => {
+      const client = new QueryClient();
+      client.setQueryData(qk.localAlerts(place), noAlerts, { updatedAt: NOW });
+      client.setQueryData(qk.nationalAlerts, noAlerts, { updatedAt: NOW - min * MIN });
+      onlineManager.setOnline(true);
+      return words(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "severe" as ModeId }, createElement(phone)))));
+    };
+    expect(both(1)).toMatch(/No (US )?storm warnings nearby/);
+    expect(both(11)).not.toMatch(/storm warnings nearby/);
+    expect(both(11)).toContain("Loading warnings");
+  });
+
+  it("a list from before the device slept says nothing of now: Radar's tab, the picture on air and Pro (after a short sleep: hooks/use-opening-slept.test)", () => {
+    onlineManager.setOnline(true);
+    const tab = radar((data) => createElement(WarningsTab, { data, selectedId: null, onFocus: () => {} }));
+    const place = { lat: store.location.lat, lon: store.location.lon };
+    const usePro = () => {
+      const national = useMapAlerts();
+      return usePlaceWarned(national, place, Date.now(), false);
+    };
+    expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "ready", standsIn: false, local: { all: true } });
+    expect(read(usePro, lists, 0).warned).toBeNull();
+    sleep();
+    expect(draw("severe", tab, lists, 0)).not.toMatch(/No (US )?storm warnings/);
+    expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "loading", standsIn: true, local: { all: false } });
+    expect(read(usePro, lists, 0).warned).toBe("unknown");
+    // Asked again since: as before.
+    expect(read(useAirWarnings, lists, -11.02)).toMatchObject({ state: "ready", standsIn: false });
+  });
+});
+
+describe("the same of storms, reports and the rest", () => {
+  const reports = radar((data) => createElement(ReportsTab, { data, ...tabProps }));
+  const posts = (r: Seed[0][1] = []): Seed => [[["posts", "bbox", boxKey], r]];
+  const { south, west, north, east } = boxAround(place, radiusKm);
+  const boxKey = [west, south, east, north].map((v) => v.toFixed(1)).join(",");
+
+  it("reports nearby: both the weather service and the spotters have to have answered lately", () => {
+    const lsr: Seed = [[qk.stormReports(LSR_HOURS), { reports: [], hours: LSR_HOURS }]];
+    expect(draw("severe", reports, [...lsr, ...posts()], 1)).toContain("No reports nearby");
+    for (const [seed, min] of [[lsr, 1], [posts(), 1], [[...lsr, ...posts()], 16]] as const) expect(draw("severe", reports, seed as Seed, min)).not.toContain("No reports nearby");
+  });
+
+  it("a warning's details leave the reports inside it out until they're known", () => {
+    const alert = { id: "w", event: "Tornado Warning", headline: null, severity: "Extreme", sent: "2026-12-24T18:00:00Z", effective: "2026-12-24T18:00:00Z", expires: "2026-12-24T19:00:00Z", ends: "2026-12-24T19:00:00Z", areaDesc: "Cleveland, OK", sender: "", description: "x", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: { type: "Polygon", coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 35]]] } } as unknown as WeatherAlert;
+    const page = radar((d) => {
+      const opening = useOpening();
+      return createElement(SelectionBody, { active: { kind: "alert", id: "w", alert }, data: d, opening } as unknown as React.ComponentProps<typeof SelectionBody>);
+    });
+    const seed: Seed = [[qk.stormReports(LSR_HOURS), { reports: [], hours: LSR_HOURS }]];
+    const inside = "No storm reports inside this warning yet";
+    expect(draw("severe", page, seed, 1)).toContain(inside);
+    expect(draw("severe", page, seed, null)).not.toContain(inside);
+    expect(draw("severe", page, seed, 16)).not.toContain(inside);
+  });
+
+  it("the severe outlook: one past its time, or an old one without a risk, is no word that there's none", () => {
+    const [w, s, e, n] = [home[0]! - 1, home[1]! - 1, home[0]! + 1, home[1]! + 1];
+    const risk = { type: "Feature", geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }, properties: { label: "SLGT", name: "Slight", rank: 3, fill: "#ff0" } };
+    const outlook = (features: object[], expires: string): Seed => (["categorical", "tornado", "hail", "wind"] as const).map((kind) => [qk.outlook(1, kind), { day: 1, kind, features: kind === "categorical" ? features : [], valid: null, expires }]);
+    const state = (seed: Seed, min: number | null) => read(useSevereRisk, seed, min, "daily").state;
+    const [later, past] = ["2026-12-25T12:00:00Z", "2026-12-24T12:00:00Z"];
+    expect([state(outlook([], later), 1), state(outlook([], later), 181), state(outlook([risk], later), 181), state(outlook([risk], past), 600), state([], null)]).toEqual(["none", "failed", "shown", "failed", "failed"]);
+    expect(draw("daily", () => createElement(SevereRiskPanel), outlook([], later), 181)).toContain("No data. Severe storms are possible");
+    // With a connection a new one is on its way: a quiet morning doesn't move the page for that.
+    onlineManager.setOnline(true);
+    expect([state(outlook([], later), 181), state(outlook([risk], past), 600)]).toEqual(["none", "loading"]);
+  });
+
+  it("today's rain isn't zero by an answer of this morning", () => {
+    const midnight = Date.parse("2026-12-24T06:00:00Z") / 1000;
+    const time = Array.from({ length: 72 }, (_, i) => midnight - 24 * 3600 + i * 3600);
+    const seed: Seed = [[qk.recentPrecip(place), { timezone: "America/Chicago", hourly: { time, precip: time.map(() => 0) }, daily: { time: [-1, 0, 1].map((d) => midnight + d * 86_400), precip: [0, 0, 0], snow: [0, 0, 0] } }]];
+    const page = () => createElement(RainfallPanel, { f, now: NOW });
+    expect(draw("daily", page, seed, 1)).toContain("No rain so far today");
+    expect(draw("daily", page, seed, 121)).not.toContain("No rain so far today");
+  });
+
+  it("spotters' posts and warnings, the moderators' list, live chasers and cameras: not before there's an answer", () => {
+    const cases: [() => React.ReactNode, Seed, RegExp][] = [
+      [() => createElement(Feed), [[qk.posts({ sort: "latest" }), { pages: [{ posts: [] }], pageParams: [""] }]], /No reports yet/],
+      [() => createElement(ModerationQueue), [[["moderation"], { items: [], waiting: 0 }]], /Nothing to review/],
+      [() => createElement(WarnGenPanel, {}), [[qk.session, { username: "ann", role: "user" }], [qk.spotterWarnings, { warnings: [] }]], /None right now/],
+      [radar((data) => createElement(StormsTab, { data, ...tabProps })), [[["webcams"], { cams: [] }]], /No live cameras within/],
+    ];
+    for (const [page, seed, says] of cases) {
+      expect(draw("severe", page, seed, 1)).toMatch(says);
+      expect(draw("severe", page, seed, null)).not.toMatch(says);
+    }
+    const streams = (data?: object) => words(renderToStaticMarkup(createElement(ChaserStreams, { data, error: null, chaserFor: () => null, onShowOnMap: () => {}, now: NOW } as unknown as React.ComponentProps<typeof ChaserStreams>)));
+    expect(streams({ live: [], channels: [] })).toContain("No storm chasers on the list are live");
+    expect(streams()).not.toContain("No storm chasers");
+  });
+});

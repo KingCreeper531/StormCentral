@@ -117,7 +117,6 @@ export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; d
           {Chasers ? (
             <Chasers
               data={d.streams.data}
-              pending={d.streams.isLoading}
               error={d.streams.error}
               chaserFor={d.chaserForStream}
               onShowOnMap={(c) => {

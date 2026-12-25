@@ -1,5 +1,6 @@
 "use client";
 
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { ChevronDown, CloudRain } from "lucide-react";
 import { useContext, useMemo } from "react";
 import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
@@ -127,11 +128,15 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const toCome = rainToCome(f, now);
   const [day, days] = [rainAhead(f, now, 24), rainAhead(f, now, 72)];
   const unsaid = noDry && isLittle(toCome);
-  const none = totals?.today != null && fmt.precip(totals.today) === fmt.precip(0);
+  // Of an old answer the hours since are only what was forecast then.
+  const fell = totals && tellsNone(recent, now, NONE_MS.rain) ? totals.today : null;
+  const none = fell != null && fmt.precip(fell) === fmt.precip(0);
   const judged = g ? (g.judged ?? g.total) : 0;
+  // The water rises in an hour or two: an old reading doesn't say that nothing floods.
+  const calm = judged > 0 && tellsNone(gauges, now, NONE_MS.gauges);
   const flooding = g && g.flooding > 0 ? t.plural(judged, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
   const name = t("Rainfall and flooding");
-  const title = floodAlerts.length || totals?.today == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(totals.today) });
+  const title = floodAlerts.length || fell == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(fell) });
   const dry = totals?.dryDays !== undefined && lastRain(totals.dryDays, fmt.units.precip, t);
   const shown = !(noDry && isLittle(days));
   /** Its unit stands under the last figure; without that one each has its own. */
@@ -151,8 +156,8 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
           ? eventName(t.lang, floodAlerts[0].event)
           : flooding
             ? flooding
-            : totals?.today != null
-              ? [t("{amount} so far today", { amount: fmt.precip(totals.today) }), still].filter(Boolean).join(", ")
+            : fell != null
+              ? [t("{amount} so far today", { amount: fmt.precip(fell) }), still].filter(Boolean).join(", ")
               : recent.isError || totals
                 ? t("Rain totals are unavailable right now.")
                 : t("Loading…")
@@ -204,9 +209,9 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
           )}
         </>
       )}
-      {(dry || judged > 0) && (
+      {(dry || calm) && (
         <p className="note mt-3">
-          {dry} {judged > 0 && !flooding && t("No flooding on the rivers nearby.")}
+          {dry} {calm && !flooding && t("No flooding on the rivers nearby.")}
         </p>
       )}
 
@@ -223,8 +228,9 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
               open: !!flooding,
               label: (
                 <>
-                  {t("Rivers and streams")},{" "}
-                  <span className={flooding ? "font-semibold text-nogo" : "font-normal text-ink-2"}>{flooding ?? (judged ? t.plural(judged, "{n} gauge, none flooding", "{n} gauges, none flooding") : t("No flood stage set"))}</span>
+                  {t("Rivers and streams")}
+                  {(flooding || calm || !judged) && ", "}
+                  <span className={flooding ? "font-semibold text-nogo" : "font-normal text-ink-2"}>{flooding ?? (judged ? calm && t.plural(judged, "{n} gauge, none flooding", "{n} gauges, none flooding") : t("No flood stage set"))}</span>
                 </>
               ),
               body: (

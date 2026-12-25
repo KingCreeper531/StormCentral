@@ -1,5 +1,6 @@
 "use client";
 
+import { searchState } from "@/lib/none";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
 import Link from "@/components/ui/link";
@@ -209,8 +210,9 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
       lon: r.lon,
     })),
   ];
-  const searching = term.length >= 2 && (places.isLoading || (addressQuery && addresses.isLoading));
-  const found = !editing || term.length < 2 || searching ? null : choices.length ? t.plural(choices.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
+  const state = searchState([places, ...(addressQuery ? [{ ...addresses, data: addresses.data?.matches }] : [])]);
+  const [searching, lost] = [term.length >= 2 && state === "waits", state === "failed"];
+  const found = !editing || term.length < 2 || searching ? null : choices.length ? t.plural(choices.length, "{n} place found", "{n} places found") : lost ? t("The search didn't work just now. Check your connection and try again.") : t("No places match “{term}”.", { term });
   const validDate = /^\d{4}-\d\d-\d\d$/.test(date) && date >= FIRST_DATE && !!max && date <= max;
 
   const submit = (e: React.FormEvent) => {
@@ -273,7 +275,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                 )}
                 {!searching && choices.length === 0 && (
                   <li className="px-3 py-2 note">
-                    {t("No places match “{term}”.", { term })} {addressQuery ? null : t("For a street address, start with the house number.")}
+                    {found} {addressQuery || lost ? null : t("For a street address, start with the house number.")}
                   </li>
                 )}
                 {choices.map((c) => (
