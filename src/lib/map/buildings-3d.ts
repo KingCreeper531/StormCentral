@@ -1,7 +1,7 @@
 /**
  * Every building as high as it is, on the tilted map ("3D buildings" in Map style, off by default). The heights are in
  * the tiles of the houses: ours carry `h` (its top) and `m` (where it begins) in meters (../own-map/trim), CARTO's
- * `render_height` and `render_min_height`. Most houses have none anywhere, and get GUESSED_HEIGHT.
+ * `height` and `min_height`, other basemaps `render_height` and `render_min_height`. Most houses have none anywhere, and get GUESSED_HEIGHT.
  * Pure; components/map/layers/buildings-3d-layer.tsx puts it on the map.
  */
 import type { FrameLevel } from "./frame-budget";
@@ -23,9 +23,9 @@ const OPACITY = 0.6;
 type Json = unknown;
 const num = (...names: string[]): Json[] => names.map((n) => ["get", n]);
 /** Its top, meters over the ground. Anything else that wants to know how high a building is (light in its windows, shadows) asks these two. */
-export const buildingTop: Json = ["to-number", ["coalesce", ...num("h", "render_height"), GUESSED_HEIGHT], GUESSED_HEIGHT];
+export const buildingTop: Json = ["to-number", ["coalesce", ...num("h", "height", "render_height"), GUESSED_HEIGHT], GUESSED_HEIGHT];
 /** Where it begins: a tower on a base, a bridge between two houses. */
-export const buildingFoot: Json = ["min", ["to-number", ["coalesce", ...num("m", "render_min_height"), 0], 0], buildingTop];
+export const buildingFoot: Json = ["min", ["to-number", ["coalesce", ...num("m", "min_height", "render_min_height"), 0], 0], buildingTop];
 
 /** From the ground to the roofs of towers. Grays, because every color on the map means weather. */
 const COLORS = { dark: ["#2a313d", "#4a5466"], light: ["#d3d7dd", "#a9b0bc"], photo: ["#c9ccd1", "#eceef1"] } as const;

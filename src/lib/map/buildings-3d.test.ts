@@ -14,6 +14,8 @@ const drawn = (level: "full" | "less" | "least", properties: Record<string, unkn
 describe("buildings in 3D", () => {
   it("are as high as the tile says, ours or CARTO's, and one floor where it doesn't", () => {
     expect(value(buildingTop, { h: 42 })).toBe(42);
+    expect(value(buildingTop, { height: 30 })).toBe(30);
+    expect(value(buildingFoot, { height: 30, min_height: 6 })).toBe(6);
     expect(value(buildingTop, { render_height: 12 })).toBe(12);
     expect(value(buildingTop, {})).toBe(GUESSED_HEIGHT);
     expect(value(buildingFoot, { h: 42, m: 30 })).toBe(30);
