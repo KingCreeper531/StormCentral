@@ -1,0 +1,127 @@
+# Chances of severe storms for days 2 to 7: the rules
+
+Written on December 25, 2026, before anything was counted. What is changed later stands at the end, with its date and reason.
+
+The question: can the 20 years of NOAA's ensemble reforecast and the storm reports of those years give chances of severe
+storms for days 2 to 7 that are better than the climate of the place and the day, that come true as often as they say, and
+that hold for the ensemble NOAA runs today?
+
+## What is forecast
+
+- **The event:** at least one severe report within 25 miles (40.2 km) of a point, from 12 UTC to 12 UTC. Severe: any
+  tornado, hail of 1 inch or more, a thunderstorm gust of 50 knots or more or wind damage. The limit for hail is 1 inch in
+  every year, although reports were already taken from 0.75 inch before 2010.
+- **Significant ones apart:** a tornado of (E)F2 or more, hail of 2 inches or more, a gust of 65 knots or more. Scored on their
+  own; a failure there doesn't stop the rest.
+- **Points:** every half degree of latitude and longitude on land in the lower 48 states, weighted by their area.
+- **Days:** counted as the Storm Prediction Center (SPC) does, from the run of 00 UTC on the day of issue. Day 2 is hours 36
+  to 60, day 3 hours 60 to 84, and so on to day 7, hours 156 to 180.
+- **Truth:** SPC's file of tornadoes, hail and wind (its times are Central Standard and are moved to UTC), for 2026 NOAA's
+  Storm Events. Reports follow roads and people: what is forecast is the chance of a *report*, and the text has to say so.
+
+## What goes in
+
+- NOAA's GEFSv12 reforecast (`noaa-gefs-retrospective`): one run a day at 00 UTC, 2000 to 2019. Five members are used every day,
+  also on the Wednesdays that have eleven.
+- At 18, 00 and 06 UTC of the forecast day: CAPE, CIN, storm-relative helicity (0 to 3 km), precipitable water, temperature
+  and humidity at 2 m, wind at 10 m, pressure at sea level, wind at 850 and 500 hPa, temperature at 700 and 500 hPa, and the
+  rain of the last 6 hours. Made from them: wind shear from the ground to 850 and to 500 hPa, the lapse rate from 700 to 500
+  hPa, and CAPE times shear.
+- Of the members: the mean, how far they differ, and how many are over a limit. Around a point: the same averaged over about
+  150 km, as a storm area is easily forecast 100 km off.
+- The climate of the point and the day (below). Nothing else: no reports of the days before, no official outlook.
+
+Only fields that today's operational ensemble publishes too.
+
+## Years
+
+| Years | For |
+|---|---|
+| 2000 to 2014 | learning, and the climate |
+| 2015 and 2016 | choosing between versions, and what the official outlook's areas mean in chances |
+| 2017 to 2019 | the one final count. Nothing of it is looked at before one version is frozen |
+| 2021 to 2025, operational ensemble | whether the learned relation still holds, and how to repair it if not |
+| March to August 2026, operational ensemble | that check's final count, once, at the very end |
+
+Whole years, so that no weather pattern is on both sides. At most six versions are tried on the choosing years, and every one
+is listed with its score.
+
+## Two ways to learn it
+
+- **A. A weighted sum** (logistic regression) of at most twelve inputs and the climate.
+- **B. Boosted trees** with all inputs.
+
+B is only taken if it is better than A on the choosing years beyond chance (below). One form for all days ahead, fitted for
+each day apart.
+
+## The opponents
+
+1. **The climate** of that point and that day of the year: how often there was a report from 2000 to 2014, smoothed over 120 km and 15
+   days (Gaussian). It is a hard opponent in the months with many storms and an easy one in winter, so scores are given by season too.
+2. **One number:** the climate and the ensemble's mean of CAPE times shear, in a weighted sum. If the full versions aren't clearly better
+   than this, this is the version.
+3. **SPC's outlooks of the same days**, from the archive of the Iowa Environmental Mesonet: day 2, day 3 and days 4 to 8, the first one issued
+   on that day after 04 UTC. SPC draws steps (5, 15, 30, 45 %) and leaves most of days 4 to 8 empty, as it only draws from 15 % on.
+   Taken literally that would score badly for no fault of its own, so each step, and "no area", counts as the chance it had on
+   the choosing years. The literal score is shown beside it.
+
+## The scores
+
+- **Main one: the Brier skill score against the climate**, for each day ahead, over all points and days. Above 0 is better than the climate.
+- **Reliability:** of the points given 0 to 2, 2 to 5, 5 to 10, 10 to 15, 15 to 30, 30 to 45 and 45 % or more, how many had a report.
+- **"15 % or more":** how often it was said, how often it came true against the mean chance that was given, and what share of all reports lay in it.
+- The same by season and by region (West, Central, East: borders at 105° W and 90° W), and for significant reports.
+- **Ranges:** 90 %, by drawing whole blocks of 8 days again 2,000 times. Points of one day are never counted as independent. A gain whose range reaches 0 isn't a gain.
+
+## What a day ahead has to pass, in the final count
+
+1. Its skill against the climate is above 0 with its whole range.
+2. "15 % or more" comes true within 5 points of the mean chance given, and so does each step with at least 20 days in it.
+3. It isn't clearly worse than SPC's outlook of that day. Where it is, that day isn't offered: the official one is there and better.
+4. No region is clearly worse than the climate. One that is gets nothing drawn.
+5. The operational check below.
+
+Days 3, 4 and 5 are the ones the result is judged by. Days 6 and 7 are extra, and none of them passes because another did.
+
+## Does it hold for today's ensemble?
+
+The reforecast isn't what runs today. It starts from another analysis, has 5 members a day instead of 31 four times a day, and today's analysis is
+better. So a chance that was right for the reforecast can be wrong now. In this order:
+
+1. **The inputs.** For 2021 to 2025, compare the spread of values of every input, by month and region, between the reforecast and the operational
+   runs. An input whose values are clearly shifted is brought back (its quantiles mapped), or left out.
+2. **The relation.** Score the frozen version, as it is, on the operational runs of 2021 to 2025. Three repairs at most may be compared there: none, mapped inputs,
+   and one correction of the chances. Five members first, then all.
+3. **Once, at the end:** the repaired version on March to August 2026. It passes when, for days 3 to 5 together, the skill is above 0 with its whole range and
+   "15 % or more" comes true between 0.8 and 1.25 times as often as said.
+4. **Afterwards:** every outlook is kept and counted in public from its first day, like the automatic outlook for the coming day. When NOAA changes the ensemble,
+   it is taken down until step 2 is done again.
+
+## The small first try
+
+Only from the learning years, so that the others stay closed: every 4th day, learned on 2008 to 2012, scored on 2013 and 2014, for days 3, 5
+and 7. The climate for it comes from 2000 to 2012. Version A with CAPE, CIN, shear to 500 hPa, helicity, precipitable water, humidity at 2 m,
+lapse rate, rain, CAPE times shear and the climate; version B with all inputs and settings fixed beforehand (300 trees, 15 leaves, a learning rate of 0.05, at least 500 cases in a leaf).
+
+**It stops here** if day 3 or day 5 isn't above the climate with its whole range in at least one version. Day 7 only goes into the full run if it is, too.
+
+## What must never come out of it
+
+- Nothing that calms: no "no severe weather this week", no green, no "low risk". Where no area is drawn, it has nothing to say, and says that.
+- It gives chances of a report near a place, not of being hit, and says that both are uncertain that far ahead.
+- The official outlook leads: it stands first, ours beneath it and marked as an unofficial experiment. Where SPC draws an area, ours can't
+  make it look smaller.
+- No notification from it, ever.
+
+## What others have done
+
+A. J. Hill, R. S. Schumacher and I. L. Jirak ("A new paradigm for medium-range severe weather forecasts", 2022, [arXiv:2208.02383](https://arxiv.org/abs/2208.02383))
+trained random forests on nine years of the same reforecast and tested them on a year and a half of the operational ensemble. The event is
+the same as here. They found skill at days 4 and 5, close to the climate after that, chances that were too low from 15 % on, and
+that averaging the inputs around a point did as well as thousands of single values. They stopped at one spring for the test, and didn't study what the change
+from the reforecast to the operational ensemble does. From that come the averaged inputs, the modest hope for days 6 and 7, and
+the check above. The code, the inputs and the choice of years are our own.
+
+## Changes
+
+None so far.
