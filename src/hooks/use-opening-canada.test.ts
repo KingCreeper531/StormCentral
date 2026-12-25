@@ -105,3 +105,15 @@ it("doesn't say 'none, checked just now' of a list that our server read some min
   expect(await none(8, 0)).toMatchObject({ title: "Environment Canada lists no warnings for Toronto", detail: expect.stringMatching(/checked 8 min ago/) as string });
   expect((await none(11, 2))!.title).toBe("Check Environment Canada");
 });
+
+it("on the U.S. side of the border, a warning of Canada's that holds the place too says its own list's age", async () => {
+  const DETROIT = { ...DEFAULT_LOCATION, name: "Detroit", lat: 42.36, lon: -83.07, source: "search" as const };
+  useAppStore.setState({ location: DETROIT });
+  const over = { ...tornado, geometry: { type: "Polygon", coordinates: [[[-84, 42], [-84, 43], [-83, 43], [-83, 42], [-84, 42]]] } } as unknown as WeatherAlert;
+  const at = NOW - 25 * MIN;
+  client.setQueryData(qk.localAlerts(DETROIT), { alerts: [], updated: new Date(NOW).toISOString() });
+  // Our server answered just now, with what it had of Canada's.
+  client.setQueryData(["hazards", "eccc"], { alerts: [over], updated: "", failed: ["eccc"], kept: { eccc: at } }, { updatedAt: NOW });
+  await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Page))));
+  expect(seen.model!.opening).toMatchObject({ kind: "red", stale: expect.stringMatching(/25 min ago/) as string });
+});
