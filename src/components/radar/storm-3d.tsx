@@ -231,6 +231,8 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     };
   }, [map, storm, dark]);
   useEffect(() => layer.current?.setFilled(filled), [filled]);
+  const inView = useStorm3d((s) => s.inView);
+  useEffect(() => layer.current?.setShown(inView), [inView, storm, map, dark]);
   useEffect(() => {
     groundNow.current = groundKm;
     if (groundKm != null) layer.current?.setGround(groundKm * 1000);

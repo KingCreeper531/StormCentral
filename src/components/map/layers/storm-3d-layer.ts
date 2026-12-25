@@ -7,6 +7,9 @@ const FINE: Record<FrameLevel, { scale: number; step: number }> = { full: { scal
 /** Weak echo is a haze one sees through, strong is thick: from and to these dBZ, so much of the light is held back per kilometer. */
 const THICK = { from: 18, to: 55, least: 0.035, most: 1.5 };
 
+/** Somebody who goes this near (meters) to look at streets isn't to stand in a wall of rain: echo between the eye and the place looked at is left clear. */
+const CLOSE_M = 15_000;
+
 const CORNERS = `#version 300 es
 out vec2 v_at;
 void main() { v_at = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(v_at, 0.0, 1.0); }`;
@@ -45,7 +48,7 @@ void main() {
     if (part > 0.004) {
       float dbz = c.r / max(c.g, 0.004);
       float s = clamp((dbz * ${TOP_DBZ.toFixed(1)} - ${THICK.from.toFixed(1)}) / ${(THICK.to - THICK.from).toFixed(1)}, 0.0, 1.0);
-      float held = 1.0 - exp(-mix(${THICK.least}, ${THICK.most.toFixed(1)}, s * s * s) * smoothstep(0.0, 0.9, part) * step_m * 0.001);
+      float held = 1.0 - exp(-mix(${THICK.least}, ${THICK.most.toFixed(1)}, s * s * s) * smoothstep(0.0, 0.9, part) * smoothstep(0.7, 1.1, t / min(middle, ${CLOSE_M.toFixed(1)})) * step_m * 0.001);
       vec3 lit = texture(palette, vec2(dbz, 0.5)).rgb * mix(0.5, 1.12, c.b);
       lit = mix(lit, haze, 0.24 * smoothstep(0.9, 2.2, t / middle));
       color.rgb += min(lit, 1.0) * held * seen;
@@ -139,6 +142,7 @@ export class Storm3dLayer implements CustomLayerInterface {
   private fine = FINE.full;
   private leave = () => {};
   private filled = true;
+  private shown = true;
   /** What the picture that's there was made for. */
   private made = "";
 
@@ -155,6 +159,12 @@ export class Storm3dLayer implements CustomLayerInterface {
 
   setGround(m: number) {
     this.groundM = m;
+    this.map?.triggerRepaint();
+  }
+
+  /** Put away while the flat radar stands in for it: two times in one picture would be told apart by nobody. */
+  setShown(on: boolean) {
+    this.shown = on;
     this.map?.triggerRepaint();
   }
 
@@ -222,7 +232,7 @@ export class Storm3dLayer implements CustomLayerInterface {
   prerender(context: WebGLRenderingContext | WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const gl = context as WebGL2RenderingContext;
     const { map, march, storm } = this;
-    if (!map || !march) return;
+    if (!map || !march || !this.shown) return;
     const { scale, step } = this.fine;
     const [wide, tall] = [Math.max(1, Math.round(gl.drawingBufferWidth * scale)), Math.max(1, Math.round(gl.drawingBufferHeight * scale))];
     const m = this.matrix(input);
@@ -293,7 +303,7 @@ export class Storm3dLayer implements CustomLayerInterface {
   render(context: WebGLRenderingContext | WebGL2RenderingContext, input: CustomRenderMethodInput) {
     const gl = context as WebGL2RenderingContext;
     const { lay, sky, target } = this;
-    if (!lay || !sky || !target) return;
+    if (!lay || !sky || !target || !this.shown) return;
     const m = this.matrix(input);
     gl.bindVertexArray(this.vao);
     gl.enable(gl.BLEND);
