@@ -373,9 +373,14 @@ function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "n
 const lacksCanada = (i: Pick<AirInput, "nearby">) => i.nearby.canada === "failed";
 const unavailable = (i: AirInput) => runs(lacksCanada(i) ? i.t("**Warnings unavailable,** check weather.gc.ca") : i.t("**Warnings unavailable,** check weather.gov"));
 
-/** "Red: Tornado Warning in Windsor, Ontario". */
+/** The strip on a tall picture has room for about this many letters. */
+const ONE_LINE = 48;
+/** "Red: Tornado Warning in Windsor, Ontario": the first name of a region like "Windsor - Essex - Chatham-Kent", and the province in two letters where the line would run off the picture. */
 function acrossWords(a: WeatherAlert, t: Translator): { event: string; place: string } {
-  return { event: airName(a, t), place: placeLines(warnedPlaces(a), t, { max: 1 })[0] ?? "Canada" };
+  const event = airName(a, t);
+  const area = a.areaDesc.split(/;| - /)[0]!.trim();
+  const lines = placeLines({ ...warnedPlaces(a), areas: area ? [area] : [] }, t, { max: 1, short: true });
+  return { event, place: (event.length + (lines[0]?.length ?? 0) > ONE_LINE ? lines.at(-1) : lines[0]) || "Canada" };
 }
 
 function statusRuns(i: AirInput): Run[] {

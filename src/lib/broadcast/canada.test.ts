@@ -83,13 +83,14 @@ describe("Canada's warnings on air", () => {
     // All of the view lies in it.
     expect(acrossBorder([windsor], { place: DETROIT, view: { west: -82.95, east: -82.85, south: 42.1, north: 42.2 } })).toBe(windsor);
     const near = (more: Partial<Nearby>, p: Partial<AirInput> = {}, lang: "en" | "es" = "en") => words(airModel(input(null, lang, { all: true, covered: true, canada: undefined, across: windsor, ...more }, { warnings: [], place: "Detroit, MI", ...p })).place!.status);
-    expect(near({})).toBe("Red: Tornado Warning in Windsor - Essex - Chatham-Kent, Ontario");
-    expect(near({}, { scene: true })).toBe("Red: Tornado Warning in Windsor - Essex - Chatham-Kent, Ontario");
-    expect(near({}, {}, "es")).toBe("Rojo: Aviso de tornado en Windsor - Essex - Chatham-Kent, Ontario");
+    expect(near({})).toBe("Red: Tornado Warning in Windsor, Ontario");
+    expect(near({}, { scene: true })).toBe("Red: Tornado Warning in Windsor, Ontario");
+    expect(near({}, {}, "es")).toBe("Rojo: Aviso de tornado en Windsor, Ontario");
+    expect(near({ across: { ...windsor, event: "Severe Thunderstorm Warning" } }, {}, "es")).toBe("Rojo: Aviso de tormenta eléctrica severa en Windsor, ON");
     // The place's own comes first, and what isn't known stays unknown.
     expect(near({ other: "Flood Warning", all: false })).toBe("Flood Warning");
     expect(near({}, { state: "failed" })).toBe("Warnings unavailable, check weather.gov");
     expect(near({ across: null })).toBe("No warnings for Detroit");
-    expect(quietWords({ t: translator("en"), state: "ready", scene: false, nearby: { warnings: 0, other: null, all: true, covered: true, across: windsor } }, "Detroit")).toEqual(["Red: Tornado Warning in Windsor - Essex - Chatham-Kent, Ontario", "Across the border. To have it lead, click it on the map."]);
+    expect(quietWords({ t: translator("en"), state: "ready", scene: false, nearby: { warnings: 0, other: null, all: true, covered: true, across: windsor } }, "Detroit")).toEqual(["Red: Tornado Warning in Windsor, Ontario", "Across the border. To have it lead, click it on the map."]);
   });
 });
