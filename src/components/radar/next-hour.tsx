@@ -124,7 +124,7 @@ function NextHourPart({ data: d }: { data: RadarData }) {
         ]}
       />
       {said && <p className="text-sm leading-6 text-ink">{said.text}</p>}
-      <Lines state={said?.lines ?? "some"} blind={!!said?.blind} past={!!said?.past} storms={kind === "storms"} className="text-[0.6875rem] text-ink-2" />
+      {said?.until && <Lines state={said.lines} blind={said.blind} past={said.past} storms={kind === "storms"} className="text-[0.6875rem] text-ink-2" />}
       <details className="text-[0.8125rem] leading-5 text-ink-2">
         <summary className="cursor-pointer text-accent pointer-coarse:py-2.5">{t("How often is it right?")}</summary>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
