@@ -23,7 +23,7 @@ describe("the radar while its code comes in", () => {
   it("shows the place's warning, until when, and what to do", () => {
     const html = page([tornado]);
     expect(html).toMatch(/Tornado warning/i);
-    expect(html).toMatch(/until \d/);
+    expect(html).toMatch(/until (\w{3} )?\d/);
     expect(html).toContain("What to do");
     // OpeningHost tells screen readers: a second live region here would say it twice.
     expect(html).not.toMatch(/role="(alert|status)"|aria-live/);

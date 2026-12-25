@@ -56,7 +56,7 @@ export function noaaLayerFor(site: string | null, product: string, area: MosaicA
  * with see-through parts GeoServer leaves one colour out and uses the nearest
  * it kept. What that does to each layer (measured pixel by pixel):
  *  - reflectivity is drawn in half dBZ steps, so it always fits. The colour
- *    left out is 26 dBZ's green, which moves by half a dBZ; a picture without
+ *    left out is 28.5 dBZ's green, which moves by half a dBZ; a picture without
  *    that green loses a weak echo's colour instead, off by a dBZ at most.
  *    The mosaics of all five areas share these colours;
  *  - velocity can lose a strong wind's colour (69 kt read as 65 in one

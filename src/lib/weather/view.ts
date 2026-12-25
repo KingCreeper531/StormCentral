@@ -19,6 +19,9 @@ export function hourRange(f: Forecast, nowMs: number, count: number) {
   return { start, end, idx: Array.from({ length: end - start }, (_, k) => start + k) };
 }
 
+/** Whether what was measured at `time` (in seconds) still tells of now: for an hour. A forecast kept from this morning doesn't. */
+export const measuredNow = (time: number | null | undefined, nowMs: number): boolean => time != null && Math.abs(nowMs - time * 1000) <= 3_600_000;
+
 /**
  * The forecast with the current readings as this hour's temperature, what it
  * feels like and wind, for a chart that calls its first hour "Now" beside the
@@ -29,7 +32,7 @@ export function hourRange(f: Forecast, nowMs: number, count: number) {
 export function withReading(f: Forecast, nowMs: number): Forecast {
   const i = f.hourly.time.findIndex((t) => t * 1000 <= nowMs && nowMs < (t + 3600) * 1000);
   const { time, temp, feelsLike, windSpeed, windDir, windGust } = f.current;
-  if (i < 0 || !Number.isFinite(temp) || !(Math.abs(nowMs - time * 1000) <= 3_600_000)) return f;
+  if (i < 0 || !Number.isFinite(temp) || !measuredNow(time, nowMs)) return f;
   const put = (s: readonly (number | null)[], now: number | null, at = i) => s.map((v, k) => (k === at ? (now ?? v) : v));
   const h = f.hourly;
   return { ...f, hourly: { ...h, temp: put(h.temp, temp), feelsLike: put(h.feelsLike, feelsLike), wind10: put(h.wind10, windSpeed), dir10: put(h.dir10, windDir), gust10: put(h.gust10, windGust == null ? null : Math.max(windGust, h.gust10[i + 1] ?? 0), i + 1) } };

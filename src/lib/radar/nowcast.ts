@@ -476,10 +476,11 @@ export const leadFade = (leadMin: number) => 1 - 0.05 * (leadMin / NOWCAST_STEP_
 
 /**
  * Paints `over` onto `under`, in place: where `over` has an echo it hides what's below. The two are radars that share
- * no place, so this only decides about storms that crossed from one picture into the other since.
+ * no place, so this only decides about storms that crossed from one picture into the other since. What one doesn't know (`UNKNOWN`)
+ * hides nothing.
  */
 export function layOver(under: Uint8ClampedArray, over: Uint8ClampedArray) {
   const a = new Uint32Array(under.buffer, under.byteOffset, under.length >> 2);
   const b = new Uint32Array(over.buffer, over.byteOffset, over.length >> 2);
-  for (let i = 0; i < a.length; i++) if (b[i]! >>> 24) a[i] = b[i]!;
+  for (let i = 0; i < a.length; i++) if (b[i]! >>> 24 && !(b[i] === UNKNOWN && a[i]! >>> 24)) a[i] = b[i]!;
 }
