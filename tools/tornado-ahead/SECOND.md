@@ -36,3 +36,7 @@ The three kinds, 5 marks a day, marks before a warning, found tornadoes, and Pro
 - **Said against happened** only on the 140 days, before the rehearsal; more than a tenth off and I stop.
 - **Shown beside it:** the three kinds, marks before a warning, tornadoes marked 10 and 15 minutes before touchdown, 5 marks a day.
 - The 280 days' scans may be read now, but no score meets an outcome before the rehearsal is through.
+
+**Goal corrected, 2026-12-25 02:13 UTC, tried with invented scores only:** learned towards "a mark is right at the tornado's usual place" (`base.py`, the common judge), not the table's `right`, which is judged at the list's own place. Idea 6 was learned towards the former. With the latter, rows with a score would have said 3,402 right rows where idea 6 says 4,570, and rows without a score would have been put before them. With the right goal and a score that knows nothing, idea 6 keeps its weight of 1.0 and the chances fit (said 4,518, happened 4,616).
+
+**Scans:** 140 days 9,037; the 280 days in two halves by every second day, 4,707 and 7,452 (`handover2/` is the second half: moments without truth, and jobs).

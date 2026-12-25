@@ -4,7 +4,7 @@ The second step (SECOND.md): a line of two numbers, the log odds of idea 6's cha
   python second.py <out> <scores.parquet>                 the 140 choosing days, learned in folds on them alone
   OPEN_COUNT=1 python second.py <out> <…140> <…280> …     the 280 others, learned in folds on all 420
 
-Writes days.txt, old and new as gain.py reads them. The table's truth is read only for the days that are learned from.
+Writes days.txt, old and new as gain.py reads them. Truth is made only for the days that are learned from.
 """
 import os
 import sys
@@ -27,15 +27,21 @@ def main(out, *files):
     if os.environ.get("OPEN_COUNT") == "1":
         every = sorted(open(f"{B.DATA}/newer-days.txt").read().split())
         ds = sorted(set(every) - set(chosen))
-    d = pd.read_parquet(f"{B.DATA}/newer-days.parquet", columns=["day", "storm", "known", "lat", "lon", "east", "north", "first", "second6", "right"], filters=[("day", "in", every)])
+    d = pd.read_parquet(f"{B.DATA}/newer-days.parquet", columns=["day", "storm", "known", "lat", "lon", "east", "north", "first", "second6"], filters=[("day", "in", every)])
     d["day"], d["t"], d["id"], d["s"] = d.day.astype(str), d.known.astype("int64") / 1000.0, d.storm.astype(str), d.second6.astype(float)
     for c in ("lat", "lon", "east", "north"):
         d[c] = d[c].astype(float)
     a = pd.concat([pd.read_parquet(f, columns=["day", "storm", "t", "A"]) for f in files])
     assert set(a.day) <= set(every)
+    # What `second6` was learned towards: a mark right at the place where the storm's tornado usually is, which is where marks stand.
+    # (The table's `right` is judged at the list's own place and says less often yes.)
+    y = B.labelled(B.table("newer-days.parquet", every, []))
+    y = y.assign(right=(y.y != 0).astype(int)).drop_duplicates(["day", "storm", "t"])[["day", "storm", "t", "right"]]
     # Two list files that came at the same moment give two rows of one storm (81 of 414,218): both take the first one's score.
     a, n = a.drop_duplicates(["day", "storm", "t"]), len(d)
     d = d.merge(a, on=["day", "storm", "t"], how="left", validate="many_to_one")
+    d = d.merge(y, on=["day", "storm", "t"], how="left", validate="many_to_one")
+    d["right"] = d.right.fillna(-1).astype(int)  # rows outside their day's 24 hours have no verdict and aren't learned from
     have, could = d.A.notna().to_numpy(), ((d["first"] >= 0.02) & (d.second6 >= 0.05)).to_numpy()
     assert len(d) == n and len(d[have].drop_duplicates(["day", "storm", "t"])) == len(a) and could[have].all()
     print(f"{len(every)} days, {n} rows, {could.sum()} should have a score, {have.sum()} do")
@@ -43,13 +49,13 @@ def main(out, *files):
     y, f, new = d.right.to_numpy(int), d.day.map(B.fold).to_numpy(), d.s.to_numpy().copy()
     for k in range(5):
         far = {q: B.apart(q, k) for q in every}
-        learn, judge = have & d.day.map(far).to_numpy(bool), have & (f == k)
+        learn, judge = have & (y >= 0) & d.day.map(far).to_numpy(bool), have & (f == k)
         m = LogisticRegression(C=1.0, max_iter=1000).fit(x[learn], y[learn])
         print(f"fold {k}: {learn.sum()} rows, weights {m.coef_[0].round(2)}, constant {m.intercept_[0]:.2f}")
         if judge.any():
             new[judge] = m.predict_proba(x[judge])[:, 1]
     # Said against happened, on days the step has not learned from; only the choosing days, only where there is a score.
-    here = have & d.day.isin(set(chosen)).to_numpy()
+    here = have & (y >= 0) & d.day.isin(set(chosen)).to_numpy()
     for name, v in (("old", d.s.to_numpy()), ("new", new)):
         g = np.digitize(v[here], np.quantile(v[here], [0.5, 0.8, 0.95]))
         print(f"{name}: chosen days, said {v[here].sum():.0f} right rows, happened {y[here].sum()};", "; ".join(f"{100 * v[here][g == i].mean():.0f} said {100 * y[here][g == i].mean():.0f} came" for i in range(4)))
