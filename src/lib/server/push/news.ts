@@ -7,6 +7,7 @@ import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS, NAMED_ONLY } from "../../alerting/told";
 import { ALERT_CATEGORIES } from "../../alerting/types";
+import { HOLD_MS, openEnded } from "../../alerting/told";
 import type { WeatherAlert } from "../../api/types";
 import { cutTo, grownIn, ringsOf, smallGrownIn, smallSquaresOf, type Rings } from "./squares";
 
@@ -124,7 +125,7 @@ const FLAGS: ((m: Message) => boolean)[] = [
   ({ a }) => a.tags.includes("TORNADO EMERGENCY"),
   ({ a }) => a.tags.includes("FLASH FLOOD EMERGENCY"),
   ({ a, text }) => a.tags.includes("PDS") || text.includes("PARTICULARLY DANGEROUS SITUATION"),
-  ({ text }) => text.includes("UNTIL FURTHER NOTICE"),
+  ({ a }) => openEnded(a),
   ({ a }) => a.tags.includes("OBSERVED"),
   ({ a }) => a.tags.includes("TORNADO POSSIBLE"),
   ({ a }) => a.tags.includes("CONSIDERABLE"),
@@ -170,7 +171,8 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     e: a.event,
     s: seconds(a.sent) || Math.round(at / 1000),
     ...(a.onset && { o: seconds(a.onset) }),
-    x: Math.round(ends / 1000),
+    // Without an end, when the message runs out: older phones say that, and to them it would be over without one.
+    x: Math.round((openEnded(a) ? Math.max(ends - HOLD_MS, at + 3_600_000) : ends) / 1000),
     ...(zone != null && { u: zone }),
     ...(before != null && before !== zone && { w: before }),
     // Phones check this against what they make of the rest, and older ones know no NAMED_ONLY. Newer ones have it from m.

@@ -327,7 +327,7 @@ describe("a tornado warning and a flash flood warning for the same place", () =>
   it("says it in Spanish, as Android does", async () => {
     const { sent } = await checkWarnings({ ...cfg(), places: one, lang: "es" }, fakeIO(both("FLASH FLOOD EMERGENCY")).io);
     expect(sent.map((n) => n.body)).toEqual([
-      expect.stringMatching(/ También vigente: Emergencia de inundación repentina\. Piso más bajo que siga seco, lejos de ventanas\. /),
+      expect.stringMatching(/ También vigente: Emergencia de inundaciones repentinas\. Piso más bajo que siga seco, lejos de ventanas\. /),
       expect.stringMatching(/ También vigente: Aviso de tornado\. Refúgiate en el piso más bajo que siga seco\. /),
     ]);
   });
@@ -419,6 +419,43 @@ describe("notifications that are still showing", () => {
     // Listed since: this counts anew. The same list again, one a little newer, or one of no known time isn't a second one.
     for (const min of [3, 3, 3.9, NaN]) expect(await list(min, [])).toHaveLength(1);
     expect(await list(4, [])).toEqual([]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("come back with a sound when a tornado warning is extended as it ends: a list that's a minute old still had it ending", async () => {
+    const { check, io, sent } = phone([]);
+    await check([at("1")]);
+    io.now = () => Date.parse("2026-05-20T16:46:00-05:00");
+    expect(await check([at("1")])).toEqual([]);
+    const extended = at("2", { ends: "2026-05-20T17:30:00-05:00" });
+    expect(await check([extended])).toEqual(["Tornado Warning: Norman, OK | Until 5:30 PM."]);
+    expect(await check([extended])).toHaveLength(1);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("sound once for an extended warning that was closed by hand, though one of the servers still has the old end", async () => {
+    const { check, io, screen, sent } = phone([]);
+    const extended = at("2", { ends: "2026-05-20T17:30:00-05:00" });
+    await check([at("1")]);
+    await check([extended]);
+    screen.clear();
+    for (let min = 46; min < 60; min += 2) {
+      io.now = () => Date.parse(`2026-05-20T16:${min}:00-05:00`);
+      await check([min % 4 ? at("1") : extended]);
+    }
+    expect(sent).toHaveLength(1);
+  });
+
+  it("aren't forgotten while the browser leaves them up, being newer than the list that lacks them", async () => {
+    const { check, io, screen, sent } = phone([]);
+    await check([at("1")]);
+    const takeDown = io.replace!;
+    io.replace = () => false;
+    const cancelled = at("2", { vtec: "/O.CAN.KOUN.TO.W.0045.000000T0000Z-260520T2145Z/" });
+    await check([cancelled]);
+    expect(screen.size).toBe(1);
+    io.replace = takeDown;
+    expect(await check([cancelled])).toEqual([]);
     expect(sent).toHaveLength(1);
   });
 
@@ -642,7 +679,7 @@ describe("widget snapshot", () => {
     const H = 3_600_000;
     const s = forPhoneClock(widgetSnapshot(place, "F", null, [alert("tor", "Tornado Warning")], NOW), NOW, NOW + 2 * H);
     expect(s).toMatchObject({ alert: { event: "Tornado Warning", fast: 2 * H }, updated: new Date(NOW + 2 * H).toISOString() });
-    const until = Date.parse(s.alert!.until);
+    const until = Date.parse(s.alert!.until!);
     // The next refresh couldn't ask for the warnings.
     const none = widgetSnapshot(place, "F", null, null, NOW);
     expect(keepLastGood(none, s, { forecast: true, alerts: false }, until - 60_000 + 2 * H).alert).toEqual(s.alert);

@@ -76,7 +76,7 @@ export const OPENING: Record<string, string> = {
   "Wind to {wind}.": "Viento de hasta {wind}.",
   "Destructive damage is possible.": "Puede haber daños destructivos.",
   "Considerable damage is possible.": "Puede haber daños considerables.",
-  "Considerable flash flood damage is possible.": "Puede haber daños considerables por inundación repentina.",
+  "Considerable flash flood damage is possible.": "Puede haber daños considerables por inundaciones repentinas.",
   "{agency}: {text}": "{agency}: {text}",
   "Spotter network, not an official warning": "Red de observadores, no es un aviso oficial",
   "Steps without an agency's name are general safety advice, not part of the warning.":
@@ -93,8 +93,10 @@ export const OPENING: Record<string, string> = {
   "Rotating storm passes {distance} {side} about {time}": "Tormenta con rotación pasa a {distance} {side} a eso de {time}",
   "{distance} {side} now, closest in {n} min. Our estimate from radar.":
     "Está a {distance} {side} y pasa más cerca en {n} min. Estimación nuestra según el radar.",
-  "Arrival in about {n} min. Our estimate from the storm's motion in the warning.": "Llegada en unos {n} min. Estimación nuestra según el movimiento de la tormenta que da el aviso.",
-  "The storm arrives about {time}, by its motion in the warning.": "La tormenta llega cerca de {time}, según su movimiento en el aviso.",
+  // lib/path-words.ts: a warned storm's times, here and on Radar. {time} comes with its article: "las 2:28 a.m.".
+  "It can be here any minute. The middle of the storm about {time}.": "Puede llegar en cualquier momento. El centro de la tormenta, a eso de {time}.",
+  "It can be here any minute.": "Puede llegar en cualquier momento.",
+  "Our estimate from the storm's motion in the warning.": "Estimación nuestra según el movimiento de la tormenta que da el aviso.",
   "The storm is arriving now, by its motion in the warning.": "La tormenta está llegando, según su movimiento en el aviso.",
   "Closest now. Our estimate from radar.": "Ahora está en su punto más cercano. Estimación nuestra según el radar.",
   "Follow official warnings.": "Sigue los avisos oficiales.",
@@ -106,13 +108,13 @@ export const OPENING: Record<string, string> = {
   "Hail up to {size}.": "Granizo de hasta {size}.",
   "Rotation passes {side}": "La rotación pasa {side} de aquí",
   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",
-  "No arrival time right now. Storm tracking couldn't be updated.": "Sin hora de llegada por ahora. No se pudo actualizar el seguimiento de tormentas.",
+  "There's no time: storm tracking couldn't be updated.": "No hay hora estimada: no se pudo actualizar el seguimiento de tormentas.",
   "A storm is over you or right beside you now.": "Hay una tormenta sobre ti o justo a tu lado ahora.",
   "A storm may be over you now.": "Puede que ahora haya una tormenta sobre ti.",
   "Another storm is over you now.": "Otra tormenta está ahora sobre ti.",
   "Another storm may be over you now.": "Puede que ahora haya otra tormenta sobre ti.",
   "A storm was due here about {time}. It may be over you now.": "Una tormenta debía llegar a eso de {time}. Puede que ahora esté sobre ti.",
-  "No arrival time right now. The radar track is not clear enough.": "Sin hora de llegada por ahora. La trayectoria en el radar no es lo bastante clara.",
+  "The radar track isn't clear enough for a time.": "La trayectoria en el radar no es lo bastante clara para dar una hora.",
 
   // ─── components/opening: the slab, the rows and the storm list ─────────────
   "Official warning: {name}": "Aviso oficial: {name}",
@@ -147,7 +149,7 @@ export const OPENING: Record<string, string> = {
   "Our estimate from radar": "Estimación nuestra según el radar",
   "Our estimate. Follow official warnings.": "Estimación nuestra. Sigue los avisos oficiales.",
   "Dashed on the map. Follow official warnings.": "Línea punteada en el mapa. Sigue los avisos oficiales.",
-  "No arrival time right now. Storm tracking couldn't be loaded.": "Sin hora de llegada por ahora. No se pudo cargar el seguimiento de tormentas.",
+  "There's no time: storm tracking couldn't be loaded.": "No hay hora estimada: no se pudo cargar el seguimiento de tormentas.",
   now: "ahora",
   "in {n} minute": "en {n} minuto",
   "in {n} minutes": "en {n} minutos",
@@ -155,6 +157,11 @@ export const OPENING: Record<string, string> = {
   "Open weather.gov": "Abrir weather.gov",
   "The forecast below is still up to date.": "El pronóstico de abajo sigue al día.",
   // On the map and in narrow lists. {side} is "al oeste".
+  "Right beside you": "Justo al lado de ti",
+  "Right beside {place}": "Justo al lado de {place}",
+  "Its edge is {distance} {side} of where your phone last found you. Check the map": "Su borde está a {distance} {side} de donde tu teléfono te ubicó por última vez. Mira el mapa",
+  "No warnings at the point we check for {place}": "Sin avisos en el punto que revisamos para {place}",
+  "Its edge is {distance} {side} of the point we check for {place}. If you're out that way, check the map": "Su borde está a {distance} {side} del punto que revisamos para {place}. Si estás por ese lado, mira el mapa",
   "{distance} {side} of {place}": "a {distance} {side} de {place}",
   "{distance} {side}": "a {distance} {side}",
   "Rain, hail": "Lluvia, granizo",
@@ -256,7 +263,7 @@ export const OPENING: Record<string, string> = {
   "Protect yourself and your boat right away. Make for safe harbor, and make sure everyone on board wears a life jacket.":
     "Protégete y protege tu embarcación de inmediato. Dirígete a un puerto seguro y asegúrate de que todos a bordo lleven chaleco salvavidas.",
   "Stay out of the water and away from beaches and waterways. If officials tell you to leave, go quickly to high ground or inland.":
-    "No entres al agua y aléjate de las playas y los canales. Si las autoridades te ordenan salir, ve rápido a un terreno alto o tierra adentro.",
+    "No entres al agua y aléjate de las playas, los ríos y los canales. Si las autoridades te ordenan salir, ve rápido a un terreno alto o tierra adentro.",
   "Follow instructions from local officials, and leave right away if you are ordered to.":
     "Sigue las instrucciones de las autoridades locales y sal de inmediato si te lo ordenan.",
   "Check for evacuation orders from local officials, and leave right away if you are ordered to.":
@@ -343,12 +350,12 @@ export const OPENING: Record<string, string> = {
   "Drive at a speed that fits what you can see, with your lights on, and sound the horn now and then.":
     "Conduce a una velocidad acorde con lo que alcanzas a ver, con las luces encendidas, y toca la bocina de vez en cuando.",
   "Close all windows and turn off the air conditioning.": "Cierra todas las ventanas y apaga el aire acondicionado.",
-  "Stay out of the water and away from beaches and waterways.": "No entres al agua y aléjate de las playas y los canales.",
+  "Stay out of the water and away from beaches and waterways.": "No entres al agua y aléjate de las playas, los ríos y los canales.",
   "Go quickly to a safe place outside the evacuation zone. If you have none, go as high or as far inland as you can.":
     "Ve rápido a un lugar seguro fuera de la zona de evacuación. Si no tienes uno, ve lo más alto o lo más tierra adentro que puedas.",
   "Stay out until officials say it is safe. The first wave may not be the last or the largest.":
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
-  "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundación repentina",
+  "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundaciones repentinas",
   "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
   "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta aplicación no puede leer",
   "There may be another alert that we can't show.": "Puede haber otra alerta que no podemos mostrar.",

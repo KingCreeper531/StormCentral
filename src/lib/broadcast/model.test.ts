@@ -318,3 +318,14 @@ describe("what the picture says", () => {
     ]);
   });
 });
+
+it("a hurricane warning has no end on the air, in the lead or the ticker", () => {
+  const hurricane = alert({ event: "Hurricane Warning", description: "", areaDesc: "Highlands, FL" });
+  for (const [t, label, end] of [[en, "Until further notice", "until further notice"], [es, "Hasta nuevo aviso", "hasta nuevo aviso"]] as const) {
+    const m = airModel(input({ t, warnings: [hurricane], lead: hurricane, turn: 0 }));
+    expect(m.lead).toMatchObject({ until: { label, time: null }, left: "", pct: null });
+    const { ticks } = airModel(input({ t, warnings: [hurricane], lead: null, look: cleanLook({ tickerMode: "scroll" }) })).ticker as unknown as { ticks: { texts: string[] }[] };
+    expect(ticks[0]!.texts.at(-1)).toBe(end);
+    expect(texts(ticks).join()).not.toMatch(/6:00/);
+  }
+});

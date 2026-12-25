@@ -47,8 +47,25 @@ describe("Environment Canada's forecast for a city", () => {
     expect(c).toMatchObject({ temp: 12.8, rh: 97, code: 63, windDir: 113, pressureMsl: 997, feelsLike: null, precip: null });
     expect(c.windSpeed! * 3.6).toBeCloseTo(17);
     const i = h.time.findIndex((t) => t * 1000 > NOW) - 1;
-    expect([h.temp[i], h.code[i], h.dewPoint[i]]).toEqual([12.8, 63, 12.3]);
+    expect([h.temp[i], h.code[i + 1], h.dewPoint[i]]).toEqual([12.8, 63, 12.3]);
     expect(read("Iqaluit")!.current.feelsLike).toBe(-21);
+  });
+  it("an hour of freezing rain has its own chance, not that of the dry hour before it", () => {
+    const f = read("Toronto", NOW, (p) => {
+      p.properties!.hourlyForecastGroup!.hourlyForecasts!.forEach((h, k) => {
+        h.lop = { value: { en: k === 5 ? 80 : 0 } } as typeof h.lop;
+        h.iconCode = { ...h.iconCode, value: k === 5 ? 14 : 10 };
+        h.condition = { en: k === 5 ? "Freezing rain" : "Cloudy" };
+      });
+      return p;
+    })!;
+    const ice = f.hourly.code.flatMap((c, i) => (c === 66 ? [i] : []));
+    expect(ice).toHaveLength(1);
+    expect([f.hourly.precipProb[ice[0]!], f.hourly.precipProb[ice[0]! - 1]]).toEqual([80, 0]);
+    // It begins with the sixth hour from the next one on, and ends an hour later.
+    expect(f.hourly.time[ice[0]!]! * 1000 - Math.ceil(NOW / 3_600_000) * 3_600_000).toBe(6 * 3_600_000);
+    // The hour under way has what falls now, and no hour ahead is without its weather.
+    expect(f.hourly.time.every((t, i) => t * 1000 <= NOW || f.hourly.code[i] != null)).toBe(true);
   });
   it("counts as none when it's older than twelve hours or its hours have run out", () => {
     expect(read("old")).toBeNull();

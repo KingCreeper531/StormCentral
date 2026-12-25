@@ -17,7 +17,7 @@ vi.mock("./radar-panel", () => ({ DetailBox: () => null, DetailHeader: () => nul
 const LARGE = "(max-width: 13.5rem), (max-height: 13.5rem)";
 const LOW = "(max-height: 24rem)";
 const quiet = { opening: { kind: "quiet", warning: null, notice: null }, tracks: [], trackNote: null, marks: [], unshown: [] } as unknown as OpeningModel;
-const NOTE = "No arrival time right now. The radar track is not clear enough.";
+const NOTE = "It can be here any minute. The radar track isn’t clear enough for a time.";
 const warned = { ...quiet, opening: { ...quiet.opening, kind: "warning", warning: { alert: {} } }, trackNote: NOTE } as unknown as OpeningModel;
 const data = { now: 0, placeName: "Norman", radiusKm: 160, archived: false, liveCells: [], alerts: { ranked: [], allAsked: true, warningsFailed: false, warningsOld: false, national: { data: {} } } } as unknown as RadarData;
 

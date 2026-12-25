@@ -39,8 +39,10 @@ final class WarningText {
             if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, zone(onset), es, h24));
             // A flood without an end: its message can expire before the water rises.
             String end = end(ends, now, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
-            if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
-            else if (ends > start && !WarningRules.text(props).contains("UNTIL FURTHER NOTICE")) body.append(es ? " hasta " : " until ").append(end);
+            boolean open = WarningRules.openEnded(props);
+            if (!ahead && open) body.append(es ? "Hasta nuevo aviso" : "Until further notice");
+            else if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
+            else if (ends > start && !open) body.append(es ? " hasta " : " until ").append(end);
             // Spanish clock times already end in a period.
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
@@ -78,7 +80,7 @@ final class WarningText {
         }
         if (!other) return "";
         if (es) {
-            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundación repentina" : "tornado");
+            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundaciones repentinas" : "tornado");
             return "También vigente: " + name + ". " + (tornado ? "Piso más bajo que siga seco, lejos de ventanas. " : "Refúgiate en el piso más bajo que siga seco. ");
         }
         String name = (tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
@@ -105,7 +107,7 @@ final class WarningText {
         if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? "Situación particularmente peligrosa." : "Particularly dangerous situation.");
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
-            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundación repentina" : "Flash flood emergency");
+            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");
         } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
         if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { setClock } from "./feeds/true-time";
 import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
@@ -29,9 +29,27 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
   );
 }
 
-// The page waits only half a second for the valleys' code: on a busy machine the first load of it takes longer.
-beforeAll(() => import("./valley"));
-afterEach(() => vi.unstubAllGlobals());
+/**
+ * The page waits half a second for some of its code and five for the rest, and a busy machine takes longer: so the clock
+ * stands still unless a test moves it, also for how long a request may take, and the code is there before each test
+ * (some load everything anew).
+ */
+beforeEach(async () => {
+  await Promise.all([import("./valley"), import("./us-mix"), import("./nws-forecast"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
+  vi.useFakeTimers();
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(new DOMException("Too long", "TimeoutError")), ms);
+    return stop.signal;
+  });
+});
+afterEach(async () => {
+  // What a test left hanging runs out with it. The note about the Blend's run is shared: the next test would wait for it.
+  await vi.advanceTimersByTimeAsync(20_000);
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 /** The two answers of api.weather.gov for a place: its grid square, then a day and a half of temperatures. */
 function nws(url: string) {
@@ -57,7 +75,6 @@ describe("when Open-Meteo doesn't answer", () => {
   });
 
   it("and when it only hangs", async () => {
-    vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string, init?: RequestInit) =>
@@ -69,28 +86,31 @@ describe("when Open-Meteo doesn't answer", () => {
     const f = loadForecast(35.2, -97.4, "auto", "");
     await vi.advanceTimersByTimeAsync(OTHER_MS + 10);
     expect((await f).source).toBe("nws");
-    vi.useRealTimers();
   });
 
   /** Loads everything anew, with the code that reads the service's answer coming (or not) as told. */
   async function withCode(code: () => Promise<object>) {
     vi.resetModules();
-    const asked = vi.fn(code);
+    let begin = () => {};
+    const begun = new Promise<void>((r) => (begin = r));
+    const asked = vi.fn(() => (begin(), code()));
     vi.doMock("./nws-grid", asked);
-    return { asked, ...(await import("./forecast-load")), ...(await import("./nws-forecast")) };
+    // A stand-in that comes in after its test is kept as the next test's, whose own is then never asked for, and
+    // `dynamicImportSettled` alone doesn't know of one that is still being looked up.
+    onTestFinished(async () => {
+      await Promise.allSettled(asked.mock.results.map((r) => r.value));
+      await vi.dynamicImportSettled();
+      vi.doUnmock("./nws-grid");
+      vi.resetModules();
+      // It's only gone with the next import, and others beside that one don't wait for it.
+      await import("./in-time");
+    });
+    return { asked, begun, ...(await import("./forecast-load")), ...(await import("./nws-forecast")) };
   }
   const real = () => vi.importActual<object>("./nws-grid");
-  /** Code a load asked for and didn't wait for comes in first. Left running, it could take the next test's stand-in away. */
-  const undo = async () => {
-    vi.useRealTimers();
-    await vi.dynamicImportSettled();
-    vi.doUnmock("./nws-grid");
-    vi.resetModules();
-  };
 
   it("the code that reads its answer is asked for once Open-Meteo is slow, before the service is", async () => {
-    const { asked, loadForecast: load } = await withCode(real);
-    vi.useFakeTimers();
+    const { asked, begun, loadForecast: load } = await withCode(real);
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
     const stop = new AbortController();
     void load(35.2, -97.4, "gfs", "", stop.signal).catch(() => {});
@@ -98,9 +118,9 @@ describe("when Open-Meteo doesn't answer", () => {
     await vi.advanceTimersByTimeAsync(AGAIN_MS - 10);
     expect(asked).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(20);
+    await begun;
     expect(asked).toHaveBeenCalledTimes(1);
     stop.abort();
-    await undo();
   });
 
   it("fetched in a quiet moment, it's there when Open-Meteo and our own server are both gone", async () => {
@@ -111,19 +131,18 @@ describe("when Open-Meteo doesn't answer", () => {
     mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: {} }));
     expect(await load(35.2, -97.4, "auto", "")).toMatchObject({ source: "nws", notice: stands });
     expect(asked).toHaveBeenCalledTimes(1);
-    await undo();
   });
 
   it("a file that never comes doesn't hold the page up for good", async () => {
     let come: (code: object) => void = () => {};
-    const { loadForecast: load } = await withCode(() => new Promise((r) => (come = r)));
-    vi.useFakeTimers();
+    const late = new Promise<object>((r) => (come = r));
+    const { begun, loadForecast: load } = await withCode(() => late);
+    onTestFinished(() => come({}));
     mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: { reason: "Too busy" } }));
     const told = load(35.2, -97.4, "auto", "").then(() => "a forecast", (e: Error) => e.message);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await told).toContain("Too busy");
-    come({});
-    await undo();
+    await begun;
   });
 
   it("isn't asked while Open-Meteo answers", async () => {
@@ -169,6 +188,36 @@ describe("at Canada's border, when Open-Meteo refuses", () => {
     expect(await who(48.985, -123.07, "is down")).toBe("nobody");
     expect(await who(49.02, -123.07, "doesn't cover it")).toBe("Canada asked"); // Tsawwassen
     expect(await who(55.91, -130.02, "answers")).toBe("nws"); // Hyder
+  });
+  it("the outline that knows Detroit from Windsor is waited for, but not for good", async () => {
+    const asks = async (outline: () => Promise<object>, [lat, lon]: readonly [number, number]) => {
+      vi.resetModules();
+      vi.doMock("./us-outline-exact", outline);
+      onTestFinished(async () => {
+        vi.doUnmock("./us-outline-exact");
+        vi.resetModules();
+        await import("./in-time");
+      });
+      const { loadForecast: load } = await import("./forecast-load");
+      const asked: string[] = [];
+      mockFetch((url) => (asked.push(new URL(url).hostname), { status: url.includes("weather.gc.ca") ? 404 : 503, json: {} }));
+      const done = load(lat, lon, "auto", "").catch(() => {});
+      await vi.advanceTimersByTimeAsync(1_000);
+      return { done, canada: () => asked.includes("api.weather.gc.ca") };
+    };
+    const [detroit, windsor] = [[42.33, -83.05], [42.3, -83.02]] as const;
+    for (const [place, canada] of [[detroit, false], [windsor, true]] as const) {
+      let come: (code: object) => void = () => {};
+      const file = new Promise<object>((r) => (come = r));
+      const a = await asks(() => file, place);
+      expect(a.canada()).toBe(false);
+      come(await vi.importActual<object>("./us-outline-exact"));
+      await a.done;
+      expect(a.canada()).toBe(canada);
+    }
+    const never = await asks(() => new Promise(() => {}), windsor);
+    // However long the code takes to come: without an end to the waiting this never ends.
+    while (!never.canada()) await vi.advanceTimersByTimeAsync(100);
   });
   it("Hyder has its neighbour's two miles off, by name, when the National Weather Service is down", async () => {
     expect(await who(55.91, -130.02, "is down")).toBe("Canada asked");
@@ -264,7 +313,6 @@ describe("the National Blend beside the best match", () => {
   });
 
   it("a slow best match is no reason to ask for the Blend twice", async () => {
-    vi.useFakeTimers();
     for (const [k, slow] of [1500, 2400].entries()) {
       const after = (ms: number, o: object) => new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify(o))), ms));
       const fetched = vi.fn((url: string) => (url.includes("/valleys/") ? after(10, {}) : isBlend(url) ? after(100, full(10)) : after(slow, full(20))));
@@ -277,23 +325,19 @@ describe("the National Blend beside the best match", () => {
   });
 
   it("asks again when the first request hangs", async () => {
-    vi.useFakeTimers();
     serve([undefined, full(10)]);
     const f = loadForecast(36.5, -98.5, "auto", "");
     await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS);
     expect((await f).mixed).toBe(true);
-    vi.useRealTimers();
   });
 
   it("late or refused, today's forecast is shown as it is, after a moment", async () => {
-    vi.useFakeTimers();
     serve([undefined]);
     let got: unknown;
     void loadForecast(37.5, -99.5, "auto", "").then((f) => (got = f));
     await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 20);
     expect(got).toMatchObject({ current: { temp: 20 } });
     expect(got).not.toHaveProperty("mixed");
-    vi.useRealTimers();
     serve([500]);
     expect((await loadForecast(37.5, -99.5, "auto", "")).mixed).toBeUndefined();
   });
@@ -322,7 +366,6 @@ describe("the National Blend beside the best match", () => {
     };
     expect(await load(14, -101.5)).toBeUndefined();
     expect(await load(2, -102.5)).toBe(true);
-    vi.useRealTimers();
   });
 
   it("on a device whose clock is wrong, the right time counts", async () => {
@@ -343,7 +386,6 @@ describe("the National Blend beside the best match", () => {
       expect((await f).mixed).toBe(true);
     } finally {
       setClock(0, false);
-      vi.useRealTimers();
     }
   });
 });
@@ -352,23 +394,19 @@ describe("a request that hangs", () => {
   const hang = (s: AbortSignal) => new Promise<string>((_, no) => s.addEventListener("abort", () => no(s.reason)));
 
   it("is asked again after two seconds, not before, and then the second answer counts", async () => {
-    vi.useFakeTimers();
     const again = vi.fn(async () => "second");
     const got = firstAnswer([{ after: 0, run: hang }, { after: AGAIN_MS, run: again, onlyIfSlow: true }]);
     await vi.advanceTimersByTimeAsync(AGAIN_MS - 10);
     expect(again).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(20);
     expect(await got).toBe("second");
-    vi.useRealTimers();
   });
 
   it("a quick answer asks once", async () => {
-    vi.useFakeTimers();
     const again = vi.fn(async () => "second");
     expect(await firstAnswer([{ after: 0, run: async () => "first" }, { after: AGAIN_MS, run: again }])).toBe("first");
     await vi.advanceTimersByTimeAsync(60_000);
     expect(again).not.toHaveBeenCalled();
-    vi.useRealTimers();
   });
 
   it("after a refusal the same service isn't asked again, but the next one at once", async () => {
@@ -380,13 +418,11 @@ describe("a request that hangs", () => {
   });
 
   it("the slow ones are cancelled once one has answered", async () => {
-    vi.useFakeTimers();
     let first: AbortSignal | undefined;
     const got = firstAnswer([{ after: 0, run: (s) => ((first = s), hang(s)) }, { after: AGAIN_MS, run: async () => "second" }]);
     await vi.advanceTimersByTimeAsync(AGAIN_MS);
     await got;
     expect(first?.aborted).toBe(true);
-    vi.useRealTimers();
   });
 });
 
