@@ -63,13 +63,21 @@ describe("600 made-up days with everything in them", () => {
   /** The same file is read by DayNamesTest.java: the code, the words and the chance's kind, from the hours and from what's stored. */
   it("is what Android's own words are tested with", async () => {
     const some = days.filter((d) => d.k === 0 && d.source === "us").slice(0, Number(process.env.JAVA_DAYS ?? 40));
-    // Two days more: rain from 9 AM, both from noon, heavy snow from 3 PM, and thunder or ice that only the day itself has.
+    // Days made by hand: rain from 9 AM, both from noon, heavy snow from 3 PM, and thunder or ice that only the day itself has;
+    // then unlikely ice before heavy snow, two dangers after rain, and unlikely thunder before rain.
     const { f: any, now: then } = days.find((d) => d.k === 0 && d.source === "us" && d.now < (MIDNIGHT + 8 * 3600) * 1000 && !d.hole)!;
-    const codes = any.hourly.time.map((_, i) => (i > 9 && i <= 12 ? 63 : i > 12 && i <= 15 ? 68 : i > 15 && i <= 19 ? 75 : 3));
-    const made = [95, 66].map((code) => {
-      const fall = (rain: number, dry: number) => codes.map((c) => (c > 50 ? rain : dry));
-      const f = { ...any, codes: undefined, hourly: { ...any.hourly, code: codes, precipProb: fall(90, 3), precip: fall(1.5, 0), snowfall: codes.map((c) => (c === 75 ? 2 : 0)) }, daily: { ...any.daily, code: [code, ...any.daily.code.slice(1)] } };
-      return { f: withDayChances(f, null, then), now: then, own: true };
+    const three = [[9, 12, 63, 90], [12, 15, 68, 90], [15, 19, 75, 90]];
+    const made = [
+      { code: 95, parts: three, own: true },
+      { code: 66, parts: three, own: true },
+      { code: 75, parts: [[8, 15, 66, 35], [15, 23, 75, 90]] },
+      { code: 75, parts: [[8, 12, 61, 85], [12, 16, 66, 85], [16, 23, 75, 90]] },
+      { code: 95, parts: [[9, 14, 95, 35], [14, 20, 61, 90]] },
+      { code: 95, parts: [[8, 9, 61, 90], [9, 14, 95, 35]] },
+    ].map(({ code, parts, own = false }) => {
+      const at = any.hourly.time.map((_, i) => parts.find(([a, b]) => i > a! && i <= b!) ?? [0, 0, 3, 3]);
+      const f = { ...any, codes: undefined, hourly: { ...any.hourly, code: at.map((p) => p[2]!), precipProb: at.map((p) => p[3]!), precip: at.map((p) => (p[2]! > 50 ? 1.5 : 0)), snowfall: at.map((p) => (p[2] === 75 ? 2 : 0)) }, daily: { ...any.daily, code: [code, ...any.daily.code.slice(1)] } };
+      return { f: withDayChances(f, null, then), now: then, own };
     });
     const of = [...some.map((d) => ({ ...d, own: false })), ...made].map(({ f, now, own }) => {
       const at = f.hourly.time.flatMap((t, i) => (t * 1000 > now && t <= f.daily.time[1]! ? [i] : []));

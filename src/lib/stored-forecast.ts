@@ -59,7 +59,7 @@ function restOfDay(f: Forecast, i: number): number | null {
 }
 
 /** Where they say more than the code does. */
-const runsOf = (code: number | null | undefined, course: DayCourse | null): { runs?: DayRun[] } => (course && (course.runs.length > 1 || course.runs[0]!.heavy != null || (isStorm(code) && course.runs[0]!.kind !== "storm")) ? { runs: course.runs } : {});
+const runsOf = (code: number | null | undefined, course: DayCourse | null): { runs?: DayRun[] } => (course && (course.runs.length > 1 || course.runs[0]!.heavy != null || course.runs[0]!.maybe || (isStorm(code) && course.runs[0]!.kind !== "storm")) ? { runs: course.runs } : {});
 
 /** What day `k` is called at `at`, as the page has it then. Only with that day and the next: this is asked for every hour. */
 function nameAt(f: Forecast, k: number, at: number): DayLeft {

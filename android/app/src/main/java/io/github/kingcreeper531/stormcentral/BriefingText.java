@@ -53,123 +53,187 @@ final class BriefingText {
         return s.toString().trim().replace(". m..", ". m.");
     }
 
-    /** One thing that falls, and the clock hour it begins at. {@code worst}: heavy snow, heavy freezing rain, or hail in it from the start. */
+    /** One thing that falls, and the clock hours it begins at and its worst does ({@code -1}: heavy snow, heavy freezing rain and hail never). */
     private static final class Part {
         final String kind;
         final int hour;
-        final boolean worst;
+        final int heavy;
         final boolean faint;
+        final boolean maybe;
         final boolean later;
 
-        Part(String kind, int hour, boolean worst, boolean faint, boolean later) {
+        Part(String kind, int hour, int heavy, boolean faint, boolean maybe, boolean later) {
             this.kind = kind;
             this.hour = hour;
-            this.worst = worst;
+            this.heavy = heavy;
             this.faint = faint;
+            this.maybe = maybe;
             this.later = later;
         }
 
         static Part of(StoredForecast.Today t, int i) {
-            return new Part(t.runs[i], t.runHours[i], t.runHeavy[i] == t.runHours[i], t.runFaint[i], t.runLater[i]);
+            return new Part(t.runs[i], t.runHours[i], t.runHeavy[i], t.runFaint[i], t.runMaybe[i], t.runLater[i]);
         }
 
+        /** Ice and thunder always, the others when heavy. */
         boolean danger() {
-            return danger(worst);
+            return heavy >= 0 || "ice".equals(kind) || "storm".equals(kind);
         }
 
-        /** Ice and thunder always, the others when {@code heavy}. */
-        boolean danger(boolean heavy) {
-            return heavy || "ice".equals(kind) || "storm".equals(kind);
+        /** What a notification can tell after the danger: also what's only "a chance of". */
+        boolean mild() {
+            return !danger() || faint;
+        }
+
+        boolean worst() {
+            return heavy == hour;
+        }
+
+        /** Its worst comes after its beginning. */
+        boolean heavier() {
+            return !faint && heavy >= 0 && heavy != hour;
+        }
+
+        Part[] split() {
+            return new Part[] {new Part(kind, hour, -1, false, maybe, later), new Part(kind, heavy, heavy, false, maybe, true)};
         }
 
         String name(boolean es) {
             if (faint) return es ? "posibilidad de nieve fuerte" : "a chance of heavy snow";
+            String name = named(es);
+            return !maybe ? name : !es ? name + " possible" : ("storm".equals(kind) ? "posibles " : "posible ") + name;
+        }
+
+        private String named(boolean es) {
             switch (kind) {
-                case "snow": return worst ? (es ? "nieve fuerte" : "heavy snow") : es ? "nieve" : "snow";
-                case "ice": return worst ? (es ? "lluvia helada fuerte" : "heavy freezing rain") : es ? "lluvia helada" : "freezing rain";
-                case "storm": return worst ? (es ? "tormentas eléctricas con granizo" : "thunderstorms with hail") : es ? "tormentas eléctricas" : "thunderstorms";
+                case "snow": return worst() ? (es ? "nieve fuerte" : "heavy snow") : es ? "nieve" : "snow";
+                case "ice": return worst() ? (es ? "lluvia helada fuerte" : "heavy freezing rain") : es ? "lluvia helada" : "freezing rain";
+                case "storm": return worst() ? (es ? "tormentas eléctricas con granizo" : "thunderstorms with hail") : es ? "tormentas eléctricas" : "thunderstorms";
                 case "mix": return es ? "lluvia y nieve" : "rain and snow";
                 default: return es ? "lluvia" : "rain";
             }
         }
     }
 
-    /** "Rain, then snow from 9 AM, heavy from 6 PM", or the day's own {@code name}: dayWords in lib/weather/day-rain.ts, word for word. */
-    private static String course(StoredForecast.Today t, String name, boolean es, boolean h24) {
-        int n = t.runs.length;
-        // What's over isn't told any more: the day has the sky's code then.
-        if (t.code < 51 || n == 0) return name;
+    /** What's told in order: up to three things, each once. */
+    private static boolean inOrder(List<Part> runs) {
         List<String> kinds = new ArrayList<>();
-        for (String kind : t.runs) if (!kinds.contains(kind)) kinds.add(kind);
-        String own = t.code >= 95 ? "storm" : "freezing rain".equals(StoredForecast.falls(t.code, 0)) ? "ice" : "rain";
-        boolean more = !"rain".equals(own) && !kinds.contains(own);
-        Part one = Part.of(t, 0);
-        if (n < 2 && (t.runHeavy[0] < 0 || (one.worst && !"snow".equals(one.kind))) && (!more || "rain".equals(one.kind))) return name;
-        String text;
-        if (n == 3 && kinds.size() == 3 && Part.of(t, 2).danger(t.runHeavy[2] >= 0) && !Part.of(t, 0).danger(false) && !Part.of(t, 1).danger(false)) {
-            // Closed, a notification shows some forty letters: a danger that would come third stands first (noticeWords).
-            String last = Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", title(Part.of(t, 2).name(es)), "time", fromHour(t.runHours[2], es, h24));
-            text = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
-            text = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, Part.of(t, 1), es, h24), t, 1, es, h24);
-            text = heavier(last, t, 2, es, h24) + ". " + text;
-        } else if (n <= 3 && kinds.size() == n) {
-            text = heavier(begins(title(one.name(es)), one, es, h24), t, 0, es, h24);
-            for (int i = 1; i < n; i++) {
-                text = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, Part.of(t, i), es, h24), t, i, es, h24);
-            }
-        } else {
-            // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin, what's lighter before them by itself.
-            List<Part> parts = new ArrayList<>();
-            for (int i = 0; i < n; i++) {
-                if ("mix".equals(t.runs[i])) {
-                    parts.add(new Part("rain", t.runHours[i], false, false, t.runLater[i]));
-                    parts.add(new Part("snow", t.runHours[i], false, false, t.runLater[i]));
-                } else if (later(t, i)) {
-                    parts.add(new Part(t.runs[i], t.runHours[i], false, false, t.runLater[i]));
-                    parts.add(new Part(t.runs[i], t.runHeavy[i], true, false, t.runLater[i]));
-                } else parts.add(Part.of(t, i));
-            }
-            List<Part> plain = new ArrayList<>();
-            List<Part> danger = new ArrayList<>();
-            // What's only "a chance of" doesn't stand before what is likely.
-            Part lead = parts.get(0);
-            for (Part p : parts) {
-                if (!p.faint) {
-                    lead = p;
-                    break;
-                }
-            }
-            for (int i = 0; i < parts.size(); i++) {
-                Part p = parts.get(i);
-                if (p == lead) continue;
-                boolean told = false;
-                for (Part q : parts.subList(0, i)) told |= q.kind.equals(p.kind) && q.faint == p.faint && (q.worst || !p.worst);
-                if (!told) (p.danger() ? danger : plain).add(p);
-            }
-            text = title(lead.name(es));
-            for (int k = 0; k < plain.size(); k++) {
-                text = Lang.fill(k < plain.size() - 1 ? "{first}, {then}" : Lang.pick(es, "{first} and {then}", "{first} y {then}"), "first", text, "then", plain.get(k).name(es));
-            }
-            text = begins(text, lead, es, h24);
-            for (Part p : danger) text = from(Lang.pick(es, "{first}, {then} from {time}", "{first}, {then} desde {time}"), text, p, es, h24);
+        for (Part r : runs) {
+            if (kinds.contains(r.kind)) return false;
+            kinds.add(r.kind);
         }
-        return more ? Lang.fill(Lang.pick(es, "{first}, {then} possible", "{first}, con posibilidad de {then}"), "first", text, "then", new Part(own, 0, false, false, false).name(es)) : text;
+        return runs.size() <= 3;
+    }
+
+    /**
+     * "Rain, then snow from 9 AM, heavy from 6 PM", or the day's own {@code name}; what's dangerous first, in a sentence of its
+     * own: "Freezing rain from noon, heavy snow from 4 PM. Rain from 8 AM." noticeWords in lib/weather/day-rain.ts, word for word.
+     */
+    private static String course(StoredForecast.Today t, String name, boolean es, boolean h24) {
+        // What's over isn't told any more: the day has the sky's code then.
+        if (t.code < 51 || t.runs.length == 0) return name;
+        List<Part> runs = new ArrayList<>();
+        for (int i = 0; i < t.runs.length; i++) runs.add(Part.of(t, i));
+        String own = t.code >= 95 ? "storm" : "freezing rain".equals(StoredForecast.falls(t.code, 0)) ? "ice" : "rain";
+        boolean more = !"rain".equals(own);
+        int mild = -1;
+        int danger = -1;
+        for (int i = 0; i < runs.size(); i++) {
+            Part r = runs.get(i);
+            if (r.kind.equals(own)) more = false;
+            if (!r.mild()) danger = i;
+            else if (mild < 0) mild = i;
+        }
+        Part one = runs.get(0);
+        String text;
+        if (mild >= 0 && danger >= 0 && !(inOrder(runs) && danger < mild)) text = dangerFirst(runs, more, es, h24);
+        else if (runs.size() < 2 && !one.maybe && (one.heavy < 0 || (one.worst() && !"snow".equals(one.kind))) && (!more || "rain".equals(one.kind))) return name;
+        else text = inTurn(runs, es, h24);
+        return more ? Lang.fill(Lang.pick(es, "{first}, {then} possible", "{first}, con posibilidad de {then}"), "first", text, "then", new Part(own, 0, -1, false, false, false).name(es)) : text;
+    }
+
+    private static String dangerFirst(List<Part> runs, boolean more, boolean es, boolean h24) {
+        List<Part> dangers = new ArrayList<>();
+        List<Part> rest = new ArrayList<>();
+        // What's mild before the first danger, and whether anything is after it.
+        boolean before = false;
+        boolean after = false;
+        for (Part run : runs) {
+            for (Part p : "snow".equals(run.kind) && run.heavier() ? run.split() : new Part[] {run}) {
+                if (!p.mild()) {
+                    if (isNews(p, dangers)) dangers.add(p);
+                    continue;
+                }
+                if (dangers.isEmpty()) before = true;
+                else after = true;
+                Part last = rest.isEmpty() ? null : rest.get(rest.size() - 1);
+                if (last == null || !last.kind.equals(p.kind) || last.faint != p.faint) rest.add(p);
+            }
+        }
+        Part first = dangers.get(0);
+        String text = heavier(before ? since(title(first.name(es)), first, es, h24) : begins(title(first.name(es)), first, es, h24), first, es, h24);
+        for (Part p : dangers.subList(1, dangers.size())) text = heavier(from(Lang.pick(es, "{first}, {then} from {time}", "{first}, {then} desde {time}"), text, p, es, h24), p, es, h24);
+        // Rain that falls already, or soon, and only before it.
+        boolean only = !more && before && !after && rest.size() == 1 && !rest.get(0).later;
+        return text + ". " + (only ? Lang.fill(Lang.pick(es, "Before that, {what}", "Antes, {what}"), "what", rest.get(0).name(es)) : inTurn(rest, es, h24));
+    }
+
+    /** Not told already by one of those before it: its worst is news. */
+    private static boolean isNews(Part p, List<Part> before) {
+        for (Part q : before) if (q.kind.equals(p.kind) && q.faint == p.faint && (q.heavy >= 0 || p.heavy < 0)) return false;
+        return true;
+    }
+
+    /** What comes after what, all of it. */
+    private static String inTurn(List<Part> runs, boolean es, boolean h24) {
+        Part one = runs.get(0);
+        if (inOrder(runs)) {
+            String text = heavier(begins(title(one.name(es)), one, es, h24), one, es, h24);
+            for (Part p : runs.subList(1, runs.size())) {
+                text = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, p, es, h24), p, es, h24);
+            }
+            return text;
+        }
+        // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin, what's lighter before them by itself.
+        List<Part> each = new ArrayList<>();
+        for (Part run : runs) {
+            Part[] parts = "mix".equals(run.kind) ? new Part[] {new Part("rain", run.hour, -1, false, false, run.later), new Part("snow", run.hour, -1, false, false, run.later)}
+                    : run.heavier() ? run.split() : new Part[] {run};
+            for (Part p : parts) if (isNews(p, each)) each.add(p);
+        }
+        // What's only "a chance of" doesn't stand before what is likely.
+        Part lead = each.get(0);
+        for (Part p : each) {
+            if (!p.faint) {
+                lead = p;
+                break;
+            }
+        }
+        List<Part> plain = new ArrayList<>();
+        List<Part> danger = new ArrayList<>();
+        for (Part p : each) if (p != lead) (p.danger() ? danger : plain).add(p);
+        String text = title(lead.name(es));
+        for (int k = 0; k < plain.size(); k++) {
+            text = Lang.fill(k < plain.size() - 1 ? "{first}, {then}" : Lang.pick(es, "{first} and {then}", "{first} y {then}"), "first", text, "then", plain.get(k).name(es));
+        }
+        text = begins(text, lead, es, h24);
+        for (Part p : danger) text = from(Lang.pick(es, "{first}, {then} from {time}", "{first}, {then} desde {time}"), text, p, es, h24);
+        return text;
+    }
+
+    private static String since(String text, Part p, boolean es, boolean h24) {
+        return Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", text, "time", fromHour(p.hour, es, h24));
     }
 
     /** The first has its time too when it begins later than soon. */
     private static String begins(String text, Part first, boolean es, boolean h24) {
-        return first.later ? Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", text, "time", fromHour(first.hour, es, h24)) : text;
+        return first.later ? since(text, first, es, h24) : text;
     }
 
-    /** Whether its worst comes after its beginning. */
-    private static boolean later(StoredForecast.Today t, int i) {
-        return !t.runFaint[i] && t.runHeavy[i] >= 0 && t.runHeavy[i] != t.runHours[i];
-    }
-
-    private static String heavier(String text, StoredForecast.Today t, int i, boolean es, boolean h24) {
-        if (!later(t, i)) return text;
-        String words = "storm".equals(t.runs[i]) ? Lang.pick(es, "{first}, with hail from {time}", "{first}, con granizo desde {time}") : Lang.pick(es, "{first}, heavy from {time}", "{first}, fuerte desde {time}");
-        return Lang.fill(words, "first", text, "time", fromHour(t.runHeavy[i], es, h24));
+    private static String heavier(String text, Part p, boolean es, boolean h24) {
+        if (!p.heavier()) return text;
+        String words = "storm".equals(p.kind) ? Lang.pick(es, "{first}, with hail from {time}", "{first}, con granizo desde {time}") : Lang.pick(es, "{first}, heavy from {time}", "{first}, fuerte desde {time}");
+        return Lang.fill(words, "first", text, "time", fromHour(p.heavy, es, h24));
     }
 
     private static String from(String words, String first, Part p, boolean es, boolean h24) {

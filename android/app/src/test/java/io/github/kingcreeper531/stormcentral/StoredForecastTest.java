@@ -230,7 +230,7 @@ public class StoredForecastTest {
         assertStarts("Rain, then snow from 09:00. High", BriefingText.of(cfg, StoredForecast.briefing(f, NOW), true, false));
         assertStarts("Lluvia, luego nieve desde las 9 a. m. Máxima", BriefingText.of(new JSONObject(cfg.toString()).put("lang", "es"), StoredForecast.briefing(f, NOW), false, false));
         day.put("runs", runs("rain", NOW, "ice", IsoTime.parse("2026-12-24T19:00:00Z"), "rain", IsoTime.parse("2026-12-24T20:00:00Z")));
-        assertStarts("Rain, freezing rain from 1 PM. High", BriefingText.of(cfg, StoredForecast.briefing(f, NOW), false, false));
+        assertStarts("Freezing rain from 1 PM. Rain. High", BriefingText.of(cfg, StoredForecast.briefing(f, NOW), false, false));
         // Three hours on the rain is over.
         f.getJSONArray("hours").getJSONObject(3).put("left", new JSONObject().put("code", 73).put("what", "snow"));
         StoredForecast.Today late = StoredForecast.briefing(f, NOW + 3 * HOUR);

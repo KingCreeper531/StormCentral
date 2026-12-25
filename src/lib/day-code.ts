@@ -22,8 +22,10 @@ const MUCH_SNOW = 5;
 const HEAVY_HOURS = 3;
 /** From this chance (%) on an hour of ice names the day, as in the mix (lib/us-mix); `slightIce` isn't even in its words. */
 const ICE_LEADS = 20;
-/** Rain fewer hours after thunder is still the thunderstorms'. */
+/** Rain fewer hours after thunder is still the thunderstorms', but not likely rain after unlikely thunder: that has its own name. */
 const STORMY = 4;
+/** From this chance (%) on an hour is likely: ice and thunder without such an hour are "possible". */
+export const LIKELY = 50;
 /** No snow, and nothing that freezes, when it's nowhere colder than this (°C). */
 const TOO_WARM = 3;
 
@@ -50,14 +52,18 @@ export function wetHours(f: Days, k: number, now: number, code = f.hourly.code):
   const slight = slightIce(f, left);
   // Each hour's rain is what falls up to its time.
   let thunder = NaN;
+  let likely = false;
   const all = left.flatMap((i): WetHour[] => {
     const own = code[i] ?? 0;
     const faint = own < 51 && isHeavySnow(f.codes?.[i] ?? 0);
     const c = faint ? f.codes![i]! : own;
     if (c < 51 || slight.includes(i)) return [];
-    const kind = kindOf(c) === "rain" && i - thunder < STORMY ? "storm" : kindOf(c);
+    const chance = precipProb[i] ?? 100;
+    const near = i - thunder < STORMY;
+    const kind = kindOf(c) === "rain" && near && (likely || chance < LIKELY) ? "storm" : kindOf(c);
+    if (isStorm(c)) likely = chance >= LIKELY || (near && likely);
     if (kind === "storm") thunder = i;
-    return [{ at: (time[i]! - HOUR) * 1000, code: c, kind, chance: precipProb[i] ?? 100, mm: precip?.[i] ?? 0, cm: isSnow(c) ? (snowfall?.[i] ?? 0) : 0, ...(faint && { faint }) }];
+    return [{ at: (time[i]! - HOUR) * 1000, code: c, kind, chance, mm: precip?.[i] ?? 0, cm: isSnow(c) ? (snowfall?.[i] ?? 0) : 0, ...(faint && { faint }) }];
   });
   const faint = all.filter((h) => h.faint);
   // Not beside heavy snow that is likely: that has its own time.

@@ -1,5 +1,6 @@
 /** What a day brings, in order: "Rain, then snow from 9 AM" (the words are in lib/weather/day-rain). */
-import { codeOf, isHeavySnow, mainOf, wetHours, type DayFalls, type Days, type WetHour } from "./day-code";
+import { isStorm } from "./day-chance";
+import { codeOf, isHeavySnow, LIKELY, mainOf, wetHours, type DayFalls, type Days, type WetHour } from "./day-code";
 
 export interface DayRun {
   kind: DayFalls;
@@ -9,6 +10,8 @@ export interface DayRun {
   heavy?: number;
   /** Heavy snow with so small a chance that it's only "a chance of". */
   faint?: true;
+  /** Ice or thunder that's likely in no hour of the day: "freezing rain possible". */
+  maybe?: true;
 }
 export interface DayCourse {
   /** The day's own weather code. */
@@ -18,8 +21,7 @@ export interface DayCourse {
 }
 
 const HOUR_MS = 3_600_000;
-/** The only hour of its kind, under this chance (%) and with less snow (cm), isn't a change of the weather. */
-const LIKELY = 50;
+/** The only hour of its kind, unlikely and with less snow (cm), isn't a change of the weather. */
 const SOME_SNOW = 1;
 /** Heavy freezing rain, heavy snow, and thunderstorms with hail. */
 const isWorst = (code: number) => [67, 75, 86, 96, 99].includes(code);
@@ -42,13 +44,15 @@ export function dayCourse(f: Days, k: number, now: number): DayCourse | null {
     else list.push([h]);
     return list;
   }, []);
+  /** Rain between the thunder doesn't make the thunder likely. */
+  const maybe = (kind: DayFalls) => (kind === "ice" || kind === "storm") && !wet.some((h) => h.kind === kind && h.chance >= LIKELY && (kind === "ice" || isStorm(h.code)));
   // An hour of rain right before the thunder is the storm's own.
-  const real = runs.filter((r, i) => !(r.length === 1 && r[0]!.kind === "rain" && runs[i + 1]?.[0]!.kind === "storm" && runs[i + 1]![0]!.at - r[0]!.at === HOUR_MS));
+  const real = runs.filter((r, i) => !(r.length === 1 && r[0]!.kind === "rain" && (r[0]!.chance < LIKELY || !maybe("storm")) && runs[i + 1]?.[0]!.kind === "storm" && runs[i + 1]![0]!.at - r[0]!.at === HOUR_MS));
   return {
     code,
     runs: real.map((hours) => {
       const heavy = hours.find((h) => isWorst(h.code))?.at;
-      return { kind: hours[0]!.kind, at: hours[0]!.at, ...(heavy != null && { heavy }), ...(hours[0]!.faint && { faint: true as const }) };
+      return { kind: hours[0]!.kind, at: hours[0]!.at, ...(heavy != null && { heavy }), ...(hours[0]!.faint && { faint: true as const }), ...(maybe(hours[0]!.kind) && { maybe: true as const }) };
     }),
   };
 }

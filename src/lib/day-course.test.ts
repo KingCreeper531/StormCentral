@@ -59,7 +59,7 @@ describe("what a day is called", () => {
     const after = (h: HourOf) => title([...Array<HourOf>(8).fill(RAIN), h]);
     expect(after([73, 40, 0.2])).toBe("Today: Rain");
     expect(after([75, 40, 0.2])).toBe("Today: Rain, then heavy snow from 8 AM");
-    expect(after([66, 25, 0.1])).toBe("Today: Rain, then freezing rain from 8 AM");
+    expect(after([66, 25, 0.1])).toBe("Today: Rain, then freezing rain possible from 8 AM");
     expect(withDayChances(forecast([...Array<HourOf>(8).fill(RAIN), [66, 25, 0.1]], { daily: 66 }), null, NOW).daily.code[0]).toBe(66);
     expect(title([RAIN, RAIN, [66, 90, 1], RAIN, RAIN])).toBe("Today: Rain, freezing rain from 2 AM");
     // Thunder has its own hour, not the one the rain began at; the rain after it is still the storm's.
@@ -176,7 +176,7 @@ describe("what a day is called", () => {
     const hole = { ...f, hourly: { ...f.hourly, code: f.hourly.code.map((c, i) => (i === 23 ? null : c)) } };
     const g = withDayChances(hole, null, NOW);
     expect(g.daily.code[0]).toBe(66);
-    expect(briefingText(g, cfg, NOW)).toMatch(/^Rain, freezing rain from 5\s?AM\./);
+    expect(briefingText(g, cfg, NOW)).toMatch(/^Freezing rain from 5\s?AM\. Rain\. /);
     // Without any the day keeps its own name.
     const plain = forecast(times(12, RAIN), { daily: 73 });
     expect(withDayChances({ ...plain, hourly: { ...plain.hourly, code: plain.hourly.code.map((c, i) => (i === 23 ? null : c)) } }, null, NOW).daily.code[0]).toBe(73);
@@ -189,7 +189,7 @@ describe("what a day is called", () => {
   it("ice names the day from 20% on, and is in its words from 10%", () => {
     const rain = times(14, [63, 92, 1]);
     expect([3, 15, 20].map((p) => codeOfDay([RAIN, [56, p, 0.1], ...rain], 63))).toEqual([63, 63, 56]);
-    expect([3, 15].map((p) => title([RAIN, RAIN, [56, p, 0.1], ...rain]))).toEqual(["Today: Rain", "Today: Rain, freezing rain from 2 AM"]);
+    expect([3, 15].map((p) => title([RAIN, RAIN, [56, p, 0.1], ...rain]))).toEqual(["Today: Rain", "Today: Rain, freezing rain possible from 2 AM"]);
     // Nothing but ice, however unlikely, isn't called rain.
     expect(codeOfDay([[3, 2], [3, 2], ...times(8, [66, 15, 0.2])], 66)).toBe(66);
   });
@@ -237,7 +237,7 @@ describe("what a day is called", () => {
     expect(title([...times(9, DRY), ...times(4, [63, 80, 1]), ...times(2, [75, 19, 1, 1])], { daily: 75 }, at7)).toBe("Today: Rain");
   });
   it("three hours of ice or more are told however unlikely, and ice alone is never called snow", () => {
-    expect(title([RAIN, RAIN, ...times(3, RAIN), ...times(6, [67, 9, 1])], { daily: 67 })).toBe("Today: Rain, then heavy freezing rain from 5 AM");
+    expect(title([RAIN, RAIN, ...times(3, RAIN), ...times(6, [67, 9, 1])], { daily: 67 })).toBe("Today: Rain, then heavy freezing rain possible from 5 AM");
     for (const n of [2, 10]) expect(codeOfDay([DRY, DRY, ...times(n, [66, 8, 0.2]), ...times(20 - n, [3, 12])], 66)).toBe(66);
   });
   it("a forecast some hours old is called after what's left, also where that's unlikely", () => {
@@ -276,16 +276,38 @@ describe("what a day is called", () => {
     const day = [...times(8, DRY), ...times(3, [75, 15, 1, 1]), ...times(4, [71, 95, 0.4, 0.3])];
     expect(title(day, { daily: 75 }, at7)).toBe("Today: Snow from 11 AM, a chance of heavy snow from 8 AM");
   });
-  it("in the notification a danger that would come third stands first", () => {
+  it("in the notification what is dangerous stands first", () => {
     const notice = (hours: HourOf[], lang: "en" | "es" = "en") => briefingText(withDayChances(forecast(hours), null, at7), { ...cfg, lang }, at7).replace(/\s/g, " ").replace(/ (High|Máxima).*/, "");
     const ICE: HourOf = [66, 90, 1];
     const day = [...times(12, RAIN), ...times(4, F), ...times(5, ICE)];
     expect(notice(day)).toBe("Freezing rain from 4 PM. Rain, then snow from 12 PM.");
     expect(notice(day, "es")).toMatch(/^Lluvia helada desde las 4 p\. ?m\. Lluvia, luego nieve desde las 12 p\. ?m\.$/);
-    // The page has them in order. Second, or after what comes and goes, the danger is in sight already.
+    // The page has them in order.
     expect(title(day, {}, at7)).toBe("Today: Rain, then snow from noon, then freezing rain from 4 PM");
-    expect(notice([...times(12, RAIN), ...times(5, ICE)])).toBe("Rain, then freezing rain from 12 PM.");
+    expect(notice([...times(12, RAIN), ...times(5, ICE)])).toBe("Freezing rain from 12 PM. Before that, rain.");
+    expect(notice([...times(12, RAIN), ...times(5, ICE)], "es")).toMatch(/^Lluvia helada desde las 12 p\. ?m\. Antes, lluvia\.$/);
+    // Two of them; what comes and goes; snow that gets heavy after rain; and rain that's still hours away.
+    expect(notice([...times(8, DRY), ...times(4, RAIN), ...times(4, ICE), ...times(8, [75, 90, 2, 2])])).toBe("Freezing rain from 12 PM, heavy snow from 4 PM. Before that, rain.");
+    expect(notice([...times(10, DRY), ...times(2, RAIN), ...times(4, ICE), ...times(8, [75, 90, 2, 2])])).toBe("Freezing rain from 12 PM, heavy snow from 4 PM. Rain from 10 AM.");
+    expect(notice([...times(9, RAIN), ...times(3, F), ...times(3, RAIN), ...times(5, ICE)])).toBe("Freezing rain from 3 PM. Rain and snow.");
+    expect(notice([...times(9, RAIN), ...times(5, [71, 80, 0.4, 0.4]), ...times(5, [75, 90, 2, 2])])).toBe("Heavy snow from 2 PM. Rain, then snow from 9 AM.");
+    // First anyway: in order.
     expect(notice([...times(9, ICE), ...times(4, F), ...times(5, RAIN)])).toBe("Freezing rain, then snow from 9 AM, then rain from 1 PM.");
+  });
+  it("ice and thunder without a likely hour are possible, whatever is likely beside them", () => {
+    const both = (hours: HourOf[], daily: number) => {
+      const f = withDayChances(forecast(hours, { daily }), null, at7);
+      return [title(hours, { daily }, at7), ...(["en", "es"] as const).map((lang) => briefingText(f, { ...cfg, lang }, at7).replace(/\s/g, " ").replace(/ (High|Máxima).*/, ""))];
+    };
+    const snowy = both([...times(8, DRY), ...times(7, [66, 35, 0.5]), ...times(9, [75, 90, 2.2, 2.2])], 75);
+    expect(snowy.slice(0, 2)).toEqual(["Today: Freezing rain possible, then heavy snow from 3 PM", "Freezing rain possible, then heavy snow from 3 PM."]);
+    expect(snowy[2]).toMatch(/^Posible lluvia helada, luego nieve fuerte desde las 3 p\. ?m\.$/);
+    const storm = both([...times(9, DRY), ...times(5, [95, 35, 1]), ...times(6, [61, 90, 1])], 95);
+    expect(storm.slice(0, 2)).toEqual(["Today: Thunderstorms possible from 9 AM, then rain from 2 PM", "Thunderstorms possible from 9 AM, then rain from 2 PM."]);
+    expect(both([...times(9, DRY), ...times(5, [95, 35, 1])], 95).slice(0, 2)).toEqual(["Today: Thunderstorms possible from 9 AM", "Thunderstorms possible from 9 AM."]);
+    // Rain after likely thunder is the storm's; an hour of likely rain before unlikely thunder is rain.
+    expect(both([...times(9, DRY), ...times(2, [95, 70, 1]), ...times(2, [61, 90, 1])], 95).slice(0, 2)).toEqual(["Today: Thunderstorm", "Thunderstorm."]);
+    expect(both([...times(9, DRY), [61, 90, 1], ...times(2, [95, 35, 1])], 95)[1]).toBe("Thunderstorms possible from 10 AM. Rain from 9 AM.");
   });
   it("and what only the day itself has stays possible behind it", () => {
     const notice = (daily: number, hours: HourOf[], lang: "en" | "es" = "en") => briefingText(withDayChances(forecast(hours, { daily }), null, at7), { ...cfg, lang }, at7).replace(/\s/g, " ").replace(/ (High|Máxima).*/, "");
