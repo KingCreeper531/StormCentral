@@ -52,7 +52,7 @@ public final class GlyphArt {
      * WMO weather code to the app's icon name, "~" standing for day or night:
      * the table in src/lib/weather/wmo.ts (kept in step by a test).
      */
-    static final String ICON_NAMES = "0:clear-~,1:cloudy-1-~,2:cloudy-2-~,3:cloudy,45:fog-~,48:frost-~,51:rainy-1-~,53:rainy-1,55:rainy-2,56:rain-and-sleet-mix,57:rain-and-sleet-mix,61:rainy-2-~,63:rainy-2,65:rainy-3,66:rain-and-sleet-mix,67:rain-and-sleet-mix,68:snow-and-sleet-mix,71:snowy-1-~,73:snowy-2,75:snowy-3,77:snow-and-sleet-mix,80:rainy-1-~,81:rainy-2-~,82:rainy-3,85:snowy-1-~,86:snowy-3,95:scattered-thunderstorms-~,96:severe-thunderstorm,99:hail";
+    static final String ICON_NAMES = "0:clear-~,1:cloudy-1-~,2:cloudy-2-~,3:cloudy,36:wind,45:fog-~,48:frost-~,51:rainy-1-~,53:rainy-1,55:rainy-2,56:rain-and-sleet-mix,57:rain-and-sleet-mix,61:rainy-2-~,63:rainy-2,65:rainy-3,66:rain-and-sleet-mix,67:rain-and-sleet-mix,68:snow-and-sleet-mix,71:snowy-1-~,73:snowy-2,75:snowy-3,77:snow-and-sleet-mix,80:rainy-1-~,81:rainy-2-~,82:rainy-3,85:snowy-1-~,86:snowy-3,95:scattered-thunderstorms-~,96:severe-thunderstorm,99:hail";
 
     /** The icon name for a WMO weather code ("cloudy-2-day"), as iconName in wmo.ts; "cloudy" when unknown. */
     public static String iconName(int code, boolean day) {
