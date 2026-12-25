@@ -318,7 +318,8 @@ export class OpeningPicture {
           this.laid = { view: v, style: this.style, dpr: window.devicePixelRatio, tiles: new Set() };
         }
         for (const { t, got } of tiles) {
-          const key = `${t.z}/${t.x}/${t.y}`;
+          // Zoomed far out on a large window the same tile stands in several places.
+          const key = `${t.z}/${t.x}/${t.y}/${Math.round(t.left)}`;
           if (!got || this.laid.tiles.has(key)) continue;
           this.laid.tiles.add(key);
           // Nothing of a tile reaches past its square: the others stay as they are.
