@@ -16,7 +16,7 @@ const never = () => () => {};
 
 /** The place's red warning, on pages that say nothing of the weather overhead. */
 export function RedWarning() {
-  const { Part, failed, retry } = usePart(loadRedBar);
+  const { Part, failed, gone, retry } = usePart(loadRedBar);
   // Its code may be here before React goes over the server's page, which has no bar: drawn right then, the whole page would be thrown away and drawn anew.
   const open = useSyncExternalStore(never, () => true, () => false);
   const qc = useQueryClient();
@@ -27,8 +27,8 @@ export function RedWarning() {
     if (known?.alerts.some((a) => a.event === "Tornado Warning")) makeRoom(likelyRoom(window.innerWidth), true);
   }, [qc]);
   useEffect(() => {
-    if (!failed) return;
+    if (!failed || gone) return;
     return askAgain(retry, true);
-  }, [failed, retry]);
+  }, [failed, gone, retry]);
   return Part && open ? <Part /> : null;
 }

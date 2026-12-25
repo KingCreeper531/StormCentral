@@ -5,6 +5,7 @@ import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { deviceStorage } from "@/store/shared-storage";
 import type { WeatherAlert } from "./api/types";
 import { holdPage, keepView } from "./keep-view";
+import { fileGone } from "./file-gone";
 import { loadedAgain } from "./loaded-again";
 import { watchForNewer } from "./newer-version";
 import { withoutVersion } from "./version-param";
@@ -197,6 +198,67 @@ describe("a page that was left open", () => {
   it("is left alone while it's looked at, however long", async () => {
     await vi.advanceTimersByTimeAsync(3 * 24 * 60 * MIN);
     expect([asked, loads]).toEqual([[], []]);
+  });
+
+  describe("whose files are gone from our server", () => {
+    const missing = new Error("Failed to load chunk /_next/static/chunks/checks.js");
+    let status: number;
+    const known = (alerts = warnings) => client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: alerts as WeatherAlert[], updated: "" });
+    const wait = async (s: number) => {
+      for (let i = 0; i < s; i += 30) {
+        known();
+        await vi.advanceTimersByTimeAsync(30_000);
+      }
+    };
+    /** The page begins anew: what's known of its files is the page's, not the test's before. */
+    const opened = async () => {
+      vi.resetModules();
+      const real = fetch;
+      vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (init.method === "HEAD" ? new Response(null, { status }) : real(url, init)));
+      stop();
+      const [version, gone, store] = [await import("./newer-version"), await import("./file-gone"), await import("@/store/app-store")];
+      Object.assign(store.useAppStore.getState(), { mode: "daily", location: DEFAULT_LOCATION });
+      stop = version.watchForNewer(client, OLD, () => void loads.push(place.search));
+      return gone.fileGone;
+    };
+
+    it("loads itself again without a return, once nobody has touched it for half a minute", async () => {
+      status = 404;
+      const gone = await opened();
+      expect(await gone(missing)).toBe(true);
+      await vi.advanceTimersByTimeAsync(20_000);
+      win.dispatchEvent(new Event("pointerdown"));
+      await vi.advanceTimersByTimeAsync(25_000);
+      expect(loads).toEqual([]);
+      await wait(60);
+      expect(loads).toEqual([`?mode=daily&lat=35.2226&lon=-97.4395&version=${NEW}`]);
+      await wait(600);
+      expect(loads).toHaveLength(1);
+    });
+
+    it("stays under a warning, and until the warnings are known", async () => {
+      status = 404;
+      const gone = await opened();
+      await gone(missing);
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(loads).toEqual([]);
+      warnings = [{ id: "t", event: "Tornado Warning", ends: new Date(Date.now() + 60 * MIN).toISOString() }];
+      await wait(300);
+      expect(loads).toEqual([]);
+      warnings = [];
+      await wait(120);
+      expect(loads).toHaveLength(1);
+    });
+
+    it("isn't one because our server is down or a file only failed", async () => {
+      for (status of [502, 200]) {
+        const gone = await opened();
+        expect(await gone(missing)).toBe(false);
+        await wait(300);
+      }
+      expect(loads).toEqual([]);
+      expect(await fileGone(new Error("something else"))).toBe(false);
+    });
   });
 
   it("only knows the versions of our own server: the installed apps' own has none", async () => {

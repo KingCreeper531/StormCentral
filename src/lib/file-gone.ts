@@ -1,3 +1,6 @@
+import { headOf } from "./head-of";
+import { pageIsOld } from "./old-page";
+
 /** One of this version's own files, as the bundler names it when it couldn't load it. */
 const FILE = /\/_next\/static\/[^\s"')]+/;
 const PATIENCE_MS = 3000;
@@ -10,10 +13,8 @@ const PATIENCE_MS = 3000;
 export async function fileGone(err: unknown): Promise<boolean> {
   const file = FILE.exec(err instanceof Error ? err.message : "")?.[0];
   if (!file) return false;
-  try {
-    const { status } = await fetch(file, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) });
-    return status === 404 || status === 410;
-  } catch {
-    return false;
-  }
+  const status = (await headOf(file, PATIENCE_MS))?.status;
+  const gone = status === 404 || status === 410;
+  if (gone) pageIsOld();
+  return gone;
 }
