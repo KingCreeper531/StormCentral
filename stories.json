@@ -1,6 +1,123 @@
 {
- "updated": "2026-12-25T11:27:09.017Z",
+ "updated": "2026-12-25T22:27:24.267Z",
  "stories": [
+  {
+   "headline": "Heavy rain and high-elevation snow expected in the West this weekend",
+   "dek": "Forecasters say locally an additional 1 to 2 feet of snow is possible in the mountains.",
+   "topic": "flood",
+   "region": "the West",
+   "importance": 4,
+   "paragraphs": [
+    "Unsettled weather will bring heavy rain to the coastal ranges and heavy snow to higher elevations of the Cascades, Sierra Nevada and Northern Intermountain Region this weekend, according to the Weather Prediction Center.",
+    "The center said some rainfall may be excessive, especially across northern California and near the Bay Area on Saturday, where stronger atmospheric river activity and Pacific moisture transport will arrive.",
+    "Coastal Flood Warnings were in effect in California and Washington on Friday, and Winter Weather Advisories were in effect in Washington, Idaho, Oregon and Montana, according to National Weather Service active alerts. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-25-heavy-rain-and-high-elevation-snow-expected-in-the-west-this-weekend",
+   "published": "2026-12-25T22:25:39.209Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "rain-5d5c15c65b6f",
+     "width": 1200,
+     "height": 675,
+     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
+     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
+     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
+     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:2E::cat:categorical::t:state::csector:conus::valid:2026-12-25%202225::_r:t::dpi:100.png",
+     "vars": {
+      "date": "2026-12-26",
+      "risk": "Marginal (1 of 4)"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Flood warnings in effect across the Northeast and Southeast",
+   "dek": "Twenty-one flood warnings were in effect Friday, with seven more set to begin later.",
+   "topic": "flood",
+   "region": "the Northeast and Southeast",
+   "importance": 3,
+   "paragraphs": [
+    "Flood Warnings were in effect Friday in states including Vermont, New York, North Carolina, Florida and Alabama, according to National Weather Service active alerts.",
+    "The warnings stretch from Maine and New Hampshire through Massachusetts, Rhode Island and Connecticut to North Carolina, Florida and Alabama. Seven additional Flood Warnings were issued and begin later.",
+    "The briefing does not describe the rainfall or river levels behind the warnings. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-25-flood-warnings-in-effect-across-the-northeast-and-southeast",
+   "published": "2026-12-25T22:25:39.209Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "warnings-c2d4cf3519d4",
+     "width": 800,
+     "height": 500,
+     "caption": "The watches, warnings and advisories out on {time}. Each kind has its own color.",
+     "alt": "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.",
+     "credit": "National Weather Service",
+     "creditUrl": "https://www.weather.gov/",
+     "vars": {
+      "time": "2026-12-25T22:25:39.209Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Snowfall tops 51 inches in West Virginia, preliminary reports show",
+   "dek": "Preliminary reports list 36 places with a foot or more of snow.",
+   "topic": "winter",
+   "region": "West Virginia, Wisconsin and Minnesota",
+   "importance": 3,
+   "paragraphs": [
+    "The largest snowfall total in the 24 hours through Friday was 51 inches at Streby, West Virginia, according to preliminary local storm reports from the Iowa Environmental Mesonet.",
+    "Brule, Wisconsin, reported 27.6 inches, Washburn, Wisconsin, reported 23.8 inches, Maple, Wisconsin, reported 19.9 inches, and Ely, Minnesota, reported 19.1 inches.",
+    "Preliminary reports included 401 places with at least an inch of snow and 168 places with six inches or more."
+   ],
+   "id": "2026-12-25-snowfall-tops-51-inches-in-west-virginia-preliminary-reports-show",
+   "published": "2026-12-25T22:25:39.209Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Wind gust of 76 mph reported in Colorado",
+   "dek": "Wyoming and Colorado had the most of the 12 preliminary wind reports, with no tornadoes or hail reported.",
+   "topic": "wind",
+   "region": "Colorado and Wyoming",
+   "importance": 2,
+   "paragraphs": [
+    "The strongest wind gust in the 24 hours through Friday was 76 mph at White Ranch Open S, Colorado, according to preliminary local storm reports.",
+    "Wyoming and Colorado had the most of the 12 wind reports, the storm reports showed. No tornadoes or hail were reported.",
+    "The Storm Prediction Center said severe thunderstorms were unlikely Friday and Friday night, and its outlooks for the next two days call for general thunderstorms only."
+   ],
+   "id": "2026-12-25-wind-gust-of-76-mph-reported-in-colorado",
+   "published": "2026-12-25T22:25:39.209Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
   {
    "headline": "Freeze warnings and watches spread across the Southeast and Gulf Coast",
    "dek": "Subfreezing overnight lows are expected after a cold front pushes through, with some Florida highs as much as 20 to 25 degrees below normal.",
@@ -1484,76 +1601,93 @@
      "url": "https://www.nifc.gov/fire-information"
     }
    ]
-  },
-  {
-   "headline": "Heavy snow and high winds forecast across the West through the weekend",
-   "dek": "The NOAA Weather Prediction Center said heavy snow will fall over parts of the Cascades and Northern Rockies from Friday into Sunday.",
-   "topic": "winter",
-   "region": "the Western U.S.",
-   "importance": 4,
-   "paragraphs": [
-    "Heavy snow is forecast for parts of the Cascades, the Northern Intermountain Region and the Northern Rockies from Friday into Sunday, according to the NOAA Weather Prediction Center. The National Weather Service has issued Winter Storm Warnings in Idaho and Washington, and six Winter Storm Watches are in effect in California, Montana, Wyoming and Nevada.",
-    "Strong winds are also expected. The National Weather Service has issued 10 High Wind Warnings in Montana, California, Nevada and Wyoming, and High Wind Watches are in effect in California and Oregon. The Weather Prediction Center said high winds are forecast over parts of the Pacific Northwest and Great Basin on Saturday and Sunday.",
-    "Preliminary local storm reports show a strongest gust of 60 mph at Seminoe Dam, Wyoming, over the 24 hours ending Friday. Rain is expected to develop over parts of the Northern and Central California Coast by Sunday. Residents in the affected areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-18-heavy-snow-and-high-winds-forecast-across-the-west-through-the-weekend",
-   "published": "2026-12-18T16:51:42.366Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Snow totals reach 13 inches in Maine",
-   "dek": "Preliminary local storm reports show Mount Katahdin and North East Carry each recorded 13 inches of snow.",
-   "topic": "winter",
-   "region": "Maine",
-   "importance": 2,
-   "paragraphs": [
-    "Preliminary local storm reports show snowfall of 13 inches at Mount Katahdin and 13 inches at North East Carry, Maine, over the 24 hours ending Friday. Perham, Maine, reported 12.5 inches.",
-    "Oxbow, Maine, reported 10 inches, and White Pass, Alaska, also reported 10 inches. In the same period, 109 places reported at least an inch of snow, six reported at least six inches, and three reported a foot or more.",
-    "The figures are preliminary and come from local storm reports gathered through the National Weather Service."
-   ],
-   "id": "2026-12-18-snow-totals-reach-13-inches-in-maine",
-   "published": "2026-12-18T16:51:42.366Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres and Bench fires are at least 90% contained",
-   "dek": "The Aspen Acres Fire in Colorado is 96% contained and the Bench Fire in Oregon is 90% contained, according to the National Interagency Fire Center.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
-    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. Smaller fires in Washington and Florida are also being tracked, including the Luna Fire at 42% contained and the Border 2 Fire at 74% contained."
-   ],
-   "id": "2026-12-18-aspen-acres-and-bench-fires-are-at-least-90-contained",
-   "published": "2026-12-18T16:51:42.366Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-eka-cd0897727386",
+   "office": "EKA",
+   "publisher": "NWS Eureka, CA",
+   "title": "Eureka, CA: Christmas Night Winds",
+   "paragraphs": [
+    "Christmas has brought mostly clear and calm conditions all across NW California. Another storm will rapidly approach the area this evening, however, with wind gusts most likely peaking very early Saturday morning. Widespread southerly wind gusts around 45 mph are expected with some gusts even close to 55 mph along the Del Norte Coast. Limit travel if you can tonight!"
+   ],
+   "published": "2026-12-25T21:54:32.000Z",
+   "ends": "2026-12-26T20:47:00.000Z",
+   "url": "https://www.weather.gov/eka",
+   "picture": {
+    "file": "nws-eka-cd0897727386",
+    "width": 1200,
+    "height": 675,
+    "alt": "A chart showing the most likely peak wind gusts through early Saturday morning.",
+    "caption": null,
+    "credit": "National Weather Service, Eureka, CA",
+    "creditUrl": "https://www.weather.gov/eka"
+   }
+  },
+  {
+   "id": "nws-mlb-a0f1e14a538e",
+   "office": "MLB",
+   "publisher": "NWS Melbourne, FL",
+   "title": "Melbourne, FL: Frost Advisory",
+   "paragraphs": [
+    "Click/tap image to enlarge | A Frost ADVISORY has been issued for late Friday night and early Saturday morning across Greater Orlando and locations northwest of I-4."
+   ],
+   "published": "2026-12-25T20:17:50.000Z",
+   "ends": "2026-12-26T13:00:00.000Z",
+   "url": "https://www.weather.gov/mlb",
+   "picture": {
+    "file": "nws-mlb-a0f1e14a538e",
+    "width": 1200,
+    "height": 675,
+    "alt": "A graphic showing a Frost Advisory.",
+    "caption": null,
+    "credit": "National Weather Service, Melbourne, FL",
+    "creditUrl": "https://www.weather.gov/mlb"
+   }
+  },
+  {
+   "id": "nws-aly-d0d47c8ea8f3",
+   "office": "ALY",
+   "publisher": "NWS Albany, NY",
+   "title": "Albany, NY: Nor'easter Sun Night-Monday",
+   "paragraphs": [
+    "Confidence is increasing for a Nor’easter to bring areas of rain, snow and wind on Monday. What we know: High confidence this nor’easter will form with precipitation starting Sunday night and continuing through much of Monday. Gusty winds will occur regardless of the storm track. Precipitation will likely be a mix of rain and snow (mostly snow favored west of the low track). What is less certain: The track of this system which will impact precipitation type and amounts. A track farther inland will increase rain chances over snow. A track closer to the coast would increase snow potential. How strong will the winds will be."
+   ],
+   "published": "2026-12-25T09:57:39.000Z",
+   "ends": "2026-12-27T09:57:39.000Z",
+   "url": "https://www.weather.gov/aly",
+   "picture": {
+    "file": "nws-aly-d0d47c8ea8f3",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic describing the knowns and uncertainties of a likely nor'easter Sunday night through Monday along with a graphic showing the possible storm tracks and details of impacts from a more inland track and a near or offshore track.",
+    "caption": null,
+    "credit": "National Weather Service, Albany, NY",
+    "creditUrl": "https://www.weather.gov/aly"
+   }
+  },
+  {
+   "id": "nws-btv-94b3aa331584",
+   "office": "BTV",
+   "publisher": "NWS Burlington, VT",
+   "title": "Burlington, VT: Slick holiday travel today",
+   "paragraphs": [
+    "Rain will continue to change to snow across the area on Christmas morning. A dusting to 3 inches is possible across the Adirondacks and most of Vermont. Later in the day, a lake effect snow band will produce locally heavy snow in southern St. Lawrence County, where upwards of 9 inches of snowfall is possible."
+   ],
+   "published": "2026-12-25T09:50:37.000Z",
+   "ends": "2026-12-26T04:48:00.000Z",
+   "url": "https://www.weather.gov/btv",
+   "picture": {
+    "file": "nws-btv-94b3aa331584",
+    "width": 1200,
+    "height": 675,
+    "alt": "Snow map with snow total through Saturday morning.",
+    "caption": null,
+    "credit": "National Weather Service, Burlington, VT",
+    "creditUrl": "https://www.weather.gov/btv"
+   }
+  },
   {
    "id": "nws-tbw-d656d6c65d08",
    "office": "TBW",
@@ -1639,18 +1773,25 @@
    }
   },
   {
-   "id": "nws-eka-f7578ab31f21",
-   "office": "EKA",
-   "publisher": "NWS Eureka, CA",
-   "title": "Eureka, CA: Strong Weekend Winds",
+   "id": "nws-box-3f613609f439",
+   "office": "BOX",
+   "publisher": "NWS Boston / Norton, MA",
+   "title": "Boston / Norton, MA: River Flooding Continues To Increase Today",
    "paragraphs": [
-    "Strong wind gusts are forecasted for Saturday morning. Many areas of Northwest California are likely to see gusts over 45 mph. The probability of wind gusts exceeding 45 mph is shown on this map. Coastal Del Norte, Coastal Humboldt, and coastal ridges could have gusts above 50 mph.",
-    "The strongest winds in Del Norte and Humboldt countries will be out of the south at night."
+    "While the heaviest rain is behind us, the threat for river flooding increases through Christmas Day. Here is a sample of of rivers and their forecast crests. Most rivers are expected to crest in the next 24 hours or so. Please heed any evacuation orders issued by emergency management officials."
    ],
-   "published": "2026-12-25T03:20:41.000Z",
-   "ends": "2026-12-26T19:00:00.000Z",
-   "url": "https://www.weather.gov/eka",
-   "picture": null
+   "published": "2026-12-25T07:08:05.000Z",
+   "ends": "2026-12-26T13:00:00.000Z",
+   "url": "https://www.weather.gov/box",
+   "picture": {
+    "file": "nws-box-3f613609f439",
+    "width": 1200,
+    "height": 675,
+    "alt": "Table showing rivers that are forecast to rise into flood stage.",
+    "caption": null,
+    "credit": "National Weather Service, Boston / Norton, MA",
+    "creditUrl": "https://www.weather.gov/box"
+   }
   },
   {
    "id": "nws-okx-45e1ce0de63b",
@@ -1674,25 +1815,17 @@
    }
   },
   {
-   "id": "nws-tae-5b954bec955d",
-   "office": "TAE",
-   "publisher": "NWS Tallahassee, FL",
-   "title": "Tallahassee, FL: Freeze Warning Tonight",
+   "id": "nws-sew-33c4ff6ef257",
+   "office": "SEW",
+   "publisher": "NWS Seattle/Tacoma, WA",
+   "title": "Seattle/Tacoma, WA: Coastal Flooding",
    "paragraphs": [
-    "Lows tonight tumble into the middle 20s across portions of southeastern Alabama and our Georgia counties west of the Flint, where a Freeze Warning for a Hard Freeze for temperatures at or below 25° are forecast. Elsewhere, a Freeze Warning is in effect late tonight into Christmas morning for temperatures between 26° to 32°. Additionally, we'll be near Cold Weather Advisory criteria in our Florida Counties, so apparent temperatures below 25° due to northwesterly winds of 5 to 10 mph overnight."
+    "Coastal flooding is expected along the Pacific Coast, the Strait of Juan de Fuca, the Northern Inland Waters, and the Puget Sound shorelines over the next several days. Coastal flooding could pose threats to vulnerable locations near waterfronts and shorelines as well as an elevated threat of property damage. Shoreline roadways and beaches may become flooded and significant beach erosion is possible. Check out these tips above to stay safe from coastal flooding."
    ],
-   "published": "2026-12-24T21:01:37.000Z",
-   "ends": "2026-12-25T13:00:00.000Z",
-   "url": "https://www.weather.gov/tae",
-   "picture": {
-    "file": "nws-tae-5b954bec955d",
-    "width": 1200,
-    "height": 675,
-    "alt": "Lows tonight tumble into the middle 20s across portions of southeastern Alabama and our Georgia counties west of the Flint, where a Freeze Warning for a Hard Freeze for temperatures at or below 25° are forecast. Elsewhere, a Freeze Warning is in effect late tonight into Christmas morning for temperatures between 26° to 32°. Additionally, we'll be near Cold Weather Advisory criteria in our Florida Counties, so apparent temperatures below 25° due to northwesterly winds of 5 to 10 mph overnight.",
-    "caption": null,
-    "credit": "National Weather Service, Tallahassee, FL",
-    "creditUrl": "https://www.weather.gov/tae"
-   }
+   "published": "2026-12-25T01:06:29.000Z",
+   "ends": "2026-12-27T01:06:29.000Z",
+   "url": "https://www.weather.gov/sew",
+   "picture": null
   },
   {
    "id": "nws-gyx-0b69d1fe4b8a",
@@ -1713,118 +1846,6 @@
     "caption": null,
     "credit": "National Weather Service, Gray - Portland, ME",
     "creditUrl": "https://www.weather.gov/gyx"
-   }
-  },
-  {
-   "id": "nws-grr-42fe8b648203",
-   "office": "GRR",
-   "publisher": "NWS Grand Rapids, MI",
-   "title": "Grand Rapids, MI: Hazardous Travel This Afternoon/Evening",
-   "paragraphs": [
-    "Heavy lake effect snow showers will continue into tonight with the heaviest snow occurring between noon and midnight. Wind gusts in excess of 40 mph are possible this afternoon creating occasional whiteouts. If you must travel take it slow and allow extra time due to slick roads and poor visibility. The snow tapers off Friday morning."
-   ],
-   "published": "2026-12-24T17:38:45.000Z",
-   "ends": "2026-12-25T16:00:00.000Z",
-   "url": "https://www.weather.gov/grr",
-   "picture": {
-    "file": "nws-grr-42fe8b648203",
-    "width": 1200,
-    "height": 675,
-    "alt": "Poor travel conditions are expected this afternoon and evening due to slick roads, heavy lake effect snow and poor visibility. Take it slow in ice and snow.",
-    "caption": null,
-    "credit": "National Weather Service, Grand Rapids, MI",
-    "creditUrl": "https://www.weather.gov/grr"
-   }
-  },
-  {
-   "id": "nws-rev-e7e031b75b71",
-   "office": "REV",
-   "publisher": "NWS Reno, NV",
-   "title": "Reno, NV: Winter Weather Advisory",
-   "paragraphs": [
-    "Winter Weather Advisory: Christmas Eve into Christmas Morning Greater Lake Tahoe Area (Thursday evening through Friday morning): 2-6\" of snow, with 6-12\" above 7000 ft. Gusts to 55 mph, ridge gusts to 90 mph, and 2-5 ft waves on Lake Tahoe.",
-    "Lassen, E. Plumas and E. Sierra counties (Thursday afternoon through Friday morning): 1-4\" of snow, with 4-10\" above 5000 ft west of US-395. Gusts to 45 mph, ridge gusts to 65 mph.",
-    "Snow will be heaviest overnight into Christmas morning, making travel very difficult. If you're heading over the Sierra, plan to travel before Thursday evening. A stronger storm follows Saturday into Sunday."
-   ],
-   "published": "2026-12-24T14:16:10.000Z",
-   "ends": "2026-12-25T18:00:00.000Z",
-   "url": "https://www.weather.gov/rev",
-   "picture": null
-  },
-  {
-   "id": "nws-lwx-c2bcdf798dea",
-   "office": "LWX",
-   "publisher": "NWS Baltimore/Washington",
-   "title": "Baltimore/Washington: Christmas Holiday Forecast",
-   "paragraphs": [
-    "December 24, 2026: Passing showers continue through this evening, though some breaks in rain is expected this afternoon. A cold front sweeps through tonight. Temperatures plummet to near or below freezing causing rain to transition to snow tonight into Friday morning. Snow accumulations are likely in some locations. Cold and brisk for Christmas Day."
-   ],
-   "published": "2026-12-24T09:42:36.000Z",
-   "ends": "2026-12-25T12:00:00.000Z",
-   "url": "https://www.weather.gov/lwx",
-   "picture": null
-  },
-  {
-   "id": "nws-mhx-0481dbe2f7ad",
-   "office": "MHX",
-   "publisher": "NWS Newport/Morehead City, NC",
-   "title": "Newport/Morehead City, NC: Christmas Eve Heavy Rain",
-   "paragraphs": [
-    "Heavy rainfall is expected through this evening. Eastern NC will likely see 2-4\" of rain with higher amounts possible, especially where thunderstorms occur"
-   ],
-   "published": "2026-12-24T08:41:25.000Z",
-   "ends": "2026-12-25T13:00:00.000Z",
-   "url": "https://www.weather.gov/mhx",
-   "picture": {
-    "file": "nws-mhx-0481dbe2f7ad",
-    "width": 1200,
-    "height": 675,
-    "alt": "A graphic showing forecast rainfall amounts across ENC",
-    "caption": null,
-    "credit": "National Weather Service, Newport/Morehead City, NC",
-    "creditUrl": "https://www.weather.gov/mhx"
-   }
-  },
-  {
-   "id": "nws-dmx-75e918bad56a",
-   "office": "DMX",
-   "publisher": "NWS Des Moines, IA",
-   "title": "Des Moines, IA: Cold Christmas",
-   "paragraphs": [
-    "Cold air follows the snow, making for a chilly Christmas Eve and Christmas Day. Wind chills will be below zero on the 24th and around zero on the 25th."
-   ],
-   "published": "2026-12-23T21:51:48.000Z",
-   "ends": "2026-12-25T14:00:00.000Z",
-   "url": "https://www.weather.gov/dmx",
-   "picture": {
-    "file": "nws-dmx-75e918bad56a",
-    "width": 1200,
-    "height": 675,
-    "alt": "A 3 hour table for the minimum wind chills beginning 6am Wednesday through 6pm Christmas (Friday). Christmas Eve (Thursday) will be the coldest in the period. Wind chills will be as low as -10°. Christmas Day will start with wind chills near zero, but they’ll recover above zero by the afternoon.",
-    "caption": null,
-    "credit": "National Weather Service, Des Moines, IA",
-    "creditUrl": "https://www.weather.gov/dmx"
-   }
-  },
-  {
-   "id": "nws-sto-45fe133e3c56",
-   "office": "STO",
-   "publisher": "NWS Sacramento, CA",
-   "title": "Sacramento, CA: Winter Storm Warning",
-   "paragraphs": [
-    "A Winter Storm Warning has been issued for the mountains of northern California from Thursday through Sunday. Plan ahead for wet weather at weather.gov and road conditions at quickmap.dot.ca.gov"
-   ],
-   "published": "2026-12-23T20:35:20.000Z",
-   "ends": "2026-12-25T12:43:00.000Z",
-   "url": "https://www.weather.gov/sto",
-   "picture": {
-    "file": "nws-sto-45fe133e3c56",
-    "width": 1200,
-    "height": 675,
-    "alt": "Timing: Shasta/Coast Range: 10 AM Thursday - 10 PM Saturday, December 24-26, 2026 Sierra/S. Cascades: 4 PM Thursday - 10 AM Sunday, December 24-27, 2026 Snowfall: Shasta/Coast Range: Up to 1 ft above 2000 ft, up to 2 ft over highest peaks, south wind gusts to 50 mph Sierra/S.Cascades: 1-3 ft above 5000 ft, up to 1 ft between 4000-5000 ft, minor accumulations down to 3500 ft, southwest wind gusts to 60 mph Snow rates of 1-2” per hour at times Break in snowfall Friday afternoon into early Saturday Impacts: Significant reduction in visibilities at times Travel delays, snow covered roads & chain controls Difficult to impossible mountain travel at times",
-    "caption": null,
-    "credit": "National Weather Service, Sacramento, CA",
-    "creditUrl": "https://www.weather.gov/sto"
    }
   }
  ]
