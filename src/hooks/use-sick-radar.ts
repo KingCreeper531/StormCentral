@@ -11,14 +11,24 @@ const AGAIN_MS = 60_000;
 const TRIES = 5;
 const NONE: ReadonlyMap<number, boolean> = new Map();
 
-/** Whether what's on screen shows the ground: the scan the loop stands on, or any of a loop that's playing, so that the line doesn't come and go with every frame. */
-export const groundOnScreen = (sick: ReadonlyMap<number, boolean>, times: readonly number[], playing: boolean, shown: number | undefined): boolean => (playing ? times.some((t) => sick.get(t)) : shown != null && sick.get(shown) === true);
-
 /**
  * Whether the newest scan that was ever told shows the ground. One that has just come in changes nothing until it's
  * looked at, and a scan needn't be in the loop any more: that keeps only some of them, others with every new one.
  */
 export const sickByNow = (sick: ReadonlyMap<number, boolean>): boolean => sick.size > 0 && sick.get(Math.max(...sick.keys())) === true;
+
+/** What the line about it speaks of: what the radar shows (`now`), or only older pictures of a loop whose radar is well again (`past`). */
+export type Ground = "now" | "past" | null;
+
+/**
+ * Whether what's on screen shows the ground: the scan the loop stands on, or any of a loop that's playing, so that the
+ * line doesn't come and go with every frame. While such a loop still has some and its newest look was a well one, only
+ * those older pictures are meant: a real storm is in the others.
+ */
+export function groundOnScreen(sick: ReadonlyMap<number, boolean>, times: readonly number[], playing: boolean, shown: number | undefined): Ground {
+  if (!playing) return shown != null && sick.get(shown) ? "now" : null;
+  return !times.some((t) => sick.get(t)) ? null : sickByNow(sick) ? "now" : "past";
+}
 
 /** The scans no estimate may be made from: those that show the ground, and with `sure` also older ones that nobody has looked at. */
 export const notForEstimate = (sick: ReadonlyMap<number, boolean>, times: readonly number[], sure: boolean): number[] => [
@@ -45,7 +55,7 @@ export function scansToLook(times: readonly number[], sick: ReadonlyMap<number, 
  * newest scan is looked at first, then the others, one after the other. A device that saves data only looks at each
  * newest one and at a single older one, and has no estimate until two were seen to be well.
  */
-export function useSickRadar(icao: string, times: readonly number[], playing: boolean, shown: number | undefined): { onScreen: boolean; now: boolean; scans: ReadonlySet<number> } {
+export function useSickRadar(icao: string, times: readonly number[], playing: boolean, shown: number | undefined): { onScreen: Ground; now: boolean; scans: ReadonlySet<number> } {
   const [found, setFound] = useState<{ icao: string; sick: ReadonlyMap<number, boolean> }>({ icao, sick: NONE });
   const told = useRef(found);
   useEffect(() => void (told.current = found), [found]);

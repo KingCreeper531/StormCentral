@@ -108,8 +108,9 @@ function NewsCard({ item, now }: { item: NewsItem; now: number }) {
   const topics = item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3);
   return (
     <li>
-      <Link href={newsHref(item)} className="group flex items-start gap-4 rounded-[var(--radius-control)] py-4">
-        <div className="min-w-0 flex-1">
+      <Link href={newsHref(item)} className="group flex items-start gap-4 max-[17rem]:flex-wrap rounded-[var(--radius-control)] py-4">
+        {/* With very large text the picture goes under the words. */}
+        <div className="min-w-0 flex-1 wrap-break-word max-[17rem]:basis-full">
           <p className="note flex items-center gap-x-2.5 max-[17rem]:flex-wrap">
             <span className="truncate font-semibold">{item.publisher}</span>
             <time dateTime={item.published} className="shrink-0 tabular">

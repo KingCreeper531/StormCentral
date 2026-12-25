@@ -11,6 +11,7 @@ import { knownAt } from "@/lib/warnings-age";
 import type { SpotterWords } from "@/lib/warngen/on-map";
 import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
 import { useLasting } from "./use-lasting";
+import { useListOld } from "./use-list-old";
 import { useNow } from "./use-now";
 
 const NONE: WeatherAlert[] = [];
@@ -52,6 +53,9 @@ export function useMapAlerts(shown?: boolean) {
   const now = archiveAt ?? liveNow;
   const warnings = useMemo(() => inEffectAt(national.data?.alerts ?? NONE, archiveAt, liveNow), [national.data, archiveAt, liveNow]);
   const warningsFailed = archiveAt != null ? archived.isError && !archived.data : alertsUnknown(live, liveNow);
+  // Of these an empty list says nothing about now: made too long ago, or before the device slept. A new one is on its way.
+  const liveOld = useListOld(live, liveNow);
+  const warningsOld = archiveAt == null && liveOld;
   const { here, latest } = useKnownAlerts(useLocalAlerts());
   // An older list of the place says nothing against the country's: what that lacks has been cancelled since.
   const countryAt = live.data ? knownAt(live) : 0;
@@ -82,5 +86,5 @@ export function useMapAlerts(shown?: boolean) {
   const words = useQuery({ ...spotterWordsQuery(true), enabled: spotters.length > 0 }).data ?? plain;
   const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
-  return { national, warnings, warningsFailed, hazards, hazardsFailed, spotter, all };
+  return { national, warnings, warningsFailed, warningsOld, hazards, hazardsFailed, spotter, all };
 }

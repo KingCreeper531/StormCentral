@@ -12,6 +12,7 @@ import { brotliCompressSync, constants } from "node:zlib";
 import { cellOf, CELLS, KIND, pack, WORD, type Kind, type Region } from "../../src/lib/place-search/format";
 import { FLIGHTS } from "../../src/lib/place-search/flights";
 import { fold, nameKey } from "../../src/lib/place-search/text";
+import { RENAMED } from "./airport-names";
 import { censusName } from "./census-names";
 import { readLand, readTowns } from "./land";
 import { getSources, madeOn, table, unzip, zipLines } from "./sources";
@@ -492,13 +493,23 @@ for (const f of kept) {
  * closed since 2011, lacks the codes of twenty, and two airports altogether.
  */
 {
-  const LACKING: Record<string, [name: string, state: string]> = { HEF: ["Manassas Regional Airport", "VA"], INL: ["Falls International Airport", "MN"] };
+  const LACKING: Record<string, [name: string, state: string]> = { HEF: ["Washington Manassas Airport", "VA"], INL: ["Falls International Airport", "MN"] };
   for (const flights of new Set(FLIGHTS.values())) {
     const codes = [...FLIGHTS].filter(([, f]) => f === flights).map(([c]) => c);
     const ours = (e: Entry) => e.kind === KIND.airport && regions[e.region]?.cc === "US";
     const known = landmarks.find(flights.lat, flights.lon, 12, (e) => ours(e) && codes.some((c) => e.also.has(c))) ?? landmarks.find(flights.lat, flights.lon, 1.5, ours);
     if (known) {
       for (const c of codes) known.also.add(c);
+      const today = RENAMED[flights.code];
+      if (today && today !== known.name) {
+        const bare = (n: string) => nameKey(n.replace(TYPE, ""));
+        console.log(`airport renamed: ${known.name} (${flights.code}) is ${today}`);
+        // As good as its name, not a second one: it's what many still type, and it may have been the town's ("Silver City Airport").
+        (known.nick ??= new Set()).add(nameKey(known.name));
+        for (const n of [nameKey(known.name), nameKey(today)]) known.also.delete(n);
+        known.core = new Set([...(known.core ?? []), bare(known.name), bare(today)].filter((c) => c && c !== nameKey(today)));
+        known.name = today;
+      }
       const km = flatKm(known, flights);
       if (km <= 1.5) continue;
       console.log(`airport moved: ${known.name} (${flights.code}) ${km.toFixed(1)} km to ${flights.lat}, ${flights.lon}`);
@@ -508,7 +519,7 @@ for (const f of kept) {
     }
     const [name, state] = LACKING[flights.code] ?? [];
     if (!name) throw new Error(`No airport for ${flights.code}: name it in LACKING`);
-    places.push({ name, lat: flights.lat, lon: flights.lon, weight: 80, kind: KIND.airport, region: regionOf.get(`US.${state}`)!, county: 0, also: new Set(codes) });
+    places.push({ name, lat: flights.lat, lon: flights.lon, weight: 80, kind: KIND.airport, region: regionOf.get(`US.${state}`)!, county: 0, also: new Set([...codes, ...(flights.code === "HEF" ? ["manassas regional airport", "manassas airport"] : [])]) });
     console.log(`airport added: ${name} (${flights.code})`);
   }
 }

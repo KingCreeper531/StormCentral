@@ -38,6 +38,7 @@ export const LAYERS: Record<string, string> = {
   "This scan is still coming in.": "Este barrido todavía está llegando.",
   "Much of what this radar shows is probably not weather. Look at the national map.":
     "Mucho de lo que muestra este radar probablemente no es lluvia ni nieve. Mira el mapa nacional.",
+  "Some of the older pictures here are probably not weather.": "Algunas de las imágenes anteriores probablemente no son lluvia ni nieve.",
   "Much of this is probably not weather.": "Mucho de esto no parece lluvia.",
   "The warnings stay in effect.": "Los avisos siguen vigentes.",
   "Checking wind directions…": "Comprobando las direcciones del viento…",

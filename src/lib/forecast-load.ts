@@ -1,4 +1,5 @@
 import { getJson, HttpError, withTimeout } from "./api/http";
+import { parseBlend, unlikePlace } from "./api/forecast-shape";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
@@ -13,6 +14,8 @@ import { inTime } from "./in-time";
 
 /** Few people have a key of their own: this code only loads for them. */
 const googleCode = inTime(() => import("./google-weather"));
+/** Comes with the first forecast, not with the page. */
+const valleyCode = inTime(() => import("./valley"));
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -121,6 +124,8 @@ let run: { at: number; began: Promise<number | null> } | null = null;
 
 /** The note about it is a safeguard: after this long the Blend counts as a new one. */
 const RUN_WAIT_MS = 500;
+/** The land's height around the place is one small file, asked for with the forecast and kept: a slow one waits for the next refresh. */
+const HEIGHT_WAIT_MS = 500;
 /** `p`, or null when it takes longer. */
 async function soon<T>(p: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -148,14 +153,26 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   if (in48(lat, lon) === false) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const began = soon(blendRun(), RUN_WAIT_MS);
-  const asked = firstAnswer<Blend>(
-    [
-      { after: 0, run: (s) => fetchBlend(lat, lon, s) },
-      { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, s, "no-store"), onlyIfSlow: true },
-    ],
-    signal,
-  )
-    .then(async (blend) => {
+  const depth = valleyCode()
+    .then(async (v) => {
+      const around = v && (await v.heightAround(lat, lon));
+      return (elevation: number) => v?.valleyDepth(elevation, around) ?? 0;
+    })
+    .catch(() => null);
+  const steady = fetchSteady(lat, lon, signal, t);
+  const height = steady.then((f) => f.elevation, () => null);
+  const ask = (land: boolean) =>
+    firstAnswer(
+      [
+        { after: 0, run: (s) => fetchBlend(lat, lon, land, s) },
+        { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, land, s, "no-store"), onlyIfSlow: true },
+      ],
+      signal,
+    );
+  const asked = ask(false)
+    // Once it's there: a slow best match, which says how high the place is, is no reason to ask for it again.
+    .then(async (raw): Promise<Blend | null> => {
+      const blend = parseBlend(raw, undefined, unlikePlace(raw, await height) ? await ask(true) : undefined);
       if (runTooOld(await began, trueNow())) return null;
       blends.delete(place);
       blends.set(place, { at: Date.now(), blend });
@@ -163,12 +180,12 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
       return blend;
     })
     .catch(() => null);
-  const base = await fetchSteady(lat, lon, signal, t);
+  const base = await steady;
   if (standsIn(base) || !(await knownIn48(lat, lon))) return base;
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
-  return blend ? mixUs(base, blend) : base;
+  return blend ? mixUs(base, blend, undefined, (await soon(depth, HEIGHT_WAIT_MS))?.(base.elevation) ?? 0) : base;
 }
 
 /** Our own forecast, or `other` when it fails or takes too long: whichever is there first then. */

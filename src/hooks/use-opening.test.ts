@@ -9,6 +9,9 @@ import { setClock } from "@/lib/feeds/true-time";
 import { qk } from "./queries";
 import { listed, useOpening } from "./use-opening";
 
+// The place the store starts with stands for one the reader chose.
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
+
 /** Wednesday 19 April 2023, 7:35 PM in Norman, the place the app starts with. */
 const NOW = Date.parse("2023-04-20T00:35:00Z");
 const warning = (o: Partial<WeatherAlert> = {}): WeatherAlert => ({

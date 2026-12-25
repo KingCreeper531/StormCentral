@@ -29,3 +29,11 @@ it("says that there are no reports only once both have answered, not while a pag
   client.setQueryData(["stormReports", "near", place.lat.toFixed(1), place.lon.toFixed(1), Math.round(radiusKm)], { reports: [], hours: OFFICIAL_HOURS }, { updatedAt: NOW - 180 * 60_000 });
   expect(draw(client)).toMatch(/No reports within .*Checked 3 hr ago/);
 });
+
+it("an answer from after the page's last minute was checked just now, not in a minute", () => {
+  useAppStore.getInitialState().hydrated = true;
+  const client = new QueryClient();
+  client.setQueryData(qk.posts(nearbyFeed(place, radiusKm)), { pages: [{ posts: [] }], pageParams: [""] });
+  client.setQueryData(["stormReports", "near", place.lat.toFixed(1), place.lon.toFixed(1), Math.round(radiusKm)], { reports: [], hours: OFFICIAL_HOURS }, { updatedAt: NOW + 50_000 });
+  expect(draw(client)).toContain("Checked just now.");
+});

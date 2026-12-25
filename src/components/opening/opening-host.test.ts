@@ -42,10 +42,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(id: string) {
+function open(id: string, { until = 30, updates = [] as string[] } = {}) {
   const now = Date.now();
   const at = (min: number) => new Date(now + min * 60_000).toISOString();
-  const alert = { id, event: "Tornado Warning", tags: [], rank: 100, hazards: {}, source: "nws", severity: "Extreme", headline: null, areaDesc: "Cleveland, OK", description: "", instruction: null, sent: at(-10), effective: at(-10), expires: at(30), ends: at(30), motion: null, geometry: null } as unknown as WeatherAlert;
+  const alert = { id, event: "Tornado Warning", tags: [], rank: 100, hazards: {}, source: "nws", severity: "Extreme", headline: null, areaDesc: "Cleveland, OK", description: "", instruction: null, sent: at(-10), effective: at(-10), expires: at(until), ends: at(until), references: updates, motion: null, geometry: null } as unknown as WeatherAlert;
   const model = { opening: { alerts: [alert], warning: { level: "red" }, kind: "red", notice: null }, place: { name: "Norman, OK", lat: 35.2, lon: -97.4 }, say: { t: translator("en"), units: useAppStore.getState().units, now, timeZone: "America/Chicago" } } as unknown as OpeningModel;
   renderToStaticMarkup(createElement(Announcer, { model }));
   return regions[0]!;
@@ -72,4 +72,18 @@ it("keeps it for when somebody looks, on a page opened in the background", () =>
   see("visible");
   vi.advanceTimersByTime(400);
   expect(alarm.textContent).toContain("Tornado Warning");
+});
+
+it("says in the quiet region, for a while, that a warning lasts longer", () => {
+  visibility = "visible";
+  open("c");
+  vi.advanceTimersByTime(400);
+  regions.length = 0;
+  const alarm = open("d", { until: 60, updates: ["c"] });
+  vi.advanceTimersByTime(400);
+  const [, , calm] = regions;
+  expect(alarm.textContent).toBe("");
+  expect(calm!.textContent).toMatch(/^Tornado Warning now until /);
+  vi.advanceTimersByTime(20_000);
+  expect(calm!.textContent).toBe("");
 });

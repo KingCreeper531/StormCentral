@@ -11,7 +11,7 @@ import type { AutoArea } from "@/lib/auto-outlook/types";
 import type { ChaserDto } from "@/lib/chasers";
 import { CATEGORIES, type PostDto } from "@/lib/community";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import { reportTitle } from "@/lib/feeds/storm-parse";
+import { reportTitle } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { stormTitle } from "@/lib/feeds/tropical-parse";

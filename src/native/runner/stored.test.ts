@@ -85,6 +85,20 @@ describe("what the background script stores for the widgets and the briefing", (
     expect(s).toEqual(stored(right, "forecast"));
   });
 
+  it("knows how deep in a valley the place lies from the page, and hands it on", async () => {
+    const lowOf = async (deep?: number) => {
+      const kv = new Map([["config", JSON.stringify(config(true))]]);
+      if (deep != null) kv.set("forecast", JSON.stringify({ lat: HERE.lat, lon: HERE.lon, deep }));
+      await start(kv, [], "answers")();
+      return stored(kv, "forecast")!;
+    };
+    const [none, valley] = [await lowOf(), await lowOf(1)];
+    expect(valley.deep).toBe(1);
+    expect(none.deep).toBe(0);
+    // The nights in here have a 30% chance of rain and some wind: a little of it.
+    expect(valley.days[2]!.loC!).toBeLessThanOrEqual(none.days[2]!.loC!);
+  });
+
   it("a Blend that never answers doesn't hold it up", async () => {
     const kv = new Map([["config", JSON.stringify(config(true))]]);
     await start(kv, [], "hangs")();
