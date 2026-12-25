@@ -71,7 +71,8 @@ if __name__ == "__main__":
             off = abs(q.blend - q.score).max() if len(q) else 0
             worst = max(worst, off if off == off and q.blend.notna().all() and q.score.notna().all() else 1)
             print(d, len(q), "rows, farthest apart", off, flush=True)
-        sys.exit(print("farthest of all", worst) or worst > 1e-4)
+        print("farthest of all", worst)
+        sys.exit(int(worst > 1e-4))
     os.makedirs(out, exist_ok=True)
     for d in days:
         o = f"{out}/{d}.parquet"
