@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSickRadar } from "@/hooks/use-sick-radar";
+import { useSickRadar, type Ground } from "@/hooks/use-sick-radar";
 import { useSickNow } from "@/store/sick-radar-store";
 import { useLoop } from "./loop-context";
 
 /** Whether the radar map's loop of one radar shows the ground. While its newest scan does, the loop has no estimate of the next hour, and never one made from such a scan (use-radar-data.ts). */
-export function useSickLoop(icao: string, playing?: boolean): boolean {
+export function useSickLoop(icao: string, playing?: boolean): Ground {
   const { loop } = useLoop();
   const scans = loop.frames.slice(0, loop.liveCount);
   // An estimate of the next hour moves the newest scan on.

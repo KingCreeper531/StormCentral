@@ -89,13 +89,19 @@ describe("the line about it", () => {
   const times = [1, 2, 3, 4];
   const sick = new Map([[1, false], [2, true], [3, true], [4, false]]);
   it("goes by the scan the loop stands on", () => {
-    expect(groundOnScreen(sick, times, false, 4)).toBe(false);
-    expect(groundOnScreen(sick, times, false, 3)).toBe(true);
-    expect(groundOnScreen(sick, times, false, undefined)).toBe(false);
+    expect(groundOnScreen(sick, times, false, 4)).toBeNull();
+    expect(groundOnScreen(sick, times, false, 3)).toBe("now");
+    expect(groundOnScreen(sick, times, false, undefined)).toBeNull();
   });
   it("stays while a loop with such a scan plays", () => {
-    expect(groundOnScreen(sick, times, true, 4)).toBe(true);
-    expect(groundOnScreen(sick, [4, 5], true, 4)).toBe(false);
+    expect(groundOnScreen(sick, [1, 2, 3], true, 1)).toBe("past");
+    expect(groundOnScreen(new Map([[1, false], [2, true]]), [1, 2, 3], true, 1)).toBe("now");
+    expect(groundOnScreen(sick, [4, 5], true, 4)).toBeNull();
+  });
+  it("speaks only of the older pictures once the radar is well again: the storm in the new ones is real", () => {
+    expect(groundOnScreen(sick, times, true, 4)).toBe("past");
+    // Sick again: about what it shows now.
+    expect(groundOnScreen(new Map([...sick, [5, true]]), [...times, 5], true, 4)).toBe("now");
   });
   it("takes the estimate away while the newest scan anybody has looked at is such a one", () => {
     expect(sickByNow(sick)).toBe(false);
