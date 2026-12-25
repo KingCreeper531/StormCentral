@@ -6,25 +6,37 @@ The two open points that matter, chosen on 2011 to 2016 only: the size under whi
 Written before the first count (2026-12-25):
 - Each of 2012 to 2016 left out in turn (2011, a few volumes, goes with 2012), two seeds. Everything is counted within the left-out year.
 - Unit: a tornado's report point in a scan, the same ones for every way. One under 0.006, or without a row, is missed.
-- Found at a fixed number of false automatic objects a volume: 0.40 and 0.064, about what the paper has at 50% and at 80%.
-- The way with the highest mean of both over all folds and seeds is taken. If another is within the spread between seeds of it, the one nearer to the paper's
-  wording is taken: two rounds before all points; for the size there is no wording.
+- **The one number that decides** (agreed with the keeper before the count): of 100 of these points, how many are found at the lowest level at which still 70 of
+  100 of the objects said are right (all kinds of objects, in the mix as it is, which is the paper's).
+- Shown beside it: found at 0.40 and at 0.064 false automatic objects a volume, about what the paper has at 50% and at 80%, and the area.
+- The way with the highest mean over all folds and seeds is taken. If another is within the spread between seeds of it, the one nearer to the paper's wording is
+  taken: two rounds before all points. For the mask there is no wording; there the smaller cut is taken.
+- The masks: areas under a size taken out; and "clean", the paper's quality-controlled reflectivity in short: an object goes if three quarters of the gates within
+  2.5 km have a correlation coefficient under 0.85 (insects, clutter). With each: how many of the tornado points over 0.006 still have their automatic object.
+- Learning from all points isn't an open point but a departure from the paper. If it is chosen, both ways are tested, and every sentence says "with one change".
 """
 import sys
 
 import numpy as np
 import pandas as pd
 
-from learn import Model, parts, published
+from learn import Model, auc, parts, published
 from recipe import SIZES, TABLE2
 
 FALSE = (0.40, 0.064)
 
 
-def at_size(d, size):
-    """The table as it is under one size of the mask."""
+MASKS = {"0": (0, False), "10": (10, False), "50": (50, False), "200": (200, False), "0 clean": (0, True), "50 clean": (50, True)}
+
+
+def at_mask(d, name):
+    """The table as it is under one mask."""
+    size, clean = MASKS[name]
     k = ((d["sizes"].to_numpy() >> SIZES.index(size)) & 1).astype(bool)
-    return d[k | (d.src == "report")].assign(auto=lambda x: k[k | (d.src == "report").to_numpy()]).reset_index(drop=True)
+    if clean:
+        k &= ~(d.RHO_val_p75.to_numpy() < 0.85)
+    rep = (d.src == "report").to_numpy()
+    return d[k | rep].assign(auto=k[k | rep]).reset_index(drop=True)
 
 
 def everything(d, trees, seed):
@@ -37,9 +49,16 @@ WAYS = {"two rounds": lambda d, t, s: published(d, t, t // 2, s)[0], "all points
 
 def found(te, p, volumes):
     p = np.where(te.shear.to_numpy() < 0.006, 0, p)
-    no, yes = ((te.y == 0) & te.auto).to_numpy(), ((te.src == "report") & (te.rkind == 0)).to_numpy()
-    q = -np.sort(-p[no])
-    return [100 * float((p[yes] > q[min(len(q) - 1, int(f * volumes))]).mean()) for f in FALSE]
+    yes = ((te.src == "report") & (te.rkind == 0)).to_numpy()
+    use = (te.y >= 0).to_numpy()
+    o = np.argsort(-p[use], kind="stable")
+    y = te.y.to_numpy()[use][o]
+    right = np.cumsum(y) / np.arange(1, len(y) + 1)
+    # Not from the first few objects, where the share jumps about.
+    ok = np.nonzero((right >= 0.7) & (np.arange(len(y)) >= 20))[0]
+    out = [100 * float((p[yes] >= p[use][o][ok[-1]]).mean()) if len(ok) else 0.0]
+    q = -np.sort(-p[((te.y == 0) & te.auto).to_numpy()])
+    return out + [100 * float((p[yes] > q[min(len(q) - 1, int(f * volumes))]).mean()) for f in FALSE] + [100 * auc(te.y.to_numpy()[use], p[use], np.ones(use.sum()))]
 
 
 if __name__ == "__main__":
@@ -50,10 +69,12 @@ if __name__ == "__main__":
     year = np.maximum(d.day.str[:4].astype(int), 2012)
     print(len(keys), "volumes", int(((d.src == "report") & (d.rkind == 0)).sum()), "tornado points", flush=True)
     folds = [int(sys.argv[4])] if len(sys.argv) > 4 else range(2012, 2017)
-    for size in SIZES:
-        x = at_size(d, size)
+    for mask in MASKS:
+        x = at_mask(d, mask)
         y = np.maximum(x.day.str[:4].astype(int), 2012)
+        t = (x.src == "report") & (x.rkind == 0) & (x.shear >= 0.006)
+        print(f"-- mask {mask}: {x.auto.sum() / d.key.nunique():.2f} automatic objects a volume; {100 * x.auto[t].mean():.1f} of 100 tornado points over 0.006 are one themselves", flush=True)
         for name, learn in WAYS.items():
             r = np.array([[found(x[y == f], learn(x[y != f].reset_index(drop=True), trees, s)(x[y == f]), d.key[year == f].nunique()) for f in folds] for s in (1, 2)])
             m = r.mean((0, 1))
-            print(f"{size:4d} km2, {name}: found {m[0]:.1f} and {m[1]:.1f}, mean {m.mean():.2f}; seeds {r.mean((1, 2)).round(2)}; folds {r.mean((0, 2)).round(1)}; objects a volume {x.auto.sum() / d.key.nunique():.2f}", flush=True)
+            print(f"{mask:8s} {name:10s} found where 70 are right {m[0]:.1f}, seeds {r[:, :, 0].mean(1).round(1)}, folds {r[:, :, 0].mean(0).round(1)}; at the false numbers {m[1]:.1f} {m[2]:.1f}; area {m[3] / 100:.3f}", flush=True)

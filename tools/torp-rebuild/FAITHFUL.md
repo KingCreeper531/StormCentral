@@ -22,6 +22,10 @@ And the area under the ROC curve 0.87 or more, and the highest shear the most im
 
 (Changed before 03:31 UTC on 2026-12-25, before anything had been learned: the levels above 50% and the upper ends, after the keeper's notes and the second reader. The first version is in this file's history.)
 
+**Agreed with the keeper before any result of 2017 or 2018** (04:42 UTC):
+- **The mix** is the paper's as found by counting (LOG.md): 24,295 volumes. Beside it, deciding nothing: about 5,000 by lot of the scans of 2017 and 2018 that this mix leaves out, because quiet storms on tornado days are what the contest is about.
+- **If the second round is replaced** by learning from all objects (chosen on 2011 to 2016 alone, settle.py), that is a change to the paper. Then both ways are tested in the same run, the chosen one counts, and every sentence says "with one change: it learns from all objects". Its chances have another scale, so its rows may be met anywhere on its curve: found 50 or more with 45 or more right and CSI 0.33 or more; found 22 or more with 70 or more right. The area and the best predictor stay.
+
 **Signs that it is the same kind of model** (looked at, not decisive): the highest shear is the most important predictor by far; the Weather Service's Western Region is much weaker (paper: 17 found, 85 false of 100); tornadoes of EF2 and more get higher probabilities.
 
 **Ranges:** 95%, days drawn again 2,000 times.
