@@ -1,11 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
+import { preloadPart } from "@/hooks/use-part";
+import { loadNeedsPlace } from "../shell/needs-place-part";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useAlertsStore } from "@/store/alerts-store";
 import { Doubt } from "./doubt";
 import { QuietHero, QuietWords } from "./now";
+
+// It loads only for whoever has notifications on.
+beforeAll(() => preloadPart(loadNeedsPlace));
 
 const place = vi.hoisted(() => ({ example: true }));
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example }));
