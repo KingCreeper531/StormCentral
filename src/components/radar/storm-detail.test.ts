@@ -242,6 +242,25 @@ describe("where a tornado would be, seen from the triangle", () => {
   });
 });
 
+describe("the hail people reported under storms like this", () => {
+  const LINE = /Where hail was reported/;
+  it("stands under the radar's own size, which stays as it is", () => {
+    const say = (maxHailIn: number) => detail({ ...near, maxHailIn });
+    expect(say(1.75)).toMatch(/Hail About 1\.75 in 100% chance of hail in this storm, 80% of large hail Where hail was reported under storms like this, the largest was usually about 1 in\. More than one storm in ten had 1\.75 in or larger\. Larger hail often goes unreported\./);
+    expect(say(1.25)).toContain("usually about 1 in. More than one storm in ten had 1.50 in or larger.");
+    expect(say(2.75)).toContain("usually about 1.25 in. More than one storm in ten had 2 in or larger.");
+    expect(say(4)).toContain("usually about 1.75 in. More than one storm in ten had 2.75 in or larger.");
+  });
+  it("isn't there for a small size, or none", () => {
+    for (const maxHailIn of [1, 0.5, 0.01, 0, null]) expect(detail({ ...near, maxHailIn })).not.toMatch(LINE);
+  });
+  it("never makes the hail sound smaller under a warning, or where one may hold", () => {
+    for (const at of ["warned", null] as const) expect(detail(near, { at })).not.toMatch(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(near, { warned })).not.toMatch(LINE);
+    expect(detail(near, { at: "warned" })).toContain("Hail About 2.25 in");
+  });
+});
+
 describe("what the radar found, in plain words", () => {
   it("says it first, with the radar's own word after it", () => {
     const text = detail({ ...near, tvs: null, meso: 8, maxDbz: 61, topKft: 41, vil: 45 });

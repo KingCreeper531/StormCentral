@@ -354,6 +354,9 @@ export const RADAR: Record<string, string> = {
   "too far from the radar to tell hail": "demasiado lejos del radar para saber si hay granizo",
   "{n}% chance of hail in this storm": "{n}% de probabilidad de granizo en esta tormenta",
   "{n}% chance of hail in this storm, {m}% of large hail": "{n}% de probabilidad de granizo en esta tormenta, {m}% de granizo grande",
+  // lib/hail-reported.ts
+  "Where hail was reported under storms like this, the largest was usually about {usual}. More than one storm in ten had {more} or larger. Larger hail often goes unreported.":
+    "Donde se reportó granizo bajo tormentas como esta, el más grande solía medir cerca de {usual}. Más de una de cada diez tormentas tuvo granizo de {more} o más. El granizo más grande a menudo queda sin reportar.",
   // color-hint.tsx
   "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
   "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",
