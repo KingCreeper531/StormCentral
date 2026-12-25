@@ -4,7 +4,7 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
-| 2026-12-25 07:06 | keeper, on the parent session's word (06:57) | **The exam of version 1 is open:** `exam.py` at c2633db7, once; frozen.json 8557051497ab. Before it the frozen program was run on its three open days with exactly the frozen packages: 11,912 rows, all the same as the builder's | **The 55 closed days** of 2023 to 2025 | running |
+| 2026-12-25 07:44 | keeper, on the parent session's word (06:57) | **The exam of version 1,** once, 07:05 to 07:44: `exam.py` at c2633db7, frozen.json 8557051497ab. Before it the frozen program was run on its three open days with exactly the frozen packages: all 11,912 rows the same as the builder's | **The 55 closed days** of 2023 to 2025, 126 tornadoes | **Passed: 22 right marks to ProbTor's 10.2** at the same storms, 89 marks each. A pass was expected and proves little. 24.7 of 100 right (9 to 33), 20.6 found. Two of the block's four limits would have been missed here. All of it: `exam/README.md` |
 | 2026-12-25 06:54 | tornado-together, ideas 2 and 3 (rule ce6b5f6b, 05:07; count cb45ded8), counted again by the keeper | **The join of the two paths,** a line and small trees on both chances, against the better path alone (idea 6). Right of 100 at 2.7 marks a day | 232 shared open days, 1,743 tornadoes: the 140 choosing days and 92 of the 280. No reserve, compare or closed day | **Not passed:** 41.0 to 43.7, +2.7 (90% 0.3 to 4.3, 99% -1.5 to 5.4); trees no better than the line for certain. With the lists' real times +1.7 (-0.5 to 3.5). By the common count, days not weighted: 369 right marks to 359, +10 (90% -16 to 37), the same in mine. **A weak lead,** and only by the weighted number that was named. The reserve isn't opened for it |
 | 2026-12-25 05:01 | tornado-early, try 3 of 10 (rule 8b451a32, 02:21; result 80c54acb) | Gate: do its trees do better when they know how far and in which direction the radars are? Right of 100 at 4 marks a day | 102 open days, both learned from the same 368 | **Not passed:** 22.6 to 22.3, +0.3 (90% -0.4 to 2.5), 1.0 was asked. Dropped, its 150 counting days weren't touched for it. Path 1 has the distance already |
 | 2026-12-25 05:01 | tornado-together (`tools/tornado-live/TRY.md`, f4052fe8) | The live loop, six hours by itself, nothing shown to anybody | The night of December 24 to 25, few radars, 145 scans | No errors, at most 0.6 GB. Storm lists read a minute after the radars' own upload in the middle, because they are asked for every 2 minutes; 23 to 27 of 100 later than 7.5 minutes. No forecast was judged by it |
@@ -56,7 +56,7 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 **In all: about 19 looks, about 30 versions.** So these days are for comparing, not for proving (GAIN.md).
 
 ## Closed days of the builders
-120 free days (`closed-days.txt` on tornado-early and tornado-ai-2, the same list). None is a compare day. tornado-early has read none of them. tornado-ai-2 had learned from the 65 before 2023, so only the **55 of 2023 to 2025** count as an exam. Not used yet.
+120 free days (`closed-days.txt` on tornado-early and tornado-ai-2, the same list). None is a compare day. tornado-early has read none of them. tornado-ai-2 had learned from the 65 before 2023, so only the **55 of 2023 to 2025** count as an exam. **Used on 2026-12-25 by version 1** (`exam/`).
 
 ## Code read for leaks
 | When (UTC) | Branch and commit | Result |
