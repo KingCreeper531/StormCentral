@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ES } from "../i18n/es";
-import { GLOSSARY, guideStrings, HOW_TOS, matchesQuery, PRODUCT_GUIDE, productNeeds, TOOL_GUIDE, TOUR } from "./guide";
+import { GLOSSARY, guideStrings, HOW_TOS, matchesQuery, PRODUCT_GUIDE, desktopOnly, TOOL_GUIDE, TOUR } from "./guide";
 import { PRO_PRODUCT_IDS } from "./products";
 
 const COMPONENTS = "src/components/pro";
@@ -16,10 +16,10 @@ describe("Pro guide content", () => {
     for (const tool of ["inspect", "sounding", "meteogram", "xsect", "vector", "toa", "warngen", "volume"] as const) expect(TOOL_GUIDE[tool].steps.length, tool).toBeGreaterThan(0);
   });
 
-  it("badges desktop-only and data-server products", () => {
-    expect(productNeeds("vol-ref")).toBe("desktop");
-    expect(productNeeds("mrms-mesh")).toBe("server");
-    expect(productNeeds("ref")).toBeNull();
+  it("badges what only shows on a computer", () => {
+    expect(desktopOnly("vol-ref")).toBe(true);
+    expect(desktopOnly("mrms-mesh")).toBe(false);
+    expect(desktopOnly("ref")).toBe(false);
   });
 
   it("has a Spanish translation for every string", () => {
@@ -38,7 +38,6 @@ describe("Pro guide content", () => {
       "Look for",
       "How to use it",
       "Desktop only",
-      "Needs the Pro data server",
       "Hide the guide button",
       "Settings → Professional mode brings it back.",
       "Guide button",

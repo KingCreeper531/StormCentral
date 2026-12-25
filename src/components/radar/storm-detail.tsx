@@ -187,6 +187,12 @@ function Rotation({ cell: c, calm, warned, others, timeZone, onSelect }: { cell:
   );
 }
 
+/**
+ * Past this far from the radar (km) no rotation in its list isn't "none": it hardly finds any there, though the storms are
+ * as strong (on days of 2022 to 2026 a tornado signature came from farther than 240 km not once). One it does find is told.
+ */
+const ROTATION_RANGE_KM = 230;
+
 /** One NEXRAD storm cell: where it is, signatures, hail, motion and arrival at the selected location. */
 export function StormCellDetail({
   cell: c,
@@ -271,7 +277,7 @@ export function StormCellDetail({
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
         <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
-        <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : sentence(t("none")))}</Fact>
+        <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : (c.rangeKm ?? 0) > ROTATION_RANGE_KM ? "—" : sentence(t("none")))}</Fact>
         <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)} dBZ` : "—"}</Fact>
         <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>

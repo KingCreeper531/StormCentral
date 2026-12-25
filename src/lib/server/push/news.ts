@@ -48,13 +48,13 @@ export function readMessage(raw: NwsMessage, now: number): Message {
 /**
  * The emergencies its text names that aren't its own, as the first two bits of FLAGS: "may be issued", or "remains in
  * effect for" another county. One of its own has the tag for it, or is announced: "...FLASH FLOOD EMERGENCY FOR ROSWELL...",
- * "This is a FLASH FLOOD EMERGENCY for". On Android `NightRules.emergency`.
+ * "This is a FLASH FLOOD EMERGENCY for", "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." On Android `NightRules.emergency`.
  */
 function onlyNamed(f: NwsMessage, { a, text }: Message): number {
   const more = f.properties.parameters ?? {};
   const headline = (more.NWSheadline?.[0] ?? "").toUpperCase();
   return (["TORNADO", "FLASH FLOOD"] as const).reduce((bits, kind, i) => {
-    const announced = new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?)${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
+    const announced = new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
     const own = more[i ? "flashFloodDamageThreat" : "tornadoDamageThreat"]?.[0] === "CATASTROPHIC" || announced.test(text) || announced.test(headline);
     return a.tags.includes(`${kind} EMERGENCY`) && !own ? bits | (1 << i) : bits;
   }, 0);

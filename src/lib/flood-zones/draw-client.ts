@@ -1,5 +1,5 @@
 import { addSquare, drawSquare } from "./drawer";
-import type { Look } from "./mask";
+import type { Look } from "./shown";
 
 export type DrawJob = { id: number } & ({ type: "add"; key: string; bytes: Uint8Array } | { type: "draw"; z: number; x: number; y: number; look: Look; ratio: number });
 type Answer = { id: number; cells?: Uint8Array; image?: ImageBitmap | null; error?: string };
