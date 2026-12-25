@@ -15,6 +15,14 @@ describe("NWS event names in Spanish", () => {
     expect(pairs).toEqual(TRANSLATED_EVENTS);
   });
 
+  it("has Environment Canada's too, all that it had out in December 2026 among them", () => {
+    const names = ["Snowfall Warning", "Wind Warning", "Freezing Rain Warning", "Coastal Flooding Statement", "Storm Surge Statement", "Snow Squall Watch", "Fog Advisory", "Blowing Snow Advisory", "Les Suêtes Wind Warning", "Rainfall Warning", "Coastal Flooding Warning", "Wreckhouse Wind Warning", "Squall Warning", "Heat Warning", "Flash Freeze Warning", "Arctic Outflow Warning", "Special Air Quality Statement"];
+    expect(names.filter((n) => eventName("es", n) === n)).toEqual([]);
+    expect(eventName("es", "Rainfall Warning")).toBe("Aviso de lluvia intensa");
+    expect(eventName("es", "Les Suêtes Wind Warning")).toBe("Aviso de viento Les Suêtes");
+    expect(eventName("es", "Special Air Quality Statement")).toBe("Declaración especial de calidad del aire");
+  });
+
   it("stay as sent when unknown, and in English", () => {
     expect(eventName("es", "Something New Warning")).toBe("Something New Warning");
     expect(eventName("en", "Tornado Warning")).toBe("Tornado Warning");

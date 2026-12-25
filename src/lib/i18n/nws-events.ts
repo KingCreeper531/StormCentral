@@ -78,7 +78,54 @@ const ES: Record<string, string> = {
 /** The events that have a Spanish name. */
 export const TRANSLATED_EVENTS: Readonly<Record<string, string>> = ES;
 
+/** What Environment Canada warns of, by its own names for it (feeds/canada-list.ts): each can be a warning, a watch, an advisory or a statement. */
+const ES_OF: Record<string, string> = {
+  "Air Quality": "calidad del aire",
+  "Arctic Outflow": "viento ártico",
+  Blizzard: "ventisca",
+  "Blowing Snow": "nieve levantada por el viento",
+  "Coastal Flooding": "inundación costera",
+  Cold: "frío",
+  "Dust Storm": "tormenta de polvo",
+  "Extreme Cold": "frío extremo",
+  "Flash Freeze": "congelación repentina",
+  Fog: "niebla",
+  "Freezing Drizzle": "llovizna helada",
+  "Freezing Rain": "lluvia helada",
+  "Freezing Spray": "rocío helado",
+  Frost: "escarcha",
+  Gale: "vendaval",
+  Heat: "calor",
+  "High Water Level": "nivel alto del agua",
+  Hurricane: "huracán",
+  "Hurricane Force Wind": "vientos con fuerza de huracán",
+  "Les Suêtes Wind": "viento Les Suêtes",
+  Rainfall: "lluvia intensa",
+  "Severe Thunderstorm": "tormenta eléctrica severa",
+  Smog: "esmog",
+  "Snow Squall": "chubasco de nieve",
+  Snowfall: "nevada",
+  Squall: "turbonada",
+  Storm: "tormenta",
+  "Storm Surge": "marejada ciclónica",
+  "Strong Wind": "viento fuerte",
+  Tornado: "tornado",
+  "Tropical Storm": "tormenta tropical",
+  Tsunami: "tsunami",
+  Waterspout: "tromba marina",
+  Wind: "viento",
+  "Winter Storm": "tormenta invernal",
+  "Winter Weather": "tiempo invernal",
+  "Wreckhouse Wind": "viento Wreckhouse",
+};
+const ES_KIND: Record<string, string> = { Warning: "Aviso", Watch: "Vigilancia", Advisory: "Advertencia", Statement: "Declaración" };
+
 /** The event's name in `lang` (NWS wording), or as sent. */
 export function eventName(lang: Lang, event: string): string {
-  return lang === "es" ? (ES[event] ?? event) : event;
+  if (lang !== "es") return event;
+  if (ES[event]) return ES[event];
+  const [, what, kind] = /^(.+) (Warning|Watch|Advisory|Statement)$/.exec(event) ?? [];
+  const special = what?.startsWith("Special ") ? " especial" : "";
+  const of = what && ES_OF[special ? what.slice(8) : what];
+  return of ? `${ES_KIND[kind!]}${special} de ${of}` : event;
 }

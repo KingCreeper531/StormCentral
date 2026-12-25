@@ -385,7 +385,8 @@ function hash(s: string): string {
 }
 
 const ECCC_RISK: Record<string, string> = { yellow: "#facc15", orange: "#f97316", red: "#dc2626" };
-const titleCase = (s: string) => s.replace(/\b([a-z])/g, (c) => c.toUpperCase());
+/** Not by `\b`, for which "ê" is no letter: "Les SuêTes". */
+const titleCase = (s: string) => s.replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, before: string, c: string) => before + c.toUpperCase());
 
 export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {

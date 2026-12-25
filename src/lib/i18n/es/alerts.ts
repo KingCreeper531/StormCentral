@@ -23,7 +23,7 @@ export const ALERTS: Record<string, string> = {
   "Notify me about": "Notificarme sobre",
   "My custom alerts": "Mis alertas personalizadas",
   Sent: "Enviada",
-  Sound: "Sonido",
+  Sound: "El sonido",
   "is set in your phone's notification settings, for each kind of Storm Central's notifications.": "se ajusta en la configuración de notificaciones del teléfono, para cada tipo de notificación de Storm Central.",
   "is up to your browser and your device: look for it in their notification settings.": "depende de tu navegador y de tu dispositivo: búscalo en su configuración de notificaciones.",
   "Send a test notification": "Enviar una notificación de prueba",
