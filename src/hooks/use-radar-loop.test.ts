@@ -10,7 +10,7 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null, without: [] as string[] } }));
+const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
 vi.mock("./queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   // The same object until something about it changes, as React Query has it.
@@ -51,7 +51,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
   Object.assign(world, { now: 0, renewal: "ok" });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
-  world.estimate = { ...world.estimate, frames: [], coming: true };
+  world.estimate = { ...world.estimate, frames: [], coming: true, gap: null };
   const el = barePage();
   const { createRoot } = await import("react-dom/client");
   root = createRoot(el);
@@ -127,4 +127,16 @@ it("keeps the scans it knows of when their list can't be renewed, until the newe
   world.now = NOW + 16 * MIN;
   await draw();
   expect(loop.source).toBe("iem");
+});
+
+it("calls the next hour dry only by a recent scan, not by one from before the device slept", async () => {
+  const says = async (gap: string, minutes: number) => {
+    world.now = NOW + minutes * MIN;
+    world.estimate = { ...world.estimate, frames: [], coming: false, gap };
+    await draw();
+    return loop.gap;
+  };
+  await status(() => true);
+  expect([await says("dry", 19), await says("few", 19)]).toEqual(["dry", "few"]);
+  expect([await says("dry", 180), await says("few", 180), await says("none", 180)]).toEqual(["failed", "failed", "none"]);
 });
