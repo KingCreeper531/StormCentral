@@ -368,6 +368,41 @@ describe("storms heading your way", () => {
     expect((await checkStorms(c, x))[0]!.title).toMatch(/^Storm with rotation/);
   });
 
+  it("tells a place that was just saved nothing that was told there already, and one farther off everything", async () => {
+    let [storms, now] = [[storm({ id: "a", also: ["b"], level: 2 })], NOW];
+    const { io: x } = io({ now: () => now, fetchLightningKm: async () => 5, fetchIncomingStorms: async () => storms });
+    const me = (lat: number) => ({ id: "current", name: "My location", lat, lon: -97.44 });
+    const saved = (id: string, lat: number) => ({ id, name: id, lat, lon: -97.44 });
+    const check = async (...places: WatchConfig["places"]) => {
+      const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places });
+      now += 60_000;
+      return [...(await checkLightning(c, x)), ...(await checkStorms(c, x))].map((n) => n.title);
+    };
+    const all = (name: string) => [`Lightning near ${name}`, `Hailstorm heading for ${name}`];
+    expect(await check(me(35.22))).toEqual(all("My location"));
+    // 200 m off, by the storm's other name, and with My location on its way.
+    storms = [storm({ id: "b", level: 2 })];
+    expect(await check(me(35.22), saved("Home", 35.2218))).toEqual([]);
+    expect(await check(me(35.227), saved("Home", 35.2218))).toEqual([]);
+    // Deleted by mistake and saved again.
+    expect(await check(me(35.227), saved("Again", 35.2218))).toEqual([]);
+    expect(await check(me(35.227), saved("Again", 35.2218), saved("Work", 35.25))).toEqual(all("Work"));
+    // It got worse: that's news for each.
+    storms = [storm({ id: "b", level: 4, tvs: "TVS" })];
+    expect(await check(saved("Again", 35.2218), saved("Work", 35.25))).toEqual(["Storm with rotation heading for Again", "Storm with rotation heading for Work"]);
+    now += 90 * 60_000;
+    expect(await check(saved("Third", 35.2218))).toEqual(["Lightning near Third", "Storm with rotation heading for Third"]);
+  });
+
+  it("doesn't take to work what only a saved place was told", async () => {
+    const { io: x } = io({ fetchLightningKm: async () => 5 });
+    const check = async (places: WatchConfig["places"]) => (await checkLightning(cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places }), x)).map((n) => n.title);
+    const home = { id: "home", name: "Home", lat: 35.22, lon: -97.44 };
+    expect(await check([home])).toEqual(["Lightning near Home"]);
+    expect(await check([{ ...home, id: "current", name: "My location" }])).toEqual([]);
+    expect(await check([{ ...home, id: "current", name: "My location", lat: 35.4 }])).toEqual(["Lightning near My location"]);
+  });
+
   it("speaks up again when an announced storm gets a tornado signature, once, whatever else is behind it", async () => {
     let storms = [storm({ id: "a", level: 1 })];
     const { io: x } = io({ fetchIncomingStorms: async () => storms });
