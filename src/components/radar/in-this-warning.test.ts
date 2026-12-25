@@ -47,7 +47,7 @@ describe("what's in this warning", () => {
   });
   it("comes after the warning's own text and the way to its instructions", () => {
     const code = readFileSync(join(import.meta.dirname, "alert-detail.tsx"), "utf8");
-    for (const own of ["{words}", "{a.instruction}", "Full text and safety instructions", "<SpotterReports r="]) {
+    for (const own of ["{words}", "{flowing(a.instruction)}", "Full text and safety instructions", "<SpotterReports r="]) {
       expect(code).toContain(own);
       expect(code.indexOf(own)).toBeLessThan(code.indexOf("<InThisWarning"));
     }

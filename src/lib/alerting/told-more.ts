@@ -4,7 +4,7 @@ import type { WeatherAlert } from "../api/types";
 import { KEEP_MS, type Told, dangerLevel, HOLD_MS, isOver, namesOf, above, LISTED_TO_THE_END, type Spots, type Missing } from "./told";
 
 /** Never with an end of their own (NEVER_ENDS). Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
-const TAKEN_BACK = /^\d+\.\w{4}\.(?:HU|TY|TR|SS)\.[WA]\./;
+const TAKEN_BACK = /\.(?:HU|TY|TR|SS)\.[WA]\./;
 const listedStill = (event: string, ends: number, now: number) => LISTED_TO_THE_END.test(event) || (TAKEN_BACK.test(event) && !isPast(ends - HOLD_MS, now));
 
 /**

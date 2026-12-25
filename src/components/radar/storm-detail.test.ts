@@ -85,6 +85,8 @@ describe("the list of storm reports", () => {
     expect(text.indexOf("Nearest,")).toBeLessThan(text.indexOf("Newest,"));
     expect(text.indexOf("Newest,")).toBeLessThan(text.indexOf("Farthest,"));
     expect(text).toContain("10 mi away · 1 N Nearest");
+    // The counts above the list are of all of them, near and far.
+    expect(text).toContain("In the whole US: Hail 3");
     expect(text).not.toMatch(/away · 1 N Farthest/);
   });
   it("with none within 300 miles says so, with the list behind a button", () => {

@@ -88,11 +88,12 @@ it("a screen reader hears it once, not with every bulletin", () => {
   expect([announceNew([next], said, PLACE, later), announceLonger([next], said, PLACE, later)]).toEqual([null, null]);
 });
 
-it("the widget says it, and keeps it while nobody answers", () => {
+it("the widget says it, and keeps it for a day while nobody answers", () => {
   const shown = widgetSnapshot(PLACE, "F", null, [read(ian.hurricane!)], NOW);
-  expect(shown.alert).toEqual({ event: "Hurricane Warning", open: true });
+  expect(shown.alert).toEqual({ event: "Hurricane Warning", open: "2022-09-28T21:28:00.000Z" });
   const silent = widgetSnapshot(PLACE, "F", null, null, RAN_OUT + HOUR);
   expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, RAN_OUT + HOUR).alert).toEqual(shown.alert);
+  expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, NOW + 25 * HOUR).alert).toBeNull();
   expect(keepLastGood(silent, shown, { forecast: true, alerts: true }, RAN_OUT + HOUR).alert).toBeNull();
 });
 

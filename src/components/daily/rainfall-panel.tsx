@@ -7,6 +7,7 @@ import { useAlertsHere } from "@/hooks/queries";
 import { useFloodGauges, useRecentPrecip } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
+import { flowing } from "@/lib/alert-flowing";
 import { withoutCodes } from "@/lib/alert-text";
 import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
@@ -50,8 +51,8 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
         <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       {inEnglish(a, t) && <p className="note">{t("In English:")}</p>}
-      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{withoutCodes(a.description)}</p>
-      {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{a.instruction}</p>}
+      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{flowing(withoutCodes(a.description))}</p>
+      {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{flowing(a.instruction)}</p>}
     </details>
   );
 }
