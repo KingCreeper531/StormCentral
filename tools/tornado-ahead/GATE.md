@@ -98,3 +98,14 @@ tornado-scans found it from `control.json` and learning days alone, without any 
 - **Tries:** still two (A and B), because no result of the first ones was seen by anybody.
 
 **Settled with the keeper (2026-12-25 00:53 UTC):** all of it agreed, the rule is final again. The first scores (branch tornado-scans-scores, `scores.parquet`) are **dropped, never opened or counted**. Before the count, `left_out.py` looks at the new control and networks on learning days they haven't learned from: the share with a tornado to come has to rise with the score, also below a first chance of 0.05. If not, the keeper hears of it first.
+
+## Learned again, and the look at the left-out learning days (2026-12-25 02:05 UTC). Nothing of the gate opened or counted
+`nets2/`, with `control.json` (new) and `control-old.json`; hashes in `nets2/SHA256`. `nets/` is dropped, never counted. Of 100 moments, how many have a tornado to come, from the lowest to the highest fifth of the score (`left_out.py`):
+
+| | below 0.05 (732 to come) | 0.05 and more (975 to come) |
+|---|---|---|
+| new control | 3.1 2.9 3.1 3.4 3.6 | 4.5 6.1 7.1 10.3 17.7 |
+| A | 1.1 2.0 3.7 4.2 6.5 | 2.6 5.0 7.6 12.9 18.1 |
+| B | 0.9 1.9 3.3 4.7 7.4 | 2.6 4.6 6.7 12.1 20.6 |
+
+A and B rise at every step. **The control has one small step down below 0.05** (3.1 to 2.9; difference −0.2, 99% range over days −1.3 to 1.0) and hardly rises there (highest minus lowest 0.5, 99% −0.7 to 1.8). By the letter of the agreement that goes to the keeper before the count. For A and B the numbers flatter a little: the pass kept was chosen on the same left-out fold. A isn't ahead of B here; that isn't the gate, but it is seen before it and is written down for that reason.

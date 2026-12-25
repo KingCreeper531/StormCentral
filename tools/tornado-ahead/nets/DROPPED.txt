@@ -1,0 +1,1 @@
+These first networks are dropped, never counted (see GATE.md, 2026-12-25 00:50 UTC). The ones in use are in nets2/.
