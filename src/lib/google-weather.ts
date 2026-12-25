@@ -180,6 +180,7 @@ export function applyGoogle(base: Forecast, current: any, hours: any[], days: an
   f.source = "google";
   // The days after that are Google's, their hours Open-Meteo's: those don't name them.
   f.hoursTo = hoursTo;
+  delete f.codes;
   return withDayChances(f);
 }
 

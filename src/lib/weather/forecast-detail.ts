@@ -186,6 +186,6 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const gust = finite(d.gustMax[i]) ? fmt.wind(d.gustMax[i]) : null;
   if (wind) lines.push(t(gust ? "Wind up to {speed}, gusts to {gust}." : "Wind up to {speed}.", { speed: wind, gust: gust ?? "" }));
   const name = dayFmtIn(f.timezone, { weekday: "long", month: "long", day: "numeric" }, t.locale).format(middayOf(d.time[i]!));
-  const words = dayWords(d.code[i] ?? null, dayCourse(f, i, now), t(skyName(d.code[i])), t, (ms) => atHour(f.timezone, ms, t));
+  const words = dayWords(d.code[i] ?? null, dayCourse(f, i, now), t(skyName(d.code[i])), t, (ms) => atHour(f.timezone, ms, t), Math.max(now, d.time[i]! * 1000));
   return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say, words), lines: said(lines) };
 }

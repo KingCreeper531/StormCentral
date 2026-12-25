@@ -67,7 +67,9 @@ public class DayNamesTest {
             StoredForecast.Today t = new StoredForecast.Today();
             t.hiC = 12;
             // With an hour unknown, or small chances alone, the day keeps a name of its own, which isn't in here.
-            StoredForecast.course(t, 99, left, -18_000);
+            StoredForecast.course(t, 99, left, -18_000, d.getLong("now"));
+            // A forecast of our own names unlikely hours too: it hasn't put the sky in their place.
+            if (d.optBoolean("faint")) continue;
             if ((!known && t.code == 99) || (t.runs.length == 0 && d.getInt("code") > 50)) continue;
             assertEquals("day " + i, d.getInt("code"), t.code);
             assertEquals("day " + i, d.getString("what"), t.what);
