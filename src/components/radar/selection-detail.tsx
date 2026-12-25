@@ -71,8 +71,8 @@ export function SelectionBody({
       return <StormReportDetail report={a.report} {...common} />;
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
-      // Not in the archive: that sky is gone.
-      const look = whereToLook(a.cell, { cells: d.cellList, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
+      // Not in the archive: that sky is gone. All storms, drawn or not: one may be overhead whose radar has stopped sending.
+      const look = whereToLook(a.cell, { cells: d.allCells, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
       return (
         <>
           <LoopStands />
