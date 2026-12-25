@@ -30,7 +30,7 @@ words() {
     weather-refusing) echo "The weather service refuses some of our server's questions (too many). Some people get only part of the warnings." ;;
     clock) echo "The app server's clock is wrong by $clock_off seconds. The app corrects for it; put it right with: sudo timedatectl set-ntp true" ;;
     memory) echo "The app server is short of memory: less than a tenth is left." ;;
-    disk) echo "A disk on the app server is over 90 % full. At 100 % updates stop." ;;
+    disk) echo "A disk on the app server is over 90 % full. With less than 2 GB left, updates stop." ;;
     build) echo "The newest version of the app wouldn't build or start. The one before goes on running. Why: journalctl -u stormcentral-app-deploy" ;;
     forecast-old) echo "Our own forecast has no data from the last 9 hours. From 14 hours on the Weather Service's stands in instead. Why: journalctl -u stormcentral-forecast-loader" ;;
     forecast-load) echo "Loading our own forecast has failed for over half an hour. The last good one goes on. Why: journalctl -u stormcentral-forecast-loader" ;;

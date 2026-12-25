@@ -16,7 +16,7 @@ MEMINFO=${MEMINFO:-/proc/meminfo}
 FORECAST_UNIT=${FORECAST_UNIT:-/etc/systemd/system/stormcentral-forecast.service}
 mkdir -p "$OUT"
 chmod 755 "$OUT"
-{
+says=$(
   date +%s
   awk '/^MemTotal:/ { all = $2 } /^MemAvailable:/ { left = $2 } END { if (all && left < all / 10) print "memory" }' "$MEMINFO"
   df -P / "$APP" 2>/dev/null | awk 'NR > 1 && $5 + 0 > 90 { full = 1 } END { if (full) print "disk" }'
@@ -33,10 +33,13 @@ chmod 755 "$OUT"
   if [ -f "$FORECAST_UNIT" ]; then
     echo forecast
     # (Without -f: while it has nothing recent it answers with a 503 that says so.)
-    says=$(curl -s -m 5 http://127.0.0.1:8090/status) || says=""
-    jq -e '.ageHours != null and .ageHours <= 9' <<<"${says:-null}" >/dev/null 2>&1 || echo forecast-old
-    if jq -e '.trouble != null' <<<"${says:-null}" >/dev/null 2>&1; then echo forecast-load; fi
+    own=$(curl -s -m 5 http://127.0.0.1:8090/status) || own=""
+    jq -e '.ageHours != null and .ageHours <= 9' <<<"${own:-null}" >/dev/null 2>&1 || echo forecast-old
+    if jq -e '.trouble != null' <<<"${own:-null}" >/dev/null 2>&1; then echo forecast-load; fi
   fi
-} >"$OUT/new"
-chmod 644 "$OUT/new"
-mv -f "$OUT/new" "$OUT/status"
+)
+if printf '%s\n' "$says" 2>/dev/null >"$OUT/new" && chmod 644 "$OUT/new" && mv -f "$OUT/new" "$OUT/status"; then exit 0; fi
+# Not a byte is left on the disk, and that's what has to be told: written over what the old file has, which takes no room.
+# (Filled up with empty lines, so that nothing of the old one stays behind it.)
+rm -f "$OUT/new"
+printf '%s\n%200s' "$says" "" | tr ' ' '\n' | head -c 200 | dd of="$OUT/status" conv=notrunc status=none
