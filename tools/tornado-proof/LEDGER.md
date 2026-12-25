@@ -4,7 +4,7 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
-| 2026-12-25 00:36 | tornado-volume, step 1 (682022a7), try 1 of 10 | Net-line plus the three numbers of its gate, as its own brake before the count | The 140 choosing days. **The 280 weren't read** | **Not passed, stopped by its own rule:** 185 right marks to 177, 9 more were asked for. With only the tilts every pattern has: 180. Depth and rotation higher up say hardly anything against storms of the same day; the updraft's ZDR column still does. A last try, that column alone (rule 50e0adcb), may be counted once on the 280 days; the days first proposed for it held 119 of the choosing days |
+| 2026-12-25 00:36 | tornado-volume, step 1 (682022a7), try 1 of 10 | Net-line plus the three numbers of its gate, as its own brake before the count | The 140 choosing days. **The 280 weren't read** | **Not passed, stopped by its own rule:** 185 right marks to 177, 9 more were asked for. With only the tilts every pattern has: 180. Depth and rotation higher up say hardly anything against storms of the same day; the updraft's ZDR column still does. A last try with that column alone (rule 50e0adcb) wasn't made: the days proposed for it held 119 of the choosing days, and the parent session keeps the 280 for the join |
 | 2026-12-24 23:24 | Hail and wind path, **a slip** | A trial of its final script ran on a closed day, 2025-09-04: ProbSevere files downloaded, a storm table built, wind reports picked out, then it stopped on a mistake. Reported by the session itself two minutes later | 2025-09-04 (closed week). Earlier: two rows of storm numbers of 2023-01-02, a closed day of the builders, and yearly report totals of 2021 to 2025 with all days in them | Nothing was shown, counted or used, no tornado read; files deleted; its scripts now refuse closed days. Whether the day is on a secret list isn't said. It stays where it is |
 | 2026-12-24 23:22 | Hail and wind path (rule 5de9097f, count bec487b0), 8 ideas for three dangers | NOAA's ProbWind joined with two models of its own, against ProbWind alone; next 60 minutes | Chosen on 147 free days with ProbSevere 3, counted once on its own 53 check days | Wind holds narrowly: +0.42 right marks a day (90% 0.05 to 0.81), 40.2 of 100 right, NOAA 35.5. Hail: nothing better than NOAA. Not frozen, the final test not asked for yet |
 | 2026-12-24 22:56 | tornado-so-far (gate 4ca12149, rule 9ce7288d, result 61f2aaae), 2 of 10 tries | Its one count: debris in the lowest radar scan beside path 1's inputs, no reports | Gate on the 140, counted once on the 280 | **No gain, no lead:** -8 right marks against net-line (99.5% -41 to 15), 0 against the same regression without debris (-15 to 15). Debris only confirms a tornado that is there. The storm's own past and its neighbours say nothing clear beyond its present chance. With reports as well, measured as research, it isn't better either (-5, 90% -16 to 5): only 12 of 100 tornadoes have a report within 15 minutes |
@@ -158,3 +158,26 @@ Asked by the parent session. The 280 newer days, 1,080 tornadoes; explains only.
 - These shares are a little too good (chosen on the same days; idea 6 was the best of twelve on 140 of the 560) and know nothing of ProbSevere's version 3 or of 2026.
 
 **Idea 6 as the only model?** On the 420 days it has 24 more right marks at 2.7 a day (90% 0 to 49, 99.5% -19 to 68) and 14 more early ones (90% 2 to 27); at 3.5 a day 31 more with the tornado still to come (90% 8 to 55). That isn't a proven gain in right marks, and its named count stays a no. But it is nowhere worse, its early marks passed, and one model for both levels is simpler than two. So the proof has nothing against sending it alone, as a choice and called one. It needs its own hand-over and the same check from the raw files. One version goes to the exam, not both.
+
+### What goes to the exam (2026-12-25 00:52 UTC)
+**Decided by the parent session: idea 6, as the only model, for both levels,** under conditions written down before the freeze:
+1. My run from the raw files passes first.
+2. The level by the rule in GAIN.md, once, on the open days; not moved after the freeze.
+3. The record says that it was the best of twelve and that 367 to 343 right marks isn't a proven gain. The block judges it against ProbTor and the fixed limits, not against net-line.
+4. The newest open months stand as a group of their own beside the result. The block's 104 days of 2026 all have ProbSevere's version 3.
+5. No block before about 90 of 100 made-up blocks pass. Idea 6 at 0.25: 88 (from the 420 days) and 93 (from the 560).
+
+The join's count comes before all of this.
+
+**Idea 6 at level 0.25 on the open days** (judge version 4, scored in folds):
+
+| days | tornadoes | marks a day | right of 100 | found of 100 | EF2 and stronger | early | right marks, and ProbTor's at listed storms |
+|---|---|---|---|---|---|---|---|
+| the 420 that chose nothing | 1,471 | 2.9 | 31.1 [27.2 to 35.1] | 26.9 [22.1 to 31.5] | 92 of 149 | 76 of 382 | 382, 191 |
+| all 560 | 2,239 | 3.6 | 33.4 [29.3 to 37.1] | 30.3 [26.2 to 33.8] | 183 of 268 | 116 of 667 | 667, 364 |
+| **only since ProbSevere's version 3:** 75 days, August to December 2025 | 73 | 0.5 | 20.0 [7.7 to 31.3] | 12.3 [5.0 to 19.1] | 1 of 1 | 6 of 8 | 8, 5 (a day -0.03 to 0.12) |
+
+The last row shows nothing either way.
+
+`ONE-PAGE.md` says all this for a forecaster, `record.py` writes every mark and every tornado with what became of it. tornado-volume makes no count on the 280 days (decided by the parent session); its idea is finished.
+
