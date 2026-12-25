@@ -1025,7 +1025,7 @@ fi
 # A process of its own, so that neither the roads' memory nor a long drive can take the forecast along.
 if [ "$DRIVES" = 1 ]; then
   say "The weather along a drive"
-  (cd "$SRC" && NODE_PATH=$FC/node_modules npx --yes esbuild@0.28.2 drive-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/drive.mjs" --log-level=warning)
+  (cd "$SRC" && NODE_PATH=$FC/node_modules "$FC/node_modules/.bin/esbuild" drive-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/drive.mjs" --log-level=warning)
   # The roads (some 40 MB) come from a release here, made by .github/workflows/drive-roads.yml. A file that isn't what its
   # sum says is never used, and the one before stays.
   cat >/usr/local/bin/stormcentral-drive-roads <<EOF

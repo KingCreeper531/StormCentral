@@ -39,6 +39,9 @@ describe("the weather along a drive", () => {
         expect(html.indexOf("Warnings where you'd be")).toBeLessThan(html.indexOf("Norman, OK to Dallas, TX"));
       }
     expect(draw({ incomplete: true, checked: null })).not.toMatch(/Checked at/);
+    // Nor that warnings are checked on the stretch without a road, when that's the one abroad.
+    expect(draw({ off: [0, 40] })).toMatch(/only warnings are checked there/);
+    expect(draw({ off: [0, 40], abroad: ["Canada"] })).not.toMatch(/only warnings are checked there/);
   });
 
   it("draws a stretch under a warning in its own colour, with its name and without calm words", () => {

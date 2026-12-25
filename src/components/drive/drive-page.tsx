@@ -291,7 +291,7 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
         <p className="mt-2 text-sm text-ink-2">
           {trip.roads.length > 0 && `${t("By {roads}.", { roads: trip.roads.join(", ") })} `}
           {trip.around.length > 0 && `${t("Goes around roads usually closed in winter: {roads}.", { roads: trip.around.join(", ") })} `}
-          {trip.off.some((km) => km > OFF_KM) && `${t("Up to {far} at either end aren't on a road we have: only warnings are checked there.", { far: distance(Math.max(...trip.off)) })} `}
+          {!trip.abroad.length && trip.off.some((km) => km > OFF_KM) && `${t("Up to {far} at either end aren't on a road we have: only warnings are checked there.", { far: distance(Math.max(...trip.off)) })} `}
           {trip.unchecked.length > 0 && t("Not checked for its winter closure: {roads}.", { roads: trip.unchecked.join(", ") })}
         </p>
       </Section>
@@ -356,7 +356,7 @@ export function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip
               {later()}
             </p>
           )}
-          <table className="w-full table-fixed border-collapse">
+          <table className="w-full" style={{ tableLayout: "fixed" }}>
             <caption className="sr-only">{t("How much bad weather the forecast has on the way, by the time you leave")}</caption>
             <tbody>
               <tr className="h-20 align-bottom">
