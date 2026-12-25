@@ -84,18 +84,17 @@ void main() {
   fragColor = vec4(c.rgb + (1.0 - c.a) * gone * texture(bare, p).rgb, c.a + (1.0 - c.a) * gone);
 }`;
 
-/** The far ground fades into the air, up to the line where the sky begins: the map's own ground ends short of it. */
+/** The far ground fades into the air, up to the line where the sky begins, and the sky above it, in one: the map's own ends a little off that line. */
 const AIR = `#version 300 es
 precision highp float;
-in vec2 v_at; uniform float line; uniform float whole; uniform vec3 air; out vec4 fragColor;
+in vec2 v_at; uniform float line; uniform vec3 air; uniform vec3 high; out vec4 fragColor;
 void main() {
   float down = (line - v_at.y) * 0.5;
-  if (down < 0.0 && whole < 0.5) discard;
-  float a = whole > 0.5 ? 1.0 : 1.0 - smoothstep(0.05, 0.26, down);
-  fragColor = vec4(air * a, a);
+  if (down < 0.0) fragColor = vec4(mix(air, high, smoothstep(0.0, 0.55, -down)), 1.0);
+  else { float a = 1.0 - smoothstep(0.05, 0.26, down); fragColor = vec4(air * a, a); }
 }`;
 
-const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "bare", "named", "line", "whole", "air"] as const;
+const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "bare", "named", "line", "air"] as const;
 interface Program {
   program: WebGLProgram;
   at: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
@@ -162,6 +161,8 @@ export class Storm3dLayer implements CustomLayerInterface {
     private groundM: number,
     /** The air's color far away, 0 to 1. */
     private readonly air: readonly [number, number, number] = [0.05, 0.07, 0.11],
+    /** And the sky's, high up. */
+    private readonly high: readonly [number, number, number] = [0.02, 0.03, 0.05],
     id = "storm-3d",
   ) {
     this.id = id;
@@ -326,14 +327,10 @@ export class Storm3dLayer implements CustomLayerInterface {
     gl.bindVertexArray(this.vao);
     gl.enable(gl.BLEND);
     gl.disable(gl.CULL_FACE);
-    // First what the map has left open: its sky can end a little over the ground's end.
     gl.useProgram(sky.program);
     gl.disable(gl.DEPTH_TEST);
     gl.uniform3f(sky.at.air, ...this.air);
-    gl.uniform1f(sky.at.whole, 1);
-    gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.uniform1f(sky.at.whole, 0);
+    gl.uniform3f(sky.at.high, ...this.high);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     // Where the flat ground would end, however far it went: straight ahead.
     const [x, y] = [m[3]!, m[7]!];

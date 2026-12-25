@@ -47,8 +47,10 @@ const RADIUS_KM = 30;
 const LEAST_DBZ = 20;
 /** So many cells along each side of the block the storm is drawn from: 470 and 310 meters each. A radar's own are 250 by about 500 meters. */
 const ACROSS = { phone: 128, computer: 192 };
-/** The eye looks past the usual 60 degrees, or a storm 12 km tall wouldn't fit under the map's upper edge. */
-const PITCH = 77;
+/** From outside and low, as one sees a storm over the land: all of it, with its top and its edges, and the sky around it. */
+const PITCH = 76;
+/** So much of the map's width what's shown of the storm takes at first. A phone's is narrow: more, or it would be a stripe. */
+const WIDTH = { wide: 0.72, narrow: 0.95 };
 const HIGHEST_PITCH = 82;
 /** From this height over the ground on it's worth a word how high the lowest beam passes. */
 const BLIND_KM = 0.6;
@@ -117,6 +119,9 @@ function hideNames(map: MlMap, layers: readonly string[], storm: Storm3dLayer, g
   if (now !== gone) for (const id of layers) for (const what of ["text-opacity", "icon-opacity"] as const) map.setPaintProperty(id, what, behind.size ? ["case", ["in", ["get", "name"], ["literal", [...behind]]], 0, 1] : undefined);
   return now;
 }
+
+/** "#141b29" in parts of 1. */
+const colorOf = (hex: unknown) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16) / 255) as [number, number, number];
 
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
@@ -199,7 +204,9 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
 
   useEffect(() => {
     if (!map || !in3d || !mapAlive(map)) return;
-    const before = { pitch: map.getPitch(), bearing: map.getBearing(), center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding() };
+    const now = { pitch: map.getPitch(), bearing: map.getBearing(), center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding() };
+    const before = (useStorm3d.getState().before as typeof now | undefined) ?? now;
+    useStorm3d.setState({ before });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // From the person's place towards the storm, or from the southeast. The map's middle is a little on this side of it.
     const near = haversineKm(place, cell) <= FROM_HERE_KM && haversineKm(place, cell) > 2;
@@ -209,13 +216,17 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     // Tilted this far, one sees past the last of the ground there is: that's the sky's own lowest color, and not a stripe.
     const canvas = map.getCanvas();
     canvas.style.background = String(skyFor(dark)["horizon-color"]);
+    // On a wide screen the card lies over the foot of the map: the land under the storm stays above it.
     const { clientHeight: tall, clientWidth: wide } = map.getContainer();
-    const middle = destination(cell, (bearing + 180) % 360, wide < 700 ? 9 : 6);
-    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: wide < 700 ? 10.7 : 10.1, padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, tall * (wide < 700 ? 0.45 : 0.5)) }, duration: reduced ? 0 : 1500 });
+    const middle = destination(cell, (bearing + 180) % 360, 6);
+    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: Math.log2((WIDTH[wide < 700 ? "narrow" : "wide"] * wide) / (2 * RADIUS_KM * 1000 * mercator(cell).perM * 512)), padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, wide < 700 ? tall * 0.3 : 0), bottom: Math.max(before.padding.bottom ?? 0, wide < 700 ? 0 : tall * 0.28) }, duration: reduced ? 0 : 1500 });
     return () => {
       canvas.style.background = "";
-      if (!mapAlive(map)) return;
+      if (!mapAlive(map)) return void (useStorm3d.getState().cell || useStorm3d.setState({ before: undefined }));
       map.setMaxPitch(Math.max(MAX_PITCH, highest));
+      // Another look of the map, or another storm: it's still open.
+      if (useStorm3d.getState().cell) return;
+      useStorm3d.setState({ before: undefined });
       // The map is on its way to the other place already.
       if (leaves.current) return void map.setPadding(before.padding);
       // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that. Under a red
@@ -241,7 +252,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       looked = performance.now();
       gone = hideNames(map, names, layer.current, gone);
     };
-    const made = new Storm3dLayer(storm, storm.groundKm * 1000, dark ? [0.078, 0.106, 0.161] : [0.894, 0.929, 0.969], LAYER);
+    const made = new Storm3dLayer(storm, storm.groundKm * 1000, colorOf(skyFor(dark)["horizon-color"]), colorOf(skyFor(dark)["sky-color"]), LAYER);
     made.setFilled(useStorm3d.getState().filled);
     if (groundNow.current != null) made.setGround(groundNow.current * 1000);
     try {

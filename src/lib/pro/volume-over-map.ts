@@ -93,7 +93,7 @@ export function topSeen(p: VolumePoints, min: number, steepest: number): { km: n
 /** With more than this many beams' room open between two of them nothing is worked out: too far apart to guess. */
 const MOST_BEAMS_OPEN = 2;
 /** The storm fades out over so many of the last kilometers. */
-const EDGE_KM = 5;
+const EDGE_KM = 9;
 /** What's worked out between two beams is drawn this much thinner than what was measured, where there's room between them for two cells or more: less can't be told apart. */
 const WORKED_OUT = 0.8;
 /** The light comes from the southwest, half way up; per kilometer of the strongest echo so much of it is lost. */

@@ -32,6 +32,8 @@ export const useStorm3d = create<{
   inView: boolean;
   /** The map it stands on, while it's drawn or on its way: that one tilts, without 3D terrain, whose ground can be drawn higher than it is. */
   map?: object;
+  /** The view from before it was opened. Kept through a change of the map's look or lost graphics, which build the map anew. */
+  before?: object;
   /** Whose scan it is and when, for the legend, in the page's language. */
   says: string;
 }>(() => ({ cell: null, state: { is: "looking" }, wanted: null, filled: true, broken: false, inView: false, says: "" }));
