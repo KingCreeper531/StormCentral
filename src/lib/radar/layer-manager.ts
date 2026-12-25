@@ -45,7 +45,8 @@ import type { CustomLayerInterface } from "maplibre-gl";
 import { SweepLayer, type SweepImageData } from "../pro/nexrad/sweep-layer";
 import type { RadarFrame } from "./frames";
 import { keepTiles } from "./keep-tiles";
-import { pictureCovers, type PictureCorners } from "./nowcast-view";
+import { motionPair, pictureCovers, type PictureCorners } from "./nowcast-view";
+import { viewPicture } from "./view-picture";
 
 interface PictureSource {
   updateImage(o: { url: string; coordinates: PictureCorners }): unknown;
@@ -120,6 +121,8 @@ export interface LayerManagerOptions {
   attribution?: string;
   /** The frame on screen fades its tiles in over this long as the map moves; 0 (the default) for people who want less motion. */
   tileFadeMs?: number;
+  /** The older scans as one picture of the map each, until somebody moves it or stops the loop. */
+  views?: boolean;
   onStatus?: (status: BufferStatus) => void;
   /** Injected for tests; defaults to requestAnimationFrame. */
   schedule?: (fn: () => void) => void;
@@ -127,6 +130,9 @@ export interface LayerManagerOptions {
 
 const SOURCE_PREFIX = "radar-src-";
 const LAYER_PREFIX = "radar-lyr-";
+const VIEW_SOURCE = "radar-src-view-";
+const VIEW_LAYER = "radar-lyr-view-";
+const idOf = (sourceId: string) => sourceId.slice((sourceId.startsWith(VIEW_SOURCE) ? VIEW_SOURCE : SOURCE_PREFIX).length);
 let sweepLayers = 0;
 /** Wait this long after the map stops before buffering the rest of the loop again: the next stroke of a hand may follow. */
 const RESUME_MS = 200;
@@ -211,6 +217,45 @@ export class RadarLayerManager {
     this.scheduleStatus();
   }
 
+  /** The scans that are one picture of the map now, and those whose squares are on their way over it. */
+  private readonly views = new Map<string, NonNullable<RadarFrame["image"]>>();
+  private readonly under = new Set<string>();
+  private whole = false;
+  /** Every scan was in: from now on whoever moves the map isn't the app opening. */
+  private complete = false;
+  private readonly sourceOf = (id: string) => (this.views.has(id) ? VIEW_SOURCE : SOURCE_PREFIX) + id;
+  private readonly layerOf = (id: string) => (this.views.has(id) ? VIEW_LAYER : LAYER_PREFIX) + id;
+
+  /** Whole squares from here on: the map moves, or the loop stands still on a scan. */
+  setWhole() {
+    if (this.whole || !this.opts.views) return;
+    this.whole = true;
+    for (const f of this.frames) {
+      if (!this.views.has(f.id)) continue;
+      const shown = f.id === this.visibleId;
+      if (shown) this.under.add(f.id);
+      else this.removeFrame(f.id);
+      this.views.delete(f.id);
+      this.buffering.delete(f.id);
+      this.pictured.delete(f.id);
+      this.addFrame(f);
+      if (shown) {
+        this.setLayerOpacity(f.id, this.opacity);
+        this.allow(f.id);
+      }
+    }
+    this.scheduleStatus();
+  }
+
+  /** Not for the newest scan and the one our estimate is made with: their squares are needed whole. */
+  private asView(f: RadarFrame) {
+    const b = this.opts.views && !this.whole && !f.forecast && !f.sweep ? this.map.getBounds?.() : undefined;
+    if (!b) return null;
+    const scans = this.frames.filter((x) => !x.forecast);
+    if (f.id === scans.at(-1)?.id || f.id === motionPair(scans)?.[0].id) return null;
+    return viewPicture(f, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], this.map.getZoom?.() ?? 0);
+  }
+
   private waitsUntil: number | null = null;
   /** Something more urgent is on its way: only the frame on screen loads meanwhile, and the one the loop starts with once that's in. */
   setWaiting(on: boolean) {
@@ -240,12 +285,12 @@ export class RadarLayerManager {
     // The same frame with another picture (future radar made anew for the view): it takes the place of the one there is, which stays until it's in.
     const pictures = new Map(this.frames.map((f) => [f.id, f.image?.url]));
     for (const { id, image } of next) {
-      if (image && pictures.get(id) && pictures.get(id) !== image.url) (this.map.getSource(SOURCE_PREFIX + id) as PictureSource | undefined)?.updateImage(image);
+      if (image && pictures.get(id) && pictures.get(id) !== image.url) (this.map.getSource(this.sourceOf(id)) as PictureSource | undefined)?.updateImage(image);
     }
 
     this.frames = [...next];
     if (this.visibleId && !nextIds.has(this.visibleId)) this.visibleId = null;
-    for (const f of this.inOrder()) if (!f.sweep && !this.map.getSource(SOURCE_PREFIX + f.id)) this.addFrame(f);
+    for (const f of this.inOrder()) if (!f.sweep && !this.views.has(f.id) && !this.map.getSource(this.sourceOf(f.id))) this.addFrame(f);
     // Starts them too (buffer), once it's known which one is on screen.
     this.scheduleStatus();
   }
@@ -291,14 +336,14 @@ export class RadarLayerManager {
     if (ms === this.crossfadeMs) return;
     this.crossfadeMs = ms;
     for (const f of this.frames) {
-      this.safePaint(LAYER_PREFIX + f.id, "raster-opacity-transition", { duration: ms, delay: 0 });
+      this.safePaint(this.layerOf(f.id), "raster-opacity-transition", { duration: ms, delay: 0 });
     }
   }
 
   setCrisp(crisp: boolean) {
     if (crisp === this.crisp) return;
     this.crisp = crisp;
-    for (const f of this.frames) this.safePaint(LAYER_PREFIX + f.id, "raster-resampling", crisp ? "nearest" : "linear");
+    for (const f of this.frames) this.safePaint(this.layerOf(f.id), "raster-resampling", crisp ? "nearest" : "linear");
   }
 
   /** Remove every radar layer/source and detach listeners. */
@@ -321,12 +366,22 @@ export class RadarLayerManager {
     this.destroyed = true;
   }
 
-  private addFrame(f: RadarFrame) {
-    const sourceId = SOURCE_PREFIX + f.id;
+  private addFrame(f: RadarFrame, turn = false) {
+    const view = f.image || !turn ? null : this.views.get(f.id);
+    if (!f.image && !view) {
+      const picture = this.asView(f);
+      if (picture) {
+        // A picture is fetched as soon as it's on the map, seen or not: it goes there when it's this frame's turn (allow).
+        this.views.set(f.id, picture);
+        return;
+      }
+    }
+    const image = f.image ?? view;
+    const sourceId = this.sourceOf(f.id);
     this.map.addSource(
       sourceId,
-      f.image
-        ? { type: "image", url: f.image.url, coordinates: f.image.coordinates }
+      image
+        ? { type: "image", url: image.url, coordinates: image.coordinates }
         : {
             type: "raster",
             tiles: [f.tileUrl],
@@ -338,11 +393,11 @@ export class RadarLayerManager {
             attribution: f.attribution ?? this.opts.attribution,
           },
     );
-    if (f.fixedFrom != null) keepTiles(this.map.getSource(sourceId), f.fixedFrom);
+    if (f.fixedFrom != null && !image) keepTiles(this.map.getSource(sourceId), f.fixedFrom);
     const beforeId = this.opts.beforeId?.();
     this.map.addLayer(
       {
-        id: LAYER_PREFIX + f.id,
+        id: this.layerOf(f.id),
         type: "raster",
         source: sourceId,
         // Until it's this frame's turn (buffer).
@@ -379,6 +434,8 @@ export class RadarLayerManager {
   /** Let a frame load its tiles. */
   private allow(id: string) {
     if (this.buffering.has(id)) return;
+    const f = this.views.has(id) && !this.map.getSource(VIEW_SOURCE + id) && this.frames.find((x) => x.id === id);
+    if (f) this.addFrame(f, true);
     this.buffering.set(id, Date.now());
     this.undrawn.add(id);
     this.setVisible(id, true);
@@ -458,7 +515,7 @@ export class RadarLayerManager {
   /** Decoded frames are on the GPU as soon as they're in the loop (uploaded on the next draw). */
   private frameLoaded(f: RadarFrame) {
     // One that isn't loading yet has no tiles for this view (MapLibre calls a hidden layer's source loaded).
-    return f.sweep ? true : this.buffering.has(f.id) && this.sourceLoaded(f.id) && (!f.image || this.reaches(f.image.coordinates));
+    return f.sweep ? true : this.buffering.has(f.id) && this.sourceLoaded(f.id) && (!f.image || this.reaches(f.image.coordinates)) && (!this.views.has(f.id) || this.reaches(this.views.get(f.id)!.coordinates));
   }
 
   /** The same, and the map has had the time to say otherwise. */
@@ -511,15 +568,18 @@ export class RadarLayerManager {
   }
 
   private removeFrame(id: string) {
-    const layerId = LAYER_PREFIX + id;
-    const sourceId = SOURCE_PREFIX + id;
     this.forget(id);
-    if (this.map.getLayer(layerId)) this.map.removeLayer(layerId);
-    if (this.map.getSource(sourceId)) this.map.removeSource(sourceId);
+    this.views.delete(id);
+    this.under.delete(id);
+    for (const [layerId, sourceId] of [[LAYER_PREFIX + id, SOURCE_PREFIX + id], [VIEW_LAYER + id, VIEW_SOURCE + id]] as const) {
+      if (this.map.getLayer(layerId)) this.map.removeLayer(layerId);
+      if (this.map.getSource(sourceId)) this.map.removeSource(sourceId);
+    }
   }
 
   private setLayerOpacity(id: string, value: number) {
-    this.safePaint(LAYER_PREFIX + id, "raster-opacity", value);
+    this.safePaint(this.layerOf(id), "raster-opacity", value);
+    if (this.under.has(id)) this.safePaint(VIEW_LAYER + id, "raster-opacity", value);
   }
 
   private safePaint(layerId: string, prop: string, value: unknown) {
@@ -527,7 +587,7 @@ export class RadarLayerManager {
   }
 
   private sourceLoaded(id: string) {
-    const sourceId = SOURCE_PREFIX + id;
+    const sourceId = this.sourceOf(id);
     if (!this.map.getSource(sourceId)) return false;
     try {
       return this.map.isSourceLoaded(sourceId);
@@ -537,11 +597,13 @@ export class RadarLayerManager {
   }
 
   private setVisible(id: string, visible: boolean) {
-    const layerId = LAYER_PREFIX + id;
+    const layerId = this.layerOf(id);
     if (this.map.getLayer(layerId)) this.map.setLayoutProperty?.(layerId, "visibility", visible ? "visible" : "none");
   }
 
-  private readonly onMoveStart = () => {
+  private readonly onMoveStart = (e?: unknown) => {
+    // A hand, or a button once the loop was there.
+    if ((e as { originalEvent?: unknown } | undefined)?.originalEvent || this.complete) this.setWhole();
     if (this.resumeTimer) {
       clearTimeout(this.resumeTimer);
       this.resumeTimer = null;
@@ -574,6 +636,17 @@ export class RadarLayerManager {
     if (this.destroyed) return;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     const less = this.look();
+    // The app has put the map somewhere else while it opened.
+    for (const f of this.frames) {
+      const view = this.views.get(f.id);
+      if (!view || this.reaches(view.coordinates)) continue;
+      this.removeFrame(f.id);
+      this.addFrame(f);
+      if (f.id === this.visibleId) {
+        this.setLayerOpacity(f.id, this.opacity);
+        this.allow(f.id);
+      }
+    }
     if (this.atOnce) {
       // Several in a row follow a gesture on another map (Pro's linked panels): wait for its end.
       const alone = Date.now() - this.jumpedAt > JUMP_ROW_MS;
@@ -598,7 +671,7 @@ export class RadarLayerManager {
 
   private readonly onData = (e: unknown) => {
     const { sourceId, tile } = (e ?? {}) as { sourceId?: string; tile?: unknown };
-    if (tile && sourceId?.startsWith(SOURCE_PREFIX)) this.pictured.add(sourceId.slice(SOURCE_PREFIX.length));
+    if ((tile || sourceId?.startsWith(VIEW_SOURCE)) && sourceId?.startsWith(SOURCE_PREFIX)) this.pictured.add(idOf(sourceId));
     this.scheduleStatus();
   };
 
@@ -612,7 +685,7 @@ export class RadarLayerManager {
   private readonly onError = (e: unknown) => {
     const sourceId = (e as { sourceId?: string } | undefined)?.sourceId;
     if (sourceId?.startsWith(SOURCE_PREFIX)) {
-      this.failed.add(sourceId.slice(SOURCE_PREFIX.length));
+      this.failed.add(idOf(sourceId));
       this.scheduleStatus();
     } else console.error((e as { error?: unknown })?.error ?? e);
   };
@@ -643,6 +716,13 @@ export class RadarLayerManager {
     const loaded = this.frames.map((f) => this.settled(f));
     const failed = this.frames.map((f, i) => loaded[i]! && this.onlyFailed(f.id));
     const ready = loaded.map((l, i) => l && !failed[i]);
+    if (this.views.size && ready.every(Boolean)) this.complete = true;
+    for (const id of this.under) {
+      if (!loaded[this.frames.findIndex((f) => f.id === id)]) continue;
+      this.under.delete(id);
+      if (this.map.getLayer(VIEW_LAYER + id)) this.map.removeLayer(VIEW_LAYER + id);
+      if (this.map.getSource(VIEW_SOURCE + id)) this.map.removeSource(VIEW_SOURCE + id);
+    }
     this.buffer();
     const pictures = this.hasPictures(loaded);
     const key = `${pictures}${ready.map((r, i) => (r ? 1 : failed[i] ? "x" : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
