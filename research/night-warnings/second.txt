@@ -1,0 +1,74 @@
+10,291 tornadoes on 1292 days; warned before 55.7 of 100
+
+                 number  days    warned before     5 MIN OR MORE       15 or more         too late            none        middle <5 of warned
+day                4884  1022   52.4 [49.4-55.2]  43.6 [40.6-46.2]  25.8 [23.1-28.2]  12.6 [11.6-13.7]  35.0 [32.5-37.6]      14        16.9
+evening            3387   785   61.9 [59.2-64.5]  52.9 [50.0-56.0]  32.4 [29.8-35.1]  11.1 [10.0-12.3]  26.9 [24.6-29.4]      15        14.5
+late evening       1118   287   56.4 [51.8-60.8]  46.6 [41.8-51.4]  28.4 [24.8-32.4]  11.0 [ 9.1-13.0]  32.6 [28.7-37.3]      15        17.3
+after midnight      902   247   49.4 [43.4-55.6]  40.5 [34.9-46.2]  20.6 [16.8-24.3]  12.3 [ 9.8-14.8]  38.2 [32.3-44.7]      12        18.2
+NIGHT              2020   402   53.3 [49.1-57.7]  43.9 [39.6-48.5]  25.0 [21.8-28.1]  11.6 [10.0-13.2]  35.1 [31.1-39.3]      14        17.7
+
+HELD EQUAL
+1. 5 minutes or more: night 43.9, the same by day 46.2: -2.30 points [-7.75 to +2.93], p 0.2865, 2020 tornadoes on 402 days
+2a. radar's list noticed it, a silent radar counts as missed: night 72.9, the same by day 65.0: +7.91 points [+2.87 to +12.83], p 0.0005, 1904 tornadoes on 393 days
+2b. the same, a silent radar left out: night 75.1, the same by day 69.1: +5.99 points [+1.41 to +11.02], p 0.0005, 1829 tornadoes on 373 days
+   silent radar, of 100: {'day': 8.5, 'evening': 4.2, 'late evening': 2.6, 'after midnight': 5.6}
+3. killed somebody: night 3.0, the same by day 2.2: +1.40 times [+0.87 to +2.19], p 0.0775, 2020 tornadoes on 402 days
+  1: without a model -1.84 [-7.24 to +3.91] (1999 of 2020 night tornadoes have a partner group); without the biggest night 2021-12-10 -3.17
+  2a: without a model +9.07 [+4.37 to +14.02] (1880 of 1904 night tornadoes have a partner group); without the biggest night 2021-12-10 +7.87
+  2b: without a model +6.52 [+2.24 to +11.04] (1805 of 1829 night tornadoes have a partner group); without the biggest night 2021-12-10 +6.00
+  3: without a model +1.73 [+0.98 to +2.86] (1999 of 2020 night tornadoes have a partner group); without the biggest night 2021-12-10 +1.41
+
+Beside it
+  1, warned before at all: night 53.3, the same by day 55.6: -2.35 points [-7.27 to +2.98], p 0.3245, 2020 tornadoes on 402 days
+  1, 15 minutes or more: night 25.0, the same by day 26.9: -1.97 points [-6.44 to +1.98], p 0.3005, 2020 tornadoes on 402 days
+  1, 2 km of tolerance: night 45.3, the same by day 48.3: -2.92 points [-8.28 to +2.50], p 0.1965, 2020 tornadoes on 402 days
+  1, warnings in a row joined: night 44.2, the same by day 46.6: -2.45 points [-7.52 to +3.31], p 0.3005, 2020 tornadoes on 402 days
+  1, times off by up to 5 minutes: night 44.2, the same by day 46.7: -2.52 points [-7.64 to +2.58], p 0.2445, 2020 tornadoes on 402 days
+  1, also first of the day: night 43.9, the same by day 50.9: -7.07 points [-11.78 to -2.20], p 0.0045, 2020 tornadoes on 402 days
+  1, warned ones only, 5 or more: night 82.3, the same by day 82.9: -0.60 points [-4.53 to +2.93], p 0.7125, 1076 tornadoes on 231 days
+  1, only those radar's list noticed: night 48.3, the same by day 56.3: -8.05 points [-14.21 to -2.21], p 0.0005, 1373 tornadoes on 301 days ; not noticed: night 32.7, the same by day 29.2: +3.47 points [-4.90 to +12.34], p 0.2845, 456 tornadoes on 198 days
+  1, late evening only (all draws): night 46.6, the same by day 45.9: +0.65 points [-5.20 to +6.61], p 0.7425, 1118 tornadoes on 287 days
+  1, after midnight only (all draws): night 40.5, the same by day 46.0: -5.53 points [-12.66 to +1.52], p 0.0625, 902 tornadoes on 247 days
+  1, after midnight less late evening: -6.19 points [-13.34 to +0.59]
+  3, plain, nothing held equal: 2.78 times [1.56 to 4.88]
+  2, tornado mark only: night 31.9, the same by day 33.1: -1.26 points [-6.60 to +3.42], p 0.4085, 1829 tornadoes on 373 days
+  1, if all of night's times were written 1 min too early: +0.1
+  1, if all of night's times were written 30 min too late: -42.0
+  2, the same 40 km beside the tornado (four directions, mean): night 12.2, the same by day 7.9; differences [0.9, 4.2, 8.3, 3.5]
+  FAKE, parts of the day dealt out within the groups: -0.31 [-2.96 to +2.31]
+
+5 MINUTES OR MORE, day and night, by group
+  EF0, unknown     day  3078  40.7 [37.6-43.6]   night   754  40.7 [35.8-45.4]
+  EF1              day  1402  44.5 [40.2-48.6]   night   923  41.4 [36.5-46.5]
+  EF2              day   303  59.7 [53.6-65.3]   night   271  52.4 [44.9-59.4]
+  EF3 and more     day   101  68.3 [58.9-76.0]   night    72  76.4 [63.2-88.0]
+  west of 100      day   996  37.6 [31.4-43.2]   night    58  55.2 [40.8-66.3]
+  100 to 92        day  1689  50.4 [45.6-54.7]   night   775  40.8 [34.3-47.0]
+  92 to 85         day  1184  45.4 [40.3-50.2]   night   858  48.4 [41.0-56.0]
+  east of 85       day  1015  35.9 [31.3-40.4]   night   329  37.4 [30.5-43.6]
+  Dec-Feb          day   406  42.6 [34.3-50.7]   night   534  49.8 [38.4-59.1]
+  Mar-May          day  2175  46.9 [42.5-50.7]   night   804  45.8 [40.0-51.8]
+  Jun-Aug          day  1818  41.1 [36.0-45.7]   night   296  31.1 [22.8-39.0]
+  Sep-Nov          day   485  38.6 [28.8-46.1]   night   386  41.5 [34.0-48.8]
+  under 50 km      day  1053  37.6 [34.1-41.5]   night   609  40.2 [35.0-45.5]
+  50 to 100        day  2082  45.1 [41.6-48.3]   night   886  42.8 [37.1-48.5]
+  over 100         day  1749  45.3 [40.9-49.5]   night   525  49.9 [43.6-55.9]
+  before 2012      day  1508  53.2 [48.0-57.9]   night   507  54.0 [45.3-60.8]
+  2012 to 2018     day  2284  38.9 [35.0-42.4]   night   859  40.6 [35.7-45.6]
+  2019 and later   day  1092  39.8 [34.0-45.5]   night   654  40.2 [30.7-50.1]
+
+NOTICED by radar's list, and deaths
+  day              noticed  63.8 [60.5-66.9], tornado mark  31.8 [28.9-34.4]; killed somebody   1.1 [ 0.8- 1.4], deaths 135, per 100 tornadoes 2.8, without 2021-12-10 2.8; EF2 and more: killed 10.4 of 100
+  evening          noticed  75.0 [72.3-77.7], tornado mark  37.2 [34.1-40.3]; killed somebody   1.5 [ 1.0- 2.0], deaths 148, per 100 tornadoes 4.4, without 2021-12-10 4.4; EF2 and more: killed 10.9 of 100
+  late evening     noticed  78.2 [74.2-81.9], tornado mark  33.3 [29.0-37.6]; killed somebody   3.0 [ 1.8- 4.3], deaths 155, per 100 tornadoes 13.9, without 2021-12-10 7.6; EF2 and more: killed 16.4 of 100
+  after midnight   noticed  71.1 [66.7-75.3], tornado mark  30.1 [25.1-35.2]; killed somebody   3.0 [ 1.8- 4.4], deaths 78, per 100 tornadoes 8.6, without 2021-12-10 7.0; EF2 and more: killed 15.6 of 100
+  NIGHT            noticed  75.1 [72.0-77.9], tornado mark  31.9 [29.0-34.8]; killed somebody   3.0 [ 2.0- 4.1], deaths 233, per 100 tornadoes 11.5, without 2021-12-10 7.4; EF2 and more: killed 16.0 of 100
+  of the deadly ones, 5 minutes or more: day 60 of 100 (53) night 74 of 100 (61)
+
+
+THE ANSWERS (closed half, 98.3% ranges)
+  1: undecided; -2.30 [-7.75 to +2.93]; first half -3.37 [-8.13 to +1.18]
+  2a: better at night; +7.91 [+2.87 to +12.83]; first half +11.47 [+5.50 to +16.50]
+  2b: better at night; +5.99 [+1.41 to +11.02]; first half +9.19 [+3.68 to +13.89]
+  3: undecided; +1.40 [+0.87 to +2.19]; first half +1.01 [+0.60 to +1.61]
+  question 2 together: better at night
