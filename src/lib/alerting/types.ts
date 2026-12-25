@@ -1,5 +1,5 @@
 import type { Lang } from "../i18n/lang";
-import type { CanadaLang } from "../canada";
+import type { CanadaLang } from "../canada-details";
 import type { ClockPref } from "../clock";
 import type { DistanceUnit, PrecipUnit, TempUnit, WindUnit } from "../weather/units";
 

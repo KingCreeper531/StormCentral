@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { alertCategory, alertMatchesLevel } from "../alerting/engine";
 import { HttpError } from "../api/http-error";
 import { canadaNotification, frenchTime } from "../alerting/canada-words";
-import { canadaLangOf, canadaZone } from "../canada";
+import { canadaLangOf, canadaZone } from "../canada-details";
 import "../i18n/all";
 import { alertsAt, canadaAlertsFeed, inZone } from "./canada-alerts";
 import { readCanadaList, type CanadaList, type EcccFeature } from "./canada-list";

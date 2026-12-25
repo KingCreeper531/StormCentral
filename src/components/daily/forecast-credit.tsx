@@ -4,7 +4,7 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { worksOutDays } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { CANADA_LICENCE } from "@/lib/canada";
+import { CANADA_LICENCE } from "@/lib/canada-details";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { rich } from "./rich";
 

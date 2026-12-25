@@ -12,7 +12,7 @@ import type { AlertsResponse } from "@/lib/api/types";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
 import { waterHere } from "@/lib/water-here";
 import { placeAlerts } from "@/lib/alerting/canada-check";
-import { canadaLangOf } from "@/lib/canada";
+import { canadaLangOf } from "@/lib/canada-details";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";

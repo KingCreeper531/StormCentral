@@ -1,7 +1,8 @@
 import { baseRank } from "../alerts";
 import { HttpError } from "../api/http";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
-import { canadaZone, warnedByCanada, type CanadaLang } from "../canada";
+import { warnedByCanada } from "../canada";
+import { canadaZone, type CanadaLang } from "../canada-details";
 import { geometryContains, type LatLon } from "../geo";
 import { canadaListOrLast, holds, type CanadaList, type EcccFeature } from "./canada-list";
 import { isPast, trueNow } from "./true-time";
