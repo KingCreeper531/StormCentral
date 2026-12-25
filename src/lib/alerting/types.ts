@@ -9,6 +9,8 @@ export interface SavedPlace {
   name: string;
   lat: number;
   lon: number;
+  /** Two letters, where the search said it (lib/same-spot). */
+  country?: string;
   /** Nobody chose it: the example's, for whoever has had its warnings all along (./named-place). */
   example?: true;
 }

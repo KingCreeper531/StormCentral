@@ -47,15 +47,22 @@ export function floodLevel(a: Pick<WeatherAlert, "event" | "description">): 0 | 
 }
 
 /**
+ * An emergency by its words only (`onlyNamed`): told as one, but just below a declared one. When that comes, it's news
+ * again, with its sound, so no wording that nobody has thought of can silence it.
+ */
+export const NAMED_ONLY = 2.75;
+
+/**
  * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable or
- * major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more: that's told
+ * major flooding, 3 tornado or flash flood emergency (NAMED_ONLY by its words only). A thunderstorm that may bring a tornado is a half more: that's told
  * about too when it's added later, whatever its wind and hail. Canada's: 1 orange, 2 red.
  */
 export function dangerLevel(a: WeatherAlert): number {
   // Canada says it by color. Only for its notifications: `said`.
   if (a.said) return a.severity === "Extreme" ? 2 : a.severity === "Severe" ? 1 : 0;
   const has = (tag: string) => a.tags.includes(tag);
-  if (has("TORNADO EMERGENCY") || has("FLASH FLOOD EMERGENCY")) return 3;
+  const emergencies = ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].filter(has);
+  if (emergencies.length) return emergencies.every((tag) => a.onlyNamed?.includes(tag)) ? NAMED_ONLY : 3;
   // A thunderstorm has "destructive" above "considerable", still to be told about.
   const thunderstorm = /thunderstorm/i.test(a.event);
   const level = has("PDS") || has("DESTRUCTIVE") || (has("CONSIDERABLE") && !thunderstorm) ? 2 : has("CONSIDERABLE") || has("OBSERVED") ? 1 : floodLevel(a);
@@ -63,7 +70,7 @@ export function dangerLevel(a: WeatherAlert): number {
 }
 
 /** The levels there are, as the notifications' ids have them. */
-export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, NAMED_ONLY, 3];
 
 /** When it ends, or stops being repeated; without a time that can be read, six hours from now. */
 export function endOf(a: WeatherAlert, now: number): number {
@@ -150,12 +157,6 @@ export function remember(told: Told, { a, event, place, ends, level }: News) {
  */
 export type Spots = Record<string, string>;
 export const spotTold = (spots: Spots, event: string, place: string, here: string) => spots[`${event}@${place}`] ?? here;
-
-/** Whether the notification is another place's by now: the spot was saved, told about under the same id, and `place` has moved on (`here`). */
-export const isAnothers = (spots: Spots, event: string, place: string, here: string) => {
-  const spot = spotTold(spots, event, place, here);
-  return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
-};
 
 /**
  * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
