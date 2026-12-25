@@ -692,7 +692,7 @@ describe("a few hundred odd forecasts", () => {
       english.forEach((e, i) => {
         expect(!!e, `${where}: said in one language only`).toBe(!!spanish[i]);
         for (const x of [e, spanish[i]]) if (x) expect(x, where).not.toMatch(/—|NaN|undefined|null|Infinity|[{}!·]|\.\.|\s{2}|-0°|Invalid/);
-        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(110);
+        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/thunderstorms .*freezing rain|freezing rain.*thunderstorms/.test(e) ? 130 : 110);
         if (spanish[i]) expect(spanish[i], where).not.toMatch(/\b(rain|snow|dry|by|until|chance|wind|from|the|today|tonight|heavy|light|freezing|thunderstorms|breezy|windy|gusts|strong|sun|tomorrow|or)\b/i);
       });
       // Too old, or not about now.
@@ -732,7 +732,12 @@ describe("a few hundred odd forecasts", () => {
           expect(all >= 5 || list.some((x) => (x.p ?? 0) >= 5 || (x.mm ?? 0) >= 0.1 || x.snow || (H.snowfall[x.i] ?? 0) > 0 || (H.code[x.i] ?? 0) >= 51) || Q.some((x) => (x.mm ?? 0) >= 0.1), `${where}: ${head}: nothing at all`).toBe(true);
         } else if (/ from about /.test(head!)) {
           count("rain from");
-          const [, p, time] = /^(?:(\d+)% chance of )?.*from about (.+?)\.$/.exec(head!)!;
+          const [, p, time, then] = /^(?:(\d+)% chance of )?.*?from about (.+?)((?:, (?:thunderstorms|freezing rain) (?:possible )?from .+?)*)\.$/.exec(head!)!;
+          // Each danger at an hour that has it.
+          for (const [, what, at] of (then ?? "").matchAll(/, (thunderstorms|freezing rain) (?:possible )?from (.+?)(?=, |$)/g)) {
+            const has = (x: number) => H.code.some((c, i) => H.time[i]! * 1000 - HOUR === x && (what === "thunderstorms" ? c! >= 95 : [56, 57, 66, 67].includes(c!)));
+            expect(has(when(at!, has)), `${where}: ${head}`).toBe(true);
+          }
           const falls = (x: number) => {
             const hour = spans.find((y) => y.from === x);
             return (hour?.mm ?? 0) >= 0.1 || !!hour?.snow || (Q.find((y) => y.from === x)?.mm ?? 0) >= 0.1;

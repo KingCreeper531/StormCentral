@@ -13,7 +13,7 @@ import type { Translator } from "../i18n/core";
 import { convertBack, dayLimit, rough, under } from "./amounts";
 import { dayFalls, dayWords, kindAt, maybeWet, type Falls } from "./day-rain";
 import { fallsIn, skyName } from "./hour-row";
-import { forceWords } from "./rain-total";
+import { forceWords, harms } from "./rain-total";
 import { hourWord } from "./hour-word";
 import { intensityOf, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { rainToCome } from "./rain-to-come";
@@ -67,9 +67,9 @@ function quartersOf(f: Forecast, at: number): { sum: number; force: RainIntensit
 const fallsNow = (f: Forecast, now: number) => !!f.minutely15?.time.some((s, k) => s * 1000 > now && s * 1000 - SLOT_MS <= now && (f.minutely15!.precip[k] ?? 0) >= WET_MM);
 
 /** How hard it rains in an hour. From 5 mm on it may be heavy; from 7.6 mm on nothing else: of the hours with 10 and more, one in ten brought 0.9 in. */
-function rainLines(mm: number, tempC: number | null | undefined, sure: boolean, light: boolean, say: DetailSay): string[] {
+function rainLines(mm: number, tempC: number | null | undefined, sure: boolean, light: boolean, say: DetailSay, harm = false): string[] {
   const u = say.units.precip;
-  const heavy = mm >= 5 ? [say.t("It may be heavy.")] : mm >= 2 ? [say.t("Light to moderate, by the forecast.")] : [];
+  const heavy = mm >= 5 ? [say.t("It may be heavy.")] : mm >= 2 && !harm ? [say.t("Light to moderate, by the forecast.")] : [];
   return mm >= 7.6 ? heavy : [...heavy, limitLine(`${hourLimit(mm, tempC, u)}\u00a0${u}`, sure, light, say)];
 }
 
@@ -125,7 +125,7 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
       if (kind === "snow") {
         if (light) lines.push(t(falling ? "Most likely light." : "If it snows, most likely light."));
       } else if (f.mixed) {
-        lines.push(...rainLines(mm, h.temp[r], falling || (pop ?? 100) >= SURE, light, say));
+        lines.push(...rainLines(mm, h.temp[r], falling || (pop ?? 100) >= SURE, light, say, harms(f, r)));
       } else {
         const amount = rough(mm, units.precip);
         if (amount) lines.push(t("The forecast has about {amount} for the hour.", { amount }));
@@ -157,9 +157,10 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const whole = hours.length >= 23 && hours.every((j) => finite(f.hourly.precip[j]));
   // How hard: beside a warning only what's heavy.
   const toCome = hours.filter((j) => f.hourly.time[j]! * 1000 > now);
+  const harm = toCome.some((j) => harms(f, j));
   const most = Math.max(0, ...toCome.map((j) => f.hourly.precip[j] ?? 0));
   if (whole && (pop ?? 100) >= some && most >= WET_MM && !snows && kind === "rain") {
-    const force = forceWords(most, !!warned, Math.max(...toCome.map((j) => f.hourly.temp[j] ?? 99)));
+    const force = forceWords(most, !!warned || harm, Math.max(...toCome.map((j) => f.hourly.temp[j] ?? 99)));
     if (force) lines.push(t(force));
   }
   // Of today's next hours the 15-minute figures may have more.
@@ -168,8 +169,9 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const mm = ahead === 0 ? left == null ? null : left + extra : whole ? d.precipSum[i] : null;
   if (finite(mm) && !warned && (pop ?? 100) >= some && !snows && kind !== "snow") {
     const amount = rough(mm, units.precip);
-    if (f.mixed && amount) lines.push(t("The forecast has about {amount}.", { amount }));
-    if (f.mixed) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
+    // What it mostly stays under wasn't counted for thunderstorms, and little ice is enough.
+    if (f.mixed && !harm && amount) lines.push(t("The forecast has about {amount}.", { amount }));
+    if (f.mixed && !harm) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
     else if (amount) lines.push(t("The forecast has about {amount} in all.", { amount }));
   }
   if (finite(d.tMax[i]) && finite(d.tMin[i])) lines.push(t("High {hi}, low {lo}.", { hi: fmt.temp(d.tMax[i]), lo: fmt.temp(d.tMin[i]) }));
