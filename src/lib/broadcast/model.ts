@@ -401,7 +401,7 @@ function statusRuns(i: AirInput): Run[] {
 
 /** The same for the controls, with what happens next: title and line. `place`: the place's or the scene's short name. */
 export function quietWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">, place: string): [title: string, line: string] {
-  const { t, nearby } = i;
+  const { t } = i;
   const across = acrossWords(i)?.replaceAll("**", "");
   const [title, line] = ownWords(i, place);
   return [title, across ? `${across}. ${t("To have it lead, click it on the map.")}` : line];
