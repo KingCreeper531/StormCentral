@@ -519,6 +519,14 @@ final class WarningRules {
     }
 
     /**
+     * The same for what {@link #sinceTold} says is over or gone. One of LISTED_TO_THE_END that goes on after all is news
+     * too: extended at the last moment, a list that's a minute old still has it ending.
+     */
+    static void untell(JSONObject told, JSONObject levels, JSONObject spots, News n, String spot, String place, Map<String, double[]> watched, long now) {
+        untell(told, levels, spots, n.event, spot, place, n.gone || LISTED_TO_THE_END.matcher(n.event).find() ? null : watched, now);
+    }
+
+    /**
      * The same when it went because it's over by what {@code place} was told, with {@code watched}: those keep their notes
      * who were told the same. Some warnings run out and come back with the next message.
      */

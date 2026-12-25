@@ -422,6 +422,30 @@ describe("notifications that are still showing", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("come back with a sound when a tornado warning is extended as it ends: a list that's a minute old still had it ending", async () => {
+    const { check, io, sent } = phone([]);
+    await check([at("1")]);
+    io.now = () => Date.parse("2026-05-20T16:46:00-05:00");
+    expect(await check([at("1")])).toEqual([]);
+    const extended = at("2", { ends: "2026-05-20T17:30:00-05:00" });
+    expect(await check([extended])).toEqual(["Tornado Warning: Norman, OK | Until 5:30 PM."]);
+    expect(await check([extended])).toHaveLength(1);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("aren't forgotten while the browser leaves them up, being newer than the list that lacks them", async () => {
+    const { check, io, screen, sent } = phone([]);
+    await check([at("1")]);
+    const takeDown = io.replace!;
+    io.replace = () => false;
+    const cancelled = at("2", { vtec: "/O.CAN.KOUN.TO.W.0045.000000T0000Z-260520T2145Z/" });
+    await check([cancelled]);
+    expect(screen.size).toBe(1);
+    io.replace = takeDown;
+    expect(await check([cancelled])).toEqual([]);
+    expect(sent).toHaveLength(1);
+  });
+
   it("stay when a message has run out before the event has, and go at its end, or when a message ends it", async () => {
     const wind = (id: string, action: string, over: Partial<WeatherAlert> = {}) => alert(id, "High Wind Warning", { vtec: `/O.${action}.KOUN.HW.W.0003.260520T2050Z-260521T0300Z/`, expires: "2026-05-20T16:30:00-05:00", ends: "2026-05-20T22:00:00-05:00", ...over });
     const { check } = phone([]);

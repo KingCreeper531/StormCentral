@@ -150,7 +150,7 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
 }
 
 /** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
+export const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
 
 /** Never with an end of their own (NEVER_ENDS). Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
 const TAKEN_BACK = /^\d+\.\w{4}\.(?:HU|TY|TR|SS)\.[WA]\./;

@@ -24,7 +24,7 @@ import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from ".
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -43,9 +43,9 @@ export interface EngineIO {
   /**
    * The notification with this id, if it's still showing, says this from now on, without a sound, or goes away (null).
    * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
-   * Without a place it goes whatever any list says.
+   * Without a place it goes whatever any list says. False: it's still up, so it's to be tried again.
    */
-  replace?(id: number, n: AppNotification | null, place: SavedPlace | null): void | Promise<void>;
+  replace?(id: number, n: AppNotification | null, place: SavedPlace | null): void | boolean | Promise<void | boolean>;
   /**
    * What reads and writes the warnings told about, and shows them, runs in here where something else on this device may
    * be telling too: one at a time, each with what the other has just told (lib/push/told-here.ts).
@@ -257,14 +257,15 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
       let done = true;
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
-          await io.replace(hashId(idOf({ event, level: l }, spot)), l === level ? latest : null, place);
+          if ((await io.replace(hashId(idOf({ event, level: l }, spot)), l === level ? latest : null, place)) === false) done = false;
         } catch (err) {
           done = false;
           io.log?.(`notification not replaced: ${String(err)}`);
         }
       }
-      // Should it cover the place again, that's news.
-      if (!a && done) untell(told, spots, event, spot, place.id, gone ? undefined : { watched, now });
+      // Should it cover the place again, that's news. So is one of these that goes on after all: extended at the last
+      // moment, a list that's a minute old still has it ending.
+      if (!a && done) untell(told, spots, event, spot, place.id, gone || LISTED_TO_THE_END.test(event) ? undefined : { watched, now });
     }
   }
   for (const { event, id, spot } of io.replace ? leftBehind(told, spots, watched, now) : []) {

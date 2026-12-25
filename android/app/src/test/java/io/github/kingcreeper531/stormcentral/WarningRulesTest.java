@@ -518,7 +518,7 @@ public class WarningRulesTest {
                 String spot = WarningRules.spotTold(spots, n.event, p.getKey(), here);
                 if (!n.gone) missing.remove(n.event + "@" + p.getKey());
                 else if (!WarningRules.isAt(spot, p.getValue()[0], p.getValue()[1]) || !WarningRules.goneForGood(missing, n.event, p.getKey(), now)) continue;
-                if (n.props == null && !WarningRules.isAnothers(spots, n.event, p.getKey(), watched)) WarningRules.untell(told, levels, spots, n.event, spot, p.getKey(), n.gone ? null : watched, now);
+                if (n.props == null && !WarningRules.isAnothers(spots, n.event, p.getKey(), watched)) WarningRules.untell(told, levels, spots, n, spot, p.getKey(), watched, now);
             }
         }
         for (String key : WarningRules.leftBehind(told, spots, watched, now)) {
@@ -578,6 +578,22 @@ public class WarningRulesTest {
         boolean[] on = {true, false, true, false, false, true, true};
         String[] rung = {"[home]", "[]", "[]", "[]", "[]", "[home]", "[]"};
         for (int i = 0; i < on.length; i++) assertEquals("check " + i, rung[i], check(notes, home, on[i] ? tornado : null, start + 2 * i * MINUTE).toString());
+    }
+
+    /** As on the page (engine.test.ts): a list that's a minute old still had it ending. */
+    @Test
+    public void tellsAgainWhenAWarningIsExtendedAsItEnds() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:30:00Z");
+        JSONObject flood = new JSONObject().put("id", "f").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T21:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0063.260520T2050Z-260520T2145Z/")));
+        JSONObject longer = new JSONObject(flood.toString()).put("id", "g").put("sent", "2026-05-20T21:45:00Z").put("expires", "2026-05-20T23:30:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.EXT.KOUN.FF.W.0063.000000T0000Z-260520T2330Z/")));
+        Map<String, double[]> home = at("home", new double[] {35.2226, -97.4392});
+        JSONObject[] notes = noNotes();
+        assertEquals("[home]", check(notes, home, flood, start).toString());
+        assertEquals("[]", check(notes, home, flood, start + 15 * MINUTE).toString());
+        assertEquals("[home]", check(notes, home, longer, start + 20 * MINUTE).toString());
+        assertEquals("[]", check(notes, home, longer, start + 25 * MINUTE).toString());
     }
 
     /** Also there: of two older notes for one spot the worse one counts, whichever comes first. */
