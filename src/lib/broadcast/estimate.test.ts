@@ -52,6 +52,15 @@ describe("our estimate for the leading storm", () => {
     expect(at([beside], [tracked])).toBeUndefined();
     expect(at([beside, onward], [tracked])).toBe("Onward");
   });
+  it("says any minute in the warned area, and for a place outside it only when it's near", () => {
+    const east: StormMotion = { time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 30, positions: [[-100.8, 40.15]] };
+    const long = { ...lead, ends: "2019-05-17T23:40:00Z" };
+    const soon = (lon: number) => airEstimate({ lead: long, motion: east, cells: [], place: { name: "Here", lat: 40.15, lon }, towns: [], now: NOW })?.soon;
+    expect(soon(-100.7)).toBe(true);
+    // Beyond the outline: 23 and 46 minutes ahead.
+    expect(soon(-100.55)).toBe(true);
+    expect(soon(-100.3)).toBe(false);
+  });
   it("says nothing without a storm to follow, after the warning's end, or for a flood", () => {
     expect(airEstimate({ lead, motion: null, cells: [], place: CULBERTSON, towns, now: NOW })).toBeNull();
     expect(airEstimate({ lead: { ...lead, ends: "2019-05-17T22:43:00Z" }, motion, cells: [cell], place: CULBERTSON, towns, now: NOW })).toBeNull();

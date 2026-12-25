@@ -7,6 +7,14 @@ import type { Translator } from "./i18n/core";
 import type { PathTown } from "./storm-path";
 import { oneStop } from "./weather/say-time";
 
+/** Outside the warned area "any minute" holds only so far ahead. Of towns told 31 to 60 minutes the storm was there already at 6 of 100, and said that often it would wear out. */
+const SOON_MIN = 30;
+/** Whether the storm can be there any minute: anywhere the warning covers, else only where it's near. */
+export const isSoon = (covered: boolean, minutes: number): boolean => covered || minutes <= SOON_MIN;
+
+/** For the place itself, where that doesn't hold (`isSoon`). */
+export const mayCome = (time: string | null, t: Translator): string => (time ? oneStop(t("It may come this way. The middle of the storm about {time}.", { time })) : t("It may come this way."));
+
 /** For the place itself. `time`: when the storm's middle is level with it, in words ("2:28 AM"); null when the motion line is too old for one. */
 export const anyMinute = (time: string | null, t: Translator): string => (time ? oneStop(t("It can be here any minute. The middle of the storm about {time}.", { time })) : t("It can be here any minute."));
 

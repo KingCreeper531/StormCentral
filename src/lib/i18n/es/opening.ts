@@ -95,6 +95,8 @@ export const OPENING: Record<string, string> = {
     "Está a {distance} {side} y pasa más cerca en {n} min. Estimación nuestra según el radar.",
   // lib/path-words.ts: a warned storm's times, here and on Radar. {time} comes with its article: "las 2:28 a.m.".
   "It can be here any minute. The middle of the storm about {time}.": "Puede llegar en cualquier momento. El centro de la tormenta, a eso de {time}.",
+  "It may come this way. The middle of the storm about {time}.": "Podría venir hacia aquí. El centro de la tormenta, a eso de {time}.",
+  "It may come this way.": "Podría venir hacia aquí.",
   "It can be here any minute.": "Puede llegar en cualquier momento.",
   "Our estimate from the storm's motion in the warning.": "Estimación nuestra según el movimiento de la tormenta que da el aviso.",
   "The storm is arriving now, by its motion in the warning.": "La tormenta está llegando, según su movimiento en el aviso.",

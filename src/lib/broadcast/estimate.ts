@@ -8,6 +8,7 @@ import type { StormMotion, WeatherAlert } from "../api/types";
 import type { StormCell } from "../feeds/storm-cells";
 import { bearingDeg, distanceToGeometryKm, geometryContains, type LatLon } from "../geo";
 import { incomingStorms } from "../storm-eta";
+import { isSoon } from "../path-words";
 import { stormNow, townsInPath, type PathPlace } from "../storm-path";
 import { PATH_EVENTS } from "../storm-path-rules";
 
@@ -21,6 +22,8 @@ export interface AirEstimate {
   name: string;
   /** When, epoch ms. */
   at: number;
+  /** It can be there any minute (lib/path-words `isSoon`): what is said without a radar's track. */
+  soon: boolean;
 }
 
 /** A cell this far outside the warning can still be its storm: the outline is drawn ahead of it. */
@@ -54,6 +57,7 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
   if (!area || !PATH_EVENTS.has(lead.event)) return null;
   const until = Date.parse(lead.ends ?? lead.expires);
   const ahead = (at: number) => at - now >= MIN_MINUTES * 60_000 && at <= until;
+  const soon = (p: LatLon, at: number) => isSoon(geometryContains(area, p), (at - now) / 60_000);
   // The place itself, then the warning's towns, larger ones first.
   const inside = towns.filter((p) => geometryContains(area, p)).sort((a, b) => a.size - b.size);
   const targets: PathPlace[] = [...(place ? [{ ...place, size: -1 }] : []), ...inside];
@@ -67,7 +71,7 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
     // The place on air, else the town reached first.
     const best = found.find((f) => f.p.size === -1) ?? found.sort((a, b) => a.p.size - b.p.size || a.s.arrivesAt - b.s.arrivesAt)[0];
     if (best) {
-      return { from: { lat: best.s.lat, lon: best.s.lon }, cell: best.s.id, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt };
+      return { from: { lat: best.s.lat, lon: best.s.lon }, cell: best.s.id, to: { lat: best.p.lat, lon: best.p.lon }, name: best.p.name, at: best.s.arrivesAt, soon: soon(best.p, best.s.arrivesAt) };
     }
   }
   if (!motion) return null;
@@ -78,5 +82,5 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
   const town = path.find((p) => p.size === -1) ?? path[0];
   if (!town) return null;
   const from = startFor(town);
-  return { from, to: { lat: town.lat, lon: town.lon }, name: town.name, at: town.at };
+  return { from, to: { lat: town.lat, lon: town.lon }, name: town.name, at: town.at, soon: soon(town, town.at) };
 }

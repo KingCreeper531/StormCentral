@@ -532,7 +532,7 @@ describe("openingState", () => {
     // Going by, as the list says then.
     expect(plain(open({ national: [{ ...coming, geometry: around(-98, -97.5) }], passing }).storm!.detail)).toMatch(/^12 mi southwest now, closest in \d+ min\./);
     // Another storm's time isn't this one's.
-    expect(plain(open({ national: [{ ...coming, geometry: ELSEWHERE }], storms: core }).storm!.detail)).toMatch(/^It can be here any minute\. The middle of the storm about [\d:]+ PM\. Our estimate from the storm's motion/);
+    expect(plain(open({ national: [{ ...coming, geometry: ELSEWHERE }], storms: core }).storm!.detail)).toMatch(/^It may come this way\. The middle of the storm about [\d:]+ PM\. Our estimate from the storm's motion/); // over half an hour ahead
   });
 
   it("doesn't call the last warning of a storm approaching to those under its next one", () => {
