@@ -22,8 +22,8 @@ const ALL_FROM = 16;
 const OPACITY = 0.6;
 /**
  * On 3D terrain MapLibre lays warnings onto the ground, and a building drawn before them hides them: more than half of a
- * warning's color was gone. There the buildings come after the warnings and are thinner, so that color and border show
- * through every one of them.
+ * warning's color was gone. There the buildings come after everything of that kind and are thinner, so that color
+ * and border show through every one of them.
  */
 const OPACITY_ON_TERRAIN = 0.35;
 
@@ -46,11 +46,19 @@ export interface Buildings3dLook {
   level: FrameLevel;
 }
 
-/** The layer they go under, of all the map has. */
-export function buildings3dBefore(order: readonly string[], terrain: boolean): string | undefined {
-  if (!terrain) return order.includes(SLOTS.buildings) ? SLOTS.buildings : undefined;
-  const over = order.slice(order.indexOf(SLOTS.warnings) + 1);
-  return over.find((id) => id !== BUILDINGS_3D_ID);
+/** What MapLibre lays onto 3D terrain: whatever stands there and was drawn before hides it. Points and words it doesn't. */
+const LAID_DOWN = new Set(["fill", "line", "raster", "hillshade", "color-relief", "heatmap"]);
+
+/**
+ * The layer they go under, of all the map has, from the ground up. On terrain it's right over the last area or line,
+ * be it a warning, a storm's path or a line somebody measures, so that none is ever hidden; the signs over that stay as
+ * bright as they are.
+ */
+export function buildings3dBefore(layers: readonly { id: string; type: string }[], terrain: boolean): string | undefined {
+  const others = layers.filter((l) => l.id !== BUILDINGS_3D_ID);
+  if (!terrain) return others.find((l) => l.id === SLOTS.buildings)?.id;
+  const last = Math.max(others.findLastIndex((l) => LAID_DOWN.has(l.type)), others.findIndex((l) => l.id === SLOTS.warnings));
+  return others[last + 1]?.id;
 }
 
 export function buildings3dPaint({ dark, satellite, terrain }: Omit<Buildings3dLook, "level">): Record<string, Json> {

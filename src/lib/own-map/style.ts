@@ -196,9 +196,10 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   // main roads had none for lack of room; 140 names the most of them, closer together none are won and names get in each other's way.
   const often = { ...along, "symbol-spacing": 140 };
   // Our own tiles only have a street's local name, and most who look can't read Arabic or Japanese: those come close in.
-  // CARTO's tiles, told by their sort_rank, are drawn as ever.
+  // CARTO's tiles, told by their sort_rank, are drawn as ever. The letter before U+0370 counts, as in Honolulu's ʻOlohana
+  // Street, the longer Latin ones of Vietnam's names, and what a name may begin with: ’ “.
   const street: Json = ["string", get("name"), ""];
-  const legible: Json = ["any", ["has", "sort_rank"], [">=", ["zoom"], 17], ["<", street, "\u0250"], all([">=", street, "\u1e00"], ["<", street, "\u1f00"])];
+  const legible: Json = ["any", ["has", "sort_rank"], [">=", ["zoom"], 17], ["<", street, "\u0370"], all([">=", street, "\u1e00"], ["<", street, "\u1f00"]), all([">=", street, "\u2010"], ["<", street, "\u2020"])];
   const water = { "text-font": ITALIC };
   const wet = { "text-halo-color": c.waterHalo, "text-halo-width": 1 };
   const locality = (...detail: string[]) => all(is("kind", "locality"), is("kind_detail", ...detail));

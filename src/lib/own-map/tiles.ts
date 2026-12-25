@@ -103,7 +103,6 @@ export class OwnTiles {
     this.now = setup.now ?? Date.now;
   }
 
-  /** Which month is in use. The one of the last visit does at once, and today's is fetched for after it. */
   /** Whether a tile abroad was left to CARTO since this was last asked. */
   private passedOver = false;
   tookCartosAbroad(): boolean {
@@ -112,6 +111,7 @@ export class OwnTiles {
     return did;
   }
 
+  /** Which month is in use. The one of the last visit does at once, and today's is fetched for after it. */
   month(): Promise<Current | null> {
     if (this.current && this.now() - this.current.at < CURRENT_MS) return this.current.value;
     const fresh = this.askMonth();
