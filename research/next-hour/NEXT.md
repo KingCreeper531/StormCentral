@@ -59,4 +59,4 @@ If one is missed on Choose 2, the proof days stay closed, and the report says "n
 
 ## Changes
 
-None yet.
+- Question 1, before any real day was measured: the check with made-up truths blamed the right cause at 50 and 100 km (`limits.py check`), but it also showed that a known truth helps even where the chances are exactly right and only chance decides, and growth a little more than movement. So the same is worked out for every start with such a made-up truth, at 30 and 60 minutes, and taken off. The verdict uses the difference less chance.

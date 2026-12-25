@@ -75,7 +75,8 @@ def fit_blurred(root, starts, name):
     np.savez_compressed(f"{STORE}/{name}.npz", chance=chance, sigma=best)
     print("blur in cells, by lead and threshold:\n", np.array(SIGMAS)[best])
 
-def network(path):
+def raw(path):
+    """The network's log odds at the storm's place now, (1, 35, h, w) on whole squares, and the motion. (Function of a start.)"""
     kept = {}
     def run(s):
         import torch, net as N
@@ -86,7 +87,7 @@ def network(path):
             h, w = 1792, 3584  # whole squares of 32 cells of the half grid
             pad = lambda a: torch.from_numpy(np.pad(a, [(0, 0)] * (a.ndim - 2) + [(0, h - a.shape[-2]), (0, w - a.shape[-1])]))
             past = pad(np.stack([s.past[b] for b in (30, 20, 10, 0)]).astype(np.float32) / 2)[None]
-            c = s.coarse_flow(); c = np.pad(c, [(0, 0), (0, h // 8 - c.shape[1]), (0, w // 8 - c.shape[2])], mode="edge"); flow = torch.from_numpy(c)[None]
+            flow = whole(s.coarse_flow())
             half = torch.nn.functional.interpolate(flow, scale_factor=4, mode="bilinear")
             scans = N.align(past, flow)
             # In pieces, because the hour by the sun and the place change across the country.
@@ -98,11 +99,27 @@ def network(path):
                     lat, lon = torch.tensor([55 - (y + 128) * 0.02]), torch.tensor([-130 + (x + 128) * 0.02])
                     r = kept["net"](scans[..., ya:yb, xa:xb], half[..., ya // 2:yb // 2, xa // 2:xb // 2], N.facts(minute, day, lat, lon))
                     out[..., y:y + 256, x:x + 256] = r[..., y - ya:y - ya + 256, x - xa:x - xa + 256]
-            at, res, at_level = N.trace(flow, N.LEADS), {}, [N.LEVELS.index(t) for t in M.THRESHOLDS]
-            for i, l in enumerate(N.LEADS):
-                p = N.pick(torch.sigmoid(out[:, [i * 7 + k for k in at_level]]), at[l], pad="border")[0, :, :M.H, :M.W].numpy()
-                res[l] = [fine(a) for a in p]
-        return all_leads(res)
+        return out, flow
+    return run
+
+def whole(c):
+    """A motion on squares of 8 x 8, as a tensor for the grid of whole squares."""
+    import torch
+    return torch.from_numpy(np.pad(c, [(0, 0), (0, 224 - c.shape[1]), (0, 448 - c.shape[2])], mode="edge"))[None]
+
+def carried(out, at):
+    """{lead: chances per threshold}, brought to where they belong. `at`: per lead where each cell's echo comes from (net.trace)."""
+    import torch, net as N
+    at_level = [N.LEVELS.index(t) for t in M.THRESHOLDS]
+    with torch.inference_mode():
+        return {l: N.pick(torch.sigmoid(out[:, [i * 7 + k for k in at_level]]), at[l], pad="border")[0, :, :M.H, :M.W].numpy() for i, l in enumerate(N.LEADS)}
+
+def network(path):
+    log_odds = raw(path)
+    def run(s):
+        import net as N
+        out, flow = log_odds(s)
+        return all_leads({l: [fine(a) for a in p] for l, p in carried(out, N.trace(flow, N.LEADS)).items()})
     return run
 
 METHODS = {**M.SIMPLE, **{n: blurred(n) for n in CARRY}, **{os.path.basename(p)[:-3]: network(p) for p in glob.glob(f"{STORE}/net_*.pt")}}
