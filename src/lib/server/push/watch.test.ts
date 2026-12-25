@@ -159,6 +159,7 @@ function issue(event: string, at: number, area: Coming["geometry"] | string[], m
       sent,
       effective: sent,
       expires: iso(START + at + 60 * MINUTE),
+      ends: (properties.expires as string | undefined) ?? iso(START + at + 60 * MINUTE),
       messageType: "Alert",
       severity: "Severe",
       headline: `${event} number ${number}`,
