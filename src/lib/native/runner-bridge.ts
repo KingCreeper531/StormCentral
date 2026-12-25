@@ -13,9 +13,8 @@ import type { WatchConfig } from "../alerting/types";
  */
 export const RUNNER_LABEL = "io.github.kingcreeper531.stormcentral.alerts";
 
-async function runner() {
-  return (await import("@capacitor/background-runner")).BackgroundRunner;
-}
+/** Its module, never the plugin itself: a plugin has an answer to every name, `then` too, and whoever waits for one waits forever. */
+const runner = () => import("@capacitor/background-runner");
 
 /**
  * Writes straight to the runner's storage (SharedPreferences named after
@@ -34,14 +33,14 @@ export async function syncRunner(config: WatchConfig, widget: WidgetSnapshot | n
   if (forecast) entries[STORED_KEY] = JSON.stringify(forecast);
   if (widget) entries.widget = JSON.stringify(widget);
   const direct = writeShared(entries);
-  const viaRunner = (await runner()).dispatchEvent({ label: RUNNER_LABEL, event: "sync", details: { config, widget, forecast } });
+  const viaRunner = (await runner()).BackgroundRunner.dispatchEvent({ label: RUNNER_LABEL, event: "sync", details: { config, widget, forecast } });
   // Either path is enough; only fail when both do.
   const [a, b] = await Promise.allSettled([direct, viaRunner]);
   if (a.status === "rejected" && b.status === "rejected") throw a.reason;
 }
 
 export async function runnerPermission(request: boolean): Promise<string> {
-  const r = await runner();
+  const { BackgroundRunner: r } = await runner();
   const status = request ? await r.requestPermissions({ apis: ["notifications"] }) : await r.checkPermissions();
   return (status as { notifications?: string }).notifications ?? "prompt";
 }
