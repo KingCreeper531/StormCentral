@@ -364,6 +364,7 @@ export function StormReportsList({
   return (
     <div ref={box}>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3">
+        <span className="text-xs text-ink-2">{t("In the whole US:")}</span>
         {REPORT_GROUPS.filter((g) => counts.get(g)).map((g) => (
           <span key={g} className="flex items-center gap-1.5 text-xs text-ink-2 tabular">
             <span className="size-2 rounded-full" style={{ background: REPORT_GROUP_COLORS[g] }} aria-hidden />

@@ -15,7 +15,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import type { IncomingStorm, PassingStorm, StormEtaResponse } from "@/lib/storm-eta";
 import { stormPosition } from "@/lib/storm-position";
-import { PATH_EVENTS } from "@/lib/storm-path-rules";
+import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
 import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
@@ -73,6 +73,8 @@ export interface OpeningModel {
   /** The warning that leads, for `useWarningFrame` and the map's `area`. */
   lead: WeatherAlert | null;
   place: Place;
+  /** Warnings around the place, as recent as those for it. */
+  around: readonly WeatherAlert[];
   /** The time, language, units and zone the words were made with. */
   say: Speaking;
   /** Asks for the place's warnings (and storm tracks) again: "Try again". */
@@ -205,7 +207,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const nationalOld = useListOld(national, now);
   const nationalAt = national.data ? trueTime(knownAt(national)) : 0;
   // Not from the archive that stands in for it, which may lack one; nor with a warning in it that nobody can read, or whose place it doesn't say.
-  const country = useMemo(() => ({ at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
+  const country = useMemo(() => ({ all: national.data?.alerts, at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
   // What is overhead, by an answer about now; without one, what was when it was last known: only a new answer takes that away.
   const answer = { tracksAt, failing, over, near };
   const overhead = overheadNow(answer, now);
@@ -256,8 +258,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   const warned = opening.warning && warningArrival(opening.warning.alert, place, now);
   const same = !!opening.warning && isWarned(opening.warning.alert, overAt, now);
+  const timed = !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now);
   const trackNote = useMemo(() => {
-    if (aboutStorm && !tracks.length && (status === "ready" || status === "failed")) return noArrivalLine(say, { tracksAt, failing, over, near, came, warned, same, wasOver, lostDue });
+    if (aboutStorm && !tracks.length && (status === "ready" || status === "failed")) return noArrivalLine(say, { tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue });
     // The heading says it already.
     if (example || opening.storm?.here || status === "off") return null;
     const another = aboutStorm ? warned != null && !same : tracks.length > 0;
@@ -271,7 +274,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
           ? null
           : dueLine(came, { tracksAt, failing, over, near }, say);
     return line && !aboutStorm ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line;
-  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, same, wasOver, lostDue, example, opening.storm, overhead]);
+  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, example, opening.storm, overhead]);
 
   const refetchLocal = local.refetch;
   const refetchCanada = canadaList.refetch;
@@ -297,6 +300,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     marksAt: drawn.at,
     lead: opening.warning?.alert ?? null,
     place,
+    around: elsewhere,
     say,
     retry,
     retrying: local.isFetching || (inCanada && canadaList.isFetching),
