@@ -19,7 +19,7 @@ import { isOfficialWarning, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
-import { anyMinute, isSoon, mayCome } from "./path-words";
+import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
 import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
@@ -407,7 +407,7 @@ function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords |
     from: "warning",
     title: t("{event} approaching", { event: warningName(a, t) }),
     // It leads here only for places outside its area.
-    detail: tracked?.detail ?? `${(isSoon(false, etaMin) ? anyMinute : mayCome)(a.motion && pathTimed(a.motion, now) ? aboutTime(now + etaMin * MIN, say) : null, t)} ${t("Our estimate from the storm's motion in the warning.")}`,
+    detail: tracked?.detail ?? `${anyMinute(a.motion && pathTimed(a.motion, now) ? aboutTime(now + etaMin * MIN, say) : null, t, isSoon(false, etaMin))} ${t("Our estimate from the storm's motion in the warning.")}`,
     note: t("Follow official warnings."),
     at: tracked?.at ?? now + etaMin * MIN,
     passes: tracked?.passes,

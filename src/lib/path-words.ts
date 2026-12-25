@@ -12,11 +12,12 @@ const SOON_MIN = 30;
 /** Whether the storm can be there any minute: anywhere the warning covers, else only where it's near. */
 export const isSoon = (covered: boolean, minutes: number): boolean => covered || minutes <= SOON_MIN;
 
-/** For the place itself, where that doesn't hold (`isSoon`). */
-export const mayCome = (time: string | null, t: Translator): string => (time ? oneStop(t("It may come this way. The middle of the storm about {time}.", { time })) : t("It may come this way."));
-
-/** For the place itself. `time`: when the storm's middle is level with it, in words ("2:28 AM"); null when the motion line is too old for one. */
-export const anyMinute = (time: string | null, t: Translator): string => (time ? oneStop(t("It can be here any minute. The middle of the storm about {time}.", { time })) : t("It can be here any minute."));
+/**
+ * For the place itself: that it can be here any minute, or (`soon` false, by `isSoon`) only that it may come. `time`: when
+ * the storm's middle is level with it, in words ("2:28 AM"); null when the motion line is too old for one.
+ */
+export const anyMinute = (time: string | null, t: Translator, soon = true): string =>
+  oneStop([soon ? t("It can be here any minute.") : t("It may come this way."), time && t("The middle of the storm about {time}.", { time })].filter(Boolean).join(" "));
 
 /** Beside each town. `time`: as above. */
 export const townTime = (town: Pick<PathTown, "here">, time: string | null, t: Translator): string => (town.here ? t("now") : time ? t("middle about {time}", { time }) : t("any minute"));

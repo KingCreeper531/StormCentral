@@ -158,6 +158,7 @@ export function StormTracking({
   if (saidByLead(m.opening, m.tracks) || (!m.tracks.length && !m.trackNote && !waiting)) return null;
   const arrow = m.tracks.length > 0 && mapped;
 
+  const note = (words: string | null) => words && <p className={cn("text-[0.9375rem] leading-[1.3125rem] font-semibold text-pretty", !compact && "mt-[9px]")}>{words}</p>;
   const list = m.tracks.length ? (
     minutes ? (
       // Side by side where there's width for it: a phone on its side has no height to spare.
@@ -184,17 +185,17 @@ export function StormTracking({
         ))}
       </ul>
     )
-  ) : m.trackNote ? (
-    <p className={cn("text-[0.9375rem] leading-[1.3125rem] font-medium text-pretty", !compact && "mt-[9px]")}>{m.trackNote}</p>
   ) : (
+    note(m.trackNote) || (
     // As tall as one storm, so nothing moves when the first time comes in.
     <div className={cn("space-y-1.5", compact ? "py-1" : "py-3")}>
       <Skeleton className="h-6 w-28" />
       <Skeleton className="h-3.5 w-44" />
     </div>
+    )
   );
   // First of all under a warning, also in Radar's sheet with very large text: no time may stand alone there.
-  const soon = m.soon && <p className={cn("text-[0.9375rem] leading-[1.3125rem] font-semibold text-pretty text-ink", compact ? "mb-1.5" : "mt-[9px] mb-1")}>{m.soon}</p>;
+  const soon = note(m.soon);
   const moreButton = !brief && (m.tracks.length > max || all) && (
     <button
       type="button"

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import "./i18n/all";
 import { translator } from "./i18n/core";
 import { everywhere, townsIntro } from "./path-list-words";
-import { anyMinute, isSoon, mayCome, townTime } from "./path-words";
+import { anyMinute, isSoon, townTime } from "./path-words";
 
 const en = translator("en");
 const es = translator("es");
@@ -16,8 +16,8 @@ describe("a warned storm's times in words", () => {
   });
   it("keeps any minute for the warned area and for half an hour around it", () => {
     expect([isSoon(true, 55), isSoon(false, 30), isSoon(false, 31)]).toEqual([true, true, false]);
-    expect(mayCome("3:20 AM", en)).toBe("It may come this way. The middle of the storm about 3:20 AM.");
-    expect(mayCome(null, es)).toBe("Podría venir hacia aquí.");
+    expect(anyMinute("3:20 AM", en, false)).toBe("It may come this way. The middle of the storm about 3:20 AM.");
+    expect(anyMinute(null, es, false)).toBe("Podría venir hacia aquí.");
   });
   it("has no clock time without one, and none for a town the storm is over or beside", () => {
     expect(anyMinute(null, en)).toBe("It can be here any minute.");
@@ -33,5 +33,5 @@ describe("a warned storm's times in words", () => {
 });
 
 it("has every one of these words in Spanish too, also on air", () => {
-  for (const en of ["any minute, our estimate", "may come this way, our estimate", "It may come this way.", "any minute", "middle about {time}", "It can be there any minute.", "It can be there any minute. The times are for the middle of the storm.", "It can be here any minute.", "Our estimate from the storm's motion in the warning."]) expect(es(en, { time: "x" }), en).not.toBe(en.replace("{time}", "x"));
+  for (const en of ["any minute, our estimate", "may come this way, our estimate", "It may come this way.", "any minute", "middle about {time}", "It can be there any minute.", "It can be there any minute. The times are for the middle of the storm.", "It can be here any minute.", "The middle of the storm about {time}.", "Our estimate from the storm's motion in the warning."]) expect(es(en, { time: "x" }), en).not.toBe(en.replace("{time}", "x"));
 });

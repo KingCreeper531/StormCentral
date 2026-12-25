@@ -17,7 +17,7 @@ import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
 import { everywhere, townsIntro } from "@/lib/path-list-words";
-import { anyMinute, isSoon, mayCome, nearestFirst, townTime } from "@/lib/path-words";
+import { anyMinute, isSoon, nearestFirst, townTime } from "@/lib/path-words";
 import { type PathTown } from "@/lib/storm-path";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
 import { cn } from "@/lib/utils";
@@ -274,7 +274,7 @@ export function AlertDetail({
       {(eta != null || soon) && (
         <div className="mt-3 border-t border-line pt-3">
           <h4 className="label">{loc.name}</h4>
-          <p className="mt-0.5 text-sm font-medium text-ink">{(eta == null || isSoon(coverageOf(a, loc, own) !== "outside", eta) ? anyMinute : mayCome)(eta != null ? clock(now + eta * 60_000) : null, t)}</p>
+          <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(eta != null ? clock(now + eta * 60_000) : null, t, eta == null || isSoon(coverageOf(a, loc, own) !== "outside", eta))}</p>
           {eta != null && <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>}
         </div>
       )}

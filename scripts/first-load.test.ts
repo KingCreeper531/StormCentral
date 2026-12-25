@@ -19,7 +19,9 @@ const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feed
 const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 107 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 127.5 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 173 },
+  // 0.1 KB of it says under a storm warning that it can be here any minute, before any time of the radar's: without that
+  // people wait for the time (lib/path-words, use-opening `soon`), so it can't come later.
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 173.3 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
