@@ -1,8 +1,8 @@
 {
  "state": "draft, not frozen",
- "utc": "2026-12-25 01:16",
+ "utc": "2026-12-25 01:24",
  "sha256": {
-  "tornado-ai/both-places/README.md": "21314e0d703ad23e2f0a382eab62ac73cea74faa2d92ec9224f3ee0f63e2c7e7",
+  "tornado-ai/both-places/README.md": "d12e5a12ad593e24e256f26fd6dd925640a96dfbedef5ffe52383423e315ab2a",
   "tornado-ai/both-places/files.json": "5b1a16e8c79039febac239db6a83742fce590611ce0c7756248081699f2f1030",
   "tornado-ai/both-places/first-exam.txt": "e6bb484ee22b161db91fb00613dbf2c56158584d24a22784c8f353db33672561",
   "tornado-ai/both-places/first-final.txt": "7286996306575daa1583dfbce741c68ce1e2b465cdb1a4a4c87132ff34885576",
