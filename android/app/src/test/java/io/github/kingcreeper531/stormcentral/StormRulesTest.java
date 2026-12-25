@@ -47,4 +47,10 @@ public class StormRulesTest {
         assertNull(tell(NOW + 15 * MINUTE, "{\"id\":\"VNX-Q1\",\"also\":[\"INX-K2\"],\"level\":1}"));
         assertEquals("VNX-Q1", tell(NOW + 30 * MINUTE, "{\"id\":\"VNX-Q1\",\"also\":[\"INX-K2\"],\"level\":4,\"tvs\":\"TVS\"}"));
     }
+
+    @Test
+    public void hailNobodyCouldLookForIsNotNone() throws JSONException {
+        assertEquals("BOX-M9", tell(NOW, "{\"id\":\"TLX-A1\",\"level\":1}", "{\"id\":\"BOX-M9\",\"level\":0,\"hailUnseen\":true,\"maxDbz\":62}").split(" ")[0]);
+        assertEquals(0, StormRules.danger(new JSONObject("{\"level\":0,\"hailUnseen\":true,\"maxDbz\":50}")));
+    }
 }

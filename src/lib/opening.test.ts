@@ -376,6 +376,10 @@ describe("storms in words", () => {
           for (const tracksAt of [0, NOW - MIN, NOW - 14 * MIN]) expect(line({ over, came, failing, tracksAt }), JSON.stringify({ over, came, failing, tracksAt })).toMatch(warned);
     expect(line({ over: NOW - MIN })).toBe("The storm arrives about 7:57 PM, by its motion in the warning. Another storm is over you now.");
     expect(line({ over: NOW - 11 * MIN })).toBe("The storm arrives about 7:57 PM, by its motion in the warning. Another storm may be over you now.");
+    // Its own core, 14 minutes from its middle: a slow one.
+    expect(line({ over: NOW - MIN, same: true })).toBe("A storm is over you or right beside you now.");
+    expect(line({ failing: true, wasOver: NOW - 5 * MIN })).toBe("The storm arrives about 7:57 PM, by its motion in the warning. A storm was over you at 7:30 PM. We can't see where it is now.");
+    expect(line({ failing: true, wasOver: NOW - 5 * MIN, same: true })).toBe("A storm was over you at 7:30 PM. We can't see where it is now.");
     expect(line({ over: NOW - MIN }, { ...say, t: es })).toMatch(/según su movimiento en el aviso\. Otra tormenta está ahora sobre ti\.$/);
   });
   it("has the warning's own time for its storm when the radar has none", () => {
@@ -767,5 +771,19 @@ describe("a tornado warning for those who aren't in a building", () => {
     expect(words(alert("Tornado Warning", { instruction: "If you are in a mobile home or outdoors, move to the closest substantial shelter now." })).outside).toBeNull();
     expect(words(alert("Severe Thunderstorm Warning")).outside).toBeNull();
     expect(words(alert("Extreme Wind Warning")).outside).toBeNull();
+  });
+});
+
+describe("a storm that is here and has an arrival all the same", () => {
+  it("leads without a time: \"arrives in 14 min\" would read as time left", () => {
+    const slow = { ...core[0]!, over: NOW - 2 * MIN, arrivesAt: NOW + 14 * MIN };
+    const o = open({ storms: [slow] });
+    expect(o.storm).toMatchObject({ here: true, title: "Strong storm over you now", detail: "It's over you or right beside you. Our estimate from radar." });
+    expect(open({ storms: [{ ...slow, level: 3, meso: 8 }] }).storm!.title).toBe("Rotating storm over you now");
+    expect(trackingRows([slow], undefined, NORMAN, say)).toEqual([]);
+  });
+  it("says where hail can't be told", () => {
+    const [row] = trackingRows([{ ...core[0]!, maxHailIn: null, hailUnseen: true }], undefined, NORMAN, say);
+    expect(row!.detail).toContain("Too far from the radar to tell hail.");
   });
 });

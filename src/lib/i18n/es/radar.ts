@@ -345,8 +345,13 @@ export const RADAR: Record<string, string> = {
   "A little": "Poco",
   // map-notes.tsx
   "The list of storms is from {time}, too old to show where they are now.": "La lista de tormentas es de {time}, demasiado antigua para mostrar dónde están ahora.",
-  "Up to {size}": "Hasta {size}",
-  "{n}% chance of hail in this storm, {m}% of {size} or larger": "{n}% de probabilidad de granizo en esta tormenta, {m}% de {size} o más",
+  "About {size}": "Unos {size}",
+  "Small, under {size}": "Pequeño, menos de {size}",
+  "Not known": "No se sabe",
+  "Too far from the radar to tell.": "Demasiado lejos del radar para saberlo.",
+  "too far from the radar to tell hail": "demasiado lejos del radar para saber si hay granizo",
+  "{n}% chance of hail in this storm": "{n}% de probabilidad de granizo en esta tormenta",
+  "{n}% chance of hail in this storm, {m}% of large hail": "{n}% de probabilidad de granizo en esta tormenta, {m}% de granizo grande",
   // color-hint.tsx
   "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
   "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",

@@ -183,7 +183,7 @@ export function StormTracking({
     ) : (
       <ul id={listId}>
         {shown.map((l) => (
-          <Row key={rowKey(l)} line={l} act={!actOfLead(m.opening, m.tracks)} />
+          <Row key={rowKey(l)} line={l} act={!actOfLead(m.opening, m.tracks, t)} />
         ))}
       </ul>
     )

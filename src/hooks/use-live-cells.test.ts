@@ -56,3 +56,9 @@ it("tells the map how old the list is that it doesn't draw, also an empty one: n
   expect(says(21, 21, true, [])).toBe(21);
   expect(says(21, 21, false)).toBeNull();
 });
+
+it("leaves out the storm of a radar whose feed has stopped, in a list that is new", () => {
+  const seen = (minutes: number) => ({ id: `TLX-${minutes}`, time: new Date(NOW - minutes * MIN).toISOString() });
+  expect(cells(1, 1, true, [seen(3), seen(40)])).toEqual([1, 2]);
+  expect(old).toBeNull();
+});

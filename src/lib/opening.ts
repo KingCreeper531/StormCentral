@@ -351,6 +351,8 @@ export interface StormWords {
   at: number;
   /** `at` is when it's closest: the radar's track has it go by. */
   passes?: boolean;
+  /** It's over the place already: no time is said. */
+  here?: true;
   alert?: WeatherAlert;
   storm?: IncomingStorm | PassingStorm;
 }
@@ -371,6 +373,17 @@ function whereNow(s: IncomingStorm | PassingStorm, place: LatLon, { t, units, no
 /** A storm the radar tracks toward the place. */
 export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): StormWords {
   const { t, now } = say;
+  // Here already, whenever its middle comes: "arrives in 14 min" would read as time left. Those are the storms that flood.
+  if (s.over)
+    return {
+      from: "arriving",
+      title: isRotating(s) ? t("Rotating storm over you now") : t("Strong storm over you now"),
+      detail: [t("It's over you or right beside you. Our estimate from radar."), s.turns && t("The radar sees it spinning.")].filter(Boolean).join(" "),
+      note: t("Follow official warnings."),
+      at: s.arrivesAt,
+      storm: s,
+      here: true,
+    };
   const time = aboutTime(s.arrivesAt, say);
   const title = isRotating(s)
     ? t("Rotating storm about {time}", { time })
@@ -446,13 +459,14 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
   // One that turns, but not so that it may lead, has its line with the rotation instead of the one for its rain.
   const lines = turning.filter((s): s is IncomingStorm => "arrivesAt" in s);
   return [
-    ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter(stillComing(now)).map((s) => {
+    ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter((s) => !s.over).filter(stillComing(now)).map((s) => {
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
       const asRain = isRotating(s) && lead?.kind === "storm" && lead.storm?.storm?.id === s.id && !isRotating(lead.storm.storm);
       const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
       if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
+      if (s.hailUnseen) detail.push(t("Too far from the radar to tell hail."));
       return { ...row(s, "arriving", s.arrivesAt, title, detail), asRain };
     }),
     ...[...(passing ?? []), ...turning.filter((s): s is PassingStorm => "passesAt" in s)].filter(stillPassing(now)).map((s) => {
@@ -488,38 +502,55 @@ interface Overhead {
   over?: number;
   near?: boolean;
 }
-const isRecent = ({ tracksAt, failing }: Overhead, now: number) => !failing && now - tracksAt <= OVER_MS;
+/** It says how things are now: only such an answer can say that a storm has gone. */
+export const isRecent = ({ tracksAt, failing }: Pick<Overhead, "tracksAt" | "failing">, now: number) => !failing && now - tracksAt <= OVER_MS;
 
 /** Whether a strong storm is over the place now: surely, maybe, or not that anyone knows. */
 export const overheadNow = (o: Overhead, now: number): "surely" | "maybe" | null => (!o.over || !isRecent(o, now) ? null : now - o.over <= SEEN_MS ? "surely" : "maybe");
 
-/** That in words. `next`: in how many minutes the next storm is due that the page speaks of beside it, by a warning or in the list below; due very soon, it's this one. */
-export function overheadLine(here: "surely" | "maybe", next: number | null, { t }: Speaking): string {
-  if (next != null && next > SAME_MIN) return here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now.");
+/** That in words. `another`: the page speaks of a different one beside it, by a warning or in the list below. */
+export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: Speaking): string {
+  if (another) return here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now.");
   return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
 }
 
+/** Without a new answer since: a sentence of danger that just went away would read as the all-clear. */
+export const lostLine = (at: number, { t, now, timeZone }: Speaking) => oneStop(t("A storm was over you at {time}. We can't see where it is now.", { time: issuedIn(timeZone, at, now, t) }));
+
+/** That one was due here a while ago, or null once nobody need think of it: nobody saw it arrive, it may have turned. */
+export function dueLine(came: number | undefined, answer: Overhead, say: Speaking): string | null {
+  const { t, now } = say;
+  if (!came || !(isRecent(answer, now) ? !!answer.near && now - came <= STAYS_SEEN_MS : now - came <= STAYS_MS)) return null;
+  return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
+}
+
 /**
- * What a page under a storm warning says of the storm when the tracking has no arrival for it, from the last answer:
- * `tracksAt` (0 for never) and whether asking again fails. All of it is decided here. `warned`: minutes until the warned
- * storm is here, by the warning (`warningArrival`): that is what the warning is about, so nothing else ever takes its
- * place, only a sentence beside it; unless it's due so soon that it is the storm overhead itself (`SAME_MIN`). `came`: when one
- * was due here that has left the tracking since (0 for none): nobody saw it arrive, it may have turned.
+ * What a page under a storm warning says of the storm when the tracking has no arrival for it, from the last answer.
+ * All of it is decided here. `warned`: minutes until the warned storm is here, by the warning (`warningArrival`): that
+ * is what the warning is about, so nothing else ever takes its place, only a sentence beside it; unless it's the storm
+ * overhead itself (`same`, or due within `SAME_MIN`). `came`: when one was due here that has left the tracking since (0
+ * for none). `wasOver`: when one was last known to be overhead, while no new answer has said that it's gone.
  */
-export function noArrivalLine(say: Speaking, { came, warned, ...answer }: Overhead & { came?: number; warned?: number | null }): string {
+export function noArrivalLine(say: Speaking, { came, warned, same, wasOver, ...answer }: Overhead & { came?: number; warned?: number | null; same?: boolean; wasOver?: number }): string {
   const { t, now } = say;
   const { tracksAt, failing } = answer;
   const late = failing || now - tracksAt > TRACKS_DUE_MS;
   const here = overheadNow(answer, now);
   if (warned != null) {
-    if (warned > SAME_MIN) return [warningArrivalLine(warned, say), here && overheadLine(here, warned, say)].filter(Boolean).join(" ");
-    if (here !== "surely") return warningArrivalLine(warned, say);
+    const itself = same || warned <= SAME_MIN;
+    if (!itself) return [warningArrivalLine(warned, say), here ? overheadLine(here, true, say) : wasOver && lostLine(wasOver, say)].filter(Boolean).join(" ");
+    if (here !== "surely" && !wasOver) return warningArrivalLine(warned, say);
   }
-  if (here) return overheadLine(here, null, say);
-  if (came && (isRecent(answer, now) ? !!answer.near && now - came <= STAYS_SEEN_MS : now - came <= STAYS_MS)) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
+  if (here) return overheadLine(here, false, say);
+  if (wasOver) return lostLine(wasOver, say);
+  const due = dueLine(came, answer, say);
+  if (due) return due;
   if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
   return late ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
 }
+
+/** Whether the storm overhead is the one a warning is about: the warning's spot, moved on to now, lies close to it. */
+export const isWarned = (a: Pick<WeatherAlert, "motion">, overAt: readonly LatLon[], now: number): boolean => !!a.motion && warnedSpots(a.motion, now).some((p) => overAt.some((q) => haversineKm(p, q) <= SAME_STORM_KM));
 
 /**
  * In how many minutes a warning's storm is here, when the warning itself says where it's going: the radar's map draws
@@ -582,7 +613,7 @@ export interface OpeningInput {
   passing?: readonly PassingStorm[];
   /** Rotating ones that don't lead, and are in the storm tracking. */
   turning?: readonly (IncomingStorm | PassingStorm)[];
-  /** A strong storm is, or may be, over the place now (`overheadNow`). */
+  /** A strong storm is or may be over the place or near it, or was when it was last seen: no calm sky, whatever else is known. */
   overhead?: boolean;
   /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
   lookingBack?: boolean;
