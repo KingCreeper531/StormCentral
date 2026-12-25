@@ -14,6 +14,7 @@ Counted once, 2026-12-25, with nothing changed since the rules (282 times; all l
 - **For the next hour LightningCast is as good as ours,** as far as these days can tell. Ours is ahead only for the question it was made for. **So not "better than LightningCast".** Ours was narrowly ahead in S on the open days; that didn't hold here.
 - By day (18 to 22 UTC) the 60-minute questions are level: S -1.5 [-3.9 to 1.0], M -0.5 [-4.1 to 3.0]. By night (02 and 04 UTC) ours is ahead in S, +5.6 [2.6 to 9.3]; in M +3.1 [-1.0 to 7.9] shows nothing.
 - In A beside them, same days: the MRMS chance 20.1 [18.5 to 21.8], moved along 32.0 [29.0 to 35.0].
+- **Places with no flash within 25 km yet** are only 22 of 100 in A (19,887 of 89,231), and there most are missed by everybody: ours 19.0 [14.5 to 24.5], LightningCast 12.1 [9.3 to 14.9], the moved chance 9.6 [6.7 to 12.4]. The 44 of 100 is mostly lightning that spreads, not lightning that begins.
 - Our side had been counted on these days before (`RESULT.md`), LightningCast not. The numbers differ a little from there because the days and times differ.
 
 ## On the 37 open days (counted 2026-12-25 03:59 UTC, 208 times; all lines in `cast-open-days.txt`)
