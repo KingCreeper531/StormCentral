@@ -35,11 +35,12 @@ async function code(spanish) {
   const { outputFiles } = await build({
     entryPoints: [path.join(root, "src/lifeboat/main.ts")],
     bundle: true, format: "iife", minify: true, charset: "utf8", write: false, logLevel: "warning",
-    // Phones from 2019 on: iOS 13, Android's own browser of that year.
+    // Phones from 2018 on: iOS 12, Android's own browser of that year. What they lack is in src/lifeboat/old-phones.ts.
     target: "es2018",
     plugins: [roughly],
     alias: { "@": path.join(root, "src") },
-    define: { __SPANISH__: JSON.stringify(spanish), "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
+    // `globalThis` is one of them.
+    define: { globalThis: "window", __SPANISH__: JSON.stringify(spanish), "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
   });
   return outputFiles[0].text;
 }

@@ -83,6 +83,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   useLayoutEffect(restoreBootTheme, []);
+  useLayoutEffect(() => window.__started?.(), []); // lib/not-started
 
   useEffect(() => putRightAtTheBorder(queryClient), [queryClient]);
 

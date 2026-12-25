@@ -2,6 +2,7 @@ package io.github.kingcreeper531.stormcentral;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -388,7 +389,7 @@ final class WeatherWidgetData {
         int code = googleCode(cond == null ? null : cond.optString("type", null));
         now.put("code", code);
         String text = cond == null || cond.optJSONObject("description") == null ? null : cond.getJSONObject("description").optString("text", null);
-        if (text == null || text.isEmpty()) text = conditionText(context, code);
+        if (text == null || text.isEmpty()) text = conditionText(speaking(context), code);
         if (text != null) now.put("text", text);
         now.put("isDay", current.optBoolean("isDaytime", true));
         long t = parseIso(string(current, "currentTime"));
@@ -486,7 +487,7 @@ final class WeatherWidgetData {
         JSONObject now = new JSONObject();
         now.put("tempC", round1(tempC));
         if (code >= 0) now.put("code", code);
-        String text = conditionText(context, code);
+        String text = conditionText(speaking(context), code);
         if (text != null) now.put("text", text);
         JSONObject daily = body.optJSONObject("daily");
         double hi = first(daily, "temperature_2m_max");
@@ -693,10 +694,34 @@ final class WeatherWidgetData {
         return IsoTime.parse(s);
     }
 
+    /**
+     * The context the widgets are drawn with: in the app's language, which needn't be the phone's. Else the warning's name
+     * would be Spanish and the "until 8:15 PM" after it English. The phone's region stays, and its dark mode.
+     */
+    static Context speaking(Context context) {
+        try {
+            Configuration phone = context.getResources().getConfiguration();
+            String app = Lang.spanish(AlertsWorker.readConfig(context)) ? "es" : "en";
+            Locale now = phone.getLocales().get(0);
+            if (app.equals(now.getLanguage())) return context;
+            Configuration own = new Configuration(phone);
+            own.setLocale(new Locale(app, now.getCountry()));
+            return context.createConfigurationContext(own);
+        } catch (RuntimeException e) {
+            // Two languages in one line are better than no widget.
+            return context;
+        }
+    }
+
+    /** The language {@code context} speaks ({@link #speaking}). */
+    private static Locale locale(Context context) {
+        return context.getResources().getConfiguration().getLocales().get(0);
+    }
+
     /** "3 PM" or "15:00" in the device's zone, following the app's clock setting. */
     static String formatHour(Context context, long millis) {
         String pattern = use24Hour(context) ? "HH:mm" : "h a";
-        return new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date(millis));
+        return new SimpleDateFormat(pattern, locale(context)).format(new Date(millis));
     }
 
     /** Today's date on the device ("2026-10-07"), to compare with "days" dates. */
@@ -705,12 +730,12 @@ final class WeatherWidgetData {
     }
 
     /** Short weekday ("Thu") for a "yyyy-MM-dd" date, or null when unreadable. */
-    static String weekday(String date) {
+    static String weekday(Context context, String date) {
         try {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
             in.setLenient(false);
             Date d = in.parse(date);
-            return d == null ? null : new SimpleDateFormat("EEE", Locale.getDefault()).format(d);
+            return d == null ? null : new SimpleDateFormat("EEE", locale(context)).format(d);
         } catch (java.text.ParseException e) {
             return null;
         }
@@ -728,7 +753,7 @@ final class WeatherWidgetData {
      * weekday in front when it is not today ("Thu 3:12 PM").
      */
     static String formatTime(Context context, long millis, long nowMs) {
-        String day = dayUnlessToday(millis, nowMs);
+        String day = dayUnlessToday(context, millis, nowMs);
         return day == null ? clock(context, millis) : context.getString(R.string.widget_day_time, day, clock(context, millis));
     }
 
@@ -740,17 +765,17 @@ final class WeatherWidgetData {
         String time = clock(context, millis);
         boolean one = time.matches("0?1\\D.*");
         String at = context.getString(one ? R.string.widget_at_one : R.string.widget_at, time);
-        String day = dayUnlessToday(millis, nowMs);
+        String day = dayUnlessToday(context, millis, nowMs);
         return day == null ? at : context.getString(R.string.widget_day_at, day, at);
     }
 
     /** "3:12 PM" in the device's zone and the app's 12/24-hour setting. */
     private static String clock(Context context, long millis) {
-        return new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date(millis));
+        return new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", locale(context)).format(new Date(millis));
     }
 
     /** The weekday in the device's zone ("Thu"), or null when it's today. */
-    private static String dayUnlessToday(long millis, long nowMs) {
+    private static String dayUnlessToday(Context context, long millis, long nowMs) {
         Calendar then = Calendar.getInstance();
         then.setTimeInMillis(millis);
         Calendar today = Calendar.getInstance();
@@ -759,6 +784,6 @@ final class WeatherWidgetData {
                 && then.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) {
             return null;
         }
-        return android.text.format.DateFormat.format("EEE", new Date(millis)).toString();
+        return new SimpleDateFormat("EEE", locale(context)).format(new Date(millis));
     }
 }
