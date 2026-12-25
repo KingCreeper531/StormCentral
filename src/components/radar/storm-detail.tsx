@@ -500,7 +500,7 @@ export function StormCellList({
                 <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">{sentence(where(c))}</span>
                 <span className="block truncate text-xs leading-[1.125rem] text-ink-3 tabular">
                   {c.radar} {c.stormId}
-                  {c.maxHailIn && c.maxHailIn >= 0.5 ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : ""}
+                  {c.maxHailIn && c.maxHailIn >= 0.5 ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : hailUnseen(c) ? ` · ${t("too far from the radar to tell hail")}` : ""}
                 </span>
               </span>
               {eta != null && (
