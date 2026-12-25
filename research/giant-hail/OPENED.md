@@ -8,4 +8,4 @@ Opened once, 2026-12-25, with the rules of commit e3e32505 (`PLAN.md`, "The fina
 From here on no rule, no sign and no choice of storms changes. If a program breaks, only the break is mended, and it's written down here.
 
 ## Mended after opening
-Nothing so far.
+No program had to be mended. One line of `closed.sh` went in with the opening itself, after e3e32505 and before the run: `set -eo pipefail` instead of `set -e`, so that a failing step stops the run. It changes no number.
