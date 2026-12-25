@@ -46,6 +46,19 @@ Whole days replayed as if live with path 1's own learned files (tornado-tables, 
 - Path 1's file has 44 rows more, all of them outside the 24 hours.
 - The older shared table (`net`) differs from both for about a third of the looks. Path 1 says that it picked its scans with other tables; not checked here.
 
+**The candidate, idea 6** (`both-places.json`: map at both places, measured rotation, trees), the same three days, the biggest one in one piece, against `../tornado-ai/both-places/three-days/final-model.csv.gz`:
+
+| Day | Rows of path 1 inside the day | Live | Final chance the same to 0.001 | Largest difference |
+|---|---|---|---|---|
+| 2023-03-31 | 10,673 | 10,673 | 99.6 of 100 | 0.048 |
+| 2023-07-08 | 1,195 | 1,195 | 99.4 of 100 | 0.007 |
+| 2023-01-26 | 0 | 0 | | |
+
+- On the biggest day 1 of about 1,020 rows lies on the other side of the strong level (0.25), none at the weaker one (0.189).
+- 39 rows differ there, nearly all at seven storms within 40 minutes after midnight UTC. Both sides chose the same 1,098 scans and the same Level III files for them, so it isn't the date. Unexplained; perhaps which of two storms close together a cut-out is centred on.
+- Peak memory: loop 791 MB, decoder 468 MB. 6.9 GB over the line, 3.4 seconds a file, at most 14.2.
+- net-line replayed again with this version of the loop: as before, all 1,151 rows of the middle day the same.
+
 ## A replay on another machine
 ```
 pip install numpy pandas pyarrow lightgbm onnxruntime shapely orjson requests scikit-learn
