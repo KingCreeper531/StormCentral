@@ -154,41 +154,52 @@ public class NightRulesTest {
         assertEquals(3, NightRules.level(tagged(tornado("NEW", ends), "tornadoDamageThreat", "CATASTROPHIC"), 35.5, -97.5), 0);
     }
 
-    /** From the texts of the National Weather Service in 2021, 2024 and 2025. */
+    /**
+     * Told at 9 PM as considerable, and at 11 PM the words are all there is: those of the Austin/San Antonio office for the
+     * Kerrville area, July 4, 2025; the times are made up. The declared one still rings after that.
+     */
     @Test
-    public void takesNoEmergencyForItsOwnThatIsOnlyMentioned() throws Exception {
+    public void ringsForAnEmergencyThatComesAsAnUpdateByItsWordsOnly() throws Exception {
         String ends = "2026-05-19T03:00:00-05:00";
-        for (String says : new String[] {
-                "Major flooding will be likely along and near Mountain Island Lake and a Flash Flood\nEmergency will be issued.",
-                "Major flooding will be likely along and near Lake Lure and a Flash Flood Emergency may be issued.",
-                "Moderate to Major flooding will be likely along and near Lake James and a Flash Flood Emergency may be issued very soon.",
-                "Note that a flash flood emergency remains in place for Mitchell and Avery Counties for extensive catastrophic flooding",
-                "Notably, a flash flood emergency remains in effect for Jackson County, where emergency management has reported catastrophic impacts",
-                "Catastrophic flash flooding is possible and may need a Flash Flood Emergency to follow up if conditions worsen.",
-                "Kerrville-Schreiner Park and Cypress Creek.\n\nA Flash Flood Emergency remains in effect for areas along the Guadalupe River.",
-                "The flash flood emergency has been cancelled.", "...FLASH FLOOD EMERGENCY FOR HAYWOOD COUNTY IS CANCELLED..."}) {
-            assertEquals(says, "", NightRules.kind(flood("NEW", ends).put("description", says)));
-            assertEquals(says, "", NightRules.kind(tagged(flood("NEW", ends), "flashFloodDamageThreat", "CONSIDERABLE").put("description", says)));
-        }
-        for (String says : new String[] {
-                "...FLASH FLOOD EMERGENCY FOR SWANNANOA RIVER VALLEY BELOW NORTH FORK RESERVOIR...",
-                "This is a FLASH FLOOD EMERGENCY for Kerrville. This is a PARTICULARLY\nDANGEROUS SITUATION. SEEK HIGHER GROUND NOW!", "This is a FLASH FLOOD\nEMERGENCY for Roswell",
-                // Charleston, September 27, 2024: declared in the words, and tagged only as considerable.
-                "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA.\n\nEmergency management reported thunderstorms producing heavy rain"}) {
-            assertEquals(says, "flood", NightRules.kind(tagged(flood("NEW", ends), "flashFloodDamageThreat", "CONSIDERABLE").put("description", says)));
-            assertEquals(says, "flood", NightRules.kind(flood("NEW", ends).put("description", says)));
-        }
-        JSONObject headline = flood("NEW", ends);
-        headline.getJSONObject("parameters").put("NWSheadline", new JSONArray().put("FLASH FLOOD EMERGENCY FOR ROSWELL"));
-        assertEquals("flood", NightRules.kind(headline));
-
-        assertEquals("", NightRules.kind(warning("Severe Thunderstorm Warning", "", ends).put("description", "The tornado emergency has been cancelled.")));
-        assertEquals("tornado", NightRules.kind(warning("Severe Weather Statement", "", ends).put("description", "...TORNADO EMERGENCY FOR EARLINGTON and AFTON, KY...")));
-        // A tornado warning rings either way, but only its own emergency is called one.
+        long nine = IsoTime.parse("2026-05-18T21:00:00-05:00");
         Night night = new Night();
-        night.check(NOW, NOW, tornado("NEW", ends).put("description", "A tornado emergency remains in effect for Benton."));
+        JSONObject told = tagged(flood("NEW", ends), "flashFloodDamageThreat", "CONSIDERABLE").put("description", "Flash flooding is ongoing.");
+        night.check(nine, nine, told);
+        assertEquals(0, night.rang);
+        JSONObject words = tagged(flood("CON", ends), "flashFloodDamageThreat", "CONSIDERABLE").put("description", "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.");
+        night.check(nine + 120 * MINUTE, nine + 120 * MINUTE, words);
+        assertEquals(1, night.rang);
+        assertEquals("Flash Flood Emergency: Home", night.title(nine + 120 * MINUTE));
+        night.awake();
+        night.check(nine + 130 * MINUTE, nine + 130 * MINUTE, words);
+        assertEquals("not at every update", 1, night.rang);
+        JSONObject declared = tagged(flood("CON", ends), "flashFloodDamageThreat", "CATASTROPHIC");
+        night.check(nine + 140 * MINUTE, nine + 140 * MINUTE, declared);
+        assertEquals(2, night.rang);
+        night.awake();
+        night.check(nine + 150 * MINUTE, nine + 150 * MINUTE, words);
+        night.check(nine + 160 * MINUTE, nine + 160 * MINUTE, declared);
+        assertEquals(2, night.rang);
+    }
+
+    /** From the texts of the National Weather Service. */
+    @Test
+    public void ringsForWhatTheWordsCallAnEmergency() throws Exception {
+        String ends = "2026-05-19T03:00:00-05:00";
+        JSONArray texts = WarningRulesTest.checks("emergency-checks.json").getJSONArray("texts");
+        for (int i = 0; i < texts.length(); i++) {
+            JSONObject t = texts.getJSONObject(i);
+            if (t.getString("event").equals("Tornado Warning")) continue;
+            JSONObject props = tagged(warning(t.getString("event"), "", ends), "flashFloodDamageThreat", "CONSIDERABLE").put("description", t.optString("description"));
+            if (t.has("NWSheadline")) props.getJSONObject("parameters").put("NWSheadline", new JSONArray().put(t.getString("NWSheadline")));
+            assertEquals(t.toString(), t.getString("is"), NightRules.kind(props));
+        }
+
+        // A tornado warning rings either way, but only an emergency is called one.
+        Night night = new Night();
+        night.check(NOW, NOW, tornado("NEW", ends).put("description", "The tornado emergency for Benton has been cancelled."));
         assertEquals("Tornado Warning: Home", night.title(NOW));
-        // Its own one comes after that, and rings again.
+        // One comes after that, and rings again.
         night.awake();
         night.check(NOW + MINUTE, NOW + MINUTE, tagged(tornado("CON", ends), "tornadoDamageThreat", "CATASTROPHIC").put("description", "...TORNADO EMERGENCY FOR Mayfield..."));
         assertEquals("Tornado Emergency: Home", night.title(NOW));

@@ -7,6 +7,7 @@
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
 import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
+import { gunzipSmall } from "./inflate";
 import { closer } from "./mvt";
 import { findEntry, readEntries, readHeader, START_BYTES, tileId, type Entry } from "./pmtiles";
 
@@ -52,6 +53,8 @@ export interface Setup {
   /** The address of CARTO's tiles, with {z}, {x} and {y}. It changes with their versions, so it's asked for when it's needed. */
   carto: (signal: AbortSignal) => Promise<string>;
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
+  /** A file that was asked for before this was there, by its path: each is handed over once. Null: it didn't come. */
+  early?: (path: string) => Promise<ArrayBuffer | null> | undefined;
   now?: () => number;
   note?: Note;
   shelf?: Shelf;
@@ -77,9 +80,20 @@ function whole(data: ArrayBuffer, what: string): ArrayBuffer {
   return data;
 }
 
+/** Up to so many bytes, packed, a tile is taken in one piece and unpacked at once (./inflate): a few thousandths of a second. */
+const SMALL = 48_000;
+/** A tile that small holds no more than this. */
+const SMALL_HOLDS = 600_000;
+
 async function unpack(data: ArrayBuffer): Promise<ArrayBuffer> {
   const b = new Uint8Array(data, 0, Math.min(2, data.byteLength));
   if (b[0] !== 0x1f || b[1] !== 0x8b) return data;
+  if (data.byteLength <= SMALL)
+    try {
+      return gunzipSmall(new Uint8Array(data), SMALL_HOLDS).buffer;
+    } catch {
+      // The browser has the last word on it.
+    }
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 
@@ -167,7 +181,8 @@ export class OwnTiles {
   /** What an answer holds, noting that it's coming in: a large tile on a thin line may take long. */
   private async body(res: Response): Promise<ArrayBuffer> {
     this.lastHeard = this.now();
-    if (!res.body) return res.arrayBuffer();
+    const length = Number(res.headers.get("content-length"));
+    if (!res.body || (length > 0 && length <= SMALL)) return res.arrayBuffer();
     const parts: Uint8Array<ArrayBuffer>[] = [];
     for (const reader = res.body.getReader(); ; ) {
       const { done, value } = await reader.read();
@@ -326,7 +341,9 @@ export class OwnTiles {
       this.lastCame = this.now();
       return unpack(data);
     };
-    const data = await ask({});
+    const early = await this.setup.early?.(path);
+    if (early) this.lastHeard = this.lastCame = this.now();
+    const data = early ? await unpack(early) : await ask({});
     try {
       return whole(data, path);
     } catch {

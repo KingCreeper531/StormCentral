@@ -42,7 +42,7 @@ const NOW = Date.parse("2026-05-21T01:00:00Z");
 const tornado = (area: string) => ({ id: area, event: "Tornado Warning", headline: `For ${area} County`, tags: [], sent: "2026-05-20T19:50:00-05:00", expires: "2026-05-20T20:32:00-05:00", ends: "2026-05-20T20:32:00-05:00", areaDesc: area, description: "", rank: 90 }) as unknown as WeatherAlert;
 
 /** One visit with what the device has from the last one: whose the place is, and whether they're still asked, before and after `then`. */
-async function visit(then?: (alerts: { setState: (s: object) => void }, close: () => void, app: typeof App) => void) {
+async function visit(then?: (alerts: { setState: (s: object) => void }, close: () => void, app: typeof App, notifyMe: (on: boolean) => void) => void) {
   vi.resetModules();
   const page = barePage();
   Object.assign(window, { localStorage, location: { search: "" }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), dispatchEvent() {} });
@@ -51,6 +51,7 @@ async function visit(then?: (alerts: { setState: (s: object) => void }, close: (
   const { useAppStore } = await import("@/store/app-store");
   const { useAlertsStore } = await import("@/store/alerts-store");
   const { useWatchConfig } = await import("@/components/alerts/alert-checks");
+  const { notifyMe } = await import("@/components/alerts/notify-me");
   const { checkWarnings } = await import("@/lib/alerting/engine");
   const { watchedPlaces } = await import("@/lib/alerting/watch");
   const { askForPlace, isExample } = await import("@/lib/first-visit");
@@ -67,7 +68,7 @@ async function visit(then?: (alerts: { setState: (s: object) => void }, close: (
   const root = createRoot(page);
   await act(async () => root.render(createElement(Providers, null, createElement(Watching))));
   const start = says();
-  if (then) await act(async () => then(useAlertsStore, () => useAppStore.getState().setPlaceAsked(), useAppStore));
+  if (then) await act(async () => then(useAlertsStore, () => useAppStore.getState().setPlaceAsked(), useAppStore, notifyMe));
   const end = says();
   await checkWarnings(cfg!, {
     now: () => NOW,
@@ -149,8 +150,8 @@ describe("the place of somebody who comes back with settings from before", () =>
   it("until they switch notifications off: switched on again, they need a place", async () => {
     store("stormcentral:v1", { location: NORMAN });
     store("stormcentral:alerts:v1", on);
-    await visit((alerts) => alerts.setState({ settings: { ...on.settings, enabled: false } }));
-    await visit((alerts) => alerts.setState({ settings: on.settings }));
+    await visit((_, __, ___, notifyMe) => notifyMe(false));
+    await visit((_, __, ___, notifyMe) => notifyMe(true));
     await visit();
     expect([watched, shown]).toEqual([[], []]);
   });

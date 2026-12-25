@@ -2,7 +2,8 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import { skyPhase, sunPosition } from "@/lib/astro/sun";
+import { sunPosition } from "@/lib/astro/sun";
+import { skyPhase } from "@/lib/astro/sun-day";
 import { describeCode } from "@/lib/weather/wmo";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";

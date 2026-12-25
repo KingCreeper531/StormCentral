@@ -503,11 +503,30 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   :is(header, nav)[data-chrome] svg {
     color: inherit !important;
   }
+  /* The browser puts a ground behind words. A large number's is taller than its row, and lay over the line under it. */
+  .display-num {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
   /* The map keeps its colours, so its words and signs do too, and so do the colour keys and swatches that explain it. */
   .maplibregl-marker,
   [aria-hidden][style*="background"],
-  [aria-hidden] > [style*="background"] {
+  [aria-hidden] > [style*="background"],
+  [aria-pressed][style*="background"] {
     forced-color-adjust: none;
+  }
+  /* A second warning's row, or major flooding's: its orange or red is gone, so its frame is thicker than its neighbours'. */
+  [data-warning-line]:is(.bg-warn-2, .bg-urgent-2) {
+    border: 3px solid CanvasText;
+  }
+  /* A pressed button or the picked row of a list is told by its ground and its border's colour, and both are gone. The focus ring wins over this. */
+  :where([aria-pressed="true"], [aria-current="true"]) {
+    outline: 2px solid CanvasText;
+    outline-offset: -4px;
+  }
+  /* A colour to draw with: around it, not on it. */
+  :where([aria-pressed="true"][style*="background"]) {
+    outline-offset: 0;
   }
 }
 

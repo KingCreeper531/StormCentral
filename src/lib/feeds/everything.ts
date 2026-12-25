@@ -2,7 +2,7 @@
  * What stands in for a place's own list of alerts when the weather service refuses the question (`placeList`, which
  * feeds/alerts.ts asks). Only our server needs it, so it isn't in the code every page starts with.
  */
-import { knownAbroad } from "../abroad";
+import { knownAbroad } from "../abroad-words";
 import { inNationalList, readable, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse, WeatherAlert } from "../api/types";

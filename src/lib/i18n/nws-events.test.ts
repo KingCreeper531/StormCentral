@@ -10,6 +10,10 @@ describe("NWS event names in Spanish", () => {
     expect(POLYGON_EVENTS.filter((e) => !EVENTS[e])).toEqual([]);
   });
 
+  it("have the rare ones too, a dam's break above all", () => {
+    for (const e of ["Dam Break Emergency", "Child Abduction Emergency", "Blue Alert", "Low Water Advisory", "Thunderstorm Warning", "Hazardous Weather Outlook", "Hydrologic Outlook", "Short Term Forecast", "Administrative Message"]) expect(EVENTS[e], e).toBeTruthy();
+  });
+
   it("are the same in the Android notifications", () => {
     const java = readFileSync("android/app/src/main/java/io/github/kingcreeper531/stormcentral/Lang.java", "utf8");
     const list = java.slice(java.indexOf("EVENTS = new HashMap"), java.indexOf("EVENTS.put"));

@@ -197,7 +197,7 @@ const OUTSIDE_FLOOD = "In a mobile home or outdoors: go to the closest sturdy bu
 
 const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
 
-type Named = Pick<WeatherAlert, "event" | "category" | "tags">;
+type Named = Pick<WeatherAlert, "event" | "category" | "tags" | "advice">;
 const isEmergency = (a: Pick<WeatherAlert, "tags">) => a.tags.some((tag) => / EMERGENCY$/.test(tag));
 
 /**
@@ -206,6 +206,7 @@ const isEmergency = (a: Pick<WeatherAlert, "tags">) => a.tags.some((tag) => / EM
  * A tornado watch is a watch: nobody has to take cover for one.
  */
 export function warningKind(a: Named): WarningKind {
+  if (a.advice?.kind) return a.advice.kind;
   const category = categoryOf(a);
   // An emergency can also be sent as a statement updating the warning.
   if (a.tags.includes("TORNADO EMERGENCY")) return "tornado";
@@ -242,6 +243,7 @@ export const toCover = (a: Parameters<typeof warningKind>[0]): boolean => ["torn
  * long flood warnings among them).
  */
 export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">): SlabLevel | null {
+  if (a.advice) return a.advice.level;
   if (NOT_A_WARNING_OFFICE.has(a.source)) return null;
   const category = categoryOf(a);
   // A tornado watch can be a "particularly dangerous situation" too, and is still a watch.
@@ -261,11 +263,13 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
 /** Storms are likely in the hours to come, whatever a forecast has for the place. In Android: `WarningRules.watches`. */
 export const isStormWatch = (a: Pick<WeatherAlert, "event">) => /^(tornado|severe thunderstorm) watch$/i.test(a.event);
 
+/** Canada's come with their own, by its colors. */
+const adviceOf = (a: Named): Advice => a.advice ?? ADVICE[warningKind(a)];
+
 /** What to do, in a few words: "Take cover now", "Move indoors now". Red warnings about wind, hail or tornadoes all say to take cover. */
 export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, t: Translator): string {
-  const kind = warningKind(a);
-  if (kind === "thunderstorm" && slabLevel(a) === "red") return t(ADVICE.tornado.action);
-  return t(ADVICE[kind].action);
+  if (warningKind(a) === "thunderstorm" && slabLevel(a) === "red") return t(ADVICE.tornado.action);
+  return t(adviceOf(a).action);
 }
 
 /** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
@@ -411,7 +415,7 @@ export interface Instruction {
  */
 export function shortInstruction(a: WeatherAlert, t: Translator): Instruction {
   const kind = warningKind(a);
-  const ours: Instruction = { text: t(ADVICE[kind].short), credit: null };
+  const ours: Instruction = { text: t(adviceOf(a).short), credit: null };
   if (!readable(a, t)) return ours;
   const action = bare(actionFor(a, t));
   const all = officialText(a.instruction)
@@ -459,7 +463,7 @@ export interface WhatToDoStep extends Instruction {
  * sentence appears once, in the most particular step it fits.
  */
 export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): WhatToDoStep[] {
-  const { steps } = ADVICE[warningKind(a)];
+  const { steps } = adviceOf(a);
   const said = readable(a, t)
     ? officialText(a.instruction)
         .flat()

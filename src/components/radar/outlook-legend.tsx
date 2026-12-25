@@ -12,18 +12,11 @@ const TITLE: Record<OutlookKind, string> = {
 };
 
 /**
- * Legend names: the 1–5 level number is shown beside them. Shown through
- * `categoryLabel`: the levels are keyed lowercase ("high" is a level here,
- * not a High temperature).
+ * "Enhanced risk" without its "risk": the 1–5 level number is shown beside it. Taken from the whole name, as the
+ * Weather Service's Spanish names are its own ("Moderate risk" is "Riesgo alto"). And
+ * "Tormentas" alone: "Tormentas eléctricas" is cut there.
  */
-const CATEGORY_LABEL: Record<SpcCategory, string> = {
-  TSTM: "Thunderstorms",
-  MRGL: "Marginal",
-  SLGT: "Slight",
-  ENH: "Enhanced",
-  MDT: "Moderate",
-  HIGH: "High",
-};
+const shortName = (name: string) => sentence(name.replace(/^Riesgo | risk$| eléctricas$/, ""));
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -67,7 +60,7 @@ export function OutlookLegend({
   const t = useT();
   const fmt = useFormat();
   const probabilistic = kind !== "categorical";
-  const categoryLabel = (code: SpcCategory) => (code === "TSTM" ? t(CATEGORY_LABEL[code]) : sentence(t(CATEGORY_LABEL[code].toLowerCase())));
+  const categoryLabel = (code: SpcCategory) => shortName(t(code === "TSTM" ? "Thunderstorms" : SPC_CATEGORICAL[code].name));
 
   // Probability steps present today, with SPC's colours from the data.
   const steps = new Map<string, { pct: number; fill: string }>();

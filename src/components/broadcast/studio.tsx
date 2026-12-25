@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSize } from "@/hooks/use-height";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { arrowOver } from "@/lib/broadcast/estimate";
 import { airFormat, COVERED_BELOW } from "@/lib/broadcast/layout";
 import { nearestFrame, zoomBy } from "@/lib/broadcast/scenes";
 import { isDarkBasemap, resolveBasemap } from "@/lib/map/style";
@@ -22,6 +23,7 @@ import { NOTHING_SHARED, useAirShared } from "./air-shared";
 import { airScale, isThere, usePicture } from "./picture-window";
 import { useDeskUi } from "./desk-ui";
 import { useAir, useAirParts } from "./use-air";
+import { useFurtherOut } from "./use-air-camera";
 import { useSceneFlight } from "./use-scenes";
 import { SickRadarWatch } from "./sick-on-air";
 
@@ -97,7 +99,9 @@ export function AirStudio({ asleep = false, children }: { /** Nobody sees the ma
   const out = useRef(0);
   const mirrors = useMirrors();
   // Fading from scan to scan draws the map many times a second. Viewers see it in their window; the small one beside the controls only changes over, so two maps cost little more than one.
-  const options = mirrors ? { ...data.loopOptions, crossfade: false } : data.loopOptions;
+  // While a warning leads, its arrow and "any minute" are about now: the hours ahead only come when somebody picks one.
+  const leads = useAirShared((s) => s.lead != null);
+  const options = { ...data.loopOptions, playsTo: leads ? ("now" as const) : null, ...(mirrors && { crossfade: false }) };
   const value = useMemo<Studio>(() => ({ data, map, setMap, overlay, out, exporting, setExporting }), [data, map, exporting]);
   return (
     <LoopProvider options={options}>
@@ -139,7 +143,7 @@ export function AirMap({ preview = false, tours = true, below = 0 }: { preview?:
 }
 
 function Picture({ size, preview, tours, below }: { size: { width: number; height: number }; preview: boolean; tours: boolean; below: number }) {
-  const { data: d, map, setMap, overlay: overlayRef, out: outRef } = useStudio();
+  const { data: d, map, setMap, overlay: overlayRef, out: outRef, exporting } = useStudio();
   const { loop } = useLoop();
   const playing = useAirStore((s) => s.playing);
   const mirrors = useMirrors();
@@ -152,13 +156,9 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   // A smaller map shows as much as the picture by being further out.
   const { k } = airFormat(size.width, size.height);
   const out = preview ? zoomBy(k, airScale(news, tall)) : 0;
-  const was = useRef(out);
   useEffect(() => {
-    const by = out - was.current;
-    was.current = out;
     outRef.current = out;
-    if (map && Math.abs(by) > 0.002) map.jumpTo({ zoom: map.getZoom() + by });
-  }, [map, out, outRef]);
+  }, [out, outRef]);
 
   const scene = useSceneFlight({ map, out, tours, pictures: preview || tours });
   const { loc, placeName, radar } = d;
@@ -180,7 +180,10 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
     size,
     below,
     holds: !preview,
+    clip: exporting,
   });
+  const follow = useAirStore((s) => s.follow);
+  useFurtherOut({ map, out, leads: follow && !scene && !!lead?.geometry });
   useEffect(() => {
     overlayRef.current = overlay;
   }, [overlay, overlayRef]);
@@ -195,7 +198,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
     () => (taken ? { W, H, k: format.k, taken: JSON.parse(taken), floor: Math.min(H / W > 1.6 ? H * (1 - COVERED_BELOW) : H, H - below / format.k) } : null),
     [taken, W, H, format.k, below],
   );
-  const estimate = path && radar.showTracks;
+  const estimate = path && radar.showTracks && arrowOver(loop.drawn.frames[loop.drawn.index]);
   useEffect(() => {
     useAirShared.setState({ lead, motion: motion ?? null, named, warnings, state, nearby, scene: scene?.name ?? null, place: here, dark, estimate, archived, timeZone, now, frame });
   }, [lead, motion, named, warnings, state, nearby, scene?.name, here, dark, estimate, archived, timeZone, now, frame]);

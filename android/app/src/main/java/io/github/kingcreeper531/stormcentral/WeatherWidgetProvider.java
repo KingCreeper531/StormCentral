@@ -201,6 +201,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
      */
     @SuppressWarnings("deprecation") // Bundle.getParcelableArrayList(String): the typed one is API 33+
     static RemoteViews buildViews(Context context, JSONObject snapshot, Bundle options, long nowMs) {
+        context = WeatherWidgetData.speaking(context);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && options != null) {
             ArrayList<SizeF> sizes = null;
             try {
@@ -392,18 +393,22 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    /** "Tornado Warning until 3:12 PM", "Wind Advisory from Wed 6:00 AM" before it begins, or null when there is no alert or it has expired. */
+    /** "Tornado Warning until 3:12 PM", "Hurricane Warning until further notice", "Wind Advisory from Wed 6:00 AM" before it begins, or null when there is no alert or it has expired. */
     private static String alertText(Context context, JSONObject alert, long nowMs) {
         String event = WeatherWidgetData.string(alert, "event");
         if (event == null) return null;
         nowMs = WarningRules.widgetNow(alert, nowMs);
         long until = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "until"));
-        if (until == WeatherWidgetData.NO_TIME) return event; // no end time given
-        if (until <= nowMs) return null;
+        // Until further notice, and shown for a day after the list was last read.
+        long shown = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "open"));
+        boolean open = shown != WeatherWidgetData.NO_TIME;
+        if (until == WeatherWidgetData.NO_TIME && !open) return event; // no end time given
+        if ((open ? shown : until) <= nowMs) return null;
         long from = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "from"));
         if (from != WeatherWidgetData.NO_TIME && from > nowMs) {
             return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs));
         }
+        if (open) return context.getString(R.string.widget_alert_open, event);
         return context.getString(R.string.widget_alert_until,
                 event, WeatherWidgetData.formatWhen(context, until, nowMs));
     }

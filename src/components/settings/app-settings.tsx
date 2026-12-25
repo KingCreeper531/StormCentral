@@ -22,7 +22,8 @@ import { useSyncOn } from "@/hooks/use-settings-sync";
 import { useSoon } from "@/hooks/use-soon";
 import { MIN_MOVE_KM } from "@/lib/device-position";
 import { Button, buttonClass, TEXT_LINK } from "../ui/button";
-import { Skeleton, Toggle } from "../ui/misc";
+import { Skeleton } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { PartFailed } from "../ui/part-failed";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
@@ -357,11 +358,11 @@ function RadiusPanel() {
   const miles = useAppStore((s) => s.units.distance === "mi");
   const t = useT();
   const options = miles
-    ? RADIUS_MI.map((mi) => ({ value: Math.round(mi * 1.609344), label: `${mi} mi` }))
-    : RADIUS_KM.map((km) => ({ value: km, label: `${km} km` }));
+    ? RADIUS_MI.map((mi) => ({ value: Math.round(mi * 1.609344), label: `${mi}\u00a0mi` }))
+    : RADIUS_KM.map((km) => ({ value: km, label: `${km}\u00a0km` }));
   // The stored value may come from the other unit system: highlight the nearest choice.
   const current = options.reduce((best, o) => (Math.abs(o.value - radiusKm) < Math.abs(best.value - radiusKm) ? o : best)).value;
-  const gaugeCap = miles ? `${Math.round(MAX_GAUGE_RADIUS_KM / 1.609344)} mi` : `${MAX_GAUGE_RADIUS_KM} km`;
+  const gaugeCap = miles ? `${Math.round(MAX_GAUGE_RADIUS_KM / 1.609344)}\u00a0mi` : `${MAX_GAUGE_RADIUS_KM}\u00a0km`;
   return (
     <Section title={t("Search radius")} subtitle={t("How far to look for warnings, spotter reports and river gauges")}>
       <Segmented<number> ariaLabel={t("Search radius")} stretch size="sm" value={current} onChange={setRadiusKm} options={options} />

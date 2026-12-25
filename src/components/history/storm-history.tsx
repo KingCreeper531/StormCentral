@@ -6,19 +6,21 @@ import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-reac
 import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useStormHistory } from "@/hooks/queries";
+import { useStormHistory } from "@/hooks/later-queries";
 import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
-import { searchPlaces } from "@/lib/api/open-meteo";
+import { searchPlaces } from "@/lib/api/open-meteo-more";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
-import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
+import { placeName } from "@/lib/feeds/report-words";
+import { reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { getSite } from "@/lib/radar/site-utils";
+import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore, type AppLocation } from "@/store/app-store";
@@ -83,11 +85,11 @@ export function StormHistoryReport() {
       setDate(query.date);
     }
   }
-  useShowsPlace(isSame(place, location) ? null : place.label);
+  useShowsPlace(isSameSpot(place, location) ? null : place.label);
   // Another place's report doesn't stay under the new one's name. "Back" leads to it.
   const choose = (next: Choice) => {
     setPlace(next);
-    if (query && !isSame(next, query)) router.push(pathname, { scroll: false });
+    if (query && !isSameSpot(next, query)) router.push(pathname, { scroll: false });
   };
   // The search at the top selects a place for the whole app: then this page is about that one too. Not while the saved
   // settings come in, and moving along with My location doesn't take away what somebody looks up.
@@ -108,7 +110,7 @@ export function StormHistoryReport() {
     if (!at || at === document.body) box.current?.querySelector<HTMLElement>("[data-report]")?.focus({ preventScroll: true });
   }, [ready, query]);
   // Not for the moment either until the address has changed.
-  const shown = query && isSame(place, query) ? query : null;
+  const shown = query && isSameSpot(place, query) ? query : null;
   const told = !query ? null : history.isPending ? t("Loading…") : history.isError ? t("Couldn't load {what}.", { what: t("the storm history") }) : t("The report for {name} is ready.", { name: query.name });
   const openDay = (day: string) => {
     asked.current = true;
@@ -148,11 +150,10 @@ interface Choice {
   label: string;
   lat: number;
   lon: number;
+  country?: string;
 }
 
-const hereOf = (l: { name: string; lat: number; lon: number }): Choice => ({ key: "here", label: l.name, lat: l.lat, lon: l.lon });
-/** As near as the lists are asked for. */
-const isSame = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+const hereOf = (l: AppLocation): Choice => ({ key: "here", label: l.name, lat: l.lat, lon: l.lon, country: l.country });
 const choiceOf = (q: Query): Choice => ({ key: "q", label: q.name, lat: q.lat, lon: q.lon });
 
 function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice; setPlace: (p: Choice) => void; date: string; setDate: (d: string) => void; onSubmit: () => void }) {
@@ -208,6 +209,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
       label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ") + (r.beside ? ` (${t("near {place}", { place: r.beside })})` : ""),
       lat: r.lat,
       lon: r.lon,
+      country: r.countryCode,
     })),
   ];
   const state = searchState([places, ...(addressQuery ? [{ ...addresses, data: addresses.data?.matches }] : [])]);
@@ -347,12 +349,12 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
     year: "numeric",
   }).format(Date.parse(`${h.date}T12:00:00Z`));
   const metric = units.precip === "mm";
-  const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)} mm` : `${inches.toFixed(2)} in`);
+  const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)}\u00a0mm` : `${inches.toFixed(2)}\u00a0in`);
   const windText = (mph: number) => formatters(units).wind(mph * MPH_TO_MS);
   const miles = units.distance === "mi";
-  const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)} mi` : `${km.toFixed(1)} km`);
-  const near = miles ? `${Math.round(NEAR_KM / 1.609344)} mi` : `${NEAR_KM} km`;
-  const radius = miles ? `${REPORT_RADIUS_MI} mi` : `${Math.round(REPORT_RADIUS_MI * 1.609344)} km`;
+  const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)}\u00a0mi` : `${km.toFixed(1)}\u00a0km`);
+  const near = miles ? `${Math.round(NEAR_KM / 1.609344)}\u00a0mi` : `${NEAR_KM}\u00a0km`;
+  const radius = miles ? `${REPORT_RADIUS_MI}\u00a0mi` : `${Math.round(REPORT_RADIUS_MI * 1.609344)}\u00a0km`;
   const sizeName = (inches: number) => {
     const n = hailSizeName(inches);
     return n ? t(n) : null;

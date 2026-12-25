@@ -11,7 +11,8 @@ import { isFlashFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
 import { openWarningText, openWhatToDo } from "./sheet-store";
 
-const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
+/** A row's ground by how much it asks for. */
+export const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
 
 /**
  * One alert on one line: a second warning (dark red or orange) or a watch or
@@ -38,12 +39,12 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
         className,
       )}
     >
-      <AlertIcon event={row.alert.event} className={cn("size-5 shrink-0", inline && "max-[15rem]:hidden")} />
+      <AlertIcon event={row.alert.event} className="size-5 shrink-0 max-[15rem]:hidden" />
       <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", onPress ? "min-w-[min(10rem,calc(100%-2.5rem))]" : more ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
           {urgent && <span className="block font-medium text-pretty">{urgent}</span>}
-          {meaning && <span className={cn("block", onPress ? "font-[650] underline underline-offset-2" : "text-ink-2")}>{meaning}</span>}
+          {meaning && <span className={cn("block", onPress ? "font-[650] underline underline-offset-2" : !row.level && "text-ink-2")}>{meaning}</span>}
         </span>
         <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
       </button>
@@ -52,7 +53,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
           {t("Read it")}
         </button>
       ) : (
-        (more ?? <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />)
+        (more || <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 max-[15rem]:hidden print:hidden" aria-hidden />)
       )}
       {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
     </div>
@@ -70,12 +71,12 @@ export function ApproachingRow({ storm: { title, detail, note, alert } }: { stor
   if (!alert) return null;
   return (
     <div {...WARNING_LINE} className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
-      <Siren className="size-5 shrink-0 text-est" aria-hidden />
+      <Siren className="size-5 shrink-0 max-[15rem]:hidden text-est" aria-hidden />
       <button type="button" onClick={() => openWarningText(alert)} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2", COVER)}>
         <b className="font-semibold text-ink">{title}.</b> {detail} {note}
         <span className="sr-only"> {t("Read the full text")}</span>
       </button>
-      <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
+      <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 max-[15rem]:hidden print:hidden" aria-hidden />
     </div>
   );
 }
@@ -112,8 +113,8 @@ export function OtherAlerts({
   const inRow = inline && !!o.warning;
   const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
   const rest = rows.slice(shown);
-  // Under a warning that leads every line counts, and in the low bar there's only one.
-  const meaning = (r: Row) => (o.warning || inline ? null : alertMeaning(r.alert, say.now, t));
+  // Under a red warning every line counts, in the low bar there's only one, and one to act on says enough by its color.
+  const meaning = (r: Row) => (inline || slabLevel(r.alert) || o.warning?.level === "red" ? null : alertMeaning(r.alert, say.now, t));
   // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
   // Of a tornado what matters most stands there without the press.
   const cover = (r: Row) => {
@@ -136,11 +137,12 @@ export function OtherAlerts({
       </span>
     </button>
   );
+  const line = (r: Row, i = -1) => (
+    <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={i === shown - 1 && plus} {...(onPress && !i && !o.warning && { onPress, pressLabel })} {...act(r)} />
+  );
   return (
     <div className="[--focus-offset:-3px]">
-      {rows.slice(0, shown).map((r, i) => (
-        <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} {...act(r)} />
-      ))}
+      {rows.slice(0, shown).map(line)}
       {rest.length > 0 && (
         <>
           {!plus && (
@@ -154,9 +156,7 @@ export function OtherAlerts({
           )}
           {/* On paper all of them. */}
           <div id={id} className={cn(!open && "hidden print:block")}>
-            {rest.map((r) => (
-              <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} {...act(r)} />
-            ))}
+            {rest.map((r) => line(r))}
           </div>
         </>
       )}

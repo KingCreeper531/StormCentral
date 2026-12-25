@@ -19,7 +19,13 @@ A_DAY=4
 ask() { curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN$1"; }
 # The topic goes to curl through a pipe: every user here can read the command lines of all processes.
 send() { curl -sSf -m 10 -H "Title: Storm Central" -H "Priority: $1" -d "$2" -K <(printf 'url = "https://ntfy.sh/%s"\n' "$NTFY_TOPIC") >/dev/null; }
-get() { cat "$STATE/$1" 2>/dev/null || echo 0; }
+# (Left empty by a full disk or a power cut it counts as 0, as in failover.sh: a full disk is one of the troubles told.)
+get() {
+  local n
+  n=$(cat "$STATE/$1" 2>/dev/null)
+  [[ $n =~ ^[0-9]{1,12}$ ]] || n=0
+  echo "$((10#$n))"
+}
 
 # How many minutes in a row it has to be there first. (The weather service has been silent for five by then. A new forecast
 # server needs up to an hour for its first data, and a failed load is tried again after 15 minutes.)
@@ -30,7 +36,7 @@ words() {
     weather-refusing) echo "The weather service refuses some of our server's questions (too many). Some people get only part of the warnings." ;;
     clock) echo "The app server's clock is wrong by $clock_off seconds. The app corrects for it; put it right with: sudo timedatectl set-ntp true" ;;
     memory) echo "The app server is short of memory: less than a tenth is left." ;;
-    disk) echo "A disk on the app server is over 90 % full. At 100 % updates stop." ;;
+    disk) echo "A disk on the app server is over 90 % full. With less than 2 GB left, updates stop." ;;
     build) echo "The newest version of the app wouldn't build or start. The one before goes on running. Why: journalctl -u stormcentral-app-deploy" ;;
     forecast-old) echo "Our own forecast has no data from the last 9 hours. From 14 hours on the Weather Service's stands in instead. Why: journalctl -u stormcentral-forecast-loader" ;;
     forecast-load) echo "Loading our own forecast has failed for over half an hour. The last good one goes on. Why: journalctl -u stormcentral-forecast-loader" ;;
@@ -95,8 +101,8 @@ if [ -n "$gone" ]; then
 fi
 if [ -n "$new" ]; then
   today=$(date -u -d "@$now" +%F)
-  read -r day sent <<<"$(get day)"
-  [ "$day" = "$today" ] || sent=0
+  read -r day sent <<<"$(cat "$STATE/day" 2>/dev/null)"
+  [ "$day" = "$today" ] && [[ $sent =~ ^[0-9]$ ]] || sent=0
   if [ "${sent:-0}" -lt "$A_DAY" ]; then
     text=$(for t in $new; do words "$t"; done)
     [ "$sent" -lt $((A_DAY - 1)) ] || text+=$'\n'"That's the last new trouble told today."

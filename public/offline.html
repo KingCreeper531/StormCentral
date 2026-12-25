@@ -81,6 +81,9 @@
       button:active {
         background: #2b3c5e;
       }
+      #nws {
+        color: #b1bed5;
+      }
       a.primary {
         display: inline-flex;
         align-items: center;
@@ -109,7 +112,9 @@
       <img src="/icon.svg" alt="" />
       <h1 data-t="title">Can't reach Storm Central</h1>
       <p id="now" data-t="now">There may be a warning you can't see here. Use weather.gov, a weather radio or local TV.</p>
-      <a id="nws" class="primary" href="https://www.weather.gov/alerts" data-t="nws">Warnings on weather.gov</a>
+      <!-- On the website, which needs neither our server nor the backup (src/lifeboat). -->
+      <a id="lifeboat" class="primary" href="https://www.stormcentralwx.com/lifeboat" data-t="lifeboat">Official warnings for your place</a>
+      <a id="nws" href="https://www.weather.gov/alerts" data-t="nws">Warnings on weather.gov</a>
       <p data-t="body">Check your internet connection. If you use a VPN or a private DNS, it may be blocking the address.</p>
       <div class="actions">
         <button id="retry" type="button" data-t="retry">Try again</button>
@@ -132,6 +137,7 @@
               body: "Revisa tu conexión a internet. Si usas una VPN o un DNS privado, puede que esté bloqueando la dirección.",
               now: "Puede haber un aviso que aquí no se ve. Consulta weather.gov, una radio meteorológica o la televisión local.",
               nws: "Avisos en weather.gov",
+              lifeboat: "Avisos oficiales para tu lugar",
               retry: "Reintentar",
               backup: "Usar el servidor de respaldo",
               checking: "Comprobando…",
@@ -152,6 +158,7 @@
               body: "Check your internet connection. If you use a VPN or a private DNS, it may be blocking the address.",
               now: "There may be a warning you can't see here. Use weather.gov, a weather radio or local TV.",
               nws: "Warnings on weather.gov",
+              lifeboat: "Official warnings for your place",
               retry: "Try again",
               backup: "Use the backup server",
               checking: "Checking…",
@@ -177,6 +184,8 @@
         const START = "35.223,-97.439";
         const show = ({ lat, lon }) => {
           document.getElementById("nws").href = `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
+          // After the #: the website doesn't get to know it.
+          document.getElementById("lifeboat").href = `https://www.stormcentralwx.com/lifeboat#${lat.toFixed(3)},${lon.toFixed(3)}`;
         };
         const isPlace = (p) => typeof p?.lat === "number" && typeof p.lon === "number" && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
         try {

@@ -3,10 +3,13 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hashPassword, MAX_WAITING, PasswordsBusy, verifyAgainstDummy, verifyPassword } from "./password";
 
 /** The line's order is the same with work that takes no time. With the real one it took up to 7 seconds, and beside other work more than a test may. */
-const light = vi.hoisted(() => ({ on: false }));
+const light = vi.hoisted(() => ({ on: false, begun: [] as string[] }));
 vi.mock(import("node:crypto"), async (real) => {
   const crypto = await real();
-  const scrypt = (pw: string, salt: Buffer, length: number, opts: ScryptOptions, done: (err: Error | null, key: Buffer) => void) => crypto.scrypt(pw, salt, length, light.on ? { ...opts, N: 2 } : opts, done);
+  const scrypt = (pw: string, salt: Buffer, length: number, opts: ScryptOptions, done: (err: Error | null, key: Buffer) => void) => {
+    light.begun.push(pw);
+    crypto.scrypt(pw, salt, length, light.on ? { ...opts, N: 2 } : opts, done);
+  };
   return { ...crypto, scrypt: scrypt as typeof crypto.scrypt };
 });
 
@@ -30,24 +33,21 @@ describe("the line for it", () => {
   beforeAll(() => void (light.on = true));
 
   it("gives whoever tried least the next turn, however many are waiting", async () => {
-    const done: string[] = [];
-    const flood = Array.from({ length: 30 }, (_, i) => hashPassword("guess", { tries: 5 + (i % 30) }).then(() => done.push("guess"), () => done.push("busy")));
-    const one = hashPassword("right", { tries: 1 }).then(() => done.push("right"));
-    const reset = hashPassword("reset", { mustRun: true }).then(() => done.push("reset"));
-    await Promise.all([one, reset]);
-    // The two under way when they came, and at most one more that was handed its turn just then.
-    expect(done.indexOf("right")).toBeLessThanOrEqual(4);
-    expect(done.indexOf("reset")).toBeLessThanOrEqual(4);
-    await Promise.all(flood);
-    expect(done.filter((d) => d === "guess")).toHaveLength(30);
+    light.begun = [];
+    const flood = Array.from({ length: 30 }, (_, i) => hashPassword("guess", { tries: 5 + (i % 30) }));
+    const one = hashPassword("right", { tries: 1 });
+    const reset = hashPassword("reset", { mustRun: true });
+    await Promise.all([...flood, one, reset]);
+    // Whose turn it was, not who was done first: a busy machine may leave one of the two lying for a while. The two were under way when they came.
+    expect(light.begun.slice(0, 4)).toEqual(["guess", "guess", "reset", "right"]);
+    expect(light.begun).toHaveLength(32);
   });
 
   it("gets somebody in past the first wave of a flood, where everybody has tried once", async () => {
-    const done: string[] = [];
-    const flood = Array.from({ length: 45 }, () => hashPassword("guess", { tries: 1 }).then(() => done.push("guess")));
-    await hashPassword("right", { tries: 1 }).then(() => done.push("right"));
-    expect(done.length).toBeLessThanOrEqual(4);
-    await Promise.all(flood);
+    light.begun = [];
+    const flood = Array.from({ length: 45 }, () => hashPassword("guess", { tries: 1 }));
+    await Promise.all([...flood, hashPassword("right", { tries: 1 })]);
+    expect(light.begun.slice(0, 3)).toEqual(["guess", "guess", "right"]);
   });
 
   it("turns away those who tried most when the line is too long", async () => {

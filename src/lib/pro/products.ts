@@ -23,7 +23,7 @@ import type { RadarFrame } from "../radar/frames";
 import { PRO_SERVER } from "./server";
 import type { DecodedScaleId } from "./scales";
 import type { Moment } from "./nexrad/level2";
-import { L3_ARCHIVE_START } from "../radar/archive";
+import { L3_ARCHIVE_START } from "../radar/archive-clock";
 
 export const PRO_PRODUCT_IDS = [
   "ref",

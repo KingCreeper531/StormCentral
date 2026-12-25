@@ -9,6 +9,8 @@ export interface SavedPlace {
   name: string;
   lat: number;
   lon: number;
+  /** Two letters, where the search said it (lib/same-spot). */
+  country?: string;
   /** Nobody chose it: the example's, for whoever has had its warnings all along (./named-place). */
   example?: true;
 }
@@ -118,5 +120,7 @@ export interface AppNotification {
   id: number;
   title: string;
   body: string;
+  /** Shown without a sound: another one for the same river was told already. */
+  silent?: boolean;
   kind: "warning" | "custom" | "test" | "lightning" | "spotter" | "briefing" | "rain" | "storm" | "activity";
 }

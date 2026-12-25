@@ -3,9 +3,11 @@
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { ChevronDown, CloudRain } from "lucide-react";
 import { useContext, useMemo } from "react";
-import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
+import { useAlertsHere } from "@/hooks/queries";
+import { useFloodGauges, useRecentPrecip } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
+import { flowing } from "@/lib/alert-flowing";
 import { withoutCodes } from "@/lib/alert-text";
 import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
@@ -14,12 +16,13 @@ import { alertMeaning } from "@/lib/alert-meaning";
 import { inEnglish } from "@/lib/warning-advice";
 import { inEffect, tagLabel } from "@/lib/alerts";
 import { floodRank, type FloodCategory, type FloodGauge } from "@/lib/feeds/flood-gauges";
-import { eventName } from "@/lib/i18n/nws-events";
+import { byUrgency, warningName } from "@/lib/opening";
 import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, lastRain, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
 import { isLittle, rainAhead, rainToCome } from "@/lib/weather/rain-to-come";
-import { dayFmtIn, middayOf } from "@/lib/weather/view";
+import { dayFmtIn } from "@/lib/weather/view";
+import { middayOf } from "@/lib/weather/day-view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
 import { Doubt } from "./doubt";
@@ -40,15 +43,15 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: a.color }} />
         <span className="min-w-0 flex-1">
-          <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : eventName(t.lang, a.event)}</span>
+          <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : warningName(a, t)}</span>
           <span className="block note">{whenLine(a, timeZone, now, t)}</span>
           {meaning && <span className="block note">{meaning}</span>}
         </span>
         <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       {inEnglish(a, t) && <p className="note">{t("In English:")}</p>}
-      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{withoutCodes(a.description)}</p>
-      {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{a.instruction}</p>}
+      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{flowing(withoutCodes(a.description))}</p>
+      {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{flowing(a.instruction)}</p>}
     </details>
   );
 }
@@ -118,7 +121,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const recent = useRecentPrecip();
   const gauges = useFloodGauges();
   const alerts = useAlertsHere();
-  const floodAlerts = useMemo(() => inEffect(alerts, now).filter((a) => FLOOD_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts, now]);
+  const floodAlerts = useMemo(() => inEffect(alerts, now).filter((a) => FLOOD_EVENT.test(a.event)).sort(byUrgency), [alerts, now]);
   const r = recent.data;
   const totals = r ? rainTotals(r, now) : null;
   const bars = r ? dailyBars(r, f, now, 13, 3) : [];
@@ -161,7 +164,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
       icon={CloudRain}
       line={
         floodAlerts[0]
-          ? eventName(t.lang, floodAlerts[0].event)
+          ? warningName(floodAlerts[0], t)
           : flooding
             ? flooding
             : fell != null

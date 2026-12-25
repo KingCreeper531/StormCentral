@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Made from src/lifeboat by `npm run lifeboat`: change it there. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Official weather warnings | Storm Central</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#101c34" />
+    <link rel="icon" href="/assets/icon-small.svg" type="image/svg+xml" />
+    <style>
+      * { box-sizing: border-box }
+      body { margin: 0; background: #101c34; color: #dfe6f3; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere }
+      main { max-width: 40rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 40px }
+      h1, h2, h3, p, dl, dd { margin: 0 }
+      h1 { font-size: 1.375rem; line-height: 1.25; color: #fff }
+      h2 { font-size: 1.1875rem; line-height: 1.3; color: #fff }
+      h3 { font-size: 1rem; color: #fff }
+      p + p { margin-top: 6px }
+      a { color: #9ecbff }
+      [hidden] { display: none !important }
+      button, select, .button { display: inline-block; min-height: 48px; max-width: 100%; padding: 11px 16px; border: 1px solid #55698f; border-radius: 6px; background: #1d2d4e; color: #fff; font: inherit; text-decoration: none }
+      button.main, .up { border-color: #fff; background: #fff; color: #101c34; font-weight: 600 }
+      select { width: 100%; margin-top: 8px }
+      select:disabled { opacity: .55 }
+      :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px }
+      #server { margin-top: 6px }
+      #where { margin: 18px 0; padding: 12px 0; border: solid #2b3c5e; border-width: 1px 0 }
+      #place { font-weight: 600; color: #fff }
+      #change { margin-top: 8px }
+      #pick { margin-top: 8px }
+      #pick > * + p { margin-top: 12px }
+      .note { padding: 14px 16px; border: 1px solid #55698f; border-radius: 8px; margin-bottom: 12px }
+      .bad { border: 2px solid #ffd23f }
+      .slab { padding: 16px; border-radius: 8px; margin-bottom: 12px }
+      .red { background: #b3121d; color: #fff }
+      .orange { background: #ffb03b; color: #1b1300 }
+      .orange h2, .orange summary { color: #1b1300 }
+      .until { font-size: .9375rem }
+      .slab .action { margin: 8px 0 4px; font-size: 1.625rem; line-height: 1.15; font-weight: 700 }
+      dt { margin-top: 12px; font-weight: 700 }
+      .also { margin: 20px 0 4px }
+      .row { padding: 12px 0; border-top: 1px solid #2b3c5e }
+      summary { padding: 10px 0; cursor: pointer; text-decoration: underline }
+      .text { white-space: pre-line; font-size: .9375rem }
+      #more, #radar { margin-top: 18px }
+      #radar .button { margin-top: 10px }
+      .picture { position: relative; margin: 8px 0; background: #eef1f5; border-radius: 6px; overflow: hidden }
+      .picture img { display: block; width: 100%; height: auto }
+      .picture i { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; background: linear-gradient(#101c34, #101c34) 50%/3px 100% no-repeat, linear-gradient(#101c34, #101c34) 50%/100% 3px no-repeat }
+      footer { margin-top: 28px; font-size: .875rem; color: #a9b7d0 }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 data-t="Official weather warnings">Official weather warnings</h1>
+      <!-- Without JavaScript, or in a browser too old for the rest, this is what there is. -->
+      <p id="server"><a href="https://www.weather.gov/alerts">Warnings on weather.gov</a> · <a lang="es" href="https://www.weather.gov/alerts">Avisos en weather.gov</a></p>
+      <div id="app" hidden>
+        <section id="where">
+          <p id="place" role="status"></p>
+          <button id="change" type="button" data-t="Change place" hidden></button>
+          <div id="pick">
+            <button id="here" class="main" type="button" data-t="Use my position"></button>
+            <p id="said" role="status"></p>
+            <p id="or" data-t="Or pick your county"></p>
+            <select id="state-list" aria-labelledby="or"></select>
+            <select id="county-list" aria-labelledby="or"></select>
+          </div>
+        </section>
+        <div id="state"></div>
+        <div id="alerts" aria-live="assertive"></div>
+        <div id="more"></div>
+        <section id="radar"></section>
+        <footer data-t="Your place goes only to the National Weather Service and NOAA, never to us."></footer>
+      </div>
+    </main>
+    <script><!--CODE--></script>
+  </body>
+</html>

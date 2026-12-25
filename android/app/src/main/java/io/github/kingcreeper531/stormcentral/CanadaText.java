@@ -36,6 +36,11 @@ final class CanadaText {
         return props.optJSONObject("said") != null;
     }
 
+    /** Whether a notification's text is of a warning Canada gave its red: it begins with the color's name. */
+    static boolean isRed(String body) {
+        return body != null && (body.startsWith("Red. ") || body.startsWith("Rouge. "));
+    }
+
     private static String said(JSONObject props, String key) {
         return WarningRules.str(props.optJSONObject("said"), key);
     }

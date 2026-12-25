@@ -1,6 +1,6 @@
-import { OWN_MAP_URL } from "./address";
+import { MONTH_KEY, OWN_MAP_URL } from "./address";
 
-export { OWN_MAP_URL };
+export { MONTH_KEY, OWN_MAP_URL };
 
 /**
  * Whether the map in this app is our own: for everybody, unless NEXT_PUBLIC_OWN_MAP is "off" at build time. ?ownmap=off in

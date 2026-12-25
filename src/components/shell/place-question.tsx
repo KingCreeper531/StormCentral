@@ -124,7 +124,7 @@ export function PlaceQuestion() {
             <ul className="mt-1.5 flex flex-wrap gap-2">
               {saved.slice(0, SAVED).map((p) => (
                 <li key={p.id}>
-                  <Button size="sm" className="h-auto min-h-8 whitespace-normal" onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" })}>
+                  <Button size="sm" className="h-auto min-h-8 whitespace-normal" onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" })}>
                     <MapPin className="size-4 shrink-0" aria-hidden />
                     {p.name}
                   </Button>

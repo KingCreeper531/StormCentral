@@ -3,10 +3,12 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
+import { headlineOf, isStatement } from "../../statement-headline";
 import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
-import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS } from "../../alerting/told";
+import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS, NAMED_ONLY } from "../../alerting/told";
 import { ALERT_CATEGORIES } from "../../alerting/types";
+import { HOLD_MS, openEnded } from "../../alerting/told";
 import type { WeatherAlert } from "../../api/types";
 import { cutTo, grownIn, ringsOf, smallGrownIn, smallSquaresOf, type Rings } from "./squares";
 
@@ -17,14 +19,14 @@ export interface Message {
   a: WeatherAlert;
   /** What it says, on one line and in capitals. */
   text: string;
-  /** As on the phone: the NWS's sentence, else the places it names. */
+  /** As on the phone: the NWS's sentence, else the places it names. Of a Special Weather Statement what it's about. */
   headline: string;
   /** Its shape, or without one the zones and counties it is for: "forecast/SCZ027", "county/SCC063", "fire/SCZ027". */
   rings: Rings | null;
   codes: string[];
   /** Cancels, ends or has been replaced by another. */
   over: boolean;
-  /** The emergencies it only names (onlyNamed). */
+  /** The emergencies it is by its words only (onlyNamed). */
   named: number;
 }
 
@@ -33,32 +35,19 @@ export function readMessage(raw: NwsMessage, now: number): Message {
   if (!f) throw new Error("nothing says what it is");
   const p = f.properties;
   const a = asAlert(f);
-  const m: Message = {
+  return {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
-    headline: (p.headline || p.areaDesc || "").replace(/\s+/g, " ").trim(),
+    headline: ((isStatement(a) ? headlineOf(a) : p.headline) || p.areaDesc || "").replace(/\s+/g, " ").trim(),
     rings: a.geometry && ringsOf(a.geometry),
     codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
     over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),
-    named: 0,
+    named: onlyNamed(a),
   };
-  return { ...m, named: onlyNamed(f, m) };
 }
 
-/**
- * The emergencies its text names that aren't its own, as the first two bits of FLAGS: "may be issued", or "remains in
- * effect for" another county. One of its own has the tag for it, or is announced: "...FLASH FLOOD EMERGENCY FOR ROSWELL...",
- * "This is a FLASH FLOOD EMERGENCY for", "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." On Android `NightRules.emergency`.
- */
-function onlyNamed(f: NwsMessage, { a, text }: Message): number {
-  const more = f.properties.parameters ?? {};
-  const headline = (more.NWSheadline?.[0] ?? "").toUpperCase();
-  return (["TORNADO", "FLASH FLOOD"] as const).reduce((bits, kind, i) => {
-    const announced = new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
-    const own = more[i ? "flashFloodDamageThreat" : "tornadoDamageThreat"]?.[0] === "CATASTROPHIC" || announced.test(text) || announced.test(headline);
-    return a.tags.includes(`${kind} EMERGENCY`) && !own ? bits | (1 << i) : bits;
-  }, 0);
-}
+/** The emergencies it is by its words only, as the first two bits of FLAGS (emergencyIn in lib/alerts.ts). */
+const onlyNamed = (a: WeatherAlert) => ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].reduce((bits, tag, i) => (a.onlyNamed?.includes(tag) ? bits | (1 << i) : bits), 0);
 
 const sentAt = (m: Message) => Date.parse(m.a.sent);
 
@@ -137,7 +126,7 @@ const FLAGS: ((m: Message) => boolean)[] = [
   ({ a }) => a.tags.includes("TORNADO EMERGENCY"),
   ({ a }) => a.tags.includes("FLASH FLOOD EMERGENCY"),
   ({ a, text }) => a.tags.includes("PDS") || text.includes("PARTICULARLY DANGEROUS SITUATION"),
-  ({ text }) => text.includes("UNTIL FURTHER NOTICE"),
+  ({ a }) => openEnded(a),
   ({ a }) => a.tags.includes("OBSERVED"),
   ({ a }) => a.tags.includes("TORNADO POSSIBLE"),
   ({ a }) => a.tags.includes("CONSIDERABLE"),
@@ -155,13 +144,23 @@ function minutesFromUtc(iso: string | null | undefined): number | undefined {
   return sign ? (Number(h) * 60 + Number(m)) * (sign === "-" ? -1 : 1) : undefined;
 }
 
+/** What a flood warning's notification is made from; "" for any other, and where it's too long. */
+function bulletinLines(a: WeatherAlert): string {
+  if (a.event !== "Flood Warning") return "";
+  const text = a.description.replace(/\s+/g, " ");
+  const lines = [/\* WHAT\.\.\..*?(?= \* |$)/, /\* WHERE\.\.\..*?(?= \* |$)/, /- Forecast\.\.\..*?(?= - [A-Z]| \* |$)/].map((re) => re.exec(text)?.[0].trim() ?? "");
+  return lines[0] && lines[0].length <= 300 ? lines.filter((l) => l && l.length <= 300).join(" ") : "";
+}
+
 /**
  * What goes to a phone, before encryption. Short names, since it all has to fit into one message:
  *
  * v 1 · t "warn" · k event · i message id · r earlier messages, where the event has no number · e kind, in English ·
  * s, o, x when it was sent, begins and ends (seconds) · u the place's time at its end, in minutes from UTC, and w at its
  * start where that differs · d danger 0-3 in halves (dangerLevel in told.ts) · f what makes it that, see FLAGS ·
- * n which of its emergencies the text only names, as in f, for the alarm that wakes people · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
+ * b a flood's own lines: what, where, and the forecast (lib/rivers.ts), as far as they are short ·
+ * m which of its emergencies are by its words only, as in f: a declared one is news after it (n, which it was, kept older
+ * phones from ringing at night) · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
  * y fire weather zones · at when we sent it (ms)
  *
  * One too long for that comes without its area and with p 1: the phone looks for itself.
@@ -182,13 +181,16 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     e: a.event,
     s: seconds(a.sent) || Math.round(at / 1000),
     ...(a.onset && { o: seconds(a.onset) }),
-    x: Math.round(ends / 1000),
+    // Without an end, when the message runs out: older phones say that, and to them it would be over without one.
+    x: Math.round((openEnded(a) ? Math.max(ends - HOLD_MS, at + 3_600_000) : ends) / 1000),
     ...(zone != null && { u: zone }),
     ...(before != null && before !== zone && { w: before }),
-    d: level,
+    // Phones check this against what they make of the rest, and older ones know no NAMED_ONLY. Newer ones have it from m.
+    d: level === NAMED_ONLY ? 3 : level,
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
-    ...(m.named && { n: m.named }),
+    ...(m.named && { m: m.named }),
     ...(change && { c: 1 }),
+    ...(bulletinLines(a) && { b: bulletinLines(a) }),
     h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
     at,
   };

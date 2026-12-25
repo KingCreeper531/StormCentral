@@ -1,4 +1,5 @@
-import { cellsOf, femaMaps, MASK_ZOOM, packZones, unmapped } from "./mask";
+import { MASK_ZOOM } from "./mask";
+import { cellsOf, femaMaps, packZones, unmapped } from "./mask-pack";
 
 /**
  * The squares of FEMA's map that the map on screen needs: each asked for once, dropped when nothing on screen wants it
@@ -6,7 +7,7 @@ import { cellsOf, femaMaps, MASK_ZOOM, packZones, unmapped } from "./mask";
  */
 export interface Square {
   state: "loading" | "ready" | "failed";
-  /** Which zones are where (mask.ts `cellsOf`), once it's here. */
+  /** Which zones are where (mask-pack.ts `cellsOf`), once it's here. */
   cells: Uint8Array | null;
   /** The map tiles drawn empty because it didn't come: they're drawn again when it does. */
   blank: Map<string, { z: number; x: number; y: number }>;

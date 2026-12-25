@@ -4,6 +4,7 @@
  */
 import type { NowWord } from "../aviation/word";
 import { trueNow } from "../feeds/true-time";
+import { sunAllDay } from "../weather/daylight";
 import { qs } from "./qs";
 
 export const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
@@ -110,6 +111,10 @@ export interface Forecast {
   source?: string;
   /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
   run?: number;
+  /** The hours' codes before the sky's took the place of unlikely ones (lib/day-chance): what a day is called goes by them, again and again as it passes. */
+  codes?: Series;
+  /** Up to when (epoch seconds) the hours are the source's own, where the days after have hours of another: Google's. */
+  hoursTo?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
   /** How deep the place lies below the land around it (lib/valley), kept for the Android background script. */
@@ -183,6 +188,15 @@ export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
   current.time = (raw.current?.time as number) ?? Math.floor(fetchedAt / 1000);
 
   const m = raw.minutely_15;
+  const daily = { time: dTime, ...remap(raw.daily, DAILY_VARS, dTime.length) };
+  // Open-Meteo has midnight as sunrise and sunset where the sun stays down or up all day.
+  dTime.forEach((_, d) => {
+    const [rise, set] = [daily.sunrise[d], daily.sunset[d]];
+    const all = sunAllDay(rise == null || set == null ? daily.daylight[d] : set - rise);
+    if (!all) return;
+    daily.sunrise[d] = daily.sunset[d] = null;
+    daily.daylight[d] = all === "up" ? 86_400 : 0;
+  });
   return {
     lat: raw.latitude,
     lon: raw.longitude,
@@ -192,7 +206,7 @@ export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
     fetchedAt,
     current,
     hourly: { time: hTime, ...remap(raw.hourly, HOURLY_VARS, hTime.length) },
-    daily: { time: dTime, ...remap(raw.daily, DAILY_VARS, dTime.length) },
+    daily,
     minutely15:
       m && Array.isArray(m.time) && Array.isArray(m.precipitation)
         ? { time: m.time as number[], precip: m.precipitation as Series }
