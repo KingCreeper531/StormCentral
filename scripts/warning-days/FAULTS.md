@@ -110,13 +110,13 @@ last one ended.
 
 The rule: a Flood Warning is shown without a sound while another one that rang is on at the place and this one is no
 worse. It rings when it's worse, when it's the first whose outline covers the place, when none that rang is on, and for
-major or record flooding once per river. The five storm days again, before and after.
+major or record flooding always, but for a second gauge of the same river within the hour. The five storm days again, before and after.
 
 How bad a flood is, is taken from the gauge's line for machines ("/HPTT2.1.ER.…/": 1 minor, 2 moderate, 3 major), which the
 app doesn't read. Bulletins before about 2020 don't have today's "* WHAT..." line, by which the app knows it. So each day is run
 twice: as sent, and with that line written in from the gauge's code. A fault is:
 - **the first word of moderate or major flooding at a place comes without a sound** (no other that bad rang there and is still on);
 - the first word of any flooding comes without a sound;
-- major flooding of a river that hasn't rung as major comes without a sound;
+- major flooding of a river that hasn't rung as major within the last hour comes without a sound;
 - a flood warning isn't shown at all;
 - any other kind rings less than before.

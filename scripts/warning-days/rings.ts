@@ -43,6 +43,8 @@ for (const p of JSON.parse(readFileSync(placesFile!, "utf8")) as { id: string; z
   const store = new Map<string, string>(), place = { id: p.id, name: p.name, lat: p.lat, lon: p.lon }, cfg = { settings: { enabled: true, level: "warnings", watchCurrent: false, custom: false }, places: [place], rules: [], units: UNIT_PRESETS.imperial, drone: { altitudeM: 0, profileId: "" } } as unknown as WatchConfig;
   /** What was told and is on, by event; and when each danger was last on. */
   const on = new Map<string, any>(), lastOn = new Map<string, { t: number; o: any }>();
+  /** What made a sound, also while a message has run out before the next one. */
+  const rangEver = new Set<string>();
   const changes = [...new Set(about.flatMap((m) => [m.at, m.until]))].filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   days.push([p.id, p.tz]);
   // Only the minutes in which something can change, and the two after them.
@@ -63,7 +65,8 @@ for (const p of JSON.parse(readFileSync(placesFile!, "utf8")) as { id: string; z
       // One that a new warning took over in this very moment counts as on: a winter storm warning raised to a blizzard warning.
       const gone = [...lastOn.values()].filter((x) => x.o.danger === f.danger && x.o.key !== f.key), same = [...[...on.values()].filter((o) => o.danger === f.danger), ...gone.filter((x) => now - x.t <= MIN).map((x) => x.o)], before = on.get(f.key), worst = Math.max(...same.map((o) => o.level)), end = Math.max(...same.map((o) => o.end));
       const says = !same.length ? (gone.some((x) => now - x.t <= 60 * MIN) ? "again" : "first") : f.level > worst || f.hail > Math.max(...same.map((o) => o.hail)) || f.wind > Math.max(...same.map((o) => o.wind)) ? "worse" : f.end > end ? "longer" : "nothing";
-      rings.push({ silent, bad: f.bad, river: f.river, id: f.a.id, p: p.id, tz: p.tz, t: now, key: f.key, event: f.event, danger: f.danger, level: f.level, hail: f.hail, wind: f.wind, says, louder: f.level > worst, nearer: f.shape && !same.some((o) => o.shape), by: Number.isFinite(f.end - end) ? Math.round((f.end - end) / MIN) : null, left: Number.isFinite(end) ? Math.round((end - now) / MIN) : null, itself: !!before, with: [...on.values()].map((o) => o.danger), others: same.map((o) => o.event), floods: [...on.values()].filter((o) => o.danger === "flood").map((o) => ({ key: o.key, bad: o.bad, river: o.river, rang: o.rang, shape: o.shape })), tornado: [...on.values()].some((o) => o.danger === "tornado") });
+      rings.push({ silent, bad: f.bad, river: f.river, id: f.a.id, p: p.id, tz: p.tz, t: now, key: f.key, event: f.event, danger: f.danger, level: f.level, hail: f.hail, wind: f.wind, says, louder: f.level > worst, nearer: f.shape && !same.some((o) => o.shape), by: Number.isFinite(f.end - end) ? Math.round((f.end - end) / MIN) : null, left: Number.isFinite(end) ? Math.round((end - now) / MIN) : null, itself: !!before, with: [...on.values()].map((o) => o.danger), others: same.map((o) => o.event), floods: facts.filter((o) => o.danger === "flood").map((o) => ({ key: o.key, bad: o.bad, river: o.river, rang: rangEver.has(o.key), shape: o.shape })), tornado: [...on.values()].some((o) => o.danger === "tornado") });
+      if (!silent) rangEver.add(f.key);
       on.set(f.key, { ...f, rang: !silent || !!before?.rang });
     }
     // A thing told about before is kept up to date without a sound.

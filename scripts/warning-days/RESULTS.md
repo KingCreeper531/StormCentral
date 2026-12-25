@@ -210,3 +210,27 @@ had replaced it. With `taken-back` that's told again; with the code before, it w
 
 Not counted: watches and advisories (they don't ring with the usual settings), warnings for the coast, heat and fire, a phone
 that moves or has several places, and looks further apart than a minute. A place's zone is today's; in 2011 a few were different.
+
+## Fewer sounds for floods
+
+Branch `quiet-floods`: a Flood Warning is shown without a sound while another one that rang is still on at the place and this
+one is no worse. It rings when it's worse, when it's the first with an outline around the place, and for major flooding
+always, but for a second gauge of the same river within the hour. The five storm days, with each river's level written in
+the way today's bulletins say it (the old ones don't), before (`taken-back`) and after:
+
+| days | rings | of floods | most on one day at a place | at night |
+|---|---|---|---|---|
+| April 27, 2011 | 932 to 877 | 161 to 107 | 22 to 20 | 278 to 253 |
+| May 20, 2013 | 92 to 89 | 11 to 8 | 7 to 6 | 15 to 15 |
+| Harvey | 924 to 562 | 453 to 91 | 38 to 13 | 505 to 244 |
+| December 10, 2021 | 144 to 144 | none | 6 to 6 | 73 to 73 |
+| Helene | 261 to 244 | 55 to 38 | 9 to 9 | 88 to 88 |
+
+**The first word of moderate or major flooding came without a sound 0 times**, by the gauges' own codes, which the app
+doesn't read. No first flood was silent, no first outline, no major flooding of a river that hadn't rung as major within
+the hour. Every warning is still shown, and no other kind rings less. With the rule broken on purpose the check finds it.
+
+With the old bulletins as they were sent, a gauge's warning says no level that the app can read, and then it rings: Harvey 910
+to 870. Today 122 of 123 gauge warnings can be read.
+
+Not looked at: browsers and Android on these days (tests only), a real phone.
