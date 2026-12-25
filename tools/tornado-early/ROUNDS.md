@@ -180,3 +180,22 @@ The recipe of round 11 learned from 285 days instead of 200, both with the right
 - **What it says about more days:** the gain from 200 to 285 is small and sits at the surest marks. The 342 days with most of the remaining tornadoes are still read, for try 2 and for joining the paths. The quiet ones after them are not worth waiting for; the next ideas are about the inputs.
 
 **Against ProbTor, counted by the test path** with its own tables and judge version 4 (version 2 of the shared table, 2026-12-24): on the 120 open days at 4.1 marks a day 168 right marks to 90. On all 169 open days at 2.7 a day 218 to 114, +0.63 a day [0.39 to 0.88]; without the three biggest days 165 to 86. Found at 2.7 a day: 16.5 of 100, and a candidate needs 20. So the lead over ProbTor is clear; what is missing is found tornadoes and marks before a warning.
+
+## Round 13: the pictures once more (try 2 of 10, counted once)
+
+The kept recipe, learned from 368 days (the 285 without their 21 reserve days, and 104 new ones), against its own trees alone, on the 150 days of `to-read/try-2.txt`. They were read because many tornadoes fell on them (1,006 in 150 days), so the values are higher than in the rounds before and can't be compared with them, only with each other. Right of 100:
+
+| Marks a day | Trees alone | With pictures | Difference, 90% | 99% | Without the three biggest days (90%) |
+|---|---|---|---|---|---|
+| 2 | 43.0 | 47.2 [37 to 56] | +4.2 [1.5 to 7.4] | [0.0 to 9.2] | +6.1 [1.4 to 8.3] |
+| **4** | 33.1 | 35.8 [25 to 44] | **+2.7 [-0.1 to 4.6]** | [-1.3 to 6.0] | **+0.9 [-0.6 to 3.5]** |
+| 7 | 24.5 | 26.2 [19 to 33] | +1.6 [0.4 to 2.6] | [-0.4 to 3.1] | +2.0 [0.8 to 2.8] |
+| 13 | 16.8 | 18.2 [13 to 24] | +1.4 [0.7 to 2.2] | [0.3 to 2.5] | +1.2 [0.4 to 2.0] |
+| 20 | 12.7 | 13.7 [9 to 18] | +1.0 [0.4 to 1.6] | [0.2 to 2.0] | +0.8 [0.3 to 1.4] |
+
+At 4 marks a day by years: 2023 +1.5 [-1.5 to 4.6], 2024 +3.5 [-2.3 to 5.9], 2025 +4.1 [-0.5 to 8.2], 2020 to 2022 +1.2 [-1.7 to 6.8].
+
+- **Not passed.** The range at the number named beforehand begins just under zero. It was the second and last look at this lead, so the pictures don't count as a gain of this path.
+- **What speaks for them all the same:** the difference is above zero at all five numbers of marks and in every year at 4 marks a day, and at the four other numbers the 90% range is above zero, also without the three biggest days. None of those was named, so that isn't a pass. If they help, then by 1 to 4 more right of 100, not by a leap.
+- **They hardly find more tornadoes** (36.9 of 100 against 34.8 at 4 marks a day) and don't give more early marks (7.0 of 100 right 10 minutes or more ahead, against 7.4). Those two are what a candidate lacks.
+- **Dropped as the base for the next ideas:** from here on an idea is judged on the trees alone, which learn in 17 minutes instead of 83. The joining path still gets both columns, trees and blend, and decides by its own rule.
