@@ -27,6 +27,7 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
  * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's
  * alerts as we ask it, and only the point alone still works (`askPoint` in lib/feeds/alerts.ts): the question needs a look.
+ * `weatherList`: the same for the country's storm warnings, which it now gives only without their names (`askCountry`).
  */
 export function GET() {
   return Response.json(
@@ -39,7 +40,8 @@ export function GET() {
       joined: joinedHealth(),
       clock: clockState(),
       weather: weatherServiceState(),
-      ...(questionRefused() && { weatherQuestion: "refused" }),
+      ...(questionRefused("place") && { weatherQuestion: "refused" }),
+      ...(questionRefused("country") && { weatherList: "refused" }),
     },
     // Read by public/offline.html too, which has another address in the Android app and asks the backup copy as well.
     { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } },

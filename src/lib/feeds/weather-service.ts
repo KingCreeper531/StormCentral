@@ -5,14 +5,15 @@
 const HOST = "api.weather.gov";
 const WINDOW_MS = 5 * 60_000;
 
+type Question = "place" | "country";
 interface State {
   /** The first failure since its last answer, and the last one; 0 for none. */
   failingSince: number;
   failedAt: number;
   /** When it refused a question (429 or 403), within the window. */
   refused: number[];
-  /** When it last took a question for a place only without the words we put beside the point. */
-  misunderstood?: number;
+  /** When it last took a question only without the words we put in it: for a place with the point alone, for the country without the names. */
+  misunderstood?: Partial<Record<Question, number>>;
 }
 /** One per process: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralWeather?: State };
@@ -34,10 +35,10 @@ export function noteAnswer(host: string, status: number | null, now = Date.now()
   s.failedAt = now;
 }
 
-/** It answered 400 to the question for a place's alerts, and took it with the point alone. */
-export const noteQuestionRefused = (now = Date.now()) => void (s.misunderstood = now);
+/** It answered 400 to one of our questions as we ask it, and took it in plainer words. */
+export const noteQuestionRefused = (of: Question, now = Date.now()) => void ((s.misunderstood ??= {})[of] = now);
 /** Whether that has been so in the last hour. */
-export const questionRefused = (now = Date.now()): boolean => now - (s.misunderstood ?? -Infinity) < 60 * 60_000;
+export const questionRefused = (of: Question, now = Date.now()): boolean => now - (s.misunderstood?.[of] ?? -Infinity) < 60 * 60_000;
 
 /** "answering" (or not asked lately), "silent" after five minutes of nothing but failures, "refusing" after a few refusals within five minutes. */
 export function weatherServiceState(now = Date.now()): "answering" | "silent" | "refusing" {

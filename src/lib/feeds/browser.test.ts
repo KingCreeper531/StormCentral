@@ -133,6 +133,8 @@ describe("browserFeed", () => {
 
     it("aren't asked of our server for a place the weather service says it can't answer for", async () => {
       expect(await ask(() => after(100, new HttpError("out of bounds", 400)), async () => from("server"))).toEqual({ who: "out of bounds", at: 0.2, asked: [] }); // (asked once more with the point alone)
+      // The country's list has no place that could be outside: our server can ask for that in other words.
+      expect(await ask(() => after(100, new HttpError("no such event", 400)), () => after(300, from("server")), "/api/alerts?scope=national")).toEqual({ who: "server", at: 0.4, asked: [0.1] });
       expect(await ask(() => after(6000, new HttpError("out of bounds", 400)), hangs as never)).toMatchObject({ who: "out of bounds", at: 12 });
     });
   });

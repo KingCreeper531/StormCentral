@@ -53,15 +53,35 @@ export function withAge(list: AlertsResponse): AlertsResponse {
 /** The time for a list just loaded. On a server whose clock is still fast, by the list itself (a page has more to go by: device-clock.ts). */
 export const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
 
+/**
+ * If the weather service drops one of the names we ask for, it may refuse the whole question (400), and nobody would get
+ * a storm's warning. Then our server asks for everything that is out, some 4 MB, and the names are picked from that. A
+ * browser asks our server (feeds/browser.ts).
+ */
+async function askCountry() {
+  const ask = (url: string) => upstreamJson<{ features?: RawAlertFeature[]; updated?: string; pagination?: { next?: string } }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+  try {
+    return await ask(nationalAlertsUrl());
+  } catch (err) {
+    if (typeof window !== "undefined" || !(err instanceof HttpError && err.status === 400)) throw err;
+    const raw = await ask(`${NWS}?status=actual&message_type=alert,update`);
+    if (raw.pagination?.next) throw new Error("not the whole list of alerts");
+    noteQuestionRefused("country");
+    return raw;
+  }
+}
+
 /** The last list the weather service gave, however long ago, and how often in a row it has given none since. */
 let last: AlertsResponse | undefined;
 let failed = 0;
 const nwsNational = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
     try {
-      const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(nationalAlertsUrl(), { headers: HEADERS, timeoutMs: 20_000 });
+      const raw = await askCountry();
       hearList(raw.updated);
-      const { alerts, unread } = readAlerts(featuresOf(raw), listNow(raw.updated));
+      const read = readAlerts(featuresOf(raw), listNow(raw.updated));
+      const { unread } = read;
+      const alerts = read.alerts.filter((a) => (POLYGON_EVENTS as readonly string[]).includes(a.event));
       const noOutline = alerts.filter(lacksOutline);
       last = fresh({ alerts: alerts.filter((a) => a.geometry), ...(noOutline.length && { noOutline }), ...(unread.length && { unread: unread.length }), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
       failed = 0;
@@ -130,7 +150,7 @@ async function askPoint(point: string) {
       }
       throw again;
     });
-    noteQuestionRefused();
+    noteQuestionRefused("place");
     return raw;
   }
 }

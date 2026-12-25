@@ -178,6 +178,16 @@ describe("the country's list", () => {
     const { broadcastWarnings } = await import("./broadcast/warnings");
     expect(broadcastWarnings([...list.alerts, ...list.noOutline!], Date.now())).toHaveLength(2);
   });
+  it("is asked for without the names when the question with them is refused, on our server alone, and that is noted", async () => {
+    const time = { sent: new Date().toISOString(), ends: new Date(Date.now() + 9e5).toISOString() };
+    const features = [message({ ...time, event: "TORNADO WARNING" }), message({ ...time, id: "wind", event: "Wind Advisory", "parameters.VTEC": "(gone)" })];
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => (urls.push(String(url)), String(url).includes("event=") ? new Response("{}", { status: 400 }) : new Response(JSON.stringify({ features }), { status: 200 })));
+    const [{ national }, service] = [await import("./feeds/alerts"), await import("./feeds/weather-service")];
+    expect((await national()).alerts.map((a) => a.event)).toEqual(["Tornado Warning"]);
+    expect(urls).toHaveLength(2);
+    expect(service.questionRefused("country")).toBe(true);
+  });
   it("says nothing of either on any other day", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ features: [message({ ends: new Date(Date.now() + 9e5).toISOString() })] }), { status: 200 }));
     const { national } = await import("./feeds/alerts");
@@ -205,8 +215,8 @@ describe("the question for a place, refused", () => {
     const { ask, urls, service } = await asked(400, 200);
     expect((await ask()).alerts.map((a) => a.event)).toEqual(["Tornado Warning"]);
     expect(urls.at(-1)).toBe("https://api.weather.gov/alerts/active?point=35.250,-97.450");
-    expect(service.questionRefused()).toBe(true);
-    expect(service.questionRefused(Date.now() + 61 * 60_000)).toBe(false);
+    expect(service.questionRefused("place")).toBe(true);
+    expect(service.questionRefused("place", Date.now() + 61 * 60_000)).toBe(false);
   });
   it("means a place it doesn't cover when that is refused too, which isn't asked twice each time", async () => {
     delete (globalThis as { __stormcentralWeather?: unknown }).__stormcentralWeather;
@@ -215,6 +225,6 @@ describe("the question for a place, refused", () => {
     expect(urls).toHaveLength(2);
     await expect(ask()).rejects.toMatchObject({ status: 400 });
     expect(urls).toHaveLength(3);
-    expect(service.questionRefused()).toBe(false);
+    expect(service.questionRefused("place")).toBe(false);
   });
 });
