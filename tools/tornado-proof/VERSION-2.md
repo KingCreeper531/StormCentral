@@ -26,7 +26,7 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 
 **Once.** tornado-together counts, the keeper counts again. Nobody looks at outcomes on these days with path 2's or the joined chances before that.
 
-**One version, one count** (added 07:27 UTC, before any of these days was read). The parent session keeps the 119 reserve days unread until two other ideas are through (path 2's ZDR column and a trial with changed storms). So:
+**One version, one count** (added 07:27 UTC, before any of these days was read). The parent session keeps the 119 reserve days unread until two other ideas are through (path 2's ZDR column, *not passed, 07:50 UTC*, and a trial with changed storms). So:
 - The 188 days may be read now, but **nothing is counted on them alone.**
 - If neither idea passes, the count above is made as written, on all 307 days.
 - If one passes, the joined list with it takes the place of the one named here. Its rule is written before the reserve is read: the same number, bar, conditions and days, and the opponent stays idea 6 alone. The version named here is then not counted at all.
