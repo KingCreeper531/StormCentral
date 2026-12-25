@@ -311,7 +311,7 @@ export const wordsOf = (agency: string, t: Translator, name?: string) =>
 /** Ends a sentence: not the dot in "1.75 in", nor the one in "St. Louis" or "Hwy. 9". */
 const ABBREVIATION = /(^|[\s(])(?:[A-Z]|St|Mt|Ft|Hwy|Rd|Dr|No|Co|U\.S|a\.m|p\.m|approx|vs)\.$/i;
 
-function sentencesOf(paragraph: string): string[] {
+export function sentencesOf(paragraph: string): string[] {
   const out: string[] = [];
   let start = 0;
   for (let i = 0; i < paragraph.length; i++) {

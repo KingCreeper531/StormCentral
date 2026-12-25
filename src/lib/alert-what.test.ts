@@ -38,6 +38,11 @@ it("never says less than the warning: its strongest sentence comes before the ha
   expect(whatOf(JACKSON, "Tornado Warning", "nws")?.what).toBe("This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW! Damaging tornado.");
   const emergency = JACKSON.replace("This is a PARTICULARLY", "TORNADO EMERGENCY for London and Corbin. This is a\nPARTICULARLY");
   expect(whatOf(emergency, "Tornado Warning", "nws")?.what).toBe("TORNADO EMERGENCY for London and Corbin. This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW! Damaging tornado.");
+  // Mayfield's storm, December 10, 2021: the dot in a place's name ends no sentence.
+  const charles = JACKSON.replace("This is a PARTICULARLY", "TORNADO EMERGENCY for Dawson Springs and St. Charles. This is a \nPARTICULARLY").replace("Damaging", "Deadly");
+  expect(whatOf(charles, "Tornado Warning", "nws")?.what).toBe("TORNADO EMERGENCY for Dawson Springs and St. Charles. This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW! Deadly tornado.");
+  const maybe = JACKSON.replace("This is a PARTICULARLY DANGEROUS SITUATION. TAKE COVER NOW!", "If this holds, a FLASH FLOOD EMERGENCY will be issued.");
+  expect(whatOf(maybe, "Tornado Warning", "nws")?.what).toBe("Damaging tornado.");
   const derecho = "At 1 PM CDT, severe thunderstorms were near Ames.\n\nTHESE ARE DESTRUCTIVE STORMS FOR AMES AND NEVADA!\n\nHAZARD...80 mph wind gusts.\n\nSOURCE...Trained spotters.";
   expect(whatOf(derecho, "Severe Thunderstorm Warning", "nws")?.what).toBe("THESE ARE DESTRUCTIVE STORMS FOR AMES AND NEVADA! 80 mph wind gusts.");
   // Said of the past, or not at all, it's no reason; and a tag alone, without such a sentence, leaves the milder line out.
