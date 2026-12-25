@@ -92,6 +92,16 @@ describe("the Warnings tab with nothing to list", () => {
     expect(all).toContain("The map may be missing some warnings.");
   });
 
+  it("near Canada has both countries' storms under \"all\", counted, and says none of both only by both lists", () => {
+    const both = (canada: object | null) => said({ national: { data: { alerts: [] }, isLoading: false }, ...(canada && { canada }) } as never, { warningsScope: "all" });
+    const storms = [{ ...warning, id: "ca", source: "eccc", areaDesc: "Toronto" }];
+    expect(both({ storms, known: true })).toContain("US and Canada (1)");
+    expect(both({ storms, known: true })).toContain("from the US side only");
+    expect(both({ storms: [], known: true })).toContain("No storm warnings in the US or Canada");
+    expect(both({ storms: [], known: false })).not.toContain("or Canada");
+    expect(both(null)).toContain("All US (0)");
+  });
+
   it("says there are none once it knows", () => {
     for (const view of views) {
       const text = said({ national: { data: { alerts: [] }, isLoading: false } }, view);

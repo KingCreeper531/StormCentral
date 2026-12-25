@@ -19,8 +19,8 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   const t = useT();
   const fmt = useFormat();
   const { radar, setRadar, now, warningZone, archived } = d;
-  const { national, warnings: outlined, noOutline, lacking, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, reportsFor, allAsked } = d.alerts;
-  const warnings = noOutline.length ? [...outlined, ...noOutline] : outlined;
+  const { national, warnings: outlined, noOutline, lacking, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, reportsFor, allAsked, canada } = d.alerts;
+  const warnings = [...outlined, ...noOutline, ...(canada?.storms ?? [])];
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const items = all ? [...warnings].sort((x, y) => byDanger(x, y) || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : ranked.map((r) => r.alert);
@@ -55,7 +55,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
             onChange={(warningsScope) => setRadar({ warningsScope })}
             options={[
               { value: "nearby", label: t("Nearby") },
-              { value: "all", label: national.data ? t("All US ({n})", { n: warnings.length }) : t("All US") },
+              { value: "all", label: canada ? (national.data ? t("US and Canada ({n})", { n: warnings.length }) : t("US and Canada")) : national.data ? t("All US ({n})", { n: warnings.length }) : t("All US") },
             ]}
           />
         )}
@@ -95,7 +95,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
               onSelect={onFocus}
               now={now}
               timeZone={warningZone}
-              emptyTitle={archived ? t("No warnings in effect then") : all ? (archive ?? missing ?? t("No storm warnings in the US")) : noneNearby}
+              emptyTitle={archived ? t("No warnings in effect then") : all ? (archive ?? missing ?? t(canada?.known ? "No storm warnings in the US or Canada" : "No storm warnings in the US")) : noneNearby}
             />
           ) : (
             <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={archived ? t("No warnings in effect then") : noneNearby} />
@@ -106,6 +106,8 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
           {t(
             !squares
               ? "Within {distance} of {place}"
+              : all && canada
+                ? "Every active storm warning of the NWS and Environment Canada. Reports are NWS local storm reports from the last {n} hours, from the US side only."
               : all
                 ? "Every active NWS warning. Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers)."
                 : "Within {distance} of {place}. Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).",
