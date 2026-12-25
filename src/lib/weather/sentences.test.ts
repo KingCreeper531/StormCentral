@@ -169,6 +169,20 @@ describe("quietHeading", () => {
     expect(q(13, { hourly: { precipProb: (h: number) => (h === 15 ? 35 : 0) } })).toMatch(/^35% chance of rain for the rest of the day\./);
     expect(q(20, { hourly: { precipProb: () => 25 } })).toMatch(/^\d\d% chance of rain tonight\./);
   });
+  it("thunder keeps its name at a small chance, in every sentence", () => {
+    const stormy = (p: number, code = 95) => ({ lat: 48.9, lon: 2.4, hourly: { precipProb: (h: number) => (h === 16 ? p : 1), code: (h: number) => (h === 16 ? code : 2) } });
+    expect(q(9, stormy(12))).toBe("Thunderstorms possible, little chance of rain today. 72° by 3 PM.");
+    expect(q(13, stormy(2, 96))).toMatch(/^Thunderstorms possible, little chance of rain for the rest of the day\./);
+    expect(q(9, stormy(12), { t: es })).toMatch(/^Posibles tormentas eléctricas, poca probabilidad de lluvia hoy\./);
+    expect(q(9, stormy(25))).toMatch(/^25% chance of thunderstorms today\./);
+    // Over at 4 PM; and the same in the US.
+    expect(q(17, stormy(12))).toMatch(/^(Dry|Partly)/);
+    expect(q(9, { ...stormy(12), lat: 35.22, lon: -97.44 })).toMatch(/^Thunderstorms possible, little chance of rain today\./);
+    const heading = (p: number) => plain(rainHeading(forecast({ now: MIDNIGHT + 14 * HOUR, ...stormy(p), quarters: [MIDNIGHT + 14 * HOUR, Array(12).fill(0)] }), say(14))!.title);
+    expect([heading(2), heading(12)]).toEqual(["Little chance of rain until 5 PM", "Little chance of rain until 5 PM"]);
+    const days = { lat: 48.9, lon: 2.4, daily: { precipProbMax: [0, 0, 0, 12, 0, 0, 0], code: [0, 0, 0, 95, 0, 0, 0] } };
+    expect(plain(nextRain(forecast(days), say(9))!.line)).toBe("No rain today. Next chance of thunderstorms Sunday");
+  });
   it("says little chance where dry would be too much: from 5% on, and where the figures disagree", () => {
     const p = (at: number) => ({ hourly: { precipProb: (h: number) => (h === 15 ? at : 0) } });
     expect(q(9, p(4))).toBe("Dry and sunny all day. 72° by 3 PM.");

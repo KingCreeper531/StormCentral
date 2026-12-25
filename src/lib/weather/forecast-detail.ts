@@ -99,12 +99,15 @@ function rainLines(mm: number, tempC: number | null | undefined, sure: boolean, 
   return mm >= 7.6 ? heavy : [...heavy, limitLine(`${hourLimit(mm, tempC, u)}\u00a0${u}`, sure, light, say)];
 }
 
+/** Thunder in the name: then "no rain" would be too much. */
+const orStorm = (code: number | null | undefined, mm: number) => ((code ?? 0) >= 95 ? Math.max(mm, WET_MM) : mm);
+
 /** Null for a small chance that a warning, or rain that falls already, says otherwise about. */
-function chanceLine(kind: Kind, pop: number, when: string | null, falls: boolean, mm: number, { t, warned }: DetailSay): string | null {
+function chanceLine(kind: Kind, pop: number, when: string | null, falls: boolean, mm: number, { t, warned }: DetailSay, code?: number | null): string | null {
   if (pop < 20 && (warned || falls)) return null;
   const vars = { pop, what: t(kind) };
   // "0%" would be surer than anybody is. The same line as everywhere on the page (`NO_CHANCE`).
-  if (pop < NO_CHANCE) return mm < WET_MM ? t("No {what} expected.", vars) : t("Little chance of {what}.", vars);
+  if (pop < NO_CHANCE) return orStorm(code, mm) < WET_MM ? t("No {what} expected.", vars) : t("Little chance of {what}.", vars);
   return when ? t("{pop}% chance of {what} {when}.", { ...vars, when }) : t("{pop}% chance of {what}.", vars);
 }
 
@@ -141,7 +144,7 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   // Heavy rain in the quarters with a small chance for the hour: "it" needs to be named, and the chance is part of it.
   const small = heavy && (pop ?? 0) < 20;
   if (small && falling) lines.push(t("{what} now.", { what: t(NAME[kind]) }));
-  else if (finite(pop)) lines.push(chanceLine(kind, pop, hourSpan(f.timezone, at, at + HOUR, t, { from: true }), !small && (quarters?.sum ?? 0) >= WET_MM, Math.max(mm ?? 0, quarters?.sum ?? 0, falling ? WET_MM : 0), say));
+  else if (finite(pop)) lines.push(chanceLine(kind, pop, hourSpan(f.timezone, at, at + HOUR, t, { from: true }), !small && (quarters?.sum ?? 0) >= WET_MM, Math.max(mm ?? 0, quarters?.sum ?? 0, falling ? WET_MM : 0), say, code));
   if (finite(mm) && !warned && f.source !== "nws") {
     const light = hourWord(f, r) === "light";
     if (more) {
@@ -179,7 +182,7 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   // 7 mm of water are about 10 cm of snow. A flake or two in a day of rain doesn't make it a day of snow.
   const snows = total(f.hourly.snowfall) / 0.7 > 0.2 * total(f.hourly.precip);
   const kind = kindAt(d.code[i], d.tMax[i], snows ? 1 : 0);
-  if (finite(pop)) lines.push(chanceLine(kind, pop, ahead === 0 ? t("in the rest of the day") : null, ahead === 0 && fallsNow(f, now), ahead === 0 ? Math.max(rainToCome(f, now) ?? 0, fallsNow(f, now) ? WET_MM : 0) : (d.precipSum[i] ?? 0), say));
+  if (finite(pop)) lines.push(chanceLine(kind, pop, ahead === 0 ? t("in the rest of the day") : null, ahead === 0 && fallsNow(f, now), ahead === 0 ? Math.max(rainToCome(f, now) ?? 0, fallsNow(f, now) ? WET_MM : 0) : (d.precipSum[i] ?? 0), say, d.code[i]));
   // Part of a day's hours would make a small amount of a wet day. Snow has its own line in the row, as a depth.
   const whole = hours.length >= 23 && hours.every((j) => finite(f.hourly.precip[j]));
   // Of today's next hours the 15-minute figures may have more.

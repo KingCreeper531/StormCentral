@@ -134,13 +134,17 @@ describe("a day's chance of rain", () => {
     expect(f.daily.precipProbMax[1]).toBeGreaterThan(60);
   });
 
-  it("shows the sky where rain is unlikely, but never hides ice", () => {
+  it("shows the sky where rain is unlikely, but never hides ice or thunder", () => {
     const at = (chance: number, code: number, lat = 48.9) => {
       const f = forecast(day(chance), { lat, lon: lat === 48.9 ? 2.4 : -97.4 });
       const x = withDayChances({ ...f, hourly: { ...f.hourly, code: day(code), cloud: day(90) }, daily: { ...f.daily, precipProbMax: [chance], code: [code] } });
       return [x.daily.code[0], x.hourly.code[15]];
     };
-    expect([at(19, 51), at(2, 95), at(19, 66), at(20, 51), at(1, 71, 35.2)]).toEqual([[3, 3], [3, 3], [66, 66], [51, 51], [3, 3]]);
+    expect([at(19, 51), at(2, 95), at(19, 99), at(19, 66), at(20, 51), at(1, 71, 35.2), at(1, 95, 35.2)]).toEqual([[3, 3], [95, 95], [99, 99], [66, 66], [51, 51], [3, 3], [95, 95]]);
+    // Today's, only while it's still to come: a storm at 9 AM, asked at 8 AM and at noon.
+    const f = forecast(day(10), { lat: 48.9, lon: 2.4 });
+    const storm = { ...f, hourly: { ...f.hourly, code: [2, ...day(2)].map((c, i) => (i === 9 ? 95 : c)) }, daily: { ...f.daily, precipProbMax: [10], code: [95] } };
+    expect([8, 12].map((h) => withDayChances(storm, null, (midnight + h * H) * 1000).daily.code[0])).toEqual([95, 2]);
   });
 
   it("leaves other countries, other models and days without hours alone", () => {

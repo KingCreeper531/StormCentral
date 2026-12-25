@@ -45,6 +45,11 @@ export const NO_CHANCE = 5;
 const WET_CODE = 51;
 /** Freezing drizzle and rain: said whatever the chance. */
 const isIce = (code: number) => [56, 57, 66, 67].includes(code);
+/**
+ * Thunderstorms: named whatever the chance too. At 60 US airports in July 2025 and 2026 thunder came within an hour of 26 of
+ * 101 hours that had such a code and a chance of rain under 20%; without the code of 9 in 100 on the same days.
+ */
+export const isStorm = (code: number | null | undefined): code is number => (code ?? 0) >= 95;
 const HOUR = 3600;
 /** The six hours an hour's end (epoch seconds) is in: they end at 0, 6, 12 and 18 UTC. */
 const sixHours = (time: number) => Math.ceil(time / (6 * HOUR));
@@ -130,18 +135,21 @@ const todayOf = (f: Chances, now: number) => f.daily.time.reduce((k, t, i) => (t
 
 /**
  * An hour or a day with a small chance (`SOME_CHANCE`) has the sky's icon and name: not "drizzle" beside "little chance of
- * rain", which come from different models. In the mix (lib/us-mix) it's the same.
+ * rain", which come from different models. In the mix (lib/us-mix) it's the same. Ice and thunder keep their name, today's
+ * thunder while it's still to come.
  */
-function skyWhereUnlikely<F extends Chances>(f: F): F {
+function skyWhereUnlikely<F extends Chances>(f: F, now: number): F {
   const { time, precipProb, cloud } = f.hourly;
-  const unlikely = (code: number | null, chance: number | null | undefined) => code != null && code >= WET_CODE && !isIce(code) && chance != null && chance < SOME_CHANCE;
+  const unlikely = (code: number | null, chance: number | null | undefined) => code != null && code >= WET_CODE && !isIce(code) && !isStorm(code) && chance != null && chance < SOME_CHANCE;
   const code: (number | null)[] = f.hourly.code.map((was, i) => {
     if (!unlikely(was, precipProb[i])) return was;
     const over = cloud?.[i];
     return over == null ? 2 : over < 20 ? 0 : over < 50 ? 1 : over < 80 ? 2 : 3;
   });
+  const today = todayOf(f, now);
   const days = f.daily.code.map((was, k) => {
-    if (!unlikely(was, f.daily.precipProbMax[k])) return was;
+    const over = k === today && isStorm(was) && !hoursOf(f, k, now).some((i) => code[i] == null || isStorm(code[i]));
+    if (!unlikely(over ? WET_CODE : was, f.daily.precipProbMax[k])) return was;
     const end = f.daily.time[k + 1] ?? f.daily.time[k]! + 24 * HOUR;
     const sky = code.filter((x, i) => x != null && x < WET_CODE && time[i]! > f.daily.time[k]! && time[i]! <= end) as number[];
     return sky.length ? Math.max(...sky) : 3;
@@ -163,7 +171,7 @@ function restOfToday<F extends Chances>(f: F, now: number): F {
  * models that have chances of their own, it stays the largest hour's, as Open-Meteo has it: nobody has measured those.
  */
 export function withDayChances<F extends Chances>(f: F, model: string | null = null, now = f.fetchedAt): F {
-  if (!WITH_BLEND.has(model) || !worksOutDays(f)) return skyWhereUnlikely(restOfToday(f, now));
+  if (!WITH_BLEND.has(model) || !worksOutDays(f)) return skyWhereUnlikely(restOfToday(f, now), now);
   const sixHourly = sixHourlyFrom(f);
   const today = todayOf(f, now);
   const precipProbMax = [...f.daily.precipProbMax];
@@ -177,7 +185,7 @@ export function withDayChances<F extends Chances>(f: F, model: string | null = n
     const codes = hours.map((i) => f.hourly.code[i]).filter((c) => c != null);
     if (k === today && chance < SOME_CHANCE && (code[k] ?? 0) >= WET_CODE && codes.length) code[k] = Math.max(...codes);
   }
-  return skyWhereUnlikely({ ...f, daily: { ...f.daily, precipProbMax, code } });
+  return skyWhereUnlikely({ ...f, daily: { ...f.daily, precipProbMax, code } }, now);
 }
 
 /** Whether today's chance of rain or tomorrow's is well above that of every hour of it: the page shows both, and says why. */
