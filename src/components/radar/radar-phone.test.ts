@@ -1,0 +1,55 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { OpeningModel } from "@/hooks/use-opening";
+import { PhoneSheet, type PhoneSheetProps } from "./radar-phone";
+import type { RadarData } from "./use-radar-data";
+
+/** The phone, by the media queries that hold on it. */
+let holds: string[] = [];
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => holds.includes(q), useIsDesktop: () => false }));
+vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: { playing: true, index: 0, liveCount: 1, toggle: () => {} } }) }));
+vi.mock("./reading-line", () => ({ ReadingLine: () => null, useReadingText: () => "Radar shows nothing within 60 mi." }));
+
+vi.mock("../shell/place-header", () => ({ useExampleTitle: () => null, usePlaceName: () => "Norman" }));
+vi.mock("./radar-panel", () => ({ DetailBox: () => null, DetailHeader: () => null, PanelTabs: () => null, TabBody: () => null }));
+
+const LARGE = "(max-width: 13.5rem)";
+const LOW = "(max-height: 24rem)";
+const quiet = { opening: { kind: "quiet", warning: null, notice: null }, tracks: [], trackNote: null, marks: [], unshown: [] } as unknown as OpeningModel;
+const NOTE = "No arrival time right now. The radar track is not clear enough.";
+const warned = { ...quiet, opening: { ...quiet.opening, kind: "warning", warning: { alert: {} } }, trackNote: NOTE } as unknown as OpeningModel;
+const data = { now: 0, placeName: "Norman", radiusKm: 160, archived: false, liveCells: [], alerts: { ranked: [], allAsked: true, warningsFailed: false, warningsOld: false, national: { data: {} } } } as unknown as RadarData;
+
+const atRest = (opening: OpeningModel, more: Partial<PhoneSheetProps> = {}) =>
+  renderToStaticMarkup(
+    createElement(PhoneSheet, { data, opening, mapped: true, items: [], tab: "alerts", selection: null, detail: null, tabsInFront: false, detent: "peek", barCovered: false, actions: {}, onTab() {}, onBack() {}, onDetent() {}, onOpen() {}, onLayout() {}, ...more } as unknown as PhoneSheetProps),
+  ).split("data-sheet-body")[0]!;
+/** What's seen of it. */
+const seen = (html: string) => html.replace(/<span class="[^"]*sr-only[^"]*">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ");
+
+beforeEach(() => void (holds = []));
+
+it("at rest says it all at the usual text size", () => {
+  expect(seen(atRest(quiet))).toContain("Radar shows nothing within 60 mi.");
+  expect(seen(atRest(warned))).toContain(NOTE);
+});
+
+it("with large text leaves the map its room under a warning: one line, the rest a press away", () => {
+  holds = [LARGE];
+  const text = seen(atRest(warned));
+  expect(text).toContain("Storm tracking");
+  expect(text).not.toContain(NOTE);
+  expect(text).toContain("Layers");
+});
+
+it("with large text has its second line only where there's room, and for a screen reader always", () => {
+  holds = [LARGE];
+  expect(seen(atRest(quiet))).toContain("Radar shows nothing");
+  holds = [LARGE, LOW];
+  expect(seen(atRest(quiet))).toContain("No storm warnings nearby");
+  expect(seen(atRest(quiet))).not.toContain("Radar shows nothing");
+  expect(atRest(quiet)).toContain("Radar shows nothing");
+  holds = [LARGE];
+  expect(seen(atRest({ ...quiet, opening: { ...quiet.opening, kind: "storm" } } as unknown as OpeningModel))).not.toContain("Radar shows nothing");
+});
