@@ -574,7 +574,7 @@ describe("widget snapshot", () => {
     const H = 3_600_000;
     const s = forPhoneClock(widgetSnapshot(place, "F", null, [alert("tor", "Tornado Warning")], NOW), NOW, NOW + 2 * H);
     expect(s).toMatchObject({ alert: { event: "Tornado Warning", fast: 2 * H }, updated: new Date(NOW + 2 * H).toISOString() });
-    const until = Date.parse(s.alert!.until);
+    const until = Date.parse(s.alert!.until!);
     // The next refresh couldn't ask for the warnings.
     const none = widgetSnapshot(place, "F", null, null, NOW);
     expect(keepLastGood(none, s, { forecast: true, alerts: false }, until - 60_000 + 2 * H).alert).toEqual(s.alert);

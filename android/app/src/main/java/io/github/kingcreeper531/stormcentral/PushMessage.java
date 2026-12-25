@@ -154,7 +154,8 @@ final class PushMessage {
                 .put("event", name)
                 .put("messageType", "Alert")
                 .put("sent", iso(sent))
-                .put("ends", iso(whole(o, "x", EARLIEST, LATEST), zone))
+                // One that goes on until further notice has no end, only a time its message runs out.
+                .put((flags & 8) != 0 ? "expires" : "ends", iso(whole(o, "x", EARLIEST, LATEST), zone))
                 .put("headline", o.has("h") && "".equals(o.get("h")) ? "" : string(o, "h", 200))
                 .put("description", says.toString())
                 .put("references", references)
