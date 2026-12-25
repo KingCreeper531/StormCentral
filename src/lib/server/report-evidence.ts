@@ -1,4 +1,5 @@
 import "server-only";
+import { calledEvent } from "../alerts";
 import { alertsFeed } from "../feeds/alerts";
 import { cached } from "../feeds/cache";
 import { noaaTimesFeed } from "../feeds/radar";
@@ -148,7 +149,7 @@ async function loadAlerts(q: Record<string, string>, everywhere: boolean): Promi
   const answer = await alertsFeed.load(new URLSearchParams(q));
   if (!("alerts" in answer)) return [];
   if (answer.partial || answer.unread || answer.noOutline) throw new Error("Only some of the warnings are known"); // what's missing may never count against a report
-  return answer.alerts.map((a) => ({ event: a.event, geometry: everywhere ? a.geometry : null, from: Date.parse(a.onset ?? a.sent), to: Date.parse(a.ends ?? a.expires) }));
+  return answer.alerts.map((a) => ({ event: calledEvent(a), geometry: everywhere ? a.geometry : null, from: Date.parse(a.onset ?? a.sent), to: Date.parse(a.ends ?? a.expires) }));
 }
 
 export const live: Sources = {

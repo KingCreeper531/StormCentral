@@ -10,7 +10,7 @@ import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
-import { readWarningsFirst } from "@/hooks/queries";
+import { readWarningsFirst, showKeptWarnings } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -101,6 +101,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     restoreAll();
+    // With a connection the weather service and our server get a moment for a newer list first.
+    setTimeout(showKeptWarnings, navigator.onLine ? 3000 : 0, queryClient);
     // Android: a link to the website that opened the app goes to its page.
     void followAppLinks();
     // Not in the Android bundle: its assets come from the app's local file server.
@@ -109,10 +111,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       navigator.serviceWorker.register(pushConcerns() ? "/sw.js?push" : "/sw.js").catch(() => {
         /* radar still works, just without the persistent tile cache */
       });
-      // A first visit: by then it has loaded what it needs.
-      if (!navigator.serviceWorker.controller) setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles()).catch(() => {}), 5000);
+      const first = !navigator.serviceWorker.controller;
+      // By then a first visit has loaded what it needs.
+      setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles(first)).catch(() => {}), 5000);
     }
-  }, []);
+  }, [queryClient]);
 
   // Keep the document's theme in step with the setting (and the OS, for "system").
   // A custom theme from GitHub wins: its base picks light or dark.

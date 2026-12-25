@@ -52,6 +52,28 @@ describe("with a flash flood warning or emergency on, no advice of ours sends an
     }
   }
 
+  // Fort Myers Beach, September 28, 2022: extreme wind, hurricane and storm surge warnings at once, with 12 to 18 feet of water to come.
+  it.each(["en", "es"] as const)("%s: with a storm surge warning on, nobody is sent to the lowest level or a basement either", (lang) => {
+    const say: Speaking = { t: translator(lang), units: { ...UNIT_PRESETS.imperial }, now, timeZone: "America/Chicago" };
+    const surge = alert("Storm Surge Warning", [], 95);
+    for (const event of ["Extreme Wind Warning", "Hurricane Warning", "Tornado Warning", "Severe Thunderstorm Warning"]) {
+      const a = alert(event, [], 120);
+      const o = openingState({ place, local: [surge, a], unknown: false, checkedAt: now }, say);
+      const steps = (others: WeatherAlert[]) => whatToDo(a, others, say).steps.map((s) => s.text).join(" ");
+      const html = (["full", "bar"] as const).map((size) => renderToStaticMarkup(createElement(WarningSlab, { warning: o.warning!, place, size }))).join(" ");
+      for (const text of [steps(o.alerts), html, announceNew(o.alerts, { ends: {}, levels: {} }, place, say)!]) {
+        expect(advised(text), event).not.toMatch(BASEMENT);
+        expect(text, event).not.toMatch(/lowest level|nivel más bajo/);
+      }
+      if (/Thunderstorm/.test(event)) continue;
+      expect(steps(o.alerts)).toMatch(lang === "en" ? /lowest floor that stays dry.*higher floor.*closed attic/ : /piso más bajo que siga seco.*piso más alto.*ático cerrado/);
+      // Alone it's the weather service's advice as it is.
+      expect(steps([])).not.toMatch(/stays dry|siga seco/);
+    }
+    // Its own advice stays: to leave.
+    expect(whatToDo(surge, [alert("Tornado Warning", [], 120)], say).title).toBe(say.t("Leave now if you are told to"));
+  });
+
   it("still says basement when there's no flood", () => {
     const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now, timeZone: "America/Chicago" };
     expect(whatToDo(others[0]!, [], say).steps[0]!.text).toMatch(BASEMENT);

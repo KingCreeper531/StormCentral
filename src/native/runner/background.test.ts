@@ -16,7 +16,7 @@ interface Story {
 const [file] = buildSync({ entryPoints: ["src/native/runner/background.ts"], bundle: true, write: false, format: "iife", target: "es2019", platform: "neutral", mainFields: ["module", "main"] }).outputFiles;
 
 /** The built runner in an engine with the language alone and what Capacitor adds: no DOM, Intl, URL or AbortSignal. */
-function start(kv: Map<string, string>, features: (url: string) => object[] | undefined, told: (title: string) => void, now: () => number, updated?: string, forecast?: object) {
+function start(kv: Map<string, string>, features: (url: string) => object[] | undefined, told: (title: string) => void, now: () => number, updated?: string, forecast?: object, answer?: (url: string) => object | undefined) {
   const on: Record<string, (resolve: () => void, reject: (why: unknown) => void) => void> = {};
   const context = vm.createContext({
     console: { log() {} },
@@ -26,7 +26,7 @@ function start(kv: Map<string, string>, features: (url: string) => object[] | un
     CapacitorKV: { get: (k: string) => ({ value: kv.get(k) ?? null }), set: (k: string, v: string) => void kv.set(k, v) },
     CapacitorNotifications: { schedule: (list: { title: string }[]) => list.forEach((n) => told(n.title)) },
     addEventListener: (event: string, handler: (typeof on)[string]) => (on[event] = handler),
-    fetch: async (url: string) => (url.includes("api.weather.gov") ? { status: 200, json: async () => ({ features: features(url), updated }) } : forecast ? { status: 200, json: async () => forecast } : { status: 503 }),
+    fetch: async (url: string) => answer?.(url) ?? (url.includes("api.weather.gov") ? { status: 200, json: async () => ({ features: features(url), updated }) } : forecast ? { status: 200, json: async () => forecast } : { status: 503 }),
   });
   vm.runInContext("delete globalThis.Intl; Date.now = now;", context);
   vm.runInContext(file!.text, context);
@@ -102,6 +102,39 @@ describe("the Android background runner", () => {
     kv.set("night-until", String(now + 86_400_000));
     await check();
     expect(told).toHaveLength(2);
+  });
+
+  it("calls nobody out to fly in Canada under a warning of Canada's, nor when nobody can say", async () => {
+    const hours = Array.from({ length: 48 }, (_, i) => NOW / 1000 + i * 3600);
+    const day = [NOW / 1000 - 16 * 3600, NOW / 1000 + 8 * 3600];
+    const calm = Object.fromEntries(["wind_speed_10m", "wind_speed_80m", "wind_speed_120m", "wind_speed_180m", "wind_direction_10m", "wind_direction_80m", "wind_direction_120m", "wind_direction_180m"].map((k) => [k, hours.map(() => 2)]));
+    const forecast = { latitude: 50.45, longitude: -104.6, utc_offset_seconds: -21_600, timezone: "America/Regina", current: { time: NOW / 1000, temperature_2m: 20, weather_code: 0 }, hourly: { time: hours, temperature_2m: hours.map(() => 20), weather_code: hours.map(() => 0), ...calm }, daily: { time: day, temperature_2m_max: [22, 22], temperature_2m_min: [10, 10], weather_code: [0, 0], sunrise: day, sunset: day } };
+    const rule = { id: "calm", placeId: "home", metric: "uavWind", op: "below", value: 6, hours: 6, enabled: true };
+    const warning = { id: "c", event: "Tornado Warning", source: "eccc", severity: "Extreme", headline: null, description: "", tags: [], rank: 100, hazards: {}, sent: "2026-05-20T20:50:00Z", expires: "2026-05-20T22:00:00Z", ends: null, geometry: null };
+    const asked: string[] = [];
+    const run = async (canada: { status: number; json?: object }, server: string | null = "https://app.example.com/", lat = 50.45) => {
+      asked.length = 0;
+      const told: string[] = [];
+      const kv = new Map([["config", JSON.stringify({ ...HOME, server, drone: { altitudeM: 120, profileId: "" }, places: [{ id: "home", name: "Regina", lat, lon: -104.6 }], rules: [rule] })], ["native-last-run", "1"]]);
+      await start(kv, () => [], (title) => told.push(title), () => NOW, undefined, forecast, (url) => {
+        if (url.includes("api.weather.gov")) return { status: 400 };
+        if (!url.includes("/api/canada-alerts")) return undefined;
+        asked.push(url);
+        return { status: canada.status, json: async () => canada.json };
+      })();
+      return told.length;
+    };
+    expect(await run({ status: 200, json: { alerts: [warning] } })).toBe(0);
+    expect(asked).toEqual(["https://app.example.com/api/canada-alerts?lat=50.450&lon=-104.600"]);
+    expect(await run({ status: 200, json: { alerts: [] } })).toBe(1);
+    // It may lack one, doesn't answer, has no list, or there's no server to ask.
+    expect(await run({ status: 200, json: { alerts: [], partial: true } })).toBe(0);
+    for (const status of [409, 502, 503]) expect(await run({ status })).toBe(0);
+    expect(await run({ status: 200, json: {} })).toBe(0);
+    expect(await run({ status: 200, json: { alerts: [] } }, null)).toBe(0);
+    // Where neither warns, nobody is asked to wait.
+    expect(await run({ status: 400 })).toBe(1);
+    expect(await run({ status: 503 }, null, 10)).toBe(1);
   });
 
   it("takes an answer without a list as none", async () => {

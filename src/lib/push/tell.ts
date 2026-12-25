@@ -14,15 +14,15 @@
  * It never says that a warning is over: what says so can be about another part of it. Each notification names its end.
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
-import { clockFromIso, hashId } from "../alerting/format";
+import { clockBy, clockOf, hashId } from "../alerting/format";
 import { endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
 import { forget } from "../alerting/told-more";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
 import { spotFor, takeOverTold, watchedPlaces } from "../alerting/watch";
-import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
+import { readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
-import { eventName } from "../i18n/nws-events";
+import { alertName } from "../i18n/alert-name";
 import { floodRang, isQuietFlood, noteRang } from "../alerting/quiet-floods";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
@@ -84,7 +84,7 @@ function onlyExample(cfg?: PushConfig): string | null {
 
 /** For when nothing more can be said. With a sound: it may be for a place here. */
 const unknown = (t: Translator, now: number, a?: WeatherAlert, cfg?: PushConfig): Note => ({
-  title: onlyExample(cfg) ? (a ? t("{event} near {place}", { event: eventName(t.lang, calledEvent(a)), place: onlyExample(cfg)! }) : t("New weather alert near {place}", { place: onlyExample(cfg)! })) : a ? t("{event} near one of your places", { event: eventName(t.lang, calledEvent(a)) }) : t("New weather alert near one of your places"),
+  title: onlyExample(cfg) ? (a ? t("{event} near {place}", { event: alertName(t.lang, a), place: onlyExample(cfg)! }) : t("New weather alert near {place}", { place: onlyExample(cfg)! })) : a ? t("{event} near one of your places", { event: alertName(t.lang, a) }) : t("New weather alert near one of your places"),
   body: t("Open Storm Central to see whether it's for you."),
   silent: false,
   data: { tag: a ? nearTag(a.id) : tagOf(hashId("unknown")), at: now },
@@ -103,7 +103,7 @@ const TORNADO_KM = 4;
 /** It touches the map square of a place, and the place isn't in it. True, and mostly nothing to be afraid of. */
 function closeBy(m: Warn, places: SavedPlace[], cfg: PushConfig, t: Translator, first: boolean): Note {
   const far = places.map((place) => ({ place, km: m.rings ? kmToEdge(m.rings, place) : 0 })).sort((a, b) => a.km - b.km)[0]!;
-  const vars = { place: far.place.name, event: eventName(t.lang, calledEvent(m.alert)) };
+  const vars = { place: far.place.name, event: alertName(t.lang, m.alert) };
   const tornado = !!m.rings && far.km <= TORNADO_KM && alertCategory(m.alert.event) === "tornado" && isWanted(m.alert, cfg.settings);
   return {
     title: t("{event} near {place}", vars),
@@ -161,7 +161,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   }
 
   const names = here.map((x) => x.place.name).join("; ");
-  const event = eventName(t.lang, calledEvent(m.alert));
+  const event = alertName(t.lang, m.alert);
   const past = (body: string): Note[] => [{ title: t("Came late: {event} for {places}", { event, places: names }), body, silent: true, data: { tag: nearTag(m.event), at: m.at, ends: now + 12 * 3_600_000, place: here[0]!.place } }];
   // It waited for a device that was off, and may have been cancelled or extended since. The list knows.
   if (late) {
@@ -173,7 +173,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const on = here.filter((x) => !isOver(x.a, now));
   if (!on.length) {
     const ended = here[0]!.a.ends ?? here[0]!.a.expires;
-    const time = /T00:00/.test(ended) ? midnightWords(null, t.lang) : clockFromIso(ended, t.lang, cfg.clock === "24");
+    const time = clockBy(clockOf(here[0]!.place), Date.parse(ended), t.lang, cfg.clock === "24").replace(/^(12 AM|12 a\. m\.|00:00)/, midnightWords(null, t.lang));
     // "4:45 p. m.." in Spanish.
     return past(t("It was in effect until {time}. Open Storm Central to see what is on now.", { time }).replace("..", "."));
   }

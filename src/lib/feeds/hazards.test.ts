@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { alertCategory, hazardColor, visibleHazards } from "../alerts";
+import { alertCategory, hazardColor } from "../alerts";
+import { visibleHazards } from "../map-hazards";
 import type { WeatherAlert } from "../api/types";
 import { hazardsFeed, parseDiscussions, parseDwd, parseEccc, parseStormPolygons, parseWatchOutlines, parseWwa, simplifyRing, withoutSpecks, type HazardsResponse } from "./hazards";
 import { setUpstreamTransport } from "./upstream";

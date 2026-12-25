@@ -11,7 +11,10 @@ async function page(es?: () => { ES: Record<string, string> }) {
 }
 
 describe("a page's words", () => {
-  beforeEach(() => void vi.useRealTimers());
+  beforeEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it("are there at once in English", async () => {
     const { hasWords, loadWords } = await page();
@@ -56,7 +59,8 @@ describe("a page's words", () => {
     await loadWords("es");
     expect(hasWords("es")).toBe(false);
     offline = false;
-    await vi.advanceTimersByTimeAsync(5000);
+    vi.stubGlobal("fetch", async () => new Response(null)); // our server answers
+    await vi.advanceTimersByTimeAsync(6500);
     await vi.waitFor(() => expect(hasWords("es")).toBe(true));
   });
 });

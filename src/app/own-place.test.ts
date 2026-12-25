@@ -7,6 +7,9 @@ import type { AppNotification, WatchConfig } from "@/lib/alerting/types";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { useAppStore as App } from "@/store/app-store";
 
+// A phone on the place's own time, as most are.
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
+
 const saved = vi.hoisted(() => {
   const saved = new Map<string, string>();
   const localStorage = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) };
@@ -20,7 +23,7 @@ vi.mock("@/components/shell/clock-watcher", () => ({ ClockWatcher: () => null })
 vi.mock("@/components/shell/desktop-tray-sync", () => ({ DesktopTraySync: () => null }));
 vi.mock("@/components/shell/location-follower", () => ({ LocationFollower: () => null }));
 vi.mock("@/components/community/chaser-beacon-when-sharing", () => ({ ChaserBeaconWhenSharing: () => null }));
-vi.mock("@/hooks/queries", () => ({ readWarningsFirst: () => {}, useSession: () => ({ data: null }) }));
+vi.mock("@/hooks/queries", () => ({ readWarningsFirst: () => {}, showKeptWarnings: () => {}, useSession: () => ({ data: null }) }));
 vi.mock("@/lib/theme", async (real) => ({ ...(await real<object>()), applyTheme: () => {}, applyCustomVars: () => {}, resolveTheme: () => "dark", restoreBootTheme: () => {} }));
 
 const NORMAN = { lat: 35.2226, lon: -97.4395, name: "Norman, OK", source: "default" };

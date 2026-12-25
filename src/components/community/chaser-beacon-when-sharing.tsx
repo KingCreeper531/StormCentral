@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { usePart } from "@/hooks/use-part";
+import { askAgain } from "@/lib/until-there";
 import type { useChaserStore } from "@/store/chaser-store";
 import { CHASER } from "@/store/late";
 import { useFrom, useLate } from "@/store/late-store";
 
 const loadBeacon = () => import("./chaser-beacon").then((m) => m.ChaserBeacon);
-const AGAIN_MS = 5_000;
 
 /**
  * The beacon's code comes when somebody shares their position, not with every page. It stays from then on: switching the
@@ -23,8 +23,7 @@ export function ChaserBeaconWhenSharing() {
   useEffect(() => {
     if (!failed || !sharing) return;
     store?.getState().setStatus("error");
-    const id = setTimeout(retry, AGAIN_MS);
-    return () => clearTimeout(id);
+    return askAgain(retry);
   }, [failed, sharing, retry, store]);
   return Beacon ? <Beacon /> : null;
 }

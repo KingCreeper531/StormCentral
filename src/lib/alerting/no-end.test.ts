@@ -9,7 +9,8 @@ import { readPush } from "../push/message";
 import { inForce, noteNews, packNews, readMessage, type NwsMessage } from "../server/push/news";
 import { UNIT_PRESETS } from "../weather/units";
 import { warningNotification, widgetSnapshot, keepLastGood } from "./engine";
-import { endOf, endsAt, newsFor, noteRuns, openEnded, remember, type Runs, type Told } from "./told";
+import { endOf, endsAt, newsFor, openEnded, remember, type Runs, type Told } from "./told";
+import { noteRuns } from "./told-more";
 import { sinceTold } from "./told-more";
 import stories from "./warning-checks.json";
 
@@ -92,7 +93,7 @@ it("a screen reader hears it once, not with every bulletin", () => {
 
 it("the widget says it, and keeps it for a day while nobody answers", () => {
   const shown = widgetSnapshot(PLACE, "F", null, [read(ian.hurricane!)], NOW);
-  expect(shown.alert).toEqual({ event: "Hurricane Warning", open: "2022-09-28T21:28:00.000Z" });
+  expect(shown.alert).toEqual({ event: "Hurricane Warning", zone: "America/New_York", open: "2022-09-28T21:28:00.000Z" });
   const silent = widgetSnapshot(PLACE, "F", null, null, RAN_OUT + HOUR);
   expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, RAN_OUT + HOUR).alert).toEqual(shown.alert);
   expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, NOW + 25 * HOUR).alert).toBeNull();

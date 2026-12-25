@@ -37,6 +37,9 @@ function summarize(factors: Factor[]): ScoreResult {
   return { score, status, factors };
 }
 
+/** The same hour under a warning of danger: nobody flies, however good the rest is. It comes first. */
+export const underWarning = (r: ScoreResult, label: string, detail: string): ScoreResult => summarize([{ key: "warning", label, status: "no-go", detail }, ...r.factors]);
+
 // ─── UAV ────────────────────────────────────────────────────────────────────
 
 export interface DroneProfile {

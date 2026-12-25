@@ -4,8 +4,9 @@ import { alertCategory } from "../lib/alerts";
 import type { WeatherAlert } from "../lib/api/types";
 import { trueNow } from "../lib/feeds/true-time";
 import { addWords, translator } from "../lib/i18n/core";
+import { zoneInUS } from "../lib/us-clocks";
 import { US_STATES } from "../lib/us-states";
-import { actionFor, BOTH_ADVICE, bothDangers, creditLine, inEnglish, isFlashFlooding, shortInstruction, slabLevel, stepsFor, warningKind } from "../lib/warning-advice";
+import { actionFor, BOTH_ADVICE, bothDangers, creditLine, inEnglish, isFlooding, shortInstruction, slabLevel, stepsFor, warningKind } from "../lib/warning-advice";
 import { untilIn } from "../lib/weather/view";
 import { AGAIN_MS, ask, countiesUrl, COUNTY, EVERY_MS, floodMeans, groups, isDue, isSpot, nameOf, NotCovered, radarPicture, ROUGH_M, untilOf, wordOf, type Answer, type Where } from "./ask";
 
@@ -76,7 +77,11 @@ const weatherGov = () => {
 };
 
 const means = (a: WeatherAlert) => floodMeans(a, trueNow(), t);
-const until = (a: WeatherAlert) => untilOf(a, zone, trueNow(), t);
+/** By the place's own clock where it's known, and named where this phone's shows another. Its own office may be an hour away. */
+const until = (a: WeatherAlert) => {
+  const spot = where && isSpot(where) ? where : middle;
+  return untilOf(a, spot ? zoneInUS(spot) : zone, trueNow(), t);
+};
 const english = (a: WeatherAlert): Record<string, string> => (inEnglish(a, t) ? { lang: "en" } : {});
 const official = (a: WeatherAlert) =>
   el("details", {}, el("summary", {}, t("The official text")), el("div", { class: "text", ...english(a) }, [a.headline, a.areaDesc, a.description, a.instruction].filter(Boolean).join("\n\n")));
@@ -104,7 +109,7 @@ const note = (kind: string, title: string, ...lines: string[]) => el("div", { cl
 function show() {
   const word = wordOf(answer, failed, Date.now(), abroad);
   const alerts = answer ? answer.alerts : [];
-  const flooding = isFlashFlooding(alerts);
+  const flooding = isFlooding(alerts);
   // (Those that ended since stay until the next list, as in the app: hidden too soon is worse.)
   const { slabs, warnings, others } = groups(alerts);
   const name = placeName();

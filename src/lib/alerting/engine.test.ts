@@ -1,16 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { normalizeAlerts, type RawAlertFeature } from "../alerts";
-import type { WeatherAlert } from "../api/types";
+import type { AlertsResponse, WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
-import { clockAt, clockFromIso, dayKeyAt, endFromIso, hashId, untilFromIso } from "./format";
+import { clockAt, clockFromIso, dayKeyAt, endBy, hashId, untilBy } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { Told } from "./told";
 import type { AppNotification, WatchConfig } from "./types";
 import stories from "./warning-checks.json";
 import { translator } from "../i18n/core";
 import { warningName } from "../opening";
+
+// A phone on the place's own time, as most are.
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
 
 const NOW = Date.parse("2026-05-20T21:00:00Z");
 
@@ -102,9 +105,9 @@ describe("checkWarnings", () => {
     expect((await checkWarnings(cfg(), fakeIO({ "35.22": [flood] }).io)).sent[0]!.body).toMatch(/^From Fri 11 AM\. /);
     const place = cfg().places[0]!;
     const today = { ...wind, id: "today", onset: undefined, ends: "2026-05-20T23:00:00-05:00" };
-    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toEqual({ event: "High Wind Warning", until: today.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toEqual({ event: "High Wind Warning", from: wind.onset, until: wind.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toEqual({ event: "High Wind Warning", until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: today.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", from: wind.onset, until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: wind.ends });
   });
 
   it("stays quiet when disabled but still reports alerts, and skips expired ones", async () => {
@@ -693,6 +696,53 @@ describe("checkRules", () => {
     expect(await fired()).toBe(2);
     expect(await fired("nws")).toBe(1);
   });
+
+  it("calls nobody out to fly or fish under a warning, and says so once it's over", async () => {
+    const time = Array.from({ length: 48 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + (i - 24) * 3600);
+    const all = (v: number) => time.map(() => v);
+    const f = { utcOffsetSeconds: -18_000, timezone: "America/Chicago", hourly: { time, temp: all(20), dewPoint: all(5), wind10: all(2), dir10: all(180), wind80: all(3), dir80: all(180), wind120: all(3), dir120: all(180), wind180: all(3), dir180: all(180), gust10: all(3), precip: all(0), precipProb: all(0), visibility: all(20_000), cloud: all(0), cloudLow: all(0), cloudMid: all(0), cloudHigh: all(0), pressureMsl: all(1015), code: all(0) }, daily: { time: [time[0]!] } } as unknown as Forecast;
+    const rule = (metric: "flyability" | "bite" | "uavWind" | "temp", op: "above" | "below", value: number) => ({ id: metric, placeId: "a", metric, op, value, hours: 3, enabled: true });
+    const c = { ...cfg(), drone: { altitudeM: 120, profileId: "" }, rules: [rule("flyability", "above", 60), rule("bite", "above", 1), rule("uavWind", "below", 6), rule("temp", "above", 10)] } as WatchConfig;
+    const { io } = fakeIO({});
+    io.fetchForecast = async () => f;
+    const told = async (answer: () => Promise<WeatherAlert[]>) => {
+      io.fetchAlerts = vi.fn(answer);
+      return (await checkRules(c, io)).sent.length;
+    };
+    // The temperature calls nobody out.
+    expect(await told(async () => [alert("t", "Tornado Warning")])).toBe(1);
+    // Nobody can say whether there's a warning.
+    expect(await told(async () => Promise.reject(new Error("HTTP 503 for x")))).toBe(0);
+    expect(await told(async () => [alert("w", "Tornado Watch"), alert("over", "Tornado Warning", { expires: "2026-05-20T20:59:00Z" })])).toBe(3);
+    // Once a day, and no question for what was told already.
+    expect(await told(async () => [])).toBe(0);
+    expect(io.fetchAlerts).not.toHaveBeenCalled();
+  });
+
+  it("doesn't name an hour that lies in a warning already out for it, nor speak on a list that may lack some", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => NOW / 1000 + i * 3600);
+    const wind = (i: number) => (i < 4 ? 20 : 2);
+    const f = { utcOffsetSeconds: 0, hourly: { time, ...Object.fromEntries(["wind10", "wind80", "wind120", "wind180"].map((k) => [k, time.map((_, i) => wind(i))])), ...Object.fromEntries(["dir10", "dir80", "dir120", "dir180"].map((k) => [k, time.map(() => 180)])) }, daily: { time: [time[0]!] } } as unknown as Forecast;
+    const c = { ...cfg(), drone: { altitudeM: 120, profileId: "" }, rules: [{ id: "r", placeId: "a", metric: "uavWind", op: "below", value: 6, hours: 12, enabled: true }] } as WatchConfig;
+    const told = async (list: Pick<AlertsResponse, "alerts" | "partial" | "unread">) => (await checkRules(c, { ...fakeIO({}).io, fetchForecast: async () => f, fetchWarned: async () => list })).sent.length;
+    const hurricane = (from: number, to: number) => alert("h", "Hurricane Warning", { onset: new Date(NOW + from * 3_600_000).toISOString(), ends: new Date(NOW + to * 3_600_000).toISOString(), expires: new Date(NOW + 3_600_000).toISOString() });
+    // The first good hour is the one in four hours.
+    expect(await told({ alerts: [hurricane(2, 9)] })).toBe(0);
+    expect(await told({ alerts: [hurricane(2, 4)] })).toBe(1);
+    expect(await told({ alerts: [hurricane(6, 9)] })).toBe(1);
+    expect(await told({ alerts: [], partial: true })).toBe(0);
+    expect(await told({ alerts: [], unread: 1 })).toBe(0);
+  });
+
+  it("asks nobody to wait where the weather service doesn't warn", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
+    const wind = Object.fromEntries(["wind10", "wind80", "wind120", "wind180", "dir10", "dir80", "dir120", "dir180"].map((k) => [k, time.map(() => 2)]));
+    const { io } = fakeIO({});
+    io.fetchForecast = async () => ({ utcOffsetSeconds: 0, hourly: { time, ...wind }, daily: { time: [time[0]!] } }) as unknown as Forecast;
+    io.fetchAlerts = async () => Promise.reject(new Error("HTTP 400 for x"));
+    const c = { ...cfg(), drone: { altitudeM: 120, profileId: "" }, rules: [{ id: "r", placeId: "a", metric: "uavWind", op: "below", value: 6, hours: 3, enabled: true }] } as WatchConfig;
+    expect((await checkRules(c, io)).sent).toHaveLength(1);
+  });
 });
 
 describe("widget snapshot", () => {
@@ -778,23 +828,20 @@ describe("format and metrics", () => {
   it("formats clock times at a UTC offset without Intl", () => {
     expect(clockAt(NOW, -5 * 3600)).toBe("4 PM");
     expect(dayKeyAt(Date.parse("2026-05-21T03:00:00Z"), -5 * 3600)).toBe(dayKeyAt(NOW, -5 * 3600));
-    expect(clockFromIso("2026-05-20T16:45:00-05:00")).toBe("4:45 PM");
-    expect(clockFromIso("2026-05-20T09:00:00-05:00", "es")).toBe("9 a. m.");
-    expect(clockFromIso("2026-05-20T21:00:00Z", "es")).toBe("9 p. m. UTC");
     expect(clockAt(NOW, -5 * 3600, "en", true)).toBe("16:00");
-    expect(clockFromIso("2026-05-20T01:05:00-05:00", "es", true)).toBe("01:05");
-    // A watch that ends on another day says which, by the issuing office's calendar.
+    // A watch that ends on another day says which, by that clock's calendar.
     const issued = Date.parse("2026-12-21T23:30:00-08:00");
-    expect(untilFromIso("2026-12-21T23:45:00-08:00", issued)).toBe("11:45 PM");
-    expect(untilFromIso("2026-12-23T12:00:00-08:00", issued)).toBe("Wed 12 PM");
-    expect(untilFromIso("2026-12-23T12:00:00-08:00", issued, "es")).toBe("el mié a las 12 p. m.");
-    expect(untilFromIso("2026-12-21T13:00:00-08:00", issued, "es")).toBe("la 1 p. m.");
-    expect(untilFromIso("2027-01-04T12:00:00-08:00", issued)).toBe("Jan 4 12 PM");
+    const until = (iso: string, lang?: "en" | "es") => untilBy((ms) => ({ off: clockFromIso(iso)(ms, "en").off, name: "" }), Date.parse(iso), issued, lang);
+    expect(until("2026-12-21T23:45:00-08:00")).toBe("11:45 PM");
+    expect(until("2026-12-23T12:00:00-08:00")).toBe("Wed 12 PM");
+    expect(until("2026-12-23T12:00:00-08:00", "es")).toBe("el mié a las 12 p. m.");
+    expect(until("2026-12-21T13:00:00-08:00", "es")).toBe("la 1 p. m.");
+    expect(until("2027-01-04T12:00:00-08:00")).toBe("Jan 4 12 PM");
   });
 
   it("names an end at midnight by the day that ends with it", () => {
     const monday = Date.parse("2026-12-21T18:00:00-08:00");
-    const end = (iso: string, lang: "en" | "es" = "en", from?: number) => endFromIso(iso, monday, lang, false, from);
+    const end = (iso: string, lang: "en" | "es" = "en", from?: number) => endBy((ms) => ({ off: clockFromIso(iso)(ms, "en").off, name: "" }), Date.parse(iso), monday, lang, false, from);
     expect(end("2026-12-22T00:00:00-08:00")).toBe("midnight tonight");
     expect(end("2026-12-22T00:00:00-08:00", "es")).toBe("la medianoche de hoy");
     expect(end("2026-12-26T00:00:00-08:00")).toBe("midnight Friday");

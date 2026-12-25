@@ -24,8 +24,8 @@ import { translator, type Lang } from "@/lib/i18n/core";
 import { useLang } from "@/lib/i18n/use-t";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
-import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
-import { PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
+import { askIfNeverAsked, nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
+import { announcePermission, PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
@@ -139,18 +139,22 @@ function listAt({ lat, lon }: { lat: number; lon: number }): number {
   return list && !list.partial && !list.unread ? changedAt({ lat, lon }) : NaN;
 }
 
+/** A place's list, from whoever warns there. */
+async function askWarned(lat: number, lon: number): Promise<AlertsResponse> {
+  const point = pointOf(lat, lon);
+  const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
+  // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
+  const now = Date.now();
+  const data = newest(answer, lists.get(point), now);
+  lists.set(point, { data, dataUpdatedAt: now });
+  return data;
+}
+
 export const pageIO: EngineIO = {
   now: trueNow,
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
-  fetchAlerts: async (lat, lon) => {
-    const point = pointOf(lat, lon);
-    const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
-    // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
-    const now = Date.now();
-    const data = newest(answer, lists.get(point), now);
-    lists.set(point, { data, dataUpdatedAt: now });
-    return data.alerts;
-  },
+  fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
+  fetchWarned: askWarned,
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
@@ -345,6 +349,13 @@ export function AlertChecks() {
     () => false,
   );
   const allowed = useNotificationsAllowed(native);
+  // Only by how the switch stood when the app opened: whoever turns it on now is asked by the settings.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!cfg || opened.current) return;
+    opened.current = true;
+    if (native && enabled) void askIfNeverAsked().then((asked) => asked && announcePermission(), () => {});
+  }, [cfg, native, enabled]);
   // Android with native notifications: Android checks everything but custom alerts, open or closed.
   const nativeChecks = useSyncExternalStore(
     () => () => {},
@@ -352,19 +363,20 @@ export function AlertChecks() {
     () => false,
   );
   // Which checks this Android build does natively (older builds: the original four).
-  const [nativeFeatures, setNativeFeatures] = useState<NativeFeature[]>(LEGACY_NATIVE);
+  const [nativeFeatures, setNativeFeatures] = useState<NativeFeature[] | null>(null);
   useEffect(() => {
     if (!nativeChecks) return;
     let live = true;
     void nativeAlerts
       .status()
-      .then((s) => live && Array.isArray(s.features) && setNativeFeatures(s.features as NativeFeature[]))
-      .catch(() => {});
+      .then((s) => live && setNativeFeatures(Array.isArray(s.features) ? (s.features as NativeFeature[]) : LEGACY_NATIVE))
+      .catch(() => live && setNativeFeatures(LEGACY_NATIVE));
     return () => {
       live = false;
     };
   }, [nativeChecks]);
-  const nativeKey = nativeChecks ? nativeFeatures.join(",") : "";
+  // Null until it has said so: the page mustn't tell what Android tells too.
+  const nativeKey = nativeChecks ? (nativeFeatures?.join(",") ?? null) : "";
 
   // A round whose settings changed runs right away: an extra switched on is told within seconds, not on its next turn.
   const rounds = useRef<{ run: Record<Round, () => void>; by: Record<Round, string> | null } | null>(null);
@@ -386,7 +398,7 @@ export function AlertChecks() {
   // Starts as soon as both the setting and the permission are on (the
   // permission prompt usually answers after the switch is flipped).
   useEffect(() => {
-    if (!enabled || !allowed) return;
+    if (!enabled || !allowed || nativeKey == null) return;
     let stopped = false;
     let release: (() => void) | null = null;
     const timers: ReturnType<typeof setInterval>[] = [];

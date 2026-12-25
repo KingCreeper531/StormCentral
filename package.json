@@ -1,6 +1,6 @@
 {
   "name": "stormcentral",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Next-generation open-data weather platform: immersive forecasts, NEXRAD radar, drone, angler and air-quality modes, plus a community spotter network.",
   "license": "MIT",
@@ -25,6 +25,7 @@
     "website:versions": "node scripts/website-versions.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
     "check:sentence": "node scripts/sentence-check/run.mjs",
+    "check:live": "node scripts/live-check.mjs",
     "stormy": "node scripts/stormy.mjs",
     "icons:sync": "node scripts/sync-weather-icons.mjs",
     "desktop:build": "node scripts/build-native.mjs desktop",

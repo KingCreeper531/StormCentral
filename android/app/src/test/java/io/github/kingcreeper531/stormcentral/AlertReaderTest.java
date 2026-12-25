@@ -69,7 +69,7 @@ public class AlertReaderTest {
             List<JSONObject> listed = Collections.singletonList(props);
             assertEquals(name, 1, WarningRules.newsFor(new JSONObject(), new JSONObject(), listed, "home", NOW).size());
             for (boolean es : new boolean[] {false, true}) {
-                String body = WarningText.body(props, listed, NOW, es, false);
+                String body = WarningText.body(props, listed, NOW, PlaceClock.written(WarningRules.endText(props)), es, false);
                 assertFalse(name + ": " + body, body.matches("(?s).*(null|NaN|Until \\.|Hasta \\.).*"));
             }
             // At night too.
@@ -141,7 +141,7 @@ public class AlertReaderTest {
             String id = before.getString("id");
             for (long now : new long[] {IsoTime.parse(before.getString("sent")) + 60_000, NOW}) {
                 assertEquals(id, WarningRules.inEffect(before, now), WarningRules.inEffect(after, now));
-                for (boolean es : new boolean[] {false, true}) assertEquals(id, WarningText.body(before, Collections.singletonList(before), now, es, es), WarningText.body(after, Collections.singletonList(after), now, es, es));
+                for (boolean es : new boolean[] {false, true}) assertEquals(id, WarningText.body(before, Collections.singletonList(before), now, PlaceClock.written(WarningRules.endText(before)), es, es), WarningText.body(after, Collections.singletonList(after), now, PlaceClock.written(WarningRules.endText(after)), es, es));
             }
             assertEquals(id, WarningText.event(before), WarningText.event(after));
             assertEquals(id, WarningRules.namesOf(before, new JSONObject(), "home"), WarningRules.namesOf(after, new JSONObject(), "home"));

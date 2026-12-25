@@ -124,11 +124,19 @@ final class WarningRules {
         return text.toUpperCase(Locale.US).replaceAll("\\s+", " ");
     }
 
+    /** What can be one (CAN_BE in src/lib/alerts.ts): any other alert that has the words speaks of another's. */
+    private static final Pattern CAN_BE_TORNADO = Pattern.compile("Tornado (?:Warning|Emergency)|Severe Weather Statement");
+    private static final Pattern CAN_BE_FLOOD = Pattern.compile("Flash Flood (?:Warning|Statement|Emergency)");
     private static final Pattern EMERGENCY = Pattern.compile("\\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\\b");
     /** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
-    private static final Pattern NOT_BEFORE = Pattern.compile("\\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER IN THE) (?:FLASH )?$");
-    /** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
-    private static final Pattern NOT_AFTER = Pattern.compile("^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\\b");
+    private static final Pattern NOT_BEFORE = Pattern.compile("\\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$");
+    /** And after it: "may be issued". */
+    private static final Pattern NOT_AFTER = Pattern.compile("^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW)\\b");
+    /** That it's over, said of the emergency itself: right after it, or after its own place, "for Kerr County has expired". Farther on that's said of a watch, of the rain or of another place, and in doubt it stands. */
+    private static final Pattern ENDED = Pattern.compile("^(?: CANCELL?ED\\b|(?: SITUATION)?(?: FOR (?:THE )?(?:(?! THE | - |\\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERG|CONTINUE|REMAIN|UNTIL|WHE|RAIN|FLOOD|WATER|(?:BUT|IS|WAS|HAS|WILL)\\b))[^\\d.:;]){1,120})?,? (?:HAS|WAS|IS)(?: NOW| ALSO| BEEN)* (?:ENDED|EXPIRED|CANCELL?ED|DOWNGRADED|ALLOWED TO EXPIRE|NO LONGER IN EFFECT|OVER(?=$|\\.(?!\\.)|,| BUT | FOR ))\\b)(?!(?:(?!WARNING|WATCH|ADVISORY|STATEMENT).){0,200}\\b(?:ONLY|EXCEPT|(?:BUT|AND|IT|EMERGENCY) (?:IT )?(?:STILL )?(?:CONTINUES|REMAINS|(?:IS|HAS BEEN) (?:STILL|EXTENDED|EXPANDED))))");
+    /** "For a flood emergency call 911." But "This is a FLASH FLOOD EMERGENCY, call 911" is one. */
+    private static final Pattern ANY = Pattern.compile("(?:^|\\. )(?:FOR|IN) AN? (?:FLASH )?$");
+    private static final Pattern CALL = Pattern.compile("^,? (?:PLEASE )?(?:CALL|DIAL)\\b");
     /** A flash flood warning's own words for it, mostly where a dam fails. */
     private static final Pattern PLAIN_EMERGENCY = Pattern.compile("\\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\\b");
     /** How an office declares one, mostly with the tag. */
@@ -141,13 +149,19 @@ final class WarningRules {
      * mention counts but those that say it's over or not there yet: one too many is better than one too few (emergencyIn in src/lib/alerts.ts).
      */
     private static boolean named(JSONObject props, boolean flood) {
+        if (!(flood ? CAN_BE_FLOOD : CAN_BE_TORNADO).matcher(str(props, "event")).matches()) return false;
         for (String s : new String[] {text(props), oneLine(param(props, "NWSheadline"))}) {
             for (Matcher m = EMERGENCY.matcher(s); m.find(); ) {
-                if (m.group(1).equals("FLOOD") == flood && !NOT_BEFORE.matcher(s.substring(0, m.start())).find() && !NOT_AFTER.matcher(s.substring(m.end())).find()) return true;
+                if (m.group(1).equals("FLOOD") == flood && isOn(s.substring(0, m.start()), s.substring(m.end()))) return true;
             }
-            if (flood && str(props, "event").toLowerCase(Locale.US).contains("flood") && PLAIN_EMERGENCY.matcher(s).find()) return true;
+            if (flood && PLAIN_EMERGENCY.matcher(s).find()) return true;
         }
         return false;
+    }
+
+    /** Whether a mention with this before and after it says that there is one. */
+    private static boolean isOn(String before, String after) {
+        return !NOT_BEFORE.matcher(before).find() && !NOT_AFTER.matcher(after).find() && !ENDED.matcher(after).find() && !(ANY.matcher(before).find() && CALL.matcher(after).find());
     }
 
     /** By the NWS's tag for it, or announced in its text or headline: "...FLASH FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for". */
@@ -172,6 +186,11 @@ final class WarningRules {
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return "";
         if (tornadoEmergency(props) || "Tornado Warning".equals(event)) return "tornado";
         return (floodEmergency(props) && !event.contains("Tornado")) || "Flash Flood Warning".equals(event) ? "flood" : "";
+    }
+
+    /** Whether it's a storm surge warning: the sea comes in, and what's low is no shelter (isFlooding in src/lib/warning-advice.ts). */
+    static boolean surge(JSONObject props) {
+        return "Storm Surge Warning".equals(str(props, "event"));
     }
 
     private static final Pattern ACT_NOW = Pattern.compile("(?i)tornado|extreme wind|special marine|thunderstorm|flash flood|snow ?squall|dust storm|tsunami|storm surge|^(hurricane|typhoon) warning|evacuation|shelter in place|civil (danger|emergency)|nuclear|radiological|hazardous materials|law enforcement|^fire warning");

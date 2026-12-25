@@ -43,6 +43,6 @@ public class RiversTest {
     public void saysWhichRiverInTheNotification() throws Exception {
         long now = IsoTime.parse("2026-12-25T06:00:00-05:00");
         JSONObject brook = flood(12, "Passaic River at Pine Brook", "Major");
-        assertEquals("Major flooding forecast: Passaic River at Pine Brook. Many buildings and roads can be under water. Until further notice. Never drive or walk through water on a road.", WarningText.body(brook, Arrays.asList(brook), now, false, false));
+        assertEquals("Major flooding forecast: Passaic River at Pine Brook. Many buildings and roads can be under water. Until further notice. Never drive or walk through water on a road.", WarningText.body(brook, Arrays.asList(brook), now, PlaceClock.written(WarningRules.endText(brook)), false, false));
     }
 }

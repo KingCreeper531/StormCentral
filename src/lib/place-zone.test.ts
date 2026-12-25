@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aleutian, writtenElsewhere, zoneOfAlerts } from "./place-zone";
+import { ownZone, writtenElsewhere, zoneOfAlerts } from "./place-zone";
+import { zoneByPlace } from "./zone-by-place";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const zone = (sent: string, place = NORMAN, source?: "nws" | "eccc") => zoneOfAlerts([{ sent, source }], place);
@@ -32,8 +33,27 @@ describe("the zone in an alert's own times", () => {
     // Dutch Harbor goes by Anchorage's.
     expect(zone("2026-12-22T21:45:00-09:00", { lat: 53.89, lon: -166.54 })).toBe("America/Anchorage");
     expect(writtenElsewhere([{ sent: "2026-12-22T21:45:00-09:00" }], "America/Adak")).toBe(false);
-    expect(aleutian("America/Anchorage", adak)).toBe("America/Adak");
-    expect(aleutian("America/Chicago", NORMAN)).toBe("America/Chicago");
+    expect(ownZone("America/Anchorage", adak)).toBe("America/Adak");
+    expect(ownZone("America/Chicago", NORMAN)).toBe("America/Chicago");
+  });
+
+  it("is Puerto Rico's own in San Juan's harbor, where the weather service says New York's", () => {
+    expect(ownZone("America/New_York", { lat: 18.47, lon: -66.11 })).toBe("America/Puerto_Rico");
+    expect(ownZone("America/St_Thomas", { lat: 18.34, lon: -64.93 })).toBe("America/St_Thomas");
+    expect(ownZone("America/New_York", { lat: 25.76, lon: -80.19 })).toBe("America/New_York");
+  });
+
+  it("is told by where a place lies where the weather service names one that nobody there lives by", () => {
+    expect(ownZone("America/Los_Angeles", { lat: 40.739, lon: -114.073 })).toBe("America/Denver");
+    expect(ownZone("America/Phoenix", { lat: 35.68, lon: -109.05 })).toBe("America/Denver");
+    expect(ownZone("America/Phoenix", { lat: 36.135, lon: -111.24 })).toBe("America/Denver");
+    expect(ownZone("America/Chicago", { lat: 32.471, lon: -85.001 })).toBe("America/New_York");
+    // One that shows the same keeps its name, which has the place's own past; and across the border nothing is put right.
+    expect(ownZone("America/Indiana/Indianapolis", { lat: 39.77, lon: -86.16 })).toBe("America/Indiana/Indianapolis");
+    expect(ownZone("America/Phoenix", { lat: 33.45, lon: -112.07 })).toBe("America/Phoenix");
+    expect(ownZone("America/Moncton", { lat: 45.96, lon: -66.64 })).toBe("America/Moncton");
+    expect(ownZone("America/Hermosillo", { lat: 29.07, lon: -110.96 })).toBe("America/Hermosillo");
+    expect(ownZone(undefined, { lat: 35.22, lon: -97.44 })).toBeUndefined();
   });
 
   it("isn't told in the hour when a zone that has gone back reads like the next one, which hasn't yet", () => {
@@ -89,7 +109,7 @@ describe("the zone the forecast named the last time", () => {
     const { keepZone, keptZone } = await opened();
     keepZone(OTTAWA, "America/Toronto");
     keepZone(NORMAN, "America/Chicago");
-    expect(keptZone(OTTAWA)).toBeUndefined();
+    expect(keptZone(OTTAWA)).toBe("America/Toronto");
     keepZone(NORMAN, "America/Denver");
     expect(keptZone(NORMAN)).toBe("America/Denver");
   });
@@ -106,5 +126,48 @@ describe("the zone the forecast named the last time", () => {
     const { keepZone, keptZone } = await opened();
     expect(() => keepZone(NORMAN, "America/Chicago")).not.toThrow();
     expect(keptZone(NORMAN)).toBe("America/Chicago");
+  });
+});
+
+describe("the zone by where a place lies", () => {
+  it("is known for most of the US at once", () => {
+    const is = (lat: number, lon: number) => zoneByPlace({ lat, lon });
+    expect(is(35.22, -97.44)).toBe("America/Chicago");
+    expect(is(40.71, -74.01)).toBe("America/New_York");
+    expect(is(25.76, -80.19)).toBe("America/New_York");
+    expect(is(39.74, -104.99)).toBe("America/Denver");
+    expect(is(41.88, -87.63)).toBe("America/Chicago");
+    expect(is(36.16, -86.78)).toBe("America/Chicago");
+    expect(is(39.77, -86.16)).toBe("America/New_York");
+    expect(is(43.62, -116.2)).toBe("America/Denver");
+    expect(is(36.17, -115.14)).toBe("America/Los_Angeles");
+    expect(is(40.76, -111.89)).toBe("America/Denver");
+    expect(is(35.08, -106.65)).toBe("America/Denver");
+    expect(is(33.45, -112.07)).toBe("America/Phoenix");
+    expect(is(47.61, -122.33)).toBe("America/Los_Angeles");
+    expect(is(21.31, -157.86)).toBe("Pacific/Honolulu");
+    expect(is(61.22, -149.9)).toBe("America/Anchorage");
+    expect(is(18.4, -66.1)).toBe("America/Puerto_Rico");
+  });
+  it("isn't guessed near a zone's border, among the Hopi, or in another country", () => {
+    for (const [lat, lon] of [[41.6, -87.34], [37.98, -86.76], [44.37, -100.35], [35.84, -110.4], [45.93, -116.12], [34.77, -114.48], [43.65, -79.38], [32.52, -117.04], [28.63, -106.07], [51.05, -114.07], [58.3, -134.42], [51.5, -0.12]] as const) expect(zoneByPlace({ lat, lon }), `${lat}`).toBeUndefined();
+  });
+});
+
+describe("the zones the forecast named before", () => {
+  it("are kept for the places somebody goes back and forth between, the oldest going first", async () => {
+    const stored = new Map<string, string>([["stormcentral:place-zone", JSON.stringify({ lat: 41.88, lon: -87.63, zone: "America/Chicago" })]]);
+    vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
+    vi.resetModules();
+    const { keepZone, keptZone } = await import("./place-zone");
+    // As versions before kept it: one alone.
+    expect(keptZone({ lat: 41.88, lon: -87.63 })).toBe("America/Chicago");
+    keepZone({ lat: 51.5, lon: -0.12 }, "Europe/London");
+    expect(keptZone({ lat: 41.89, lon: -87.62 })).toBe("America/Chicago");
+    expect(keptZone({ lat: 51.51, lon: -0.12 })).toBe("Europe/London");
+    for (let i = 0; i < 11; i++) keepZone({ lat: i, lon: 10 }, "Africa/Lagos");
+    expect(keptZone({ lat: 41.88, lon: -87.63 })).toBeUndefined();
+    expect(keptZone({ lat: 51.5, lon: -0.12 })).toBe("Europe/London");
+    vi.unstubAllGlobals();
   });
 });

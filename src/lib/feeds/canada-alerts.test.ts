@@ -15,6 +15,9 @@ import { parseEccc } from "./hazards";
 import { slabLevel } from "../warning-advice";
 
 // Entries of December 24, 2026 as Canada sent them, at 04:52 and at 07:27 UTC.
+// A phone in most of Ontario and Quebec.
+vi.hoisted(() => void (process.env.TZ = "America/Toronto"));
+
 const F = JSON.parse(readFileSync(join(__dirname, "__fixtures__/canada-alerts.json"), "utf8")) as { times: [string, string]; alerts: Record<string, { at: [number, number]; before: EcccFeature | null; after: EcccFeature }> };
 const list = (when: 0 | 1): CanadaList => ({ features: Object.values(F.alerts).flatMap((x) => (when ? x.after : x.before) ?? []), asOf: F.times[when], partial: false, unread: 0 });
 const at = (key: string, when: 0 | 1 = 1, lang: "en" | "fr" = "en") => {
@@ -186,10 +189,19 @@ describe("the notification", () => {
     const { cases } = JSON.parse(readFileSync(join(__dirname, "../alerting/canada-checks.json"), "utf8")) as { cases: { at: string; place: string; alert: WeatherAlert; title: string; en: string; es: string; level: number; category: string }[] };
     expect(cases.length).toBeGreaterThan(10);
     for (const c of cases) {
+      // On a phone there: Etc/GMT+5 is what others call UTC−5.
+      vi.stubEnv("TZ", c.alert.sent.endsWith("-03:30") ? "America/St_Johns" : `Etc/GMT+${Number(/-(\d\d):00$/.exec(c.alert.sent)![1])}`);
       for (const lang of ["en", "es"] as const) expect(canadaNotification(c.alert, c.place, Date.parse(c.at), lang, true)).toEqual({ title: c.title, body: c[lang] });
       expect(dangerLevel(c.alert)).toBe(c.level);
       expect(alertCategory(c.alert.event, "eccc")).toBe(c.category);
     }
+    // On one from elsewhere it says whose time it is.
+    vi.stubEnv("TZ", "America/Vancouver");
+    const a = cases[0]!;
+    expect(canadaNotification(a.alert, a.place, Date.parse(a.at), "en", true).body).toMatch(/^Orange\. Until Sat 01:00 local time\. /);
+    expect(canadaNotification(a.alert, a.place, Date.parse(a.at), "es", true).body).toMatch(/^Orange\. Hasta el sáb a la 01:00 hora local\. /);
+    expect(frenchTime(a.alert.ends!, Date.parse(a.at))).toBe("samedi à 1\u00a0h (heure locale)");
+    vi.unstubAllEnvs();
   });
   it("leads on Android where it leads on the page, by its color", () => {
     const { leads } = JSON.parse(readFileSync(join(__dirname, "../alerting/canada-checks.json"), "utf8")) as { leads: { alert: WeatherAlert; leads: boolean }[] };
