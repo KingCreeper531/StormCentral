@@ -149,6 +149,25 @@ describe("the world outside the US, on many machines", () => {
     expect(await cleanWorld(tools)).toBe(false);
   });
 
+  it("never deletes anything of the US, the world in use, or when it can't tell which that is", async () => {
+    const { tools, files } = setup();
+    const put = (path: string, v: unknown) => files.set(path, new TextEncoder().encode(JSON.stringify(v)));
+    for (const p of ["2026-12/m/1-1.bin", "current.json", "world-2026-12/m/1-1.bin", "world-2026-09/m/1-1.bin"]) files.set(p, Uint8Array.of(1));
+    const inUse = { version: 1, folder: "world-2026-12", far: {}, near: {} };
+    for (const [folder, world] of [["2026-12", inUse], ["", inUse], ["world-", inUse], ["world-2026-12", inUse], ["world-2026-09", null], ["world-2026-09", {}]] as const) {
+      put("world-retired.json", { folder, since: 0 });
+      if (world) put("world.json", world);
+      else files.delete("world.json");
+      expect(await cleanWorld(tools)).toBe(false);
+    }
+    put("world-retired.json", { folder: "world-2026-09" });
+    put("world.json", inUse);
+    expect(await cleanWorld(tools)).toBe(false);
+    put("world-retired.json", { folder: "world-2026-09", since: 0 });
+    expect(await cleanWorld(tools)).toBe(true);
+    expect([...files.keys()].sort()).toEqual(["2026-12/m/1-1.bin", "current.json", "world-2026-12/m/1-1.bin", "world.json"]);
+  });
+
   it("keeps the closest zoom where many houses are", () => {
     const many = new Uint8Array(gzipSync(writeTile([{ name: "building", extent: 4096, features: Array.from({ length: 100 }, () => ({ type: 3 as Kind, props: {}, shape: Uint8Array.of(9, 50, 34) })) }])));
     const tiles = [{ id: tileId(14, 8752, 5120), data: many }, { id: tileId(14, 8753, 5120), data: packed(layer("building", 3, {})) }];

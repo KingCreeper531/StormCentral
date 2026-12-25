@@ -237,10 +237,11 @@ export async function finishWorld(folder: string, { store, log, now }: Pick<Worl
   return true;
 }
 
-/** Deletes the world that went out of use, a day after. Never the one in use. */
+/** Deletes the one folder noted as the world that went out of use, a day after. Never the one in use, nor when that can't be told; the US' folders have other names. */
 export async function cleanWorld({ store, log, now }: Pick<WorldTools, "store" | "log" | "now">): Promise<boolean> {
   const old = await readJson<{ folder: string; since: number }>(store, "world-retired.json");
-  if (!old || !WORLD_FOLDER.test(old.folder) || now() - old.since < KEEP_WORLD_MS || (await readJson<WorldNote>(store, "world.json"))?.folder === old.folder) return false;
+  const used = readWorld(await readJson(store, "world.json"))?.folder;
+  if (!old || !WORLD_FOLDER.test(old.folder) || !(now() - old.since >= KEEP_WORLD_MS) || !used || used === old.folder) return false;
   await store.remove((await store.list(`${old.folder}/`)).map((f) => f.path));
   await store.remove(["world-retired.json"]);
   log(`${old.folder} is deleted`);
