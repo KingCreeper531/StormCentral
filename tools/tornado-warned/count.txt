@@ -1,0 +1,192 @@
+7022 of 7236 rows have all numbers; yes 96 of 100, no 97 of 100
+
+THE NUMBER, line from 0.25: 293 tornadoes on 64 days, 3781 no rows
+  W         50.4  90% [47.4 to 54.3]  99% [45.7 to 56.6]
+  A         55.6  90% [52.2 to 59.4]  99% [50.0 to 61.7]
+  growth    51.7  90% [50.0 to 53.4]  99% [49.1 to 54.6]
+  control   54.9  90% [51.6 to 57.9]  99% [49.3 to 59.7]
+  line      47.5  90% [44.9 to 50.4]  99% [43.5 to 52.0]
+  W minus line   2.9  90% [-1.4 to 7.7]  99% [-3.8 to 10.2]
+  growth minus line   4.2  90% [1.2 to 7.1]  99% [-0.6 to 8.9]
+  W minus A  -5.2  90% [-8.5 to -1.3]  99% [-10.2 to 1.5]
+  W minus growth  -1.3  90% [-4.7 to 3.0]  99% [-6.8 to 5.4]
+
+without 2023-03-31, 2025-04-02, 2024-04-27: 210 tornadoes on 61 days, 3064 no rows
+  W         51.5  90% [48.1 to 55.2]  99% [46.0 to 57.4]
+  A         55.9  90% [51.1 to 60.8]  99% [48.2 to 63.2]
+  growth    51.4  90% [49.3 to 53.6]  99% [48.0 to 55.3]
+  control   53.5  90% [49.3 to 57.1]  99% [46.7 to 59.3]
+  line      46.2  90% [43.5 to 49.6]  99% [42.0 to 51.5]
+  W minus line   5.3  90% [1.2 to 9.2]  99% [-1.4 to 11.4]
+  growth minus line   5.2  90% [1.5 to 8.6]  99% [-0.9 to 10.9]
+  W minus A  -4.3  90% [-8.9 to 0.3]  99% [-11.4 to 3.6]
+  W minus growth   0.1  90% [-4.0 to 4.4]  99% [-7.1 to 6.9]
+
+warned places alone: 229 tornadoes on 58 days, 2278 no rows
+  W         50.8  90% [47.0 to 55.6]  99% [45.0 to 58.7]
+  A         57.1  90% [53.0 to 62.0]  99% [50.5 to 64.9]
+  growth    53.0  90% [50.8 to 55.2]  99% [49.7 to 56.6]
+  control   51.9  90% [48.3 to 54.7]  99% [45.8 to 56.5]
+  line      49.4  90% [46.2 to 52.5]  99% [44.1 to 54.2]
+  W minus line   1.4  90% [-4.4 to 7.9]  99% [-7.5 to 11.8]
+  growth minus line   3.6  90% [0.3 to 7.2]  99% [-1.4 to 9.7]
+  W minus A  -6.3  90% [-10.6 to -1.3]  99% [-12.8 to 2.0]
+  W minus growth  -2.2  90% [-6.8 to 3.1]  99% [-9.3 to 5.7]
+
+unwarned places alone: 99 tornadoes on 46 days, 1503 no rows
+  W         47.6  90% [42.5 to 52.6]  99% [39.7 to 55.5]
+  A         53.2  90% [48.7 to 58.0]  99% [45.9 to 61.3]
+  growth    50.2  90% [45.7 to 55.0]  99% [43.4 to 58.4]
+  control   58.3  90% [51.6 to 64.4]  99% [47.2 to 67.8]
+  line      44.7  90% [40.8 to 48.5]  99% [38.1 to 50.5]
+  W minus line   2.9  90% [-2.9 to 8.5]  99% [-6.6 to 11.8]
+  growth minus line   5.5  90% [-0.1 to 11.8]  99% [-3.0 to 16.1]
+  W minus A  -5.6  90% [-10.3 to -0.7]  99% [-13.0 to 2.7]
+  W minus growth  -2.6  90% [-9.8 to 4.3]  99% [-13.9 to 8.4]
+
+MISSED above the line, 99% range
+met    above the line without the three biggest days
+MISSED its own 99% range above 50
+MISSED above A in the middle
+MISSED above growth in the middle
+met    warned places: above 50 and above the line
+MISSED unwarned places: above 50 and above the line
+GATE W NOT PASSED
+
+--- shown beside it, decides nothing
+
+THE NUMBER, line from 0.25: 293 tornadoes on 64 days, 3781 no rows
+  growth    51.7  90% [50.0 to 53.4]  99% [49.1 to 54.6]
+  line      47.5  90% [44.9 to 50.4]  99% [43.5 to 52.0]
+  growth minus line   4.2  90% [1.2 to 7.1]  99% [-0.6 to 8.9]
+
+without 2023-03-31, 2025-04-02, 2024-04-27: 210 tornadoes on 61 days, 3064 no rows
+  growth    51.4  90% [49.3 to 53.6]  99% [48.0 to 55.3]
+  line      46.2  90% [43.5 to 49.6]  99% [42.0 to 51.5]
+  growth minus line   5.2  90% [1.5 to 8.6]  99% [-0.9 to 10.9]
+
+warned places alone: 229 tornadoes on 58 days, 2278 no rows
+  growth    53.0  90% [50.8 to 55.2]  99% [49.7 to 56.6]
+  line      49.4  90% [46.2 to 52.5]  99% [44.1 to 54.2]
+  growth minus line   3.6  90% [0.3 to 7.2]  99% [-1.4 to 9.7]
+
+unwarned places alone: 99 tornadoes on 46 days, 1503 no rows
+  growth    50.2  90% [45.7 to 55.0]  99% [43.4 to 58.4]
+  line      44.7  90% [40.8 to 48.5]  99% [38.1 to 50.5]
+  growth minus line   5.5  90% [-0.1 to 11.8]  99% [-3.0 to 16.1]
+
+MISSED above the line, 99% range
+met    above the line without the three biggest days
+met    warned places: above 50 and above the line
+met    unwarned places: above 50 and above the line
+GATE growth NOT PASSED
+
+tornado 10 minutes or more ahead: 191 tornadoes on 59 days, 3781 no rows
+  W         51.4  90% [47.3 to 56.1]  99% [44.9 to 58.8]
+  A         57.9  90% [53.8 to 61.5]  99% [51.3 to 63.5]
+  growth    49.5  90% [47.0 to 51.7]  99% [45.5 to 53.2]
+  control   55.2  90% [50.8 to 59.2]  99% [48.0 to 61.7]
+  line      47.9  90% [44.7 to 50.5]  99% [42.5 to 52.0]
+  W minus line   3.6  90% [-1.9 to 10.0]  99% [-4.9 to 14.2]
+  growth minus line   1.6  90% [-1.7 to 5.5]  99% [-3.5 to 8.6]
+  W minus A  -6.4  90% [-10.3 to -1.6]  99% [-12.3 to 1.7]
+  W minus growth   1.9  90% [-3.0 to 7.6]  99% [-5.7 to 10.6]
+
+radar under 60 km: 104 tornadoes on 42 days, 1236 no rows
+  W         49.6  90% [46.0 to 54.3]  99% [43.5 to 56.9]
+  A         53.6  90% [49.2 to 60.2]  99% [46.5 to 64.0]
+  growth    50.4  90% [46.5 to 53.6]  99% [43.8 to 55.8]
+  control   55.5  90% [49.9 to 61.4]  99% [46.5 to 64.6]
+  line      46.7  90% [42.2 to 51.6]  99% [39.2 to 55.1]
+  W minus line   2.9  90% [-2.6 to 9.2]  99% [-6.5 to 13.3]
+  growth minus line   3.7  90% [-3.0 to 9.4]  99% [-7.2 to 13.2]
+  W minus A  -4.0  90% [-9.9 to 1.1]  99% [-13.5 to 4.3]
+  W minus growth  -0.8  90% [-5.9 to 6.4]  99% [-8.9 to 10.1]
+
+60 to 120 km: 189 tornadoes on 53 days, 2122 no rows
+  W         49.7  90% [45.3 to 54.6]  99% [42.6 to 57.6]
+  A         55.9  90% [50.1 to 60.8]  99% [46.8 to 63.5]
+  growth    51.4  90% [49.2 to 54.0]  99% [47.7 to 55.6]
+  control   55.3  90% [51.4 to 58.6]  99% [48.7 to 60.7]
+  line      49.5  90% [46.6 to 52.9]  99% [45.1 to 54.9]
+  W minus line   0.2  90% [-6.1 to 6.4]  99% [-9.9 to 10.1]
+  growth minus line   1.9  90% [-2.0 to 5.8]  99% [-4.4 to 8.0]
+  W minus A  -6.2  90% [-10.5 to -0.9]  99% [-13.0 to 2.5]
+  W minus growth  -1.7  90% [-6.2 to 2.7]  99% [-9.1 to 5.6]
+
+farther: 28 tornadoes on 17 days, 423 no rows
+  W         57.4  90% [48.3 to 67.4]  99% [42.6 to 72.7]
+  A         55.2  90% [44.3 to 65.5]  99% [36.8 to 70.6]
+  growth    52.4  90% [44.0 to 61.4]  99% [39.3 to 67.5]
+  control   57.6  90% [47.5 to 67.9]  99% [42.4 to 74.5]
+  line      39.7  90% [32.9 to 47.9]  99% [29.0 to 53.5]
+  W minus line  17.7  90% [5.0 to 30.8]  99% [-3.7 to 38.1]
+  growth minus line  12.7  90% [0.5 to 24.9]  99% [-7.6 to 33.9]
+  W minus A   2.2  90% [-4.0 to 9.4]  99% [-8.5 to 13.8]
+  W minus growth   5.0  90% [-8.0 to 18.1]  99% [-15.9 to 24.2]
+
+only pairs in the same third of the control: 293 tornadoes on 64 days, 3781 no rows
+  W         49.9  90% [47.0 to 53.8]  99% [45.3 to 56.3]
+  A         56.4  90% [52.8 to 60.1]  99% [50.7 to 62.5]
+  growth    52.5  90% [50.8 to 54.4]  99% [49.7 to 55.7]
+  control   51.0  90% [47.6 to 53.1]  99% [45.6 to 54.4]
+  line      48.1  90% [45.0 to 51.0]  99% [43.1 to 52.9]
+  W minus line   1.9  90% [-2.0 to 6.8]  99% [-4.3 to 9.7]
+  growth minus line   4.4  90% [1.2 to 8.1]  99% [-1.1 to 10.4]
+  W minus A  -6.5  90% [-9.8 to -2.4]  99% [-11.7 to 0.1]
+  W minus growth  -2.6  90% [-6.0 to 1.6]  99% [-8.0 to 4.1]
+
+the control's third 1: 103 tornadoes on 46 days, 1322 no rows
+  W         50.6  90% [46.3 to 56.9]  99% [44.1 to 61.5]
+  A         53.2  90% [47.5 to 59.0]  99% [44.0 to 63.3]
+  growth    50.9  90% [46.0 to 56.2]  99% [42.8 to 59.3]
+  control   59.1  90% [52.7 to 63.6]  99% [49.1 to 67.0]
+  line      46.5  90% [42.6 to 50.9]  99% [40.1 to 53.7]
+  W minus line   4.1  90% [-2.0 to 11.8]  99% [-5.1 to 17.3]
+  growth minus line   4.4  90% [-1.8 to 10.6]  99% [-5.4 to 14.8]
+  W minus A  -2.6  90% [-8.3 to 5.4]  99% [-11.9 to 10.3]
+  W minus growth  -0.3  90% [-5.8 to 7.2]  99% [-8.8 to 12.1]
+
+the control's third 2: 124 tornadoes on 49 days, 1248 no rows
+  W         50.3  90% [45.8 to 55.1]  99% [43.0 to 58.9]
+  A         56.9  90% [50.9 to 62.6]  99% [47.3 to 66.2]
+  growth    53.6  90% [49.0 to 57.7]  99% [46.5 to 60.4]
+  control   46.6  90% [40.8 to 51.7]  99% [37.4 to 55.4]
+  line      49.9  90% [45.6 to 55.0]  99% [43.1 to 58.2]
+  W minus line   0.4  90% [-5.5 to 5.7]  99% [-9.4 to 9.1]
+  growth minus line   3.7  90% [-3.4 to 9.7]  99% [-7.5 to 13.8]
+  W minus A  -6.6  90% [-12.7 to -0.2]  99% [-15.9 to 4.0]
+  W minus growth  -3.3  90% [-9.1 to 3.0]  99% [-13.0 to 6.9]
+
+the control's third 3: 132 tornadoes on 33 days, 1211 no rows
+  W         48.5  90% [43.2 to 54.6]  99% [39.2 to 58.2]
+  A         56.8  90% [51.2 to 62.6]  99% [46.7 to 66.6]
+  growth    52.9  90% [49.9 to 56.6]  99% [47.4 to 59.4]
+  control   49.7  90% [42.8 to 54.6]  99% [38.5 to 56.9]
+  line      50.6  90% [45.4 to 55.4]  99% [42.0 to 58.7]
+  W minus line  -2.1  90% [-10.0 to 7.2]  99% [-15.5 to 12.5]
+  growth minus line   2.3  90% [-3.9 to 9.2]  99% [-9.0 to 13.8]
+  W minus A  -8.3  90% [-13.2 to -2.8]  99% [-16.5 to 0.6]
+  W minus growth  -4.3  90% [-9.8 to 1.5]  99% [-13.2 to 4.8]
+
+pairs of the same day: 293 tornadoes on 64 days, 3781 no rows
+  W         50.7  90% [46.6 to 55.8]  99% [44.4 to 59.2]
+  A         53.9  90% [50.3 to 58.2]  99% [48.3 to 61.4]
+  growth    53.5  90% [49.8 to 57.5]  99% [47.8 to 59.8]
+  control   51.3  90% [47.4 to 55.0]  99% [45.5 to 57.2]
+  line      50.5  90% [48.3 to 53.2]  99% [46.9 to 55.1]
+  W minus line   0.1  90% [-3.9 to 5.0]  99% [-6.2 to 8.9]
+  growth minus line   2.9  90% [-1.6 to 7.6]  99% [-4.6 to 10.6]
+  W minus A  -3.3  90% [-7.4 to 1.4]  99% [-10.2 to 4.4]
+  W minus growth  -2.8  90% [-8.1 to 3.2]  99% [-11.0 to 6.6]
+
+line from 0.2: 363 tornadoes on 72 days, 5880 no rows
+  W         50.4  90% [47.9 to 53.3]  99% [46.5 to 54.9]
+  A         56.5  90% [53.8 to 59.4]  99% [52.0 to 61.0]
+  growth    52.3  90% [50.3 to 54.2]  99% [49.1 to 55.5]
+  control   54.1  90% [51.0 to 56.9]  99% [49.0 to 58.8]
+  line      47.6  90% [45.4 to 50.0]  99% [43.9 to 51.4]
+  W minus line   2.9  90% [-0.8 to 6.6]  99% [-2.8 to 8.6]
+  growth minus line   4.7  90% [1.6 to 7.8]  99% [-0.3 to 9.6]
+  W minus A  -6.1  90% [-8.7 to -3.2]  99% [-10.1 to -1.4]
+  W minus growth  -1.9  90% [-4.9 to 1.3]  99% [-7.0 to 3.0]
