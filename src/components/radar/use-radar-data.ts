@@ -34,6 +34,7 @@ import { boxAround, holdsBox, LSR_HOURS, nearbyReports } from "@/lib/nearby-repo
 import { FRESH_MS } from "@/lib/opening";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
+import { noRadarSees } from "@/lib/radar/unseen";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { tvsCells } from "@/lib/tvs-marks";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
@@ -147,8 +148,10 @@ function useProduct(archived: boolean) {
     site,
     /** The radar the other products switch to from the national mosaic. */
     productSite,
-    /** No radar reaches the place, and none was picked. */
+    /** None of the U.S. radars reaches the place, and none was picked. */
     farOff,
+    /** Nor does any other country's on the map. */
+    unseen: farOff && noRadarSees(loc, radar.intlRadar),
     available,
     family: isSite ? radarFamily : ("reflectivity" as const),
     productCode: isSite ? (tilt?.code ?? `N0${FAMILIES[radarFamily].letters[0]}`) : "N0Q",

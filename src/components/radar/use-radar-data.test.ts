@@ -132,6 +132,10 @@ describe("where no radar reaches", () => {
       expect(at(lat, lon, { source: "site", family: "velocity" })).toMatchObject({ farOff: true, isSite: false, family: "reflectivity" });
     }
     expect(at(-14.28, -170.7, { source: "site", site: "PHWA" })).toMatchObject({ farOff: false, isSite: true, site: { icao: "PHWA" } });
+    // Edmonton, Berlin and Tokyo have radar on the map, only none of the U.S. ones.
+    expect(at(21.16, -86.85)).toMatchObject({ unseen: true });
+    expect(at(-14.28, -170.7)).toMatchObject({ unseen: true });
+    for (const [lat, lon] of [[53.55, -113.49], [52.52, 13.4], [35.68, 139.69]] as const) expect(at(lat, lon), `${lat}`).toMatchObject({ farOff: true, unseen: false });
     for (const [lat, lon] of [[35.22, -97.44], [61.22, -149.9], [15.18, 145.75], [18.34, -64.93]] as const) expect(at(lat, lon)).toMatchObject({ farOff: false });
   });
 });

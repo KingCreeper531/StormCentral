@@ -120,7 +120,7 @@ const SWITCH: readonly { family: ProductFamily; name: string; what: string }[] =
  */
 export const ProductSwitch = memo(function ProductSwitch({ product, archived, onChange, className }: { product: RadarData["product"]; archived: boolean; onChange: RadarData["setRadar"]; className?: string }) {
   const t = useT();
-  const { family, isSite, productSite, farOff, available } = product;
+  const { family, isSite, productSite, farOff, unseen, available } = product;
   const has = familiesAvailable(available);
   const items = family === "hc" ? [...SWITCH, { family: "hc" as const, name: "Type", what: "What it is" }] : SWITCH;
   return (
@@ -133,7 +133,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
         const can = x.family === "reflectivity" || (!archived && !(farOff && x.family === "velocity") && has.includes(x.family));
         const site = t("{site} radar alone", { site: productSite.icao });
         // This page's radar pictures come ready-made, in reflectivity and velocity; Professional mode opens the radars' own files.
-        const why = can ? null : archived ? t("Not in the archive") : x.family === "velocity" && farOff ? t("No radar here") : x.family === "velocity" ? t("Not from {site}", { site: productSite.icao }) : t("In Pro mode");
+        const why = can ? null : archived ? t("Not in the archive") : x.family === "velocity" && farOff ? t(unseen ? "No radar here" : "Not here") : x.family === "velocity" ? t("Not from {site}", { site: productSite.icao }) : t("In Pro mode");
         return (
           <button
             key={x.family}
