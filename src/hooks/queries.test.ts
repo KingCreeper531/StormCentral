@@ -83,7 +83,7 @@ describe("a place whose own list couldn't be had", () => {
     const kept = (ends: number) => at(EDGE, { asked: EDGE, alerts: [alert({ ends: new Date(NOW + ends * 60_000).toISOString() })], min: 3, partial: true, elsewhere: true, old: 1 });
     const on = kept(10).model.opening;
     expect(on.warning).not.toBeNull();
-    expect(on.notice).toMatchObject({ about: "partial", title: "This was asked for a place nearby.", detail: "There may be other warnings here." });
+    expect(on.notice).toMatchObject({ about: "partial", title: "This was asked for a place nearby", detail: "There may be other warnings here." });
     const over = kept(-1);
     setClock(0, false);
     expect(over.model.opening).toMatchObject({ kind: "unknown", warning: null, noWarnings: null, notice: { title: "We can't check warnings right now" } });

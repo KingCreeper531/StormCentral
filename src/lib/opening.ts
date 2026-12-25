@@ -854,7 +854,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
               input.unread && (fresh || level)
               ? { about: "partial", title: t("A weather alert is out that this app can't read"), detail: t("See weather.gov."), link: { label: t("See weather.gov."), href: weatherGov(place) } }
               : input.nearby
-              ? { about: "partial", title: t("This was asked for a place nearby."), detail: t("There may be other warnings here.") }
+              ? { about: "partial", title: t("This was asked for a place nearby"), detail: t("There may be other warnings here.") }
               : input.partial && (fresh || level)
               ? {
                   about: "partial",
