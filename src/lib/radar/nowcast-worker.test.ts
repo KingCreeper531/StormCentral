@@ -4,7 +4,7 @@ import { NOWCAST_LEADS, viewGrid, type NowcastJob, type NowcastResponse } from "
 // The worker with a canvas that only keeps which pictures were drawn, and a NOAA that sends a storm for each scan.
 
 const TEMPLATE = (scan: string) => `https://noaa.test/ows?width=512&height=512&bbox={bbox-epsg-3857}&time=${scan}`;
-let asked: { scan: string; whole: boolean; box: string }[];
+let asked: { scan: string; whole: boolean; tile: boolean; box: string }[];
 /** Whether NOAA has this one: the picture's name, and how often it has been asked for. */
 let serves: (a: { scan: string; whole: boolean; box: string }, times: number) => boolean;
 let posted: NowcastResponse[];
@@ -53,7 +53,7 @@ beforeEach(() => {
   vi.stubGlobal("createImageBitmap", async (b: { storm: number }) => ({ ...b, close: () => {} }));
   vi.stubGlobal("fetch", async (url: string) => {
     const q = new URL(url).searchParams;
-    const a = { scan: q.get("time")!, whole: q.get("width") !== "512", box: q.get("bbox")! };
+    const a = { scan: q.get("time")!, whole: q.get("width") === String(grid.width), tile: q.get("width") === "512" && q.get("height") === "512", box: q.get("bbox")! };
     asked.push(a);
     const ok = serves(a, asked.filter((o) => o.scan === a.scan && o.box === a.box).length);
     return { ok, blob: async () => ({ storm: a.scan === "newer" ? 12 : 0 }) };
@@ -61,9 +61,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it("works from the map's own tiles", async () => {
+it("works from the map's own tiles, and strips beside them", async () => {
   expect(await run()).toMatchObject({ ok: true });
   expect(asked.some((a) => a.whole)).toBe(false);
+  // The place is on one of them.
+  expect(asked.filter((a) => a.tile)).toHaveLength(2);
 });
 
 it("asks once more for a tile that failed", async () => {

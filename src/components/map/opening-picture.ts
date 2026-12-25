@@ -301,25 +301,39 @@ export class OpeningPicture {
     this.load();
   };
 
+  /** The land's tiles that are in the picture, and for which view. */
+  private laid: { view: FlatView; style: object; dpr: number; tiles: Set<string> } | null = null;
   private readonly drawLand = () => {
     const v = this.view();
     // The map has its own by now.
     if (!this.gone.has("land") && this.style && (this.shown.has("land") || this.so.land == null)) {
       const tiles = tilesOn(v, landZoom(v.zoom, this.style.maxzoom)).map((t) => ({ t, got: this.tiles.land.data.get(`${t.z}/${t.x}/${t.y}`) }));
       if (this.ready(tiles, this.tiles.land.asked, this.drawLand)) {
-        const ctx = this.begin("land", v);
-        ctx.fillStyle = this.style.ground;
-        ctx.fillRect(0, 0, v.width, v.height);
-        for (const layer of this.style.layers)
-          for (const { t, got } of tiles) {
-            const shapes = got?.get(layer["source-layer"]!);
+        // On a large window with a slow processor all of it takes half a second: with each tile that comes, only that one is added.
+        let ctx = this.canvas.land.getContext("2d")!;
+        if (!this.laid || this.laid.style !== this.style || this.laid.dpr !== window.devicePixelRatio || !sameView(this.laid.view, v)) {
+          ctx = this.begin("land", v);
+          ctx.fillStyle = this.style.ground;
+          ctx.fillRect(0, 0, v.width, v.height);
+          this.laid = { view: v, style: this.style, dpr: window.devicePixelRatio, tiles: new Set() };
+        }
+        for (const { t, got } of tiles) {
+          const key = `${t.z}/${t.x}/${t.y}`;
+          if (!got || this.laid.tiles.has(key)) continue;
+          this.laid.tiles.add(key);
+          // Nothing of a tile reaches past its square: the others stay as they are.
+          ctx.save();
+          clip(ctx, t);
+          for (const layer of this.style.layers) {
+            const shapes = got.get(layer["source-layer"]!);
             if (!shapes) continue;
             ctx.save();
-            clip(ctx, t);
             // A tile's shapes are in its own units: their points are laid out here, widths stay in px.
             paintLayer(ctx, layer, shapes.map((s) => ({ ...s, trace: (c) => s.trace(moved(c, t)) })), v.zoom);
             ctx.restore();
           }
+          ctx.restore();
+        }
         this.show("land");
         this.drawScan();
       }
@@ -553,6 +567,8 @@ export class OpeningPicture {
 }
 
 const fill = (url: string, t: Tile) => url.replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
+
+const sameView = (a: FlatView, b: FlatView) => a.zoom === b.zoom && a.scale === b.scale && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 /** A tile's square on whole pixels, so that two next to each other leave no line between them. */
 function rect(t: Tile): [number, number, number, number] {
