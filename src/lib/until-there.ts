@@ -25,7 +25,15 @@ let asking = false;
 const offline = () => globalThis.navigator?.onLine === false;
 
 /** Whether our server is there. The Android app has its files with it. (Looked up only here: its background runner, which has this code too, knows no `process`.) */
-const answers = async () => process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" || turn % ANYWAY === 0 || (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) }).then((r) => r.ok, () => false));
+async function answers(): Promise<boolean> {
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" || turn % ANYWAY === 0) return true;
+  // Not AbortSignal.timeout(): phones before 2022 have none.
+  const stop = new AbortController();
+  const late = setTimeout(() => stop.abort(), PATIENCE_MS);
+  const there = await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: stop.signal }).then((r) => r.ok, () => false);
+  clearTimeout(late);
+  return there;
+}
 
 function plan() {
   if (timer || !waiting.size) return;
