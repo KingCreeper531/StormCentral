@@ -7,15 +7,18 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { soundsLikeDanger } from "@/lib/automod/danger";
-import { CATEGORIES, CATEGORY_IDS, SEVERITY_LABELS, type Category, isGenericPlace, isMeasuredPlace, type PostedDto } from "@/lib/community";
-import { getFreshPosition } from "@/lib/device-position";
+import { CATEGORIES, CATEGORY_IDS, type Category, type PostedDto } from "@/lib/community";
+import { SEVERITY_LABELS, isGenericPlace, isMeasuredPlace } from "@/lib/spotter-rank";
+import { getFreshPosition } from "@/lib/fresh-position";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { preparePhoto } from "@/lib/image-client";
 import { MPING_OPTIONS } from "@/lib/mping";
 import { currentHourIndex } from "@/lib/weather/view";
+import { holdPage } from "@/lib/keep-view";
 import { cn } from "@/lib/utils";
-import { qk, useMpingEnabled, useSession } from "@/hooks/queries";
+import { qk, useSession } from "@/hooks/queries";
+import { useMpingEnabled } from "@/hooks/later-queries";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useAppStore } from "@/store/app-store";
 import { Button, buttonClass, IconButton } from "../ui/button";
@@ -26,6 +29,7 @@ import { WeatherIcon } from "../ui/weather-icon";
 import { DangerNote, PostedResult } from "./automod-notes";
 import { trueNow } from "@/lib/feeds/true-time";
 import { errorText } from "./moderation";
+import { fallsIn } from "@/lib/weather/hour-row";
 
 const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
 const SELECT =
@@ -105,6 +109,10 @@ export function ReportForm() {
     setMpingKey("");
   };
 
+  // Closed, it keeps what they wrote, but only for as long as the page is open.
+  const begun = !!body.trim() || !!photo;
+  useEffect(() => (begun ? holdPage() : undefined), [begun]);
+
   const submit = useMutation({
     mutationFn: async () => {
       let { lat, lon } = loc;
@@ -135,9 +143,9 @@ export function ReportForm() {
             tempC: f.current.temp,
             code: f.current.code,
             windMs: f.current.windSpeed,
-            gustMs: f.hourly.gust10[i] ?? f.current.windGust,
-            precipMm: f.hourly.precip[i] ?? null,
-            precipProb: f.hourly.precipProb[i] ?? null,
+            gustMs: f.hourly.gust10[fallsIn(f, i)] ?? f.current.windGust,
+            precipMm: f.hourly.precip[fallsIn(f, i)] ?? null,
+            precipProb: f.hourly.precipProb[fallsIn(f, i)] ?? null,
           }),
         );
       }
@@ -183,13 +191,13 @@ export function ReportForm() {
   const spinner = submit.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />;
 
   const header = (
-    <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line px-3 md:flex md:h-auto md:justify-between md:py-3 md:pr-3 md:pl-5">
+    <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line px-3 max-[17rem]:h-auto max-[17rem]:grid-cols-2 max-[17rem]:gap-y-0 max-[17rem]:pt-[8px] md:flex md:h-auto md:justify-between md:py-3 md:pr-3 md:pl-5">
       <div className="md:hidden">
         <Button variant="ghost" onClick={close} className="text-accent hover:text-accent">
           {posted ? t("Close") : t("Cancel")}
         </Button>
       </div>
-      <div className="min-w-0 text-center md:text-left">
+      <div className="min-w-0 text-center max-[17rem]:order-first max-[17rem]:col-span-2 md:text-left">
         <h2 id="composer-title" className="truncate text-[0.9375rem] font-semibold text-ink">
           {t("Report weather")}
         </h2>

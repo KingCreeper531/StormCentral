@@ -11,7 +11,10 @@ import { NO_STORMS, nearestIds } from "./report-marks";
 import { TvsControl } from "./tvs-control";
 import { TVS_LAYER } from "./tvs-style";
 import { useLayerClick } from "./use-layer-click";
+import { useLayersFaint, type Strength } from "./use-layers-shown";
 import { useMarkColors } from "./use-mark-colors";
+
+const MARKS: readonly Strength[] = [[TVS_LAYER, "icon-opacity", 1], ["tvs-word", "text-opacity", 1]];
 
 /**
  * Where a radar detected a tight, fast rotation in a storm (tornado vortex signature): the usual upside-down triangle,
@@ -29,6 +32,7 @@ export function TvsLayer({
   place = null,
   debris,
   selectedId = null,
+  faint = false,
   onSelect,
 }: {
   detections: readonly TvsDetection[];
@@ -38,6 +42,8 @@ export function TvsLayer({
   /** Signs of tornado debris (Pro): the triangle keeps clear of them. */
   debris?: readonly LatLon[];
   selectedId?: string | null;
+  /** Over an hour that's still to come. A rotation is never put away. */
+  faint?: boolean;
   onSelect?: (id: string) => void;
 }) {
   const { map, dark, satellite } = useMapContext();
@@ -57,6 +63,8 @@ export function TvsLayer({
   useEffect(() => {
     control.current?.update({ detections, marks, place, debris, selectedId, colors, look });
   }, [map, detections, marks, place, debris, selectedId, colors, look]);
+
+  useLayersFaint(MARKS, faint);
 
   useLayerClick(onSelect ? [TVS_LAYER] : [], (e) => {
     const id = nextInGroup(nearestIds(e), selectedId);

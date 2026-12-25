@@ -7,10 +7,12 @@ import { DRONE_PROFILES } from "@/lib/science/scores";
 import { bulkShear } from "@/lib/science/wind";
 import { convertWind } from "@/lib/weather/units";
 import { flyabilityAt, WIND_LEVELS } from "@/lib/weather/hourly-scores";
-import { fmtIn, hourRange } from "@/lib/weather/view";
+import { fmtIn } from "@/lib/weather/view";
+import { hourRange } from "@/lib/weather/day-view";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { useForecast, useGnss, useSpaceWeather } from "@/hooks/queries";
+import { useForecast } from "@/hooks/queries";
+import { useGnss, useSpaceWeather } from "@/hooks/later-queries";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -27,6 +29,7 @@ import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, FIGURES, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { StatusText, statusColor } from "../ui/status";
+import { UnderWarnings } from "../shell/under-warnings";
 
 const LEVELS = WIND_LEVELS;
 const LEVEL_COLORS = ["#9ec5f4", "#6da7ec", "#3987e5", "#256abf"]; // validated ordinal ramp
@@ -49,7 +52,7 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
  * winds aloft, profile, Kp, GNSS, ceiling). Desktop: rows of open sections,
  * with the verdict and its factors side by side.
  */
-export function DroneMode() {
+function DroneMode() {
   const t = useT();
   const forecast = useForecast();
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
@@ -58,7 +61,7 @@ export function DroneMode() {
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: panels share rows and stretch to their tallest neighbour.
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const airframeHintId = useId();
   const loc = useAppStore((s) => s.location);
   const drone = useAppStore((s) => s.drone);
@@ -276,9 +279,9 @@ export function DroneMode() {
         <Section title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")}>
           <ul aria-label={t("Wind by height")} className="divide-y divide-line">
             {cur.prof.map((p, k) => (
-              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
+              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0 max-[14rem]:grid-cols-[minmax(max-content,1fr)_max-content_max-content] max-[14rem]:gap-x-[10px] max-[14rem]:text-[min(0.875rem,6.25vw)] max-[14rem]:leading-tight">
                 <span className="text-ink-2 tabular">{fmt.height(p.heightM)}</span>
-                <span className="relative h-2 rounded-[2px] bg-surface-3">
+                <span className="relative h-2 rounded-[2px] bg-surface-3 max-[14rem]:order-last max-[14rem]:col-span-3">
                   <span
                     className="block h-full rounded-[2px]"
                     style={{ width: `${(p.speedMs / profileMax) * 100}%`, background: LEVEL_COLORS[LEVELS.indexOf(p.heightM as (typeof LEVELS)[number])] ?? LEVEL_COLORS[k] }}
@@ -319,8 +322,8 @@ export function DroneMode() {
             <ErrorNote error={kp.error} what="the Kp data" />
           ) : (
             <>
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-min">
                   <p className="note">{t("Now")}</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className={FIGURE_2}>{kpNow != null ? kpNow.toFixed(1) : "—"}</span>
@@ -397,3 +400,10 @@ export function DroneMode() {
     </>
   );
 }
+
+/** The page as it opens: under the place's warnings, once those are known. */
+export const DroneModePage = () => (
+  <UnderWarnings>
+    <DroneMode />
+  </UnderWarnings>
+);

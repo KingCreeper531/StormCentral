@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as names } from "@/app/api/places/names/route";
 import { GET as places } from "@/app/api/places/route";
 import { haversineKm } from "../geo";
+import { FLIGHTS } from "../place-search/flights";
 import { KIND } from "../place-search/format";
 import { offShoreKm } from "../place-search/naming";
+import { placeSearch } from "../place-search/search";
 import { squareOf } from "../place-search/squares";
 import { placesUnavailable } from "./place-errors";
 import { findPlaces, outlinesOf, ownPlaceName, placeData, readInQuiet } from "./place-search";
@@ -36,8 +38,46 @@ describe("our own place search", () => {
     ["Canton", "Canton, Michigan"],
     ["Barrow Alaska", "Utqiaġvik, Alaska"],
     ["LAX", "Los Angeles International Airport, California"],
+    // Airports are called what they are called today, and found by what they were called.
+    ["McCarran airport", "Harry Reid International Airport, Nevada"],
+    ["McCarran International Airport", "Harry Reid International Airport, Nevada"],
+    ["Harry Reid", "Harry Reid International Airport, Nevada"],
+    ["Bob Hope airport", "Hollywood Burbank Airport, California"],
+    ["Silver City airport NM", "Grant County Airport, New Mexico"],
+    ["San Francisco airport", "San Francisco International Airport, California"],
     ["Atlanta Airport", "Hartsfield-Jackson Atlanta International Airport, Georgia"],
     ["Heathrow Airport", "London Heathrow Airport, England"],
+    ["Springfield airport MO", "Springfield-Branson National Airport, Missouri"],
+    ["Springfield airport IL", "Abraham Lincoln Capital Airport, Illinois"],
+    ["Portland airport ME", "Portland International Jetport, Maine"],
+    ["Portland, ME airport", "Portland International Jetport, Maine"],
+    ["Portland airport Oregon", "Portland International Airport, Oregon"],
+    ["St George airport UT", "Saint George Municipal Airport, Utah"],
+    ["Cincinnati airport OH", "Cincinnati/Northern Kentucky International Airport, Kentucky"],
+    ["Jackson airport WY", "Jackson Hole Airport, Wyoming"],
+    // Where people fly from, and of several the one with the most passengers.
+    ["Oklahoma City airport", "OKC Will Rogers International Airport, Oklahoma"],
+    ["Columbus airport", "John Glenn Columbus International Airport, Ohio"],
+    ["Detroit airport", "Detroit Metropolitan Wayne County Airport, Michigan"],
+    ["Baltimore airport", "Baltimore/Washington International Thurgood Marshall Airport, Maryland"],
+    ["Tampa airport", "Tampa International Airport, Florida"],
+    ["Wichita airport", "Wichita Dwight D. Eisenhower National Airport, Kansas"],
+    ["Newark airport", "Newark Liberty International Airport, New Jersey"],
+    ["Oakland airport CA", "Oakland San Francisco Bay Airport, California"],
+    ["Long Beach airport", "Long Beach Airport, California"],
+    // A town nobody flies from has its own field first, by its name or in the town; one that has flights doesn't.
+    ["Norman airport", "University of Oklahoma Westheimer Airport, Oklahoma"],
+    ["Norman airport OK", "University of Oklahoma Westheimer Airport, Oklahoma"],
+    ["Enterprise airport AL", "Enterprise Municipal Airport, Alabama"],
+    ["Petaluma airport CA", "Petaluma Municipal Airport, California"],
+    ["Omaha airport", "Eppley Airfield, Nebraska"],
+    ["Honolulu airport", "Daniel K. Inouye International Airport, Hawaii"],
+    ["Virginia Beach airport", "Norfolk International Airport, Virginia"],
+    ["Aurora airport CO", "Denver International Airport, Colorado"],
+    ["Laredo airport", "Laredo International Airport, Texas"],
+    ["Rickenbacker airport", "Rickenbacker International Airport, Ohio"],
+    ["Westheimer airport", "University of Oklahoma Westheimer Airport, Oklahoma"],
+    ["OUN", "University of Oklahoma Westheimer Airport, Oklahoma"],
     ["Grand Canyon", "Grand Canyon National Park, Arizona"],
     ["NYC", "New York, New York"],
     ["Nueva York", "New York, New York"],
@@ -88,6 +128,84 @@ describe("our own place search", () => {
     // But a town, however small, before the lake and the islands called like it elsewhere in the state.
     expect((await all("Mormon Lake, AZ"))[0]!.at(34.909, -111.463)).toBe(true);
     expect((await all("Pine Island, FL"))[0]!.at(28.576, -82.653)).toBe(true);
+  });
+
+  describe("a code of an airport with scheduled flights", () => {
+    // Written down before it was built: such an airport counts as much as a town of 10,000 people by its code.
+    const names = async (q: string, near: typeof NORMAN | null) => (await findPlaces(q, near)).map((p) => `${p.name}, ${p.region}`);
+    const OHARE = "Chicago O'Hare International Airport, Illinois";
+
+    it.each([
+      ["ORD", OHARE],
+      ["ord", OHARE],
+      ["KORD", OHARE],
+      ["LAX", "Los Angeles International Airport, California"],
+      ["BNA", "Nashville International Airport, Tennessee"],
+      ["OMA", "Eppley Airfield, Nebraska"],
+      ["MIA", "Miami International Airport, Florida"],
+      ["DEN", "Denver International Airport, Colorado"],
+      ["DAY", "James M Cox Dayton International Airport, Ohio"],
+      ["ITO", "Hilo International Airport, Hawaii"],
+      ["PANC", "Ted Stevens Anchorage International Airport, Alaska"],
+      // GeoNames calls it a terminal, lacks it, lacks its code, or has another beside it.
+      ["BOI", "Boise Air Terminal, Idaho"],
+      ["INL", "Falls International Airport, Minnesota"],
+      ["PIE", "St. Pete–Clearwater International Airport, Florida"],
+      ["PHL", "Philadelphia International Airport, Pennsylvania"],
+    ])("%s puts it first", async (code, airport) => {
+      for (const near of [NORMAN, { lat: 40.7, lon: -74 }]) expect((await names(code, near))[0]).toBe(airport);
+    });
+
+    it("stays behind a town of that name next door, or a bigger one, and right behind it", async () => {
+      expect(await names("ORD", { lat: 41.5, lon: -99 })).toEqual(expect.arrayContaining(["Ord, Nebraska"]));
+      expect((await names("ORD", { lat: 41.5, lon: -99 })).slice(0, 2)).toEqual(["Ord, Nebraska", OHARE]);
+      expect((await names("ORD", NORMAN)).slice(0, 2)).toEqual([OHARE, "Ord, Nebraska"]);
+      expect((await names("Katy", NORMAN)).slice(0, 2)).toEqual(["Katy, Texas", "Watertown Municipal Airport, South Dakota"]);
+      expect((await names("OKC", NORMAN)).slice(0, 2)).toEqual(["Oklahoma City, Oklahoma", "OKC Will Rogers International Airport, Oklahoma"]);
+    });
+
+    it("leaves names alone that are no such code: Ely and Lee have airfields, but nobody flies there", async () => {
+      for (const [q, town] of [["Ada", "Ada, Oklahoma"], ["Ely", "Ely, Nevada"], ["Rye", "Rye, New York"], ["Opp", "Opp, Alabama"], ["Iva", "Iva, South Carolina"], ["Ord NE", "Ord, Nebraska"], ["Ord Nebraska", "Ord, Nebraska"]] as const) expect((await names(q, NORMAN))[0], q).toBe(town);
+      for (const q of ["Lee", "Mar", "Ely"]) expect((await names(q, NORMAN)).slice(0, 2).join(), q).not.toMatch(/International|Regional/);
+    });
+
+    it("finds each of them where the FAA has it, first or second, and nothing twice", async () => {
+      expect(FLIGHTS.size).toBeGreaterThan(800);
+      for (const [code, airport] of FLIGHTS) {
+        const found = await findPlaces(code, NORMAN);
+        const at = found.findIndex((p) => haversineKm(p, airport) < 2 && /Airport|Airfield|Field|Jetport|Terminal|Airpark|Base|Sunport|Space Port|Air Center/.test(p.name));
+        expect([0, 1], `${code}: ${found[0]?.name}`).toContain(at);
+        expect(new Set(found.map((p) => p.id)).size).toBe(found.length);
+        expect(found.length).toBeLessThanOrEqual(8);
+      }
+    });
+  });
+
+  it("has airports called terminals, but not an airport's terminals, and St. George's where planes land today", async () => {
+    for (const [q, name] of [["Boise airport", "Boise Air Terminal"], ["Yakima airport", "Yakima Air Terminal Airport"], ["HWD", "Hayward Air Terminal Airport"], ["VGT", "North Las Vegas Air Terminal"]] as const) expect((await findPlaces(q, NORMAN)).slice(0, 2).map((p) => p.name), q).toContain(name);
+    expect((await findPlaces("London Heathrow", null)).map((p) => p.name).join()).not.toMatch(/Terminal \d/);
+    // The old field, 10 km away, was closed when this one opened.
+    expect(haversineKm((await findPlaces("SGU", NORMAN))[0]!, { lat: 37.036, lon: -113.51 })).toBeLessThan(1);
+  });
+
+  it("has a big city's own field second, behind the airport people fly from", async () => {
+    for (const [q, flown, own] of [["Arlington airport TX", "Dallas/Fort Worth International Airport", "Arlington Municipal Airport"], ["Henderson airport NV", "Harry Reid International Airport", "Henderson Executive Airport"], ["Riverside airport CA", "Ontario International Airport", "Riverside Municipal Airport"], ["Chandler airport AZ", "Phoenix Sky Harbor International Airport", "Chandler Municipal Airport"]] as const) expect((await findPlaces(q, NORMAN)).slice(0, 2).map((p) => p.name)).toEqual([flown, own]);
+  });
+
+  it("answers the first search for an airport like every later one", async () => {
+    const { places } = await placeData();
+    for (const q of ["Burlington airport VT", "Columbus airport GA", "Springfield airport", "Denver airport"]) {
+      const { search } = placeSearch(places);
+      expect(search(q, null), q).toEqual(search(q, null));
+    }
+  });
+
+  it("gives a city's main airport from there too, where a small field is nearer", async () => {
+    expect(await first("Oklahoma City airport", NORMAN)).toBe("OKC Will Rogers International Airport, Oklahoma");
+    expect(await first("Miami airport", { lat: 26, lon: -80 })).toBe("Miami International Airport, Florida");
+    expect(await first("Omaha airport", { lat: 41.5, lon: -96 })).toBe("Eppley Airfield, Nebraska");
+    // Its own airport for somebody in Columbus, Georgia.
+    expect(await first("Columbus airport", { lat: 32.5, lon: -85 })).toBe("Columbus Airport, Georgia");
   });
 
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {

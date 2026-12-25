@@ -1,10 +1,14 @@
 "use client";
 
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
-import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
+import { useAlertsHere, useLocalAlerts } from "@/hooks/queries";
+import { useRecentPrecip, useWildfires } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
+import { useUsListTells } from "@/hooks/use-us-list";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
+import { alertMeaning } from "@/lib/alert-meaning";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { inEffect } from "@/lib/alerts";
@@ -13,7 +17,8 @@ import { compassPoint } from "@/lib/geo";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { rainTotals } from "@/lib/rainfall";
-import { pm25ToAqi, usAqiCategory } from "@/lib/science/air";
+import { usAqiCategory } from "@/lib/science/air";
+import { pm25ToAqi } from "@/lib/science/pollen";
 import { cn } from "@/lib/utils";
 import { clockIn, dayFmtIn } from "@/lib/weather/view";
 import { useAddonsStore } from "@/store/addons-store";
@@ -74,11 +79,14 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
   // Where the National Weather Service doesn't warn there is no local office of it.
   const abroad = useLocalAlerts().data?.covered === false;
+  // The list has the fires of the US only.
+  const tells = useUsListTells(useAppStore((s) => s.location), fires.data?.radiusKm);
   const wild =
     fires.data &&
+    (nearby.length > 0 || tellsNone(fires, now, NONE_MS.fires)) &&
     (nearby.length === 0
-      ? t("No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
-      : t.plural(nearby.length, "{n} active wildfire within {distance}.", "{n} active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));
+      ? tells && t(tells === "us" ? "No active US wildfires within {distance}." : "No active wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) })
+      : t.plural(nearby.length, tells === "all" ? "{n} active wildfire within {distance}." : "{n} active US wildfire within {distance}.", tells === "all" ? "{n} active wildfires within {distance}." : "{n} active US wildfires within {distance}.", { distance: fmt.distanceKm(fires.data.radiusKm) }));
 
   // With room, the heading and its notes stand beside the figures; fire alerts go between them, across.
   const beside = fireAlerts.length === 0;
@@ -100,6 +108,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.90625rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
                 <span className="note block">{whenLine(a, f.timezone, now, t)}</span>
+                <span className="note block empty:hidden">{alertMeaning(a, now, t)}</span>
               </span>
             </li>
           ))}
@@ -137,7 +146,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
                   <span className="block">{t(smoke.detail)}</span>
                   {smoke.peak != null && smoke.now != null && smoke.peak > Math.max(15, smoke.now * 1.5) && smoke.peakTime && (
                     <span className="block font-semibold text-ink">
-                      {t("Worsening: up to {n} µg/m³ around {day} {time}", {
+                      {t("Worsening: up to {n}\u00a0µg/m³ around {day} {time}", {
                         n: Math.round(smoke.peak),
                         day: dayFmt.format(smoke.peakTime),
                         time: clockIn(f.timezone, smoke.peakTime, t.locale),

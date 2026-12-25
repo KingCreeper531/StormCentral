@@ -85,6 +85,9 @@ export function parseTrayStatus(payload) {
   return status;
 }
 
+/** Large enough for a list of windows on any screen. */
+export const windowIcon = () => nativeImage.createFromPath(asset("window.png"));
+
 /** The app icon as a NativeImage (for notifications). */
 export function appIcon() {
   return nativeImage.createFromPath(APP_ICON);

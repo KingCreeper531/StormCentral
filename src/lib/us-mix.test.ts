@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { parseForecast, type Forecast } from "./api/open-meteo";
-import { mixUs } from "./us-mix";
+import { isStorm } from "./day-chance";
+import { translator } from "./i18n/core";
+import { mixUs, valleyCold } from "./us-mix";
+import { quietHeading } from "./weather/sentences";
+import { UNIT_PRESETS } from "./weather/units";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -55,13 +59,13 @@ function agrees(m: Forecast, where = "") {
     expect(Math.max(...at.map((i) => m.hourly.gust10[i]!))).toBeLessThanOrEqual(m.daily.gustMax[k]! + 1e-9);
     expect(Math.max(...at.map((i) => m.hourly.wind10[i]!))).toBeLessThanOrEqual(m.daily.windMax[k]! + 1e-9);
     const p = m.daily.precipProbMax[k]!;
-    if (p < 20) expect(m.daily.code[k], `${where} day ${k}: rain at ${p}%`).toBeLessThan(51);
+    if (p < 20 && !isStorm(m.daily.code[k])) expect(m.daily.code[k], `${where} day ${k}: rain at ${p}%`).toBeLessThan(51);
     if (p >= 60) expect(m.daily.code[k], `${where} day ${k}: sun at ${p}%`).toBeGreaterThanOrEqual(51);
   });
   m.hourly.time.forEach((_, i) => {
     const [p, code] = [m.hourly.precipProb[i], m.hourly.code[i]];
     if (p == null || code == null) return;
-    if (p < 20) expect(code, `${where} hour ${i}: rain at ${p}%`).toBeLessThan(51);
+    if (p < 20 && !isStorm(code)) expect(code, `${where} hour ${i}: rain at ${p}%`).toBeLessThan(51);
     if (p >= 60) expect(code, `${where} hour ${i}: sun at ${p}%`).toBeGreaterThanOrEqual(51);
     expect(m.hourly.gust10[i]!).toBeGreaterThanOrEqual(m.hourly.wind10[i]! - 1e-9);
   });
@@ -115,6 +119,9 @@ describe("the National Blend mixed into the best match", () => {
     expect(sunny.hourly.code[30]).toBe(63);
     expect(sunny.daily.code[2]).toBe(63);
     agrees(wetCodes);
+    // Thunder keeps its name: at 1%, for that hour and its day alone.
+    const storm = mixUs(forecast(), forecast({ code: (h) => (h === 48 + 16 ? 95 : 2), dayCode: 2, chance: () => 1 }));
+    expect([storm.hourly.code[48 + 16], storm.hourly.code[48 + 17], storm.daily.code[2], storm.daily.code[3]]).toEqual([95, 2, 95, 2]);
     agrees(sunny);
   });
 
@@ -128,6 +135,13 @@ describe("the National Blend mixed into the best match", () => {
     expect(m.daily.precipSum[0]).toBe(4);
     expect(m.daily.code.slice(0, 2)).toEqual([63, 2]);
     agrees(m);
+    // Its thunder stays in them, for the day too.
+    const storm = mixUs(base, forecast({ chance: (h) => (h === 11 || h === 12 ? 70 : 0), code: (h) => (h === 11 || h === 12 ? 95 : 2), dayCode: 95 }));
+    expect([storm.hourly.code[11], storm.hourly.code[12], storm.daily.code[0]]).toEqual([95, 95, 95]);
+    // Ten hours of rain at 18% and one of snow: a day of rain.
+    const small = mixUs(forecast(), forecast({ chance: (h) => (h > 26 && h < 38 ? 18 : 0), mm: () => 0.2, code: (h) => (h > 26 && h < 37 ? 61 : h === 37 ? 73 : 2), dayCode: 73 }));
+    expect(small.daily.precipProbMax[1]).toBeGreaterThanOrEqual(20);
+    expect([small.hourly.code[30], small.daily.code[1]]).toEqual([1, 61]);
     // Where the Blend sees hardly a chance it's right far more often: dry, and no rain icon.
     const dry = mixUs(base, forecast({ chance: () => 10, code: () => 2, dayCode: 2 }));
     expect([dry.hourly.precip[11], dry.hourly.code[11]]).toEqual([0, 2]);
@@ -211,6 +225,117 @@ describe("the National Blend mixed into the best match", () => {
         return { now, temp: walk(r() * 30 - 5, 5, -40, 45), wind: walk(4, 3, 0, 30), chance: (h) => Math.round(chance(h)), mm: () => (r() < 0.2 ? r() * 5 : 0), code: () => codes[Math.floor(r() * codes.length)]!, dayCode: codes[Math.floor(r() * codes.length)]! };
       };
       agrees(mixUs(forecast(one()), forecast(one())), `odd ${n}:`);
+      agrees(mixUs(forecast(one()), { ...forecast(one()), ground: 300 + (r() - 0.5) * 2000 }, undefined, r()), `odd in the mountains ${n}:`);
     }
+  });
+});
+
+describe("a place higher or lower than the forecast's grid", () => {
+  const LAPSE = 0.0065;
+  const at = (elevation: number, o: Shape = {}) => ({ ...forecast({ temp: wave(4, 20), ...o }), elevation });
+  /** As Open-Meteo would have moved it. */
+  const movedBy = (c: number) => forecast({ temp: (h) => wave(4, 20)(h) + c });
+  const fahrenheit = (m: Forecast, k: number) => [m.daily.tMax[k]!, m.daily.tMin[k]!].map((c) => c * 1.8 + 32);
+
+  it("gets its highs moved as before, and its lows left alone", () => {
+    const base = at(1000);
+    const own = forecast({ temp: wave(4, 20) });
+    for (const ground of [1300, 700]) {
+      const shift = LAPSE * (ground - 1000);
+      const now = mixUs(base, { ...own, ground });
+      const before = mixUs(base, movedBy(shift));
+      const level = mixUs(base, own);
+      for (const k of [2, 3, 5]) {
+        expect(fahrenheit(now, k)[0]).toBeCloseTo(fahrenheit(before, k)[0]!, 6);
+        expect(fahrenheit(now, k)[1]).toBeCloseTo(fahrenheit(level, k)[1]!, 6);
+        expect(Math.abs(fahrenheit(now, k)[1]! - fahrenheit(before, k)[1]!)).toBeCloseTo(Math.abs(shift) * 1.8 * 1.02, 0);
+      }
+      agrees(now, `ground ${ground}`);
+    }
+  });
+
+  it("changes nothing on the grid's own height", () => {
+    const [base, own] = [at(1000), forecast({ temp: wave(3, 21), wind: () => 5 })];
+    expect(mixUs(base, { ...own, ground: 1000 })).toEqual(mixUs(base, own));
+  });
+
+  it("has no step at midnight", () => {
+    // Each day two degrees colder: evening and morning belong to different lows.
+    const temp = (h: number) => wave(4, 20)(h) - h / 12;
+    for (const ground of [1400, 600]) {
+      const own = forecast({ temp });
+      const [m, level] = [mixUs(at(1000, { temp }), { ...own, ground }, undefined, 1), mixUs(at(1000, { temp }), own)];
+      m.hourly.time.forEach((t, i) => {
+        if (i < 24 || i > 24 * 6 || !m.daily.time.includes(t)) return;
+        const step = (f: Forecast) => f.hourly.temp[i]! - f.hourly.temp[i - 1]!;
+        expect(Math.abs(step(m) - step(level)), `midnight ${i}`).toBeLessThan(0.5);
+      });
+      agrees(m, `ground ${ground}`);
+    }
+  });
+});
+
+describe("a valley at night", () => {
+  const hours = Array.from({ length: 72 }, (_, i) => start + (i - 24) * HOUR);
+  const cold = (deep: number, ahead: number, chance: (i: number) => number, mph: number) => valleyCold(deep, ahead, start, hours, hours.map((_, i) => chance(i)), hours.map(() => mph * 0.44704)) * 1.8;
+
+  it("is colder the deeper it lies, on dry and calm nights only", () => {
+    expect(cold(1, 1, () => 0, 2)).toBeCloseTo(1.75, 6);
+    expect(cold(1, 2, () => 0, 3)).toBeCloseTo(1.75, 6);
+    expect(cold(1, 3, () => 0, 2)).toBeCloseTo(1.5, 6);
+    expect(cold(0.5, 1, () => 0, 6)).toBeCloseTo(1.75 / 4, 6);
+    expect(cold(1, 1, () => 20, 2)).toBeCloseTo(1.75 / 2, 6);
+    for (const none of [cold(0, 1, () => 0, 2), cold(1, 1, () => 40, 2), cold(1, 1, () => 0, 9)]) expect(none).toBeCloseTo(0, 9);
+  });
+
+  it("takes hourly chances for less than their sum and more than the largest", () => {
+    const hourly = cold(1, 1, (i) => [5, 6, 5, 6, 5, 6][i % 6]!, 2);
+    expect(hourly).toBeLessThan(cold(1, 1, () => 6, 2));
+    expect(hourly).toBeGreaterThan(cold(1, 1, () => 29, 2));
+  });
+
+  it("lowers the day's low and the hours around it, and nothing else", () => {
+    const calm = () => 0.8;
+    const base = forecast({ temp: wave(4, 20), wind: calm });
+    const own = { ...base, ground: base.elevation };
+    const [m, flat] = [mixUs(base, own, undefined, 1), mixUs(base, own)];
+    expect(m.deep).toBe(1);
+    for (const k of [1, 2, 3, 5]) {
+      expect((flat.daily.tMin[k]! - m.daily.tMin[k]!) * 1.8).toBeCloseTo(k < 3 ? 1.75 : 1.5, 6);
+      expect(m.daily.tMax[k]).toBeCloseTo(flat.daily.tMax[k]!, 9);
+      const noon = m.hourly.time.indexOf(m.daily.time[k]! + 14 * HOUR);
+      expect(m.hourly.temp[noon]).toBeCloseTo(flat.hourly.temp[noon]!, 9);
+      expect(Math.min(...m.hourly.temp.slice(k * 24, k * 24 + 24).map((v) => v!))).toBeCloseTo(m.daily.tMin[k]!, 9);
+    }
+    agrees(m);
+    // Temperatures that were moved to the place's height: nothing was measured on those.
+    expect(mixUs(base, { ...own, ground: undefined }, undefined, 1)).toEqual(flat);
+  });
+});
+
+describe("hours that are equally warm", () => {
+  /** What the heading says at every third second of ten minutes, for the same two forecasts. */
+  const said = (temp: (h: number) => number, from: number, shape: Partial<Shape> = {}) => {
+    const all = new Set<string>();
+    for (let s = 0; s < 600; s += 3) {
+      const now = start + from * HOUR + s;
+      const m = mixUs(forecast({ temp, now, ...shape }), forecast({ temp, now, ...shape }), now)!;
+      all.add(quietHeading(m, { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now: now * 1000 }) ?? "none");
+    }
+    return [...all];
+  };
+  const plateau = (h: number) => (h % 24 >= 12 && h % 24 <= 17 ? 24.2 : 12.3 + ((h % 24) % 7) / 10);
+  it("the day's high belongs to the same hour at every opening: rounding took another one every few seconds", () => {
+    for (const from of [6.4, 9.4]) {
+      const words = said(plateau, from);
+      expect(words).toHaveLength(1);
+      expect(words[0]).toMatch(/ by (noon|12 PM)\b/);
+    }
+  });
+  it("a day that's as warm all through, or falls below freezing late, says the same every time", () => {
+    expect(said(() => 1.5, 5.2)).toHaveLength(1);
+    expect(said((h) => (h % 24 > 15 && h % 24 <= 22 ? -1.5 : 1.5), 5.2)).toHaveLength(1);
+    // Rain that turns to freezing rain, as on the day that was made up for the heading.
+    expect(said((h) => (h % 24 > 15 && h % 24 <= 22 ? -1.5 : 1.5), 5.2, { chance: (h) => (h % 24 > 9 && h % 24 <= 22 ? 90 : 0), mm: (h) => (h % 24 > 9 && h % 24 <= 22 ? 2 : 0), code: (h) => (h % 24 > 15 && h % 24 <= 22 ? 66 : h % 24 > 9 ? 63 : 1) })).toHaveLength(1);
   });
 });

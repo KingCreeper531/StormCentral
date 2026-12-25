@@ -86,7 +86,7 @@ export interface ExportLoopOptions {
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
-    frame: { at: number } & Pick<RadarFrame, "forecast" | "nowcast" | "approximate">,
+    frame: { at: number } & Pick<RadarFrame, "forecast" | "nowcast" | "unknown" | "approximate">,
   ) => void;
 }
 
@@ -652,7 +652,7 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
       });
       if (!painted) throw new Error("The map stopped drawing. Keep Storm Central on screen while the loop exports.");
       if (opts.overlay) {
-        opts.overlay(ctx, size.width, size.height, { at: frame.time, approximate: frame.approximate, forecast: frame.forecast, nowcast: frame.nowcast });
+        opts.overlay(ctx, size.width, size.height, { at: frame.time, approximate: frame.approximate, forecast: frame.forecast, nowcast: frame.nowcast, unknown: frame.unknown });
       } else {
         const { title, credit, time: at, approximate } = opts.shows(frame);
         const date = dateLabel(at, opts.timeZone, t.locale);

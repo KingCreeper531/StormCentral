@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { PERMISSION_EVENT } from "@/lib/alerting/notify-web";
+import { isExample } from "@/lib/first-visit";
 import { thisDevice } from "@/lib/push/device";
 import { noteVisit } from "@/lib/push/visits";
 import { readState, stayRegistered, tappedPlace, useWebPush } from "@/lib/push/web-push";
@@ -49,7 +50,9 @@ export function PushKeeping() {
     const go = async () => {
       const place = await tappedPlace();
       if (!place) return;
-      useAppStore.getState().setLocation({ name: place.name, lat: place.lat, lon: place.lon, source: "search" });
+      // Opening a warning for the example doesn't make it theirs.
+      const { location, setLocation } = useAppStore.getState();
+      if (!place.example || !isExample(location)) setLocation({ name: place.name, lat: place.lat, lon: place.lon, country: place.country, source: place.example ? "url" : "search" });
       if (path !== "/") router.push("/");
     };
     const told = (e: MessageEvent) => (e.data as { type?: string } | null)?.type === "stormcentral:open-place" && void go();

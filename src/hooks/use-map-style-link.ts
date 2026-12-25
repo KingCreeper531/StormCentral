@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect } from "react";
-import { useMapStyleStore } from "@/store/map-style-store";
+import { untilThere } from "@/lib/until-there";
 
-/** Opening a shared link (`?mapstyle=…`): use the style, save it, and tidy the address. */
+const loadStyles = untilThere(() => import("@/store/map-style-store"));
+
+/** Opening a shared link (`?mapstyle=…`): use the style, save it, and tidy the address. The code for it only comes with such a link, before the map's own is in. */
 export function useMapStyleLink() {
   useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const code = sp.get("mapstyle");
+    const code = new URLSearchParams(window.location.search).get("mapstyle");
     if (!code) return;
-    useMapStyleStore.getState().importCode(code);
-    sp.delete("mapstyle");
-    const q = sp.toString();
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${q ? `?${q}` : ""}${window.location.hash}`);
+    void loadStyles().then(({ useMapStyleStore }) => {
+      useMapStyleStore.getState().importCode(code);
+      const sp = new URLSearchParams(window.location.search);
+      sp.delete("mapstyle");
+      const q = sp.toString();
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${q ? `?${q}` : ""}${window.location.hash}`);
+    });
   }, []);
 }

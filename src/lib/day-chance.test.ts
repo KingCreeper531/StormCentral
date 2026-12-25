@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseForecast } from "./api/open-meteo";
 import { aboveItsHours, chanceIn, chanceOf, withDayChances } from "./day-chance";
+import { storedForecast } from "./stored-forecast";
 
 const H = 3600;
 const midnight = Date.parse("2026-06-10T05:00:00Z") / 1000; // in Chicago
@@ -134,10 +135,40 @@ describe("a day's chance of rain", () => {
     expect(f.daily.precipProbMax[1]).toBeGreaterThan(60);
   });
 
+  it("shows the sky where rain is unlikely, but never hides ice or thunder", () => {
+    const at = (chance: number, code: number, lat = 48.9) => {
+      const f = forecast(day(chance), { lat, lon: lat === 48.9 ? 2.4 : -97.4 });
+      const x = withDayChances({ ...f, hourly: { ...f.hourly, code: day(code), cloud: day(90) }, daily: { ...f.daily, precipProbMax: [chance], code: [code] } });
+      return [x.daily.code[0], x.hourly.code[15]];
+    };
+    expect([at(9, 51), at(2, 95), at(9, 99), at(9, 66), at(10, 51), at(1, 71, 35.2), at(1, 95, 35.2)]).toEqual([[3, 3], [95, 95], [99, 99], [66, 66], [51, 51], [3, 3], [95, 95]]);
+    // Today's, only while it's still to come: a storm at 9 AM, asked at 8 AM and at noon.
+    const f = forecast(day(9), { lat: 48.9, lon: 2.4 });
+    const storm = { ...f, hourly: { ...f.hourly, code: [2, ...day(2)].map((c, i) => (i === 9 ? 95 : c)) }, daily: { ...f.daily, precipProbMax: [9], code: [95] } };
+    // An hour in the US from 20% on, elsewhere from 10.
+    expect([at(19, 51, 35.2)[1], at(20, 51, 35.2)[1]]).toEqual([3, 51]);
+    expect([8, 12].map((h) => withDayChances(storm, null, (midnight + h * H) * 1000).daily.code[0])).toEqual([95, 2]);
+  });
+
   it("leaves other countries, other models and days without hours alone", () => {
-    expect(withDayChances(forecast(day(20), { lat: 48.9, lon: 2.4 })).daily.precipProbMax).toEqual([33]);
-    expect(withDayChances(forecast(day(20)), "ecmwf_ifs025").daily.precipProbMax).toEqual([33]);
+    // There a day's figure stays its largest hour's, today's of the hours still to come.
+    expect(withDayChances(forecast([...Array<number>(12).fill(33), ...Array<number>(12).fill(20)], { lat: 48.9, lon: 2.4 })).daily.precipProbMax).toEqual([33]);
+    expect(withDayChances(forecast([...Array<number>(12).fill(33), ...Array<number>(12).fill(20)], { lat: 48.9, lon: 2.4 }), null, (midnight + 13 * H) * 1000).daily.precipProbMax).toEqual([20]);
+    expect(withDayChances(forecast(day(33)), "ecmwf_ifs025").daily.precipProbMax).toEqual([33]);
     expect(withDayChances(forecast(Array<null>(24).fill(null))).daily.precipProbMax).toEqual([33]);
     expect(withDayChances(forecast(day(20)), "ncep_nbm_conus").daily.precipProbMax[0]).toBeGreaterThan(33);
+  });
+
+  it("is the same when the code for it came too late, and the app works the days out itself (alert-checks)", () => {
+    const wet = [...day(5), ...day(40), ...Array<number>(12).fill(70), ...Array<number>(12).fill(3)];
+    for (const at of [{}, { lat: 48.9, lon: 2.4 }])
+      for (const h of [9, 14, 20]) {
+        const raw = forecast(wet, at);
+        const now = (midnight + h * H) * 1000;
+        const late = withDayChances(raw, null, now);
+        const inTime = withDayChances(withDayChances(raw), null, now);
+        expect(late.daily, `${h}`).toEqual(inTime.daily);
+        expect(storedForecast(late, late, now)).toEqual(storedForecast(inTime, inTime, now));
+      }
   });
 });

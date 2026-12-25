@@ -5,7 +5,8 @@ import { Bot, Check, EyeOff, Loader2, MapPin, ShieldX, UserX } from "lucide-reac
 import Link from "@/components/ui/link";
 import { getJson } from "@/lib/api/http";
 import { MOD_REASON_LABELS } from "@/lib/automod/reasons";
-import { CATEGORIES, FLAG_REASONS, isGenericPlace, SEVERITY_LABELS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type ModerationDto, type QueueItemDto } from "@/lib/community";
+import { CATEGORIES, FLAG_REASONS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type ModerationDto, type QueueItemDto } from "@/lib/community";
+import { isGenericPlace, SEVERITY_LABELS } from "@/lib/spotter-rank";
 import { useT } from "@/lib/i18n/use-t";
 import { checkReasons } from "@/lib/report-check-text";
 import { timeAgo } from "@/lib/time";
@@ -255,7 +256,7 @@ export function ModerationQueue() {
   const t = useT();
   const now = useNow(60_000);
   const queue = useModeration();
-  if (queue.isLoading)
+  if (queue.isPending)
     return (
       <div className="page-section space-y-3" aria-busy="true">
         <Skeleton className="h-24" />

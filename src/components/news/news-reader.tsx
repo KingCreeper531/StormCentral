@@ -3,7 +3,8 @@
 import { ExternalLink } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useSearchParams } from "next/navigation";
-import { useNews, useNewsStory } from "@/hooks/queries";
+import { useNews } from "@/hooks/queries";
+import { useNewsStory } from "@/hooks/later-queries";
 import { useNow } from "@/hooks/use-now";
 import { withClock } from "@/lib/clock";
 import type { NewsItem } from "@/lib/feeds/news";
@@ -13,7 +14,8 @@ import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
-import { BackLink, SECTION_TITLE } from "../ui/section";
+import { BackLink } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 import { newsHref, TOPIC_LABEL } from "./news-list";
 import { NewsFigure } from "./news-picture";
 import { OutsideLink } from "./outside-link";
@@ -184,10 +186,10 @@ function StoryLinks({ title, items }: { title: string; items: NewsItem[] }) {
       <h2 className={SECTION_TITLE}>{title}</h2>
       <ul className="mt-1 divide-y divide-line">
         {items.map((i) => (
-          <li key={i.id}>
+          <li key={i.id} className="wrap-break-word">
             <Link href={newsHref(i)} className="group block py-3">
-              <span className="note flex gap-2.5">
-                <span className="truncate font-semibold">{i.publisher}</span>
+              <span className="note flex flex-wrap gap-x-2.5">
+                <span className="min-w-0 font-semibold">{i.publisher}</span>
                 <time dateTime={i.published} className="shrink-0 tabular">
                   {timeAgo(Date.parse(i.published), undefined, t)}
                 </time>

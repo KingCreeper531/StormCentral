@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sweepColors } from "./nexrad/sweep";
+import { sweepColors } from "./nexrad/sweep-colors";
 import { BUILTIN_PALETTES, cleanPalettes, paletteScale, parsePal } from "./palettes";
 import { DECODED_SCALES, scaleColor } from "./scales";
 

@@ -10,8 +10,12 @@ import { Composer } from "../community/composer";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { Rail } from "./rail";
+import { preloadRedBar, RedWarning } from "./red-warning";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+
+// Asked for before the page is drawn, but not in its first load: most days nobody has a red warning.
+if (typeof window !== "undefined") preloadRedBar();
 
 /** Chrome for secondary pages: same sky, rail, top bar and tab bar, with a narrower content column. */
 export function SubpageShell({ children, width = "max-w-2xl" }: { children: React.ReactNode; width?: string }) {
@@ -32,9 +36,10 @@ export function SubpageShell({ children, width = "max-w-2xl" }: { children: Reac
       />
       <Rail />
       <TopBar />
+      <RedWarning />
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
-      <main className={cn("relative mx-auto w-full", GUTTER, PAGE_PAD, width)}>{children}</main>
+      <main data-makes-room className={cn("relative mx-auto w-full", GUTTER, PAGE_PAD, width)}>{children}</main>
       <TabBar />
     </>
   );

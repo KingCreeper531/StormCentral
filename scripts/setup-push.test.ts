@@ -7,7 +7,7 @@ import { pushMode, pushMost, pushWeb } from "../src/lib/server/push/keys";
 
 /** The part of vps/setup.sh that makes the keys for warnings on closed phones, run for real. */
 const setup = readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8");
-const part = setup.slice(setup.indexOf("  # Warnings for closed phones: the keys"), setup.indexOf('  mkdir -p "$BASE/app"'));
+const part = setup.slice(setup.indexOf("  # Warnings for closed phones: the keys"), setup.indexOf("  # The user's own from the start"));
 
 let dir = "";
 beforeEach(() => void (dir = mkdtempSync(path.join(tmpdir(), "setup-push-"))));

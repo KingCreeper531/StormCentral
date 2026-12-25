@@ -5,6 +5,15 @@ with what was measured there. The app shows the result under the forecast's sour
 
 These rules were written before the first number was known. A change to them starts a new count.
 
+A change to our forecast's formula doesn't: the page is about what the app said, and the app then says something else.
+Such a change is marked instead. Every saved day has the number of its formula (`src/lib/us-mix.ts`, `MIX_FORMULA`), and
+the page says from which day on the new one counts, as long as days from before it are in the count.
+
+| Formula | From | What changed |
+|---|---|---|
+| 1 | the start | |
+| 2 | the first day saved with `"formula": 2` | Lows aren't moved to a place's height any more, and are colder in valleys on dry, calm nights |
+
 ## What is saved
 
 - **When:** once a day, at about 14:20 UTC (9:20 AM Eastern, 6:20 AM Pacific). A second run at 17:50 UTC only adds

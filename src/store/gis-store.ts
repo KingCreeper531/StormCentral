@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { saveHere } from "@/lib/make-room";
 import type { GisFormat } from "@/lib/gis";
 import { sharedSettings } from "./shared-storage";
 
@@ -52,7 +53,7 @@ export const useGisStore = create<GisState>()(
         const id = Math.random().toString(36).slice(2, 10);
         if (text != null) {
           try {
-            localStorage.setItem(fileKey(id), text);
+            saveHere(fileKey(id), text);
           } catch {
             throw new Error("no-room");
           }

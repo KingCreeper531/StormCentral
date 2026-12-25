@@ -27,6 +27,9 @@ export interface IemSbwFeature {
   };
 }
 
+/** Where the archive's name for a kind isn't the weather service's. */
+const NAMES: Record<string, string> = { "Marine Warning": "Special Marine Warning" };
+
 const POLYGONS = new Set<string>(POLYGON_EVENTS);
 
 /**
@@ -37,9 +40,10 @@ const POLYGONS = new Set<string>(POLYGON_EVENTS);
 export function parseIemWarnings(features: IemSbwFeature[]): WeatherAlert[] {
   const out: WeatherAlert[] = [];
   for (const f of features) {
-    const p = f.properties;
+    const ps = NAMES[f.properties?.ps] ?? f.properties?.ps;
+    const p = { ...f.properties, ps };
     // The warnings the live map draws (not river flood warnings or advisories).
-    if (!p?.ps || !POLYGONS.has(p.ps) || !f.geometry || (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon")) continue;
+    if (!ps || !POLYGONS.has(p.ps) || !f.geometry || (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon")) continue;
     // IEM keeps one damage tag: the tornado threat on tornado warnings, the thunderstorm threat on severe ones.
     const { tags, bonus } = impactTags({
       event: p.ps,
@@ -76,7 +80,8 @@ export function parseIemWarnings(features: IemSbwFeature[]): WeatherAlert[] {
       hazards: {
         // As the live alerts write them: "1.00", "60 MPH".
         maxHail: p.hailtag ? p.hailtag.toFixed(2) : undefined,
-        maxWind: p.windtag ? `${p.windtag} MPH` : undefined,
+        // A warning at sea has its wind in knots.
+        maxWind: p.windtag ? `${p.windtag} ${p.phenomena === "MA" ? "knots" : "MPH"}` : undefined,
         tornado: p.tornadotag ?? undefined,
         damageThreat: p.damagetag ?? p.floodtag_damage ?? undefined,
       },

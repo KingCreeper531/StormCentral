@@ -11,7 +11,7 @@ const NAMES = { name: "München", "name:en": "Munich", "name:es": "Múnich", "na
 
 /** One of everything a tile of the world can have, as far as the style or the trimming tells it apart. */
 const EVERYTHING: Record<string, Feature[]> = {
-  water: [1, 2, 3].flatMap((t) => ["ocean", "sea", "lake", "river", "canal", "stream", "water", "fountain", "swimming_pool"].flatMap((kind) => [feature(t as Kind, { kind, ...NAMES }), feature(t as Kind, { kind })])),
+  water: [1, 2, 3].flatMap((t) => ["ocean", "sea", "lake", "river", "canal", "stream", "drain", "ditch", "water", "fountain", "swimming_pool"].flatMap((kind) => [feature(t as Kind, { kind, ...NAMES }), feature(t as Kind, { kind })])),
   boundaries: [2, 4, 6, 8].map((kind_detail) => feature(2, { kind: "x", kind_detail })),
   landuse: [...GREENS, "residential", "farmland", "industrial", "military"].map((kind) => feature(3, { kind, sort_rank: 189 })),
   roads: [
@@ -79,6 +79,11 @@ describe("trimming a tile", () => {
     }
   });
 
+  it("keeps creeks in concrete beds close in", () => {
+    const kinds = (z: number) => readTile(trimTile(writeTile([{ name: "water", extent: 4096, features: ["drain", "ditch", "stream"].map((kind) => feature(2, { kind })) }]), z)).flatMap((l) => l.features.map((f) => f.props.kind));
+    expect(kinds(12)).toEqual(["stream"]);
+    expect(kinds(13)).toEqual(["drain", "ditch", "stream"]);
+  });
   it("makes it small: no other languages, nothing that isn't drawn", () => {
     const text = JSON.stringify(readTile(trimTile(raw, 12)));
     for (const gone of ["wikidata", "name:de", "farmland", "restaurant", "earth", "sort_rank", "611"]) expect(text).not.toContain(gone);

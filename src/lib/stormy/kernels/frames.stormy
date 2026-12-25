@@ -60,15 +60,24 @@ fn trace_row(out xs: [f32 px], out ys: [f32 px], bx: [f64], by: [f64], x0: [i32]
   }
 }
 
-# One row of the picture: the colors of those places, a bit fainter. What comes
-# from outside the picture stays empty.
-fn paint_row(from: grid[u32], xs: [f32 px], ys: [f32 px], fade: f64, out to: [u32]) {
+# One row of the picture: the colors of those places, a bit fainter. What lies
+# outside the picture comes from the coarser one of a wider area around it, if
+# there is one. Beyond that nobody knows, and the pixel says so (`unknown`).
+fn paint_row(from: grid[u32], around: grid[u32], left: f64, top: f64, scale_x: f64, scale_y: f64, xs: [f32 px], ys: [f32 px], fade: f64, unknown: u32, out to: [u32]) {
   each i in 0..to.length {
     to[i] = 0
     let x = floor(xs[i] / 1 px)
     let y = floor(ys[i] / 1 px)
-    if not (x >= 0 and y >= 0 and x < from.cols and y < from.rows) { skip }
-    let color = from[i32(y), i32(x)]
+    var color = unknown
+    if x >= 0 and y >= 0 and x < from.cols and y < from.rows {
+      color = from[i32(y), i32(x)]
+    } else {
+      let far_x = floor((xs[i] / 1 px - left) * scale_x)
+      let far_y = floor((ys[i] / 1 px - top) * scale_y)
+      if far_x >= 0 and far_y >= 0 and far_x < around.cols and far_y < around.rows {
+        color = around[i32(far_y), i32(far_x)]
+      }
+    }
     let opacity = color >> 24
     if opacity == 0 { skip }
     to[i] = color & 0xffffff | u32(pixel(opacity * fade)) << 24
@@ -76,8 +85,10 @@ fn paint_row(from: grid[u32], xs: [f32 px], ys: [f32 px], fade: f64, out to: [u3
 }
 
 # Each place one step further back (a `part` of the motion between two scans),
-# and the picture from there.
-export fn frame(from: grid[u32], out xs: [f32 px], out ys: [f32 px], u: grid[f32 px], v: grid[f32 px], block: f64 px, left: f64 px, top: f64 px, part: f64, fade: f64, out to: [u32]) {
+# and the picture from there. `around` is a wider picture whose top left corner
+# is at `around_left`, `around_top`, with `scale_x` and `scale_y` of its pixels
+# to one of `from`; an empty one if there's none.
+export fn frame(from: grid[u32], around: grid[u32], around_left: f64, around_top: f64, scale_x: f64, scale_y: f64, out xs: [f32 px], out ys: [f32 px], u: grid[f32 px], v: grid[f32 px], block: f64 px, left: f64 px, top: f64 px, part: f64, fade: f64, unknown: u32, out to: [u32]) {
   let n = from.cols
   let bx = new f64[n]
   let by = new f64[n]
@@ -88,6 +99,6 @@ export fn frame(from: grid[u32], out xs: [f32 px], out ys: [f32 px], u: grid[f32
     let row_y = ys[y * n..(y + 1) * n]
     find_blocks(row_x, row_y, u.cols, u.rows, block, left, top, bx, by, x0, y0)
     trace_row(row_x, row_y, bx, by, x0, y0, u, v, part)
-    paint_row(from, row_x, row_y, fade, to[y * n..(y + 1) * n])
+    paint_row(from, around, around_left, around_top, scale_x, scale_y, row_x, row_y, fade, unknown, to[y * n..(y + 1) * n])
   }
 }

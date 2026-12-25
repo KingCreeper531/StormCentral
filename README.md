@@ -21,14 +21,16 @@ npm run dev                  # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `npm run check` | Typecheck, lint and tests (CI runs it on every pull request) |
+| `npm run check:sentence` | Holds Radar's sentence against what 24 airports reported within the last hour or so (no key; asks NOAA and Iowa State University once in five minutes) |
 | `npm run build` / `npm start` | Production build of the web app |
 | `npm run desktop:build`, `desktop:dist` | Windows app (Electron) |
 | `npm run desktop:dist:mac` | Mac app (.dmg), on a Mac |
+| `npm run desktop:dist:linux` | Linux app (AppImage and .deb), on a Linux computer with the processor it's for |
 | `npm run android:build` | Android app (static export + Capacitor) |
 
 Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. A host without a writable disk needs `DATABASE_URL` to point at a libSQL (Turso) database.
 
-- Run it on your own server: [vps/setup.sh](vps/setup.sh) sets it up on Ubuntu (what it does is at the top of the script). Optional extra for Pro mode: the [Pro data server](pro-server/README.md).
+- Run it on your own server: [vps/setup.sh](vps/setup.sh) sets it up on Ubuntu (what it does is at the top of the script).
 - How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md). The language for radar math: [docs/STORMY.md](docs/STORMY.md).
 - Want to help? [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? [SECURITY.md](SECURITY.md).
 
@@ -38,10 +40,9 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 |---|---|
 | `src/` | The app (Next.js): `app/` pages and API routes, `components/`, `lib/` (feeds, radar, science, server code), `hooks/`, `store/`, `modes/`, `types/`, `native/` (Android-only code) |
 | `public/` | Static files the app serves: icons, the service worker, vendored map data |
-| `desktop/` | The Windows and Mac app (Electron) |
+| `desktop/` | The Windows, Mac and Linux app (Electron) |
 | `android/` | The Android app (Capacitor), including its widgets and Glyph support |
 | `outlook/` | The hourly automatic storm outlook ([README](outlook/README.md)) |
-| `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
 | `vps/` | One-command setup for a self-hosted server |
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
@@ -95,13 +96,14 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 |---|---|
 | Forecast, nowcast, recent rainfall, air quality and smoke, pollen | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Water temperature on the Angler page | Gauges of the USGS and others, as reported to the National Weather Service, via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
+| Forecast in Canada when Open-Meteo doesn't answer | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/), city forecasts |
 | Best match in the contiguous US: NOAA's National Blend of Models, HRRR and GFS, mixed and corrected in the app | NOAA (public domain), through [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Radar: MRMS national mosaic, super-resolution NEXRAD reflectivity and velocity | [NOAA/NWS GeoServer](https://opengeo.ncep.noaa.gov) (radar.weather.gov's backend) |
 | Other radar products, and radar fallback | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Watches, warnings, storm motion | [api.weather.gov](https://www.weather.gov/documentation/services-web-api) |
 | Watch, warning and advisory polygons (zone- and county-based) | [NWS WWA map service](https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer) |
 | Mesoscale discussions, watch boxes, precipitation discussions | SPC and WPC via the [Iowa Environmental Mesonet API](https://mesonet.agron.iastate.edu/api/1/docs) |
-| Canadian warnings and radar | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/) (GeoMet) |
+| Canadian warnings (map, pages and notifications) and radar | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/) (GeoMet) |
 | German warnings and radar | [Deutscher Wetterdienst](https://www.dwd.de/opendata) (GeoServer) |
 | Finnish, Dutch and Japanese radar | [FMI](https://en.ilmatieteenlaitos.fi/open-data), [KNMI](https://www.knmi.nl/), [JMA](https://www.jma.go.jp/bosai/nowc/) |
 | Convective outlook and hazard probabilities | [Storm Prediction Center](https://www.spc.noaa.gov) |
@@ -113,7 +115,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | HRRR forecast reflectivity (future radar) | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/GIS/model.phtml) |
 | NEXRAD Level II and III files (Pro mode, and its archive back to 1995) | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-nexrad/) |
 | Radar archive: national mosaic, warnings and storm reports at a past time | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
-| GOES ABI channels and MRMS grids (Pro data server) | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-goes/) |
+| Professional mode: GOES channels, hail size, rotation tracks and VIL | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-goes/) |
 | GOES water vapor (Pro mode) | [NOAA nowCOAST](https://nowcoast.noaa.gov) |
 | Model soundings and cross-sections (Pro mode) | [Open-Meteo](https://open-meteo.com) pressure-level forecasts |
 | Multi-model meteograms and ensemble plumes (Pro mode), incl. ECMWF AIFS and NOAA's AI GFS | [Open-Meteo](https://open-meteo.com) forecast and ensemble APIs (CC BY 4.0) |
@@ -141,7 +143,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)); maps from SPC, NHC, NWS and the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), state outlines from the U.S. Census Bureau |
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |
-| Place search and the names of positions (our own lists, `src/lib/place-search`) | [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); selected, shortened and put together with the others), [US Census Bureau](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) gazetteer, population estimates, cartographic boundaries and TIGER/Line water, [USGS GNIS](https://www.usgs.gov/tools/geographic-names-information-system-gnis), [NWS forecast zones](https://www.weather.gov/gis/PublicZones). When our server doesn't answer: [Open-Meteo](https://open-meteo.com) and BigDataCloud |
+| Place search and the names of positions (our own lists, `src/lib/place-search`) | [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); selected, shortened and put together with the others), [US Census Bureau](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) gazetteer, population estimates, cartographic boundaries and TIGER/Line water, [USGS GNIS](https://www.usgs.gov/tools/geographic-names-information-system-gnis), [NWS forecast zones](https://www.weather.gov/gis/PublicZones), and for rivers the gauges of NOAA's [National Water Prediction Service](https://water.noaa.gov). When our server doesn't answer: [Open-Meteo](https://open-meteo.com) and BigDataCloud |
 | Forecast models you can pick (ECMWF, ECMWF AI, GFS, NBM, ICON, GEM, UK Met Office, Météo-France, JMA) | [Open-Meteo](https://open-meteo.com) |
 | Google forecast (each person's own key) | [Google Maps Platform Weather API](https://developers.google.com/maps/documentation/weather) |
 
@@ -154,6 +156,7 @@ This program will not transfer any information to other networked systems unless
 - Weather icons: [Makin-Things/weather-icons](https://github.com/Makin-Things/weather-icons), MIT.
 - WSR-88D site metadata: [supercell-wx](https://github.com/dpaulat/supercell-wx) (MIT), cross-checked against Py-ART.
 - MapLibre GL JS (BSD-3). Basemap © CARTO © OpenStreetMap contributors.
+- Our own background map: © OpenStreetMap contributors (ODbL), cut from [Protomaps](https://protomaps.com)' builds; houses and US house numbers © Overture Maps Foundation, house numbers only where their license is public domain. Its lettering is Montserrat (SIL Open Font License).
 - Weather data © Open-Meteo (CC BY 4.0), NOAA/NWS/SPC/SWPC, Iowa Environmental Mesonet, USGS, CelesTrak.
 
 MIT © 2026 KingCreeper531

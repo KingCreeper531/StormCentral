@@ -10,7 +10,8 @@
  */
 import type { Category } from "./community";
 import type { StormCell } from "./feeds/storm-cells";
-import { cellHeading, MESO_RANK } from "./feeds/storm-parse";
+import { MESO_RANK } from "./feeds/cell-track";
+import { cellHeading } from "./feeds/cell-path";
 import type { StormReport, StormReportKind } from "./feeds/storm-reports";
 import { bearingDeg, destination, distanceToGeometryKm, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
 import { NWS_KINDS } from "./nws-match";

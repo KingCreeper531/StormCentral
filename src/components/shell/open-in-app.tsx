@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
-import { GITHUB_REPO, inAppWebView, isNativeApp } from "@/lib/platform";
+import { GITHUB_REPO, isNativeApp } from "@/lib/platform";
+import { inAppWebView } from "@/lib/native/app-shell-facts";
 import { buttonClass, IconButton } from "../ui/button";
 
 const KEY = "stormcentral:open-in-app-dismissed";
@@ -70,10 +71,10 @@ export function OpenInApp({ className }: { className?: string }) {
       <div
         role="region"
         aria-label={t("Storm Central app")}
-        className="surface flex max-w-[420px] items-center gap-3 py-2 pr-2 pl-3"
+        className="surface flex max-w-[420px] flex-wrap items-center gap-3 py-2 pr-2 pl-3"
       >
         <Smartphone className="size-4 shrink-0 text-ink-3" aria-hidden />
-        <p className="min-w-0 flex-1 text-[0.8125rem] text-ink-2">
+        <p className="min-w-0 flex-1 basis-20 text-[0.8125rem] text-ink-2">
           {t(target === "android" ? "{app} adds warning notifications and a widget." : "{app} adds warning notifications and a tray icon.")
             .split(/(\{app\})/)
             .map((part, i) =>

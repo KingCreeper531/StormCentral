@@ -2,10 +2,11 @@
 
 import { ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
-import { useHazards, useOutlook, usOnly } from "@/hooks/queries";
+import { useHazards, usOnly } from "@/hooks/queries";
+import { useOutlook } from "@/hooks/radar-queries";
 import { useFormat } from "@/hooks/use-format";
 import type { OutlookResponse, WeatherAlert } from "@/lib/api/types";
-import { inForce, officialFor, spcRisk } from "@/lib/auto-outlook/official";
+import { inForce, officialFor, spcRisk } from "@/lib/auto-outlook/compare";
 import type { AutoArea, AutoOutlook } from "@/lib/auto-outlook/types";
 import { outlookWords } from "@/lib/auto-outlook/words";
 import { hazardsIncomplete, inEffect } from "@/lib/alerts";
@@ -14,7 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { isPast } from "@/lib/feeds/true-time";
 import type { PlaceZone } from "@/lib/clock";
 import { cn } from "@/lib/utils";
-import { issuedIn, untilIn } from "@/lib/weather/view";
+import { issuedIn, endIn } from "@/lib/weather/view";
 import { useLasting } from "@/hooks/use-lasting";
 import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
 import { AUTO_OUTLOOK_COLOR } from "../map/layers/auto-outlook-layer";
@@ -97,7 +98,7 @@ function Official({ areas, alerts, alertsFailed, onAlert, now, timeZone }: Pick<
               ) : (
                 <span className="text-ink">{eventName(t.lang, a.event)}</span>
               )}
-              <span className="text-ink-3 tabular">{t("until {when}", { when: untilIn(timeZone, a.ends ?? a.expires, now, t) })}</span>
+              <span className="text-ink-3 tabular">{t("until {when}", { when: endIn(timeZone, a.ends ?? a.expires, now, t) })}</span>
             </li>
           ))}
           {official.length > NAMED && <li className="text-sm leading-6 text-ink-3">{t("and {n} more on the map", { n: official.length - NAMED })}</li>}

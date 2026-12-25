@@ -152,6 +152,22 @@ describe("mountains", () => {
   });
 });
 
+describe("a radar that shows the ground", () => {
+  const alike = (value: number) => ({ alike: { ...product(SCAN, () => 140), table: new Float32Array(256).fill(value) } });
+  const hills: Echo = (az, km) => (km > 20 && km < 80 && az % 3 < 1.5 ? levelOf(48) : 0);
+  it("says nothing at all, and NOAA's map shows", () => {
+    const j = judged(look(hills, hills, alike(0.6)));
+    expect(j.dbz.every(Number.isNaN)).toBe(true);
+  });
+  it("isn't one with storms, nor with a farm or a tornado's debris", () => {
+    expect(at(judged(look(hills, hills, alike(0.97))).dbz, 90, 60)).toBe(48);
+    const debris: Echo = (az, km) => (near(az, km, 90, 60, 8) ? levelOf(55) : 0);
+    expect(at(judged(look(debris, debris, alike(0.6))).dbz, 90, 60)).toBe(55);
+    // Nobody asked for the correlation, or it didn't come.
+    expect(at(judged(look(hills, hills)).dbz, 90, 60)).toBe(48);
+  });
+});
+
 describe("wind farms", () => {
   const farm: Echo = (az, km) => (near(az, km, 90, 60, 3) ? levelOf(64) : 0);
   const strong = patch(90, 60, 80, 4);

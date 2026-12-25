@@ -18,14 +18,14 @@
     <meta property="og:url" content="https://www.stormcentralwx.com/discoveries" />
     <meta property="og:site_name" content="Storm Central" />
     <meta property="og:title" content="Weather discoveries | Storm Central" />
-    <meta property="og:description" content="When an app says 30% for tomorrow, it can mean about 60%. What we found when we checked forecasts and radar against what really happened, and what didn't work." />
+    <meta property="og:description" content="When an app shows only the wettest hour's chance, 30% for tomorrow can mean about 60%. What we found when we checked forecasts and radar against what really happened, and what didn't work." />
     <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-4.jpg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=059ea6ae" />
+    <link rel="stylesheet" href="styles.css?v=38d8fe58" />
     <script src="menu.js?v=5b4805b8" defer></script>
   </head>
 
@@ -119,7 +119,7 @@
         <article class="find" id="rain-chance" aria-labelledby="rain-chance-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted on 31 new days</span></p>
-            <h3 id="rain-chance-t">When an app says 30% for tomorrow, it can mean about 60%</h3>
+            <h3 id="rain-chance-t">When an app shows only the wettest hour's chance, 30% for tomorrow can mean about 60%</h3>
             <p>
               Some forecasts give a day the chance of rain of its wettest hour. That number is far too low, because the other hours can bring rain
               too. When the wettest hour said 30%, it rained on 63 of 100 days.
@@ -164,29 +164,121 @@
           </details>
         </article>
 
+        <article class="find" id="days-ahead" aria-labelledby="days-ahead-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on two years kept closed until the end</span></p>
+            <h3 id="days-ahead-t">The forecast for a day's high clearly beats the calendar until about day 9, the chance of rain until day 8</h3>
+            <p>
+              How far ahead is a forecast worth looking at? We compared five years of NOAA's National Blend with what really came at 104 US airports.
+              Tomorrow's high was off by 2&nbsp;°F on average, the one in a week by about 4, the one in ten days by almost 6. The calendar, that is
+              simply taking what's usual for the date, was off by 7.
+            </p>
+            <p>
+              &ldquo;Clearly&rdquo; is a bar we set ourselves before counting: a miss at least a fifth smaller than the calendar's. For the chance of rain
+              in 12 hours it's a score at least a tenth better. With another bar the days would be others.
+            </p>
+            <p>
+              It isn't the same everywhere. In San Diego, Los Angeles and San Francisco the forecast for the high was clearly better only until day 5 or
+              6. The days there are so alike that the calendar is nearly as good.
+            </p>
+            <p class="find-known">
+              That forecasts get worse with every day is no discovery.
+              <a href="https://www.nssl.noaa.gov/users/brooks/public_html/media/okcmed.html">A study of Oklahoma City's forecasts</a> of 1994 and 1995
+              already compared them with what's usual for the date.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How far off the day's high was on average, by how many days ahead the forecast was made</figcaption>
+            <p class="bars-of" id="days-ahead-clear">Clearly better than the calendar</p>
+            <ul class="bars" aria-labelledby="days-ahead-clear">
+              <li class="hit"><span>Day 1, tomorrow</span> <b>2.0&nbsp;°F</b><i style="--w: 28.0%"></i></li>
+              <li class="hit"><span>Day 2</span> <b>2.2&nbsp;°F</b><i style="--w: 31.5%"></i></li>
+              <li class="hit"><span>Day 3</span> <b>2.5&nbsp;°F</b><i style="--w: 35.3%"></i></li>
+              <li class="hit"><span>Day 4</span> <b>2.8&nbsp;°F</b><i style="--w: 40.2%"></i></li>
+              <li class="hit"><span>Day 5</span> <b>3.2&nbsp;°F</b><i style="--w: 46.0%"></i></li>
+              <li class="hit"><span>Day 6</span> <b>3.8&nbsp;°F</b><i style="--w: 53.2%"></i></li>
+              <li class="hit"><span>Day 7</span> <b>4.3&nbsp;°F</b><i style="--w: 60.5%"></i></li>
+              <li class="hit"><span>Day 8</span> <b>4.8&nbsp;°F</b><i style="--w: 67.6%"></i></li>
+              <li class="hit"><span>Day 9</span> <b>5.2&nbsp;°F</b><i style="--w: 74.3%"></i></li>
+            </ul>
+            <p class="bars-of" id="days-ahead-little">Only a little better</p>
+            <ul class="bars" aria-labelledby="days-ahead-little">
+              <li><span>Day 10</span> <b>5.7&nbsp;°F</b><i style="--w: 80.6%"></i></li>
+            </ul>
+            <p class="bars-of" id="days-ahead-usual">The calendar</p>
+            <ul class="bars" aria-labelledby="days-ahead-usual">
+              <li><span>What's usual for the date</span> <b>7.1&nbsp;°F</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: days ahead</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We took the Blend's forecast of every evening for highs, lows and the chance of rain in 12 hours, and what the airports measured. What's
+                usual for the date is the average of 1991 to 2020 over the 31 days around it. For rain it's how often it rained at that time of year from
+                2012 to 2020. The rules were written down first. The three answers were picked on 2021, 2023 and 2025. Then 2022 and 2024 were opened once, and gave the
+                same ones: day 9 for the high, 10 for the low, 8 for rain. The numbers here are from those two years.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                How much smaller the forecast's miss was than the calendar's, for the high: 72% on day 1 (95% range 71 to 73), 54% on day 5 (52 to 56), 26% on
+                day 9 (23 to 29) and 19.5% on day 10 (16 to 22). The low on day 10: 24% (20 to 27). For the chance of rain, the score was 13% better on day 8
+                (11 to 15) and 9% on day 9 (8 to 11). In summer, rain was clearly better only until day 6. The high was within 5&nbsp;°F on 94 of 100 days for
+                tomorrow, 71 on day 7 and 59 on day 10. The rain chances meant what they said: after 45 to 54% on day 7 it rained 50 of 100 times.
+              </dd>
+              <dt>Where it was longer or shorter</dt>
+              <dd>
+                We picked six cities on the first three years. San Diego, Los Angeles and San Francisco stayed shorter on the new ones, and Brownsville and
+                Abilene in Texas stayed longer, 11 days or more. New Orleans had looked longer too, but on the new years it was like most places.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Other forecasts and other apps weren't tested, nor Storm Central's own mix. All places are airports in the lower 48 states. The answer for rain is
+                for 12 hours, not for a whole day. The Blend's low is the night's, the airport's is the calendar day's, which makes the first days look a little
+                worse than they are. Rain gauges catch snow badly. The forecast we took ends on day 11, where it was still a little better than the calendar.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/question-days-ahead/research/days-ahead">in our folder on GitHub</a>.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="snow-on-radar" aria-labelledby="snow-on-radar-t">
           <div class="find-text">
-            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 24 new storms</span></p>
-            <h3 id="snow-on-radar-t">At more than half of the snow reports, the radar map showed next to nothing</h3>
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted twice, at different moments</span></p>
+            <h3 id="snow-on-radar-t">When airports reported light snow, NOAA's radar map was empty there about a third of the time</h3>
             <p>
-              When airport stations reported snow, NOAA's national radar maps showed something there only 43 to 45 times out of 100. One known reason:
-              snow clouds are low, and far from a radar the beam passes above them.
+              At 36 of 100 reports of light snow, NOAA's national radar map had nothing at all over that airport. At 54 of 100 it had nothing, or
+              only the faintest colors.
             </p>
             <p>
-              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed something at 59 of 100. About two thirds of
-              that gain would come on NOAA's maps too.
+              It happened more often far from a radar: at 22 of 100 reports under 60 miles, and at 47 of 100 from 60 to 120 miles. One known reason:
+              snow clouds are low, and far away the beam passes above them.
             </p>
+            <p>
+              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, did better. At 24 random moments of 2025 and 2026 it
+              showed more than a trace at 59 of 100 reports of snow, NOAA's maps at 43 to 45.
+            </p>
+            <p class="find-note">An empty radar map doesn't mean that no snow is falling. Look out of the window, or at what the nearest airport reports.</p>
             <p class="find-known">
               Already known: light snow and drizzle from shallow clouds
               <a href="https://www.weather.gov/iwx/wsr_88d">&ldquo;are not necessarily detected&rdquo;</a>, says the weather service.
             </p>
           </div>
           <figure class="fig">
-            <figcaption>When an airport reported snow, the radar map showed something</figcaption>
+            <figcaption>How many airport reports had nothing, or next to nothing, on the radar map over the airport</figcaption>
+            <p class="bars-of">Nothing at all</p>
             <ul class="bars whole">
-              <li class="hit"><span>NOAA's base map</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
-              <li class="hit"><span>NOAA's lowest-beam map</span> <b>45 of 100</b><i style="--w: 45.3%"></i></li>
-              <li><span>Our test map</span> <b>59 of 100</b><i style="--w: 58.8%"></i></li>
+              <li class="hit"><span>Light snow</span> <b>36 of 100</b><i style="--w: 36%"></i></li>
+              <li><span>Light rain</span> <b>26 of 100</b><i style="--w: 26%"></i></li>
+            </ul>
+            <p class="bars-of">Nothing, or only a trace</p>
+            <ul class="bars whole">
+              <li class="hit"><span>Light snow</span> <b>54 of 100</b><i style="--w: 54%"></i></li>
+              <li><span>Light rain</span> <b>29 of 100</b><i style="--w: 29%"></i></li>
             </ul>
             <div class="pic">
               <svg viewBox="0 0 320 122" aria-hidden="true">
@@ -207,22 +299,130 @@
             <dl>
               <dt>The test</dt>
               <dd>
-                We compared the maps with what airport stations reported at the same minute, in 24 storms nobody had used while building: 2,981
-                reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+                We took NOAA's archived radar map at 44 random moments from 2021 to 2026, 20 from the whole year and 24 from November to March. We
+                compared it with reports made within 10 minutes, from airports in the lower 48 whose sensor can tell rain from snow. A report counts
+                when only one kind of weather was falling. &ldquo;Nothing at all&rdquo; means no echo of any strength. A trace is an echo under 5 dBZ,
+                which the map still colors.
               </dd>
               <dt>More numbers</dt>
               <dd>
-                Light rain, 1,175 reports: NOAA's two maps showed 74 and 72 of 100, ours 77. Moderate and heavy rain, 277 reports: 92 and 91, ours
-                92. Far from every radar, the lowest-beam map showed something at 46 of 100 stations with rain or snow (150 to 200 km, 93 to 125
-                miles) and at 27 of 100 beyond that. Those two are from the earlier cases we built with. By our calculation, 35% of the land in
-                the US has no radar beam lower than 3 km (10,000 feet) above the sea. In the West it's 68%.
+                Light snow, 1,592 reports at 35 moments. Nothing at all: 36 of 100 over the airport (95% range 30 to 42), 24 within 5 miles and 19
+                within 10. Nothing, or only a trace: 54 (49 to 59), 30 and 24. Farther than 120 miles from a radar, 82 of 100 had nothing at all, but
+                that's from only 67 reports. Light rain, 2,092 reports at 44 moments: nothing at all at 26 (24 to 29), nothing or a trace at 29 (26
+                to 32). Moderate or heavy snow, only 130 reports: nothing at all at 19 (11 to 33).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                We counted twice, separately and with no moment in common. The numbers here are from the second count. The first found more misses:
+                nothing at all at 40 and 43 of 100 on its two sets of days, and nothing or a trace at 59 and 61. We don't know why. So &ldquo;about a
+                third&rdquo; is the low side.
               </dd>
               <dt>What it doesn't tell you</dt>
               <dd>
-                Very faint echo (under 5 dBZ) counts as nothing here, and a snow report can mean very light snow. We didn't measure how much of it is
-                because of low clouds. These are 24 storms, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
-                ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. It's a test and not in the
-                app.
+                How much snow it was: a report of light snow can mean a few flakes. The airports' sensors count as the truth here, and they can be
+                wrong, for instance when the wind blows snow around. We didn't measure how much of it is because of low clouds. Light snow also gives
+                a weak echo. We looked at NOAA's national map only, and a single radar's own picture may show more. Alaska wasn't counted.
+              </dd>
+              <dt>Our test map: the test</dt>
+              <dd>
+                We compared the maps with what airport stations reported at the same minute, at 24 moments nobody had used while building. They were drawn
+                at random from January 2025 to December 2026. That gave 2,981 reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+              </dd>
+              <dt>Our test map: more numbers</dt>
+              <dd>
+                Snow, 741 reports: NOAA's base map showed more than a trace at 43 of 100, its lowest-beam map at 45, ours at 59. Light
+                rain, 1,175 reports: 74, 72 and 77. Moderate and heavy rain, 277 reports: 92, 91 and 92. Far from every radar, the lowest-beam map
+                showed more than a trace at 46 of 100 stations with rain or snow (150 to 200 km, 93 to 125 miles) and at 27 of 100 beyond that. Those two are from the earlier cases we built with. By our calculation, 35% of the land in
+                the US has no radar beam lower than 3 km (10,000 feet) above the sea. In the West it's 68%.
+              </dd>
+              <dt>Our test map: what it doesn't tell you</dt>
+              <dd>
+                More than a trace means 5 dBZ or more. Fainter echo wasn't counted here; the count of light snow above has it for NOAA's map.
+                These are 24 moments, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
+                ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. Much of our map's lead
+                could be had on NOAA's maps too: with the same learning from
+                airport reports and the same forecast, they got about two thirds of it. That was counted for rain and snow together, on the 51 moments we
+                built with, and not for snow alone. Our map is a test and not in the app.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="first-lightning" aria-labelledby="first-lightning-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 60 days kept closed until the end</span></p>
+            <h3 id="first-lightning-t">Our lightning AI saw 43 of 100 places coming that lightning was about to reach. It missed the other 57</h3>
+            <p>
+              Where will lightning hit the ground within 6 miles in the next half hour, at places that had none in the half hour before? We counted
+              places, about 6 miles apart, at one moment. One storm can reach many of them. NOAA's lightning chance saw 19 of 100 such places coming. It's
+              made for a storm, not for a place. The same chance, simply moved along with the storm, saw 32. Our AI saw 43.
+            </p>
+            <p>
+              So about half of the gain needs no AI at all: the storm moves on, and the chance has to move with it.
+            </p>
+            <p>
+              Most of these places already had lightning within 16 miles. Where there was none yet, our AI saw only 19 of 100 coming. So most of the strikes that
+              come as a surprise are still missed.
+            </p>
+            <p>
+              NOAA has something newer, too: LightningCast, made with the University of Wisconsin. For the next hour we couldn't show a
+              difference between it and ours. For the next half hour, ours saw more: 44 of 100 against 37. But that half-hour question is ours. LightningCast was made for the next hour.
+            </p>
+            <p class="find-note">
+              When you hear thunder, go inside, whatever any number says. A low chance never means you're safe: our AI missed more than half.
+            </p>
+            <p class="find-known">
+              LightningCast isn't ours. NOAA describes it <a href="https://www.nesdis.noaa.gov/news/predicting-lightning-it-strikes-noaas-lightningcast">here</a>.
+              It needs only pictures from one weather satellite. Ours also needs radar, NOAA's lightning chance and the lightning seen so far.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Places that lightning reached within half an hour: how many were seen coming</figcaption>
+            <p class="bars-of" id="fl-60">On 60 new days</p>
+            <ul class="bars whole" aria-labelledby="fl-60">
+              <li><span>NOAA's chance for each storm</span> <b>19 of 100</b><i style="--w: 19.1%"></i></li>
+              <li><span>The same, moved along with the storm</span> <b>32 of 100</b><i style="--w: 31.8%"></i></li>
+              <li class="hit"><span>Our AI</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
+            </ul>
+            <p class="bars-of" id="fl-50">Against LightningCast, on 50 of these days</p>
+            <ul class="bars whole" aria-labelledby="fl-50">
+              <li><span>LightningCast</span> <b>37 of 100</b><i style="--w: 36.8%"></i></li>
+              <li class="hit"><span>Our AI</span> <b>44 of 100</b><i style="--w: 43.9%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: first lightning</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The AI learned from 93 days between August 2022 and November 2025: the lightning so far, radar high up in the clouds, cloud tops seen from a
+                satellite, NOAA's lightning chance, and where the storm is heading. The rules were written down before the 60 test days were opened, and they
+                were counted once. We looked every two hours at more than 81,000 places in the lower 48 states. Only files that had really arrived by then were used. Lightning is
+                what the ground network recorded.
+              </dd>
+              <dt>A fair comparison</dt>
+              <dd>
+                Naming everywhere would catch everything. So everyone may name only as many places as have a NOAA chance of 50% or more nearby, about 4 of every 1,000.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The 99% ranges: 17 to 21 for NOAA's chance, 27 to 35 for the moved one, 39 to 47 for our AI. The AI was ahead of the moved chance by 11.5 (9.2 to
+                13.7). Its chances mostly came true: where it said 25%, lightning came in 24 of 100, at 55% in 51, and at 75% in 72. Between 35% and 85% it says 2 to 4 points too much. On the 50 days with LightningCast, 22 of 100 places had no
+                lightning within 16 miles yet, as a satellite sees it. Of those, our AI saw 19 of 100 coming (14.5 to 24.5), LightningCast 12 (9 to 15), and the
+                moved chance 10 (7 to 12).
+              </dd>
+              <dt>LightningCast, more exactly</dt>
+              <dd>
+                It answers another question: any lightning a satellite sees within an hour. On that one, naming as many places as it does at 50%, it saw 66 of
+                100 and ours 67. The difference, 1.6, can be chance (-0.8 to 4.1). For lightning hitting the ground within an hour it was 27 each (0.8 apart, -2.3 to 3.9). For the ground within half an hour, ours was
+                ahead by 7 (3 to 11). We wrote the rules for this comparison after ours had been counted on these days, but before LightningCast was. We ran its published model ourselves on old
+                satellite pictures and took only days from 2023 on, because it had been made with earlier ones.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It has never run live. That comes next: on 31 days from April to June 2027, picked by a fixed rule beforehand, it's to run beside the real data
+                without anybody seeing it. That has to show whether these numbers hold when files come late, and how often there's no number at all. In this test, at 3 of 100 moments there was no number, because radar or lightning data were missing. Places outside the lower 48 states
+                weren't tested. The ground network misses some strikes. The AI isn't in the app.
               </dd>
             </dl>
           </details>
@@ -332,14 +532,152 @@
           </details>
         </article>
 
+        <article class="find" id="radar-hail" aria-labelledby="radar-hail-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 1,389 days kept closed until the end</span></p>
+            <h3 id="radar-hail-t">Radar said 1¾-inch hail. The largest hail people reported was usually about 1 inch</h3>
+            <p>
+              Many weather apps show a hail size for each storm, and ours does too. It's the radar's estimate. We compared it with what people
+              reported under such storms from 2016 to 2025. Where radar said 1¾ to 2 inches and hail was reported, the largest report was usually
+              about 1 inch. More than 1 in 10 of those storms had reports of 1¾ inches or larger.
+            </p>
+            <p>
+              The other way round there are surprises. Of the storms' half hours with reported hail of 1½ inches or more, about 1 in 18 had ¾ inch or
+              less on radar.
+            </p>
+            <p class="find-note">
+              A small number on radar is no all-clear, and larger hail often goes unreported. When a warning names a size, prepare for at least that
+              size.
+            </p>
+            <p class="find-known">
+              Known before: the radar's number is <a href="https://repository.library.noaa.gov/view/noaa/55032/noaa_55032_DS1.pdf">built to be
+              larger than about 3 of 4 hailstones</a>, and a NOAA study says it shouldn't be used
+              <a href="https://repository.library.noaa.gov/view/noaa/32337/noaa_32337_DS1.pdf">&ldquo;as a direct proxy for the actual hail
+              size&rdquo;</a>. We found no table that tells, for the number apps show, what people reported.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>The largest hail reported under a storm, by the size radar gave, in inches</figcaption>
+            <p class="bars-of" id="rh-usual">Usually about</p>
+            <ul class="bars" aria-labelledby="rh-usual">
+              <li><span>Radar said 1¼ to 1½</span> <b>1</b><i style="--w: 33.3%"></i></li>
+              <li class="hit"><span>Radar said 1¾ to 2</span> <b>1</b><i style="--w: 33.3%"></i></li>
+              <li><span>Radar said 2¼ to 2¾</span> <b>1¼</b><i style="--w: 41.7%"></i></li>
+              <li><span>Radar said 3 or more</span> <b>1¾</b><i style="--w: 58.3%"></i></li>
+            </ul>
+            <p class="bars-of" id="rh-tenth">More than 1 in 10 had this or larger</p>
+            <ul class="bars" aria-labelledby="rh-tenth">
+              <li><span>Radar said 1¼ to 1½</span> <b>1½</b><i style="--w: 50%"></i></li>
+              <li class="hit"><span>Radar said 1¾ to 2</span> <b>1¾</b><i style="--w: 58.3%"></i></li>
+              <li><span>Radar said 2¼ to 2¾</span> <b>2</b><i style="--w: 66.7%"></i></li>
+              <li><span>Radar said 3 or more</span> <b>2¾</b><i style="--w: 91.7%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: the radar's hail size</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We took the highest hail size of each storm in the radars' storm list for each half hour, and the largest hail report within 6 miles of
+                the storm, up to 10 minutes later. Only places with at least 10,000 people within 6 miles of the storm's way count, because where
+                nobody lives nobody reports. The rules were written down first. Half of the days were for looking, the other half was opened once: 11,801
+                such half hours with a report. The usual sizes and the 1-in-10 sizes came out the same in both halves.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The largest report was at least ¼ inch smaller than the radar's size in 83 of 100 storms at 1¼ to 1½ inches (95% range 82 to 85), 88 at
+                1¾ to 2 (86 to 90), 94 at 2¼ to 2¾ (92 to 95) and 97 at 3 inches or more (95 to 99). Season, region and distance from the radar
+                changed little. Of storms with ¾ inch or less on radar, 171 of 385,886 had a report of 1½ inches or more. But of the 6,114
+                half hours with such a report, that's 340, or 5.6 of 100 (4.9 to 6.2), and one storm can count more than once there. If we leave out
+                those with a larger storm close by, it's 2.7 of 100.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It's about hail people reported, not all the hail that fell. Where five places or more had reported, the largest was usually 1½ to 1¾
+                inches for 1¼ to 2¾ on radar, and 2 inches for 3 or more. Those are also the worst storms, so the truth lies somewhere between. From
+                1¼ to 2 inches, the radar's number tells more about how likely large hail is than about its usual size. Many storms had no report
+                at all, and that doesn't mean they had no hail. And 3,437 reports of 1½ inches or more had no storm in our list within 6 miles:
+                often it was a little farther away or at another radar, and NOAA's archive seems to have gaps.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/question-hail-size/research/hail-size">in our folder on
+                GitHub</a>.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="hail-grows" aria-labelledby="hail-grows-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 1,389 days kept closed for this question</span></p>
+            <h3 id="hail-grows-t">Hail on radar was 1 inch. Within half an hour, one storm in seven had 1½ inches or more</h3>
+            <p>
+              A hail size on radar is a picture of this moment. We followed the storms in the radars' list from 2016 to 2025. Of those that showed 1
+              inch, 14 of 100 reached 1½ inches or more within half an hour. Three quarters of them needed only 15 minutes. At ¾ inch it was about one
+              storm in sixteen.
+            </p>
+            <p>
+              It made hardly any difference whether the size had been rising. A storm that hadn't grown in the last 15 minutes was almost as likely to
+              reach 1½ inches as one that had.
+            </p>
+            <p class="find-note">A small number on radar is no all-clear. When a storm is coming, bring people and animals inside before it's here.</p>
+            <p class="find-known">
+              That hail can grow fast is known:
+              <a href="https://ams.confex.com/ams/38RADAR/webprogram/Manuscript/Paper320886/38th_Radar_Conf_Witt_Kuster.pdf">a paper on two Oklahoma hailstorms</a> of March 2017
+              describes it. In a short search we found no count over many storms.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Storms that reached 1½ inches or more on radar within half an hour, by the size they showed before</figcaption>
+            <ul class="bars">
+              <li><span>½ inch or less</span> <b>1 of 100</b><i style="--w: 6.4%"></i></li>
+              <li><span>¾ inch</span> <b>6 of 100</b><i style="--w: 44%"></i></li>
+              <li class="hit"><span>1 inch</span> <b>14 of 100</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: hail that grows</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We took every scan in which a storm showed 1 inch or less, and looked whether the same storm had 1½ inches or more in the next 30
+                minutes. Each storm counts once for each size, however long it lived. When the list gave a storm a new number, we joined the two if the
+                new one began close to where the old one was heading. The rules were written down first. Half of the days were for looking, the other
+                half was opened once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                New days, of 100 storms: 14.1 at 1 inch (95% range 13.7 to 14.5, 146,089 storms), 6.2 at ¾ inch (6.0 to 6.4) and 0.9 at ½ inch or
+                less (0.8 to 1.0). The first half gave 14.4, 6.5 and 0.9. Any storm of the same day with 1 inch or less, taken at random: 2.7. From 1
+                inch, 4.4 reached 2 inches. Without storms that had been at 1½ inches before and shrunk, it's even 18.6. Bigger than 15 minutes earlier
+                or not: 16.6 and 16.0. On the Plains it was 17, in the east 10.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It's the radar's own estimate, which is <a href="#radar-hail">mostly larger than the hail people report</a>, and which can jump a step
+                by itself. Reports of 1½ inches or more within half an hour came from only 1.6 of 100 storms that showed 1 inch near at least 10,000
+                people. That is a lower limit, because much hail is never reported. Storms that ended or got lost count as not grown. The numbers are
+                for storms in general, not for the one over you.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/question-second-storm/research/second-storm">in our folder on
+                GitHub</a>.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="line-swirls" aria-labelledby="line-swirls-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 179 days kept closed until the end</span></p>
             <h3 id="line-swirls-t">In a line of storms, the tornado's swirl tended to be taller, with heavier rain</h3>
             <p>
               Storms often join into a line, and in it the wind can turn strongly at several places at once: swirls. We compared the one that made a tornado
-              8 to 13 minutes later with the others in the same line at the same minute. Height and heavy rain in the core, taken together, were higher at the tornado's swirl, also when the swirls were equally strong: one ordinary step more of the
-              two taken together went with about twice the odds.
+              8 to 13 minutes later with the others in the same line at the same minute. In 71 of 100 cases, the tornado's swirl was
+              above the average of the others in height and heavy rain, taken together. In 29 it was not. Half of the tornado's swirls reached higher than
+              about 17,000 feet, half of the others higher than about 10,000. Swirls of the same strength showed the difference too.
             </p>
             <p>
               But it hardly helps to pick the right one. The strongest swirl was the tornado's in 68 of 100 cases, and in 32 it was not. With height and
@@ -375,8 +713,10 @@
               </dd>
               <dt>More numbers</dt>
               <dd>
-                A case is one tornado's swirl with the other swirls of its line, 314 of them with the values needed. With the swirl's strength accounted for, the odds were 2.02 times as high for each step (95% range 1.62 to 2.64); on the days we
-                worked it out on, 1.62 (1.26 to 2.10). 72 of 100 of the other swirls were only a stronger spot on a long band of changing wind. With that accounted for it's 1.84 (1.49 to 2.44). Among swirls of their own only it was 2.13 (1.14 to 6.78), from just 52 cases, so very rough. With a wrong swirl called the tornado's, it's 1.01: no difference, as it should be.
+                A case is one tornado's swirl with the other swirls of its line, 314 of them with the values needed. With the swirl's strength accounted for, the odds of being the tornado's swirl were 2.02 times as high for each step up in height and rain
+                together (95% range 1.62 to 2.64); on the days we worked it out on, 1.62 (1.26 to 2.10). A step is one standard deviation, about as far
+                as a swirl usually is from the average. For height alone that was about 7,600 feet (2.3 km). The 71 of 100 and the heights were counted after
+                the result was in, and they decided nothing. 72 of 100 of the other swirls were only a stronger spot on a long band of changing wind. With that accounted for it's 1.84 (1.49 to 2.44). Among swirls of their own only it was 2.13 (1.14 to 6.78), from just 52 cases, so very rough. With a wrong swirl called the tornado's, it's 1.01: no difference, as it should be.
               </dd>
               <dt>How sure we are</dt>
               <dd>
@@ -450,7 +790,8 @@
               a second forecast. Tomorrow's high was then off by 2.1&nbsp;°F and the low by 2.5, closer than either forecast alone.
             </p>
             <p>
-              In Europe a mix of twelve forecasts, corrected with airports nearby, made tomorrow's miss 12 to 15% smaller and day 5's 16 to 19%.
+              In Europe we mixed twelve forecasts and corrected them with airports nearby. The miss was 12 to 15% smaller than with one alone for tomorrow, and
+              16 to 19% smaller for day 5.
             </p>
             <p class="find-known">
               Long known: NOAA builds its National Blend of Models on this idea.
@@ -555,7 +896,7 @@
             <h3 id="town-myth-t">&ldquo;The river protects our town&rdquo;: we found no sign of it</h3>
             <p>
               Many people say that a river, a hill or the city itself keeps tornadoes away. So we followed rotating storms on radar as they crossed such
-              places, and compared them with the same crossing where there's nothing.
+              places, and compared them with storms crossing ground with no such place.
             </p>
             <p>
               We found no difference behind big rivers and lakes. Behind cities and hills we found none either, but there we can't rule out that about a
@@ -568,9 +909,9 @@
             </p>
           </div>
           <figure class="fig">
-            <figcaption>Rotation left behind the place, when it's 100 where there's nothing. The pale part is where the true number can lie.</figcaption>
+            <figcaption>How much rotation was left after the storm had crossed. 100 is what was left where there's no river, lake, hill or city. The pale part is where the true number can lie.</figcaption>
             <ul class="bars">
-              <li><span>Where there's nothing</span> <b>100</b><i style="--w: 83.3%"></i></li>
+              <li><span>No such place in the way</span> <b>100</b><i style="--w: 83.3%"></i></li>
               <li class="hit"><span>Behind rivers and lakes</span> <b>96 to 106</b><i style="--w: 88.3%; --from: 90.6%"></i></li>
               <li><span>Behind cities</span> <b>84 to 109</b><i style="--w: 90.8%; --from: 77.1%"></i></li>
               <li><span>Behind hills</span> <b>82 to 115</b><i style="--w: 95.8%; --from: 71.3%"></i></li>
@@ -589,7 +930,7 @@
               </dd>
               <dt>More numbers</dt>
               <dd>
-                Against places where there's nothing, with 95% ranges. Rivers and lakes: 1.3% more (4% less to 6% more), and 3.9% more (3% less to 12%
+                Compared with crossings where there's no such place, with 95% ranges. Rivers and lakes: 1.3% more (4% less to 6% more), and 3.9% more (3% less to 12%
                 more) in the weeks kept closed; 25,984 crossings on 2,781 days. Cities: 4.5% less (16% less to 9% more), closed weeks 5.2% less (20% less
                 to 12% more); 9,881 crossings on 2,624 days. Hills: 2.8% less (18% less to 15% more), closed weeks 1.9% less (26% less to 29% more); 2,025
                 crossings on 1,022 days. A storm can count more than once, and the ranges take that into account.
@@ -618,14 +959,14 @@
         <article class="find" id="first-storm" aria-labelledby="first-storm-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on 503 days of May to September, 2021 to 2026</span></p>
-            <h3 id="first-storm-t">Storms start where it rained yesterday, and just as much where it will rain tomorrow</h3>
+            <h3 id="first-storm-t">Storms start more often where it rained yesterday, but that doesn't show the rain is the cause</h3>
             <p>
               On days without a front nearby, the first storm came up 1.38 times as often over ground that got rain the day before as over dry ground. That
               looks like proof that wet ground makes storms. But for places where it rained the day <em>after</em>, it was 1.52 times, and tomorrow's rain
               can't cause today's storm.
             </p>
             <p>
-              So the simple comparison can't tell a cause from a habit. Maybe some regions just stay stormy for days. Or wet ground does help, and today's
+              So this comparison can't show whether the rain is the cause. Maybe some regions just stay stormy for days. Or wet ground does help, and today's
               storm wets it for tomorrow too.
             </p>
             <p class="find-note">Dry places get first storms too. Nothing here says where no storm will form.</p>
@@ -678,6 +1019,64 @@
       <section class="disc-group" aria-labelledby="failed-title">
         <h2 id="failed-title">What didn't work</h2>
 
+        <article class="find" id="flood-maps" aria-labelledby="flood-maps-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked against 14 past floods</span></p>
+            <h3 id="flood-maps-t">We wanted to show flood water around the houses in 3D. The maps for it miss too much</h3>
+            <p>
+              NOAA has flood maps for about 2,600 river gauges: this is how far the water reaches at this level. We compared them with outlines drawn from
+              marks the water had left after big floods.
+            </p>
+            <p>
+              In 11 of 28 cases the river rose higher than the highest level NOAA had mapped. On the Guadalupe River in Texas in July 2025, the maps
+              ended at 25 and 27 feet. Both gauges there reached 37.5. At 16 others, about a third of the flooded ground wasn't flooded on the
+              map.
+            </p>
+            <p>So we don't draw water around buildings.</p>
+            <p class="find-note">
+              If a flood map shows water where you are, take it seriously: in the big floods we checked, it was rarely too much. Where the map ends, that isn't
+              a promise: the water can go further. Flash floods don't show on these maps at all. Follow official warnings, and never walk or drive into flood
+              water.
+            </p>
+            <p class="find-known">
+              That isn't a reproach to NOAA. It calls these maps &ldquo;experimental&rdquo; and its &ldquo;best approximation&rdquo;. They're made by computer
+              for the whole country at once, from the shape of the ground.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Flooded ground that was not flooded on NOAA's map</figcaption>
+            <ul class="bars whole">
+              <li><span>The most we had allowed beforehand</span> <b>10 of 100</b><i style="--w: 10%"></i></li>
+              <li class="hit"><span>16 gauges in 12 floods</span> <b>34 of 100</b><i style="--w: 34%"></i></li>
+              <li><span>Without the special cases</span> <b>24 of 100</b><i style="--w: 24%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: flood maps</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                After big floods, people measure how high the water stood, by mud lines and seeds on walls. Researchers made outlines of 18 floods from such
+                marks (<a href="https://zenodo.org/records/19394049">HighWaterFIM</a>). In 28 cases a gauge with a NOAA map lay in one of them and its highest level was known. We took the
+                map for that level, rounded up to the next foot, and looked within 3 miles of the gauge. Only ground more than 100 feet on the wrong side counted. The
+                limit of 10 was written down before.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                34 of 100 has a wide 99% range, 19 to 48. Without Hurricane Harvey, a city where the water stood away from the river, and two gauges where the mapped
+                stretch simply ends, it's 24 (13 to 45). More than half of the flooded ground in this count lies at Harvey's three gauges. The maps showed little water where there was none: 5 of 100 (0 to 15). We also compared them with maps
+                that engineers made for 129 single gauges. For major floods the two agreed well enough. For moderate ones it depends on how the gauges are added up. For minor ones, the most common, they didn't.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Between the marks, the outlines are worked out, not measured, and from the same ground heights NOAA's maps use. That probably flatters the maps. Our written rule didn't say how to add up different gauges, so we looked at it both
+                ways. We left out the two gauges with the cut-off stretch only after seeing them on a map; that's why both numbers are here. We didn't test how deep the water
+                was, because the outline had already failed. The engineers' maps weren't tested against enough real floods for a yes or a no.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="hail-size" aria-labelledby="hail-size-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 22 new hail hours</span></p>
@@ -687,7 +1086,7 @@
               size by 0.3 inch, NOAA's hail map by 0.6 and ours by about 1. NOAA's map shows the largest hail likely, so it is meant to be above most
               reports.
             </p>
-            <p class="find-note">When a warning names a size, prepare for that size. Always guessing 1¼ inches misses the giant hail.</p>
+            <p class="find-note">When a warning names a size, prepare for at least that size. Always guessing 1¼ inches misses the giant hail.</p>
             <p class="find-known">
               Known in part: about its newer radar method, the weather service in Jackson, Mississippi, writes
               <a href="https://www.weather.gov/jan/dualpolupgrade-applications">&ldquo;we cannot determine exact hail sizes&rdquo;</a>.
@@ -711,15 +1110,66 @@
               </dd>
               <dt>More numbers</dt>
               <dd>
-                In 12 hours with a lot of hail, always saying 1¼ inches was off by 7.6 mm, NOAA's map by 15.3 and ours by 26.5. In 10 hours with little
-                hail it was 7.8, 15.9 and 27.1. In 12 earlier hours, with 280 reports and more giant hail, it was 12.6, 16.9 and 24.2. Where the hail fell
-                works better: in the 12 new hours, with the same small area marked, our map held 158 of 204 reports of 1 inch and more and NOAA's 146, a
+                In the new hours, NOAA's map was off by about 15 mm and ours by about 27. Always saying 1¼ inches came closer than both. In 12 earlier
+                hours, with 280 reports and more giant hail, that guess was off by 12.6 mm, NOAA's map by 16.9 and ours by 24.2. Where the hail fell works
+                better: in the 12 new hours, with the same small area marked, our map held 158 of 204 reports of 1 inch and more and NOAA's 146, a
                 little more. In the hours with little hail the two were about level.
               </dd>
               <dt>What it doesn't tell you</dt>
               <dd>
                 Reported sizes are people comparing with coins and balls, and the biggest stone is often not found. In the 12 earlier hours, 63 of the 280
                 reports were 2 inches or more, and those are the ones a fixed guess gets wrong.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="melting-snow" aria-labelledby="melting-snow-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 200 new storms</span></p>
+            <h3 id="melting-snow-t">We tried to take melting snow off our radar map, and it weakened storms too</h3>
+            <p>
+              Snow that is just melting shines on radar, so moderate rain can look like a storm. We taught our test map to turn that shine down. It
+              came closer to the rain gauges, and on storms we already knew it took away no more strong echo than we allow. On 200 new storms it was over
+              three times as much. So we took the change out.
+            </p>
+            <p class="find-note">A real storm that looks too weak is worse than rain that looks too strong. Our test map isn't in the app.</p>
+            <p class="find-known">
+              Long known: the weather service calls the shine
+              <a href="https://forecast.weather.gov/glossary.php?word=bright+band">the bright band</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Strong storm echo that was lost, in percent</figcaption>
+            <ul class="bars">
+              <li><span>Our limit</span> <b>0.5</b><i style="--w: 28.1%"></i></li>
+              <li><span>226 storms we knew</span> <b>0.5</b><i style="--w: 25.8%"></i></li>
+              <li class="hit"><span>200 new storms</span> <b>1.8</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: melting snow</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared one radar scan before and after, within 12 km (7 miles) of a storm report. Strong echo means 45 dBZ and more. The limits were
+                written down first. The 226 known storms were near tornado reports, and we used them to improve the change. The 200 new ones were drawn by
+                chance from hail and wind reports of 2026, and we looked at them only once, at the end.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Of the 200 new storms 6 became more than 3 dB weaker at their strongest, which is half the signal. We allowed 2. Of the 226 known ones it was 3,
+                and 12 with an earlier version. A second change, against wind farms, was on in the same test: it took 0.2 of the 1.8 percent and made none
+                of the storms that much weaker. On days we knew, we took 243 rain gauges where the map without the change showed
+                fairly strong rain in that layer: 6.1 mm an hour, with the change 4.1, and the gauges measured 3.4. Picking them by that map makes it look
+                a bit too high. The change also missed another limit there, just barely: 8.08% of its strong echo was too strong next to NOAA's base map,
+                and we allowed 8.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                A report says that a storm was near, not that its strongest echo was real. Some of what was lost may have been melting snow. We didn't check
+                that, and the limits were set without it. Without the change, our test map still
+                shows too much rain in that layer.
               </dd>
             </dl>
           </details>
@@ -768,6 +1218,79 @@
               <dd>
                 This is one AI, not all of them. It does tell storms apart, but tornadoes are rare, so most marks are still wrong. We're trying a newer
                 kind, and that isn't settled.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="lightning-jump" aria-labelledby="lightning-jump-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 247 days kept closed until the end</span></p>
+            <h3 id="lightning-jump-t">Half of the tornadoes we could compare came without a sudden jump in lightning</h3>
+            <p>
+              When a storm's lightning suddenly shoots up, that's called a lightning jump, and it's said to come before severe weather. We
+              counted it with the flashes a weather satellite sees. About 3 in 10 tornadoes could be compared. Of those, 49 of 100 had such a jump in the
+              half hour before, and 51 had not. Other storms with rotation had one at the same minutes in 40 of 100 cases.
+            </p>
+            <p>
+              So jumps are a little more common before tornadoes, but they hardly help to tell which storm makes one. After rotation and a jump
+              together, a tornado of that storm followed within 30 minutes about 4 times in 100. Simply looking for stronger rotation did as well, and
+              NOAA's own tornado chance for each storm reached about 8 in 100.
+            </p>
+            <p class="find-note">
+              No jump never means no tornado. In a tornado warning, take shelter, whatever the lightning does.
+            </p>
+            <p class="find-known">
+              The rule for a jump isn't ours. Researchers made it for severe weather of all kinds.
+              <a href="https://www.weather.gov/media/rnk/research/2015-JOM8.pdf">A test in the central Appalachians</a>, published in 2015, found that
+              almost 9 in 10 of its alarms were wrong. NOAA had a jump on its
+              <a href="https://repository.library.noaa.gov/view/noaa/43217/noaa_43217_DS1.pdf">list of possible signs</a> for its hail, wind
+              and tornado chances, and for tornadoes took the amount of lightning instead. We found no published number for what a jump adds to the rotation, so we counted.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Did the lightning suddenly jump in the half hour before?</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>Before a tornado: no jump</span> <b>51 of 100</b><i style="--w: 51.3%"></i></li>
+              <li><span>Before a tornado: a jump</span> <b>49 of 100</b><i style="--w: 48.7%"></i></li>
+              <li><span>Other storms with rotation, same minutes: a jump</span> <b>40 of 100</b><i style="--w: 40.4%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: lightning jumps</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We drew days of all kinds from October 2020 to August 2026, from days without a tornado to the biggest ones. 78 were for working it out, 247
+                stayed closed until the rules were final. On those there were 3,377 official tornadoes, and 993 could be compared: on a storm
+                with rotation on radar that was at least half an hour old and had no other tornado in the hour before. A jump is the published
+                rule, unchanged: the flashes per minute rise by more than twice their usual ups and downs, at more than 10 a minute. Each tornado's storm
+                was compared with the other rotating storms of the same minutes.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                With the same rotation, the odds of a jump were 1.22 times as high before a tornado (95% range 1.01 to 1.48). Storms without a tornado that
+                resembled the tornado's storm in rotation, lightning, size and age gave as much: 1.27 (1.04 to 1.51). Compared with its own earlier half hours,
+                a storm jumped more often just before the tornado, 1.32 times the odds (1.07 to 1.65). But that comes with having more lightning:
+                with the amount accounted for it's 0.88 (0.72 to 1.11).
+              </dd>
+              <dd>
+                Over whole days, right means a tornado of that storm began within 30 minutes. Of 100 marks: rotation and jump 3.9 (3.2 to 4.8), equally
+                many marks for stronger rotation 4.0 (3.3 to 4.9), equally many for NOAA's tornado chance (ProbTor) 7.7 (6.3 to 9.2).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                On the days we worked it out on, the jump looked much better: 1.77 times the odds (1.31 to 2.36). The closed days didn't confirm
+                that. Compared with other storms, a small effect is still possible, a large one (1.5 times or more) isn't. A second AI
+                reader checked the rules and the program, worked the answers out again from the result tables, and counted one of the four, the whole
+                days, again from the daily numbers.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                About seven of ten tornadoes couldn't be compared: young storms, storms without rotation on radar, or a second tornado of the same storm.
+                Most of the 993 came on days with 15 tornadoes or more. The satellite misses many flashes, mostly on the Plains and in storms with
+                hail, and networks on the ground may see more. We didn't test hail or wind, which the rule was also made for. And a forecaster looks at much
+                more than one sign.
               </dd>
             </dl>
           </details>
@@ -837,7 +1360,7 @@
             </p>
           </div>
           <figure class="fig">
-            <figcaption>Storms on the list as strongly rotating, with hardly any rotation near the ground half an hour before</figcaption>
+            <figcaption>Storms the radars' list calls strongly rotating: how many showed hardly any rotation near the ground, half an hour before the tornado?</figcaption>
             <ul class="bars whole">
               <li class="hit"><span>Storms without a tornado</span> <b>25 of 50</b><i style="--w: 50%"></i></li>
               <li><span>Storms that made one</span> <b>9 of 50</b><i style="--w: 18%"></i></li>
@@ -860,10 +1383,17 @@
               <dd>
                 The lists aren't simply wrong: they also count rotation higher up in the cloud. And the pictures weren't looked at by a meteorologist.
               </dd>
-              <dt>What a better test needs</dt>
+              <dt>The second try</dt>
               <dd>
-                Measuring the rotation ourselves instead of trusting a list, and comparing single storms only with single storms, and squall lines only
-                with squall lines. More than a thousand storm days stay unopened for it.
+                We then measured the rotation ourselves instead of trusting a list, and left squall lines out. Two AI viewers looked at 100 new storms
+                without knowing which ones had made a tornado. They still called the rotation false more often in storms without a tornado (16 and 12
+                of 65) than in storms that made one (3 of 35, both viewers). That's fairer than the first time, but one viewer's gap was larger than
+                our rules allow, so we stopped again.
+              </dd>
+              <dt>Why it ends here</dt>
+              <dd>
+                Storms that rotate steadily near the ground half an hour before a tornado are rare: we found 35 on 202 days. The thousand storm days
+                we keep closed would probably not be enough either. They stay closed for a better question.
               </dd>
             </dl>
           </details>
@@ -876,7 +1406,7 @@
             <p>
               We compared storms in smoke with storms in clean air on the same day, at the same energy. The hail size on radar was 4% higher in smoke
               and the
-              lightning 3% higher. Both are so close to zero that it can be chance.
+              lightning 3% higher. Both differences are small enough to be chance.
             </p>
             <p>
               That doesn't mean smoke does nothing. Our smoke map is sometimes wrong, and that makes any effect look smaller than it is.
@@ -884,7 +1414,7 @@
             <p class="find-note">This says nothing about how dangerous a storm in smoke is, and it's no reason to take a warning less seriously.</p>
           </div>
           <figure class="fig">
-            <figcaption>Storms in smoke, when storms in clean air at the same energy are 100. The pale part is where the true number can lie, if the smoke map is right.</figcaption>
+            <figcaption>Storms in smoke, compared with storms in clean air at the same energy, which count as 100. The pale part is where the true number can lie, if the smoke map is right.</figcaption>
             <ul class="bars">
               <li><span>Clean air</span> <b>100</b><i style="--w: 83.3%"></i></li>
               <li class="hit"><span>Hail size on radar, in smoke</span> <b>99 to 110</b><i style="--w: 92%; --from: 89.9%"></i></li>
@@ -951,7 +1481,7 @@
             <p class="find-note">This says nothing about how dangerous a storm in smoke is.</p>
           </div>
           <figure class="fig">
-            <figcaption>Lightning, when storms in clean air at the same energy are 100</figcaption>
+            <figcaption>Lightning, compared with storms in clean air at the same energy, which count as 100</figcaption>
             <ul class="bars">
               <li><span>Thick smoke, first days</span> <b>130</b><i style="--w: 94.9%"></i></li>
               <li><span>Thick smoke only tomorrow, first days</span> <b>137</b><i style="--w: 100%"></i></li>
@@ -988,6 +1518,79 @@
               <dd>
                 Whether thick smoke changes lightning a little. The new days leave room for that in both directions. Storms without
                 enough clean air near them to compare with are missing here too, and those were in thicker smoke on average.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="giant-hail" aria-labelledby="giant-hail-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 818 days kept closed until the end</span></p>
+            <h3 id="giant-hail-t">A radar sign for giant hail looked good at first. On new days we saw nothing extra</h3>
+            <p>
+              Two storms in the same region on the same day. One drops hail of 2 inches or more, from the other only 1 to 1.5 inches are reported. Is
+              there a sign on radar in the 42 to 10 minutes before that hail was reported? On the first days, storms that rotated faster and had more
+              mixed echoes, as rain with hail gives, seemed more likely to drop giant hail, beyond what the two radar tools forecasters already have
+              can show.
+            </p>
+            <p>
+              On the days we had kept closed, such storms again went together with giant hail, but we saw nothing in the sign that the two tools
+              didn't already show. By our own rules the answer is &ldquo;undecided&rdquo;: we could have missed a small effect, but one as large as on
+              the first days is unlikely. The sign isn't in the app.
+            </p>
+            <p class="find-note">A storm without this sign can still drop giant hail. When a warning names a size, prepare for at least that size.</p>
+            <p class="find-known">
+              Already known: storms with bigger hail tend to rotate faster and to have more of these mixed echoes, as in <a
+              href="https://journals.ametsoc.org/view/journals/mwre/151/10/MWR-D-23-0019.1.xml">a study by Homeyer, Murillo and Kumjian in 2023</a>.
+              We could read only excerpts of it, not the full text.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Odds of giant hail in storms with more of the sign, beyond what the two known tools show (1 is no difference, and 0.90 can be chance)</figcaption>
+            <ul class="bars">
+              <li><span>First days</span> <b>2.29</b><i style="--w: 100%"></i></li>
+              <li class="hit"><span>New days</span> <b>0.90</b><i style="--w: 39.3%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: giant hail</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared each storm with giant hail with up to six others of the same day, within 190 miles and 3 hours. Storms with an earlier
+                hail report that we could connect with them were left out. The known tools are NOAA's hail size from radar and how fast the wind
+                spreads at the storm's top. The first days, August 2014 to 2025, were for working out the rules. The closed ones, August 2014 to 2026,
+                were opened once, after a second AI had gone through the rules. As a check we did the same with storms that had no giant hail, and
+                took the one with the larger report as the event: a sign that only shows stronger storms can turn up there too.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                All these numbers are odds of giant hail for one step more of the sign: 1 is no difference, 2 is twice the odds. A step is one
+                standard deviation, about as far as a storm with smaller hail usually is from the average. New days: 0.90 (95% range 0.52 to 1.44),
+                157 storms with giant hail, from 88 separate spells of hail days. First days: 2.29 (1.31 to 4.64), 121 storms from 65 spells. The
+                check with smaller hail gave 1.05 on the new days (0.80 to 1.37). Without the two known tools the sign does go together with giant
+                hail: 1.92 (1.45 to 2.56). We just saw nothing beyond what they show. With storms that had earlier hail let in, it's 1.31 on the new
+                days (0.98 to 1.74), which decides nothing.
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                Our rules call it a no only if the whole range is below 1.25, and it reaches 1.44. So we could have missed an effect up to about that
+                size. The first days alone would have been a yes by the same rules. That's why we check on new ones. We started with four signs and
+                kept the two that did well on the first days, as one. Both had missed one of our first rules there, a check with a second measure.
+                Before opening the closed days we dropped that rule, made two others easier to pass, and made some stricter. Other tests of ours had
+                already used more than half of the closed days (469 of 818), though not for this question. On days nobody had used it's 0.53 (0.21 to
+                1.35), from only 47 storms with giant hail.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                No sign doesn't mean only small hail. Some storms we counted as smaller may have dropped giant stones that nobody reported. Storms
+                closer than 22 miles to a radar or farther than 71 miles, storms without a hail report, places where few people live, and hail at
+                night weren't tested. The sign may also come with the hail and not before it.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/question-giant-hail/research/giant-hail">in our folder on
+                GitHub</a>.
               </dd>
             </dl>
           </details>
@@ -1099,20 +1702,6 @@
               </dd>
             </dl>
           </details>
-        </article>
-
-        <article class="find" id="next-questions" aria-labelledby="next-questions-t">
-          <div class="find-text">
-            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>Started on December 24, 2026</span></p>
-            <h3 id="next-questions-t">Two more questions we're working on</h3>
-            <p>
-              For each one we write down first what would count as a yes, and keep some days closed until the final check. A clear no goes on this page too.
-            </p>
-          </div>
-          <ul class="also">
-            <li><b>Why does one storm drop giant hail and its neighbor doesn't?</b> Both on the same day, in the same air.</li>
-            <li><b>Does lightning jump before a tornado?</b> And does it say anything the radar doesn't?</li>
-          </ul>
         </article>
       </section>
 

@@ -170,3 +170,22 @@ describe("where they live, asked once", () => {
     expect(await start({ location: { ...tulsa, source: "default" } })).toBe(false);
   });
 });
+
+describe("a browser that can't save anything", () => {
+  it.each([
+    ["the first visit", null],
+    ["a later one", { location: { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" } }],
+  ])("opens all the same on %s: until the settings count as read, much stays hidden", async (_, state) => {
+    saved.clear();
+    if (state) saved.set(APP_STORE_KEY, JSON.stringify({ state, version: 1 }));
+    useAppStore.setState({ hydrated: false, location: DEFAULT_LOCATION });
+    if (!state) saved.clear(); // The line above saved something.
+    const full = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("No room", "QuotaExceededError");
+    });
+    // Not awaited: when it fails, zustand's answer never comes.
+    void useAppStore.persist.rehydrate();
+    full.mockRestore();
+    expect(useAppStore.getState()).toMatchObject({ hydrated: true, location: { name: state ? "Tulsa, OK" : DEFAULT_LOCATION.name } });
+  });
+});

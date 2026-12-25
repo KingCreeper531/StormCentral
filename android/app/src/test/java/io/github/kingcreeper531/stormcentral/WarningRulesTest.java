@@ -15,8 +15,16 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /** Android's rules for telling about warnings, on the same list the page's tests run (src/lib/alerting/engine.test.ts). */
@@ -26,9 +34,26 @@ public class WarningRulesTest {
     private static final long HOUR = 60 * MINUTE;
 
     private static JSONObject checks() throws IOException, JSONException {
+        return checks("warning-checks.json");
+    }
+
+    /** One of the files the page's own tests answer to as well. */
+    static JSONObject checks(String name) throws IOException, JSONException {
         File dir = new File("").getAbsoluteFile();
-        while (dir != null && !new File(dir, "src/lib/alerting/warning-checks.json").exists()) dir = dir.getParentFile();
-        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/warning-checks.json").toPath()), StandardCharsets.UTF_8));
+        while (dir != null && !new File(dir, "src/lib/alerting/" + name).exists()) dir = dir.getParentFile();
+        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/" + name).toPath()), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void readsFromTheWordsWhetherItsAnEmergency() throws Exception {
+        JSONArray texts = checks("emergency-checks.json").getJSONArray("texts");
+        for (int i = 0; i < texts.length(); i++) {
+            JSONObject t = texts.getJSONObject(i), parameters = new JSONObject();
+            if (t.has("NWSheadline")) parameters.put("NWSheadline", new JSONArray().put(t.getString("NWSheadline")));
+            JSONObject props = new JSONObject().put("event", t.getString("event")).put("description", t.optString("description")).put("parameters", parameters);
+            assertEquals(t.toString(), t.getString("is").equals("tornado"), WarningRules.tornadoEmergency(props));
+            assertEquals(t.toString(), t.getString("is").equals("flood"), WarningRules.floodEmergency(props));
+        }
     }
 
     /** The names of the messages told about at a place. As AlertsWorker does it: ask what's news, show it, note it. */
@@ -96,6 +121,32 @@ public class WarningRulesTest {
         assertTrue("only " + stories + " stories", stories > 10);
     }
 
+    /** As emergencyIn in src/lib/alerts.test.ts. */
+    @Test
+    public void tellsADeclaredEmergencyFromOneThatIsNamedOrMayStillCome() throws Exception {
+        for (String kind : new String[] {"TORNADO", "FLASH FLOOD"}) {
+            String event = kind.equals("TORNADO") ? "Tornado Warning" : "Flash Flood Warning";
+            String tag = kind.equals("TORNADO") ? "tornadoDamageThreat" : "flashFloodDamageThreat";
+            for (String says : new String[] {"A %s\nEMERGENCY may be issued.", "A %s emergency will be issued if breach is imminent.", "a %s emergency might be declared", "a %s emergency could be needed", "a %s emergency would follow", "may need a %s Emergency to\nfollow up", "Heavy rain."}) {
+                JSONObject props = new JSONObject().put("event", event).put("description", String.format(says, kind));
+                assertEquals(says, 0, WarningRules.dangerLevel(props), 0);
+                assertEquals(says, event, WarningText.event(props));
+                props.put("parameters", new JSONObject().put(tag, new JSONArray().put("CATASTROPHIC")));
+                assertEquals(says + " Tagged.", 3, WarningRules.dangerLevel(props), 0);
+            }
+            for (String says : new String[] {"Notably, a %s emergency remains in effect for Jackson County", "A %s EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "%s EMERGENCY CONTINUES FOR NORMAN", "a %s emergency mayhem", "The %s emergency will remain in effect until 6 PM", "The %s emergency will\ncontinue", "The %s emergency will be extended", "A %s emergency may be issued. The %s emergency goes on."}) {
+                assertEquals(says, WarningRules.NAMED_ONLY, WarningRules.dangerLevel(new JSONObject().put("event", event).put("description", says.replace("%s", kind))), 0);
+            }
+            for (String says : new String[] {"...%s EMERGENCY FOR ROSWELL...", "This is a %s\nEMERGENCY for Roswell", "At 605 PM EDT, %s EMERGENCY FOR SOUTH SHORE AREA."}) {
+                assertEquals(says, 3, WarningRules.dangerLevel(new JSONObject().put("event", event).put("description", says.replace("%s", kind))), 0);
+            }
+            JSONObject over = new JSONObject().put("event", event).put("description", String.format("...%s EMERGENCY FOR HAYWOOD COUNTY HAS ENDED...", kind));
+            assertEquals(0, WarningRules.dangerLevel(over), 0);
+            JSONObject headline = new JSONObject().put("event", event).put("description", "").put("parameters", new JSONObject().put("NWSheadline", new JSONArray().put(kind + " EMERGENCY FOR ROSWELL")));
+            assertEquals(3, WarningRules.dangerLevel(headline), 0);
+        }
+    }
+
     @Test
     public void staysNewsUntilItWasShown() throws Exception {
         JSONObject messages = checks().getJSONArray("real").getJSONObject(0).getJSONObject("messages");
@@ -112,6 +163,90 @@ public class WarningRulesTest {
         worse.add(messages.getJSONObject("emergency"));
         assertEquals(1, WarningRules.newsFor(told, levels, worse, "home", now).size());
         assertEquals(1, WarningRules.newsFor(told, levels, worse, "home", now).size());
+    }
+
+    /** With no-end.test.ts, on the same messages. */
+    @Test
+    public void saysNoEndOfAWarningUntilFurtherNotice() throws Exception {
+        JSONObject ian = checks().getJSONArray("real").getJSONObject(1).getJSONObject("messages");
+        JSONObject hurricane = ian.getJSONObject("hurricane");
+        long now = IsoTime.parse("2022-09-27T21:28:00Z");
+        long ranOut = IsoTime.parse(hurricane.getString("expires"));
+        for (String ends : new String[] {null, hurricane.getString("expires")}) {
+            JSONObject sent = new JSONObject(hurricane.toString()).put("ends", ends == null ? JSONObject.NULL : ends);
+            assertTrue(WarningRules.openEnded(sent));
+            assertTrue(WarningRules.inEffect(sent, ranOut + HOUR));
+            assertTrue(WarningText.body(sent, new ArrayList<JSONObject>(), now, false, false).startsWith("Until further notice. "));
+            assertTrue(WarningText.body(sent, new ArrayList<JSONObject>(), now, true, false).startsWith("Hasta nuevo aviso. "));
+        }
+        assertFalse(WarningRules.openEnded(new JSONObject(hurricane.toString()).put("ends", hurricane.getString("expires")).put("parameters", new JSONObject())));
+        assertFalse(WarningRules.openEnded(checks().getJSONArray("real").getJSONObject(0).getJSONObject("messages").getJSONObject("new")));
+
+        // Gone from the list while its message still runs: taken back. After that the next bulletin is only late, for six hours.
+        JSONObject told = new JSONObject();
+        JSONObject levels = new JSONObject();
+        List<JSONObject> here = new ArrayList<>();
+        here.add(hurricane);
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, here, "home", now)) WarningRules.remember(told, levels, n);
+        JSONObject runs = new JSONObject();
+        WarningRules.noteRuns(runs, told, here, "home", now);
+        List<JSONObject> none = new ArrayList<>();
+        assertEquals("taken back", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut - HOUR, runs, ranOut - HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + HOUR, runs, ranOut + HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 5 * HOUR, runs, ranOut + 5 * HOUR)));
+        assertEquals("over", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 7 * HOUR, runs, ranOut + 7 * HOUR)));
+    }
+
+    /** Of the event itself: each message is noted too. */
+    private static int count(List<WarningRules.News> since) {
+        int n = 0;
+        for (WarningRules.News x : since) if (x.event.equals("2022.KTBW.HU.W.1009")) n++;
+        return n;
+    }
+
+    /** As taken-back.test.ts, the way AlertsWorker does it: tell, note how long the messages run, take down what's gone for good. */
+    @Test
+    public void showsNoWarningThatWasTakenBack() throws Exception {
+        JSONArray stories = checks("taken-back-checks.json").getJSONArray("stories");
+        for (int s = 0; s < stories.length(); s++) {
+            JSONObject story = stories.getJSONObject(s), messages = story.getJSONObject("messages");
+            JSONObject told = new JSONObject(), levels = new JSONObject(), missing = new JSONObject(), runs = new JSONObject(), down = new JSONObject(), spots = new JSONObject();
+            int sounds = 0;
+            Set<String> shown = new HashSet<>();
+            List<String> screen = new ArrayList<>();
+            JSONArray checks = story.getJSONArray("checks");
+            for (int c = 0; c < checks.length(); c++) {
+                JSONObject check = checks.getJSONObject(c);
+                long at = IsoTime.parse(check.getString("at"));
+                long behind = check.has("list") ? at - IsoTime.parse(check.getString("list")) : 0, slow = check.optLong("slow", 0) * MINUTE;
+                for (long real : new long[] {at, at + MINUTE}) {
+                    long now = real - slow, listAt = real - behind;
+                    List<JSONObject> listed = new ArrayList<>();
+                    for (int i = 0; i < check.getJSONArray("listed").length(); i++) listed.add(messages.getJSONObject(check.getJSONArray("listed").getString(i)));
+                    for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "home", now)) {
+                        if (WarningRules.wasTakenDown(down, n.event, "here", listAt)) continue;
+                        WarningRules.remember(told, levels, n);
+                        spots.put(n.event + "@home", "here");
+                        sounds++;
+                        screen.add(n.event.substring(5));
+                    }
+                    WarningRules.noteRuns(runs, told, listed, "home", now);
+                    for (WarningRules.News n : WarningRules.sinceTold(told, levels, listed, "home", now, runs, real)) {
+                        if (!n.gone) WarningRules.stillListed(missing, n.event, "home", listAt);
+                        if (n.gone && !WarningRules.goneForGood(missing, n.event, "home", listAt)) continue;
+                        if (n.props != null) continue;
+                        if (n.event.length() > 5) screen.remove(n.event.substring(5));
+                        if (n.gone) down.put(n.event + "@here", missing.getLong(n.event + "@home"));
+                        WarningRules.untell(told, levels, spots, n, "here", "home", new HashMap<String, double[]>(), now);
+                    }
+                }
+                List<String> showing = new ArrayList<>();
+                for (int i = 0; i < check.getJSONArray("showing").length(); i++) showing.add(check.getJSONArray("showing").getString(i));
+                assertEquals(story.getString("name") + ", " + check.getString("at"), showing, screen);
+                shown.addAll(showing);
+            }
+            assertEquals(story.getString("name") + ", sounds", shown.size(), sounds);
+        }
     }
 
     @Test
@@ -148,6 +283,78 @@ public class WarningRulesTest {
         assertFalse(WarningRules.wanted(warning, new JSONObject().put("categories", new JSONObject().put("tornado", false))));
     }
 
+    /** The page has the same answers (src/lib/same-spot.test.ts). */
+    @Test
+    public void takesNoTwoCountriesForOnePlace() {
+        double[] ny = {43.0945, -79.0567};
+        double[] ontario = {43.1001, -79.0657};
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "US", ontario[0], ontario[1], "CA"));
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "US", ny[0], ny[1], "CA"));
+        assertTrue(WarningRules.isSameSpot(ny[0], ny[1], "US", ontario[0], ontario[1], "US"));
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "", ontario[0], ontario[1], "CA"));
+        assertTrue(WarningRules.isSameSpot(ny[0], ny[1], "", ny[0] + 0.002, ny[1], "US"));
+        assertFalse(WarningRules.isSameSpot(ny[0], ny[1], "US", ny[0] + 0.01, ny[1], "US"));
+    }
+
+    /** The selected place was told of a warning, and is saved then. */
+    @Test
+    public void tellsNothingTwiceWhenThePlaceIsSaved() throws Exception {
+        JSONObject tornado = new JSONObject().put("event", "Tornado Warning").put("id", "t").put("sent", "2026-05-20T15:50:00-05:00").put("expires", "2026-05-20T16:45:00-05:00");
+        List<JSONObject> listed = Collections.singletonList(tornado);
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject();
+        JSONObject levels = new JSONObject();
+        JSONObject spots = new JSONObject();
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "current", now)) {
+            WarningRules.remember(told, levels, n);
+            spots.put(n.event + "@current", "35.22,-97.44");
+        }
+        Map<String, double[]> alone = new HashMap<>();
+        Map<String, double[]> both = new HashMap<>();
+        both.put("current", new double[] {35.22, -97.44});
+        both.put("work", new double[] {35.22, -97.442});
+        // Another place at the same spot that is told about itself takes nothing from it.
+        WarningRules.takeOver(told, levels, spots, "work", 35.22, -97.442, both, now);
+        assertEquals(1, WarningRules.newsFor(told, levels, listed, "work", now).size());
+        WarningRules.takeOver(told, levels, spots, "saved", 35.22, -97.44, alone, now);
+        assertEquals(0, WarningRules.newsFor(told, levels, listed, "saved", now).size());
+        assertEquals("35.22,-97.44", WarningRules.spotTold(spots, "t", "saved", "elsewhere"));
+        // Told a kilometre away, over the county line.
+        WarningRules.takeOver(told, levels, new JSONObject().put("t@current", "35.230,-97.440"), "home", 35.22, -97.44, alone, now);
+        // Told 45 km away: home wasn't told, though My location is there now. Nor by a note without its spot.
+        JSONObject far = new JSONObject().put("t@current", "35.610,-97.600");
+        WarningRules.takeOver(told, levels, far, "home", 35.22, -97.44, alone, now);
+        WarningRules.takeOver(told, levels, new JSONObject(), "home", 35.22, -97.44, alone, now);
+        assertEquals(1, WarningRules.newsFor(told, levels, listed, "home", now).size());
+        // Taken off the list again.
+        told.remove("t@current");
+        WarningRules.takeOver(told, levels, spots, "current", 35.22, -97.44, alone, now);
+        assertEquals(0, WarningRules.newsFor(told, levels, listed, "current", now).size());
+        // It got worse.
+        tornado.put("parameters", new JSONObject().put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC")));
+        assertEquals(1, WarningRules.newsFor(told, levels, listed, "saved", now).size());
+    }
+
+    /** As the page words them (src/lib/alerting/engine.test.ts). */
+    @Test
+    public void asksWhetherTheExampleIsTheirPlace() throws Exception {
+        JSONObject tornado = new JSONObject().put("event", "Tornado Warning").put("headline", "For Cleveland County").put("expires", "2026-05-20T16:45:00-05:00");
+        JSONObject flood = new JSONObject(tornado.toString()).put("event", "Flash Flood Warning");
+        JSONObject wind = new JSONObject(tornado.toString()).put("event", "High Wind Warning");
+        List<JSONObject> none = new ArrayList<>();
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        String asks = "For Cleveland County. Is this your place? Say where you are.";
+        assertEquals("Until 4:45 PM. If you're there: take cover now. " + asks, WarningText.body(tornado, none, now, false, false, true));
+        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, true, false, true));
+        assertEquals("Until 4:45 PM. If you're there: move to higher ground now. " + asks, WarningText.body(flood, none, now, false, false, true));
+        assertEquals("Until 4:45 PM. " + asks, WarningText.body(wind, none, now, false, false, true));
+        List<JSONObject> both = new ArrayList<>();
+        both.add(tornado);
+        both.add(flood);
+        assertFalse(WarningText.body(tornado, both, now, false, false, true).contains("If you're there"));
+        assertEquals("Until 4:45 PM. For Cleveland County", WarningText.body(tornado, none, now, false, false));
+    }
+
     /** A phone in New York, a place in Oklahoma, where it's an hour earlier. */
     @Test
     public void saysTheTimeAtThePlace() throws Exception {
@@ -167,6 +374,14 @@ public class WarningRulesTest {
             // One sent ahead of time.
             tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-23T18:00:00-06:00");
             assertEquals("From Wed 6:00 AM until 6:00 PM. " + rest, WarningText.body(tornado, none, now, false, false));
+            // Midnight goes by the day that ends with it.
+            tornado.put("onset", "2026-12-23T06:00:00-06:00").put("ends", "2026-12-24T00:00:00-06:00");
+            assertEquals("From Wed 6:00 AM until midnight. " + rest, WarningText.body(tornado, none, now, false, false));
+            tornado.remove("onset");
+            assertEquals("Until midnight Wednesday. " + rest, WarningText.body(tornado, none, now, false, false));
+            assertEquals("Hasta la medianoche del miércoles. " + rest, WarningText.body(tornado, none, now, true, true));
+            tornado.put("ends", "2026-12-23T00:00:00-06:00");
+            assertEquals("Until midnight tonight. " + rest, WarningText.body(tornado, none, now, false, false));
             // Without an offset: by the phone's clock.
             tornado.remove("onset");
             tornado.put("ends", "2026-12-23T00:45:00Z");
@@ -196,6 +411,19 @@ public class WarningRulesTest {
         assertEquals(0, WarningRules.dangerLevel(radar), 0);
     }
 
+    /** As slabLevel in warning-advice.ts: warning-advice.test.ts has the same names. */
+    @Test
+    public void knowsWhatLeadsThePage() throws Exception {
+        for (String event : new String[] {"Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Special Marine Warning", "Snow Squall Warning", "Dust Storm Warning", "Tsunami Warning", "Storm Surge Warning", "Hurricane Warning", "Typhoon Warning", "Evacuation Immediate", "Shelter In Place Warning", "Civil Danger Warning", "Fire Warning"})
+            assertTrue(event, WarningRules.leads(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Tornado Watch", "Flood Watch", "Flash Flood Statement", "Flood Warning", "Flood Advisory", "Winter Storm Warning", "Tropical Storm Warning", "Hurricane Force Wind Warning", "Red Flag Warning", "High Wind Warning", "Extreme Heat Warning", "Special Weather Statement", ""})
+            assertFalse(event, WarningRules.leads(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Tornado Watch", "Severe Thunderstorm Watch"}) assertTrue(event, WarningRules.watches(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Flood Watch", "Tornado Warning", "Winter Storm Watch"}) assertFalse(event, WarningRules.watches(new JSONObject().put("event", event)));
+        assertTrue(WarningRules.leads(new JSONObject().put("event", "Flash Flood Statement").put("description", "This is a FLASH FLOOD EMERGENCY for Norman.")));
+        assertFalse(WarningRules.leads(new JSONObject().put("event", "Tornado Watch").put("description", "This is a PARTICULARLY DANGEROUS SITUATION.")));
+    }
+
     /** As on the page (engine.test.ts). */
     @Test
     public void saysTheOtherWarningInSpanish() throws Exception {
@@ -205,11 +433,11 @@ public class WarningRulesTest {
         List<JSONObject> both = new ArrayList<>();
         both.add(tornado);
         both.add(flood);
-        assertEquals("Hasta las 4:45 p. m. También vigente: Emergencia de inundación repentina. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Hasta las 4:45 p. m. También vigente: Emergencia de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Aviso de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         tornado.put("description", "This is a TORNADO EMERGENCY for Norman.");
         flood.put("description", "");
-        assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundación repentina. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
+        assertEquals("Hasta las 4:45 p. m. También vigente: Aviso de inundaciones repentinas. Piso más bajo que siga seco, lejos de ventanas.", WarningText.body(tornado, both, now, true, false));
         assertEquals("Hasta las 6:45 p. m. También vigente: Emergencia de tornado. Refúgiate en el piso más bajo que siga seco.", WarningText.body(flood, both, now, true, false));
         // An emergency inside another kind of alert counts, a watch never does (as slabLevel and warningKind on the page).
         flood.put("event", "Hurricane Local Statement").put("description", "A FLASH FLOOD EMERGENCY is in effect.");
@@ -232,26 +460,26 @@ public class WarningRulesTest {
         for (WarningRules.News n : WarningRules.newsFor(told, levels, listed, "home", now)) WarningRules.remember(told, levels, n);
         // Both messages can be listed for a moment: the worse one counts.
         int events = 0;
-        for (WarningRules.News n : WarningRules.sinceTold(told, levels, listed, "home", now)) {
+        for (WarningRules.News n : WarningRules.sinceTold(told, levels, listed, "home", now, new JSONObject(), now)) {
             if (!n.event.startsWith("2026.")) continue;
             events++;
             assertEquals(3, n.level, 0);
             assertEquals(messages.getJSONObject("emergency"), n.props);
         }
         assertEquals(1, events);
-        assertEquals(0, WarningRules.sinceTold(told, levels, listed, "cabin", now).size());
-        List<WarningRules.News> gone = WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now);
+        assertEquals(0, WarningRules.sinceTold(told, levels, listed, "cabin", now, new JSONObject(), now).size());
+        List<WarningRules.News> gone = WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now, new JSONObject(), now);
         assertTrue(gone.size() > 0);
         for (WarningRules.News n : gone) {
             assertNull(n.props);
             assertTrue(n.gone);
         }
         // At its end it's over, whatever the list.
-        for (WarningRules.News n : WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 24 * HOUR)) assertFalse(n.gone);
+        for (WarningRules.News n : WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 24 * HOUR, new JSONObject(), now + 24 * HOUR)) assertFalse(n.gone);
         // Others drop off the list between two messages.
         told = new JSONObject().put("2026.KOUN.HW.W.0003@home", now + HOUR);
-        assertEquals(0, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now).size());
-        assertEquals(1, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 2 * HOUR).size());
+        assertEquals(0, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now, new JSONObject(), now).size());
+        assertEquals(1, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 2 * HOUR, new JSONObject(), now + 2 * HOUR).size());
     }
 
     /** As on the page (engine.test.ts): "My location" moves on, its notification keeps its id. */
@@ -262,15 +490,191 @@ public class WarningRulesTest {
         assertEquals("35.34,-97.49", WarningRules.spotTold(spots, event, "current", "35.34,-97.49"));
         spots.put(event + "@current", "35.22,-97.44");
         assertEquals("35.22,-97.44", WarningRules.spotTold(spots, event, "current", "35.34,-97.49"));
-        assertFalse(WarningRules.isAnothers(spots, event, "current", "35.34,-97.49"));
-        // The first spot was saved since, and is told about under the same id.
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("current", new double[] {35.34, -97.49});
+        assertFalse(WarningRules.isAnothers(spots, event, "current", watched));
+        // The first spot was saved since, and its notification is that place's.
         spots.put(event + "@saved", "35.22,-97.44");
-        assertTrue(WarningRules.isAnothers(spots, event, "current", "35.34,-97.49"));
-        assertFalse(WarningRules.isAnothers(spots, event, "current", "35.22,-97.44"));
-        assertFalse(WarningRules.isAnothers(spots, event, "saved", "35.22,-97.44"));
+        watched.put("saved", new double[] {35.2201, -97.4402});
+        assertTrue(WarningRules.isAnothers(spots, event, "current", watched));
+        assertFalse(WarningRules.isAnothers(spots, event, "saved", watched));
+        assertEquals("35.340,-97.490", WarningRules.spotFor(spots, event, "current", "35.340,-97.490", watched));
+        assertEquals("35.22,-97.44", WarningRules.spotFor(spots, event, "saved", "35.220,-97.440", watched));
+        // My location isn't watched beside it any more: nobody else has it.
+        watched.remove("current");
+        assertFalse(WarningRules.isAnothers(spots, event, "saved", watched));
+        // A few steps on it's the same place, and so it is for a spot noted to two decimals.
+        assertTrue(WarningRules.isAt("35.220,-97.440", 35.222, -97.44));
+        assertFalse(WarningRules.isAt("35.220,-97.440", 35.225, -97.435));
+        assertTrue(WarningRules.isAt("35.22,-97.44", 35.2249, -97.4351));
         WarningRules.forgetOthers(spots, new JSONObject().put(event + "@saved", 1));
         assertFalse(spots.has(event + "@current"));
         assertTrue(spots.has(event + "@saved"));
+    }
+
+    /** As on the page (notification-owner.test.ts): of a place that isn't watched any more. */
+    @Test
+    public void takesDownWhatNobodyLooksAfter() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject().put("w@current", now + HOUR).put("w@home", now + HOUR).put("x@gone", now - MINUTE).put("y@gone", now + HOUR);
+        JSONObject spots = new JSONObject().put("w@current", "35.228,-97.440").put("w@home", "35.223,-97.440").put("x@gone", "42.360,-71.060").put("y@gone", "42.360,-71.060");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("home", new double[] {35.223, -97.44});
+        List<String> left = WarningRules.leftBehind(told, spots, watched, now);
+        Collections.sort(left);
+        assertEquals("[w@current, x@gone]", left.toString());
+        // Home has taken it over: it's home's.
+        spots.put("w@home", "35.228,-97.440");
+        assertEquals("[x@gone]", WarningRules.leftBehind(told, spots, watched, now).toString());
+    }
+
+    /** As on the page (notification-owner.test.ts): deleted by mistake and saved again a minute later, the place is told again. */
+    @Test
+    public void tellsAPlaceAgainWhoseNotificationWasTakenDown() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject(), levels = new JSONObject();
+        for (String k : new String[] {"w@home", "id1@home", "z@home", "w@school", "id1@school"}) {
+            told.put(k, now + HOUR);
+            levels.put(k, 1);
+        }
+        JSONObject spots = new JSONObject().put("w@home", "35.223,-97.439").put("w@school", "35.232,-97.439").put("z@home", "35.300,-97.439");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("school", new double[] {35.2316, -97.4392});
+        WarningRules.takeOver(told, levels, spots, watched, now);
+        assertEquals("[w@home]", WarningRules.leftBehind(told, spots, watched, now).toString());
+        WarningRules.untell(told, levels, spots, "w", "35.223,-97.439", "home");
+        // The other warning, whose notification is still there, stays noted.
+        assertEquals(new TreeSet<>(Arrays.asList("w@school", "id1@school", "z@home")), told.keySet());
+        assertEquals(told.keySet(), levels.keySet());
+        assertEquals(new TreeSet<>(Arrays.asList("w@school", "z@home")), spots.keySet());
+    }
+
+    /** What {@link AlertsWorker} notes and forgets in one check, with these rules; {@code listed}: at every place in Oklahoma. Returns which places are told. */
+    private static List<String> check(JSONObject[] notes, Map<String, double[]> watched, JSONObject listed, long now) throws Exception {
+        JSONObject told = notes[0], levels = notes[1], spots = notes[2], missing = notes[3];
+        List<String> rung = new ArrayList<>();
+        WarningRules.takeOver(told, levels, spots, watched, now);
+        for (Map.Entry<String, double[]> p : watched.entrySet()) {
+            String here = String.format(Locale.US, "%.3f,%.3f", p.getValue()[0], p.getValue()[1]);
+            List<JSONObject> list = listed == null || p.getValue()[0] > 40 ? new ArrayList<>() : Collections.singletonList(listed);
+            for (WarningRules.News n : WarningRules.newsFor(told, levels, list, p.getKey(), now)) {
+                rung.add(p.getKey());
+                String spot = WarningRules.spotFor(spots, n.event, p.getKey(), here, watched);
+                WarningRules.remember(told, levels, n);
+                spots.put(n.event + "@" + p.getKey(), spot);
+            }
+            for (WarningRules.News n : WarningRules.sinceTold(told, levels, list, p.getKey(), now, new JSONObject(), now)) {
+                String spot = WarningRules.spotTold(spots, n.event, p.getKey(), here);
+                if (!n.gone) missing.remove(n.event + "@" + p.getKey());
+                else if (!WarningRules.isAt(spot, p.getValue()[0], p.getValue()[1]) || !WarningRules.goneForGood(missing, n.event, p.getKey(), now)) continue;
+                if (n.props == null && !WarningRules.isAnothers(spots, n.event, p.getKey(), watched)) WarningRules.untell(told, levels, spots, n, spot, p.getKey(), watched, now);
+            }
+        }
+        for (String key : WarningRules.leftBehind(told, spots, watched, now)) {
+            int at = key.lastIndexOf('@');
+            if (spots.has(key)) WarningRules.untell(told, levels, spots, key.substring(0, at), spots.optString(key), key.substring(at + 1));
+        }
+        WarningRules.forgetOthers(missing, told);
+        return rung;
+    }
+
+    private static Map<String, double[]> at(Object... places) {
+        Map<String, double[]> out = new HashMap<>();
+        for (int i = 0; i < places.length; i += 2) out.put((String) places[i], (double[]) places[i + 1]);
+        return out;
+    }
+
+    private static JSONObject[] noNotes() {
+        return new JSONObject[] {new JSONObject(), new JSONObject(), new JSONObject(), new JSONObject()};
+    }
+
+    /** Also there: an extended warning goes on past the end that an older note of the same notification has. */
+    @Test
+    public void tellsASpotWithTwoNotesAgain() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:00:00Z");
+        double[] norman = {35.2226, -97.4392}, boston = {42.36, -71.06};
+        JSONObject flood = new JSONObject().put("id", "a").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T21:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0062.260520T2050Z-260520T2145Z/")));
+        JSONObject longer = new JSONObject(flood.toString()).put("id", "b").put("sent", "2026-05-20T21:20:00Z").put("expires", "2026-05-20T23:30:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.EXT.KOUN.FF.W.0062.000000T0000Z-260520T2330Z/")));
+        Object[][] chains = {
+            // Home is deleted by mistake and saved again; another saved town is looked at for a minute; My location is switched off and on.
+            {at("current", norman), at("home", norman), at("current", boston, "home", norman), at("current", boston), at("current", boston, "home", norman), "[home]"},
+            {at("home", norman), at("current", norman), at("current", norman), at("b", boston), at("current", norman), "[current]"},
+            {at("home", norman), at("current", norman), at("current", norman), at(), at("current", norman), "[current]"},
+        };
+        for (Object[] c : chains) {
+            JSONObject[] notes = noNotes();
+            @SuppressWarnings("unchecked") Map<String, double[]>[] places = Arrays.copyOf(c, 5, Map[].class);
+            assertEquals(1, check(notes, places[0], flood, start).size());
+            assertEquals("[]", check(notes, places[1], flood, start + 2 * MINUTE).toString());
+            assertEquals("[]", check(notes, places[2], longer, start + 25 * MINUTE).toString());
+            // Past the first end.
+            assertEquals("[]", check(notes, places[3], longer, start + 50 * MINUTE).toString());
+            assertEquals(c[5], check(notes, places[4], longer, start + 52 * MINUTE).toString());
+            assertEquals("[]", check(notes, places[4], longer, start + 54 * MINUTE).toString());
+        }
+    }
+
+    /** Also there. Missing from a single list it may only be between two messages. */
+    @Test
+    public void tellsOfAWarningThatCoversAPlaceAgain() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:00:00Z");
+        JSONObject tornado = new JSONObject().put("id", "t").put("event", "Tornado Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T21:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.TO.W.0051.260520T2050Z-260520T2145Z/")));
+        Map<String, double[]> home = at("home", new double[] {35.2226, -97.4392});
+        JSONObject[] notes = noNotes();
+        boolean[] on = {true, false, true, false, false, true, true};
+        String[] rung = {"[home]", "[]", "[]", "[]", "[]", "[home]", "[]"};
+        for (int i = 0; i < on.length; i++) assertEquals("check " + i, rung[i], check(notes, home, on[i] ? tornado : null, start + 2 * i * MINUTE).toString());
+    }
+
+    /** As on the page (engine.test.ts): a list that's a minute old still had it ending. */
+    @Test
+    public void tellsAgainWhenAWarningIsExtendedAsItEnds() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:30:00Z");
+        JSONObject flood = new JSONObject().put("id", "f").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T21:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0063.260520T2050Z-260520T2145Z/")));
+        JSONObject longer = new JSONObject(flood.toString()).put("id", "g").put("sent", "2026-05-20T21:45:00Z").put("expires", "2026-05-20T23:30:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.EXT.KOUN.FF.W.0063.000000T0000Z-260520T2330Z/")));
+        Map<String, double[]> home = at("home", new double[] {35.2226, -97.4392});
+        JSONObject[] notes = noNotes();
+        assertEquals("[home]", check(notes, home, flood, start).toString());
+        assertEquals("[]", check(notes, home, flood, start + 15 * MINUTE).toString());
+        assertEquals("[home]", check(notes, home, longer, start + 20 * MINUTE).toString());
+        // One of the servers may still be behind: what's known here to go on isn't news each time the other one says so.
+        for (int i = 5; i < 12; i++) assertEquals("[]", check(notes, home, i % 2 == 0 ? longer : flood, start + 5 * i * MINUTE).toString());
+    }
+
+    /** Also there: of two older notes for one spot the worse one counts, whichever comes first. */
+    @Test
+    public void takesOverTheWorstThatWasTold() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("again", new double[] {35.2226, -97.4392});
+        for (double[] was : new double[][] {{0, 3}, {3, 0}}) {
+            JSONObject told = new JSONObject().put("w@home", now + HOUR).put("w@current", now + HOUR);
+            JSONObject levels = new JSONObject().put("w@home", was[0]).put("w@current", was[1]);
+            JSONObject spots = new JSONObject().put("w@home", "35.223,-97.439").put("w@current", "35.223,-97.440");
+            WarningRules.takeOver(told, levels, spots, watched, now);
+            assertEquals(3, levels.optDouble("w@again"), 0);
+            assertEquals(was[0] > was[1] ? "35.223,-97.439" : "35.223,-97.440", spots.optString("w@again"));
+        }
+    }
+
+    /** Also there: Home is saved where My location is, and Norman beside it is asked about first. */
+    @Test
+    public void aNewPlaceTakesOverBeforeAnythingIsTakenDown() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        JSONObject told = new JSONObject().put("w@norman", now + HOUR).put("w@current", now + HOUR), levels = new JSONObject();
+        JSONObject spots = new JSONObject().put("w@norman", "35.229,-97.439").put("w@current", "35.223,-97.439");
+        Map<String, double[]> watched = new HashMap<>();
+        watched.put("norman", new double[] {35.2289, -97.4392});
+        watched.put("home", new double[] {35.2226, -97.4392});
+        assertEquals("[w@current]", WarningRules.leftBehind(told, spots, watched, now).toString());
+        WarningRules.takeOver(told, levels, spots, watched, now);
+        assertEquals("35.223,-97.439", spots.optString("w@home"));
+        assertTrue(WarningRules.leftBehind(told, spots, watched, now).isEmpty());
     }
 
     /** As on the page (engine.test.ts): cancelled for a part and continued for the rest, a warning can be missing from one list. */

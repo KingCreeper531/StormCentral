@@ -18,6 +18,8 @@ type Rule = (p: Props, z: number, type: Feature["type"]) => readonly string[] | 
 const RULES: Record<string, Rule> = {
   water: (p, z, type) => {
     if (type === 3) return ["kind"];
+    // A creek in a concrete bed is a drain or a ditch.
+    if (type === 2 && z >= 13 && (p.kind === "drain" || p.kind === "ditch")) return ["kind"];
     if (type === 2) return z >= 8 && (p.kind === "river" || p.kind === "canal" || p.kind === "stream") ? (z >= 11 ? ["kind", ...NAMES] : ["kind"]) : null;
     return p.name && p.kind !== "swimming_pool" && p.kind !== "fountain" ? ["kind", ...NAMES] : null;
   },

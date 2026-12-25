@@ -39,3 +39,31 @@ describe("the other warnings in the low bar", () => {
     expect(bar([SVR, FLOOD, WATCH], false)).toMatchObject({ shown: ["Severe Thunderstorm Warning", "Flash Flood Warning"], hidden: ["Tornado Watch"], line: true, label: undefined });
   });
 });
+
+describe("a warning to act on at the example's place", () => {
+  const html = renderToStaticMarkup(createElement(OtherAlerts, { opening: { warning: null, example: "Norman, OK", alerts: [alert("Tornado Warning"), alert("Flood Watch")] } as unknown as Opening, say, onPress: () => {}, pressLabel: "Open radar" }));
+  it("leads those who do live there to the steps, with the official text beside it", () => {
+    expect(html).toMatch(/Norman, OK: Tornado Warning<.*Are you there\? See what to do<.*What to do now<.*Read it/);
+    expect(html).not.toContain("Open radar");
+    // Without a press.
+    expect(html).toMatch(/If you&#x27;re there: take cover now\. In a mobile home or outdoors: go to the closest sturdy building\.<.*Are you there/);
+    expect(html.split("Flood Watch")[1]).not.toContain("Are you there");
+  });
+});
+
+describe("what a watch, a warning and an advisory mean", () => {
+  const rows = (o: object, inline = false) => renderToStaticMarkup(createElement(OtherAlerts, { opening: { alerts: [alert("Flood Watch"), alert("Flood Warning")], ...o } as unknown as Opening, say, inline }));
+  it("stands under the name and the time, where no warning leads", () => {
+    expect(rows({ warning: null })).toMatch(/Flood Watch<.*until 9:33.*Flooding is possible.*Flood Warning<.*Flooding now or soon/);
+  });
+  it("stands under a flash flood warning too", () => {
+    expect(rows({ warning: { level: "orange" }, alerts: [alert("Flash Flood Warning"), alert("Flood Watch")] })).toMatch(/Flood Watch<.*Flooding is possible/);
+  });
+  it("takes no line from a red warning that leads, nor in the low bar", () => {
+    expect(rows({ warning: { level: "red" }, alerts: [alert("Tornado Warning"), alert("Flood Watch")] })).not.toContain("Flooding");
+    expect(rows({ warning: null }, true)).not.toContain("Flooding");
+  });
+  it("lets the button go under the name with very large text", () => {
+    expect(renderToStaticMarkup(createElement(OtherAlerts, { opening: { warning: null, alerts: [alert("Flood Watch")] } as unknown as Opening, say, onPress: () => {} }))).toMatch(/min-h-\[52px\][^"]*flex-wrap/);
+  });
+});

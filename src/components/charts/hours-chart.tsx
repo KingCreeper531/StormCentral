@@ -2,16 +2,20 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
-import { chanceIn, SOME_CHANCE } from "@/lib/day-chance";
+import { chanceIn, someChance } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
-import { fmtIn, hourRange, pick } from "@/lib/weather/view";
-import { describeCode, iconName } from "@/lib/weather/wmo";
+import { fallsIn, skyName } from "@/lib/weather/hour-row";
+import { fmtIn, pick } from "@/lib/weather/view";
+import { hourRange } from "@/lib/weather/day-view";
+import { iconName } from "@/lib/weather/wmo";
 import { SkyIcon } from "../daily/sky-icon";
+import { DetailSlot, TAP, tapped, warm, type Tapped } from "./detail-slot";
 
 /** As many hours as there are in "the next 24 hours", this one included. */
 const HOURS = 25;
@@ -75,18 +79,23 @@ const ARROW =
  * The next 24 hours in one drawing: time, sky, chance of rain and the
  * temperature on one curve, every hour the same width. A list for screen
  * readers, a strip to swipe or scroll with the arrow keys, and buttons that
- * turn a page for the mouse.
+ * turn a page for the mouse. A tap on an hour says more about it, under the
+ * strip; `under`: somewhere else on the page, where nothing gives way to it.
+ * It closes when a warning takes the lead.
  *
  *  - `band`: beside the rain, under the storm map
  *  - `stage`: the big one of a quiet day: the space under the curve is filled, and the warmest hours and sunset are marked
  *  - `flat`: no curve, the temperatures in a row (a phone under a warning)
  */
-export function HoursChart({ f, now, look = "band", stern, className, heading, bleed }: {
+export function HoursChart({ f, now, look = "band", stern, warned, under, className, heading, bleed }: {
   f: Forecast;
   now: number;
   look?: "band" | "stage" | "flat";
   /** A warning leads the page: icons without the sun. */
   stern?: boolean;
+  /** See `wary` in daily/stage.tsx. */
+  warned?: boolean;
+  under?: HTMLElement | null;
   className?: string;
   heading: React.ReactNode;
   /** The strip runs to the edges of a phone's screen, right under the temperature: its heading is for screen readers, and for a mouse in a narrow window. */
@@ -105,15 +114,56 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   /** 0 at the top of the curve's space, 1 at its bottom. */
   const y = (v: number) => (max - v) / span;
   const runs = look === "flat" ? [] : segments(idx.map((_, k) => k), temps, (k) => k * 100 + 50, (v) => y(v) * 1000);
-  const top = Math.max(...idx.map((i) => f.hourly.precipProb[i] ?? 0));
-  const least = top < SOME_CHANCE && (chanceIn(f, idx) ?? 0) >= SOME_CHANCE ? SMALL_CHANCE : SOME_CHANCE;
+  const top = Math.max(...idx.map((i) => f.hourly.precipProb[fallsIn(f, i)] ?? 0));
+  const some = someChance(f);
+  const least = top < some && (chanceIn(f, idx.map((i) => fallsIn(f, i))) ?? 0) >= some ? SMALL_CHANCE : some;
   const wet = top >= least;
+  // What the percentages are, once for the row: a screen reader hears it with each.
+  const snow = idx.some((i) => (f.hourly.precipProb[fallsIn(f, i)] ?? 0) >= least && /snow/i.test(skyName(f.hourly.code[fallsIn(f, i)])));
+  const percent = wet && (
+    <p aria-hidden className={cn("text-[0.8125rem] leading-4 text-ink-2", bleed && "px-4 pt-1.5")}>
+      <span className="font-semibold text-(--rain-text)">%</span> {snow ? t("is the chance of rain or snow") : t("is the chance of rain")}
+    </p>
+  );
   /** How far a figure moves aside, in rem, so a steep curve doesn't run through it: away from the higher neighbour. */
   const aside = (k: number) => {
     const higher = (n: number) => Math.max(0, ((temps[n] ?? -Infinity) - temps[k]!) / span);
     return look === "stage" ? Math.max(-1, Math.min(1, (higher(k - 1) - higher(k + 1)) * 6)) * 0.75 : 0;
   };
   const marks = look === "stage" ? hourMarks(f, now, idx, { t, units: fmt.units }) : [];
+
+  const [open, setOpen] = useState<Tapped | null>(null);
+  const [live, setLive] = useState<HTMLElement | null>(null);
+  const shown = idx.find((i) => f.hourly.time[i] === open?.time);
+  /** The one hour that Tab stops at; the arrow keys go on from there. */
+  const [stop, setStop] = useState(0);
+  const first = f.hourly.time[idx[0]!];
+  const [was, setWas] = useState({ first, stern });
+  if (was.first !== first || was.stern !== stern) {
+    setWas({ first, stern });
+    if (stern && !was.stern) setOpen(null);
+    // As an hour ends, the open "Now" goes on with the new one.
+    else if (open && first != null && open.time === was.first && first > open.time) setOpen({ ...open, time: first });
+  }
+  /** The keyboard is on one of the hours. When that one is over and gone, it goes on to the new "Now". */
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    if (held.current && !strip.current?.contains(document.activeElement)) strip.current?.querySelector<HTMLElement>("li button")?.focus({ preventScroll: true });
+  }, [first, strip]);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") setOpen(null);
+    const hour = (e.target as Element).closest("li");
+    const next = e.key === "ArrowRight" ? hour?.nextSibling : e.key === "ArrowLeft" ? hour?.previousSibling : null;
+    if (!next) return;
+    e.preventDefault();
+    (next.firstChild as HTMLElement).focus();
+  };
+
+  const detail = shown != null && (
+    <div className={cn("border-t border-line", under ? "px-4" : "min-h-[7.75rem]", !under && bleed && "mx-4")}>
+      <DetailSlot f={f} now={now} of="hour" i={shown} live={live} tap={open!.tap} stern={stern} warned={warned} />
+    </div>
+  );
 
   const page = (dir: 1 | -1) => {
     const el = strip.current;
@@ -123,9 +173,10 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   };
 
   return (
-    <div className={cn("flex min-w-0 flex-col", className)}>
+    <div className={cn("relative flex min-w-0 flex-col", className)}>
       <div className={cn("mb-3 flex min-h-6 flex-wrap items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4 pointer-coarse:sr-only")}>
         <div className="min-w-min flex-1">{heading}</div>
+        {!bleed && percent}
         {!(edges.start && edges.end) && (
           <div className="-my-1.5 hidden shrink-0 gap-2 pointer-fine:flex print:hidden">
             <button type="button" className={ARROW} aria-label={t("Earlier hours")} title={t("Earlier hours")} disabled={edges.start} onClick={() => page(-1)}>
@@ -141,9 +192,6 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
         ref={strip}
         role="group"
         aria-label={t("Hourly forecast")}
-        tabIndex={0}
-        // Keyboard-scrollable; the focus ring inside, or the scroller would cut it off.
-        style={{ outlineOffset: -2 }}
         className={cn(
           // Measured in the text's own size (em of this 1 rem), so larger text gets wider hours and room above the curve.
           "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain text-[1rem]",
@@ -177,47 +225,62 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
           {marks.map((m) => (
             <Mark key={m.id} text={m.text} left={`${((m.at + 0.5) / idx.length) * 100}%`} />
           ))}
-          <ol className="flex h-full w-full" aria-label={t("Hourly forecast")}>
+          <ol className="flex h-full w-full" aria-label={t("Hourly forecast")} onKeyDown={onKeyDown} {...warm} onBlur={() => (held.current = false)}>
             {idx.map((i, k) => {
-              const pop = f.hourly.precipProb[i] ?? 0;
+              const pop = f.hourly.precipProb[fallsIn(f, i)] ?? 0;
               const temp = f.hourly.temp[i];
-              const sky = t(describeCode(f.hourly.code[i]).label);
+              const code = f.hourly.code[fallsIn(f, i)];
+              const sky = t(skyName(code));
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
-              const chance = pop >= least ? `${pop}% ${t("chance of precipitation")}` : null;
               const plotted = look !== "flat" && temp != null;
               return (
-                <li key={i} title={[time, fmt.temp(temp), sky, chance].filter(Boolean).join(", ")} className="relative flex h-full w-(--hw) shrink-0 grow snap-start flex-col items-center text-center whitespace-nowrap">
-                  <span className={cn("text-[0.8125rem] leading-4 tabular", k === 0 ? "font-semibold text-ink" : "text-ink-2")}>{k === 0 ? t("Now") : time}</span>
-                  <SkyIcon name={iconName(f.hourly.code[i], f.hourly.isDay[i] === 1)} stern={stern} size={look === "stage" ? 40 : 36} animated={false} className={cn("mt-1", look === "stage" ? "w-[2.5rem]" : "w-[2.25rem]")} />
-                  {plotted && (
-                    <span
-                      aria-hidden
-                      className={cn("absolute left-1/2 -translate-1/2 rounded-full", k === 0 ? "size-[0.625rem] bg-ink" : "size-[0.5rem] border-2 border-(--curve,var(--color-ink)) bg-surface-1")}
-                      style={{ top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})` }}
-                    />
-                  )}
-                  <span
-                    className={plotted ? "absolute left-1/2 -translate-x-1/2 -translate-y-full pb-[0.5rem]" : "order-3 mt-auto"}
-                    style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})`, marginLeft: `${aside(k).toFixed(3)}em` } : undefined}
+                <li key={f.hourly.time[i]} className="flex h-full w-(--hw) shrink-0 grow snap-start">
+                  <button
+                    type="button"
+                    aria-expanded={shown === i}
+                    tabIndex={k === Math.min(stop, idx.length - 1) ? 0 : -1}
+                    onFocus={() => {
+                      held.current = true;
+                      setStop(k);
+                    }}
+                    onClick={() => setOpen(shown === i ? null : tapped(f.hourly.time[i]!))}
+                    className={cn("relative flex size-full flex-col items-center text-center whitespace-nowrap", TAP)}
                   >
-                    <span className={cn("block leading-5 font-[650] text-ink tabular", look === "stage" || k === 0 || look === "flat" ? "text-base" : "text-[0.9375rem]")}>
-                      {fmt.temp(temp)}
-                      <span className="sr-only">, {sky}</span>
+                    <span className={cn("text-[0.8125rem] leading-4 tabular", k === 0 ? "font-semibold text-ink" : "text-ink-2")}>{k === 0 ? t("Now") : time}</span>
+                    <SkyIcon name={iconName(code, f.hourly.isDay[i] === 1)} stern={stern} size={look === "stage" ? 40 : 36} animated={false} className={cn("mt-1", look === "stage" ? "w-[2.5rem]" : "w-[2.25rem]")} />
+                    {plotted && (
+                      <span
+                        aria-hidden
+                        className={cn("absolute left-1/2 -translate-1/2 rounded-full", k === 0 ? "size-[0.625rem] bg-ink" : "size-[0.5rem] border-2 border-(--curve,var(--color-ink)) bg-surface-1")}
+                        style={{ top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})` }}
+                      />
+                    )}
+                    <span
+                      className={plotted ? "absolute left-1/2 -translate-x-1/2 -translate-y-full pb-[0.5rem]" : "order-3 mt-auto"}
+                      style={plotted ? { top: `calc(var(--top) + (100% - var(--top) - var(--bot)) * ${y(temp).toFixed(4)})`, marginLeft: `${aside(k).toFixed(3)}em` } : undefined}
+                    >
+                      <span className={cn("block leading-5 font-[650] text-ink tabular", look === "stage" || k === 0 || look === "flat" ? "text-base" : "text-[0.9375rem]")}>
+                        {fmt.temp(temp)}
+                        <span className="sr-only">, {sky}</span>
+                      </span>
                     </span>
-                  </span>
-                  <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-(--rain-text) tabular">
-                    {pop >= least ? (
-                      <>
-                        {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>
-                      </>
-                    ) : null}
-                  </span>
+                    <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-(--rain-text) tabular">
+                      {pop >= least ? (
+                        <>
+                          {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>
+                        </>
+                      ) : null}
+                    </span>
+                  </button>
                 </li>
               );
             })}
           </ol>
         </div>
       </div>
+      {bleed && percent}
+      <p ref={setLive} aria-live="polite" className="sr-only" />
+      {detail && (under ? createPortal(detail, under) : detail)}
     </div>
   );
 }

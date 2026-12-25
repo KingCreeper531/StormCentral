@@ -298,7 +298,9 @@ describe("the process", { timeout: 60_000 }, () => {
     const after = await list();
     expect(world.now - after.time).toBeLessThan(2 * MIN);
     for (const { id } of sites) expect(world.now - after.radars[id]!.scans.at(-1)![0]).toBeLessThan(7 * MIN);
-    // Over an hour of scans: half a minute by itself, and several times that beside other work.
+    // It takes this long because a full disk is tried again every half minute, each time with a whole scan, for over an
+    // hour of the test's clock: half a minute by itself, several times that beside other work. Out of time here once,
+    // beside 12 busy programs on 4 cores: a slow computer may need longer, and then nothing is wrong with the disk's part.
   }, 180_000);
 
   it("nobody takes over when many go silent at once: that's the bucket", async () => {

@@ -8,6 +8,7 @@ import { seesLightning } from "@/lib/radar/beyond";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
+import { noRadarSees } from "@/lib/radar/unseen";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
 import { useFormat } from "@/hooks/use-format";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
@@ -18,13 +19,15 @@ import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import Link from "../ui/link";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
 import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
 import { PhotoChoice } from "../map/photo-choice";
 import { sentenceCase } from "./radar-legend";
+import { useHasNextHour } from "@/hooks/use-next-hour";
+import { NEXT_HOUR_LIMITS } from "@/lib/next-hour/words";
 import { OwnMapToggle } from "./own-map-parts";
 import { RingOptions } from "./ring-options";
 import { SignPicker } from "./sign-picker";
@@ -66,6 +69,7 @@ export function RadarControls({
   archived,
   onAir = false,
   autoAreas,
+  nextHour,
 }: {
   settings: RadarSettings;
   onChange: (r: Partial<RadarSettings>) => void;
@@ -73,6 +77,8 @@ export function RadarControls({
   available: ReadonlySet<string> | null;
   /** The automatic outlook's areas, under its switch: on the map an official product over one gets the tap. */
   autoAreas?: React.ReactNode;
+  /** What the chance for the next hour says of the place, under its switch. */
+  nextHour?: React.ReactNode;
   location: { lat: number; lon: number };
   /** Looking back at a past moment, which only has the mosaic, the warnings and the storm reports. */
   archived: boolean;
@@ -82,6 +88,7 @@ export function RadarControls({
   const fmt = useFormat();
   const canRecolor = useCanRecolor();
   const t = useT();
+  const hasNextHour = useHasNextHour();
   const isSite = settings.source === "site";
   // Only products the radar actually has: the rest would load an empty loop.
   const families = familiesAvailable(available);
@@ -141,6 +148,7 @@ export function RadarControls({
               )}
             </select>
             <p id="radar-site-hint" className="label mt-1.5">
+              {!site && !archived && `${noRadarSees(location, settings.intlRadar) ? t("No radar reaches here.") : `${t("No U.S. radar here")}.`} `}
               {t("You can also select a site on the map.")}
             </p>
           </Field>
@@ -241,6 +249,14 @@ export function RadarControls({
           <Toggle label={t("Future radar (next hour)")} waiting={past || (activeFamily !== "reflectivity" && t("Shown with reflectivity only."))} checked={settings.nowcast} onChange={(nowcast) => onChange({ nowcast })} />
           {settings.nowcast && <p className="label">{t("An extrapolation: storms keep moving the way they are, but don't grow, weaken or form.")}</p>}
         </div>
+        {/* Nothing of it where the server doesn't make it; whoever had it on can still turn it off, and reads why it's gone. */}
+        {!onAir && (hasNextHour || settings.showNextHour) && (
+          <div>
+            <Toggle label={t("Chance of rain in the next hour (Experiment)")} waiting={past || (isSite && t("Shown with the national mosaic only.")) || states} checked={settings.showNextHour} onChange={(showNextHour) => onChange({ showNextHour })} />
+            <p className="label">{t("A computer that learned from four years of radar says how likely rain or storms are within the hour, place by place. {limits} While it's on, weak storm cells and reports of rain and snow step back from the map.", { limits: t(NEXT_HOUR_LIMITS) })}</p>
+            {settings.showNextHour && nextHour}
+          </div>
+        )}
         <div>
           <Toggle label={t("Future radar (next 6 hours)")} waiting={past || (isSite && t("Shown with the national mosaic only.")) || noModel} checked={settings.future} onChange={(future) => onChange({ future })} />
           <p className="label">{t("HRRR model forecast after the live scans, in its own part of the time bar.")}</p>

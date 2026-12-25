@@ -12,7 +12,7 @@ import { GITHUB_REPO } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { nothingChosen, useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
 import { Button, IconButton } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { Swatch } from "./theme-picker";
@@ -276,11 +276,11 @@ function FeaturedPlugins() {
       {FEATURED_PLUGINS.map((p) => {
         const added = plugins.some((x) => x.id === p.id);
         return (
-          <li key={p.id} className="flex items-center gap-3 py-2.5">
+          <li key={p.id} className="flex items-center gap-3 py-2.5 max-[17rem]:flex-wrap">
             <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-surface-2 text-ink-2">
               <Layers className="size-4" aria-hidden />
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 break-words max-[17rem]:basis-2/3 max-[17rem]:hyphens-auto">
               <span className="block text-sm font-medium text-ink">{t(p.name)}</span>
               <span className="block note">{p.description && t(p.description)}</span>
               <span className="block truncate text-[0.78125rem] text-ink-2">{p.layers.map((l) => t(l.name)).join(", ")}</span>

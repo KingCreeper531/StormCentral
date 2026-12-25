@@ -1,6 +1,7 @@
 import { hearServer, moment } from "../device-clock";
 import type { InHelpings } from "../feeds/browser";
 import { askedAgo, takeEarly } from "../early";
+import { eitherWayWith } from "./either-way";
 import { HttpError, isTransient, usedUp } from "./http-error";
 
 export { HttpError, isTransient };
@@ -67,11 +68,16 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, help
   }
   // On the web, a few heavy or per-location feeds run in the browser (see feeds/browser.ts), with the server as fallback.
   if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && typeof window !== "undefined" && BROWSER_FEED.test(url)) {
-    const { browserFeed } = await import("../feeds/browser");
-    return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs), helpings);
+    return eitherWay<T>(
+      /^\/api\/alerts/.test(url),
+      ({ browserFeed }) => browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs), helpings),
+      () => fetchJson<T>(url, init, withTimeout(signal, timeoutMs)),
+    );
   }
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
 }
+
+const eitherWay = eitherWayWith(() => import("../feeds/browser"));
 
 /** Gets the code of those feeds before the first of them is asked for. The promise never fails. */
 export async function warmBrowserFeeds(): Promise<void> {
@@ -81,8 +87,15 @@ export async function warmBrowserFeeds(): Promise<void> {
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
 export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history|past-warnings)\/?(\?|$)/;
 
+/**
+ * "Now" is for the browser's own question to the weather service. Our server doesn't look at it (feeds/alerts.ts), and with
+ * it the national warnings would miss the way that Caddy keeps free for them (vps/setup.sh: @national).
+ */
+const asOurs = (url: string) => (url.startsWith("/api/alerts?") ? url.replace(/&now=1$/, "") : url);
+
 /** `begun` is called once the answer begins to arrive. */
-async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
+async function fetchJson<T>(asked: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
+  const url = asOurs(asked);
   const early = await takeEarly(url, signal);
   const sentAt = moment(early ? askedAgo(early) : 0);
   const res = early ?? (await fetch(url, { ...init, signal }));

@@ -19,7 +19,9 @@ import { useLayerStore } from "@/store/layer-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { usePaletteStore } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
-import { takeSettings, type TakingStore } from "@/store/shared-storage";
+import type { TakingStore } from "@/store/shared-storage";
+import { takeSettings } from "@/store/take-settings";
+import { saveHere } from "../make-room";
 import { mergeChanges, sameJson } from "../merge";
 import { NO_META, readMeta, status, writeMeta } from "./on";
 import { applySettings, collect, fingerprint, SECTIONS, type SectionId, type SyncedSettings } from "./settings";
@@ -126,7 +128,7 @@ async function applyRemote(data: SyncedSettings) {
   applying = true;
   try {
     const was = local();
-    const changed = applySettings(data, (k) => localStorage.getItem(k), (k, v) => localStorage.setItem(k, v));
+    const changed = applySettings(data, (k) => localStorage.getItem(k), saveHere);
     const now = local();
     for (const id of changed) takeChanges(id, was, now);
   } finally {

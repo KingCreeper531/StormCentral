@@ -78,3 +78,7 @@ describe("searching the settings", () => {
     expect(names("delete account")[0]).toBe("Delete account");
   });
 });
+
+it("says where sounds are set to somebody who looks for them, in either language", () => {
+  for (const word of ["sound", "ringtone", "volume", "sonido", "volumen"]) expect(names(word, en, web)[0], word).toBe("Sound");
+});

@@ -1,0 +1,21 @@
+[
+  { "check": { "not": "unsaved" }, "was": "waiting for the app to save your settings", "en": "waiting for the app to save your settings", "es": "esperando a que la app guarde tu configuración" },
+  { "check": { "not": "off" }, "was": "notifications are off in Storm Central", "en": "notifications are off in Storm Central", "es": "las notificaciones están desactivadas en Storm Central" },
+  { "check": { "not": "blocked" }, "was": "Android is blocking Storm Central's notifications", "en": "Android is blocking Storm Central's notifications", "es": "Android está bloqueando las notificaciones de Storm Central" },
+  { "check": { "error": "IllegalStateException" }, "was": "error: IllegalStateException", "en": "the check failed", "es": "la comprobación falló" },
+  { "check": { "watched": 0, "known": 0, "warnings": 0, "sent": 0 }, "was": "no places to watch", "en": "no places to watch", "es": "no hay lugares que vigilar" },
+  { "check": { "watched": 1, "known": 1, "warnings": 0, "sent": 0 }, "was": "no active warnings for 1 place", "en": "none of the warnings you chose for 1 place", "es": "ninguno de los avisos que elegiste para 1 lugar" },
+  { "check": { "watched": 3, "known": 3, "warnings": 1, "sent": 1 }, "was": "1 active warning for 3 places, 1 notification sent", "en": "1 active warning for 3 places; 1 notification sent", "es": "1 aviso activo para 3 lugares; 1 notificación enviada" },
+  {
+    "check": { "watched": 3, "known": 1, "warnings": 2, "sent": 2, "problems": [{ "what": "notCovered", "place": "London, England" }, { "what": "warnings", "place": "Norman, OK" }, { "what": "lightning" }, { "what": "rain" }] },
+    "was": "2 active warnings for 1 place, 2 notifications sent. the NWS doesn't cover London, England; warnings for Norman, OK failed; lightning check failed; rain check failed;",
+    "en": "2 active warnings for 1 place; 2 notifications sent; the National Weather Service doesn't cover London, England; warnings for Norman, OK failed; the lightning check failed; the rain check failed",
+    "es": "2 avisos activos para 1 lugar; 2 notificaciones enviadas; el Servicio Nacional de Meteorología no cubre London, England; no se pudieron comprobar los avisos para Norman, OK; falló la comprobación de rayos; falló la comprobación de lluvia"
+  },
+  {
+    "check": { "watched": 1, "known": 0, "warnings": 0, "sent": 0, "problems": [{ "what": "warnings", "place": "Tulsa" }, { "what": "spotter" }, { "what": "briefing" }, { "what": "storms" }, { "what": "activity" }] },
+    "was": "no warnings could be checked. warnings for Tulsa failed; spotter reports failed; morning briefing failed; storm check failed; report activity failed;",
+    "en": "no warnings could be checked; warnings for Tulsa failed; spotter reports failed; the morning briefing failed; the storm check failed; news about your reports failed",
+    "es": "no se pudo comprobar ningún aviso; no se pudieron comprobar los avisos para Tulsa; fallaron los reportes de observadores; falló el resumen matutino; falló la comprobación de tormentas; fallaron las novedades sobre tus reportes"
+  }
+]

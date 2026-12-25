@@ -1,7 +1,31 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addToPlaylist, makePrivate, uploadVideo, videoId } from "./youtube";
+import { accessToken, addToPlaylist, makePrivate, passing, uploadVideo, videoId } from "./youtube";
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("the login", () => {
+  const login = (statuses: number[]) => {
+    const asked = vi.fn(async () => {
+      const status = statuses.shift()!;
+      if (!status) throw new TypeError("fetch failed");
+      return Response.json(status === 200 ? { access_token: "token" } : { error: "invalid_grant" }, { status });
+    });
+    vi.stubGlobal("fetch", asked);
+    return { asked, token: accessToken({ clientId: "", clientSecret: "", refreshToken: "" }, [0, 0]) };
+  };
+
+  it("is tried again when Google doesn't answer", async () => {
+    await expect(login([0, 503, 200]).token).resolves.toBe("token");
+    const down = await login([503, 503, 503]).token.catch((err: unknown) => err);
+    expect(passing(down)).toBe(true);
+  });
+
+  it("fails at once when it's refused", async () => {
+    const { asked, token } = login([400, 200]);
+    const refused = await token.catch((err: unknown) => err);
+    expect([passing(refused), asked.mock.calls.length]).toEqual([false, 1]);
+  });
+});
 
 describe("addToPlaylist", () => {
   /** fetch finding the playlist, then answering the inserts with `statuses` in turn. */

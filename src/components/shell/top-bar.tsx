@@ -10,7 +10,7 @@ import Link from "../ui/link";
 import { fitName } from "./fit";
 import { useLinkAhead } from "./mode-parts";
 import { useFrameEdges, usePhoneBarTone } from "./frame-tone";
-import { PlaceHeader, usePlaceName } from "./place-header";
+import { PlaceHeader, useTopPlace } from "./place-header";
 import { UserMenu } from "./user-menu";
 
 const ICON_BUTTON = "grid size-11 shrink-0 place-items-center rounded-lg";
@@ -25,7 +25,7 @@ const ICON_BUTTON = "grid size-11 shrink-0 place-items-center rounded-lg";
  */
 export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; /** The rule under the phone bar; not above a page that goes on in the frame's colours. */ line?: boolean }) {
   const t = useT();
-  const placeName = usePlaceName();
+  const placeName = useTopPlace().name;
   const sky = usePhoneBarTone() === "sky";
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const setComposerOpen = useAppStore((s) => s.setComposerOpen);

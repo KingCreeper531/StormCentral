@@ -1,0 +1,28 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { expect, it } from "vitest";
+import type { Forecast } from "@/lib/api/open-meteo";
+import { HoursChart } from "./hours-chart";
+
+const T0 = Date.parse("2026-12-24T18:00:00Z") / 1000;
+/** One number for every hour, or the first hours' own and then 0. */
+const chart = (chance: number | number[], code: number | number[], bleed: boolean) => {
+  const time = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
+  const all = (v: number | number[]) => time.map((_, i) => (typeof v === "number" ? v : (v[i] ?? 0)));
+  const f = { timezone: "America/Chicago", daily: { time: [T0 - 12 * 3600], sunrise: [], sunset: [] }, hourly: { time, temp: all(10), precipProb: all(chance), precip: all(0), code: all(code), isDay: all(1) } } as unknown as Forecast;
+  return renderToString(createElement(HoursChart, { f, now: T0 * 1000, heading: null, bleed })).replace(/<[^>]+>/g, "");
+};
+
+it.each([true, false])("says once what the percentages are, where there are any (bleed: %s)", (bleed) => {
+  expect(chart(87, 61, bleed).match(/% is the chance of rain(?! or)/g)).toHaveLength(1);
+  expect(chart(87, 73, bleed)).toContain("% is the chance of rain or snow");
+  expect(chart(0, 0, bleed)).not.toContain("chance");
+});
+
+it("goes by the hours that the percentages stand at: a source counts what falls as of the hour before", () => {
+  const snowy = chart([0, 0, 0, 60], [3, 3, 3, 73, 3], false);
+  expect(snowy).toContain("Snow");
+  expect(snowy).toContain("% is the chance of rain or snow");
+  // The snow is over by "Now", and what's still to come is rain.
+  expect(chart([90, 60], [73, 61], false)).toMatch(/% is the chance of rain(?! or)/);
+});

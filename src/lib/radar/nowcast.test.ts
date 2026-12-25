@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
-import { gapAt, nowcastLayers, viewMoved } from "@/hooks/use-nowcast";
+import { gapAt, nowcastLayers, viewMoved, type NowcastBeside } from "@/hooks/use-nowcast";
 import type { RadarFrame } from "./frames";
 import { translator } from "@/lib/i18n/core";
 import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-store";
@@ -14,9 +14,12 @@ import {
   layOver,
   leadFade,
   meanMotion,
+  motionAround,
+  motionAt,
   motionField,
   rainArea,
   uniformMotion,
+  UNKNOWN,
   type Motion,
 } from "./nowcast";
 import { gridCorners, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsTileUrl, wmsUrl } from "./nowcast-view";
@@ -168,7 +171,7 @@ describe("several radars", () => {
   const loop = [80, 90, 96, 100].map((m) => scan("noaa", m));
 
   it("each move by their own two scans, from their own time", () => {
-    const { layers, without } = nowcastLayers(loop, [{ id: "eccc", frames: [72, 78, 84, 90].map((m) => scan("ca", m)) }], true);
+    const { layers, without } = nowcastLayers(loop, [{ id: "eccc", frames: [72, 78, 84, 90].map((m) => scan("ca", m)) }], { area: "conus" });
     expect(without).toEqual([]);
     expect(layers.map(({ id, gapMin, behindMin }) => ({ id, gapMin, behindMin }))).toEqual([
       { id: "loop", gapMin: 20, behindMin: 0 },
@@ -177,14 +180,14 @@ describe("several radars", () => {
   });
 
   it("leaves out one that can't be had or is long over, and waits for one still asked for", () => {
-    const beside = [{ id: "alaska", frames: [] }, { id: "eccc", frames: [scan("ca", 40), scan("ca", 52)] }, { id: "hawaii", frames: null }];
-    const { layers, without } = nowcastLayers(loop, beside, true);
+    const beside: NowcastBeside[] = [{ id: "alaska", frames: [] }, { id: "eccc", frames: [scan("ca", 40), scan("ca", 52)] }, { id: "hawaii", frames: null }];
+    const { layers, without } = nowcastLayers(loop, beside, { area: "conus" });
     expect(layers.map((l) => l.id)).toEqual(["loop"]);
     expect(without).toEqual(["alaska", "eccc"]);
   });
 
   it("has nothing of the loop's where that only lends its times", () => {
-    expect(nowcastLayers(loop, [], false).layers).toEqual([]);
+    expect(nowcastLayers(loop, [], null).layers).toEqual([]);
   });
 
   it("lays one picture over the other", () => {
@@ -193,12 +196,18 @@ describe("several radars", () => {
     expect([...under]).toEqual([1, 1, 1, 255, 8, 8, 8, 200]);
   });
 
+  it("hides no echo with what the other doesn't know", () => {
+    const under = new Uint8ClampedArray([1, 1, 1, 255, 0, 0, 0, 0]);
+    layOver(under, new Uint8ClampedArray(new Uint32Array([UNKNOWN, UNKNOWN]).buffer));
+    expect([...new Uint32Array(under.buffer)]).toEqual([0xff010101, UNKNOWN]);
+  });
+
   it("brings an older scan up to the newest one's time first", () => {
     const img = new Uint8ClampedArray(64 * 64 * 4);
     img.set([10, 20, 30, 255], (32 * 64 + 20) * 4);
     const still = uniformMotion({ cols: 1, rows: 1, block: 64, ox: 0, oy: 0 }, 1, 0);
     const at = (px: Uint8ClampedArray) => (px.findIndex((v) => v === 10) / 4) % 64;
-    const [ten, twenty] = [...advectFrames(img, 64, 64, still, 2, 10, undefined, 6)].map(at);
+    const [ten, twenty] = [...advectFrames(img, 64, 64, still, 2, 10, undefined, { before: 6 })].map(at);
     expect([ten, twenty]).toEqual([36, 46]);
   });
 });
@@ -319,6 +328,8 @@ describe("view tracking", () => {
     expect(viewMoved(base, v([-99.5, 30.2, -89.5, 40.2], 5.2))).toBe(false);
     expect(viewMoved(base, v([-97, 30, -87, 40], 5))).toBe(true);
     expect(viewMoved(base, v([-100, 30, -90, 40], 6))).toBe(true);
+    // Hardly closer in, but the map shows the next zoom's tiles now: the others would be loaded for the estimate alone.
+    expect(viewMoved(v([-100, 30, -90, 40], 6.4), v([-99.5, 30.5, -90.5, 39.5], 6.5))).toBe(true);
     // Hardly further out, but the pictures of the future end on the map: before, they stayed like that until the next scan.
     expect(viewMoved(base, v([-102, 28, -88, 42], 4.6))).toBe(true);
   });
@@ -335,5 +346,77 @@ describe("labels and settings", () => {
     delete old.nowcast;
     expect(normalizeRadar(old as RadarSettings).nowcast).toBe(true);
     expect(normalizeRadar({ ...DEFAULT_RADAR, nowcast: false }).nowcast).toBe(false);
+  });
+});
+
+describe("motionAround", () => {
+  // The wide picture of a town's map: 240 x 323 pixels of 1.5 km, the map in its middle.
+  const [w, h] = [240, 323];
+  const own = { x: 77, y: 66, w: 87, h: 191 };
+  /** Uneven rain, so that its motion can be told: an ellipse around (cx, cy). */
+  const rain = (out: Float32Array, cx: number, cy: number, rx: number, ry: number) => {
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const r = Math.hypot((x - cx) / rx, (y - cy) / ry);
+        if (r < 1) out[y * w + x] = 1 + 3 * (1 - r) + Math.sin((x - cx) * 0.9) * Math.cos((y - cy) * 0.7) * 0.6;
+      }
+  };
+  /** In pixels for a quarter of an hour: 40 km/h from the northwest, 90 km/h from the southwest. */
+  const small = [4.7, 4.7] as const;
+  const line = [10.6, -10.6] as const;
+  const scan = (q: number, size: number) => {
+    const out = new Float32Array(w * h);
+    rain(out, 114 + small[0] * q, 155 + small[1] * q, size, size);
+    rain(out, 22 + line[0] * q, 180 + line[1] * q, 12, 110);
+    return out;
+  };
+
+  it.each([6, 9, 14])("doesn't let a squall line far off carry the storm near the place away (%i pixels wide)", (size) => {
+    const m = motionAround(scan(0, size), scan(1, size), w, h, own, 2, { pixelKm: 1.5 })!;
+    // Where the storm is, and where it will be in half an hour.
+    for (const q of [1, 2, 3]) {
+      const [u, v] = motionAt(m, 114 + small[0] * q, 155 + small[1] * q);
+      expect(Math.hypot(u - small[0], v - small[1])).toBeLessThan(2.5);
+    }
+    const [u, v] = motionAt(m, 33, 170);
+    expect(Math.hypot(u - line[0], v - line[1])).toBeLessThan(2.5);
+  });
+
+  it("lets it come over dry ground by its own way", () => {
+    // The storm is 31 km northwest of the place and gets there in 47 minutes; the ground between them is dry until then.
+    const at = (q: number) => {
+      const out = new Float32Array(w * h);
+      rain(out, 105.4 + small[0] * q, 146.4 + small[1] * q, 6, 6);
+      rain(out, 20 + line[0] * q, 161 + line[1] * q, 8, 87);
+      return out;
+    };
+    const m = motionAround(at(0), at(1), w, h, own, 2, { pixelKm: 1.5 })!;
+    for (let q = 1; q <= 5; q++) {
+      const [u, v] = motionAt(m, 105.4 + small[0] * q, 146.4 + small[1] * q);
+      expect(Math.hypot(u - small[0], v - small[1])).toBeLessThan(1);
+    }
+  });
+
+  it("bends the picture gently between the two", () => {
+    const m = motionAround(scan(0, 9), scan(1, 9), w, h, own, 2, { pixelKm: 1.5 })!;
+    // How much further apart, or nearer, two places get in the hour (four times the quarter), for each kilometre between them.
+    let most = 0;
+    for (let y = own.y; y < own.y + own.h; y += 4)
+      for (let x = own.x; x < own.x + own.w - 8; x += 4) {
+        const [a, b] = [motionAt(m, x, y), motionAt(m, x + 8, y)];
+        most = Math.max(most, (4 * Math.hypot(b[0] - a[0], b[1] - a[1])) / 8);
+      }
+    expect(most).toBeLessThan(1.2);
+  });
+
+  it("goes by what's around a map with too little rain of its own", () => {
+    const only = (q: number) => {
+      const out = new Float32Array(w * h);
+      rain(out, 22 + line[0] * q, 180 + line[1] * q, 12, 110);
+      return out;
+    };
+    const m = motionAround(only(0), only(1), w, h, own, 2, { pixelKm: 1.5 })!;
+    const [u, v] = motionAt(m, 120, 160);
+    expect(Math.hypot(u - line[0], v - line[1])).toBeLessThan(2.5);
   });
 });

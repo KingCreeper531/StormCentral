@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useBroadcastStore } from "@/store/broadcast-store";
+import { BROADCAST_KEY, savedBoot } from "@/lib/broadcast/boot";
 
 const BOOTED = "stormcentral:booted-broadcast";
 
@@ -20,13 +20,18 @@ export function shouldBootBroadcast(boot: boolean, search: string, booted: boole
 export function useBootBroadcast() {
   const router = useRouter();
   useEffect(() => {
-    let booted = false;
+    let [booted, boot] = [false, false];
+    try {
+      boot = savedBoot(localStorage.getItem(BROADCAST_KEY));
+    } catch {
+      // Site data is blocked: nothing is saved.
+    }
     try {
       booted = sessionStorage.getItem(BOOTED) === "1";
       sessionStorage.setItem(BOOTED, "1");
     } catch {
       // No session storage (private mode): booting once per load is still right.
     }
-    if (shouldBootBroadcast(useBroadcastStore.getState().boot, window.location.search, booted)) router.replace("/broadcast");
+    if (shouldBootBroadcast(boot, window.location.search, booted)) router.replace("/broadcast");
   }, [router]);
 }

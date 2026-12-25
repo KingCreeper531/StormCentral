@@ -3,23 +3,27 @@
 import { BadgeCheck, Binoculars, EyeOff } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useState } from "react";
-import { useFeed } from "@/hooks/queries";
+import { useFeed } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
+import { useUsListTells } from "@/hooks/use-us-list";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { OFFICIAL_HOURS, useOfficialNear } from "@/hooks/use-official-near";
-import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";
-import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/storm-parse";
+import { CATEGORIES, type PostDto } from "@/lib/community";
+import { badgeFor, isGenericPlace, SEVERITY_LABELS } from "@/lib/spotter-rank";
+import { placeName } from "@/lib/feeds/report-words";
+import { reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { nearbyReports, officialTitle, remarkText, withoutConfirmed, worthShowing, type NearbyReport } from "@/lib/nearby-reports";
+import { nearbyReports, officialTitle, type NearbyReport } from "@/lib/nearby-reports";
+import { remarkText, withoutConfirmed, worthShowing } from "@/lib/nearby-reports-list";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { describeCode } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
 import { Chapter, HEAD_LINK } from "../daily/chapter";
-import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { TEXT_LINK } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { heldText } from "./automod-notes";
@@ -127,6 +131,8 @@ const Entry = ({ item, now }: { item: NearbyReport; now: number }) => (item.kind
 const FEW = 3;
 const MANY = 15;
 const NONE: PostDto[] = [];
+/** "The nearest one right now" from further away than 250 miles is of no use to anybody. */
+const NEAREST_KM = 402;
 
 /**
  * What people saw around the place in the last day: the National Weather Service's official storm reports with our
@@ -141,6 +147,10 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const radius = fmt.distanceKm(Math.round(radiusKm));
   const feed = useFeed(nearbyFeed(loc, radiusKm));
   const official = useOfficialNear(loc, radiusKm);
+  // The page's minute can be older than the answer: that isn't from the future.
+  const checked = trueTime(official.dataUpdatedAt);
+  // The official ones are the National Weather Service's, which has them from the US only.
+  const tells = useUsListTells(loc, radiusKm);
   // Another place starts with the few again.
   const here = `${loc.lat},${loc.lon}`;
   const [opened, setOpened] = useState<string | null>(null);
@@ -149,14 +159,17 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const posts = feed.data?.pages[0]?.posts ?? NONE;
   const all = nearbyReports(withoutConfirmed(official.data?.reports ?? [], posts), posts, loc, { radiusKm, now, hours: OFFICIAL_HOURS });
   const shown = worthShowing(all, open ? MANY : FEW, now);
-  const waiting = official.isLoading || (COMMUNITY_ENABLED && feed.isLoading);
+  // Not `isLoading`: without a connection a question only waits, and that there are no reports isn't known then either.
+  const waiting = official.isPending || (COMMUNITY_ENABLED && feed.isPending);
   const failed = [official.error && { error: official.error, what: "the NWS storm reports" }, feed.error && { error: feed.error, what: "the spotter posts" }].filter((x) => !!x);
 
   // With nothing from the last day: the latest there is, so that it can be seen that somebody looks, and when.
   const nearest = official.data?.nearest;
   const last: NearbyReport | undefined = posts[0]
     ? { kind: "post", id: posts[0].id, at: posts[0].createdAt, km: posts[0].distanceKm ?? 0, post: posts[0] }
-    : nearest && { kind: "lsr", id: nearest.id, at: Date.parse(nearest.time), km: haversineKm(loc, nearest), report: nearest };
+    : nearest && haversineKm(loc, nearest) <= NEAREST_KM
+      ? { kind: "lsr", id: nearest.id, at: Date.parse(nearest.time), km: haversineKm(loc, nearest), report: nearest }
+      : undefined;
 
   return (
     <Chapter
@@ -185,6 +198,7 @@ export function NearbyReports({ now, className }: { now: number; className?: str
               {open ? t("Show less") : t("Show more reports")}
             </button>
           )}
+          {tells !== "all" && <p className="note mt-3">{t("The official reports are from the US only.")}</p>}
           {open && all.length > MANY && <p className="note mt-1">{t("The radar map has every official report of the last hours.")}</p>}
         </div>
       ) : waiting ? (
@@ -201,9 +215,11 @@ export function NearbyReports({ now, className }: { now: number; className?: str
               <div className="flex items-start gap-3">
                 <Binoculars className="mt-0.5 size-[1.375rem] shrink-0 text-ink-2" aria-hidden />
                 <div className="min-w-0">
-                  <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{t("No reports within {radius} in the last {n} hours", { radius, n: OFFICIAL_HOURS })}</p>
+                  <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{t(tells === "all" ? "No reports within {radius} in the last {n} hours" : tells === "us" || !COMMUNITY_ENABLED ? "No US reports within {radius} in the last {n} hours" : "No spotter reports within {radius} in the last {n} hours", { radius, n: OFFICIAL_HOURS })}</p>
                   <p className="note mt-1">
-                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(trueTime(official.dataUpdatedAt), now, t) })}
+                    {tells && `${t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters." : "The National Weather Service has none.")} `}
+                    {tells !== "all" && `${t("The official reports are from the US only.")} `}
+                    {t("Checked {ago}.", { ago: agoInText(checked, Math.max(now, checked), t) })}
                   </p>
                   {COMMUNITY_ENABLED && (
                     <button type="button" onClick={() => setComposerOpen(true)} className={TEXT_LINK}>

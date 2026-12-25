@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compileLayer, readLayer, type LayerOptions } from "./compiler/layer";
 import type { StormyErrors } from "./compiler/errors";
 import { program, type Numbers } from "./runtime";
+import { workedMs } from "@/lib/test-speed";
 
 const OPTIONS: LayerOptions = {
   reads: { rain: { unit: "dBZ" }, wind: { unit: "kt" }, rotation: { unit: "number" }, far: { unit: "km" } },
@@ -230,9 +231,9 @@ describe("a layer's limits", () => {
   });
   it("stop functions that grow without end when written out", () => {
     const double = Array.from({ length: 30 }, (_, i) => `fn f${i + 1}(x: f64) -> f64 { return f${i}(x) + f${i}(x + 1.0) }`).join("\n");
-    const t = performance.now();
+    const t = workedMs();
     expect(wrong(`${rule("f30(rotation) > 1")}\nfn f0(x: f64) -> f64 { return x }\n${double}`)).toContain("the functions used here get too long");
-    expect(performance.now() - t).toBeLessThan(3000);
+    expect(workedMs() - t).toBeLessThan(3000);
   });
   // Short code that once doubled in size with every step: a dozen of them took seconds and gigabytes.
   const nested: [string, (n: number) => string][] = [
@@ -252,9 +253,9 @@ describe("a layer's limits", () => {
     while (make(most + 1).length < 2980) most++;
     // The first is deep enough to be slow when it doubles, and shallow enough to end.
     for (const n of [11, most]) {
-      const t = performance.now();
+      const t = workedMs();
       expect(wrong(`layer "x"\n${make(n)}`)).toBe("");
-      expect(performance.now() - t).toBeLessThan(n === 11 ? 1000 : 4000);
+      expect(workedMs() - t).toBeLessThan(n === 11 ? 1000 : 4000);
     }
   });
   it("say when there's too much in a layer, before that takes long", () => {
@@ -278,9 +279,9 @@ describe("a layer's limits", () => {
     ["loops in loops", "fn f(x: f64) -> f64 {\n  var n = x\n  for i in 0..100000 {\n    for k in 0..100000 { n += sqrt(n) }\n  }\n  return n\n}"],
     ["`sin` over and over", "fn f(x: f64) -> f64 {\n  var n = x\n  while n > 0.0 { n = 2.0 + sin(n as rad) }\n  return n\n}"],
   ])("stop %s", (_, fn) => {
-    const t = performance.now();
+    const t = workedMs();
     expect(() => paint(`${rule("f(rotation) > 5")}\n${fn}`, { rotation: Array(1000).fill(1) })).toThrow("This layer takes too long.");
-    expect(performance.now() - t).toBeLessThan(4000);
+    expect(workedMs() - t).toBeLessThan(4000);
   });
   it("leave time for a loop that ends", () => {
     const fn = "fn f(x: f64) -> f64 {\n  var n = x\n  for i in 0..200 { n = n / 2.0 + 1.0 }\n  return n\n}";

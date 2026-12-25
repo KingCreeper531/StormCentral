@@ -27,3 +27,35 @@ describe("the other modes' code", () => {
     expect(stayed).toHaveBeenCalledOnce();
   });
 });
+
+describe("the code of our own map", () => {
+  const asked = vi.fn();
+  /** The page's first code, where the head's script (lib/opening-boot) has said whose the maps are. Whether it asks for that code. */
+  async function opens(ownMap?: boolean) {
+    asked.mockClear();
+    vi.resetModules();
+    vi.doMock("../map/own-map-protocol", () => (asked(), {}));
+    vi.stubGlobal("window", { __ownMap: ownMap, location: { search: "" }, localStorage: { getItem: () => null }, addEventListener: () => {} });
+    vi.stubGlobal("navigator", { language: "en", languages: ["en"] });
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
+    vi.stubGlobal("document", {});
+    const m = await import("./mode-parts");
+    for (const mode of Object.keys(m.MODE_CODE) as (keyof typeof m.MODE_CODE)[]) vi.spyOn(m.MODE_CODE, mode).mockResolvedValue(() => null);
+    m.loadOpeningCode();
+    // Where it should come, however long a busy machine takes; where it shouldn't, a moment.
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled(), { timeout: ownMap ? 15_000 : 300 }).catch(() => {});
+    return asked.mock.calls.length > 0;
+  }
+  afterEach(() => {
+    vi.doUnmock("../map/own-map-protocol");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it("comes with the page's first script where that map is on, beside the open mode's, and never where it's off", async () => {
+    expect(await opens(true)).toBe(true);
+    expect(await opens(false)).toBe(false);
+    expect(await opens()).toBe(false);
+  });
+});

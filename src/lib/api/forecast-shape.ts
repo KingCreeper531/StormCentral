@@ -2,7 +2,9 @@
  * An Open-Meteo forecast: what is asked for, and its answer in the shape every page reads. No requests and no
  * packages in here: the Android background runner uses it too.
  */
+import type { NowWord } from "../aviation/word";
 import { trueNow } from "../feeds/true-time";
+import { sunAllDay } from "../weather/daylight";
 import { qs } from "./qs";
 
 export const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
@@ -99,19 +101,28 @@ export interface Forecast {
   utcOffsetSeconds: number;
   fetchedAt: number;
   /** Epoch seconds of the observation-time model snapshot. */
-  current: Record<CurrentKey, number | null> & { time: number };
+  /** `falls`: something falls now, whatever the 15 minutes have (lib/weather/now-word); `thunder`: at an airport too far off to be heard. */
+  current: Record<CurrentKey, number | null> & { time: number; falls?: boolean; thunder?: NowWord["thunder"] };
   hourly: Record<HourlyKey, Series> & { time: number[] };
   /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };
   minutely15: { time: number[]; precip: Series } | null;
-  /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
+  /** Where it came from (lib/forecast-sources), or who stands in for Open-Meteo: "nws", and in Canada "eccc"; absent means Open-Meteo's best match. */
   source?: string;
   /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
   run?: number;
+  /** The hours' codes before the sky's took the place of unlikely ones (lib/day-chance): what a day is called goes by them, again and again as it passes. */
+  codes?: Series;
+  /** Up to when (epoch seconds) the hours are the source's own, where the days after have hours of another: Google's. */
+  hoursTo?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
+  /** How deep the place lies below the land around it (lib/valley), kept for the Android background script. */
+  deep?: number;
   /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */
   us?: boolean;
+  /** With "eccc": the city it's for, how far that is from the place, and its page. */
+  city?: { name: string; nameFr?: string; km: number; url: string };
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
   notice?: string;
 }
@@ -177,6 +188,15 @@ export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
   current.time = (raw.current?.time as number) ?? Math.floor(fetchedAt / 1000);
 
   const m = raw.minutely_15;
+  const daily = { time: dTime, ...remap(raw.daily, DAILY_VARS, dTime.length) };
+  // Open-Meteo has midnight as sunrise and sunset where the sun stays down or up all day.
+  dTime.forEach((_, d) => {
+    const [rise, set] = [daily.sunrise[d], daily.sunset[d]];
+    const all = sunAllDay(rise == null || set == null ? daily.daylight[d] : set - rise);
+    if (!all) return;
+    daily.sunrise[d] = daily.sunset[d] = null;
+    daily.daylight[d] = all === "up" ? 86_400 : 0;
+  });
   return {
     lat: raw.latitude,
     lon: raw.longitude,
@@ -186,7 +206,7 @@ export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
     fetchedAt,
     current,
     hourly: { time: hTime, ...remap(raw.hourly, HOURLY_VARS, hTime.length) },
-    daily: { time: dTime, ...remap(raw.daily, DAILY_VARS, dTime.length) },
+    daily,
     minutely15:
       m && Array.isArray(m.time) && Array.isArray(m.precipitation)
         ? { time: m.time as number[], precip: m.precipitation as Series }
@@ -194,12 +214,44 @@ export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
   };
 }
 
+/** Where Open-Meteo itself looks for a square like the place among those around the nearest one. */
+const FAR_M = 100;
+/**
+ * Whether the square an answer to `blendUrl` is for may not have the place's weather: it's open water (which has no
+ * height), or more than 100 m above or below. It would bring its rain or snow, its wind and its highs along: a dam in
+ * Oregon at 210 m got the snow of a slope at 434 m. `height`: the place's, when it's known.
+ */
+export const unlikePlace = (raw: unknown, height?: number | null) => {
+  const ground = (raw as Partial<RawForecast> | null)?.elevation;
+  return ground === 0 || (ground != null && height != null && Math.abs(ground - height) > FAR_M);
+};
+
+/**
+ * An answer to `blendUrl`, with how high its grid square lies: its temperatures are the square's own (lib/us-mix moves them).
+ * `land`: the answer to `blendUrl(…, true)`, asked for where the first is `unlikePlace`. When that is another square, it's
+ * the one taken, without a height, as its temperatures are moved already.
+ */
+export function parseBlend(input: unknown, fetchedAt = trueNow(), land?: unknown): Pick<Forecast, "hourly" | "daily"> & { ground?: number } {
+  const [own, other] = [input, land] as Partial<RawForecast>[];
+  if (other && (other.latitude !== own!.latitude || other.longitude !== own!.longitude)) {
+    const { hourly, daily } = parseForecast(land, fetchedAt);
+    return { hourly, daily };
+  }
+  const { hourly, daily, elevation } = parseForecast(input, fetchedAt);
+  // Without it, nobody could say how far the highs have to be moved.
+  if (typeof elevation !== "number" || !Number.isFinite(elevation)) throw new Error("The National Blend came without its height.");
+  return { hourly, daily, ground: elevation };
+}
+
 /** What the National Blend adds to the best match in the contiguous US (lib/us-mix): about 4 KB. */
 const BLEND_HOURLY = ["temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature", "precipitation", "precipitation_probability", "snowfall", "weather_code", "wind_speed_10m", "wind_gusts_10m"] as const;
 
-export const blendUrl = (lat: number, lon: number) =>
+/** `land`: a square like the place, on land, moved to its height: Open-Meteo's own way. */
+export const blendUrl = (lat: number, lon: number, land = false) =>
   `${FORECAST_URL}?${qs({
     models: "ncep_nbm_conus",
+    // The nearest grid square as it is, not moved to the place's height: that is wrong at night.
+    ...(!land && { elevation: "nan" }),
     latitude: lat.toFixed(4),
     longitude: lon.toFixed(4),
     timezone: "auto",

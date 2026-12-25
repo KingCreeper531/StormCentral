@@ -2,12 +2,12 @@
 
 /**
  * Another site's page, opened without leaving the installed apps: an in-app browser tab on Android
- * (android/.../OutsidePagePlugin.java), a window of the app on Windows and Mac (desktop/outside.mjs). Neither gives
+ * (android/.../OutsidePagePlugin.java), a window of the app on Windows, Mac and Linux (desktop/outside.mjs). Neither gives
  * the page any way into Storm Central. On the web, and in apps from before they could, a link just opens a new tab
  * or the person's browser.
  */
 import { currentLang } from "@/lib/i18n/use-t";
-import { hasNativePlugin } from "@/lib/platform";
+import { hasNativePlugin } from "@/lib/native/app-shell-facts";
 import { desktopBridge } from "./desktop";
 
 interface OutsidePagePlugin {

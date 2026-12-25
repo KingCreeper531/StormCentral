@@ -2,8 +2,10 @@
 
 import { Bell, BellRing } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useOutlineHere } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { useThisDevice } from "@/hooks/use-this-device";
+import { outsideUs } from "@/lib/outside-us";
 import { PERMISSION_EVENT, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";
@@ -15,6 +17,8 @@ import { GITHUB_REPO } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { useAlertsStore } from "@/store/alerts-store";
 import { Button, buttonClass } from "../ui/button";
+import { cn } from "@/lib/utils";
+import { NeedsPlace, useWatchesNowhere } from "../shell/needs-place";
 import { useWatchConfig } from "./alert-checks";
 import { IphoneSteps } from "./iphone-steps";
 
@@ -75,7 +79,17 @@ export function useWarnMe(key: string | null | undefined) {
     window.dispatchEvent(new Event(PERMISSION_EVENT));
     setBusy(false);
   };
-  return { warnMe, test, busy, result, places: cfg ? watchedPlaces(cfg) : [] };
+  useOutlineHere();
+  const all = cfg ? watchedPlaces(cfg) : [];
+  // Our server only watches the National Weather Service.
+  return { warnMe, test, busy, result, places: all.filter((p) => !outsideUs(p)), left: all.filter(outsideUs) };
+}
+
+/** The places it can do nothing for, by name: nobody may count on it there. */
+export function NotFor({ places, className }: { places: readonly { name: string }[]; className?: string }) {
+  const t = useT();
+  if (!places.length) return null;
+  return <p className={cn("font-medium text-ink", className)}>{t("Not for {places}: our server only has U.S. warnings.", { places: places.map((p) => p.name).join("; ") })}</p>;
 }
 
 export function HowToAllow() {
@@ -98,7 +112,7 @@ function testLine(test: PushState["test"], now: number, t: Translator): string |
   return now - test.at < LATE_MS ? t("The test is on its way.") : t("The test hasn't arrived yet. It may still come.");
 }
 
-function Works({ state, places, busy, test, result }: { state: PushState } & Pick<ReturnType<typeof useWarnMe>, "places" | "busy" | "test" | "result">) {
+function Works({ state, places, left, busy, test, result }: { state: PushState } & Pick<ReturnType<typeof useWarnMe>, "places" | "left" | "busy" | "test" | "result">) {
   const t = useT();
   const now = useNow(1000);
   const enabled = useAlertsStore((s) => s.settings.enabled);
@@ -118,13 +132,14 @@ function Works({ state, places, busy, test, result }: { state: PushState } & Pic
         {!enabled
           ? t("Paused, because Notify me is off.")
           : !places.length
-            ? t("Paused: no place is being watched.")
+            ? t(left.length ? "Paused: no place in the U.S. is being watched." : "Paused: no place is being watched.")
             : ready
               ? t("On for {places}.", { places: places.map((p) => p.name).join("; ") })
               : state.problem
                 ? t(PROBLEM[state.problem])
                 : t("Getting ready. This needs a connection.")}
       </p>
+      <NotFor places={left} className="mt-1" />
       {last > 0 && <p className="mt-1">{t("Last contact with our server: {time}.", { time: timeAgo(last, now, t) })}</p>}
       {line && (
         <p className="mt-1" role="status">
@@ -169,7 +184,8 @@ export function ClosedWarnings() {
   const key = usePushOffer(device !== "no");
   const { state } = useWebPush();
   const permission = usePermission();
-  const { warnMe, test, busy, result, places } = useWarnMe(key);
+  const { warnMe, test, busy, result, places, left } = useWarnMe(key);
+  const nowhere = useWatchesNowhere();
   useEffect(() => {
     if (device === "can") void readState();
   }, [device]);
@@ -189,14 +205,14 @@ export function ClosedWarnings() {
       {device === "can" && (
         <>
           {android && !on && <AndroidFirst on={false} />}
-          <p>{t("Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive.")}</p>
+          <p>{t("Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive, and none come while our server is down.")}</p>
           {permission === "denied" ? (
             <div className="mt-2">
               <HowToAllow />
             </div>
           ) : on ? (
             <>
-              <Works state={state} places={places} busy={busy} test={test} result={result} />
+              <Works state={state} places={places} left={left} busy={busy} test={test} result={result} />
               {android && <AndroidFirst on />}
             </>
           ) : (
@@ -209,7 +225,8 @@ export function ClosedWarnings() {
                   {t("Warn me")}
                 </Button>
               )}
-              {places.length > 0 ? <p className="mt-2">{t("For {places}.", { places: places.map((p) => p.name).join("; ") })}</p> : <p className="mt-2">{t("Save a place first, below.")}</p>}
+              {places.length > 0 ? <p className="mt-2">{t("For {places}.", { places: places.map((p) => p.name).join("; ") })}</p> : left.length > 0 ? null : nowhere ? <NeedsPlace className="mt-2" /> : <p className="mt-2">{t("Save a place first, below.")}</p>}
+              <NotFor places={left} className="mt-2" />
             </>
           )}
           {state?.problem === "lost" && key && permission === "granted" && (

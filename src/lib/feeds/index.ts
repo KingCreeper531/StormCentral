@@ -2,7 +2,9 @@ import { addressFeed } from "./address";
 import { alertsFeed } from "./alerts";
 import { autoOutlookFeed } from "./auto-outlook";
 import { buoysFeed } from "./buoys";
-import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
+import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed, aviationNowFeed } from "./aviation";
+import { canadaAlertsFeed } from "./canada-alerts";
+import { canadaFrenchFeed } from "./canada-french";
 import { climateFeed } from "./climate";
 import { floodGaugesFeed } from "./flood-gauges";
 import { forecastRecordFeed } from "./forecast-record";
@@ -32,6 +34,8 @@ import { wildfiresFeed } from "./wildfires";
 export const FEEDS: ReadonlyMap<string, Feed> = new Map(
   [
     alertsFeed,
+    canadaAlertsFeed,
+    canadaFrenchFeed,
     hazardsFeed,
     outlookFeed,
     autoOutlookFeed,
@@ -54,6 +58,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     webcamsFeed,
     buoysFeed,
     aviationMetarsFeed,
+    aviationNowFeed,
     aviationAirportFeed,
     aviationAdvisoriesFeed,
     newsFeed,

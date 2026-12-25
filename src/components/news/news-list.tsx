@@ -36,25 +36,26 @@ export function NewsList() {
   const now = useNow(60_000);
   const [topic, setTopic] = useState<NewsTopic | "all">("all");
   const items = useMemo(() => news.data?.items ?? [], [news.data]);
-  // Only the topics there's news for (plus All), so no filter ever comes up empty.
-  const available = TOPICS.filter((x) => x.id === "all" || items.some((i) => i.topics.includes(x.id as NewsTopic)));
+  // A topic there's no news for can't be chosen. It stays in its place, or the list would move when the news comes in.
+  const empty = (id: string) => id !== "all" && !!news.data && !items.some((i) => i.topics.includes(id as NewsTopic));
   const shown = topic === "all" ? items : items.filter((i) => i.topics.includes(topic));
 
   return (
     <Sections>
       <div className="page-section pt-4">
         <div role="group" aria-label={t("Topics")} className="mb-2 flex flex-wrap gap-1.5">
-          {available.map((x) => {
+          {TOPICS.map((x) => {
             const active = topic === x.id;
             return (
               <button
                 key={x.id}
                 type="button"
                 aria-pressed={active}
+                disabled={empty(x.id)}
                 onClick={() => setTopic(x.id)}
                 className={cn(
                   "min-h-8 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-                  active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
+                  active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 not-disabled:hover:bg-surface-2 not-disabled:hover:text-ink disabled:opacity-45",
                 )}
               >
                 {t(x.label)}
@@ -107,10 +108,11 @@ function NewsCard({ item, now }: { item: NewsItem; now: number }) {
   const topics = item.topics.filter((x) => TOPIC_LABEL[x]).slice(0, 3);
   return (
     <li>
-      <Link href={newsHref(item)} className="group flex items-start gap-4 rounded-[var(--radius-control)] py-4">
-        <div className="min-w-0 flex-1">
-          <p className="note flex items-center gap-x-2.5 max-[17rem]:flex-wrap">
-            <span className="truncate font-semibold">{item.publisher}</span>
+      <Link href={newsHref(item)} className="group flex items-start gap-4 max-[17rem]:flex-wrap rounded-[var(--radius-control)] py-4">
+        {/* With very large text the picture goes under the words. */}
+        <div className="min-w-0 flex-1 wrap-break-word max-[17rem]:basis-full">
+          <p className="note flex flex-wrap items-center gap-x-2.5">
+            <span className="min-w-0 font-semibold">{item.publisher}</span>
             <time dateTime={item.published} className="shrink-0 tabular">
               {timeAgo(when, now, t)}
             </time>

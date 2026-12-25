@@ -1,7 +1,7 @@
 /*
  * Storm Central website: black canvas, flat neutral surfaces, hairlines, one
  * blue accent; color lives in the data and in the app's pictures, not in the
- * chrome. Motion is driven from main.js?v=6f49de2e through
+ * chrome. Motion is driven from main.js?v=d5c16222 through
  * classes and custom properties, and switched off for reduced motion.
  */
 
@@ -2337,10 +2337,17 @@ section[tabindex="-1"]:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 16px;
 }
-/* Four platforms: two by two, rather than three and one left over. */
+/* Two by two, and the web, which has nothing to choose, across both. */
 @media (min-width: 720px) {
   .dl-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dl[data-platform="web"] {
+    grid-column: 1 / -1;
+  }
+  .dl[data-platform="web"] .dl-btn {
+    width: auto;
+    align-self: flex-start;
   }
 }
 .dl {
@@ -2388,6 +2395,21 @@ section[tabindex="-1"]:focus-visible {
 }
 .dl-btn {
   width: 100%;
+}
+.dl-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+.dl-more a {
+  padding: 6px 0;
+  color: var(--ink-2);
+}
+.dl-more a:hover {
+  color: var(--ink);
 }
 .dl-note {
   margin-top: 4px;

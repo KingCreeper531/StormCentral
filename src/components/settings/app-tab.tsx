@@ -9,7 +9,7 @@ import { desktopBridge, type DesktopUpdateStatus } from "@/lib/native/desktop";
 import { GITHUB_REPO } from "@/lib/platform";
 import { UpdateButton } from "../shell/update-button";
 import { Button, buttonClass } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section } from "../ui/section";
 import { DesktopSettings } from "./desktop-settings";
 import { hostSnapshot, type Host } from "./host";
@@ -159,9 +159,11 @@ function UpdatesPanel() {
                 ? t("Version {version} is available. Your settings stay.", { version: check.update.version })
                 : t("Version {version} is available. Install it over this one; your settings stay.", { version: check.update.version })))}
           {check.kind === "download" &&
-            t("Version {version} is available. Open the download and drag Storm Central to Applications to replace this copy; your settings stay.", {
-              version: check.latest ?? "",
-            })}
+            (desktopBridge()?.platform === "linux"
+              ? t("Version {version} is available. Install it over this one; your settings stay.", { version: check.latest ?? "" })
+              : t("Version {version} is available. Open the download and drag Storm Central to Applications to replace this copy; your settings stay.", {
+                  version: check.latest ?? "",
+                }))}
           {check.kind === "error" && t("Couldn't reach GitHub. Check your connection and try again.")}
         </p>
       </div>

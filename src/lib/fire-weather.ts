@@ -66,7 +66,8 @@ export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
       if (t > from - 48 * 3_600_000 && t <= from) before += h.precip[i] ?? 0;
       if (t < from || t >= to) continue;
       const rh = h.rh[i] ?? null;
-      const gust = h.gust10[i] ?? null;
+      // Rain and gusts are of the hour that ends at their time: this one's are the next.
+      const gust = h.gust10[i + 1] ?? null;
       const wind = h.wind10[i] ?? null;
       // Damp air is low whatever the wind; dry air is nothing without it.
       if (rh != null && (rh > 25 || wind != null || gust != null)) {
@@ -74,7 +75,7 @@ export function fireDays(f: Forecast, nowMs: number, days = 3): FireDay[] {
         if (t + 3_600_000 > nowMs) ahead++;
       }
       const temp = h.temp[i] ?? null;
-      rain += h.precip[i] ?? 0;
+      rain += h.precip[i + 1] ?? 0;
       if (rh != null) minRh = minRh == null ? rh : Math.min(minRh, rh);
       if (gust != null) maxGust = maxGust == null ? gust : Math.max(maxGust, gust);
       if (temp != null) maxTemp = maxTemp == null ? temp : Math.max(maxTemp, temp);

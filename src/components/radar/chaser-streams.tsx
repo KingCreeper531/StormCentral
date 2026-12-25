@@ -1,5 +1,6 @@
 "use client";
 
+import type { UseQueryResult } from "@tanstack/react-query";
 import { ExternalLink, MapPin, X } from "lucide-react";
 import { useState } from "react";
 import type { ChaserStreamsResponse, LiveChaserStream } from "@/lib/chaser-streams";
@@ -9,6 +10,7 @@ import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Button, buttonClass } from "../ui/button";
 import { ErrorNote } from "../ui/misc";
+import { useWhyNoAnswer } from "./waits";
 
 const LIVE_PILL = "rounded-[3px] bg-nogo px-1 text-[0.625rem] leading-4 font-bold tracking-wide text-white uppercase";
 
@@ -18,16 +20,12 @@ const LIVE_PILL = "rounded-[3px] bg-nogo px-1 text-[0.625rem] leading-4 font-bol
  * Central; then every chaser channel on the list, to open on YouTube.
  */
 export function ChaserStreams({
-  data,
-  pending,
-  error,
+  streams,
   chaserFor,
   onShowOnMap,
   now,
 }: {
-  data: ChaserStreamsResponse | undefined;
-  pending: boolean;
-  error: unknown;
+  streams: Pick<UseQueryResult<ChaserStreamsResponse>, "data" | "error" | "errorUpdateCount" | "fetchStatus">;
   /** The Storm Central chaser streaming this, when they're sharing their position. */
   chaserFor: (s: LiveChaserStream) => ChaserDto | null;
   onShowOnMap: (c: ChaserDto) => void;
@@ -35,6 +33,9 @@ export function ChaserStreams({
 }) {
   const t = useT();
   const [playing, setPlaying] = useState<string | null>(null);
+  const { data } = streams;
+  const why = useWhyNoAnswer(streams);
+  const error = data ? streams.error : why;
   const live = data?.live ?? [];
   const current = live.find((s) => s.videoId === playing) ?? null;
   const liveNames = new Set(live.map((s) => s.channelName.toLowerCase()));
@@ -46,7 +47,7 @@ export function ChaserStreams({
         <ErrorNote error={error} what="the storm chaser streams" />
       </div>
     );
-  if (pending && !data) return <p className="label px-4 pt-3">{t("Loading")}</p>;
+  if (!data) return <p className="label px-4 pt-3">{t("Loading")}</p>;
 
   return (
     <div className="pb-2">

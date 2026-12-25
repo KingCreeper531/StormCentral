@@ -55,6 +55,7 @@ const out = await runOnce(
       if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
       return res.json();
     },
+    heights: async (name) => readFileSync(`public/valleys/${name}.txt`, "utf8"),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     now: Date.now,
     warn,

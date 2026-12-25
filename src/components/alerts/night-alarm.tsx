@@ -11,7 +11,7 @@ import { nativeAlerts, type NativeNight, type NightProblem } from "@/lib/native/
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 
 /** What Android's settings keep it from, and the name of the page to change that on. */
 const PROBLEM: Record<NightProblem, { says: string; button: string }> = {
@@ -75,7 +75,7 @@ export function NightAlarm({
   /** The names of the saved places: the only ones it rings for. */
   places: string[];
   /** The selected location, to save as the first place. */
-  here: string;
+  here: string | null;
   onNotify: () => void;
   onSettings: (patch: Partial<AlertSettings>) => void;
   onSave: () => void;
@@ -112,7 +112,7 @@ export function NightAlarm({
 
   const ways = [
     !settings.enabled && { id: "notify", silent: true, says: t("Notify me is off, so nothing is checked."), button: t("Turn on Notify me"), press: onNotify },
-    places.length === 0 && { id: "places", silent: true, says: t("It rings only for saved places, not for one you just look at, and none is saved."), button: t("Save {name}", { name: here }), press: onSave },
+    places.length === 0 && { id: "places", silent: true, says: t("It rings only for saved places, not for one you just look at, and none is saved."), button: here ? t("Save {name}", { name: here }) : t("Where are you?"), press: onSave },
     muted.length > 0 && {
       id: "kinds",
       silent: true,

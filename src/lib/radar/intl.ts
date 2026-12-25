@@ -193,7 +193,8 @@ const intersects = (a: readonly number[], b: readonly number[]) => a[0]! < b[2]!
 /** How far back other countries' lists of scans are asked for, to go with a loop of these times. */
 export function intlMinutes(loopTimes: readonly number[]): number {
   const observed = loopTimes.filter(Number.isFinite);
-  return Math.min(250, observed.length > 1 ? Math.ceil((Math.max(...observed) - Math.min(...observed)) / 60_000) + 20 : 60);
+  // In half hours: a loop's span changes by some minutes with every new scan, and each would be another list to wait for.
+  return Math.min(250, observed.length > 1 ? Math.ceil(((Math.max(...observed) - Math.min(...observed)) / 60_000 + 20) / 30) * 30 : 60);
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

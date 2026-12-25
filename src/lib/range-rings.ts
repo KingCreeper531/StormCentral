@@ -10,16 +10,12 @@
  */
 import type { Feature, FeatureCollection } from "geojson";
 import { bearingDeg, compassPoint, destination, haversineKm, type LatLon } from "./geo";
-import { MIN_PATH_KT } from "./storm-path";
+import { MIN_PATH_KT } from "./storm-path-rules";
 import type { DistanceUnit } from "./weather/units";
 
 type LonLat = [number, number];
 
-/** Ring spacing choices, in the person's distance unit. */
-export const RING_STEPS = [10, 25, 50] as const;
-export type RingStep = (typeof RING_STEPS)[number];
-export const DEFAULT_RING_STEP: RingStep = 25;
-export const isRingStep = (v: unknown): v is RingStep => (RING_STEPS as readonly unknown[]).includes(v);
+export { DEFAULT_RING_STEP, isRingStep, RING_STEPS, type RingStep } from "./setting-values";
 
 export const KM_PER_UNIT: Record<DistanceUnit, number> = { mi: 1.609344, km: 1 };
 /** Rings reach about as far as a WSR-88D sees storms (250 mi or km), at most this many. */

@@ -1,5 +1,6 @@
 import type { Level3Product } from "@/lib/pro/nexrad/level3";
 import { azimuthIndex } from "@/lib/pro/nexrad/sweep";
+import { isSick } from "@/lib/radar/sick-radar";
 import { DIRECTIONS } from "./area";
 import { askForecast, type Planes } from "./forecast";
 import { CELLS, DIRS, KMS, echoOf, evidenceOf, gatesOver, cells, likely, meanNear, startOver, type Echo, type Evidence, type Forest, type Look } from "./likely";
@@ -82,7 +83,9 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
   startOver();
   const { scan } = look;
   const beams = [scan, ...higher];
-  const beam = freeBeams(table, beams, scan.heightM);
+  // Of a sick radar no beam is any use.
+  const beam = look.alike && isSick(scan, look.alike) ? new Uint8Array(DIRECTIONS * KMS).fill(NO_BEAM) : freeBeams(table, beams, scan.heightM);
+
   const lowest = echoOf(scan);
   const x = evidenceOf(look, lowest);
 

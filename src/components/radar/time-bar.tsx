@@ -2,14 +2,15 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
-import { frameAt, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
+import { frameAt, frameNow, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
+import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { clockIn, fmtIn } from "@/lib/weather/view";
 import { frameOnScreen, useOwnMap, type OwnMap } from "@/store/own-map-store";
@@ -116,7 +117,7 @@ function frameNote(loop: RadarLoop, now: number, own: OwnMap, t: Translator, arc
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
   if (f.nowcast) return t("our estimate");
-  if (f.forecast) return t("forecast, HRRR model");
+  if (f.forecast) return t("forecast, HRRR");
   return ageOnScreen(f, now, own, t);
 }
 
@@ -143,6 +144,10 @@ function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: 
 
 /** `slim`: a phone's bar beside the play button, without the forecast; `phone`: all of it, once "More" is open. */
 type Size = "wide" | "phone" | "row" | "slim";
+const HOUR_MS = 3_600_000;
+/** So near to "Now", in px to each side, a pointer is on the newest scan. */
+const HOLD_MOUSE = 8;
+const HOLD_FINGER = 16;
 /** In units (--u): the bar's height, the names' top, the track's top and height, the labels' top, the knob's size. */
 const GEOMETRY: Record<Size, { h: number; name: number; top: number; fh: number; axis: number; knob: number }> = {
   wide: { h: 96, name: 12, top: 38, fh: 14, axis: 62, knob: 24 },
@@ -224,7 +229,7 @@ const PART: Record<BarPartKind, { box: string; ready: string; waiting: string }>
 const CORNERS = (parts: readonly BarPart[], i: number) => cn(i === 0 && "rounded-l-full", i === parts.length - 1 && "rounded-r-full");
 
 /** Everything on the bar that stays the same from one frame to the next. */
-const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, gap }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: PlaceZone; loading: string | null; /** Why there is no estimate, the longest first. */ gap: readonly string[] | null }) {
+const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, gap, onNow }: { /** A press on the word "Now". */ onNow: () => void; bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: PlaceZone; loading: string | null; /** Why there is no estimate, the longest first. */ gap: readonly string[] | null }) {
   const t = useT();
   const g = GEOMETRY[size];
   const slim = size === "slim";
@@ -258,14 +263,16 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
         bar.parts.map((p, i) => {
           const room = (bar.parts[i + 1]?.x0 ?? 1) - p.x0;
           const fits = (s: string) => (measure?.(s) ?? s.length * 0.56) + 0.4 < room * em;
+          // On a small phone the words get smaller before one is cut: "our estimate" and "forecast" say that nobody measured it.
+          const small = (s: string, wider = 1) => (size === "phone" && em ? { fontSize: `${Math.max(0.7, Math.min(1, (room * em) / ((measure?.(s) ?? s.length * 0.56) * wider + 0.4))).toFixed(2)}em` } : undefined);
           const when = t(NAMES[p.kind].when);
           const why = p.kind === "estimate" && gap;
           const what = why ? (why.find((w) => fits(size === "phone" ? w : `${when}: ${w}`)) ?? why.at(-1)!) : size === "phone" && !fits(t(NAMES[p.kind].what)) ? t(SLIM[p.kind].at(-1)!) : t(NAMES[p.kind].what);
           const words = `${when}${why ? ":" : ","} ${what}`;
           return (
             <span key={p.kind} className="absolute truncate text-ink-2" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
-              <span className="font-semibold text-ink">{size === "row" && !fits(words) ? (why ? what : t(SLIM[p.kind][0]!)) : when}</span>
-              {size === "phone" ? <span className="block truncate" style={why ? { fontSize: `${Math.max(0.7, Math.min(1, (room * em) / ((measure?.(what) ?? what.length * 0.56) + 0.4))).toFixed(2)}em` } : undefined}>{what}</span> : fits(words) && words.slice(when.length)}
+              <span className="font-semibold text-ink" style={small(when, 1.07)}>{size === "row" && !fits(words) ? (why ? what : t(SLIM[p.kind][0]!)) : when}</span>
+              {size === "phone" ? <span className="block truncate" style={small(what)}>{what}</span> : fits(words) && words.slice(when.length)}
               {size === "wide" && p.kind === "scans" && loading && fits(`${words}   ${loading}`) && <span className="ml-3 tabular">{loading}</span>}
             </span>
           );
@@ -273,7 +280,8 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
       {nowX != null && <span className="absolute z-[1] w-0.5 -translate-x-1/2 bg-ink forced-colors:bg-[CanvasText]" style={{ left: pc(nowX), top: below(g.top - 5), height: u(g.fh + 10) }} />}
       <div ref={ref} className="absolute inset-x-0 h-4 tabular" style={{ top: below(g.axis) }}>
         {labels.map((l) => (
-          <span key={l.key} className={cn("absolute whitespace-nowrap", l.key === "now" ? "font-bold text-ink" : l.key === "estimate" ? "font-medium text-est" : "font-medium text-ink-2")} style={{ left: pc(l.left) }}>
+          // The word is for the mouse and the finger: on the keyboard and for screen readers the bar's keys do the same.
+          <span key={l.key} onClick={l.key === "now" ? onNow : undefined} className={cn("absolute whitespace-nowrap", l.key === "now" ? "pointer-events-auto z-[3] cursor-pointer font-bold text-ink before:absolute before:-inset-x-2 before:top-0 before:-bottom-2.5 before:content-['']" : l.key === "estimate" ? "font-medium text-est" : "font-medium text-ink-2")} style={{ left: pc(l.left) }}>
             {l.text}
           </span>
         ))}
@@ -286,7 +294,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
  * The bar: drag across it or press a place on it; the arrow keys, Home and End move it frame by frame. Every frame of
  * the loop is on it, and nothing that can't be shown.
  */
-export function TimeScale({ size, now, timeZone, className }: { size: Size; now: number; timeZone?: PlaceZone; className?: string }) {
+export function TimeScale({ size, now, timeZone, archived = false, className }: { /** Looking back: every frame is old. */ archived?: boolean; size: Size; now: number; timeZone?: PlaceZone; className?: string }) {
   const t = useT();
   const { loop } = useLoop();
   const { frames, index } = loop;
@@ -299,16 +307,27 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
   const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
   const own = useOwnMap();
-  const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
+  const loading = !loop.offline && !loop.newestOnly && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
   const cell = bar.cells.find((c) => c.i === index);
   const at = cell && (cell.x0 + cell.x1) / 2;
   const shown = frame && bareTime(frameOnScreen(frame, own).time, timeZone, t);
+  // After hours asleep the loop is last night's until the new scans are here, and a time alone doesn't say that.
+  const scan = frames.findLast((f) => !f.forecast && !f.nowcast);
+  const ago = size === "slim" && !archived && scan && frame && now - scan.time >= HOUR_MS ? timeAgo(frameOnScreen(frame, own).time, now, t) : null;
+  const half = shown ? `${(shown.length * 0.3 + (ago ? ago.length * 0.25 + 0.5 : 0)).toFixed(1)}em` : "0px";
+
+  const nowX = xOf(bar, now);
+  const { setIndex } = loop;
+  const toNow = useCallback(() => {
+    const i = frameNow(bar, now);
+    if (i != null) setIndex(i);
+  }, [bar, now, setIndex]);
 
   /** `press`: also onto the frame that's showing, which stops the loop there. */
   const scrubTo = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (r.width <= 0) return;
-    const i = frameAt(bar, (e.clientX - r.left) / r.width);
+    const i = frameAt(bar, (e.clientX - r.left) / r.width, nowX == null ? null : { x: nowX, hold: (e.pointerType === "touch" ? HOLD_FINGER : HOLD_MOUSE) / r.width });
     if (i != null && (press || i !== index)) loop.setIndex(i);
   };
   // The part people can press is 44 px high, more than the track.
@@ -318,7 +337,7 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
   return (
     <div data-chrome className={cn("relative", size === "row" ? "text-[calc(12*var(--u))]" : "text-[calc(13*var(--u))]", "leading-[calc(16*var(--u))]", GROW, className)} style={{ height: below(g.h, 2) }}>
       {n > 0 ? (
-        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} loading={loading} gap={gap} />
+        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} loading={loading} gap={gap} onNow={toNow} />
       ) : (
         <>
           {(size === "slim" || loop.unavailable === "nowhere") && <span className="absolute left-0 font-semibold text-ink" style={{ top: u(g.name) }}>{loop.unavailable === "nowhere" ? t("No radar here") : noTimeLabel(loop, t)}</span>}
@@ -327,7 +346,7 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
       )}
       {gap && <span className="sr-only">{`${t("Our estimate")}: ${gap[0]}`}</span>}
       <div
-        className="absolute inset-x-0 cursor-pointer touch-none rounded-[4px] select-none"
+        className="group/bar absolute inset-x-0 cursor-pointer touch-none select-none outline-none!"
         style={{ top: below(top), height: u(g.top + g.fh + pad - top) }}
         role="slider"
         aria-label={t("Radar frame")}
@@ -358,6 +377,12 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
           if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrubTo(e);
         }}
       >
+        {/* The keyboard's ring goes around the bar itself: around all that can be pressed it ran through the words above and below. */}
+        <span
+          aria-hidden
+          className="absolute inset-x-0 z-[1] rounded-full outline-offset-2 outline-accent group-focus-visible/bar:outline-2 group-focus-visible/bar:outline-solid"
+          style={{ top: u(g.top - top), height: u(g.fh) }}
+        />
         {bar.parts.map((p, i) => (
           <span key={p.kind} aria-hidden className={cn("absolute flex overflow-hidden", CORNERS(bar.parts, i), p.kind === "estimate" && gap ? "border border-dashed border-ink-2/70" : PART[p.kind].box)} style={{ left: pc(p.x0), width: pc(p.x1 - p.x0), top: u(g.top - top), height: u(g.fh) }}>
             {bar.cells.filter((c) => c.kind === p.kind).map((c) => (
@@ -375,8 +400,11 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
       </div>
       {/* Which picture is showing, over the knob: the slim bar has no other place for it. */}
       {size === "slim" && at != null && shown && (
-        <span aria-hidden className="pointer-events-none absolute top-0 -translate-x-1/2" style={{ left: `clamp(${(shown.length * 0.3).toFixed(1)}em, ${pc(at)}, 100% - ${(shown.length * 0.3).toFixed(1)}em)` }}>
-          <FrameTime loop={loop} timeZone={timeZone} className="font-bold" />
+        <span aria-hidden className="pointer-events-none absolute top-0 -translate-x-1/2" style={{ left: `clamp(${half}, ${pc(at)}, 100% - ${half})` }}>
+          <span className="whitespace-nowrap">
+            <FrameTime loop={loop} timeZone={timeZone} className="font-bold" />
+            {ago && <small className="ml-1.5 text-[0.85em] font-medium text-ink-2">{ago}</small>}
+          </span>
         </span>
       )}
     </div>
@@ -406,14 +434,15 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arc
           <PlayButton loop={loop} className="size-[calc(52*var(--u))]" />
           <StepButton loop={loop} by={1} />
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[20.6em]:ml-1">
-            <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
+            {/* What the frame is has a line of its own: beside the time "forecast" and "our estimate" were cut, and they say that nobody measured it. */}
+            <p className="overflow-hidden">
               <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[20.6em]:text-[min(calc(21*var(--u)),23px)] @max-[20.6em]:whitespace-normal" />
-              <span className="truncate tabular @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden">{frameNote(loop, now, own, t, archived, timeZone)}</span>
+              <span className="block tabular @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden">{frameNote(loop, now, own, t, archived, timeZone)}</span>
             </p>
-            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden" />
+            <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(2*var(--u))] pointer-coarse:mt-0 ml-[calc(-9*var(--u))] @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden" />
             <p className="hidden items-center gap-2 @max-[20.6em]:flex pointer-coarse:@max-[22.4em]:flex">
               <SpeedButton speed={speed} onSpeed={onSpeed} className="h-[calc(32*var(--u))] shrink-0 rounded-[var(--radius-control)] bg-surface-3 px-[calc(8*var(--u))] font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
-              <span className="truncate tabular">{frameNote(loop, now, own, t, archived, timeZone)}</span>
+              <span className="min-w-0 break-words tabular">{frameNote(loop, now, own, t, archived, timeZone)}</span>
             </p>
           </div>
         </div>
@@ -442,7 +471,7 @@ export function PhoneTimeBar({
   more,
   onMore,
   row = false,
-}: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; more: boolean; onMore: (open: boolean) => void; row?: boolean }) {
+}: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; more: boolean; /** With the button that was pressed, which stays the last thing in the bar. */ onMore: (open: boolean, button: HTMLElement) => void; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   // With no frame there's nothing it could be the source of. While our own map is up, the line on the map says whose it is.
@@ -475,7 +504,7 @@ export function PhoneTimeBar({
     );
   }
   const toggle = (
-    <button type="button" aria-expanded={more} onClick={() => onMore(!more)} className={cn(GHOST, "px-[calc(9*var(--u))]")}>
+    <button type="button" aria-expanded={more} onClick={(e) => onMore(!more, e.currentTarget)} className={cn(GHOST, "px-[calc(9*var(--u))]")}>
       {more ? t("Less") : t("More")}
     </button>
   );
@@ -494,7 +523,7 @@ export function PhoneTimeBar({
       {/* The same bar and button before and after, so the focus stays where it was. */}
       <div className={cn("flex items-center gap-[calc(12*var(--u))]", more ? "pt-[calc(6*var(--u))]" : "pt-[calc(5*var(--u))]")}>
         {!more && play}
-        <TimeScale key="bar" size={more ? "phone" : "slim"} now={now} timeZone={timeZone} className="min-w-0 flex-1" />
+        <TimeScale key="bar" size={more ? "phone" : "slim"} now={now} timeZone={timeZone} archived={archived} className="min-w-0 flex-1" />
         {toggle}
       </div>
     </div>

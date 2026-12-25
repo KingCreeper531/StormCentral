@@ -1,16 +1,18 @@
-import { environmentManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
+import { environmentManager, focusManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRadarData, type RadarData } from "@/components/radar/use-radar-data";
-import { getJson } from "@/lib/api/http";
+import { getJson, HttpError } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { newestHazards, sameHazards, withOthers } from "@/lib/alerts";
 import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { knownAlerts, onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts, useNationalAlerts } from "./queries";
+import { knownAlerts, qk, useAlertsHere, useLocalAlerts, useNationalAlerts } from "./queries";
+import { onNewAlert } from "./new-alerts";
+import { useAlertText } from "./later-queries";
 import { useOpening, type OpeningModel } from "./use-opening";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn(async () => ({ alerts: [], updated: "" })) }));
@@ -185,8 +187,8 @@ describe("a place whose own list couldn't be had", () => {
 });
 
 describe("an older list from our server", () => {
-  /** What a page shows that asks again and again: `answers` arrive one after the other, 80 seconds apart. */
-  async function shown(scope: "local" | "national", answers: Partial<AlertsResponse>[]): Promise<{ ids: string[]; old?: number }[]> {
+  /** A page that asks for them. */
+  function page(scope: "local" | "national") {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     useAppStore.getInitialState().location = { ...EDGE, name: "Here", source: "gps" };
     const client = new QueryClient();
@@ -197,10 +199,18 @@ describe("an older list from our server", () => {
     };
     renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
     const [query] = client.getQueryCache().findAll({ queryKey: ["alerts", scope] });
+    return {
+      ask: () => client.fetchQuery({ ...(query!.options as Parameters<typeof client.fetchQuery>[0]), staleTime: 0 }) as Promise<AlertsResponse>,
+      has: () => (query!.state.data as AlertsResponse).alerts.map((a) => a.id),
+    };
+  }
+  /** What a page shows that asks again and again: `answers` arrive one after the other, 80 seconds apart. */
+  async function shown(scope: "local" | "national", answers: Partial<AlertsResponse>[]): Promise<{ ids: string[]; old?: number }[]> {
+    const { ask } = page(scope);
     const out = [];
     for (const answer of answers) {
       vi.mocked(getJson).mockImplementationOnce(async () => ({ updated: new Date(Date.now()).toISOString(), ...answer }) as never);
-      const data = (await client.fetchQuery({ ...(query!.options as Parameters<typeof client.fetchQuery>[0]), staleTime: 0 })) as AlertsResponse;
+      const data = await ask();
       out.push({ ids: data.alerts.map((a) => a.id), ...(data.old && { old: data.old }) });
       vi.setSystemTime(Date.now() + 80_000);
     }
@@ -220,6 +230,27 @@ describe("an older list from our server", () => {
     expect(await shown(scope, [warned, { alerts: [], listChanged: at(1) }])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
     // Nothing changed since: the same list again.
     expect(await shown(scope, [warned, warned])).toEqual([{ ids: ["flood"] }, { ids: ["flood"] }]);
+  });
+
+  it.each(["local", "national"] as const)("that came first gives way as soon as the weather service's own is here, and a newer one of ours doesn't (%s)", async (scope) => {
+    /** Our server answers for the weather service, which still says something after it. */
+    async function both(ours: Partial<AlertsResponse>, late: Partial<AlertsResponse>) {
+      let handOver = () => {};
+      const { ask, has } = page(scope);
+      vi.mocked(getJson).mockImplementationOnce((async (_: string, { helpings }: { helpings: { part: (a: object) => void } }) => {
+        handOver = () => helpings.part({ updated: "", ...late });
+        return { updated: "", ...ours };
+      }) as never);
+      await ask();
+      const first = has();
+      handOver();
+      return [first, has()];
+    }
+    expect(await both(none, warned)).toEqual([[], ["flood"]]);
+    // Cancelled between the two.
+    expect(await both(warned, { alerts: [], listChanged: at(1) })).toEqual([["flood"], []]);
+    // The weather service's servers don't always agree: an older one of its own.
+    expect(await both(warned, none)).toEqual([["flood"], ["flood"]]);
   });
 
   it.each([undefined, "", "yesterday"])("can't be told when a list doesn't say when it changed (%s): the last answer counts", async (listChanged) => {
@@ -466,6 +497,52 @@ describe("what the page asks for again by itself", () => {
 
   it("is the place's warnings, every minute on every page: one can come or be cancelled any moment", async () => {
     for (const mode of MODE_IDS) expect([mode, await asked(useLocalAlerts, answer(), 4, mode)]).toEqual([mode, 5]);
+  });
+
+  it("is the place's warnings, sooner after a failure, and at once when the page is looked at again or the connection is back", async () => {
+    vi.stubGlobal("window", {});
+    environmentManager.setIsServer(() => false);
+    vi.useFakeTimers({ now: NOW });
+    Object.assign(useAppStore.getInitialState(), { hydrated: true, location: { ...EDGE, name: "Here", source: "gps" } });
+    let up = false;
+    vi.mocked(getJson).mockClear().mockImplementation(async () => {
+      if (!up) throw new HttpError("no", 403, "/api/alerts");
+      return answer() as never;
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const Page = () => {
+      useLocalAlerts();
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    client.mount();
+    const stop = new QueryObserver(client, client.getQueryCache().getAll()[0]!.options as QueryObserverOptions).subscribe(() => {});
+    const after = async (seconds: number) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    expect([vi.mocked(getJson).mock.calls.length, await after(1)]).toEqual([1, 0]);
+    // Each device has its own time between 22 and 38 seconds.
+    expect(await after(22 - 1)).toBe(0);
+    expect(await after(38 - 22)).toBe(1);
+    const back = async (turn: (on: boolean) => void) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      turn(false);
+      turn(true);
+      await after(0);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    const look = (on: boolean) => focusManager.setFocused(on);
+    const connect = (on: boolean) => onlineManager.setOnline(on);
+    expect([await back(look), await back(connect)]).toEqual([1, 1]);
+    // Answered: back to once a minute, and a look back asks nothing.
+    up = true;
+    expect([await back(look), await back(look), await back(connect), await after(59), await after(2)]).toEqual([1, 0, 0, 0, 1]);
+    stop();
+    client.unmount();
+    client.clear();
+    focusManager.setFocused(undefined);
   });
 
   it("is a spot's own answer, at once when another was asked for since", async () => {

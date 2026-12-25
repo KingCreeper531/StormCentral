@@ -15,6 +15,9 @@ export interface NativeAlertsStatus {
   allowed: boolean;
   batteryUnrestricted: boolean;
   lastRun: number | null;
+  /** What it came to: JSON of codes and numbers (./last-check). Since December 2026. */
+  lastCheck?: string | null;
+  /** The same as an English sentence, from an app before that. */
   lastResult: string | null;
   /** Checks this build runs natively (0.4.5+); missing means warnings, lightning, spotter and briefing. */
   features?: string[];

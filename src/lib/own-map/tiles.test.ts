@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cellPath, coverOf, covers, coversTile, readCurrent, tilePath, type Current } from "./cells";
 import { tileId, writeFile } from "./pmtiles";
 import { ownMapWanted } from "./switch";
-import { HEDGE_MS, LONGEST_MS, OwnTiles, type Setup } from "./tiles";
+import { GIVE_UP_MS, HEDGE_MS, LONGEST_MS, OwnTiles, type Setup } from "./tiles";
 
 const BASE = "https://map.example";
 const CELL = [233, 403] as const;
@@ -42,6 +42,20 @@ function world(how: { own?: (url: string) => Promise<Response> | undefined; cart
 const street = [15, 233 * 32, 403 * 32] as const;
 
 describe("tiles of our own map", () => {
+  it("takes a file that came before it was asked for, once, and asks for one that didn't", async () => {
+    const { asked, setup } = world();
+    const early = new Map<string, Promise<ArrayBuffer | null>>([[tilePath("2026-12", 5, 7, 12), Promise.resolve(Uint8Array.from(gzipSync(words("zoomed out"))).buffer)]]);
+    const own = new OwnTiles({ ...setup, early: (path) => (early.has(path) ? [early.get(path)!, early.delete(path)][0] as Promise<ArrayBuffer> : undefined) });
+    const get = async () => new TextDecoder().decode((await own.get("map", 5, 7, 12)).data);
+    expect(await get()).toBe(new TextDecoder().decode(words("zoomed out")));
+    expect(asked).toEqual(["/current.json"]);
+    await get();
+    expect(asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
+    const failed = world();
+    await new OwnTiles({ ...failed.setup, early: async () => null }).get("map", 5, 7, 12);
+    expect(failed.asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
+  });
+
   it("takes CARTO's for a web page in a tile's place, and doesn't keep it", async () => {
     let page = true;
     const { setup } = world({ own: (u) => (page && !u.endsWith("current.json") ? Promise.resolve(new Response("<!DOCTYPE html>".repeat(2000))) : undefined) });
@@ -236,8 +250,59 @@ describe("when our storage doesn't answer", () => {
     let newer = false;
     await tiles.month();
     newer = true;
+    const notes: string[] = [];
+    const fetch = tiles["setup"].fetch;
+    tiles["setup"].fetch = (url, init) => (notes.push(url), fetch(url, init));
+    // Four at once ask for the new month once, and nobody needs CARTO.
+    expect((await Promise.all(Array.from({ length: 4 }, () => tiles.get("map", 5, 7, 12)))).map((t) => t.from)).toEqual(Array(4).fill("own"));
+    expect(notes.filter((u) => u.endsWith("current.json"))).toHaveLength(1);
+    expect(notes.some((u) => u.includes("carto"))).toBe(false);
+  });
+
+  it("doesn't ask for the month again and again when a file is just missing", async () => {
+    const { asked, setup } = world();
+    const tiles = new OwnTiles(setup);
+    for (let i = 0; i < 3; i++) expect((await tiles.get("map", 5, i, 9)).from).toBe("carto");
+    expect(asked.filter((u) => u === "/current.json")).toHaveLength(2);
+  });
+
+  it("fails when the line hangs, and works again as soon as it does", async () => {
+    let hangs = true;
+    const good = world();
+    const hang = (signal?: AbortSignal | null) => new Promise<never>((_, no) => signal?.addEventListener("abort", () => no(new DOMException("stopped", "AbortError"))));
+    const tiles = new OwnTiles({ ...good.setup, fetch: (url, init) => (hangs ? hang() : good.setup.fetch(url, init)), carto: (signal) => (hangs ? hang(signal) : good.setup.carto()) });
+    const got = [tiles.get("map", 5, 7, 12), tiles.get("map", ...street)].map((t) => t.then(() => "came", () => "failed"));
+    await vi.advanceTimersByTimeAsync(GIVE_UP_MS + 100);
+    expect(await Promise.all(got)).toEqual(["failed", "failed"]);
+    // CARTO was asked a little later, and is given up on as much later.
+    await vi.advanceTimersByTimeAsync(HEDGE_MS + 100);
+    hangs = false;
     expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    await vi.advanceTimersByTimeAsync(60_001);
     expect((await tiles.get("map", 5, 7, 12)).from).toBe("own");
+  });
+
+  it("waits for a large tile on a thin line, as long as it keeps coming", async () => {
+    const whole = words("a large tile");
+    const { setup } = world({ own: () => Promise.reject(new TypeError("gone")), carto: async () => new Response(new ReadableStream({ async pull(c) { await new Promise((r) => setTimeout(r, 5000)); const at = sent++; if (at < whole.length) c.enqueue(whole.slice(at, at + 1)); else c.close(); } })) });
+    let sent = 0;
+    const got = new OwnTiles(setup).get("map", 5, 7, 12);
+    await vi.advanceTimersByTimeAsync(80_000);
+    expect(read((await got).data)).toBe("a large tile");
+  });
+
+  it("asks ours during its rest when CARTO fails or hangs", async () => {
+    for (const carto of [() => Promise.reject(new TypeError("blocked")), () => new Promise<Response>(() => {})]) {
+      let down = true;
+      const { setup } = world({ own: (url) => (down && !url.endsWith("current.json") ? Promise.resolve(new Response(null, { status: 429 })) : undefined), carto: () => (down ? Promise.resolve(new Response(words("carto's"))) : carto()) });
+      const tiles = new OwnTiles(setup);
+      for (let i = 0; i < 3; i++) await tiles.get("map", ...street);
+      down = false;
+      const got = tiles.get("map", ...street);
+      await vi.advanceTimersByTimeAsync(HEDGE_MS + 100);
+      expect((await got).from).toBe("own");
+      expect((await tiles.get("map", 5, 7, 12)).from).toBe("own");
+    }
   });
 
   it("stops asking for a tile nobody needs anymore, and doesn't count that as a failure", async () => {
@@ -271,10 +336,10 @@ describe("which squares there are", () => {
 });
 
 describe("the switch", () => {
-  it("is off until somebody turns it on here or it's on for all", () => {
+  it("is on for all unless somebody turns it off here, and off for all is off", () => {
     expect(ownMapWanted("", null, false).on).toBe(false);
-    expect(ownMapWanted("?ownmap=on", null, false)).toEqual({ on: true, save: "on" });
-    expect(ownMapWanted("?mode=radar", "on", false)).toEqual({ on: true, save: null });
+    expect(ownMapWanted("?ownmap=on", "off", true)).toEqual({ on: true, save: "on" });
+    expect(ownMapWanted("?mode=radar", "on", false)).toEqual({ on: false, save: null });
     expect(ownMapWanted("?ownmap=yes", null, false)).toEqual({ on: false, save: null });
     expect(ownMapWanted("", null, true).on).toBe(true);
     expect(ownMapWanted("", "off", true).on).toBe(false);

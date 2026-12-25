@@ -1,6 +1,7 @@
 import type { LatLon } from "../geo";
+import { FLIGHTS, type Flights } from "./flights";
 import { cellOf, CELLS, KIND, type Kind, type PlaceList, WORD } from "./format";
-import { fold, spellOut } from "./text";
+import { fold, nameKey, spellOut } from "./text";
 
 /** A place as the search shows it (Place in lib/api/open-meteo). */
 export interface FoundPlace {
@@ -30,6 +31,14 @@ const OTHER_NAME_BEGUN = -75;
 const FAR_BIGGER = 70;
 /** Three or four letters that are an airport's code, and no town's name: "LAX". */
 const AIRPORT_CODE = 60;
+/**
+ * The code of an American airport with scheduled flights (flights.ts) counts as much as a town of 10,000 people by that
+ * name, however small the airport: it comes first, or right behind a town of exactly that name that is bigger or next door.
+ * "ORD" is O'Hare and not Ord, Nebraska, except to somebody within some 70 km of Ord; "Katy" is the town in Texas.
+ */
+const FLIGHTS_CODE = 120;
+/** How far the FAA's position may be from the list's for the airport with that code. */
+const CODED_KM = 3;
 /** A town of a hundred people. */
 const TOWN = 60;
 const NAME_END = -55;
@@ -45,6 +54,25 @@ const BY_CITY = 60;
 const BY_CITY_KM = 40;
 /** "Denver airport": the word says what is meant. */
 const OF_KIND = 40;
+/**
+ * And then the airport is meant that people fly from, not the one most is written about: with scheduled flights an
+ * airport weighs this, and 12 for every tenfold in passengers. Around a city, one without weighs less than any with.
+ */
+const FLOWN_FROM = 130;
+const PER_TENFOLD = 12;
+/** One with the city's name goes before a neighbour's, however big: "Newark airport" isn't JFK. */
+const CALLED_SO = 60;
+/** A town's own field, where nobody flies from the town: before any with flights elsewhere, but not before another town's of the name next door. */
+const OWN_FIELD = 122;
+/** Whoever types a city of this weight (200,000 people) and "airport" is nearly always asking about a flight: "Arlington airport" is Dallas/Fort Worth, and Arlington's own field second. */
+const FLIGHT_MEANT = 159;
+/** Fields anybody may land on have these names or weigh this much. The rest are mostly private strips: in a small town one may be the field all the same, in a city it isn't. */
+const OPEN = /\b(?:Municipal|Regional|County|Executive|City|Metropolitan|International|Memorial)\b/;
+const KNOWN_FIELD = 60;
+const BASE = /\b(?:Air (?:National Guard|Force|Reserve)|Space Force|Naval|Army|Marine Corps|Joint Reserve|Coast Guard)\b/;
+/** An airport this near (km) the middle of a town of 10,000 people is in it; in a city of a million it may be 12 km further out. */
+const IN_TOWN_KM = 5;
+const WIDER_KM = 0.2;
 /** Next door, in the same part of the country, in the same country. */
 const nearness = (km: number) => 95 * Math.exp(-km / 45) + 20 * Math.exp(-km / 800);
 /** Nobody says from where they ask; most are in the United States. */
@@ -76,8 +104,11 @@ interface Wish {
   bonus: number;
   regions?: Set<number>;
   countries?: Set<string>;
-  around?: LatLon & { km: number };
+  /** Around a city: the middle, how far, its country and its name, how far (km) it reaches itself, and whether it has 200,000 people. */
+  around?: LatLon & { km: number; cc: string; name: string; wide: number; big: boolean };
   kind?: Kind;
+  /** The towns of the name in `text`, where an airport is asked for. */
+  homes?: LatLon[];
   /** Only the whole name: "West Hartford" isn't West Springfield near Hartford, "Los Angeles" not Los Angeles County. */
   whole?: boolean;
 }
@@ -134,6 +165,11 @@ export function placeSearch(list: PlaceList) {
   head.regions.forEach((r, i) => {
     for (const w of r.words) regionWords.set(w, [...(regionWords.get(w) ?? []), i]);
   });
+  // Two letters that are Canada's too: "Tijuana BC".
+  for (const [short, name] of [["bc", "Baja California"], ["bcs", "Baja California Sur"]] as const) {
+    const i = head.regions.findIndex((r) => r.cc === "MX" && r.name === name);
+    if (i > 0) regionWords.set(short, [...(regionWords.get(short) ?? []), i]);
+  }
   const countryWords = new Map<string, string[]>();
   for (const [cc, c] of Object.entries(head.countries)) for (const w of c.words) countryWords.set(w, [...(countryWords.get(w) ?? []), cc]);
   /** The states whose names people begin to type behind a town's. */
@@ -168,8 +204,10 @@ export function placeSearch(list: PlaceList) {
 
   /* ---------- What was typed, read every way that makes sense ---------- */
 
-  /** The biggest city of exactly this name, of 50,000 people or more. */
-  function city(name: string): (LatLon & { km: number }) | null {
+  /** The biggest city of exactly this name, of 50,000 people or more, or in these states and countries of a thousand. */
+  function city(name: string, where?: Pick<Wish, "regions" | "countries">): Wish["around"] | null {
+    const least = where ? KNOWN : 140;
+    const there = (p: number) => !where || !!where.regions?.has(region(p)) || !!where.countries?.has(head.regions[region(p)]!.cc);
     const key = utf8.encode(spellOut(name));
     let best = -1;
     const start = bound(key, false);
@@ -177,9 +215,9 @@ export function placeSearch(list: PlaceList) {
     if (start < to) reader.open(start);
     for (let i = start; i < to && reader.length === key.length; i++, i < to && reader.next()) {
       const p = wordPlace(i);
-      if (kind[p] === KIND.place && weight[p]! >= 140 && (best < 0 || weight[p]! > weight[best]!)) best = p;
+      if (kind[p] === KIND.place && weight[p]! >= least && there(p) && (best < 0 || weight[p]! > weight[best]!)) best = p;
     }
-    return best < 0 ? null : { ...at(best), km: BY_CITY_KM };
+    return best < 0 ? null : { ...at(best), km: BY_CITY_KM, cc: head.regions[region(best)]!.cc, name, wide: IN_TOWN_KM + WIDER_KM * Math.max(0, weight[best]! - SURE), big: weight[best]! >= FLIGHT_MEANT };
   }
 
   function readings(typed: string, comma: number): Wish[] {
@@ -198,6 +236,23 @@ export function placeSearch(list: PlaceList) {
       add(airport, { bonus: OF_KIND, kind: KIND.airport });
       const around = city(airport);
       if (around) out.push({ text: "", bonus: OF_KIND, kind: KIND.airport, around });
+    }
+    // "portland airport me", "portland me airport": the state is said of the city, so it's the one there whose airport is meant.
+    const [, name, after] = /^(.+?) (?:(?:international|intl) )?(?:airport|airfield)(?: (.+))?$/.exec(typed) ?? [];
+    // "West Virginia airport" is no town called West.
+    if (name && (after || !regionWords.has(name))) {
+      const bits = name.split(" ");
+      const splits = after ? [[name, after] as const] : [1, 2, 3].filter((k) => k < bits.length).map((k) => [bits.slice(0, -k).join(" "), bits.slice(-k).join(" ")] as const);
+      for (const [town, where] of splits) {
+        const r = regionsFor(where);
+        if (!r || (r.begun && !after)) continue;
+        const { regions, countries } = r;
+        const bonus = OF_KIND + (r.begun ? IN_REGION_BEGUN : IN_REGION);
+        add(town, { bonus, kind: KIND.airport, regions, countries });
+        const around = city(town, r);
+        // Cincinnati's is in Kentucky and Washington's in Virginia: the city has to be in the state, not its airport.
+        if (around) out.push({ text: "", bonus, kind: KIND.airport, around });
+      }
     }
     let words = typed.split(" ");
     let abroad: Set<string> | undefined;
@@ -224,13 +279,35 @@ export function placeSearch(list: PlaceList) {
     return out;
   }
 
+  /** What each American airport with scheduled flights weighs when an airport is asked for. Worked out when the first is. */
+  let flown: Map<number, number> | undefined;
+  function flownFrom(): Map<number, number> {
+    if (!flown) {
+      flown = new Map();
+      for (const flights of new Set(FLIGHTS.values())) {
+        const { airport } = byCode(flights.code.toLowerCase(), flights);
+        if (airport !== undefined) flown.set(airport, FLOWN_FROM + PER_TENFOLD * Math.log10(Math.max(1, flights.passengers)));
+      }
+    }
+    return flown;
+  }
+
   /* ---------- Looking ---------- */
 
   /** Kept from search to search, as making one each time costs more memory than the list. */
   const atMost = new Float32Array(CELLS);
 
-  return function search(query: string, near?: LatLon | null, limit = 8): FoundPlace[] {
-    const zip = /(?:^|\s)(\d{5})(?:-?\d{4})?$/.exec(query.trim());
+  return { search, townWeight };
+
+  /** How much the biggest town of exactly this name weighs, 0 without one. */
+  function townWeight(query: string): number {
+    const key = utf8.encode(nameKey(query));
+    const to = bound(key, true);
+    return Math.max(0, ...townsCalled(key, bound(key, false), to).map((p) => weight[p]!));
+  }
+
+  function search(query: string, near?: LatLon | null, limit = 8): FoundPlace[] {
+    const zip = /(?:^|\s)(\d{5})(?:[- ]?\d{4})?$/.exec(query.trim());
     if (zip) return zips(Number(zip[1]), 1);
     if (/^\d{3,4}$/.test(query.trim())) return begunZips(query.trim(), limit, near);
     const folded = fold(query.slice(0, 80));
@@ -278,31 +355,38 @@ export function placeSearch(list: PlaceList) {
       }
       return true;
     };
+    /** What it counts to be where the search is made from. */
+    const here = (p: LatLon, cc: string) => (near ? nearness(roughKm(near, p.lat, p.lon)) + (cc === home ? SAME_COUNTRY : 0) : cc === "US" ? MOSTLY_US : 0);
     const consider = (place: number, wish: Wish, match: number): boolean => {
-      const plain = weight[place]! + wish.bonus + match;
+      const flights = wish.kind === KIND.airport ? flownFrom().get(place) : undefined;
+      const homes = flights && match > 0 ? wish.homes : undefined;
+      // San José's is called after a Norman, too: the name counts where a town has it.
+      const calledSo = !!homes?.some((h) => roughKm(h, at(place).lat, at(place).lon) <= BY_CITY_KM);
+      const plain = (flights ? flights + (calledSo ? CALLED_SO : 0) : weight[place]!) + wish.bonus + match;
       if (plain + MOST_NEAR <= least || (near && plain + SAME_COUNTRY + nearnessIn(cellAt[place]!) <= least) || !fits(place, wish)) return false;
-      let score = plain;
-      if (near) {
-        const p = at(place);
-        score += nearness(roughKm(near, p.lat, p.lon));
-        if (head.regions[region(place)]!.cc === home) score += SAME_COUNTRY;
-      } else if (head.regions[region(place)]!.cc === "US") score += MOSTLY_US;
-      note(place, score);
+      note(place, plain + here(at(place), head.regions[region(place)]!.cc));
       return true;
     };
 
     const wishes = readings(typed, comma);
+    // Now, as working it out moves the one reader, which the search is in the middle of later on.
+    if (wishes.some((w) => w.kind === KIND.airport)) flownFrom();
     /** All that was typed is one known place's name: "Lake Michigan" isn't Lake in Michigan, nor "West Virginia" a West something in Virginia. The first reading, so known before the others. */
     let whole = false;
     for (const wish of wishes) {
       if (!wish.text) {
-        // Any of the kind around a city ("Atlanta airport").
-        sure = aroundCity(wish, consider) || sure;
+        // Any of the kind around a city ("Atlanta airport"). All are as near as the city is: it was asked for, not the nearest of them.
+        for (const [place, weighs] of ofCity(wish.around!)) {
+          if (!fits(place, wish)) continue;
+          note(place, weighs + wish.bonus + WHOLE + here(wish.around!, wish.around!.cc));
+          sure = true;
+        }
         continue;
       }
       const key = utf8.encode(wish.text);
       const to = bound(key, true);
       const start = bound(key, false);
+      if (wish.kind === KIND.airport) wish.homes = townsCalled(key, start, to).map(at);
       /** How much the biggest town of exactly this name weighs. */
       let town = 0;
       if (start < to) reader.open(start);
@@ -346,18 +430,96 @@ export function placeSearch(list: PlaceList) {
         if (found) break;
       }
     }
-    return shown([...best].sort((a, b) => b[1] - a[1]), limit);
-  };
+    const sorted = [...best].sort((a, b) => b[1] - a[1]);
+    const flights = FLIGHTS.get(typed);
+    if (!flights) return shown(sorted, limit);
+    const { airport, towns } = byCode(typed, flights);
+    if (airport === undefined) return shown(sorted, limit);
+    const [town] = towns.map((p): [number, number] => [p, weight[p]! + here(at(p), head.regions[region(p)]!.cc)]).sort((a, b) => b[1] - a[1]);
+    const before = town && town[1] > FLIGHTS_CODE + here(flights, "US") ? [town] : [];
+    const rest = sorted.filter(([p]) => p !== airport && p !== before[0]?.[0]);
+    const found = shown([[airport, 0]], 1)[0]!;
+    const others = shown([...before, ...rest], limit - 1);
+    return [...others.slice(0, before.length), found, ...others.slice(before.length)];
+  }
 
-  function aroundCity(wish: Wish, consider: (place: number, wish: Wish, match: number) => boolean) {
-    const { lat, lon } = wish.around!;
-    let found = false;
+  /** The towns of exactly this name, among the words from `start` to `to`. */
+  function townsCalled(key: Uint8Array, start: number, to: number): number[] {
+    const towns: number[] = [];
+    if (start < to) reader.open(start);
+    for (let i = start; i < to && reader.length === key.length; i++, i < to && reader.next()) if (wordHow[i] === WORD.name && kind[wordPlace(i)]! <= KIND.part) towns.push(wordPlace(i));
+    return towns;
+  }
+
+  /** The airport of a code in the list, if it's there, and the towns whose name is spelled like it. */
+  function byCode(typed: string, flights: Flights): { airport?: number; towns: number[] } {
+    const key = utf8.encode(typed);
+    const towns: number[] = [];
+    let airport: number | undefined;
+    let least = CODED_KM;
+    const to = bound(key, true);
+    const start = bound(key, false);
+    if (start < to) reader.open(start);
+    for (let i = start; i < to && reader.length === key.length; i++, i < to && reader.next()) {
+      const p = wordPlace(i);
+      if (kind[p] === KIND.airport) {
+        // Others abroad have some of the codes, too.
+        const q = at(p);
+        const km = roughKm(flights, q.lat, q.lon);
+        if (km < least) {
+          least = km;
+          airport = p;
+        }
+      } else if (wordHow[i] === WORD.name && kind[p]! <= KIND.part) towns.push(p);
+    }
+    return { airport, towns };
+  }
+
+  /**
+   * The airports around a city, and what each weighs. Where people fly from the city itself, by its passengers. A town
+   * without flights has its own field first ("Norman airport"), then the nearest with flights.
+   */
+  function ofCity(city: NonNullable<Wish["around"]>): [place: number, weighs: number][] {
+    const called = ` ${spellOut(city.name)} `;
+    const found: { place: number; km: number; flights?: number; named: boolean; open: boolean; own: boolean }[] = [];
     for (let y = -1; y <= 1; y++)
       for (let x = -1; x <= 1; x++) {
-        const c = cellOf(lat + y, lon + x);
-        for (let p = cells[c]!; p < cells[c + 1]!; p++) if (kind[p] === wish.kind && consider(p, wish, WHOLE)) found = true;
+        const c = cellOf(city.lat + y, city.lon + x);
+        for (let place = cells[c]!; place < cells[c + 1]!; place++) {
+          if (kind[place] !== KIND.airport) continue;
+          const p = inCell(c, list.lat(place), list.lon(place));
+          const km = roughKm(city, p.lat, p.lon);
+          if (km > city.km) continue;
+          const named = ` ${nameKey(nameOf(place))} `.includes(called);
+          const flights = flownFrom().get(place);
+          const open = weight[place]! >= KNOWN_FIELD || OPEN.test(nameOf(place));
+          // Nobody lands at a base, and a field beside the next town is that one's: Fullerton's isn't Anaheim's.
+          const own = flights ? named || km <= city.wide : (open || city.wide === IN_TOWN_KM) && !BASE.test(nameOf(place)) && (named || (km <= city.wide && !nearerTown(p, km)));
+          found.push({ place, km, flights, named, open, own });
+        }
       }
-    return found;
+    const flownHere = city.cc !== "US" || !found.some((a) => a.own) || found.some((a) => a.flights && a.own);
+    const byFlights = (flights: number, named: boolean) => flights + (named ? CALLED_SO : 0);
+    const first = city.big ? Math.max(0, ...found.map((a) => (a.flights ? byFlights(a.flights, a.named) : 0))) : 0;
+    return found.map(({ place, km, flights, named, open, own }) => {
+      // Of an airport over the border from one of our cities it isn't known here whether people fly from it: Laredo's own comes first.
+      const known = city.cc === "US" ? Math.min(weight[place]!, FLOWN_FROM - 1) : weight[place]!;
+      if (!flownHere && first && own) return [place, first - 1 + known / 1000];
+      if (flownHere || first) return [place, flights ? byFlights(flights, named) : known];
+      if (flights) return [place, OWN_FIELD - 1 - km]; // at least 69, more than what follows
+      return [place, own ? OWN_FIELD + (known + (named ? 60 : 0) + (open ? 40 : 0) - 2 * km) / 8 : known / 2.5];
+    });
+  }
+
+  /** Whether a town of 10,000 people or more is nearer than `km`. */
+  function nearerTown(p: LatLon, km: number): boolean {
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        const c = cellOf(p.lat + y, p.lon + x);
+        // The biggest are first in each square.
+        for (let i = cells[c]!; i < cells[c + 1]! && weight[i]! >= SURE; i++) if (kind[i] === KIND.place && roughKm(p, inCell(c, list.lat(i), list.lon(i)).lat, inCell(c, list.lat(i), list.lon(i)).lon) < km - 0.1) return true;
+      }
+    return false;
   }
 
   /** The country of the nearest town. */

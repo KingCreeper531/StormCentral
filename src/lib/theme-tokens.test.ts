@@ -128,6 +128,10 @@ describe.each(THEMES)("%s", (_name, vars) => {
     expect(contrast(get(mark), get(ground))).toBeGreaterThanOrEqual(3);
   });
 
+  it("red reads as text on the page's panels: Storm history names tornado warnings in it", () => {
+    expect(contrast(get("nogo"), get("surface-1"))).toBeGreaterThanOrEqual(4.5);
+  });
+
   // Inside `on-frame`, `on-frame-2` and `on-sky` the ordinary tokens point at the frame's colours.
   it.each(["on-frame", "on-frame-2", "on-sky"])("%s: text and status colours read on each of its surfaces", (utility) => {
     const own = block(`@utility ${utility}`);

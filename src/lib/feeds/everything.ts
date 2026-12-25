@@ -2,8 +2,8 @@
  * What stands in for a place's own list of alerts when the weather service refuses the question (`placeList`, which
  * feeds/alerts.ts asks). Only our server needs it, so it isn't in the code every page starts with.
  */
-import { knownAbroad } from "../abroad";
-import { inNationalList, normalizeAlerts, type RawAlertFeature } from "../alerts";
+import { knownAbroad } from "../abroad-words";
+import { inNationalList, readable, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { hearList } from "../device-clock";
@@ -17,7 +17,7 @@ import { crowded, featuresOf, upstreamJson } from "./upstream";
 interface Everything {
   list: AlertsResponse;
   byZone: Map<string, WeatherAlert[]>;
-  /** Whether each of them says where it is. One that doesn't could be anywhere. */
+  /** Whether each of them says where it is. One that doesn't could be anywhere, and so could one that can't be read. */
   placed: boolean;
 }
 /** After the service refused a question (429, 403), none of its kind is asked for this long: each would make the refusing last longer. */
@@ -62,13 +62,13 @@ const everything = (): Promise<Everything> =>
     const raw = await listGate(() => upstreamJson<{ features?: RawAlertFeature[]; updated?: string; pagination?: { next?: string } }>(`${NWS}?status=actual&message_type=alert,update`, { headers: HEADERS, timeoutMs: 20_000 }));
     if (raw.pagination?.next) throw new Error("not the whole list of alerts");
     hearList(raw.updated);
-    const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated));
-    const zones = new Map(featuresOf(raw).map((f) => [f.properties.id, f.properties.affectedZones]));
+    const { alerts, unread } = readAlerts(featuresOf(raw), listNow(raw.updated));
+    const zones = new Map(featuresOf(raw).flatMap((f) => { const p = readable(f)?.properties; return p ? [[p.id, p.affectedZones] as const] : []; }));
     // Something is always out somewhere.
     if (!alerts.length) throw new Error("not the whole list of alerts");
     const byZone = new Map<string, WeatherAlert[]>();
     for (const a of alerts) if (!a.geometry) for (const z of zones.get(a.id) ?? []) byZone.set(z, [...(byZone.get(z) ?? []), a]);
-    return { list: fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }), byZone, placed: alerts.every((a) => a.geometry || zones.get(a.id)?.length) };
+    return { list: fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }), byZone, placed: !unread.length && alerts.every((a) => a.geometry || zones.get(a.id)?.length) };
   }, { ...STALE, behindMs: 60_000 });
 
 /** The map's outlines are simplified, by some 400 m: this close to the edge one doesn't tell. */

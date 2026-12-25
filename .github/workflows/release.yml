@@ -1,13 +1,14 @@
-# Builds the Windows installer, the Mac app and the Android APK, and publishes
+# Builds the Windows installer, the Mac app, the Linux apps and the Android APK, and publishes
 # them as a GitHub release. Installed apps update from the latest release:
 #   - Windows: electron-updater reads latest.yml and installs in the background.
 #   - macOS: the app checks the latest release and offers the new .dmg (it's
 #     ad-hoc signed, without an Apple Developer ID, so it can't install updates).
+#   - Linux: the AppImage updates itself (latest-linux.yml, latest-linux-arm64.yml), the .deb says that there's a new version.
 #   - Android: the app checks the latest release and offers the new APK.
 #
 # A tag that matches package.json's "version" (v0.2.0), or a manual run with
 # "publish" on, publishes. A pull request that touches the packaging builds the
-# Windows and Android apps without publishing. The Mac app is built for releases
+# Windows, Linux and Android apps without publishing. The Mac app is built for releases
 # and manual runs only: GitHub often has no Mac free, and a run whose Mac job
 # gets dropped counts as failed.
 #
@@ -35,6 +36,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - "scripts/build-native.mjs"
+      - "scripts/fake-tray.py"
+      - "scripts/try-linux-app.mjs"
   workflow_dispatch:
     inputs:
       publish:
@@ -60,6 +63,8 @@ env:
   STORMCENTRAL_URL: ${{ vars.STORMCENTRAL_URL || 'https://app.stormcentralwx.com' }}
   # The Pro data server built into the apps (pro-server/); empty means Storm Central's own.
   NEXT_PUBLIC_PRO_SERVER: ${{ vars.PRO_SERVER_URL }}
+  # "off" puts CARTO's background map back for everybody (.env.example).
+  NEXT_PUBLIC_OWN_MAP: ${{ vars.NEXT_PUBLIC_OWN_MAP }}
 
 jobs:
   check:
@@ -220,6 +225,118 @@ jobs:
           if-no-files-found: error
           path: dist/desktop/StormCentral-*.dmg
 
+  linux:
+    name: Linux app (${{ matrix.name }})
+    needs: check
+    strategy:
+      # Each on a computer of its kind: the server's native database module and the app are built and tried there.
+      fail-fast: false
+      matrix:
+        include:
+          - { name: x86-64, runner: ubuntu-24.04, appimage: x86_64, deb: amd64, feed: latest-linux.yml }
+          - { name: ARM64, runner: ubuntu-24.04-arm, appimage: arm64, deb: arm64, feed: latest-linux-arm64.yml }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      OUT: dist/desktop
+      TRIED: ${{ github.workspace }}/dist/tried
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - name: A screen, a window manager and a tray to try it with
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb openbox wmctrl x11-utils dbus dbus-x11 python3-dbus python3-gi desktop-file-utils fuse3
+      - run: npm ci
+      - run: npm ci --prefix desktop
+      - name: Build the app's own server
+        env:
+          STORMCENTRAL_URL: ""
+        run: node scripts/build-native.mjs desktop
+      - name: Package
+        # Released apps open the hosted site and leave the server out, like the Mac app. One with its own server is made
+        # beside them, to try that on this processor too.
+        run: |
+          npx electron-builder --config electron-builder.config.mjs --linux --publish never
+          STORMCENTRAL_URL= npx electron-builder --config electron-builder.config.mjs --linux dir --publish never -c.directories.output=dist/desktop-local
+          ls -la "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check the files
+        run: |
+          deb="$OUT/StormCentral-$VERSION-linux-${{ matrix.deb }}.deb"
+          app="$OUT/StormCentral-$VERSION-linux-${{ matrix.appimage }}.AppImage"
+          test -s "$deb" && test -x "$app" && test -s "$OUT/${{ matrix.feed }}"
+          grep -q "$(basename "$app")" "$OUT/${{ matrix.feed }}"
+          dpkg-deb -I "$deb"
+          test "$(dpkg-deb -f "$deb" Architecture)" = "${{ matrix.deb }}"
+          dpkg-deb -c "$deb" > "$RUNNER_TEMP/files"
+          for not in AppRun /resources/server/; do
+            if grep -q "$not" "$RUNNER_TEMP/files"; then echo "::error::The .deb has $not in it"; exit 1; fi
+          done
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$app" --appimage-extract > /dev/null)
+          x="$RUNNER_TEMP/squashfs-root"
+          desktop-file-validate "$x/storm-central.desktop"
+          cmp "$x/AppRun" desktop/resources/linux/AppRun || { echo "::error::The AppImage starts with electron-builder's script, which drops the sandbox"; exit 1; }
+          if [ -e "$x/resources/package-type" ] || [ -e "$x/resources/server" ]; then echo "::error::The AppImage has files of the .deb or the server"; exit 1; fi
+          file "$x/storm-central"
+      - name: Install the .deb and try it
+        # As Ubuntu 24.04 comes: only programs with an AppArmor profile get the browser's sandbox, and the .deb brings one.
+        run: |
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          sudo apt-get install -y "./$OUT/StormCentral-$VERSION-linux-${{ matrix.deb }}.deb"
+          test -e /etc/apparmor.d/storm-central
+          desktop-file-validate /usr/share/applications/storm-central.desktop
+          test "$(xdg-mime query default x-scheme-handler/stormcentral)" = storm-central.desktop
+          try="node scripts/try-linux-app.mjs --app /usr/bin/storm-central"
+          echo "::group::On a desktop without a tray"
+          xvfb-run -a dbus-run-session -- $try --out "$TRIED/deb"
+          echo "::endgroup::"
+          echo "::group::With a tray"
+          xvfb-run -a dbus-run-session -- bash -c "openbox & /usr/bin/python3 scripts/fake-tray.py $RUNNER_TEMP/icons & sleep 2; $try --tray --out $TRIED/deb-tray; code=\$?; kill %1 %2; exit \$code"
+          test -s "$RUNNER_TEMP/icons"
+          echo "::endgroup::"
+          echo "::group::At login, where the tray comes after the app"
+          xvfb-run -a dbus-run-session -- bash -c "openbox & (sleep 6; exec /usr/bin/python3 scripts/fake-tray.py $RUNNER_TEMP/icons) & $try --tray --hidden --out $TRIED/deb-login; code=\$?; kill %1 %2; exit \$code"
+          echo "::endgroup::"
+      - name: The AppImage says why it can't start without a sandbox
+        run: |
+          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2> /dev/null)" != 1 ]; then echo "This system allows it."; exit 0; fi
+          code=0
+          said=$(timeout 60 xvfb-run -a dbus-run-session -- "$OUT/StormCentral-$VERSION-linux-${{ matrix.appimage }}.AppImage" 2>&1) || code=$?
+          echo "$said" | tail -8
+          [ "$code" = 1 ] && grep -q "install the .deb file instead" <<< "$said"
+      - name: Try the AppImage, and the app with its own server
+        # As on Fedora, Arch and others, which let every program have it.
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          xvfb-run -a dbus-run-session -- node scripts/try-linux-app.mjs --app "$PWD/$OUT/StormCentral-$VERSION-linux-${{ matrix.appimage }}.AppImage" --out "$TRIED/appimage"
+          xvfb-run -a dbus-run-session -- node scripts/try-linux-app.mjs --local --app "$PWD"/dist/desktop-local/linux*-unpacked/storm-central --out "$TRIED/own-server"
+      - name: Take the .deb off again
+        run: |
+          sudo apt-get remove -y storm-central
+          test ! -e /opt/StormCentral && test ! -e /etc/apparmor.d/storm-central
+      - name: Pictures and logs of what was tried
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: tried-linux-${{ matrix.appimage }}
+          if-no-files-found: ignore
+          path: dist/tried
+      - uses: actions/upload-artifact@v6
+        with:
+          name: linux-${{ matrix.appimage }}
+          if-no-files-found: error
+          path: |
+            dist/desktop/StormCentral-*-linux-*.AppImage
+            dist/desktop/StormCentral-*-linux-*.deb
+            dist/desktop/${{ matrix.feed }}
+
   android:
     name: Android APK
     needs: check
@@ -275,9 +392,9 @@ jobs:
 
   release:
     name: Publish release
-    needs: [check, windows, mac, android]
-    # Windows and Android don't wait for the Mac app: GitHub sometimes has no Mac free and drops that job. The run
-    # stays red then, and running its failed job again adds the Mac app to the same release.
+    needs: [check, windows, mac, linux, android]
+    # Windows and Android don't wait for the Mac and Linux apps: GitHub sometimes has no Mac free and drops that job. The
+    # run stays red then, and running its failed job again adds what was missing to the same release.
     if: >-
       !cancelled() && needs.check.outputs.publish == 'true' &&
       needs.windows.result == 'success' && needs.android.result == 'success'
@@ -285,9 +402,14 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: release-notes
       - uses: actions/download-artifact@v7
         with:
           path: assets
+          # Not the pictures and logs of what was tried.
+          pattern: "{windows,mac,android,linux-*}"
           merge-multiple: true
       - name: Create or update the release
         env:
@@ -298,6 +420,11 @@ jobs:
         run: |
           tag="v$VERSION"
           {
+            # What's new, in plain words, written before the release.
+            if [ -s "release-notes/$VERSION.md" ]; then
+              cat "release-notes/$VERSION.md"
+              echo
+            fi
             echo "## Download"
             echo
             echo "| Device | File |"
@@ -308,6 +435,12 @@ jobs:
             else
               echo "| macOS 13 or newer (Apple silicon and Intel) | Coming soon to this page. |"
             fi
+            for arch in "x86-64:amd64:x86_64" "ARM64:arm64:arm64"; do
+              IFS=: read -r name deb appimage <<< "$arch"
+              if ls assets/*-linux-"$deb".deb > /dev/null 2>&1; then
+                echo "| Linux, $name | \`StormCentral-$VERSION-linux-$deb.deb\` for Ubuntu 22.04, Debian 12 and newer: open it with your software center, or \`sudo apt install ./StormCentral-$VERSION-linux-$deb.deb\`. The app tells you when a new version is out.<br>\`StormCentral-$VERSION-linux-$appimage.AppImage\` for other systems: allow it to run (in the file's properties, or \`chmod +x\`) and open it. It updates itself. Ubuntu 23.10 and newer don't let AppImages use the sandbox the app needs, so take the .deb there. |"
+              fi
+            done
             echo "| Android 7.0 or newer | \`StormCentral-$VERSION.apk\`: open it on your phone and allow installs from your browser when asked. After that, the app updates itself. |"
             if ls assets/*-store.appx > /dev/null 2>&1; then
               echo "| Microsoft Store | \`StormCentral-$VERSION-store.appx\`: the package uploaded to Partner Center. It can't be installed directly; get Storm Central from the Store or use the installer above. |"
@@ -410,8 +543,12 @@ jobs:
           find site -type f -exec ls -la {} \;
       - uses: actions/upload-pages-artifact@v5
         with:
+          # A run whose failed job (a Mac that never came) runs again comes here a second time: two of one name are refused.
+          name: github-pages-${{ github.run_attempt }}
           path: site
           # v4+ leaves out dotfiles unless asked; keep site/.nojekyll as before.
           include-hidden-files: true
       - id: deploy
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

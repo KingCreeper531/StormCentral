@@ -5,7 +5,8 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
-import { TVS_MEANING } from "@/lib/tvs-marks";
+import { atStorm } from "@/lib/storm-course";
+import { TVS_MEANING } from "@/lib/tvs-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
 
@@ -17,7 +18,7 @@ const far = { ...near, id: "UEX-C3", radar: "UEX", stormId: "C3", ...destination
 const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/[\u202f\u00a0]/g, " ").replace(/&#x27;/g, "'");
 const words = (html: string) => plain(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const common = { now: NOW, timeZone: "America/Chicago", location: CULBERTSON };
-const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail>[0]> = {}) => words(renderToString(createElement(StormCellDetail, { cell, ...common, ...more })));
+const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail>[0]> = {}) => words(renderToString(createElement(StormCellDetail, { cell, warned: null, at: "calm", ...common, ...more })));
 const list = (location: typeof CULBERTSON) => plain(renderToString(createElement(StormCellList, { cells: [near, far], now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
 
 describe("the list of storms", () => {
@@ -59,6 +60,22 @@ describe("the list of storms", () => {
   });
 });
 
+describe("a storm too far from its radar to tell", () => {
+  it("isn't said to have no rotation; one that was found is told", () => {
+    const at = (rangeKm: number, more: Partial<StormCell> = {}) => detail({ ...near, tvs: null, meso: null, rangeKm, ...more });
+    expect(at(260)).toContain("Rotation —");
+    expect(at(230)).toContain("Rotation None");
+    expect(at(260, { meso: 7 })).toContain("Rotation Meso, rank 7");
+  });
+});
+
+describe("where to look", () => {
+  it("stands on the card only when there is something to say", () => {
+    expect(detail(far, { look: "From a window in Culbertson, look east." })).toContain("From a window in Culbertson, look east.");
+    expect(detail(far)).not.toContain("window");
+  });
+});
+
 describe("the list of storm reports", () => {
   const report = (id: string, km: number, minutesAgo: number) => ({ id, kind: "hail", typeText: "HAIL", ...destination(CULBERTSON, 90, km), time: new Date(NOW - minutesAgo * 60_000).toISOString(), place: `1 N ${id}`, state: "NE" }) as unknown as StormReport;
   const say = (reports: StormReport[]) => words(renderToString(createElement(StormReportsList, { reports, hours: 6, now: NOW, timeZone: "America/Chicago", location: CULBERTSON, selectedId: null, onSelect: () => {} })));
@@ -68,6 +85,8 @@ describe("the list of storm reports", () => {
     expect(text.indexOf("Nearest,")).toBeLessThan(text.indexOf("Newest,"));
     expect(text.indexOf("Newest,")).toBeLessThan(text.indexOf("Farthest,"));
     expect(text).toContain("10 mi away · 1 N Nearest");
+    // The counts above the list are of all of them, near and far.
+    expect(text).toContain("In the whole US: Hail 3");
     expect(text).not.toMatch(/away · 1 N Farthest/);
   });
   it("with none within 300 miles says so, with the list behind a button", () => {
@@ -94,7 +113,102 @@ describe("a storm's details", () => {
     expect(detail(near)).not.toContain("no longer shows");
   });
   it("show the open triangle white inside, as on the map", () => {
-    const html = renderToString(createElement(StormCellDetail, { cell: { ...near, tvs: "ETVS" }, ...common }));
+    const html = renderToString(createElement(StormCellDetail, { warned: null, at: "calm", cell: { ...near, tvs: "ETVS" }, ...common }));
     expect(/<svg.*?<\/svg>/s.exec(html)![0]).toContain('fill="#ffffff"');
+  });
+});
+
+describe("a rotation's card", () => {
+  const MOST = /happen without a tornado|doesn't mean a tornado/;
+  it("calms only where it's known that no official warning holds at the storm", () => {
+    for (const cell of [near, { ...near, tvs: null }]) {
+      expect(detail(cell)).toMatch(MOST);
+      const text = detail(cell, { at: "warned" });
+      expect(text).not.toMatch(MOST);
+      expect(text).toContain("An official warning is in effect where this storm is.");
+      const unknown = detail(cell, { at: null });
+      expect(unknown).not.toMatch(MOST);
+      expect(unknown).not.toContain("is in effect");
+      expect(text).toContain("When a tornado warning covers your place, take cover at once.");
+    }
+    expect(detail(near, { at: null })).toContain("Warnings come from the National Weather Service.");
+  });
+  it("says nothing of a tornado warning as still to come once one is in effect for the place", () => {
+    // Under "Take cover now" in the bar the card said "When a tornado warning covers your place, take cover at once."
+    for (const at of ["warned", "calm", null] as const)
+      for (const cell of [near, { ...near, tvs: null }]) {
+        expect(detail(cell, { warned: "here", at })).not.toMatch(/covers your place|In a warning/);
+        // Right beside the warned area it's still to come.
+        expect(detail(cell, { warned: "tornado", at })).toContain("When a tornado warning covers your place");
+      }
+    expect(detail(near, { warned: "here" })).toContain("The whole warned area counts.");
+    expect(detail(near, { at: "warned" })).not.toContain("In a warning");
+  });
+  it("goes by the storm's place, not by the person's", () => {
+    const at = destination(near, 45, (30 * 1.852 * 8) / 60);
+    const box = [[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05], [-0.05, -0.05]].map(([x, y]) => [at.lon + x!, at.lat + y!]);
+    const warning = (event: string) => [{ event, geometry: { type: "Polygon" as const, coordinates: [box] }, source: "nws" as const, ends: "2019-05-17T23:15:00Z", expires: "2019-05-17T23:15:00Z" }];
+    expect(atStorm(near, [], NOW, true)).toBe("calm");
+    expect(atStorm(near, [], NOW, false)).toBeNull();
+    expect(atStorm(near, warning("Tornado Warning"), NOW, true)).toBe("warned");
+    expect(atStorm(near, warning("Flood Warning"), NOW, true)).toBe("calm");
+    // Beside Canada its list would have to be asked too.
+    expect(atStorm({ ...near, lat: 42.33, lon: -83.04 }, [], NOW, true)).toBeNull();
+  });
+});
+
+describe("whether a storm comes to the place", () => {
+  it("is the card's first line, with the minutes it goes with", () => {
+    const text = detail(near);
+    expect(text).toMatch(/Coming toward you 8 mi southwest of Culbertson/);
+    expect(text).toContain("the storm reaches Culbertson, NE in about");
+    expect(text).not.toContain("for this storm only");
+  });
+  it("says of one that goes away that others can come", () => {
+    const text = detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null });
+    expect(text).toContain("Moving away from you");
+    expect(text).toContain("for this storm only");
+  });
+  it("leaves it to the tornado warning over the place", () => {
+    const text = detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null }, { warned: "tornado" });
+    expect(text).not.toMatch(/Moving away|this storm only/);
+    expect(text).toContain("37 mi northeast of Culbertson");
+  });
+  it("says nothing that calms under a severe thunderstorm warning, but what comes", () => {
+    expect(detail({ ...near, ...destination(CULBERTSON, 45, 60), tvs: null }, { warned: "storm" })).not.toMatch(/Moving away|this storm only/);
+    expect(detail(near, { warned: "storm" })).toContain("Coming toward you");
+  });
+  it("doesn't let the clock move a storm on that nobody has seen since", () => {
+    // Eight miles off and coming at 5:32 PM: without a new list it came over, passed and went away, for hours.
+    for (const min of [21, 60, 90, 180]) {
+      const text = detail(near, { now: Date.parse(near.time) + min * 60_000 });
+      expect(text).toMatch(/Last seen at 5:32 PM( CDT)?\. Where it is now isn't known\./);
+      expect(text).not.toMatch(/Coming toward|Over you|moving away|Moving away|Our estimate|this storm only/);
+    }
+    expect(detail(near, { now: Date.parse(near.time) + 14 * 60_000 })).toContain("Coming toward you");
+    expect(words(list({ ...CULBERTSON }))).toContain("arrives in about");
+  });
+  it("gives no minutes with a slow storm whose rain is here already", () => {
+    const text = detail({ ...near, ...destination(CULBERTSON, 225, 1.6), motion: { fromDeg: 225, speedKt: 2 } });
+    expect(text).toContain("Over you or right beside you now");
+    expect(text).not.toMatch(/Coming toward|Our estimate/);
+  });
+  it("can't be asked for without the warnings for the place", () => {
+    // @ts-expect-error -- Professional mode left it out, and its card said "moving away" under a tornado warning
+    createElement(StormCellDetail, { cell: near, ...common });
+  });
+  it("doesn't call a storm standing still whose motion isn't known", () => {
+    expect(detail(far)).toContain("Which way it moves isn't known yet");
+    expect(detail(far)).toContain("Moving Not known yet");
+    expect(detail(far)).not.toContain("Stationary");
+  });
+});
+
+describe("where a tornado would be, seen from the triangle", () => {
+  it("isn't at it, and to the right", () => {
+    expect(detail(near)).toMatch(/If there is a tornado, it usually isn't at this mark but about 5 mi from it, most often to the right of the way the storm moves\. In a warning, the whole warned area counts\./);
+    // Not counted for the other kind, and nothing of it without a triangle.
+    expect(detail({ ...near, tvs: "ETVS" })).not.toContain("If there is a tornado");
+    expect(detail({ ...near, tvs: null })).not.toContain("If there is a tornado");
   });
 });

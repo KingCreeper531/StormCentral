@@ -229,8 +229,13 @@ export function cleanMotion(m: Motion): Motion {
         v[i] = median(vs);
       }
     }
-  const known: number[] = [];
-  for (let i = 0; i < valid.length; i++) if (valid[i]) known.push(i);
+  return fill({ ...m, u, v, valid: new Uint8Array(valid) });
+}
+
+/** Blocks without a motion take the mean of the others', the nearest most; in place. */
+function fill(m: Motion): Motion {
+  const known = Array.from(m.valid.keys()).filter((i) => m.valid[i]);
+  const { cols, u, v, valid } = m;
   if (known.length)
     for (let i = 0; i < valid.length; i++) {
       if (valid[i]) continue;
@@ -250,7 +255,7 @@ export function cleanMotion(m: Motion): Motion {
       u[i] = su / sw;
       v[i] = sv / sw;
     }
-  return { ...m, u, v, valid: new Uint8Array(valid) };
+  return m;
 }
 
 /**
@@ -292,6 +297,91 @@ export function motionField(prev: Float32Array, next: Float32Array, w: number, h
   return { ...m, block: m.block * factor, ox: m.ox * factor, oy: m.oy * factor, u: scale(m.u), v: scale(m.v) };
 }
 
+/** A part of a picture `w` pixels wide, on its own. */
+function crop(src: Float32Array, w: number, p: Part): Float32Array {
+  const out = new Float32Array(p.w * p.h);
+  for (let y = 0; y < p.h; y++) out.set(src.subarray((p.y + y) * w + p.x, (p.y + y) * w + p.x + p.w), y * p.w);
+  return out;
+}
+
+/** The motion at a place of the grid, between the middles of the blocks around it (frames.stormy does the same). */
+export function motionAt(m: Motion, x: number, y: number): [number, number] {
+  const gx = Math.max(0, Math.min(m.cols - 1, (x - m.ox) / m.block - 0.5));
+  const gy = Math.max(0, Math.min(m.rows - 1, (y - m.oy) / m.block - 0.5));
+  const [x0, y0] = [Math.floor(gx), Math.floor(gy)];
+  const [x1, y1] = [Math.min(m.cols - 1, x0 + 1), Math.min(m.rows - 1, y0 + 1)];
+  const [fx, fy] = [gx - x0, gy - y0];
+  const mix = (a: Float32Array) => (a[y0 * m.cols + x0]! * (1 - fx) + a[y0 * m.cols + x1]! * fx) * (1 - fy) + (a[y1 * m.cols + x0]! * (1 - fx) + a[y1 * m.cols + x1]! * fx) * fy;
+  return [mix(m.u), mix(m.v)];
+}
+
+/** A part of a grid, in its pixels. */
+export interface Part {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Edge of the blocks the two motions are put together in, in pixels of the wide picture. */
+const JOINED_BLOCK = 12;
+/** Past the map's edge the one goes over into the other within this many pixels, or rain would be drawn out into streaks there. */
+const BLEND = 30;
+/** The map's own motion has to explain the last quarter of an hour this much better than the one around it. */
+const BETTER = 0.95;
+
+/** How far the older scan, moved on by a motion, is from the newer one within a part of the picture: the mean difference where either has an echo. */
+function mismatch(prev: Float32Array, next: Float32Array, w: number, h: number, { x: x0, y: y0, w: pw, h: ph }: Part, motion: (x: number, y: number) => readonly [number, number]): number {
+  let sum = 0;
+  let n = 0;
+  for (let y = y0; y < y0 + ph; y += 2)
+    for (let x = x0; x < x0 + pw; x += 2) {
+      const [u, v] = motion(x, y);
+      const [px, py] = [Math.round(x - u), Math.round(y - v)];
+      if (px < 0 || py < 0 || px >= w || py >= h) continue;
+      const [is, was] = [next[y * w + x]!, prev[py * w + px]!];
+      if (!is && !was) continue;
+      sum += Math.abs(is - was);
+      n++;
+    }
+  return n ? sum / n : Infinity;
+}
+
+/**
+ * The motion between two scans of a wide area with the map (`own`) in its middle. A squall line far off would carry a
+ * small storm near the place along with it: it has more echoes, and they outvote it. So the map's motion is measured
+ * on its own as well. When that turns the older scan of the map into the newer one better, it holds for all of the map,
+ * where it's dry too: storms get there by it. What lies around the map moves by the wide one.
+ */
+export function motionAround(prev: Float32Array, next: Float32Array, w: number, h: number, own: Part, factor = 1, opts: MatchOptions = {}): Motion | null {
+  const wide = motionField(prev, next, w, h, factor, opts);
+  const [x0, y0] = [Math.max(0, Math.round(own.x)), Math.max(0, Math.round(own.y))];
+  const map: Part = { x: x0, y: y0, w: Math.min(w, Math.round(own.x + own.w)) - x0, h: Math.min(h, Math.round(own.y + own.h)) - y0 };
+  const near = motionField(crop(prev, w, map), crop(next, w, map), map.w, map.h, factor, opts);
+  if (!near) return wide;
+  const mine = (x: number, y: number) => motionAt(near, x - x0, y - y0);
+  if (!wide) return { ...near, ox: near.ox + x0, oy: near.oy + y0 };
+  if (mismatch(prev, next, w, h, map, mine) >= BETTER * mismatch(prev, next, w, h, map, (x, y) => motionAt(wide, x, y))) return wide;
+  const B = JOINED_BLOCK;
+  const cols = Math.ceil(w / B);
+  const rows = Math.ceil(h / B);
+  const m: Motion = { cols, rows, block: B, ox: Math.floor((w - cols * B) / 2), oy: Math.floor((h - rows * B) / 2), u: new Float32Array(cols * rows), v: new Float32Array(cols * rows), valid: new Uint8Array(cols * rows).fill(1) };
+  for (let i = 0; i < cols * rows; i++) {
+    const [x, y] = [m.ox + ((i % cols) + 0.5) * B, m.oy + (Math.floor(i / cols) + 0.5) * B];
+    const past = Math.max(x0 - x, x - x0 - map.w, y0 - y, y - y0 - map.h, 0);
+    const far = Math.min(1, past / BLEND);
+    const [a, b] = [mine(x, y), motionAt(wide, x, y)];
+    m.u[i] = a[0] * (1 - far) + b[0] * far;
+    m.v[i] = a[1] * (1 - far) + b[1] * far;
+  }
+  return m;
+}
+
+/** A motion measured on another grid of the same map, in pixels of this one: `from`'s top left corner lies at (`left`, `top`) and its pixels are `px` × `py` big. */
+export function motionOn(m: Motion, { left, top, px, py }: Pick<Around, "left" | "top" | "px" | "py">): Motion {
+  return { ...m, block: m.block * px, ox: left + m.ox * px, oy: top + m.oy * py, u: m.u.map((x) => x * px), v: m.v.map((x) => x * py) };
+}
+
 /** A picture's first `n` pixels as one number each, red in the lowest byte: for Stormy, without a copy when it can. */
 function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
   const bytes = rgba instanceof Uint8ClampedArray && rgba.byteOffset % 4 === 0 && rgba.length >= n * 4 ? rgba : new Uint8ClampedArray(n * 4);
@@ -299,15 +389,37 @@ function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
   return new Uint32Array(bytes.buffer, bytes.byteOffset, n);
 }
 
+/** What a pixel says whose echo would come from where nothing was loaded, or where no radar looks (`hatch` draws it). No radar's colour is this faint. */
+export const UNKNOWN = 0x01ffffff;
+
+/** A coarser picture of a wider area around the one that moves: what's in it within the hour comes from there. */
+export interface Around {
+  rgba: ArrayLike<number>;
+  w: number;
+  h: number;
+  /** Its top left corner and the size of its pixels, both in pixels of the picture it's around. */
+  left: number;
+  top: number;
+  px: number;
+  py: number;
+}
+
+export interface AdvectOptions {
+  /** How much of the motion the scan is behind already, for one older than the time the steps count from. */
+  before?: number;
+  around?: Around | null;
+  /** What a pixel gets that comes from outside of it all: `UNKNOWN`, or 0 for nothing. */
+  outside?: number;
+}
+
 /**
  * The newest scan one step ahead, two steps ahead, and so on up to `steps`:
  * each pixel traces back along the field (`perStep` of the motion per step)
  * to where its echo was, and keeps its color (nearest pixel, so palette
  * colors stay exact). Each frame goes on from where the pixels were in the
- * one before. Pixels that trace back off the grid are left empty. Frame `s`
- * has its opacity scaled by `fade(s)`. `before`: how much of the motion the
- * scan is behind already, for one older than the time the steps count from.
- * The drawing is in Stormy
+ * one before. Past the edge of the picture the echo is read from `around`,
+ * and what comes from beyond that is `outside`, never simply dry. Frame `s`
+ * has its opacity scaled by `fade(s)`. The drawing is in Stormy
  * (`stormy/kernels/frames.stormy`).
  */
 export function* advectFrames(
@@ -318,10 +430,12 @@ export function* advectFrames(
   steps: number,
   perStep: number,
   fade: (step: number) => number = () => 1,
-  before = 0,
+  { before = 0, around = null, outside = 0 }: AdvectOptions = {},
 ): Generator<Uint8ClampedArray<ArrayBuffer>> {
   const n = w * h;
   const from = { data: colors(rgba, n), rows: h, cols: w };
+  const wide = around ? { data: colors(around.rgba, around.w * around.h), rows: around.h, cols: around.w } : { data: new Uint32Array(0), rows: 0, cols: 0 };
+  const { left, top, px, py } = around ?? { left: 0, top: 0, px: 1, py: 1 };
   const u = { data: m.u, rows: m.rows, cols: m.cols };
   const v = { data: m.v, rows: m.rows, cols: m.cols };
   // Where each pixel has come from so far.
@@ -334,20 +448,39 @@ export function* advectFrames(
   for (let s = 1; s <= steps; s++) {
     const out = new Uint8ClampedArray(n * 4);
     // `xs` and `ys` only change when it works, so a second try starts from the same places.
-    frames.run((stormy) => stormy.frame(from, xs, ys, u, v, m.block, m.ox, m.oy, s === 1 ? perStep + before : perStep, fade(s), new Uint32Array(out.buffer)));
+    frames.run((stormy) =>
+      stormy.frame(from, wide, left, top, 1 / px, 1 / py, xs, ys, u, v, m.block, m.ox, m.oy, s === 1 ? perStep + before : perStep, fade(s), outside, new Uint32Array(out.buffer)),
+    );
     yield out;
   }
 }
+
+/** Gray stripes for a picture's `UNKNOWN` pixels, which stay where they are from one frame to the next. Returns the share of the map they cover, without its margin (`edge`, a part of each side). */
+export function hatch(rgba: Uint8ClampedArray, w: number, h: number, edge = 0): number {
+  const px = new Uint32Array(rgba.buffer, rgba.byteOffset, w * h);
+  const [x0, y0] = [Math.floor(w * edge), Math.floor(h * edge)];
+  let n = 0;
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i++) {
+      if (px[i] !== UNKNOWN) continue;
+      px[i] = (x + y) % 9 < 2 ? STRIPE : BETWEEN;
+      if (x >= x0 && x < w - x0 && y >= y0 && y < h - y0) n++;
+    }
+  return n / Math.max(1, (w - 2 * x0) * (h - 2 * y0));
+}
+const STRIPE = 0xb09c9288;
+const BETWEEN = 0x289c9288;
 
 /** Opacity of the frame `leadMin` ahead: a little fainter the further out, as the guess gets rougher. */
 export const leadFade = (leadMin: number) => 1 - 0.05 * (leadMin / NOWCAST_STEP_MIN);
 
 /**
  * Paints `over` onto `under`, in place: where `over` has an echo it hides what's below. The two are radars that share
- * no place, so this only decides about storms that crossed from one picture into the other since.
+ * no place, so this only decides about storms that crossed from one picture into the other since. What one doesn't know (`UNKNOWN`)
+ * hides nothing.
  */
 export function layOver(under: Uint8ClampedArray, over: Uint8ClampedArray) {
   const a = new Uint32Array(under.buffer, under.byteOffset, under.length >> 2);
   const b = new Uint32Array(over.buffer, over.byteOffset, over.length >> 2);
-  for (let i = 0; i < a.length; i++) if (b[i]! >>> 24) a[i] = b[i]!;
+  for (let i = 0; i < a.length; i++) if (b[i]! >>> 24 && !(b[i] === UNKNOWN && a[i]! >>> 24)) a[i] = b[i]!;
 }

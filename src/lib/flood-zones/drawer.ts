@@ -1,7 +1,9 @@
 import { LruCache } from "../lru";
 import { gunzipIfNeeded } from "../pro/nexrad/gzip";
 import { drawTile, TILE, type Square } from "./draw";
-import { cellsOf, MASK_SIZE, MASK_ZOOM, unpackZones, type Look } from "./mask";
+import { MASK_SIZE, MASK_ZOOM } from "./mask";
+import { cellsOf, unpackZones } from "./mask-pack";
+import type { Look } from "./shown";
 
 /**
  * Keeps the squares and draws tiles from them. Runs in the worker, or on the page where that can't start. Unpacked, a
@@ -20,7 +22,7 @@ async function unpack(key: string, bytes: Uint8Array): Promise<Square> {
   return square;
 }
 
-/** Takes in a square as the server sent it. Answers with which zones are where, roughly (mask.ts `cellsOf`). */
+/** Takes in a square as the server sent it. Answers with which zones are where, roughly (mask-pack.ts `cellsOf`). */
 export async function addSquare(key: string, bytes: Uint8Array): Promise<Uint8Array> {
   const { cells } = await unpack(key, bytes);
   packed.set(key, bytes);

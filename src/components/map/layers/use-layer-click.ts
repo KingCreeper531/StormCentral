@@ -1,6 +1,7 @@
 "use client";
 
-import type { MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from "maplibre-gl";
+import type { Point } from "geojson";
+import type { MapGeoJSONFeature, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { mapAlive, useMapContext } from "../map-view";
 
@@ -21,6 +22,23 @@ interface Target {
 /** Every map's layers that answer a click, whichever component drew them. */
 const targets = new WeakMap<MlMap, Set<Target>>();
 
+/**
+ * The nearest outline of a storm's warning, or storm, around a press that hit nothing (within 14 px) or only the room
+ * around an old report: that one answers a press on its picture (12 px from its middle), and leaves the rest to a storm
+ * within 22 px.
+ */
+function beside(map: MlMap, { x, y }: MapMouseEvent["point"], hit: MapGeoJSONFeature | undefined, layers: string[]): MapGeoJSONFeature[] {
+  const at = hit?.properties.old && map.project((hit.geometry as Point).coordinates as [number, number]);
+  if (hit && (!at || Math.hypot(at.x - x, at.y - y) <= 12)) return [];
+  const meant = layers.filter((id) => id === "warn-fill" || id === "cell-dot");
+  for (const r of meant[0] ? (hit ? [6, 14, 22] : [6, 14]) : []) {
+    // Not the wash of a watch or an advisory, which can cover a state.
+    const near = map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: meant }).filter((f) => f.layer.id !== "warn-fill" || f.properties.look === "storm");
+    if (near[0]) return near;
+  }
+  return [];
+}
+
 /** One click has one answer: the topmost mark there, as it's seen, and not the layer that was switched on last. */
 function onMapClick(e: MapMouseEvent) {
   const map = e.target;
@@ -29,7 +47,9 @@ function onMapClick(e: MapMouseEvent) {
   const layers = all.flatMap((x) => x.ids).filter((id) => map.getLayer(id));
   if (!layers.length) return;
   // MapLibre lists the topmost first.
-  const hits = map.queryRenderedFeatures(e.point, { layers });
+  const on = map.queryRenderedFeatures(e.point, { layers });
+  const near = beside(map, e.point, on[0], layers);
+  const hits = near[0] ? near : on;
   const asked = new Set<Target>();
   for (const hit of hits) {
     const owner = all.find((x) => x.ids.includes(hit.layer.id));

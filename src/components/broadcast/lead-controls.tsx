@@ -6,7 +6,8 @@ import { useTimePrefs } from "@/hooks/use-time-prefs";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airColors } from "@/lib/broadcast/kinds";
 import { following, nearWarnings } from "@/lib/broadcast/lead";
-import { airName, airTime } from "@/lib/broadcast/model";
+import { airName, airTime, midnightOf, quietWords, type Nearby } from "@/lib/broadcast/model";
+import { midnightWords } from "@/lib/midnight";
 import { placeLines, warnedPlaces } from "@/lib/broadcast/places";
 import { openEnded } from "@/lib/alert-when";
 import { useT } from "@/lib/i18n/use-t";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useAirStore } from "@/store/air-store";
 import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { useAirShared } from "./air-shared";
 import { Control, FIELD, Head } from "./control-bits";
 import { useDeskUi } from "./desk-ui";
@@ -24,7 +25,7 @@ type T = ReturnType<typeof useT>;
 const placesOf = (a: WeatherAlert, t: T, max: number, first?: string) => placeLines(warnedPlaces(a), t, { max, first })[0] ?? a.sender;
 const untilOf = (a: WeatherAlert, zone: string | undefined, t: T) => {
   const end = Date.parse(a.ends ?? a.expires);
-  return openEnded(a) || !Number.isFinite(end) ? null : airTime(end, zone, t);
+  return openEnded(a) || !Number.isFinite(end) ? null : midnightOf(end, end, zone, t) ? t("until {when}", { when: midnightWords(null, t.lang) }) : t("until {time}", { time: airTime(end, zone, t) });
 };
 
 /** The warnings to pick from: the place's own first, the most serious first, then the rest. */
@@ -53,17 +54,19 @@ export function useStepLead(): { list: WeatherAlert[]; at: number; step: (by: 1 
 /** The towns or counties alone: the state doesn't fit beside the arrows of a phone. */
 const namesOf = (a: WeatherAlert, t: T, first?: string) => placeLines({ ...warnedPlaces(a), states: [] }, t, { max: 2, first })[0] ?? placesOf(a, t, 2, first);
 
+const NO_WORD: Nearby = { warnings: 0, other: null, all: false, covered: "loading" };
+
 /** What leads now, in its own color; or in words why nothing does. */
 export function LeadCard({ className, compact = false, count }: { className?: string; compact?: boolean; count?: string }) {
   const t = useT();
   useTimePrefs();
-  const { lead, state, timeZone } = useAirShared();
+  const { lead, state, nearby, scene, timeZone } = useAirShared();
   const pick = useAirStore((s) => s.pick);
   const onAir = useAirStore((s) => s.since != null);
   const held = useAirStore((s) => s.held);
   const shown = useBroadcastStore((s) => s.parts.lower);
   const place = useAppStore((s) => s.location.name);
-  const box = cn("flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3.5 py-2", compact ? "h-[54px] py-0" : "min-h-[62px]", className);
+  const box = cn("flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3.5 py-2", compact ? "min-h-[54px] gap-[10px] px-[12px] py-[3px]" : "min-h-[62px]", className);
   const town = t(place).split(",")[0]!;
   if (lead) {
     const { slab, ink } = airColors(lead);
@@ -71,14 +74,15 @@ export function LeadCard({ className, compact = false, count }: { className?: st
     return (
       <div className={box} style={{ background: slab, color: ink }}>
         <div className="min-w-0">
-          <p className={cn("truncate font-[650]", compact ? "text-[15px] leading-5" : "text-[17.5px] leading-6")}>{airName(lead, t)}</p>
+          {/* On a phone's small card the name takes the lines it needs: cut, "Tornado W…" could be a watch. */}
+          <p className={cn("font-[650]", compact ? "text-[15px] leading-[18px] break-words" : "truncate text-[17.5px] leading-6")}>{airName(lead, t)}</p>
           <p className={cn("truncate", compact ? "text-[13.5px] leading-[18px]" : "text-[14px] leading-5")}>{compact ? namesOf(lead, t, town) : placesOf(lead, t, 2, town)}</p>
         </div>
         <p className="shrink-0 text-right text-[13.5px] leading-[19px] font-semibold">
           {count ?? (
             <>
               {onAir && <span className="block">{held ? t("Comes next") : t("On air")}</span>}
-              {until && t("until {time}", { time: until })}
+              {until}
             </>
           )}
         </p>
@@ -87,20 +91,17 @@ export function LeadCard({ className, compact = false, count }: { className?: st
   }
   const [title, line] = !shown
     ? [t("The warning box is switched off"), t("Switch on Warning to show one.")]
-    : state === "loading"
-      ? [t("Warnings are loading"), t("The picture says so too.")]
-      : state === "failed"
-        ? [t("Warnings couldn't be loaded"), t("Trying again. The picture says so too.")]
-        : pick === "none"
-          ? [t("No warning, just the place"), town]
-          : [t("No warning near {place}", { place: town }), t("One that starts comes on by itself.")];
+    : pick === "none" && state === "ready"
+      ? [t("No warning, just the place"), town]
+      : quietWords({ t, state: nearby ? state : "loading", scene: !!scene, nearby: nearby ?? NO_WORD }, scene ? t(scene) : town);
   return (
     <div className={cn(box, "border border-line-strong bg-surface-2 text-ink", state === "failed" && shown && "border-caution")} role="status">
       <div className="min-w-0">
         <p className={cn("truncate font-[650]", compact ? "text-[15px] leading-5" : "text-base leading-6")}>{title}</p>
-        <p className="truncate text-[13.5px] leading-[18px] text-ink-2">{line}</p>
+        <p className={cn("text-[13.5px] leading-[18px] text-ink-2", nearby?.across ? "line-clamp-3" : "truncate")}>{line}</p>
       </div>
-      {count && <p className="shrink-0 text-[13.5px] font-semibold text-ink-2">{count}</p>}
+      {/* On a phone's narrow card, words that aren't about a number come first. */}
+      {count && (!shown || pick === "none" || (state === "ready" && nearby?.all && !nearby.across)) && <p className="shrink-0 text-[13.5px] font-semibold text-ink-2">{count}</p>}
     </div>
   );
 }
@@ -123,7 +124,7 @@ function WarningRow({ warning: w, leads, onPick }: { warning: WeatherAlert; lead
           <span className="block text-[14.5px] leading-5 font-[650] text-pretty text-ink">{airName(w, t)}</span>
           <span className="block truncate text-[13px] leading-[18px] text-ink-2">{placesOf(w, t, 2)}</span>
         </span>
-        <span className="text-right text-[13px] leading-[18px] font-semibold text-ink-2">{leads ? t("Leads") : until && t("until {time}", { time: until })}</span>
+        <span className="text-right text-[13px] leading-[18px] font-semibold text-ink-2">{leads ? t("Leads") : until}</span>
       </button>
     </li>
   );
@@ -185,7 +186,7 @@ export function LeadControls({ rows = 3 }: { rows?: number }) {
         <li>
           <button type="button" onClick={() => openPanel("warnings")} className="flex min-h-[42px] w-full items-center gap-3 px-3.5 text-left text-[14.5px] font-semibold text-ink hover:bg-surface-2 pointer-coarse:min-h-12">
             <Search className="size-4 shrink-0 text-ink-2" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{list.length ? t.plural(list.length, "The only warning in the U.S.", "All {n} warnings") : t("Search the warnings")}</span>
+            <span className="min-w-0 flex-1 truncate">{list.length ? t.plural(list.length, "The only warning", "All {n} warnings") : t("Search the warnings")}</span>
             <ChevronRight className="size-4 shrink-0 text-ink-2" aria-hidden />
           </button>
         </li>
@@ -242,7 +243,7 @@ export function LeadStepper() {
   const t = useT();
   const { list, at, step } = useStepLead();
   const openPanel = useDeskUi((s) => s.openPanel);
-  const arrow = "grid h-[54px] w-12 shrink-0 place-items-center rounded-[var(--radius-control)] border border-line-strong bg-surface-1 text-ink disabled:opacity-45";
+  const arrow = "grid h-[54px] w-[46px] shrink-0 place-items-center rounded-[var(--radius-control)] border border-line-strong bg-surface-1 text-ink disabled:opacity-45";
   return (
     <div className="flex items-center gap-[7px]">
       <button type="button" className={arrow} disabled={!list.length} aria-label={t("Previous warning")} onClick={() => step(-1)}>

@@ -142,6 +142,12 @@ export function parseLevel2Volume(file: Uint8Array, moment: Moment, opts: Level2
   return allCuts(decodeLevel2(file, moment, "all", opts), moment);
 }
 
+/** Every scan at `angle` (±0.25°), in the order they were made: the lowest tilt is scanned again within a volume (SAILS). */
+export function parseLevel2Rescans(file: Uint8Array, moment: Moment, angle: number, opts: Level2Options = {}): Sweep[] {
+  const d = decodeLevel2(file, moment, "all", opts);
+  return [...d.groups.values()].filter((cut) => cut.complete && Math.abs(cut.angle - angle) <= 0.25).map((cut) => buildSweep(d, cut, moment).sweep);
+}
+
 function allCuts(d: Decoded, moment: Moment): Level2VolumeResult {
   const byAngle = new Map<number, Sweep>();
   let damaged = d.damaged;

@@ -44,15 +44,19 @@ async function withPage<T>(template: string, data: Record<string, unknown>, opts
     });
     for (const glob of opts.cors ?? [])
       await page.route(glob, async (route) => {
-        try {
-          const res = await route.fetch({ timeout: 30_000 });
-          await route.fulfill({ response: res, headers: { ...res.headers(), "access-control-allow-origin": "*" } });
-        } catch {
-          await route.abort().catch(() => {});
-        }
+        for (let left = 2; left >= 0; left--)
+          try {
+            const res = await route.fetch({ timeout: 30_000 });
+            if (left && res.status() >= 500) continue;
+            return await route.fulfill({ response: res, headers: { ...res.headers(), "access-control-allow-origin": "*" } });
+          } catch {
+            // Once more, or without it: the page decides whether it can do that.
+          }
+        await route.abort().catch(() => {});
       });
     await page.addInitScript(`window.DATA = ${JSON.stringify(pageData)};`);
-    await page.goto(`file://${resolve(dir, template)}`);
+    // Open once all its pictures are in: hundreds of radar tiles, from an archive that can be slow.
+    await page.goto(`file://${resolve(dir, template)}`, { timeout: 10 * 60_000 });
     await page.evaluate(async () => {
       await document.fonts.load('700 40px "SC Inter"');
       await document.fonts.ready;

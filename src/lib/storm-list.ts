@@ -1,6 +1,7 @@
 /** The order of the list of storm cells. Pure; components/radar/storm-detail shows it. */
 import type { StormCell } from "./feeds/storm-cells";
-import { cellEta, cellSeverity, type CellLevel } from "./feeds/storm-parse";
+import type { CellLevel } from "./feeds/cell-track";
+import { cellEta, cellSeverity } from "./feeds/cell-path";
 import { haversineKm, type LatLon } from "./geo";
 
 export type StormOrder = "nearest" | "strongest";

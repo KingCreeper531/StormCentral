@@ -11,6 +11,7 @@ import { loadWords } from "@/lib/i18n/words";
 import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
+import { loadOwnMap } from "../map/own-map-code";
 
 /** The page's own code took longer than this to come in, ms: a slow line, or a slow phone. */
 const SLOW_START_MS = 1_500;
@@ -31,11 +32,11 @@ export function afterWarnings(ready: readonly (Promise<unknown> | undefined)[], 
 /** Each mode is its own chunk: what is on screen first doesn't wait for the others. */
 export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   daily: () => import("../modes/daily-mode").then((m) => m.DailyMode),
-  severe: () => warningsFirst.then(() => import("../modes/severe")).then((m) => m.Severe),
-  drone: () => import("../modes/drone-mode").then((m) => m.DroneMode),
-  angler: () => import("../modes/angler-mode").then((m) => m.AnglerMode),
-  air: () => import("../modes/air-mode").then((m) => m.AirMode),
-  professional: () => import("../pro/professional-workspace").then((m) => m.ProfessionalWorkspace),
+  severe: () => warningsFirst.then(() => import("../modes/severe-mode")).then((m) => m.SevereMode),
+  drone: () => import("../modes/drone-mode").then((m) => m.DroneModePage),
+  angler: () => import("../modes/angler-mode").then((m) => m.AnglerModePage),
+  air: () => import("../modes/air-mode").then((m) => m.AirModePage),
+  professional: () => import("../pro/professional-page").then((m) => m.ProfessionalPage),
 };
 
 /** The typeface of the figures on the radar, the rivers and the like. Daily starts without it (app/layout), so it comes with the other modes' code. */
@@ -59,6 +60,7 @@ export function loadOpeningCode() {
   // The words too: the page isn't drawn before it can speak its language.
   warningsFirst = afterWarnings([warmBrowserFeeds(), loadWords(savedLang(saved))], performance.now());
   void preloadPart(MODE_CODE[mode]).then(askRest);
+  if (window.__ownMap) void warningsFirst.then(loadOwnMap).catch(() => {}); // the map asks again
   if (mode !== "daily") void warningsFirst.then(loadFiguresFont);
 }
 

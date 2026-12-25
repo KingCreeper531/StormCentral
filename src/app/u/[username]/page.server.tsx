@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Feed } from "@/components/community/feed";
+import { DatabaseDown } from "@/components/community/database-down";
 import { ProfileActions } from "@/components/community/profile-actions";
 import { SubpageShell } from "@/components/shell/subpage-shell";
 import { Avatar } from "@/components/ui/misc";
 import { Figure, PAGE_TITLE, Section, Sections } from "@/components/ui/section";
 import { T } from "@/components/ui/t";
 import { getSessionUser } from "@/lib/auth/session";
-import { badgeFor, rankOf, tierFor, TIERS } from "@/lib/community";
+import { TIERS } from "@/lib/community";
+import { badgeFor, rankOf, tierFor } from "@/lib/spotter-rank";
 import { getProfile } from "@/lib/server/community-repo";
+import { fromDatabase } from "@/lib/server/from-database";
 import { cn } from "@/lib/utils";
 import { blockedBetween, isBlocking } from "@/lib/server/moderation-repo";
 import { HiddenFeedNote, JoinedLine, RankProgress, SuspensionNote } from "./profile-text";
@@ -23,12 +26,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ProfilePage({ params }: Params) {
   const { username } = await params;
   if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) notFound();
-  const [profile, viewer] = await Promise.all([getProfile(username), getSessionUser()]);
+  const known = await fromDatabase(async () => {
+    const [profile, viewer] = await Promise.all([getProfile(username), getSessionUser()]);
+    const other = !!profile && !!viewer && viewer.id !== profile.id;
+    const iBlocked = other && (await isBlocking(viewer.id, profile.id));
+    return { profile, viewer, iBlocked, separated: other && (iBlocked || (await blockedBetween(viewer.id, profile.id))) };
+  });
+  if (!known) return <DatabaseDown text="This profile can't be loaded right now." />;
+  const { profile, viewer, iBlocked, separated } = known;
   if (!profile) notFound();
   const isSelf = viewer?.id === profile.id;
   const suspendedNow = profile.suspendedUntil != null;
-  const iBlocked = !!viewer && !isSelf && (await isBlocking(viewer.id, profile.id));
-  const separated = !!viewer && !isSelf && (iBlocked || (await blockedBetween(viewer.id, profile.id)));
   // Suspended accounts' reports are hidden from everyone but themselves and moderators.
   const showFeed = !separated && (!suspendedNow || isSelf || !!viewer?.moderator);
   // A granted Trusted Spotter ranks at least that; progress to the next rank still counts confirmations.

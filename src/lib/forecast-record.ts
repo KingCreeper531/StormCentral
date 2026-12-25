@@ -34,6 +34,11 @@ export type Said = [high: number, low: number, chance: number] | null;
 /** High, low (°F) and rain (inches; 0 for none or a trace). */
 export type Measured = [high: number, low: number, rain: number];
 
+/** What changed with each formula (lib/us-mix `MIX_FORMULA`) after the first. In English; the page translates it. */
+export const CHANGES: Readonly<Record<number, string>> = {
+  2: "From {day} on, our lows in mountains and valleys are worked out in a new way. The count goes on.",
+};
+
 /** What was said on one day, for each airport: days 1 to 7 ahead. */
 export interface SavedDay {
   day: string;
@@ -41,6 +46,8 @@ export interface SavedDay {
   saved: string[];
   /** Open-Meteo calls used, by every run of the day. */
   calls: number;
+  /** Which formula ours was made with (lib/us-mix `MIX_FORMULA`); the first when missing. */
+  formula?: number;
   ours: Record<string, Said[]>;
   nws: Record<string, Said[]>;
   /** Why there's nothing, or what is missing. */
@@ -101,6 +108,8 @@ export interface RecordFile {
   days: number;
   /** Days since then on which no forecast was saved, in the same 30 days, with why. */
   gaps: { day: string; why: string }[];
+  /** The days on which our formula changed (`CHANGES`), as long as days from before it are counted. */
+  changes?: { day: string; formula: number }[];
   country: Lead[];
   /** Our forecasts for tomorrow that said about 30% (25 to 34), and how many of those days had rain. */
   about30: { n: number; rained: number };
@@ -222,7 +231,10 @@ export function countRecord(airports: readonly Airport[], saved: readonly SavedD
   const first = since && from ? (since > from ? since : from) : since;
   // Today may still get its forecast.
   if (first) for (let d = first; d < today; d = addDays(d, 1)) if (!has(byDay.get(d))) gaps.push({ day: d, why: byDay.get(d)?.trouble?.[0] ?? "The job didn't run." });
-  return { updated: now, since, last: counted.size ? last : null, days: counted.size, gaps, country, about30, airports: records };
+  // From seven days before the first counted one on: that far back a counted forecast was made.
+  const made = saved.filter((s) => has(s) && from && s.day >= addDays(from, -LEADS)).sort((a, b) => a.day.localeCompare(b.day));
+  const changes = made.flatMap((s, i) => (i && (s.formula ?? 1) !== (made[i - 1]!.formula ?? 1) ? [{ day: s.day, formula: s.formula ?? 1 }] : []));
+  return { updated: now, since, last: counted.size ? last : null, days: counted.size, gaps, changes, country, about30, airports: records };
 }
 
 /** The nearest three airports that have been counted at all, or that will be: none for a place far from all of them. */

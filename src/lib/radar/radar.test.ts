@@ -4,7 +4,7 @@ import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
 import type { PictureCorners } from "./nowcast-view";
-import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
+import { crossfadeFor, frameDelayMs, newestIsIn, nextIndexTo, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites, radarTown } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
@@ -185,6 +185,9 @@ describe("which scans a loop shows", () => {
 
 describe("playback", () => {
   it("advances to the next buffered frame and waits otherwise", () => {
+    // A loop that only goes up to now: three scans, two hours ahead.
+    expect([0, 2, 4].map((i) => nextIndexTo(3, i, [true, true, true, true, true], [], 3))).toEqual([1, 0, 0]);
+    expect(nextIndexTo(3, 4, [false, false, false, true, true], [], 3)).toBe(4);
     expect(nextPlayableIndex(0, [true, true, true])).toBe(1);
     expect(nextPlayableIndex(2, [true, true, true])).toBe(0);
     expect(nextPlayableIndex(0, [true, false, true])).toBe(2);
@@ -573,6 +576,48 @@ describe("RadarLayerManager", () => {
     expect(loading()).toEqual(["10", "15", "25"]);
     vi.advanceTimersByTime(20_000);
     expect(loading()).toHaveLength(6);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("loads only the newest scan and our estimate where data is saved, one older scan when it's looked at, and the rest once that's over", () => {
+    vi.useFakeTimers();
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+    const corners: [[number, number], [number, number], [number, number], [number, number]] = [[0, 1], [1, 1], [1, 0], [0, 0]];
+    const frames = [...[0, 5, 10, 15].map(frame), { ...frame(25), forecast: true, image: { url: "blob:x", coordinates: corners } }, { ...frame(40), forecast: true }];
+    const loading = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").map((l) => l.id.slice(-2)).sort();
+    const wait = () => {
+      for (let i = 0; i < 20; i++) {
+        for (const m of loading()) map.loaded.add(`radar-src-${frame(Number(m)).id}`);
+        map.emit("sourcedata");
+        vi.advanceTimersByTime(1_000);
+      }
+    };
+    mgr.setNewestOnly(true);
+    mgr.sync(frames);
+    mgr.show(3);
+    wait();
+    expect(loading()).toEqual(["15", "25"]);
+    mgr.show(1);
+    wait();
+    expect(loading()).toEqual(["05", "15", "25"]);
+    // The loop is on its way to one, and further on before that one is in.
+    mgr.setNewestOnly(true, frames[0]!.id);
+    vi.advanceTimersByTime(1_000);
+    expect(loading()).toContain("00");
+    mgr.setNewestOnly(true, frames[2]!.id);
+    expect(loading()).not.toContain("00");
+    wait();
+    expect(loading()).toEqual(["05", "10", "15", "25"]);
+    // A new scan comes in although the loop stands on an older one.
+    mgr.sync([...frames.slice(0, 4), frame(20), ...frames.slice(4)]);
+    mgr.show(1);
+    wait();
+    expect(loading()).toEqual(["05", "10", "15", "20", "25"]);
+    mgr.setNewestOnly(false);
+    wait();
+    expect(loading()).toHaveLength(7);
     mgr.destroy();
     vi.useRealTimers();
   });

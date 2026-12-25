@@ -7,6 +7,7 @@ import { BAD_UNSEEN, GOOD_UNSEEN } from "./examples-unseen";
 import { judge, linksIn, phonesIn, type Draft } from "./rules";
 import { nameWords, plain, unleet, unspaced } from "./text";
 import { EXAMPLE_WORDS } from "./words";
+import { workedMs } from "@/lib/test-speed";
 
 const FINE = [...GOOD, ...GOOD_UNSEEN, ...GOOD_LAST, ...GOOD_REVIEWED];
 const FOUL = [...BAD, ...BAD_UNSEEN, ...BAD_LAST, ...BAD_REVIEWED];
@@ -202,9 +203,9 @@ it("stays quick on long and awkward text", () => {
     `k1ll a.b x-y w  h y  n o t v e r y ${"‼".repeat(960)}`,
   ];
   const slow = texts.flatMap((text) => {
-    const start = performance.now();
+    const start = workedMs();
     judge({ text, kind: "comment" });
-    const ms = performance.now() - start;
+    const ms = workedMs() - start;
     // A few ms each on a quiet computer; the limit only catches a pattern that explodes (one took 15 seconds).
     return ms > 400 ? [`${text.slice(0, 30)}: ${Math.round(ms)} ms`] : [];
   });

@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * Reads GitHub's latest release for the Mac app's update notice
- * (release-check.mjs). No Electron imports, so it's unit-tested on its own
+ * Reads GitHub's latest release for the update notice of the apps that can't
+ * update themselves: the Mac app and Linux's .deb (release-check.mjs). No Electron imports, so it's unit-tested on its own
  * (release-info.test.mjs).
  */
 
@@ -49,14 +49,27 @@ export function httpsUrl(value) {
 }
 
 /**
- * The version and Mac download of a release, from the GitHub API's JSON
+ * The end of this app's file in a release, after "StormCentral-<version>": Linux's .deb and AppImage are made for one
+ * kind of processor each, the Mac's .dmg is for both.
+ * @param {string} platform @param {string} arch process.platform and process.arch @param {boolean} [appImage]
+ */
+export function downloadName(platform, arch, appImage = false) {
+  if (platform !== "linux") return ".dmg";
+  const arm = arch === "arm64";
+  return appImage ? `-linux-${arm ? "arm64" : "x86_64"}.AppImage` : `-linux-${arm ? "arm64" : "amd64"}.deb`;
+}
+
+/**
+ * The version and download of a release, from the GitHub API's JSON
  * (`/repos/{owner}/{repo}/releases/latest`). The download is
- * StormCentral-<version>.dmg, else any .dmg, else the release page. Null when
- * the release isn't usable (a draft or prerelease, no version, no https link).
+ * StormCentral-<version><ending> (`downloadName`), else any file with that
+ * ending, else the release page. Null when the release isn't usable (a draft
+ * or prerelease, no version, no https link).
  * @param {unknown} release
+ * @param {string} [ending]
  * @returns {ReleaseInfo | null}
  */
-export function parseRelease(release) {
+export function parseRelease(release, ending = ".dmg") {
   if (!release || typeof release !== "object" || Array.isArray(release)) return null;
   const rel = /** @type {Record<string, unknown>} */ (release);
   if (rel.draft === true || rel.prerelease === true) return null;
@@ -67,8 +80,8 @@ export function parseRelease(release) {
   const assets = (Array.isArray(rel.assets) ? rel.assets : []).filter(
     (a) => a !== null && typeof a === "object" && typeof (/** @type {{ name?: unknown }} */ (a).name) === "string",
   );
-  const dmg = assets.find((a) => a.name === `StormCentral-${version}.dmg`) ?? assets.find((a) => a.name.toLowerCase().endsWith(".dmg"));
-  const downloadUrl = httpsUrl(dmg?.browser_download_url) ?? releaseUrl;
+  const file = assets.find((a) => a.name === `StormCentral-${version}${ending}`) ?? assets.find((a) => a.name.toLowerCase().endsWith(ending.toLowerCase()));
+  const downloadUrl = httpsUrl(file?.browser_download_url) ?? releaseUrl;
   if (!downloadUrl) return null;
   return { version, downloadUrl, releaseUrl: releaseUrl ?? downloadUrl };
 }

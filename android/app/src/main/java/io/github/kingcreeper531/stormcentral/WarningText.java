@@ -22,7 +22,15 @@ final class WarningText {
 
     /** {@code all}: everything listed for the place, to say it when it's under a tornado and a flash flood warning at once. */
     static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24) {
-        StringBuilder body = new StringBuilder(says(props, es));
+        return body(props, all, now, es, h24, false);
+    }
+
+    /** {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
+    static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24, boolean example) {
+        if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
+        // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
+        String river = Rivers.lead(props, now, es);
+        StringBuilder body = new StringBuilder((Rivers.says(props) ? river : says(props, es) + " " + river).trim());
         if (body.length() > 0) body.append(' ');
         long ends = WarningRules.endOf(props);
         if (ends != IsoTime.NONE) {
@@ -32,17 +40,29 @@ final class WarningText {
             boolean ahead = start != IsoTime.NONE && start > now;
             if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, zone(onset), es, h24));
             // A flood without an end: its message can expire before the water rises.
-            String end = until(ends, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
-            if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
-            else if (ends > start && !WarningRules.text(props).contains("UNTIL FURTHER NOTICE")) body.append(es ? " hasta " : " until ").append(end);
+            String end = end(ends, now, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
+            boolean open = WarningRules.openEnded(props);
+            if (!ahead && open) body.append(es ? "Hasta nuevo aviso" : "Until further notice");
+            else if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
+            else if (ends > start && !open) body.append(es ? " hasta " : " until ").append(end);
             // Spanish clock times already end in a period.
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
-        body.append(also(props, all, now, es));
-        String detail = WarningRules.str(props, "headline");
+        String also = also(props, all, now, es);
+        if (example && also.isEmpty() && on(props, now)) {
+            String danger = WarningRules.danger(props);
+            if (danger.equals("tornado")) body.append(es ? "Si estás ahí: refúgiate ahora. " : "If you're there: take cover now. ");
+            else if (danger.equals("flood")) body.append(es ? "Si estás ahí: ve a un terreno más alto ahora. " : "If you're there: move to higher ground now. ");
+        }
+        body.append(also);
+        String detail = river.isEmpty() ? WarningRules.str(props, "headline") : es ? "Nunca cruces una calle o carretera inundada, ni en auto ni a pie." : "Never drive or walk through water on a road.";
         detail = (detail.isEmpty() ? WarningRules.str(props, "areaDesc") : detail).replaceAll("\\s+", " ").trim();
         if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
-        return body.append(detail).toString().trim();
+        body.append(detail);
+        // The NWS's headlines end without a period.
+        if (example && detail.matches(".*\\w")) body.append('.');
+        if (example) body.append(es ? " ¿Es este tu lugar? Di dónde estás." : " Is this your place? Say where you are.");
+        return body.toString().trim();
     }
 
     /**
@@ -62,7 +82,7 @@ final class WarningText {
         }
         if (!other) return "";
         if (es) {
-            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundación repentina" : "tornado");
+            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundaciones repentinas" : "tornado");
             return "También vigente: " + name + ". " + (tornado ? "Piso más bajo que siga seco, lejos de ventanas. " : "Refúgiate en el piso más bajo que siga seco. ");
         }
         String name = (tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
@@ -89,7 +109,7 @@ final class WarningText {
         if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? "Situación particularmente peligrosa." : "Particularly dangerous situation.");
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
-            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundación repentina" : "Flash flood emergency");
+            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");
         } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
         if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");
@@ -107,7 +127,7 @@ final class WarningText {
     }
 
     /** The zone a time of the NWS is written in, which is the place's own; the phone's for one without. */
-    private static TimeZone zone(String iso) {
+    static TimeZone zone(String iso) {
         TimeZone zone = IsoTime.zone(iso);
         return zone == null ? TimeZone.getDefault() : zone;
     }
@@ -131,6 +151,20 @@ final class WarningText {
         if (day("yyyy-MM-dd", ms, zone, es).equals(day("yyyy-MM-dd", now, zone, es))) return at;
         String day = day(Math.abs(ms - now) < 6 * DAY ? "EEE" : es ? "d MMM" : "MMM d", ms, zone, es);
         return es ? "el " + day + " a " + at : day + " " + at;
+    }
+
+    /**
+     * {@link #until} for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (endFromIso
+     * in lib/alerting/format.ts). {@code from}: when it begins, if that's still ahead.
+     */
+    static String end(long ms, long now, long from, TimeZone zone, boolean es, boolean h24) {
+        if (!clock(ms, zone, es, true).equals("00:00")) return until(ms, from, zone, es, h24);
+        long eve = ms - 1;
+        String on = day("yyyy-MM-dd", eve, zone, es);
+        if (on.equals(day("yyyy-MM-dd", now, zone, es))) return es ? "la medianoche de hoy" : "midnight tonight";
+        if (on.equals(day("yyyy-MM-dd", from, zone, es))) return es ? "la medianoche" : "midnight";
+        String day = day(Math.abs(eve - from) < 6 * DAY ? "EEEE" : es ? "d MMM" : "MMM d", eve, zone, es);
+        return (es ? "la medianoche del " : "midnight ") + day;
     }
 
     private static String day(String pattern, long ms, TimeZone zone, boolean es) {

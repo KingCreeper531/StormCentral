@@ -2,21 +2,31 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { searchPlaces } from "@/lib/api/open-meteo";
+import { searchPlaces } from "@/lib/api/open-meteo-more";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
+import { nobodyWarns } from "@/lib/abroad-words";
+import { canadaLate, lastCanadaCheck, looksCanadian, type CanadaCheck } from "@/lib/alerting/canada-check";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
-import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertRule, type AlertSettings, type RuleMetric, type RuleOp } from "@/lib/alerting/types";
+import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertRule, type AlertSettings, type RuleMetric, type RuleOp, type SavedPlace } from "@/lib/alerting/types";
+import { CANADA_LICENCE, canadaLangOf } from "@/lib/canada-details";
 import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
+import { isExample } from "@/lib/first-visit";
 import type { Translator } from "@/lib/i18n/core";
+import { deviceLangs } from "@/lib/i18n/lang";
 import { useT } from "@/lib/i18n/use-t";
+import { desktopBridge } from "@/lib/native/desktop";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
-import { timeAgo } from "@/lib/time";
+import { isSameSpot } from "@/lib/same-spot";
+import { agoInText, timeAgo } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS, type UnitPrefs } from "@/lib/weather/units";
 import { useFocusAfter } from "@/hooks/use-focus-after";
+import { useOutlineHere } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/queries";
 import { useSyncOn } from "@/hooks/use-settings-sync";
@@ -24,15 +34,19 @@ import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { PlaceCredit } from "../ui/place-credit";
 import { Button, IconButton } from "../ui/button";
-import { EmptyState, Skeleton, Toggle } from "../ui/misc";
+import { EmptyState, Skeleton } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
 import { Told } from "../ui/told";
 import { trueTime } from "@/lib/feeds/true-time";
+import { LiveHere } from "../shell/live-here";
+import { NeedsPlace, useExampleWatched, useWatchesNowhere } from "../shell/needs-place";
 import { usePlaceName } from "../shell/place-header";
 import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
+import { notifyMe } from "./notify-me";
 import { FastWarnings } from "./fast-warnings";
 import { NightAlarm } from "./night-alarm";
 
@@ -42,16 +56,21 @@ const WINDOWS = [6, 12, 24, 48] as const;
 const GROUPS: MetricGroup[] = ["Daily", "UAV pilot", "Angler", "Air quality"];
 const noSubscribe = () => () => {};
 
+/** Only loaded when someone opens it. */
+const PracticeHost = dynamic(() => import("./practice-host"), { ssr: false });
+
 type Permission = NotificationPermission | "unsupported" | "unknown";
 
-/** The places the settings on screen are about: the selected location as the checks know it, and the saved ones. */
+/** The places the settings on screen are about: the selected location as the checks know it (the example's only for whom its warnings go on), and the saved ones. */
 function useWatching() {
   const settings = useAlertsStore((s) => s.settings);
   const saved = useAlertsStore((s) => s.places);
-  const { lat, lon } = useAppStore((s) => s.location);
+  const { lat, lon, country, source } = useAppStore((s) => s.location);
+  const watched = useExampleWatched();
+  const example = isExample({ source }) && !watched;
   const name = usePlaceName();
-  const all = { settings, places: [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
-  return { here: { name, lat, lon }, saved, watched: watchedPlaces(all), home: homePlace(all) };
+  const all = { settings, places: example ? saved : [{ id: CURRENT_PLACE_ID, name, lat, lon, country }, ...saved] };
+  return { here: { name, lat, lon }, example, saved, watched: watchedPlaces(all), home: homePlace(all) };
 }
 
 type Notifications = ReturnType<typeof usePermission>;
@@ -85,11 +104,17 @@ function usePermission() {
   return { native, perm, request };
 }
 
+type LastCheckText = typeof import("@/lib/native/last-check").lastCheckText;
+
 /** Android 0.4.3+: what the native checker last did, and whether anything is in its way. */
 function useNativeStatus() {
   const available = useSyncExternalStore(noSubscribe, nativeAlertsAvailable, () => false);
-  const [status, setStatus] = useState<NativeAlertsStatus | null>(null);
-  const read = useCallback(() => void nativeAlerts.status().then(setStatus, () => {}), []);
+  const [status, setStatus] = useState<(NativeAlertsStatus & { say?: LastCheckText }) | null>(null);
+  const read = useCallback(() => {
+    // Its words only here, where the app is: without them (no connection) it says when it ran, not what it found.
+    const words = import("@/lib/native/last-check").then((m) => m.lastCheckText, () => undefined);
+    void Promise.all([nativeAlerts.status(), words]).then(([now, say]) => setStatus({ ...now, say }), () => {});
+  }, []);
   useEffect(() => {
     if (!available) return;
     read();
@@ -103,17 +128,18 @@ function useNativeStatus() {
   return { available, status, read };
 }
 
-function NativeStatus({ status }: { status: NativeAlertsStatus }) {
+export function NativeStatus({ status }: { status: NativeAlertsStatus & { say?: LastCheckText } }) {
   const now = useNow(15_000);
   const t = useT();
+  const result = status.say?.(status, t);
   const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>
         <span className="font-medium text-ink">{t("Background checks:")}</span>{" "}
         {status.lastRun
-          ? status.lastResult
-            ? t("last ran {time} ({result}).", { time: ago, result: status.lastResult })
+          ? result
+            ? t("last ran {time} ({result}).", { time: ago, result })
             : t("last ran {time}.", { time: ago })
           : t("waiting for the first run (needs a network connection).")}
       </p>
@@ -139,20 +165,88 @@ function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   );
 }
 
+/** The Linux app on a desktop that shows no tray icons (plain GNOME): closing the window quits it, and nothing is checked any more. */
+function useClosingQuits() {
+  const [quits, setQuits] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void desktopBridge()?.getSettings().then((s) => live && setQuits(s.closeToTraySupported === false), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return quits;
+}
+
+/** For places in Canada: the language to read its warnings in, and whether its list is coming. Of Android's own checks NativeStatus says that. */
+function CanadaPart({ watched, native }: { watched: readonly SavedPlace[]; native: boolean }) {
+  const t = useT();
+  const { canadaLang, enabled } = useAlertsStore((s) => s.settings);
+  const setSettings = useAlertsStore((s) => s.setSettings);
+  const now = useNow(15_000);
+  // Written by the tab that does the checking.
+  const [check, setCheck] = useState<CanadaCheck | null>(null);
+  useEffect(() => {
+    const read = () => setCheck(lastCanadaCheck());
+    read();
+    const timer = setInterval(read, 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  useOutlineHere(); // a border town is known once it's there
+  if (!watched.some(looksCanadian)) return null;
+  const late = check && canadaLate(check);
+  return (
+    <div className="mt-3">
+      <p className="note mb-1.5">{t("Canada's warnings in")}</p>
+      <Segmented
+        ariaLabel={t("Canada's warnings in")}
+        stretch
+        value={canadaLangOf(canadaLang, deviceLangs())}
+        onChange={(next) => setSettings({ canadaLang: next })}
+        options={[
+          { value: "en", label: "English" },
+          { value: "fr", label: "Français" },
+        ]}
+      />
+      <p className="note mt-1.5">{t("For notifications and a warning's full text. The rest of the app stays as it is.")}</p>
+      {!native && enabled && check && (
+        <p role="status" className={cn("note mt-2", late && "font-medium text-ink")}>
+          {late
+            ? check.asOf == null
+              ? t("Canada's warnings couldn't be checked. No notification doesn't mean no warning.")
+              : t("Canada's warnings couldn't be checked: the last list is from {ago}. No notification doesn't mean no warning.", { ago: agoInText(check.asOf, now, t) })
+            : t("Canada's warnings last checked: {ago}.", { ago: agoInText(check.asOf!, now, t) })}
+        </p>
+      )}
+      <p className="note mt-2">
+        {t("Data source: Environment and Climate Change Canada.")}{" "}
+        <a href={CANADA_LICENCE} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+          {t("Its license")}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 function NotificationsPanel({ notifications: { native, perm, request } }: { notifications: Notifications }) {
   const settings = useAlertsStore((s) => s.settings);
   const setSettings = useAlertsStore((s) => s.setSettings);
   const addPlace = useAlertsStore((s) => s.addPlace);
-  const { here, watched, saved } = useWatching();
+  const { here, example, watched, saved } = useWatching();
+  const nowhere = useWatchesNowhere();
+  const exampleWatched = useExampleWatched();
   // A custom alert brings its own place.
-  const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled));
+  const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled && !(example && r.placeId === CURRENT_PLACE_ID)));
   const nativeChecks = useNativeStatus();
+  // Android asks Canada itself since December 2026.
+  const canada = !native || !!nativeChecks.status?.features?.includes("canada");
+  const closingQuits = useClosingQuits();
   const [tested, setTested] = useState<"no" | "sent" | "failed">("no");
   const t = useT();
 
   // The switch always follows the tap; if permission is refused, the line under it says so.
   const setEnabled = (on: boolean) => {
-    setSettings({ enabled: on });
+    notifyMe(on);
     if (on && perm !== "granted") void request();
   };
   const test = async () => {
@@ -180,24 +274,38 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           ? t("Allow notifications when your device asks, or tap Send a test notification.")
           : null;
   const unwatched = watched.length === 0;
-  const nothing = unwatched && !hasRules ? t("No place is being watched: turn on Watch my selected location, or save a place.") : null;
+  useOutlineHere(); // a border town is known once it's there
+  const unwarned = watched.filter(nobodyWarns);
+  const nothing = !unwatched || hasRules ? null : nowhere ? t("Waiting for a place to watch") : t("No place is being watched: turn on Watch my selected location, or save a place.");
   const status = !settings.enabled
     ? t("Nothing is checked while Notify me is off.")
     : refused || nothing
       ? null
       : native
         ? t("Checked about every 15 minutes, even when the app is closed.")
-        : t(
-            "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (the Windows app keeps checking from the tray).",
-          );
+        : closingQuits
+          ? t("While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5.")
+          : t(
+              "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).",
+            );
 
   return (
-    <Section title={t("Notifications")} subtitle={t("NWS warnings for your places, and your custom alerts")}>
+    <Section title={t("Notifications")} subtitle={t("Warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
         <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} waiting={refused ?? nothing} />
+        {(nowhere || (exampleWatched && settings.enabled && settings.watchCurrent)) && (
+          <div className="py-2.5" role="status">
+            <NeedsPlace className="text-sm" />
+            <LiveHere className="mt-1.5 text-left" />
+          </div>
+        )}
+        {/* First a place, then how it stays watched. */}
+        {settings.enabled && closingQuits && !nowhere && (
+          <p className="note py-2.5">{t("Keep the window open: this desktop shows no tray icons, so closing it quits Storm Central, and no warnings are checked.")}</p>
+        )}
         <div>
-          <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} />
-          {unwatched && (
+          <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} waiting={example && !nowhere ? t("Waiting for a place to watch") : null} />
+          {unwatched && !nowhere && (
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
               <p className="note">{t("No place is being watched now.")}</p>
               <Button size="sm" onClick={() => addPlace(useAppStore.getState().location)}>
@@ -208,8 +316,14 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           )}
         </div>
       </div>
-      <p className="note mt-2">{t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")}</p>
+      <p className="note mt-2">
+        {native && !canada
+          ? t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")
+          : t("Notifications go by the U.S. National Weather Service and, in Canada, by Environment Canada. For places elsewhere none come: no notification doesn't mean no warning there.")}
+      </p>
+      {canada && <CanadaPart watched={watched} native={native} />}
       <div className="mt-3">
+        {unwarned.length > 0 && <p className="note mb-3 text-ink">{t("No warnings come for {places}, whatever is switched on below.", { places: namesOf(unwarned, t.locale) })}</p>}
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
           ariaLabel={t("Which alerts")}
@@ -242,6 +356,10 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
         {tested === "sent" ? t("Sent") : t("Send a test notification")}
       </Button>
       {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
+      <p className="mt-3 note">
+        <span className="font-medium text-ink">{t("Sound")}</span>{" "}
+        {native ? t("is set in your phone's notification settings, for each kind of Storm Central's notifications.") : t("is up to your browser and your device: look for it in their notification settings.")}
+      </p>
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
       {nativeChecks.status?.push && settings.enabled && <FastWarnings push={nativeChecks.status.push} refresh={nativeChecks.read} />}
       {nativeChecks.status?.night && (
@@ -250,10 +368,10 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           fast={nativeChecks.status.push?.state === "ready"}
           settings={settings}
           places={saved.map((p) => p.name)}
-          here={here.name}
+          here={example || exampleWatched ? null : here.name}
           onNotify={() => setEnabled(true)}
           onSettings={setSettings}
-          onSave={() => addPlace(useAppStore.getState().location)}
+          onSave={() => (example || exampleWatched ? useAppStore.getState().setPaletteOpen(true) : addPlace(useAppStore.getState().location))}
           refresh={nativeChecks.read}
         />
       )}
@@ -264,7 +382,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
 
 /** Distance choices in the person's units, stored in km. */
 function distanceOptions(imperial: boolean, km: readonly number[]) {
-  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)} mi` : `${k} km` }));
+  return km.map((k) => ({ value: String(k), label: imperial ? `${Math.round(k / 1.609)}\u00a0mi` : `${k}\u00a0km` }));
 }
 
 const SELECT =
@@ -317,11 +435,27 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
   );
 }
 
+const namesOf = (places: readonly SavedPlace[], locale: string) => new Intl.ListFormat(locale).format([...new Set(places.map((p) => p.name))]);
+
+/** Those of the places that no US radar reaches, whose storms we follow. None until the list of radars is here. */
+function useNoRadar(places: readonly SavedPlace[]): readonly SavedPlace[] {
+  const [sites, setSites] = useState<typeof import("@/lib/radar/site-utils") | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("@/lib/radar/site-utils").then((m) => live && setSites(m), () => {});
+    return () => void (live = false);
+  }, []);
+  return sites ? places.filter((p) => sites.nearestSites(p)[0]!.distanceKm > RADAR_REACH_KM) : [];
+}
+/** As far as a radar's picture goes (lib/radar/areas `REACH_KM`). */
+const RADAR_REACH_KM = 460;
+
 /** Rain, storms, the morning briefing, lightning, and what happens on the spotter network. */
 function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
   const settings = useAlertsStore((s) => s.settings);
   const change = useAlertsStore((s) => s.setSettings);
-  const { here, watched, home } = useWatching();
+  const { here, example, watched, home } = useWatching();
+  const noRadar = useNoRadar(watched);
   const hold = useHold(notifications);
   const imperial = useAppStore((s) => s.units.distance) === "mi";
   const [also, setAlso] = useState<{ id: string; on: Needed[] } | null>(null);
@@ -345,7 +479,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
     waiting: hold ?? (needsPlace && !watched.length ? t("Waiting for a place to watch") : null),
     also: also?.id === id ? alsoOn(also.on, settings, t) : null,
   });
-  const place = home?.name ?? here.name;
+  const place = home?.name ?? (example ? t("your place") : here.name);
   return (
     <Section title={t("More notifications")} subtitle={t("For your watched places")}>
       <div className="divide-y divide-line">
@@ -370,7 +504,12 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
         </OptionRow>
         <OptionRow
           label={t("Storms heading your way")}
-          hint={t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+          hint={
+            <>
+              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+              {noRadar.length > 0 && <span className="block text-ink">{t("None come for {places}: no US radar reaches there.", { places: namesOf(noRadar, t.locale) })}</span>}
+            </>
+          }
           {...row("storms", storms.enabled, (enabled) => ({ storms: { enabled } }))}
         />
         <OptionRow
@@ -461,10 +600,11 @@ function PlacesPanel() {
   const near = useAppStore((s) => `${Math.round(s.location.lat)},${Math.round(s.location.lon)}`);
   const results = useQuery({ queryKey: ["place-search", term, near], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
   const full = places.length >= MAX_PLACES;
-  const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
+  useOutlineHere(); // a border town is known once it's there
+  const savedHere = places.some((p) => isSameSpot(p, location));
   // What the search found, else what was just done.
   const matches = term.length < 2 || !results.data ? null : results.data.length ? t.plural(results.data.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
-  const add = (e: React.MouseEvent, p: { name: string; lat: number; lon: number }) => {
+  const add = (e: React.MouseEvent, p: Omit<SavedPlace, "id">) => {
     const saved = addPlace(p);
     if (!saved) return;
     setDone(t("{name} is saved", { name: saved.name }));
@@ -482,9 +622,9 @@ function PlacesPanel() {
     <Section
       ref={box}
       title={t("Saved places")}
-      subtitle={t("Warnings are checked for each place (up to {n})", { n: MAX_PLACES })}
+      subtitle={t("Up to {n} places", { n: MAX_PLACES })}
       action={
-        <Button size="sm" variant="ghost" onClick={(e) => add(e, { name: location.name, lat: location.lat, lon: location.lon })} disabled={full || savedHere}>
+        <Button size="sm" variant="ghost" onClick={(e) => add(e, { name: location.name, lat: location.lat, lon: location.lon, country: location.country })} disabled={full || savedHere}>
           <Plus className="size-4" aria-hidden />
           {savedHere ? t("Saved") : t("Save current")}
         </Button>
@@ -503,7 +643,7 @@ function PlacesPanel() {
               <button
                 type="button"
                 className="min-w-0 flex-1 truncate text-left text-sm text-ink hover:underline"
-                onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" })}
+                onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" })}
                 title={t("Show this place")}
               >
                 {p.name}
@@ -511,7 +651,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
-              <RecentWarnings place={p} />
+              {nobodyWarns(p) ? <p className="note basis-full pl-6">{t("No warnings come for this place: only the US and Canada have theirs here.")}</p> : <RecentWarnings place={p} />}
             </li>
           ))}
         </ul>
@@ -552,7 +692,7 @@ function PlacesPanel() {
                       type="button"
                       className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
                       onClick={(e) => {
-                        add(e, { name, lat: r.lat, lon: r.lon });
+                        add(e, { name, lat: r.lat, lon: r.lon, country: r.countryCode });
                         setQ("");
                       }}
                     >
@@ -593,6 +733,8 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
   const removeRule = useAlertsStore((s) => s.removeRule);
   const units = useAppStore((s) => s.units);
   const location = useAppStore((s) => s.location);
+  const exampleWatched = useExampleWatched();
+  const example = isExample(location) && !exampleWatched;
   const t = useT();
 
   const [metric, setMetric] = useState<RuleMetric>("bite");
@@ -613,7 +755,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
     setTyped(suggested(d));
   };
   const placeName = (id: string) =>
-    id === CURRENT_PLACE_ID ? t("Selected location ({name})", { name: location.name }) : (places.find((p) => p.id === id)?.name ?? t("Removed place"));
+    id === CURRENT_PLACE_ID ? (example ? t("Selected location") : t("Selected location ({name})", { name: location.name })) : (places.find((p) => p.id === id)?.name ?? t("Removed place"));
   const n = Number(value);
   const isNumber = value.trim() !== "" && Number.isFinite(n);
   // To a decimal, as the list shows it.
@@ -630,6 +772,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
         : notifications.perm === "default"
           ? t("Paused: notifications aren't allowed yet")
           : null;
+  const pausedAt = (r: AlertRule) => paused ?? (example && r.placeId === CURRENT_PLACE_ID ? t("Waiting for a place to watch") : reachText(r.metric, r.op, r.value, units, t));
   const alsoText = alsoOn(also, settings, t);
   const box = useRef<HTMLElement>(null);
   const focusOn = useFocusAfter(box);
@@ -664,7 +807,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
                 <p className="truncate note">
                   {t("{place}, next {n} h", { place: placeName(r.placeId), n: r.hours })}
                 </p>
-                {r.enabled && (paused || ruleReach(r.metric, r.op, r.value)) && <p className="note text-ink">{paused ?? reachText(r.metric, r.op, r.value, units, t)}</p>}
+                {r.enabled && pausedAt(r) && <p className="note text-ink">{pausedAt(r)}</p>}
               </div>
               <label className="flex shrink-0 items-center gap-1.5 note">
                 <input
@@ -771,6 +914,35 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
  * Notification settings, saved places and custom alerts: the /alerts page, and the Alerts part of Settings (`inside` its
  * list of sections). Stored on this device, and on the account when it syncs.
  */
+/** The practice warning: opened by a tap here and by nothing else. */
+function PracticePanel() {
+  const t = useT();
+  const [state, setState] = useState<"closed" | "open" | "bar">("closed");
+  const button = useRef<HTMLButtonElement>(null);
+  // The focus was on the button: what covered the page is gone from it by the next moment, and can't give it back itself.
+  const toButton = useCallback(() => void setTimeout(() => button.current?.focus({ preventScroll: true })), []);
+  const close = useCallback(
+    (back: boolean) => {
+      setState("closed");
+      if (back) toButton();
+    },
+    [toButton],
+  );
+  const bar = useCallback(() => {
+    setState("bar");
+    toButton();
+  }, [toButton]);
+  return (
+    <Section title={t("Practice")}>
+      <p className="note">{t("Try out a tornado warning before a real one comes: a real tornado's radar moves over your town, you go to your safe place, and see how long it took.")}</p>
+      <Button ref={button} size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 whitespace-normal" onClick={() => setState("open")}>
+        {t("Practice a tornado warning")}
+      </Button>
+      {state !== "closed" && <PracticeHost bar={state === "bar"} onBar={bar} onClose={close} />}
+    </Section>
+  );
+}
+
 export function AlertsSettings({ inside = false }: { inside?: boolean }) {
   const hydrated = useAlertsStore((s) => s.hydrated);
   const notifications = usePermission();
@@ -781,6 +953,7 @@ export function AlertsSettings({ inside = false }: { inside?: boolean }) {
   return (
     <Frame>
       <NotificationsPanel notifications={notifications} />
+      <PracticePanel />
       <MoreAlertsPanel notifications={notifications} />
       <PlacesPanel />
       <RulesPanel notifications={notifications} />

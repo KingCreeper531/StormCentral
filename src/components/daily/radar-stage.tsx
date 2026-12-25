@@ -5,13 +5,15 @@ import type { Map as MlMap } from "maplibre-gl";
 import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFeed } from "@/hooks/queries";
+import { useFeed } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useRadarLoop, type RadarLoop } from "@/hooks/use-radar-loop";
 import { useSafeLoop } from "@/hooks/use-safe-loop";
-import { badgeFor, isGenericPlace, type PostDto } from "@/lib/community";
+import type { PostDto } from "@/lib/community";
+import { badgeFor, isGenericPlace } from "@/lib/spotter-rank";
+import { dataSaver } from "@/lib/connection";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { mayAlert } from "@/lib/report-check";
@@ -22,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { nearbyFeed } from "../community/nearby-feed";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
-import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
@@ -148,7 +150,8 @@ export default function RadarStage({
   const router = useRouter();
   const alerts = useMapAlerts().all;
   const [map, setMap] = useState<MlMap | null>(null);
-  const whole = useRadarLoop({ site: null, product: "N0Q", over: { map, place: loc }, frameCount: 10, speed: 1, crossfade: true });
+  const [saver] = useState(dataSaver);
+  const whole = useRadarLoop({ site: null, product: "N0Q", over: { map, place: loc }, frameCount: 10, speed: 1, crossfade: true, saves: saver });
   // The map may reach a radar at its edge: at the place there's none all the same, and no time that says otherwise.
   const seen = useMemo(() => areaAt(loc) !== null, [loc]);
   const loop: RadarLoop = seen ? whole : { ...whole, frames: [], index: 0, playing: false, isLoading: false, unavailable: "nowhere" };
@@ -190,11 +193,11 @@ export default function RadarStage({
       >
         <MapView center={loc} zoom={ZOOM} interactive={false} town={town} onReady={setMap}>
           <BesideRadarLayers loop={painted} opacity={0.8} />
-          <RadarLayer {...painted.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
+          <RadarLayer {...painted.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} newestOnly={loop.newestOnly} going={loop.going} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
           <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />
-          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={showRotation} />}
+          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={(id) => showRotation(id)} />}
           <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}

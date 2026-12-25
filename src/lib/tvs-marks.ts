@@ -4,10 +4,11 @@
  * this only says where each triangle stands and which of them share one, for the radar maps
  * (components/map/layers/tvs-layer) and the picture on air (lib/broadcast/marks). Pure.
  */
-import { haversineKm, type LatLon } from "./geo";
+import { type LatLon } from "./geo";
 import { segmentHitsRect, type Pt, type Rect } from "./map-labels";
+import { triangle, TVS_SHAPE, type TvsKind } from "./tvs-shape";
 
-export type TvsKind = "TVS" | "ETVS";
+export * from "./tvs-shape";
 
 /** What a triangle needs to know of a storm cell. */
 export interface TvsDetection extends LatLon {
@@ -20,24 +21,7 @@ export interface TvsDetection extends LatLon {
 
 /** What it's called in lists and details (translation keys): what the radar saw, not what it may mean. */
 export const TVS_TITLE: Record<TvsKind, string> = { TVS: "Radar-detected rotation (TVS)", ETVS: "Radar-detected rotation (ETVS)" };
-/** What it is, in one sentence. What it doesn't say follows it everywhere: TVS_CAUTION. */
-export const TVS_MEANING: Record<TvsKind, string> = {
-  // The lowest part it can see: far from the radar that is already high up.
-  TVS: "The radar found a tight, fast rotation in the lowest part of this storm it can see, called a tornado vortex signature (TVS).",
-  ETVS: "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).",
-};
-export const TVS_CAUTION = "Most of these happen without a tornado. Warnings come from the National Weather Service.";
 
-/** In a key: what each triangle on the map is. */
-export const TVS_KEY: Record<TvsKind, string> = {
-  TVS: "Triangle: rotation the radar detected (TVS). Not a warning",
-  ETVS: "Open triangle: the rotation is higher up in the storm (ETVS)",
-};
-
-/** The usual colour for it, apart from the red of a tornado warning. The dark and the light line around it do the rest on a pink hail core. */
-export const TVS_PINK = "#ff2dd4";
-/** The triangle in the marks' own pixels: its size, and how far the two lines reach out around it. */
-export const TVS_SHAPE = { w: 20, h: 17.5, dark: 2.7, light: 4.3, ring: 3.2 } as const;
 /** Triangles closer than this would hide each other: they share one, with their number. */
 export const TVS_GROUP_PX = 18;
 /**
@@ -52,13 +36,6 @@ export const TVS_FAR_KM = 96.6;
 
 /** The storm cells a radar found a tight rotation in. */
 export const tvsCells = <T extends { tvs: TvsKind | null }>(cells: readonly T[]) => cells.filter((c): c is T & { tvs: TvsKind } => c.tvs != null);
-
-/** The triangle's corners around its middle: left, right, and the tip below. */
-export const triangle = (w: number = TVS_SHAPE.w, h: number = TVS_SHAPE.h): readonly [Pt, Pt, Pt] => [
-  { x: -w / 2, y: -h / 3 },
-  { x: w / 2, y: -h / 3 },
-  { x: 0, y: (2 * h) / 3 },
-];
 
 /** One detection where the map shows it, in pixels. */
 export interface TvsAsk {
@@ -204,11 +181,3 @@ export function tvsParts(s: Pick<TvsSpot, "at" | "off">, scale = 1): Rect[] {
 
 /** Radars look at different moments and heights: detections this close to each other may be one rotation. */
 export const TVS_NEAR_KM = 15;
-/** The other detections around one, nearest first. */
-export function tvsNear<T extends TvsDetection>(of: Pick<TvsDetection, "id" | "lat" | "lon">, all: readonly T[]): (T & { apartKm: number })[] {
-  return all
-    .filter((c) => c.id !== of.id)
-    .map((c) => ({ ...c, apartKm: haversineKm(of, c) }))
-    .filter((c) => c.apartKm <= TVS_NEAR_KM)
-    .sort((a, b) => a.apartKm - b.apartKm);
-}

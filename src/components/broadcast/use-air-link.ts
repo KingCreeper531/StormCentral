@@ -14,7 +14,9 @@ import { useGisStore } from "@/store/gis-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { usePaletteStore } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
+import { groundOnAir, useSickNow } from "@/store/sick-radar-store";
 import { useLoop } from "../radar/loop-context";
+import { fly } from "./air-flight";
 import { useAirShared } from "./air-shared";
 import { airLink, holdLink, NO_PICTURE, usePicture } from "./picture-window";
 import { connectSettings, savedStores } from "./saved-stores";
@@ -85,7 +87,8 @@ export function useDeskLink(desk: string, ready: boolean) {
 /** The picture's end. `there`: its controls are open in another window. */
 export function usePictureLink(desk: string | null, { ready, full, newest, onDesk, onEnd }: { ready: boolean; full: boolean; newest: number | null; onDesk: (there: boolean) => void; onEnd: () => void }) {
   const lead = useAirShared((s) => s.lead?.id ?? null);
-  const news = useEffectEvent((): PictureNews => ({ width: window.innerWidth, height: window.innerHeight, full, lead, newest }));
+  const sick = useSickNow(groundOnAir);
+  const news = useEffectEvent((): PictureNews => ({ width: window.innerWidth, height: window.innerHeight, full, lead, newest, sick: sick === "now", ...(sick === "past" && { sickBefore: true }) }));
   const told = useEffectEvent(onDesk);
   const ended = useEffectEvent(onEnd);
   useEffect(() => {
@@ -100,7 +103,7 @@ export function usePictureLink(desk: string | null, { ready, full, newest, onDes
       link.close();
     };
   }, [desk, ready]);
-  useEffect(() => airLink()?.tell(), [lead, full, newest]);
+  useEffect(() => airLink()?.tell(), [lead, full, newest, sick]);
 }
 
 const SEND_MS = 80;
@@ -148,7 +151,7 @@ export function LinkedMap() {
       lean = null;
       const { view: v } = m;
       if (![v?.lat, v?.lon, v?.zoom].every(Number.isFinite)) return;
-      map.easeTo({ center: [v.lon, v.lat], zoom: v.zoom + latest.current.out.current, ...tilted(v), duration, easing: (x) => x, essential: true });
+      fly(map, "easeTo", { center: [v.lon, v.lat], zoom: v.zoom + latest.current.out.current, ...tilted(v), duration, easing: (x) => x, essential: true });
     };
     handView = () => {
       const v = useAirStore.getState().follow || useAirStore.getState().scene ? null : viewOf(latest.current);
@@ -192,6 +195,6 @@ export function tiltMap(tilt: MapTilt) {
 export function moveMap(studio: Parameters<typeof viewOf>[0], v: AirView) {
   if (!studio.map) return;
   useAirStore.setState({ follow: false, scene: null, tour: false });
-  studio.map.flyTo({ center: [v.lon, v.lat], zoom: v.zoom + studio.out.current, duration: 1400, essential: true });
+  fly(studio.map, "flyTo", { center: [v.lon, v.lat], zoom: v.zoom + studio.out.current, duration: 1400, essential: true });
   airLink()?.sendView(v);
 }

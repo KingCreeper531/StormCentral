@@ -13,6 +13,8 @@ const world = vi.hoisted(() => ({
   uploading: () => {},
   /** The source of the data doesn't answer. */
   noData: false,
+  /** What Google says to the login, when it isn't yes: its status, or 0 for no answer. */
+  login: null as number | null,
 }));
 const keyOf = (file: string) => path.basename(file, ".mp4");
 const fail = (at: string, file: string) => {
@@ -27,23 +29,31 @@ vi.mock("./voice", () => ({
   seconds: async () => 20,
   addVoice: async (file: string) => (fail("voice", file), []),
 }));
-vi.mock("./youtube", async (original) => ({
-  ...(await original<typeof import("./youtube")>()),
-  credentialsFromEnv: () => ({ clientId: "", clientSecret: "", refreshToken: "" }),
-  accessToken: async () => "token",
-  addToPlaylist: async () => {},
-  uploadVideo: async (file: string) => {
-    fail("upload", file);
-    world.uploading();
-    world.up.push(keyOf(file));
-    return "FAKEFAKE001";
-  },
-}));
+vi.mock("./youtube", async (original) => {
+  const real = await original<typeof import("./youtube")>();
+  return {
+    ...real,
+    credentialsFromEnv: () => ({ clientId: "", clientSecret: "", refreshToken: "" }),
+    accessToken: async () => {
+      if (world.login === 0) throw new TypeError("fetch failed");
+      if (world.login) throw new real.YouTubeError("Getting an access token failed", world.login);
+      return "token";
+    },
+    addToPlaylist: async () => {},
+    uploadVideo: async (file: string) => {
+      fail("upload", file);
+      world.uploading();
+      world.up.push(keyOf(file));
+      return "FAKEFAKE001";
+    },
+  };
+});
 const kind = async (): Promise<Video[]> => {
   if (world.noData) throw new Error("the source doesn't answer");
   return world.made.map((key) => ({ key, template: "tropical.html", title: key, description: "", tags: [], playlist: "", es: { title: key, description: "" }, data: { storm: { title: key, stage: "Hurricane", forecast: [] } } }));
 };
 vi.mock("./kinds/tropical", () => ({ tropicalKind: kind }));
+vi.mock("./kinds/outlook", () => ({ outlookKind: kind }));
 vi.mock("./kinds/recap", () => ({ recapKind: kind }));
 vi.mock("./kinds/breaking", () => ({ breakingKind: kind }));
 
@@ -51,7 +61,7 @@ describe("a scheduled run", () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), "short-run-"));
-    Object.assign(world, { made: [], wrong: {}, up: [], uploading: () => {}, noData: false });
+    Object.assign(world, { made: [], wrong: {}, up: [], uploading: () => {}, noData: false, login: null });
     for (const f of ["log", "warn", "error"] as const) vi.spyOn(console, f).mockImplementation(() => {});
     vi.useFakeTimers({ toFake: ["Date"] });
   });
@@ -120,6 +130,24 @@ describe("a scheduled run", () => {
     // Breaking news has its own check every 10 minutes: a run without data says so.
     world.noData = true;
     expect(await go("breaking", "2026-05-20T19:00:00Z", "2026-05-20")).toMatchObject({ failed: true });
+  });
+
+  it("is made again when Google doesn't answer the login, and fails when it refuses it", async () => {
+    world.made = ["tropical-kirk"];
+    world.login = 0;
+    expect(await go("tropical", "2026-10-02T15:40:00Z", "2026-10-02")).toMatchObject({ posted: "false", retry: "true", failed: false });
+    world.login = 400;
+    expect(await go("tropical", "2026-10-02T16:25:00Z", "2026-10-02")).toMatchObject({ failed: true });
+  });
+
+  it("doesn't look for today's outlook at night, when GitHub starts the run ten hours late", async () => {
+    // December 9, 2026, 00:01 UTC: it waited 50 minutes for the next morning's and failed.
+    world.noData = true;
+    const late = await go("outlook", "2026-12-09T00:01:21Z", "2026-12-08");
+    expect([late.retry, late.failed]).toEqual([undefined, false]);
+    expect(await go("outlook", "2026-12-08T14:12:00Z", "2026-12-08")).toMatchObject({ retry: "true" });
+    // Others may be late: a hurricane is still there in the evening.
+    expect(await go("tropical", "2026-12-09T00:01:21Z", "2026-12-08")).toMatchObject({ retry: "true" });
   });
 
   it("leaves breaking news without a voice to the next check, but says when it can't be uploaded", async () => {

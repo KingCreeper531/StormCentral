@@ -6,10 +6,11 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { precipKind, rainOutlook, roundMinutes, WET_MM, type PrecipKind, type RainIntensity, type RainOutlook } from "@/lib/weather/rain-outlook";
 import { oneStop } from "@/lib/weather/say-time";
-import { rainHeading } from "@/lib/weather/sentences";
+import { lastHour, rainHeading } from "@/lib/weather/sentences";
 import { RainChart, rainSlots } from "../charts/rain-chart";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 import { useSay } from "./now";
+import { RainTotalLine } from "./outside-when-needed";
 
 const WHAT: Record<PrecipKind, Record<RainIntensity, string>> = {
   rain: { light: "Light rain", moderate: "Rain", heavy: "Heavy rain" },
@@ -42,23 +43,25 @@ function sentence(o: RainOutlook | null, temp: number | null, t: Translator): st
     : t("{what} now, lighter in about {n} min, over in about {m} min", { what, n, m });
 }
 
-/** Whether there are figures for the next hours at all, and whether anything falls in them. */
-export function rainAhead(f: Forecast, now: number): { known: boolean; wet: boolean } {
+/** Whether there are figures to show for the next hours, and whether anything falls in them. With `noDry` (`Say`) those without any rain aren't shown. */
+export function rainAhead(f: Forecast, now: number, noDry = false): { known: boolean; wet: boolean } {
   const slots = rainSlots(f, now);
-  return { known: slots.some((s) => s.mm != null), wet: slots.some((s) => (s.mm ?? 0) >= WET_MM) };
+  const wet = slots.some((s) => (s.mm ?? 0) >= WET_MM);
+  return { known: noDry ? wet : slots.some((s) => s.mm != null), wet };
 }
 
 /** Rain in the next three hours: when, how hard, and until when, over the bars. Nothing where the forecast has no 15-minute figures. */
-export function RainSection({ f, now, className }: { f: Forecast; now: number; className?: string }) {
+export function RainSection({ f, now, warned, className }: { f: Forecast; now: number; /** See `wary` in stage.tsx. */ warned?: boolean; className?: string }) {
   const t = useT();
   const say = useSay(now);
-  const ahead = rainAhead(f, now);
+  const ahead = rainAhead(f, now, say.noDry);
   if (!ahead.known) return null;
   const h = rainHeading(f, say);
   const m = f.minutely15!;
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
-      <h2 className={SECTION_TITLE}>{h?.title ?? sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t)}</h2>
+      <h2 className={SECTION_TITLE}>{h?.title ?? (say.noDry ? t("Next 3 hours") : sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t))}</h2>
+      {ahead.wet && <RainTotalLine f={f} say={say} end={lastHour(f, now)} warned={!!warned || !!say.noDry} className="mt-1" />}
       <RainChart f={f} now={now} aside={oneStop([h?.starts, h?.over].filter(Boolean).join(". ")) || null} over={h?.over != null} className={ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20"} />
     </section>
   );

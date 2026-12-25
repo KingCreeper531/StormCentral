@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTimePrefs } from "../clock";
 import { exportFilename, exportFileTime } from "./export-loop";
+
+/** The device's time zone, wherever the tests run. */
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -22,7 +25,7 @@ describe("export file names", () => {
 
   it("reads the time in the same zone as the caption", () => {
     const t = at("2026-10-08T00:12:00Z");
-    // UTC+14, so surely not the zone the tests run in.
+    // UTC+14, not the device's zone.
     const kiritimati = "stormcentral-radar-2026-10-08-1412.mp4";
     expect(exportFilename(t, "mp4", "Pacific/Kiritimati")).toBe(kiritimati);
     // The "device" time zone setting: the caption reads the device's clock, and so does the file name.

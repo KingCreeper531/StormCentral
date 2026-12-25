@@ -61,6 +61,10 @@ export interface PictureNews {
   lead: string | null;
   /** The Pro view's newest scan, for the sign. */
   newest: number | null;
+  /** A radar on screen there shows the ground instead of the weather. */
+  sick?: boolean;
+  /** Only older pictures of the loop do. */
+  sickBefore?: boolean;
 }
 
 /** none: never opened. opening: not heard from yet. lost: was there, and is gone without "End broadcast". */

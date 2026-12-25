@@ -93,14 +93,14 @@
    "time": "2026-12-24T20:00:00.000Z",
    "code": 3,
    "tempC": 1.4,
-   "pop": 10,
+   "pop": 60,
    "rest": 83
   },
   {
    "time": "2026-12-24T21:00:00.000Z",
    "code": 3,
    "tempC": 1.5,
-   "pop": 60,
+   "pop": 10,
    "rest": 24
   },
   {
@@ -122,42 +122,66 @@
    "code": 3,
    "tempC": 1.8,
    "pop": 10,
-   "rest": 19
+   "rest": 19,
+   "left": {
+    "code": 3,
+    "what": "rain"
+   }
   },
   {
    "time": "2026-12-25T01:00:00.000Z",
    "code": 3,
    "tempC": 1.9,
    "pop": 10,
-   "rest": 17
+   "rest": 17,
+   "left": {
+    "code": 3,
+    "what": "rain"
+   }
   },
   {
    "time": "2026-12-25T02:00:00.000Z",
    "code": 3,
    "tempC": 2,
    "pop": 10,
-   "rest": 15
+   "rest": 15,
+   "left": {
+    "code": 3,
+    "what": "rain"
+   }
   },
   {
    "time": "2026-12-25T03:00:00.000Z",
    "code": 3,
    "tempC": 2.1,
    "pop": 10,
-   "rest": 13
+   "rest": 13,
+   "left": {
+    "code": 3,
+    "what": "rain"
+   }
   },
   {
    "time": "2026-12-25T04:00:00.000Z",
    "code": 3,
    "tempC": 2.2,
    "pop": 10,
-   "rest": 11
+   "rest": 11,
+   "left": {
+    "code": 3,
+    "what": "rain"
+   }
   },
   {
    "time": "2026-12-25T05:00:00.000Z",
    "code": 3,
    "tempC": 2.3,
    "pop": 10,
-   "rest": 10
+   "rest": 10,
+   "left": {
+    "code": 3,
+    "what": "rain"
+   }
   },
   {
    "time": "2026-12-25T06:00:00.000Z",
@@ -198,14 +222,14 @@
    "time": "2026-12-25T11:00:00.000Z",
    "code": 3,
    "tempC": 2.9,
-   "pop": 10,
+   "pop": 95,
    "rest": 97
   },
   {
    "time": "2026-12-25T12:00:00.000Z",
    "code": 3,
    "tempC": 3,
-   "pop": 95,
+   "pop": 10,
    "rest": 19
   },
   {

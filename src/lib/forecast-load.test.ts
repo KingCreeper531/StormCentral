@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { setClock } from "./feeds/true-time";
 import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
@@ -28,7 +29,27 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+/**
+ * The page waits half a second for some of its code and five for the rest, and a busy machine takes longer: so the clock
+ * stands still unless a test moves it, also for how long a request may take, and the code is there before each test
+ * (some load everything anew).
+ */
+beforeEach(async () => {
+  await Promise.all([import("./valley"), import("./us-mix"), import("./nws-forecast"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
+  vi.useFakeTimers();
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(new DOMException("Too long", "TimeoutError")), ms);
+    return stop.signal;
+  });
+});
+afterEach(async () => {
+  // What a test left hanging runs out with it. The note about the Blend's run is shared: the next test would wait for it.
+  await vi.advanceTimersByTimeAsync(20_000);
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 /** The two answers of api.weather.gov for a place: its grid square, then a day and a half of temperatures. */
 function nws(url: string) {
@@ -54,7 +75,6 @@ describe("when Open-Meteo doesn't answer", () => {
   });
 
   it("and when it only hangs", async () => {
-    vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string, init?: RequestInit) =>
@@ -66,7 +86,63 @@ describe("when Open-Meteo doesn't answer", () => {
     const f = loadForecast(35.2, -97.4, "auto", "");
     await vi.advanceTimersByTimeAsync(OTHER_MS + 10);
     expect((await f).source).toBe("nws");
-    vi.useRealTimers();
+  });
+
+  /** Loads everything anew, with the code that reads the service's answer coming (or not) as told. */
+  async function withCode(code: () => Promise<object>) {
+    vi.resetModules();
+    let begin = () => {};
+    const begun = new Promise<void>((r) => (begin = r));
+    const asked = vi.fn(() => (begin(), code()));
+    vi.doMock("./nws-grid", asked);
+    // A stand-in that comes in after its test is kept as the next test's, whose own is then never asked for, and
+    // `dynamicImportSettled` alone doesn't know of one that is still being looked up.
+    onTestFinished(async () => {
+      await Promise.allSettled(asked.mock.results.map((r) => r.value));
+      await vi.dynamicImportSettled();
+      vi.doUnmock("./nws-grid");
+      vi.resetModules();
+      // It's only gone with the next import, and others beside that one don't wait for it.
+      await import("./in-time");
+    });
+    return { asked, begun, ...(await import("./forecast-load")), ...(await import("./nws-forecast")) };
+  }
+  const real = () => vi.importActual<object>("./nws-grid");
+
+  it("the code that reads its answer is asked for once Open-Meteo is slow, before the service is", async () => {
+    const { asked, begun, loadForecast: load } = await withCode(real);
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    const stop = new AbortController();
+    void load(35.2, -97.4, "gfs", "", stop.signal).catch(() => {});
+    void load(35.2, -97.4, "auto", "", stop.signal).catch(() => {});
+    await vi.advanceTimersByTimeAsync(AGAIN_MS - 10);
+    expect(asked).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(20);
+    await begun;
+    expect(asked).toHaveBeenCalledTimes(1);
+    stop.abort();
+  });
+
+  it("fetched in a quiet moment, it's there when Open-Meteo and our own server are both gone", async () => {
+    let served = true;
+    const { asked, loadForecast: load, nwsReady } = await withCode(() => (served ? real() : Promise.reject(new Error("no server"))));
+    expect(await nwsReady()).toBe(true);
+    served = false;
+    mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: {} }));
+    expect(await load(35.2, -97.4, "auto", "")).toMatchObject({ source: "nws", notice: stands });
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it("a file that never comes doesn't hold the page up for good", async () => {
+    let come: (code: object) => void = () => {};
+    const late = new Promise<object>((r) => (come = r));
+    const { begun, loadForecast: load } = await withCode(() => late);
+    onTestFinished(() => come({}));
+    mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: { reason: "Too busy" } }));
+    const told = load(35.2, -97.4, "auto", "").then(() => "a forecast", (e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await told).toContain("Too busy");
+    await begun;
   });
 
   it("isn't asked while Open-Meteo answers", async () => {
@@ -92,6 +168,62 @@ describe("when Open-Meteo doesn't answer", () => {
   });
 });
 
+describe("at Canada's border, when Open-Meteo refuses", () => {
+  /** Whose forecast a place gets: `us`, how the National Weather Service answers. Canada's list is asked for, but its answer here is of no use. */
+  const who = async (lat: number, lon: number, us: "answers" | "doesn't cover it" | "is down") => {
+    const asked: string[] = [];
+    mockFetch((url) => {
+      asked.push(new URL(url).hostname);
+      if (url.includes("weather.gov") && us === "answers") return nws(url);
+      return { status: url.includes("open-meteo") ? 429 : us === "is down" ? 503 : 404, json: { reason: "Too many requests" } };
+    });
+    const source = await loadForecast(lat, lon, "auto", "").then((f) => f.source, () => null);
+    return source ?? (asked.includes("api.weather.gc.ca") ? "Canada asked" : "nobody");
+  };
+  it("a town in Canada gets Canada's, and one in the US never does", async () => {
+    expect(await who(42.3, -83.02, "doesn't cover it")).toBe("Canada asked"); // Windsor
+    expect(await who(42.33, -83.05, "answers")).toBe("nws"); // Detroit
+    expect(await who(42.33, -83.05, "is down")).toBe("nobody");
+    expect(await who(48.985, -123.07, "answers")).toBe("nws"); // Point Roberts
+    expect(await who(48.985, -123.07, "is down")).toBe("nobody");
+    expect(await who(49.02, -123.07, "doesn't cover it")).toBe("Canada asked"); // Tsawwassen
+    expect(await who(55.91, -130.02, "answers")).toBe("nws"); // Hyder
+  });
+  it("the outline that knows Detroit from Windsor is waited for, but not for good", async () => {
+    const asks = async (outline: () => Promise<object>, [lat, lon]: readonly [number, number]) => {
+      vi.resetModules();
+      vi.doMock("./us-outline-exact", outline);
+      onTestFinished(async () => {
+        vi.doUnmock("./us-outline-exact");
+        vi.resetModules();
+        await import("./in-time");
+      });
+      const { loadForecast: load } = await import("./forecast-load");
+      const asked: string[] = [];
+      mockFetch((url) => (asked.push(new URL(url).hostname), { status: url.includes("weather.gc.ca") ? 404 : 503, json: {} }));
+      const done = load(lat, lon, "auto", "").catch(() => {});
+      await vi.advanceTimersByTimeAsync(1_000);
+      return { done, canada: () => asked.includes("api.weather.gc.ca") };
+    };
+    const [detroit, windsor] = [[42.33, -83.05], [42.3, -83.02]] as const;
+    for (const [place, canada] of [[detroit, false], [windsor, true]] as const) {
+      let come: (code: object) => void = () => {};
+      const file = new Promise<object>((r) => (come = r));
+      const a = await asks(() => file, place);
+      expect(a.canada()).toBe(false);
+      come(await vi.importActual<object>("./us-outline-exact"));
+      await a.done;
+      expect(a.canada()).toBe(canada);
+    }
+    const never = await asks(() => new Promise(() => {}), windsor);
+    // However long the code takes to come: without an end to the waiting this never ends.
+    while (!never.canada()) await vi.advanceTimersByTimeAsync(100);
+  });
+  it("Hyder has its neighbour's two miles off, by name, when the National Weather Service is down", async () => {
+    expect(await who(55.91, -130.02, "is down")).toBe("Canada asked");
+  });
+});
+
 describe("the National Blend beside the best match", () => {
   const isBlend = (url: string) => url.includes("models=ncep_nbm_conus");
   /** Two days of hours with all the mix needs, `temp` °C throughout. */
@@ -106,12 +238,67 @@ describe("the National Blend beside the best match", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string, init?: RequestInit) => {
+        if (url.includes("/valleys/")) return Promise.resolve(new Response("{", { status: 404 }));
         const a = isBlend(url) ? blend[Math.min(n++, blend.length - 1)] : full(20);
         if (a === undefined) return new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError"))));
         return Promise.resolve(typeof a === "number" ? new Response("{}", { status: a }) : new Response(JSON.stringify(a)));
       }),
     );
   }
+
+  it("finds out how deep the place lies, and does without when the file doesn't come", async () => {
+    const heights = readFileSync("public/valleys/44_-112.txt", "utf8");
+    // Bozeman's airport, 1,364 m.
+    const at = (m: number) => ({ ...full(5), elevation: m });
+    const asked: string[] = [];
+    let file: () => Promise<Response> = async () => new Response("", { status: 503 });
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), url.includes("/valleys/") ? file() : Promise.resolve(new Response(JSON.stringify(at(1364)))))));
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBe(0);
+    file = async () => new Response(heights);
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect((await loadForecast(45.7, -111.1, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect(asked.filter((u) => u.includes("/valleys/"))).toHaveLength(2);
+    expect(asked.some((u) => isBlend(u) && u.includes("elevation=nan"))).toBe(true);
+  });
+
+  it("takes a square on land, as Open-Meteo moves it, where the nearest one is the sea", async () => {
+    const heights = readFileSync("public/valleys/44_-112.txt", "utf8");
+    const asked: string[] = [];
+    // The sea is warmer, and its square another one.
+    let land: object = { ...full(10), elevation: 1364, latitude: 45.8 };
+    const sea = { ...full(18), elevation: 0, latitude: 45.79 };
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), url.includes("/valleys/") ? Promise.resolve(new Response(heights)) : Promise.resolve(new Response(JSON.stringify(!isBlend(url) ? { ...full(10), elevation: 1364 } : url.includes("elevation=nan") ? sea : land))))));
+    const f = await loadForecast(45.79, -111.13, "auto", "");
+    expect(f.deep).toBe(0);
+    // Not the sea's 18°: the land's 10, which a day's low and high move by a degree or two.
+    expect(Math.max(...f.hourly.temp.slice(4, 40).map((v) => v!))).toBeLessThan(13);
+    expect(asked.filter(isBlend).map((u) => u.includes("elevation=nan"))).toEqual([true, false]);
+    // The same square both times: land at sea level, with its own temperatures.
+    land = { ...sea, elevation: 1364 };
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(new Response(url.includes("/valleys/") ? heights : JSON.stringify(!isBlend(url) ? { ...full(10), elevation: 1364 } : url.includes("elevation=nan") ? sea : land)))));
+    expect((await loadForecast(45.81, -111.13, "auto", "")).deep).toBeGreaterThan(0.33);
+  });
+
+  it("takes the weather of a square as high as the place, not of the nearest when that's far above: Lookout Point Dam, Oregon", async () => {
+    // On December 31, 2026 the nearest square, on the slope above, made snow of six hours of drizzle.
+    const weather = (temp: number, code: number, o: object) => {
+      const f = full(temp);
+      return { ...f, ...o, hourly: { ...f.hourly, weather_code: f.hourly.time.map(() => code), precipitation_probability: f.hourly.time.map(() => 90), snowfall: f.hourly.time.map(() => (code === 73 ? 0.5 : 0)), precipitation: f.hourly.time.map(() => 0.5) } };
+    };
+    const answers = (slope: number) => (url: string) =>
+      Promise.resolve(new Response(url.includes("/valleys/") ? "" : JSON.stringify(!isBlend(url) ? { ...full(3), elevation: 210 } : url.includes("elevation=nan") ? weather(0, 73, { elevation: slope, latitude: 43.92 }) : weather(3, 53, { elevation: 210, latitude: 43.9 }))));
+    const asked = () => vi.mocked(fetch).mock.calls.map(([u]) => String(u)).filter(isBlend).map((u) => u.includes("elevation=nan"));
+    vi.stubGlobal("fetch", vi.fn(answers(434)));
+    const f = await loadForecast(43.914, -122.753, "auto", "");
+    expect(new Set(f.hourly.code.slice(2, 40))).toEqual(new Set([53]));
+    expect(Math.max(...f.hourly.snowfall.slice(2, 40).map((v) => v!))).toBe(0);
+    expect(f.deep).toBe(0);
+    expect(asked()).toEqual([true, false]);
+    // One that's about as high as the place needs no second question.
+    vi.stubGlobal("fetch", vi.fn(answers(300)));
+    expect(new Set((await loadForecast(43.95, -122.753, "auto", "")).hourly.code.slice(2, 40))).toEqual(new Set([73]));
+    expect(asked()).toEqual([true]);
+  });
 
   it("is mixed in when it's there, in the 48 states only", async () => {
     serve([full(10)]);
@@ -125,24 +312,32 @@ describe("the National Blend beside the best match", () => {
     expect((await loadForecast(35.5, -97.5, "gfs", "")).mixed).toBeUndefined();
   });
 
+  it("a slow best match is no reason to ask for the Blend twice", async () => {
+    for (const [k, slow] of [1500, 2400].entries()) {
+      const after = (ms: number, o: object) => new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify(o))), ms));
+      const fetched = vi.fn((url: string) => (url.includes("/valleys/") ? after(10, {}) : isBlend(url) ? after(100, full(10)) : after(slow, full(20))));
+      vi.stubGlobal("fetch", fetched);
+      const f = loadForecast(37.5 + k, -98.5, "auto", "");
+      await vi.advanceTimersByTimeAsync(slow + 3000);
+      expect((await f).mixed).toBe(true);
+      expect(fetched.mock.calls.filter(([u]) => isBlend(u)), `best match after ${slow} ms`).toHaveLength(1);
+    }
+  });
+
   it("asks again when the first request hangs", async () => {
-    vi.useFakeTimers();
     serve([undefined, full(10)]);
     const f = loadForecast(36.5, -98.5, "auto", "");
     await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS);
     expect((await f).mixed).toBe(true);
-    vi.useRealTimers();
   });
 
   it("late or refused, today's forecast is shown as it is, after a moment", async () => {
-    vi.useFakeTimers();
     serve([undefined]);
     let got: unknown;
     void loadForecast(37.5, -99.5, "auto", "").then((f) => (got = f));
     await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 20);
     expect(got).toMatchObject({ current: { temp: 20 } });
     expect(got).not.toHaveProperty("mixed");
-    vi.useRealTimers();
     serve([500]);
     expect((await loadForecast(37.5, -99.5, "auto", "")).mixed).toBeUndefined();
   });
@@ -171,7 +366,6 @@ describe("the National Blend beside the best match", () => {
     };
     expect(await load(14, -101.5)).toBeUndefined();
     expect(await load(2, -102.5)).toBe(true);
-    vi.useRealTimers();
   });
 
   it("on a device whose clock is wrong, the right time counts", async () => {
@@ -192,7 +386,6 @@ describe("the National Blend beside the best match", () => {
       expect((await f).mixed).toBe(true);
     } finally {
       setClock(0, false);
-      vi.useRealTimers();
     }
   });
 });
@@ -201,23 +394,19 @@ describe("a request that hangs", () => {
   const hang = (s: AbortSignal) => new Promise<string>((_, no) => s.addEventListener("abort", () => no(s.reason)));
 
   it("is asked again after two seconds, not before, and then the second answer counts", async () => {
-    vi.useFakeTimers();
     const again = vi.fn(async () => "second");
     const got = firstAnswer([{ after: 0, run: hang }, { after: AGAIN_MS, run: again, onlyIfSlow: true }]);
     await vi.advanceTimersByTimeAsync(AGAIN_MS - 10);
     expect(again).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(20);
     expect(await got).toBe("second");
-    vi.useRealTimers();
   });
 
   it("a quick answer asks once", async () => {
-    vi.useFakeTimers();
     const again = vi.fn(async () => "second");
     expect(await firstAnswer([{ after: 0, run: async () => "first" }, { after: AGAIN_MS, run: again }])).toBe("first");
     await vi.advanceTimersByTimeAsync(60_000);
     expect(again).not.toHaveBeenCalled();
-    vi.useRealTimers();
   });
 
   it("after a refusal the same service isn't asked again, but the next one at once", async () => {
@@ -229,13 +418,11 @@ describe("a request that hangs", () => {
   });
 
   it("the slow ones are cancelled once one has answered", async () => {
-    vi.useFakeTimers();
     let first: AbortSignal | undefined;
     const got = firstAnswer([{ after: 0, run: (s) => ((first = s), hang(s)) }, { after: AGAIN_MS, run: async () => "second" }]);
     await vi.advanceTimersByTimeAsync(AGAIN_MS);
     await got;
     expect(first?.aborted).toBe(true);
-    vi.useRealTimers();
   });
 });
 

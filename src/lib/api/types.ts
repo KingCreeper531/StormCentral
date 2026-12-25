@@ -38,6 +38,8 @@ export interface WeatherAlert {
   };
   /** e.g. "TORNADO EMERGENCY", "PDS", "OBSERVED", "DESTRUCTIVE". */
   tags: string[];
+  /** The emergencies among the tags that it is by its words only: without the NWS's tag, and not announced (lib/alerts `emergencyIn`). */
+  onlyNamed?: string[];
   color: string;
   rank: number;
   motion: StormMotion | null;
@@ -50,6 +52,8 @@ export interface WeatherAlert {
   area?: boolean;
   /** Only the summary was sent: fetch the full text with `/api/alerts?id=` when it's opened. */
   lean?: boolean;
+  /** A spotter's warning whose text can't be put together (lib/warngen/on-map): the code for it didn't load, or this version's is gone. */
+  noText?: "failed" | "gone";
   /** The full product on the issuer's site. */
   url?: string | null;
   /** Earlier messages this one updates (NWS gives each update of a warning a new id). */
@@ -58,6 +62,8 @@ export interface WeatherAlert {
   issued?: string;
   /** The NWS's own line on what this message does to which event: "/O.EXT.KTAE.FF.W.0062.000000T0000Z-261223T2015Z/". */
   vtec?: string;
+  /** Environment Canada's own words, for a notification: `event` stays English, for the rules that go by it. */
+  said?: { lang: "en" | "fr"; name: string; color: string | null; text: string };
 }
 
 /** Spotter: an unofficial warning from the spotter network (Professional mode's WarnGen). */
@@ -77,6 +83,10 @@ export interface AlertsResponse {
   partial?: true;
   /** With `partial`, on a page: the alerts of other kinds in it are from the place's last own list, of this time (epoch ms). */
   othersAt?: number;
+  /** How many messages in it nobody can read, not even what they are: with any, an empty list never says there are no warnings. */
+  unread?: number;
+  /** Of the country's list: storms' warnings that came without an outline, which every other one of its list has. */
+  noOutline?: WeatherAlert[];
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
   /** When the NWS's own list last changed, by its clock (`clockOff`). */

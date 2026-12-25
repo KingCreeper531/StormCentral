@@ -143,7 +143,7 @@ final class PushTrial {
         if (!WarningRules.inEffect(m.warning, now)) return false;
         for (AlertsWorker.Place p : points(state)) {
             if (!m.covers(p.lat, p.lon, Collections.emptySet())) continue;
-            boolean es = Lang.spanish(ctx);
+            boolean es = Lang.spanish(AlertsWorker.readConfig(ctx));
             return Notifier.showSilently(ctx, AlertsWorker.id("push-elsewhere"), Notifier.TEST, Lang.pick(es, "Trial, not for your places", "Ensayo, no es para tus lugares"),
                     Lang.fill(Lang.pick(es, "A message about somewhere else took {n} s.", "Un mensaje sobre otro lugar tardó {n} s."), "n", Math.round(took / 1000.0)));
         }
@@ -169,7 +169,7 @@ final class PushTrial {
     static List<AlertsWorker.Place> points(SharedPreferences state) {
         List<AlertsWorker.Place> out = new ArrayList<>();
         JSONArray all = state.getBoolean(FOLLOW, false) ? list(state, POINTS) : new JSONArray();
-        for (int i = 0; i + 1 < all.length(); i += 2) out.add(new AlertsWorker.Place(PLACE, "", all.optDouble(i), all.optDouble(i + 1)));
+        for (int i = 0; i + 1 < all.length(); i += 2) out.add(new AlertsWorker.Place(PLACE, "", all.optDouble(i), all.optDouble(i + 1), false, ""));
         return out;
     }
 

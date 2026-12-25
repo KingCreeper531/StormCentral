@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareVersions, httpsUrl, parseRelease } from "./release-info.mjs";
+import { compareVersions, downloadName, httpsUrl, parseRelease } from "./release-info.mjs";
 
 describe("compareVersions", () => {
   it("compares each part as a number", () => {
@@ -38,6 +38,19 @@ describe("parseRelease", () => {
 
   it("falls back to the release page without a .dmg", () => {
     expect(parseRelease({ ...release, assets: release.assets.slice(0, 2) })?.downloadUrl).toBe(release.html_url);
+  });
+
+  it("picks the file for this kind of processor on Linux, and never the other's", () => {
+    const linux = ["linux-amd64.deb", "linux-arm64.deb", "linux-x86_64.AppImage", "linux-arm64.AppImage"].map((n) => ({ name: `StormCentral-0.6.0-${n}`, browser_download_url: `https://github.com/x/y/releases/download/v0.6.0/StormCentral-0.6.0-${n}` }));
+    const all = { ...release, assets: [...release.assets, ...linux] };
+    const file = (arch, appImage) => parseRelease(all, downloadName("linux", arch, appImage))?.downloadUrl.split("0.6.0-").at(-1);
+    expect(file("x64")).toBe("linux-amd64.deb");
+    expect(file("arm64")).toBe("linux-arm64.deb");
+    expect(file("x64", true)).toBe("linux-x86_64.AppImage");
+    expect(file("arm64", true)).toBe("linux-arm64.AppImage");
+    expect(parseRelease(all, downloadName("darwin", "arm64"))?.downloadUrl).toMatch(/0\.6\.0\.dmg$/);
+    // A release from before there was one for Linux.
+    expect(parseRelease(release, downloadName("linux", "x64"))?.downloadUrl).toBe(release.html_url);
   });
 
   it("refuses unusable releases and links that aren't https", () => {

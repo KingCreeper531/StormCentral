@@ -1,5 +1,5 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
@@ -30,8 +30,8 @@ const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.
  * A new commit on main. `extra` names a file: "broken" doesn't build, "mistyped" has a type error, "sick" doesn't come
  * up, "mapless" has no radar map that builds. `places`: a new list.
  */
-function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless", places?: string) {
-  for (const f of ["broken", "mistyped", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
+function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless" | "off-while-packed", places?: string) {
+  for (const f of ["broken", "mistyped", "sick", "mapless", "off-while-packed"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
   if (places) {
@@ -77,12 +77,12 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
       // As the real one, it stays while what it started runs.
-      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; "$@"',
-      npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
-      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
-      // Our own radar map is there when a test says so.
+      runuser: 'if [ -e /proc/self/fd/9 ]; then echo "$*" >>"$APP/../got-lock"; fi; shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; AS_USER=1 "$@"',
+      npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran; if [ -f ${dir}/switch-off ]; then rm -f ${dir}/next-hour-installed; fi`,
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      // Our own radar map, and the chance for the next hour, are there when a test says so.
       systemctl:
-        'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; } ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -90,6 +90,11 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     for (const [name, body] of Object.entries(stubs)) {
       writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`);
       chmodSync(path.join(bin, name), 0o755);
+    }
+    // What changes files, noted when root does it itself (without runuser).
+    for (const tool of ["chmod", "chown", "cp", "install", "ln", "mkdir", "mv", "rm", "tee", "touch"]) {
+      const real = spawnSync("bash", ["-c", `type -P ${tool}`], { encoding: "utf8" }).stdout.trim();
+      writeFileSync(path.join(bin, tool), `#!/bin/bash\n[ -n "$AS_USER" ] || echo "${tool} $*" >>${dir}/as-root\nexec ${real} "$@"\n`, { mode: 0o755 });
     }
     git("init", "-q", "-b", "main");
   });
@@ -123,6 +128,17 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     // Only its own are kept as its own, or they would never go; and they are the same files, not copies.
     expect(filesOf(path.join(app, "static", sha.v2))).toEqual(["v2"]);
     expect(statSync(path.join(app, "static", sha.v1, "chunks/v1.js")).ino).toBe(statSync(path.join(app, "releases", sha.v2, ".next/static/chunks/v1.js")).ino);
+  });
+
+  it("waits while Ubuntu installs its updates, but not for somebody who asks for it", () => {
+    writeFileSync(path.join(dir, "updating"), "");
+    const next = commit("v2b");
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(sha.v2);
+    rmSync(path.join(dir, "updating"));
+    // (The version goes back to what the tests below count on.)
+    git("reset", "-q", "--hard", sha.v2!);
+    expect(next).not.toBe(sha.v2);
   });
 
   it("changes nothing with --force or after a build that failed", () => {
@@ -196,9 +212,16 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining(`Couldn't get ${next}`) as string });
     expect(existsSync(path.join(app, "releases", next))).toBe(false);
     rmSync(path.join(dir, "no-clone"));
-    const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env, encoding: "utf8" });
-    expect(locked("--force")).toMatchObject({ status: 0, stdout: expect.stringContaining("already") as string });
+    const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env: { ...env, WAIT_SECONDS: "1" }, encoding: "utf8" });
+    expect(locked("--force")).toMatchObject({ status: 1, stdout: expect.stringMatching(/already; waiting[^]*so this one did nothing/) as string });
     expect(locked("")).toMatchObject({ status: 0, stdout: "" });
+    // No update takes two hours: then it isn't silent any more.
+    const hours = (n: number) => utimesSync(path.join(dir, "lock"), Date.now() / 1000 - n * 3600, Date.now() / 1000 - n * 3600);
+    hours(1.9);
+    expect(locked("")).toMatchObject({ status: 0, stdout: "" });
+    hours(2.1);
+    for (let i = 0; i < 2; i++) expect(locked("")).toMatchObject({ status: 1, stdout: expect.stringContaining("over two hours") as string });
+    hours(0);
     expect(running()).toBe(sha.v2);
   });
 
@@ -332,5 +355,186 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     rmSync(paused);
     expect(deploy().status).toBe(0);
     expect(existsSync(paused)).toBe(false);
+  });
+
+  it("doesn't start our own radar map again when somebody switched it off during the build", () => {
+    const paused = path.join(dir, "paused");
+    rmSync(paused, { force: true });
+    rmSync(path.join(dir, "restarted"), { force: true });
+    // It still ran when the build began; from then on it's off.
+    writeFileSync(path.join(dir, "map-off"), "");
+    commit("switched off");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\n");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of [paused, path.join(dir, "map-off")]) rmSync(f);
+  });
+
+  it("doesn't start it either when it's switched off while its new version is packed", () => {
+    rmSync(path.join(dir, "restarted"), { force: true });
+    commit("off while packed", "off-while-packed");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(program, "utf8")).toBe("off while packed");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of ["paused", "map-off"]) rmSync(path.join(dir, f));
+  });
+
+  it("installs the chance for the next hour once for each content of it, and keeps the one that runs when that fails", () => {
+    const folder = path.join(app, "next-hour");
+    const current = () => readFileSync(path.join(folder, "current/country.py"), "utf8");
+    const from = path.join(repo, "research/next-hour");
+    const version = (text: string) => {
+      mkdirSync(path.join(from, "weights"), { recursive: true });
+      for (const f of ["mrms.py", "chosen.json", "within.json", "requirements.txt", "weights/net_a.onnx"]) writeFileSync(path.join(from, f), f);
+      writeFileSync(path.join(from, "country.py"), text);
+      commit(`next hour ${text}`);
+    };
+    // Python makes a folder with a pip that notes what it's asked for, and fails when a test says so.
+    const inVenv = `#!/bin/bash\necho "$(basename "$0") $1 $*" >>${dir}/pip; [ ! -f ${dir}/no-pip ]\n`;
+    writeFileSync(path.join(bin, "python3"), `#!/bin/bash\nmkdir -p "$3/bin"; for f in pip python; do printf '%s' '${inVenv}' >"$3/bin/$f"; chmod +x "$3/bin/$f"; done\n`, { mode: 0o755 });
+    rmSync(path.join(dir, "map-installed"), { force: true });
+
+    // Not asked for: nothing of it.
+    version("one");
+    expect(deploy().status).toBe(0);
+    expect(existsSync(folder)).toBe(false);
+
+    writeFileSync(path.join(dir, "next-hour-installed"), "");
+    expect(deploy("--force").status).toBe(0);
+    expect(current()).toBe("one");
+    expect(readFileSync(path.join(dir, "pip"), "utf8")).toContain("--require-hashes");
+    // The same content: nothing is installed again, and its timer pauses for the build.
+    rmSync(path.join(dir, "pip"));
+    rmSync(path.join(dir, "paused"), { force: true });
+    commit("something else");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(path.join(dir, "pip"), "utf8")).not.toContain("install");
+    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\nstormcentral-next-hour.timer goes on\n");
+
+    writeFileSync(path.join(dir, "no-pip"), "");
+    version("two");
+    const failed = deploy();
+    expect([failed.status, current()]).toEqual([0, "one"]);
+    expect(failed.stdout).toContain("the one that was there stays");
+    expect(readdirSync(folder)).toHaveLength(2);
+
+    rmSync(path.join(dir, "no-pip"));
+    expect(deploy("--force").status).toBe(0);
+    expect(current()).toBe("two");
+    expect(readdirSync(folder)).toHaveLength(2);
+
+    // Its Python is gone (a newer Ubuntu): the same content is installed again.
+    rmSync(path.join(folder, "current/venv/bin/python"));
+    expect(deploy("--force").status).toBe(0);
+    expect(existsSync(path.join(folder, "current/venv/bin/python"))).toBe(true);
+
+    // Too little disk, or a disk that fills up under it: the update goes through to its end all the same.
+    version("three");
+    writeFileSync(path.join(bin, "df"), `#!/bin/bash\necho Avail; if [ -f ${dir}/asked-df ]; then echo 120M; else : >${dir}/asked-df; echo 5000M; fi\n`, { mode: 0o755 });
+    const small = deploy();
+    expect([small.status, current()], small.stdout + small.stderr).toEqual([0, "two"]);
+    expect(small.stdout).toContain("Less than 1 GB of disk is free");
+    rmSync(path.join(bin, "df"));
+    rmSync(path.join(dir, "asked-df"));
+    const cp = readFileSync(path.join(bin, "cp"), "utf8");
+    writeFileSync(path.join(bin, "cp"), cp.replace("\nexec", `\ncase "$*" in *next-hour*) echo "cp: No space left on device" >&2; exit 1 ;; esac\nexec`));
+    mkdirSync(path.join(app, "releases/half-built"));
+    const full = deploy("--force");
+    expect([full.status, current(), readdirSync(folder).length]).toEqual([0, "two", 2]);
+    expect(full.stdout).toContain("Couldn't install the chance of rain in the next hour");
+    expect(existsSync(path.join(app, "releases/half-built"))).toBe(false);
+    // And when there was none before, it says so.
+    rmSync(folder, { recursive: true });
+    expect(deploy("--force").stdout).toContain("it isn't installed.");
+    writeFileSync(path.join(bin, "cp"), cp);
+
+    // Switched off while an update is built: it isn't started again.
+    rmSync(path.join(dir, "paused"), { force: true });
+    writeFileSync(path.join(dir, "switch-off"), "");
+    commit("built meanwhile");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\n");
+    rmSync(path.join(dir, "switch-off"));
+  });
+
+  it("never writes to the app's folder as root: its user could put a link there to any file of the server", () => {
+    // Through all of the updates above: good and bad ones, rolled back, cleaned up after.
+    expect(readdirSync(path.join(app, "releases")).length).toBeGreaterThan(1);
+    const byRoot = readFileSync(path.join(dir, "as-root"), "utf8").trim().split("\n");
+    expect(byRoot.filter((l) => l !== `chmod 600 ${dir}/lock` && l !== `touch ${dir}/lock`)).toEqual([]);
+    // Nor does the shell itself.
+    const lines = readFileSync(path.join(dir, "deploy.sh"), "utf8").split("\n");
+    expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l) && !/>"\$lock"\)?$/.test(l))).toEqual([]);
+  });
+
+  it("keeps its lock to root: whoever could open it, or was given it, could keep every update away", () => {
+    expect(statSync(path.join(dir, "lock")).mode & 0o777).toBe(0o600);
+    expect(existsSync(path.join(dir, "got-lock")) ? readFileSync(path.join(dir, "got-lock"), "utf8") : "").toBe("");
+    // One from before that everybody can read. And its date says since when it's held.
+    chmodSync(path.join(dir, "lock"), 0o644);
+    utimesSync(path.join(dir, "lock"), 1, 1);
+    expect(deploy().status).toBe(0);
+    expect(Date.now() - statSync(path.join(dir, "lock")).mtimeMs).toBeLessThan(60_000);
+    expect(statSync(path.join(dir, "lock")).mode & 0o777).toBe(0o600);
+  });
+
+  it("isn't held up by what the app's user puts into its folder: names like options, and pipes", () => {
+    // As an option, "-V" makes grep say its version, and all is well; as a name, it's a set nobody has.
+    mkdirSync(path.join(app, "places/-V"));
+    daysAgo("-V", 4, "places");
+    commit("odd names");
+    expect(deploy().status).toBe(0);
+    expect(existsSync(path.join(app, "places/-V"))).toBe(false);
+    // Nobody ever writes into these.
+    const pipes = ["deployed", "failed"].map((f) => path.join(app, f));
+    for (const pipe of pipes) {
+      rmSync(pipe, { force: true });
+      spawnSync("mkfifo", [pipe]);
+    }
+    const { status, stdout } = spawnSync("bash", [path.join(dir, "deploy.sh")], { env, encoding: "utf8", timeout: 20_000, killSignal: "SIGKILL" });
+    expect([status, stdout]).toEqual([0, `Now running ${running()}.\n`]);
+    expect(readFileSync(pipes[0]!, "utf8")).toBe(`${running()}\n`);
+    // A link isn't followed, whatever it points to, also when it comes in the file's place just as that is read.
+    writeFileSync(path.join(dir, "elsewhere"), `${running()}\n`);
+    rmSync(pipes[0]!);
+    symlinkSync(path.join(dir, "elsewhere"), pipes[0]!);
+    expect(deploy().stdout).toContain("Now running");
+    expect(lstatSync(pipes[0]!).isSymbolicLink()).toBe(false);
+  });
+
+  it("waits for another update when somebody asked for one, and then does its own", () => {
+    const next = commit("waited for");
+    const lock = path.join(dir, "lock");
+    const other = spawn("flock", [lock, "sleep", "1"]);
+    spawnSync("bash", ["-c", `until ! flock -n ${lock} true; do sleep 0.02; done`]);
+    expect(deploy("--force")).toMatchObject({ status: 0, stdout: expect.stringMatching(/already; waiting[^]*Now running/) as string });
+    expect(running()).toBe(next);
+    other.kill();
+  });
+
+  it("doesn't build on a disk that's nearly full, and pauses nothing for it; the oldest version makes room first", () => {
+    const releases = () => readdirSync(path.join(app, "releases"));
+    for (const v of ["room 1", "room 2", "room 3"]) {
+      commit(v);
+      expect(deploy().status).toBe(0);
+    }
+    expect(releases()).toHaveLength(3);
+    const before = running();
+    writeFileSync(path.join(dir, "map-installed"), "");
+    rmSync(path.join(dir, "map-off"), { force: true });
+    rmSync(path.join(dir, "paused"), { force: true });
+    const sha = commit("room 4");
+    // Each version takes 1000 MB of the 4500 there are.
+    writeFileSync(path.join(bin, "df"), `#!/bin/bash\necho Avail; echo $((SIZE - 1000 * $(ls ${app}/releases | wc -l)))M\n`, { mode: 0o755 });
+    const sized = (mb: number) => spawnSync("bash", [path.join(dir, "deploy.sh")], { env: { ...env, SIZE: String(mb) }, encoding: "utf8" });
+    const full = sized(3500);
+    expect([full.status, running(), releases().length]).toEqual([1, before, 2]);
+    expect(full.stdout).toContain("Less than 2 GB of disk is free, too little to build");
+    expect(existsSync(path.join(dir, "paused"))).toBe(false);
+    // Not a version that failed: it's built as soon as there's room, here by the version that went.
+    expect(existsSync(path.join(app, "failed"))).toBe(false);
+    expect([sized(4500).status, running()]).toEqual([0, sha]);
+    rmSync(path.join(bin, "df"));
+    rmSync(path.join(dir, "map-installed"), { force: true });
   });
 });

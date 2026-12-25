@@ -8,6 +8,7 @@ import { COMMON } from "./es/common";
 import { COMMUNITY } from "./es/community";
 import { DAILY } from "./es/daily";
 import { DRIVE } from "./es/drive";
+import { EVENTS } from "./es/events";
 import { GUIDE } from "./es/guide";
 import { HISTORY } from "./es/history";
 import { LAYERS } from "./es/layers";
@@ -16,10 +17,12 @@ import { MAP } from "./es/map";
 import { MAP_DETAIL } from "./es/map-detail";
 import { MARINE } from "./es/marine";
 import { MODES } from "./es/modes";
+import { NEXT_HOUR } from "./es/next-hour";
 import { NEWS } from "./es/news";
 import { NOTIFY } from "./es/notify";
 import { OPENING } from "./es/opening";
 import { OUTLOOK_RECORD } from "./es/outlook-record";
+import { PRACTICE } from "./es/practice";
 import { PRIVACY } from "./es/privacy";
 import { PRO } from "./es/pro";
 import { RADAR } from "./es/radar";
@@ -28,7 +31,7 @@ import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 import { WHAT_CAME } from "./es/what-came";
 
-const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, DRIVE, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, OUTLOOK_RECORD, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, WHAT_CAME };
+const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, DRIVE, EVENTS, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NEXT_HOUR, NOTIFY, OPENING, OUTLOOK_RECORD, PRACTICE, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, WHAT_CAME };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {

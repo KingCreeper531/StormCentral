@@ -1,6 +1,7 @@
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
 import type { LatLon } from "../geo";
+import { inTime } from "../in-time";
 import type { HazardsResponse } from "./hazards";
 import type { Feed } from "./types";
 
@@ -24,12 +25,21 @@ import type { Feed } from "./types";
  * source that turns out not to allow it still works, at the old cost.
  */
 const HAZARDS = "/api/hazards";
+/** A feed whose code comes when it's asked for. Without it, or while its file hangs, the server is asked. */
+function later(load: () => Promise<unknown>): () => Promise<Feed> {
+  const code = inTime(load as () => Promise<Feed>);
+  return async () => {
+    const feed = await code();
+    if (!feed) throw new Error("The feed's code isn't coming in");
+    return feed;
+  };
+}
 const BROWSER_FEEDS: ReadonlyMap<string, () => Feed | Promise<Feed>> = new Map<string, () => Feed | Promise<Feed>>([
   ["/api/alerts", () => alertsFeed as Feed],
-  [HAZARDS, () => import("./hazards").then((m) => m.hazardsFeed as Feed)],
-  ["/api/forecaster-notes", () => import("./forecaster-notes").then((m) => m.forecasterNotesFeed as Feed)],
-  ["/api/storm-history", () => import("./storm-history").then((m) => m.stormHistoryFeed as Feed)],
-  ["/api/past-warnings", () => import("./past-warnings").then((m) => m.pastWarningsFeed as Feed)],
+  [HAZARDS, later(() => import("./hazards").then((m) => m.hazardsFeed))],
+  ["/api/forecaster-notes", later(() => import("./forecaster-notes").then((m) => m.forecasterNotesFeed))],
+  ["/api/storm-history", later(() => import("./storm-history").then((m) => m.stormHistoryFeed))],
+  ["/api/past-warnings", later(() => import("./past-warnings").then((m) => m.pastWarningsFeed))],
 ]);
 
 /** The paths of the feeds the browser runs itself (api/http.ts matches them with BROWSER_FEED before loading this module). */
@@ -46,7 +56,7 @@ function untilAborted<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   });
 }
 
-/** For the hazard map: where the page looks, and who wants what's there before the rest is in. */
+/** For the hazard map: where the page looks, and who wants what's there before the rest is in. For warnings: who wants what the weather service says after our server has answered. */
 export interface InHelpings<T> {
   near?: LatLon;
   part?: (data: T) => void;
@@ -74,12 +84,15 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
       // The list is asked for while the code that puts it together comes in (packsUrl in lib/hazard-packs.ts).
       const list = whole(`${HAZARDS}?sources=${source}&as=packs`, begun);
       list.catch(() => {}); // it's waited for there
-      const { hazardsFromPacks } = await packsCode();
-      return hazardsFromPacks(source, () => list, helpings);
+      const code = await packsCode();
+      if (!code) throw new Error("The code for the packs isn't coming in");
+      return code.hazardsFromPacks(source, () => list, helpings);
     };
     if (source === "nws") return (await usMap(url, (u, begun) => packed(u, begun).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(u, begun))), here, signal)) as T;
     if (!source.includes(",")) return (await otherMap(here, () => packed(url).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(url))), whole, signal)) as T;
   }
+  // A place's warnings and the country's. An old text or a past day can wait.
+  if (path === "/api/alerts" && (searchParams.has("lat") || searchParams.get("scope") === "national")) return beside(load, () => server(url), signal, part, !searchParams.has("lat"));
   let data: T;
   try {
     data = await load();
@@ -91,6 +104,49 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
   }
   if (path === HAZARDS) return (await withServerSources(data as HazardsResponse, server as unknown as Server<HazardsResponse>)) as T;
   return data;
+}
+
+/**
+ * The weather service may take a question and say nothing. It's given up on after 12 seconds, which is long under a
+ * tornado warning: after this long our server is asked as well, and the first answer counts.
+ */
+const BESIDE_MS = 4_000;
+/** After such a silence our server is asked at once for this long, or it would be those seconds again every minute. */
+const QUIET_MS = 2 * 60_000;
+let quietUntil = 0;
+
+async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signal?: AbortSignal, late?: (data: T) => void, country = false): Promise<T> {
+  const start = Date.now();
+  // A bad request is just as bad on the server; anything else (CORS, a network error) gets one more try there. So does the
+  // country's question, which has no place in it that could be wrong: our server can ask it in other words (feeds/alerts.ts).
+  const final = (err: unknown) => signal?.aborted || (!country && err instanceof HttpError && err.status === 400);
+  const own = load();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<boolean>((r) => (timer = setTimeout(() => r(true), start < quietUntil ? 0 : BESIDE_MS)));
+  const heard = own.then(
+    () => {
+      if (Date.now() - start < BESIDE_MS) quietUntil = 0;
+      return false;
+    },
+    () => false,
+  );
+  const silent = await Promise.race([heard, waited]);
+  clearTimeout(timer);
+  if (silent) quietUntil = Date.now() + QUIET_MS;
+  const ours = silent ? server() : undefined;
+  const mine = own.catch((err: unknown) => {
+    if (final(err)) throw err;
+    return ours ?? server();
+  });
+  if (!ours) return mine;
+  // Our server's list may be a minute or two old and lack the newest warning: what the weather service still says after
+  // it is handed over too (`late`), and the page keeps the newer of the two (lib/warnings-age: newest).
+  let served = false;
+  own.then(
+    (data) => served && late?.(data),
+    () => {},
+  );
+  return Promise.race([mine, ours.then((data) => ((served = true), data), () => own)]);
 }
 
 /**
@@ -156,38 +212,25 @@ async function usMap(url: string, server: Server<HazardsResponse>, load: () => P
   signal?.throwIfAborted(); // nobody waits for it anymore: don't start loading it here
   const here = load();
   if (began) return here;
-  const first = await Promise.race([here, ask.answer.then((late) => late ?? here)]);
+  const late = ask.answer.then((l) => l ?? here);
+  // When it can't be loaded here (its code hangs too), what's still to come from the server is all there is.
+  const first = await Promise.race([here.catch(() => late), late]);
   // It isn't known here what's out either: then the server gets its 5 seconds after all.
   return knowsWhatsOut(first) || !(await begins(ask, BEGIN_MS - patience)) ? first : ((await ask.answer) ?? first);
 }
 
 /** The code for the packs gets this long to come in: then the whole map is asked for, and each later look asks for that at once until the code is there. */
-const CODE_MS = 10_000;
-let codeIsLate = false;
-async function packsCode() {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_, no) => {
-    timer = setTimeout(
-      () => {
-        codeIsLate = true;
-        no(new Error("The code for the packs isn't coming in"));
-      },
-      codeIsLate ? 0 : CODE_MS,
-    );
-  });
-  const code = import("./hazard-packs-client").then((m) => {
-    codeIsLate = false;
-    return m;
-  });
-  return Promise.race([code, late]).finally(() => clearTimeout(timer));
-}
+const packsCode = inTime(() => import("./hazard-packs-client"), 10_000);
 
 /** Another source's part of the map: from our server, or from the source itself when the server hasn't got it. */
 async function otherMap(load: () => Promise<HazardsResponse>, packed: () => Promise<HazardsResponse>, whole: Server<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {
   const held = await packed().catch(() => null);
   if (held && !held.failed.length) return held;
   signal?.throwIfAborted();
-  const here = await load();
+  const here = await load().catch((err) => {
+    if (!held || signal?.aborted) throw err;
+    return held;
+  });
   if (!here.failed.length) return here;
   return held ?? withServerSources(here, whole);
 }
@@ -197,7 +240,7 @@ async function withServerSources(data: HazardsResponse, server: Server<HazardsRe
   if (!data.failed.length) return data;
   try {
     const rest = await server(`/api/hazards?sources=${data.failed.join(",")}`);
-    return { ...data, alerts: [...data.alerts, ...rest.alerts].sort((a, b) => b.rank - a.rank), failed: rest.failed };
+    return { ...data, alerts: [...data.alerts, ...rest.alerts].sort((a, b) => b.rank - a.rank), failed: rest.failed, read: rest.read, unsure: rest.unsure };
   } catch {
     return data;
   }

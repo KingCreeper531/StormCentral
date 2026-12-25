@@ -3,9 +3,10 @@ import { withTimeout } from "../api/http";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { TILE } from "./draw";
 import { add, draw } from "./draw-client";
-import { FLOOD_MIN_ZOOM, MASK_ZOOM, type Look } from "./mask";
+import { MASK_ZOOM } from "./mask";
+import { FLOOD_MIN_ZOOM, type Look, setFloodView } from "./shown";
+import { floodView, squaresIn } from "./view";
 import { squareAddress, Squares } from "./squares";
-import { floodView, setFloodView, squaresIn } from "./view";
 
 const ID = "flood-zones";
 const ATTRIBUTION = '<a href="https://www.fema.gov/flood-maps/national-flood-hazard-layer" target="_blank" rel="noopener">Flood zones: FEMA National Flood Hazard Layer</a>';

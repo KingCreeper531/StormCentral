@@ -8,7 +8,9 @@ import {
   aviationAdvisoriesFeed,
   aviationAirportFeed,
   aviationMetarsFeed,
+  aviationNowFeed,
   parseAirport,
+  parseAirportsNow,
   parseAirSigmets,
   parseGairmets,
   parseMetarRows,
@@ -72,6 +74,22 @@ describe("parseMetarRows", () => {
   it("skips rows without an id or position, and anything that isn't a list", () => {
     expect(parseMetarRows([metar({ icaoId: "" }), metar({ lat: null }), null, "x"], NOW)).toEqual([]);
     expect(parseMetarRows({ error: "x" }, NOW)).toEqual([]);
+  });
+});
+
+describe("parseAirportsNow", () => {
+  const falls = (weather: string, remarks = "AO2") => parseAirportsNow([metar({ rawOb: `METAR KOKC 201752Z 18012KT 2SM ${weather} OVC011 00/M01 A2998 RMK ${remarks}` })], NOW).map((a) => a.falls);
+  it("keeps what falls, of airports whose sensor tells", () => {
+    expect([falls("-SN BR"), falls("-FZRA SN"), falls("BR"), falls("VCSH"), falls("BLSN"), falls("TS"), falls("UP")]).toEqual([["-SN"], ["-FZRA SN"], [""], [""], [""], [""], ["UP"]]);
+    // It began and ended in the hour before: that's behind "RMK".
+    expect(falls("BR", "AO2 SNB05E32")).toEqual([""]);
+    expect([falls("-SN", "AO1"), falls("", "AO2 PWINO"), falls("-SN", "")]).toEqual([[], [], []]);
+  });
+  it("keeps each airport's newest report", () => {
+    const older = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
+    // From a day ahead: a clock that's wrong, not the newest.
+    const ahead = metar({ obsTime: s("2026-10-21T17:52:00Z"), rawOb: "METAR KOKC 211752Z 18010KT 2SM -FZRA OVC011 M01/M01 A2998 RMK AO2" });
+    for (const rows of [[older, metar(), ahead], [ahead, metar(), older]]) expect(parseAirportsNow(rows, NOW)).toEqual([{ id: "KOKC", town: "Oklahoma City", lat: 35.389, lon: -97.601, at: NOW - 18 * 60_000, falls: "" }]);
   });
 });
 
@@ -283,6 +301,30 @@ describe("aviation feeds", () => {
     });
     expect((await aviationMetarsFeed.load(new URLSearchParams("bbox=170,-90,180,-80"))).airports).toEqual([]);
     expect(await aviationAirportFeed.load(new URLSearchParams("id=ZZZZ"))).toMatchObject({ metar: null, taf: null });
+  });
+
+  it("give out what falls at the nearest airports around a place, from the same tiles", async () => {
+    const asked: string[] = [];
+    const at = Math.round(Date.now() / 1000) - 600;
+    const snow = (icaoId: string, lat: number, lon: number, name = "Fargo/Hector Intl, ND, US") => metar({ icaoId, lat, lon, name, obsTime: at, rawOb: `METAR ${icaoId} 201752Z 18012KT 2SM -SN OVC011 M03/M05 A2998 RMK AO2` });
+    setUpstreamTransport(async (url) => {
+      asked.push(url);
+      return url.includes("bbox=40,-100,") ? [snow("KFAR", 46.9, -96.8), snow("KJKJ", 46.84, -96.66), snow("KBIS", 46.77, -100.75)] : [];
+    });
+    const first = await aviationNowFeed.load(new URLSearchParams("lat=46.8721&lon=-96.8123"));
+    expect(first).toEqual({ airports: [{ id: "KFAR", town: "Fargo", lat: 46.9, lon: -96.8, at: at * 1000, falls: "-SN" }, expect.objectContaining({ id: "KJKJ" })] });
+    expect(asked).toEqual(["https://aviationweather.gov/api/data/metar?format=json&bbox=40,-100,50,-90"]);
+    // Neighbours and the map share it.
+    await aviationNowFeed.load(new URLSearchParams("lat=46.91&lon=-96.79"));
+    await aviationMetarsFeed.load(new URLSearchParams("bbox=-100,40,-90,50"));
+    expect(asked).toHaveLength(1);
+    await expect(aviationNowFeed.load(new URLSearchParams("lat=x&lon=1"))).rejects.toMatchObject({ status: 400 });
+    // At a tile's edge one that can't be had may have had the nearest airport.
+    setUpstreamTransport(async (url) => {
+      if (url.includes("bbox=20,-90,")) throw new HttpError("Upstream 503 for aviationweather.gov", 503, url);
+      return [];
+    });
+    await expect(aviationNowFeed.load(new URLSearchParams("lat=30&lon=-85"))).rejects.toBeTruthy();
   });
 
   it("serve SIGMETs and G-AIRMETs even when one of them is down", async () => {

@@ -5,8 +5,7 @@
 import type { RadarFrame } from "./frames";
 import { pictureCovers } from "./nowcast-view";
 
-export const SPEEDS = [0.5, 1, 2, 4] as const;
-export type Speed = (typeof SPEEDS)[number];
+export { SPEEDS, type Speed } from "../setting-values";
 
 export const BASE_FRAME_MS = 450;
 /** A loop that waits for its next frame looks this often whether it's in. */
@@ -42,6 +41,20 @@ export function nextPlayableIndex(current: number, ready: readonly boolean[], fa
     if (i < live && i > newestReady && !failed[i] && pending === 1) return current;
   }
   return current;
+}
+
+/** How far a loop plays by itself: up to now, or through our own next hour. The frames after that only show when somebody picks one. */
+export type PlaysTo = "now" | "hour";
+/** How many of the frames that is; all of them without `to`. */
+export function framesTo(frames: readonly Pick<RadarFrame, "forecast" | "nowcast">[], to: PlaysTo | null): number {
+  const past = to ? frames.findIndex((f) => f.forecast && (to === "now" || !f.nowcast)) : -1;
+  return past < 0 ? frames.length : past;
+}
+
+/** The next index in a loop that plays its first `end` frames only: from a later one that was picked, back to them. */
+export function nextIndexTo(end: number, current: number, ready: readonly boolean[], failed: readonly boolean[], live: number): number {
+  const next = nextPlayableIndex(Math.min(current, end - 1), ready.slice(0, end), failed.slice(0, end), Math.min(live, end));
+  return ready[next] ? next : current;
 }
 
 /**

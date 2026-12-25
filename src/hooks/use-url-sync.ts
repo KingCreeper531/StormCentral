@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { isModeId, type ModeId } from "@/modes/registry";
+import { isModeId, MODES_WITH_ARCHIVE, type ModeId } from "@/modes/registry";
 import { archiveTime, isoMinute } from "@/lib/radar/archive";
-import { MODES_WITH_ARCHIVE, useAppStore, type AppLocation } from "@/store/app-store";
+import { isExample } from "@/lib/first-visit";
+import { useAppStore, type AppLocation } from "@/store/app-store";
 
 /** Rounded as the query string holds it (-0 and 0 alike). */
 const at4 = (v: number) => Number(v.toFixed(4));
@@ -49,9 +50,10 @@ function onceRestored(open: () => void): (() => void) | undefined {
 /**
  * Two-way sync between the store and the query string (?mode=&lat=&lon=&name=,
  * and &at= while looking back at the radar archive) so any view is shareable.
- * Uses history.replaceState — no router re-render.
+ * Uses history.replaceState — no router re-render. `linked`: the visit began at a link to a place (lib/first-visit), so
+ * the place the app starts with is what somebody was sent to see, not an example.
  */
-export function useUrlSync() {
+export function useUrlSync(linked = false) {
   const hydrated = useAppStore((s) => s.hydrated);
 
   // URL → store (once, as soon as the saved settings are restored; URL wins). In the same moment: drawn in between, a
@@ -61,7 +63,8 @@ export function useUrlSync() {
     const { setMode, setLocation, setArchiveAt } = useAppStore.getState();
     const mode = sp.get("mode");
     if (isModeId(mode)) setMode(mode);
-    const loc = urlLocation(sp, useAppStore.getState().location);
+    const start = useAppStore.getState().location;
+    const loc = urlLocation(sp, start) ?? (linked && isExample(start) ? { ...start, source: "url" as const } : null);
     if (loc) setLocation(loc);
     const at = archiveTime(sp.get("at"));
     // Broadcast's Pro view can leave the archive on without changing the mode; the other modes can't show or end it.
@@ -71,7 +74,7 @@ export function useUrlSync() {
     // So does a link to the Pro workspace that opened the radar.
     const s = useAppStore.getState();
     if (mode ? isModeId(mode) && s.mode !== mode : s.mode !== "daily") window.history.replaceState(window.history.state, "", `${window.location.pathname}?${viewQuery(s, window.location.search)}`);
-  }), []);
+  }), [linked]);
 
   // store → URL
   useEffect(() => {

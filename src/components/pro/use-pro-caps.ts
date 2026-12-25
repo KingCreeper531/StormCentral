@@ -8,7 +8,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
  * and no Level II volumes (multi-megabyte files per frame).
  */
 export function useProCaps() {
-  const wide = useMediaQuery("(min-width: 768px)");
+  const wide = useMediaQuery("(min-width: 48rem)");
   const fine = useMediaQuery("(pointer: fine)");
   const short = useMediaQuery("(max-height: 500px)");
   const full = wide && fine;

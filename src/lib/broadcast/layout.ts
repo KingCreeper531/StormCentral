@@ -58,10 +58,15 @@ export interface AirFormat {
 /** What an upright picture leaves free at the top anyway. */
 const TOP_ROOM = 58;
 
+/** Narrower than this (window pixels) a picture is upright unless it's much wider than high: the wide one's letters would be 5 to 8 pixels high. Beside the buttons of a phone held sideways. */
+const NARROW_PX = 560;
+/** As high as such a picture is at least: under all of its boxes there's still a map. */
+const UPRIGHT_MIN = 1200;
+
 /** The picture's size for a window or a video: the design's 1080 lines, or 1080 across for an upright one, and more beside or below for other shapes. */
 export function airFormat(width: number, height: number, shape: "auto" | "wide" | "tall" = "auto"): AirFormat {
-  const tall = shape === "auto" ? width / Math.max(1, height) < 0.8 : shape === "tall";
-  const k = tall ? width / 1080 : Math.min(width / 1920, height / 1080);
+  const tall = shape === "auto" ? width / Math.max(1, height) < (width < NARROW_PX ? 1.4 : 0.8) : shape === "tall";
+  const k = tall ? Math.min(width / 1080, shape === "auto" ? height / UPRIGHT_MIN : Infinity) : Math.min(width / 1920, height / 1080);
   return { W: width / k, H: height / k, tall, k };
 }
 
@@ -165,6 +170,22 @@ function runLine(pen: Pen, runs: readonly Run[], s: Style, bold: number, gap: nu
   return w;
 }
 
+/** The runs on as many lines as they need, broken between words. */
+function wrapRuns(pen: Pen, runs: readonly Run[], s: Style, bold: number, gap: number, max: number): Run[][] {
+  const lines: Run[][] = [[]];
+  for (const word of runs.flatMap((r) => r.text.split(" ").map((text) => ({ text, bold: r.bold })))) {
+    const line = lines.at(-1)!;
+    const last = line.at(-1);
+    const next = last?.bold === word.bold ? [...line.slice(0, -1), { text: `${last.text} ${word.text}`, bold: word.bold }] : [...line, word];
+    if (line.length && runLine(pen, next, s, bold, gap, "", "") > max) lines.push([word]);
+    else lines[lines.length - 1] = next;
+  }
+  return lines;
+}
+
+/** Two sentences on one line. */
+const joined = (a: readonly Run[], b: readonly Run[]): Run[] => [...a.map((r, i) => (i === a.length - 1 ? { ...r, text: `${r.text}.` } : r)), ...b];
+
 // ── The warning's box ───────────────────────────────────────────────────────
 
 const MARGIN = 96;
@@ -172,9 +193,9 @@ const MARGIN = 96;
 const BESIDE = 1484;
 const ALONE = 1500;
 
-/** "6:00 PM" → "6:00" and a smaller "PM"; "6:00 p. m." and "18:00" work too. */
+/** "6:00 PM" → "6:00" and a smaller "PM"; "6:00 p. m." and "18:00" work too. A day ("tonight") stays whole. */
 const splitTime = (time: string): [string, string] => {
-  const m = /^(\S+)\s+(\D.*)$/.exec(time);
+  const m = /^(\d\S*)\s+(\D.*)$/.exec(time);
   return m ? [m[1]!, m[2]!] : [time, ""];
 };
 
@@ -430,19 +451,24 @@ function placeCell(pen: Pen, m: AirModel, st: StripStyle): Cell {
   };
 }
 
-/** The place in a box over the strip, where the strip has no room for it. */
-function placeBox(measure: Measure, m: AirModel): { pen: Pen; w: number; h: number } {
+/** The place in a box over the strip, where the strip has no room for it. `room`: how wide it can be. */
+function placeBox(measure: Measure, m: AirModel, room: number): { pen: Pen; w: number; h: number } {
   const pen = new Pen(measure);
-  const { title, status, alarm } = m.place!;
+  const { title, status, across, alarm } = m.place!;
   const name = pen.fit(title, 1100, 56, 36, { weight: 760, em: -0.02 }).style;
   const text = pen.cut(title, 1100, name);
   const line: Style = { size: 36, weight: 560, spacing: -0.3 };
-  const w = Math.ceil(MARGIN + Math.max(pen.width(text, name), runLine(pen, status, line, 720, 9, "", "")) + 48);
-  const h = 18 + (title ? 64 : 0) + 44 + 16;
+  const long = (r: readonly Run[]) => runLine(pen, r, line, 720, 9, "", "");
+  const most = room - MARGIN - 48;
+  const both = across ? joined(status, across) : status;
+  // What's across the border on a line of its own where one isn't enough.
+  const lines = across && long(both) > most ? [status, ...wrapRuns(pen, across, line, 720, 9, most)] : [both];
+  const w = Math.ceil(MARGIN + Math.max(pen.width(text, name), ...lines.map(long)) + 48);
+  const h = 18 + (title ? 64 : 0) + 44 * lines.length + 16;
   pen.rect(0, 0, w, h, AIR.navy);
   pen.rect(0, h - 2, w, 2, AIR.line);
   pen.text(text, MARGIN, 18, 64, name, "#ffffff");
-  runLine(pen, status, line, 720, 9, alarm ? "#ffffff" : AIR.soft, "#ffffff", { x: MARGIN, top: title ? 82 : 18, line: 44 });
+  for (const [n, r] of lines.entries()) runLine(pen, r, line, 720, 9, alarm ? "#ffffff" : AIR.soft, "#ffffff", { x: MARGIN, top: (title ? 82 : 18) + 44 * n, line: 44 });
   pen.part("place", 0, 0, w, h);
   return { pen, w, h };
 }
@@ -669,22 +695,27 @@ function strip(pen: Pen, cells: Cell[], y: number, st: StripStyle, full: number 
 // ── A wide picture ──────────────────────────────────────────────────────────
 
 const TAB = 64;
+/** The sign over a forecast: on a phone 360 pixels wide its letters are still 14 pixels high. */
+const LARGE_TAB = 104;
+const signHeight = (m: AirModel) => (m.sign?.large ? LARGE_TAB : TAB);
 const CARD_W = 436;
 
 /** As wide as the signs "PICTURE HELD" and "PAUSED radar 5:35 PM" are. */
 const SIGN_ROOM = 620;
 
-/** The white sign: REPLAY and its date, PAUSED and the radar's time. */
+/** The white sign: REPLAY and its date, PAUSED and the radar's time, FORECAST and when. */
 function signTab(pen: Pen, m: AirModel, y: number, edge: boolean): number {
   const s = m.sign!;
-  const heavy: Style = { size: 42, weight: 850, spacing: 0.2 };
-  const plain: Style = { size: 42, weight: 600, spacing: -0.6 };
+  const size = s.large ? 76 : 42;
+  const h = signHeight(m);
+  const heavy: Style = { size, weight: 850, spacing: 0.2 };
+  const plain: Style = { size, weight: 600, spacing: -0.6 };
   const w = MARGIN + pen.width(s.word, heavy) + (s.detail ? 18 + pen.width(s.detail, plain) : 0) + 34;
-  if (edge) pen.rect(0, y - 5, w + 5, TAB + 10, AIR.sign);
-  pen.rect(0, y, w, TAB, "#ffffff");
-  const x = pen.text(s.word, MARGIN, y, TAB, heavy, AIR.sign);
-  if (s.detail) pen.text(s.detail, x + 18, y, TAB, plain, AIR.sign);
-  pen.part("sign", 0, y, w, TAB);
+  if (edge) pen.rect(0, y - 5, w + 5, h + 10, AIR.sign);
+  pen.rect(0, y, w, h, "#ffffff");
+  const x = pen.text(s.word, MARGIN, y, h, heavy, AIR.sign);
+  if (s.detail) pen.text(s.detail, x + 18, y, h, plain, AIR.sign);
+  pen.part("sign", 0, y, w, h);
   return w;
 }
 
@@ -750,7 +781,7 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   const taken: Rect[] = [];
 
   // The strip along the bottom. The radar has a card of its own where the ticker needs the room.
-  const compose = (st: StripStyle, card: boolean, place = true): Cell[] => [
+  const compose = (st: StripStyle, card: boolean, place = !m.place?.across): Cell[] => [
     ...(m.station ? [plate(st)] : []),
     ...(m.place && place ? [placeCell(pen, m, st)] : []),
     ...(m.ticker ? [middleCell(pen, m, st)] : m.counts ? [countsCell(pen, m, st)] : []),
@@ -771,8 +802,8 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
     if (card) cells = compose(st, card);
     else [st, cells] = [tight, closer];
   }
-  // Still too much: the place gets a box of its own over the strip.
-  const lifted = !!m.place && stripWidth(cells, st, MARGIN, MARGIN) > W;
+  // Still too much, or more to say than the place's own: the place gets a box of its own over the strip.
+  const lifted = !!m.place && (!!m.place.across || stripWidth(cells, st, MARGIN, MARGIN) > W);
   if (lifted) cells = compose(st, card, false);
   const over = stripWidth(cells, st, MARGIN, MARGIN) - W;
   if (over > 0) for (const c of cells) if (c.grows) c.w = Math.max(300, c.w - over);
@@ -791,15 +822,17 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   let hang = 0;
   /** Where the map's credit stands over a box as wide as the picture. */
   let creditFoot = stripY;
+  const small: Style = { size: 21, weight: 540 };
+  const room = W - widest(pen, pen.wrap(m.credit, 900, small, 3), small) - 48;
   if (m.lead) {
     const b = slab(measure, m.lead, card ? Math.min(BESIDE, W - CARD_W) : null, side === "top" ? 28 : 0);
     const y = side === "top" ? 0 : stripY - b.h;
     // The sign's place is kept while there's none, so the map doesn't move when it comes, and nothing lies there.
-    const ty = side === "top" ? b.h : y - TAB;
+    const ty = side === "top" ? b.h : y - signHeight(m);
     const tw = m.sign ? signTab(pen, m, ty, !m.dark) : SIGN_ROOM;
-    taken.push({ x: 0, y: ty, w: tw, h: TAB });
+    taken.push({ x: 0, y: ty, w: tw, h: signHeight(m) });
     if (side === "top") hang = b.h + TAB;
-    else boxTop = ty;
+    else boxTop = y - TAB;
     creditFoot = tw > W / 2 ? ty : y;
     pen.group(`warning ${m.lead.id} ${side}`, () => pen.add(b.pen, 0, y));
     taken.push({ x: 0, y, w: b.w, h: b.h });
@@ -807,11 +840,12 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   } else {
     let y = stripY;
     if (lifted) {
-      const b = placeBox(measure, m);
+      const b = placeBox(measure, m, cardBox ? cardBox.x : W);
       y -= b.h;
       pen.add(b.pen, 0, y);
       taken.push({ x: 0, y, w: b.w, h: b.h });
       boxW = b.w;
+      if (b.w > room) creditFoot = y;
     }
     if (m.own) {
       const b = ownBox(measure, m.own, W);
@@ -822,21 +856,20 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
       else {
         y = at - (b.gap ? 16 : 0);
         boxW = Math.max(boxW, b.x + b.w);
+        if (creditFoot < stripY && b.x + b.w > room) creditFoot = at;
       }
     }
     if (m.sign) {
-      y -= TAB;
+      y -= signHeight(m);
       const tw = signTab(pen, m, y, !m.dark);
-      taken.push({ x: 0, y, w: tw, h: TAB });
+      taken.push({ x: 0, y, w: tw, h: signHeight(m) });
     }
     boxTop = y;
   }
 
   // The map's credit, in the first corner on the right that nothing covers.
-  const small: Style = { size: 21, weight: 540 };
-  const room = W - widest(pen, pen.wrap(m.credit, 900, small, 3), small) - 48;
   const foot = cardBox ? cardBox.y : stripW > room ? stripY : H - 4;
-  const top = m.lead && side === "bottom" && boxW > room ? creditFoot - 10 : foot - 10;
+  const top = m.lead ? (side === "bottom" && boxW > room ? creditFoot : foot) - 10 : Math.min(creditFoot, foot) - 10;
   credit(pen, m, { right: W - 24 }, top, 900, small);
   return { W, H, shapes: pen.shapes, parts: pen.parts, taken, free: { x: 72, y: hang + 56, w: W - 144, h: Math.max(0, boxTop - hang - 56 - 12) } };
 }
@@ -915,7 +948,7 @@ function tallSlab(pen: Pen, lead: AirLead, y0: number, W: number): number {
   if (lead.until) {
     const until = [lead.until.label, lead.until.time].filter(Boolean).join(" ");
     const both = `${until}${lead.left}`;
-    const when = pen.fit(both, inner - (lead.left ? 72 : 0), 70, 48, { weight: 820, spacing: -2 }).style;
+    const when = pen.fit(both, inner - (lead.left ? 72 : 0), 70, 40, { weight: 820, spacing: -2 }).style;
     y += 8;
     let x = body.text(until, TALL_PAD, y, 80, when, c.ink);
     if (lead.left) {
@@ -1001,7 +1034,7 @@ function tall(m: AirModel, W: number, H: number, measure: Measure, clear = 0): A
     y += own.h;
   }
   if (!m.lead && m.place) {
-    const { title, status, alarm } = m.place;
+    const { title, status, across, alarm } = m.place;
     const top = y;
     const body = new Pen(measure);
     y += bare ? start : 16;
@@ -1017,7 +1050,15 @@ function tall(m: AirModel, W: number, H: number, measure: Measure, clear = 0): A
     let size = 46;
     while (size > 32 && runLine(pen, status, { size, weight: 600 }, 760, size * 0.25, "", "") > inner) size--;
     runLine(body, status, { size, weight: 600 }, 760, size * 0.25, alarm ? "#ffffff" : AIR.soft, "#ffffff", { x: TALL_PAD, top: y, line: 55 });
-    y += 55 + 24;
+    y += 55;
+    if (across) {
+      const s = { size: 40, weight: 600 };
+      for (const r of wrapRuns(pen, across, s, 760, 10, inner)) {
+        runLine(body, r, s, 760, 10, AIR.soft, "#ffffff", { x: TALL_PAD, top: y, line: 50 });
+        y += 50;
+      }
+    }
+    y += 24;
     pen.rect(0, top, W, y - top, AIR.navy);
     pen.add(body, 0, 0);
     pen.part("place", 0, top, W, y - top);

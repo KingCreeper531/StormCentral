@@ -40,10 +40,13 @@ jobs:
         run: |
           # The stories-data branch has stories.json, stories-pictures its pictures. The first run starts them.
           for branch in stories-data stories-pictures; do
-            if git fetch --depth=1 origin "$branch"; then
+            # 2 means there's no such branch yet; anything else is GitHub not answering, which isn't the same.
+            found=0; bash scripts/try-again.sh git ls-remote --exit-code --heads origin "$branch" > /dev/null || found=$?
+            if [ "$found" = 0 ]; then
+              bash scripts/try-again.sh git fetch --depth=1 origin "$branch"
               git worktree add "$RUNNER_TEMP/$branch" FETCH_HEAD
               git -C "$RUNNER_TEMP/$branch" switch -c "$branch"
-            elif [ -z "$(git ls-remote --heads origin "$branch")" ]; then
+            elif [ "$found" = 2 ]; then
               git worktree add --orphan -b "$branch" "$RUNNER_TEMP/$branch"
             else
               echo "::error::Couldn't get the $branch branch."; exit 1
@@ -80,9 +83,9 @@ jobs:
             cd stories-pictures
             before="$(git rev-parse -q --verify HEAD || true)"
             commit="$(git commit-tree "$(git write-tree)" -m "$message")"
-            git push --force-with-lease="stories-pictures:$before" origin "$commit:refs/heads/stories-pictures"
+            bash "$GITHUB_WORKSPACE/scripts/try-again.sh" git push --force-with-lease="stories-pictures:$before" origin "$commit:refs/heads/stories-pictures"
             cd ..
           fi
           if ! new stories-data; then echo "No new stories."; exit 0; fi
           git -C stories-data commit -m "$message"
-          git -C stories-data push origin stories-data
+          bash "$GITHUB_WORKSPACE/scripts/try-again.sh" git -C stories-data push origin stories-data

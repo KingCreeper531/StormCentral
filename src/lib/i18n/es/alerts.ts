@@ -4,7 +4,17 @@ export const ALERTS: Record<string, string> = {
   Notifications: "Notificaciones",
   "Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.":
     "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. Para lugares fuera de EE. UU. y sus territorios no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
-  "NWS warnings for your places, and your custom alerts": "Avisos del NWS para tus lugares y tus alertas personalizadas",
+  "Notifications go by the U.S. National Weather Service and, in Canada, by Environment Canada. For places elsewhere none come: no notification doesn't mean no warning there.":
+    "Las notificaciones siguen al Servicio Nacional de Meteorología de EE. UU. y, en Canadá, a Environment Canada. Para lugares de otros países no llega ninguna: que no haya notificación no significa que no haya aviso allí.",
+  "Canada's warnings in": "Avisos de Canadá en",
+  "For notifications and a warning's full text. The rest of the app stays as it is.": "Para las notificaciones y el texto completo de un aviso. El resto de la app se queda como está.",
+  "Canada's warnings couldn't be checked. No notification doesn't mean no warning.": "No se pudieron consultar los avisos de Canadá. Que no haya notificación no significa que no haya aviso.",
+  "Canada's warnings couldn't be checked: the last list is from {ago}. No notification doesn't mean no warning.":
+    "No se pudieron consultar los avisos de Canadá: la última lista es de {ago}. Que no haya notificación no significa que no haya aviso.",
+  "Data source: Environment and Climate Change Canada.": "Fuente de los datos: Environment and Climate Change Canada.",
+  "Its license": "Su licencia",
+  "Canada's warnings last checked: {ago}.": "Última consulta de los avisos de Canadá: {ago}.",
+  "Warnings for your places, and your custom alerts": "Avisos para tus lugares y tus alertas personalizadas",
   "Notify me": "Notificarme",
   "Watch my selected location": "Vigilar mi ubicación seleccionada",
   "Which alerts: warnings only, or warnings plus watches and advisories": "Qué alertas: solo avisos, o avisos más vigilancias y advertencias",
@@ -14,6 +24,9 @@ export const ALERTS: Record<string, string> = {
   "Notify me about": "Notificarme sobre",
   "My custom alerts": "Mis alertas personalizadas",
   Sent: "Enviada",
+  Sound: "El sonido",
+  "is set in your phone's notification settings, for each kind of Storm Central's notifications.": "se ajusta en la configuración de notificaciones del teléfono, para cada tipo de notificación de Storm Central.",
+  "is up to your browser and your device: look for it in their notification settings.": "depende de tu navegador y de tu dispositivo: búscalo en su configuración de notificaciones.",
   "Send a test notification": "Enviar una notificación de prueba",
   "Notifications are working. Warnings for your places will look like this.": "Las notificaciones funcionan. Los avisos para tus lugares se verán así.",
   "Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.":
@@ -29,6 +42,28 @@ export const ALERTS: Record<string, string> = {
   "Background checks:": "Comprobaciones en segundo plano:",
   "last ran {time} ({result}).": "última ejecución {time} ({result}).",
   "last ran {time}.": "última ejecución {time}.",
+  "waiting for the app to save your settings": "esperando a que la app guarde tu configuración",
+  "notifications are off in Storm Central": "las notificaciones están desactivadas en Storm Central",
+  "Android is blocking Storm Central's notifications": "Android está bloqueando las notificaciones de Storm Central",
+  "the check failed": "la comprobación falló",
+  "no places to watch": "no hay lugares que vigilar",
+  "no warnings could be checked": "no se pudo comprobar ningún aviso",
+  "none of the warnings you chose for {n} place": "ninguno de los avisos que elegiste para {n} lugar",
+  "none of the warnings you chose for {n} places": "ninguno de los avisos que elegiste para {n} lugares",
+  "{n} active warning": "{n} aviso activo",
+  "{n} active warnings": "{n} avisos activos",
+  "{warnings} for {n} place": "{warnings} para {n} lugar",
+  "{warnings} for {n} places": "{warnings} para {n} lugares",
+  "{n} notification sent": "{n} notificación enviada",
+  "{n} notifications sent": "{n} notificaciones enviadas",
+  "the National Weather Service doesn't cover {place}": "el Servicio Nacional de Meteorología no cubre {place}",
+  "warnings for {place} failed": "no se pudieron comprobar los avisos para {place}",
+  "the lightning check failed": "falló la comprobación de rayos",
+  "spotter reports failed": "fallaron los reportes de observadores",
+  "the morning briefing failed": "falló el resumen matutino",
+  "the rain check failed": "falló la comprobación de lluvia",
+  "the storm check failed": "falló la comprobación de tormentas",
+  "news about your reports failed": "fallaron las novedades sobre tus reportes",
   "waiting for the first run (needs a network connection).": "esperando la primera ejecución (necesita conexión a internet).",
   "Android is blocking Storm Central's notifications. Turn them on in notification settings.":
     "Android está bloqueando las notificaciones de Storm Central. Actívalas en la configuración de notificaciones.",
@@ -60,7 +95,10 @@ export const ALERTS: Record<string, string> = {
 
   // ─── Saved places ──────────────────────────────────────────────────────────
   "Saved places": "Lugares guardados",
-  "Warnings are checked for each place (up to {n})": "Se buscan avisos para cada lugar (hasta {n})",
+  "No warnings come for {places}, whatever is switched on below.": "Para {places} no llegan avisos, actives lo que actives abajo.",
+  "None come for {places}: no US radar reaches there.": "Para {places} no llega ninguna: allí no alcanza ningún radar de EE. UU.",
+  "Up to {n} places": "Hasta {n} lugares",
+  "No warnings come for this place: only the US and Canada have theirs here.": "Para este lugar no llegan avisos: aquí solo están los de EE. UU. y Canadá.",
   "Save current": "Guardar el actual",
   "No saved places": "No hay lugares guardados",
   "Save home, work or the cabin to get warnings for them wherever you are.": "Guarda tu casa, tu trabajo o la cabaña para recibir sus avisos estés donde estés.",
@@ -103,8 +141,12 @@ export const ALERTS: Record<string, string> = {
   "No place is being watched: turn on Watch my selected location, or save a place.":
     "No se vigila ningún lugar: activa Vigilar mi ubicación seleccionada o guarda un lugar.",
   "Nothing is checked while Notify me is off.": "No se comprueba nada mientras Notificarme está desactivado.",
-  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (the Windows app keeps checking from the tray).":
-    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (la app de Windows sigue comprobando desde la bandeja del sistema).",
+  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).":
+    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5 (instalada en una computadora, la app puede seguir revisando desde la bandeja).",
+  "Keep the window open: this desktop shows no tray icons, so closing it quits Storm Central, and no warnings are checked.":
+    "Deja la ventana abierta: este escritorio no muestra íconos en la bandeja, así que al cerrarla se cierra Storm Central y no se comprueba ningún aviso.",
+  "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5.":
+    "Mientras Storm Central está abierto, los avisos se comprueban cada 2 minutos, las alertas personalizadas cada 30 y lo demás cada 5.",
   "No place is being watched now.": "Ahora no se vigila ningún lugar.",
   "Save {name}": "Guardar {name}",
   "Notify me about (used once Notify me is on)": "Notificarme sobre (se usa cuando Notificarme está activado)",
@@ -183,7 +225,7 @@ export const ALERTS: Record<string, string> = {
   // The alarm for tornado warnings (alerts/night-alarm.tsx). Its name and its button are NightRules.java's.
   "Wake me for tornado warnings": "Despiértame con los avisos de tornado",
   "An alarm that rings over the lock screen, also on silent, when one of your saved places in the U.S. is inside a tornado warning, an extreme wind warning or a flash flood emergency. Day and night, until you press “I'm awake” or for 5 minutes.":
-    "Una alarma que suena sobre la pantalla de bloqueo, también en silencio, cuando uno de tus lugares guardados en EE. UU. está dentro de un aviso de tornado, un aviso de vientos extremos o una emergencia de inundación repentina. De día y de noche, hasta que tocas «Ya desperté» o durante 5 minutos.",
+    "Una alarma que suena sobre la pantalla de bloqueo, también en silencio, cuando uno de tus lugares guardados en EE. UU. está dentro de un aviso de tornado, un aviso de vientos extremos o una emergencia de inundaciones repentinas. De día y de noche, hasta que tocas «Ya desperté» o durante 5 minutos.",
   "Only an extra. The alarm can come late or not at all.": "Es solo una ayuda más. La alarma puede llegar tarde o no sonar.",
   "Warnings usually reach this phone a minute or two after they're issued, but not always.":
     "Los avisos suelen llegar a este teléfono uno o dos minutos después de emitirse, pero no siempre.",
@@ -196,7 +238,7 @@ export const ALERTS: Record<string, string> = {
   "Look here again before a night with storms: this only shows how the phone is set right now. Leave it on the charger, as Battery Saver can turn on by itself.":
     "Vuelve a mirar aquí antes de una noche con tormentas: esto solo muestra cómo está configurado el teléfono ahora. Déjalo cargando, porque el Ahorro de batería puede activarse solo.",
   "Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.":
-    "Deja activadas las alertas de emergencia inalámbricas en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
+    "Deja activadas las Alertas Inalámbricas de Emergencia en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
   "Rings for: {places}": "Suena por: {places}",
   "This alarm needs Android 8 or newer.": "Esta alarma necesita Android 8 o posterior.",
   "In the way right now: {n}": "Impedimentos ahora mismo: {n}",

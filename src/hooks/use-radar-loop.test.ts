@@ -1,7 +1,9 @@
 import { act, createElement, useEffect } from "react";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { loopTo } from "@/components/radar/export-loop-dialog";
 import type { RadarFrame } from "@/lib/radar/frames";
+import type { PlaysTo } from "@/lib/radar/playback";
 import type { NowcastMap } from "./use-nowcast";
 import { useRadarLoop, type RadarLoop } from "./use-radar-loop";
 import { barePage } from "./test-page";
@@ -10,18 +12,20 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null, without: [] as string[] } }));
-vi.mock("./queries", () => {
+const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
+vi.mock("./radar-queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
-  let times: object | null = null;
-  return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times ??= { data: { times: world.times }, isError: false, isSuccess: true, errorUpdateCount: 0, refetch: () => {} }) };
+  // The same object until something about it changes, as React Query has it.
+  const times: Record<string, object> = {};
+  const asked = () => ({ data: { times: world.times }, isError: world.renewal === "failed", isSuccess: world.renewal === "ok", errorUpdateCount: world.renewal === "failed" ? 1 : 0, refetch: () => {} });
+  return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times[world.renewal] ??= asked()) };
 });
 vi.mock("./use-nowcast", () => ({ useNowcast: () => world.estimate, viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
 vi.mock("./use-mosaic-areas", () => {
   const [areas, beside] = [{ area: "conus", seen: true, others: [], abroad: [], lower48: true, canada: false }, { beside: [], missing: [] }];
   return { useMosaicAreas: () => areas, useBeside: () => beside };
 });
-vi.mock("./use-now", () => ({ useNow: () => 0 }));
+vi.mock("./use-now", () => ({ useNow: () => world.now }));
 vi.mock("./use-online", () => ({ useOnline: () => true }));
 vi.mock("@/lib/radar/noaa", async (real) => ({ ...(await real<object>()), noaaTilesUsable: async () => true }));
 
@@ -29,8 +33,8 @@ const MAP = { on: () => {}, off: () => {}, getBounds: () => ({}), getZoom: () =>
 let root: Root;
 let loop: RadarLoop;
 const on = (l: RadarLoop) => void (loop = l);
-function Loop() {
-  const l = useRadarLoop({ site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
+function Loop({ saves = false, playsTo = null }: { saves?: boolean; playsTo?: PlaysTo | null }) {
+  const l = useRadarLoop({ saves, playsTo, site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
   useEffect(() => on(l));
   return null;
 }
@@ -47,8 +51,9 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
+  Object.assign(world, { now: 0, renewal: "ok" });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
-  world.estimate = { ...world.estimate, frames: [], coming: true };
+  world.estimate = { ...world.estimate, frames: [], coming: true, gap: null };
   const el = barePage();
   const { createRoot } = await import("react-dom/client");
   root = createRoot(el);
@@ -102,4 +107,172 @@ it("starts over while our estimate is worked out for where the map has gone, and
   await status(() => true);
   while (!model(at())) await pass(50);
   expect(at().time).toBeGreaterThan(NOW + 60 * MIN);
+});
+
+it("goes from the past to now while it's told to, and what's ahead only shows when it's picked", async () => {
+  const drawn = (to: PlaysTo | null) => act(async () => root.render(createElement(Loop, { playsTo: to })));
+  const seen = async () => {
+    const all: RadarFrame[] = [];
+    for (let i = 0; i < 80; i++) {
+      await pass(100);
+      all.push(at());
+    }
+    return all;
+  };
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await drawn(null);
+  await status(() => true);
+  while (!at().forecast) await pass(50);
+  // A warning comes while an hour ahead is on the map: back to the scans at once, all of them, round and round.
+  await drawn("now");
+  await pass(500);
+  const during = await seen();
+  expect(during.some((f) => f.forecast)).toBe(false);
+  expect(new Set(during.map((f) => f.id)).size).toBe(6);
+  // Somebody picks an hour ahead: it stays until Play.
+  await act(async () => (loop.pause(), loop.setIndex(8)));
+  expect((await seen()).every((f) => f.id === "nowcast-2")).toBe(true);
+  await act(async () => loop.play());
+  await pass(500);
+  expect((await seen()).some((f) => f.forecast)).toBe(false);
+  // The warning is over.
+  await drawn(null);
+  expect((await seen()).some((f) => f.forecast)).toBe(true);
+});
+
+it("plays through our own next hour, and the model's only when it's picked, where it's told to stay with the storm", async () => {
+  const kinds = async () => {
+    const all = new Set<string>();
+    for (let i = 0; i < 120; i++) {
+      await pass(100);
+      all.add(at().nowcast ? "ours" : at().forecast ? "model" : "scan");
+    }
+    return [...all].sort();
+  };
+  const hour = () => act(async () => root.render(createElement(Loop, { playsTo: "hour" })));
+  // Not here yet: the scans alone, without a leap to the model.
+  await hour();
+  await status(() => true);
+  expect(await kinds()).toEqual(["scan"]);
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await hour();
+  await status(() => true);
+  expect(await kinds()).toEqual(["ours", "scan"]);
+  // It rests on now as long as at the hour's end, and three times as long as on any other.
+  const stands = async (index: number) => {
+    while (loop.drawn.index === index) await pass(10);
+    while (loop.drawn.index !== index) await pass(10);
+    let ms = 0;
+    for (; loop.drawn.index === index; ms += 10) await pass(10);
+    return ms;
+  };
+  const [now, end, other, ahead] = [await stands(5), await stands(11), await stands(3), await stands(8)];
+  expect(now).toBeGreaterThan(1_400);
+  expect(Math.abs(now - end)).toBeLessThan(50);
+  expect(Math.max(other, ahead)).toBeLessThan(500);
+  const model = loop.drawn.frames.findIndex((f) => f.forecast && !f.nowcast);
+  await act(async () => (loop.pause(), loop.setIndex(model + 1)));
+  expect(await kinds()).toEqual(["model"]);
+  await act(async () => loop.play());
+  await pass(500);
+  expect(await kinds()).toEqual(["ours", "scan"]);
+});
+
+it("makes a clip of the scans alone while it goes to now", async () => {
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await draw();
+  await status((_, i) => i !== 1);
+  const clip = loopTo(loop, "now");
+  expect([clip.frames.length, clip.ready.length, clip.buffered]).toEqual([6, 6, 5]);
+  expect(clip.frames).toEqual(loop.frames.slice(0, 6));
+  // With our own next hour, and whole.
+  const hour = loopTo(loop, "hour").frames;
+  expect([hour.length, hour.at(-1)!.nowcast]).toEqual([12, true]);
+  expect(loop.frames.length).toBeGreaterThan(12);
+  expect(loopTo(loop, null)).toBe(loop);
+});
+
+it("shows the newest scan when it's paused on an estimate that is taken away", async () => {
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await draw();
+  await status(() => true);
+  await act(async () => loop.setIndex(8));
+  expect(at().forecast).toBe(true);
+  world.estimate = { ...world.estimate, frames: [], coming: true };
+  await draw();
+  expect(at().time).toBe(NOW);
+  expect(at().forecast).toBeFalsy();
+});
+
+it("keeps the scans it knows of when their list can't be renewed, until the newest is 15 minutes old: NOAA still has the pictures", async () => {
+  Object.assign(world, { now: NOW + 14 * MIN, renewal: "failed" });
+  await draw();
+  expect(loop.source).toBe("noaa");
+  expect(loop.drawn.frames.filter((f) => !f.forecast).at(-1)!.time).toBe(NOW);
+  world.now = NOW + 16 * MIN;
+  await draw();
+  expect(loop.source).toBe("iem");
+});
+
+it("calls the next hour dry only by a recent scan, not by one from before the device slept", async () => {
+  const says = async (gap: string, minutes: number) => {
+    world.now = NOW + minutes * MIN;
+    world.estimate = { ...world.estimate, frames: [], coming: false, gap };
+    await draw();
+    return loop.gap;
+  };
+  await status(() => true);
+  expect([await says("dry", 19), await says("few", 19)]).toEqual(["dry", "few"]);
+  expect([await says("dry", 180), await says("few", 180), await says("none", 180)]).toEqual(["failed", "failed", "none"]);
+});
+
+it("takes an estimate of rain away with its scan's age: its times are over", async () => {
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  world.now = NOW + 19 * MIN;
+  await draw();
+  await status(() => true);
+  expect(loop.frames.some((f) => f.nowcast)).toBe(true);
+  expect(loop.gap).toBeNull();
+  world.now = NOW + 21 * MIN;
+  await draw();
+  expect(loop.frames.some((f) => f.nowcast)).toBe(false);
+  expect(loop.gap).toBe("failed");
+});
+
+it("stands on the newest scan where data is saved, and plays with the older ones once somebody asks for that", async () => {
+  await act(async () => root.render(null));
+  await act(async () => root.render(createElement(Loop, { saves: true })));
+  const newest = (f: RadarFrame) => f.time === NOW;
+  await status(newest);
+  await pass(10_000);
+  expect(loop).toMatchObject({ playing: false, newestOnly: true });
+  expect(at().time).toBe(NOW);
+  // Looking at one older scan doesn't bring them all. The newest stays, under its own time, until that one is in.
+  await act(async () => loop.step(-1));
+  expect(loop).toMatchObject({ playing: false, newestOnly: true, going: 4, index: 5 });
+  await act(async () => loop.step(-1));
+  expect(loop).toMatchObject({ going: 3, index: 5 });
+  await status((f) => newest(f) || f === loop.drawn.frames[4]);
+  expect(loop).toMatchObject({ going: 3, index: 5 });
+  // Canada's picture of the same time is still on its way.
+  await act(async () => loop.onWait("canada", true));
+  await status((f) => newest(f) || f === loop.drawn.frames[3]);
+  expect(loop).toMatchObject({ going: 3, index: 5 });
+  await act(async () => loop.onWait("canada", false));
+  expect(loop).toMatchObject({ playing: false, newestOnly: true, going: -1, index: 3 });
+  // Back to one that's in: at once.
+  await act(async () => loop.setIndex(5));
+  expect(loop).toMatchObject({ going: -1, index: 5 });
+  // One that fails doesn't leave an empty map either.
+  await act(async () => loop.setIndex(0));
+  await act(async () => loop.onStatus({ ready: loop.drawn.frames.map(newest), failed: loop.drawn.frames.map((_, i) => i === 0), loaded: 1, total: loop.drawn.frames.length, pictures: true }));
+  expect(loop).toMatchObject({ going: 0, goingFailed: true, index: 5 });
+  await act(async () => loop.toggle());
+  expect(loop).toMatchObject({ playing: true, newestOnly: false, going: -1 });
+  await status(() => true);
+  const before = loop.drawn.index;
+  await pass(1_500);
+  expect(loop.drawn.index).not.toBe(before);
+  await act(async () => loop.pause());
+  expect(loop).toMatchObject({ playing: false, newestOnly: false });
 });

@@ -71,6 +71,8 @@ export const useLayerStore = create<LayerStore>()(
     sharedSettings({
       name: "stormcentral:radar-layers:v1",
       version: 1,
+      // `keep` says so when there's no room.
+      tells: true,
       partialize: ({ layers }) => ({ layers }),
       // Saves of any version are looked through the same way.
       migrate: (saved) => saved as LayerStore,

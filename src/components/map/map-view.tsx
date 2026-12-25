@@ -6,7 +6,9 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
+import { useDrawn } from "@/hooks/use-drawn";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { takeEarly } from "@/lib/early";
@@ -15,13 +17,12 @@ import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
-import { ownStyle } from "@/lib/own-map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 import { PluginLayers } from "./layers/plugin-layers";
-import { ownMapThere, startOwnMap, watchOwnMap } from "./own-map-protocol";
+import { loadOwnMap } from "./own-map-code";
 
 export { SLOTS };
 
@@ -114,6 +115,8 @@ interface Props {
   children?: React.ReactNode;
   onViewChange?: (bbox: BBox, zoom: number) => void;
   onReady?: (map: MlMap) => void;
+  /** The map is made and nothing of it has been drawn: the time to say where it opens. */
+  onMap?: (map: MlMap) => void;
   /** False: no zoom buttons and no credits on the map. The page has its own (Radar, broadcast mode), and must show the credits. */
   controls?: boolean;
   /** Changes how the basemap looks here only, from the style the person chose. A stable function. */
@@ -128,13 +131,27 @@ interface Props {
   opening?: (map: MlMap, dressed: DressedStyle | null) => React.ReactNode;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle, town = null, streets, padding, opening }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, onMap, controls = true, restyle, town = null, streets, padding, opening }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
   const [satellite, setSatellite] = useState(false);
   const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite }), [loaded, satellite]);
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
+  // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
+  const drawn = useDrawn();
+  // Taken away, the map goes at once and a new one takes its place: nobody sees one that came back wrong (lib/map/graphics).
+  const [graphics, setGraphics] = useState<Graphics>("fine");
+  /** Counts the maps let go: the next word may come before React has drawn this one, and the old map would stay. */
+  const [losses, setLosses] = useState(0);
+  const watch = useRef<GraphicsWatch>(null);
+  useEffect(() => {
+    const w = (watch.current = new GraphicsWatch((g) => {
+      setGraphics(g);
+      if (g !== "fine") setLosses((n) => n + 1);
+    }));
+    return w.stop;
+  }, []);
   // A theme or basemap switch rebuilds the map on the new style, keeping the view; layers re-add themselves.
   const theme = useResolvedTheme();
   // The app's own map (lib/own-map), or the basemap company's. A key of one's own for MapTiler comes first.
@@ -154,10 +171,12 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   useEffect(() => (loaded.map && page ? restWhenLeft(loaded.map, page) : undefined), [loaded.map, page]);
   const viewCb = useRef(onViewChange);
   const readyCb = useRef(onReady);
+  const mapCb = useRef(onMap);
   const zoomRef = useRef(zoom);
   useEffect(() => {
     viewCb.current = onViewChange;
     readyCb.current = onReady;
+    mapCb.current = onMap;
     zoomRef.current = zoom;
     look.current = { restyle, town, streets, clear: !!opening };
   });
@@ -167,7 +186,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const followed = useRef(center);
 
   useEffect(() => {
-    if (!container.current || !supported) return;
+    if (!container.current || !supported || !drawn || graphics !== "fine") return;
     if (!workerConfigured) {
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
@@ -175,9 +194,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const tilted = allow3d && interactive && useMapStyleStore.getState().style.terrain3d;
     const view = lastView.current;
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
-    if (ownLang) startOwnMap();
-    const ownLook = ownLang && ownStyle({ look: basemapId, lang: ownLang, origin: window.location.origin });
-    const noTiles = !!ownLook && ownGone.current;
+    const noTiles = !!ownLang && ownGone.current;
     let map: MlMap;
     try {
       map = new MlMap({
@@ -216,8 +233,18 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     } catch (err) {
       // The probe passed but context creation still failed (e.g. GPU process crash).
       console.error("[map] could not start:", err);
+      container.current.replaceChildren();
+      watch.current?.failed();
       return;
     }
+    map.once("webglcontextlost", () => {
+      // Its layers and the page may still ask it to draw: there's nothing left to draw with.
+      map.triggerRepaint = () => {};
+      // The browser gives them back to this map too, which is no longer there: a device has only a few to give.
+      const canvas = map.getCanvas();
+      canvas.addEventListener("webglcontextrestored", () => canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(), { once: true });
+      watch.current?.lost();
+    });
     // The same padding as before keeps that centre at the same place on screen.
     if (view) map.setPadding(view.padding);
     // Attribution is always the compact (i) button. A non-interactive preview
@@ -258,6 +285,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       flushSync(() => setEarly({ map, dressed }));
       map.setStyle(dressed.style, { diff: false, validate: false });
     };
+    mapCb.current?.(map);
     setEarly({ map, dressed: null });
 
     // The basemap's server is down, blocked or out of reach: radar and warnings go on a plain map instead of none at
@@ -272,8 +300,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       clearTimeout(probeTimer);
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-      const there = ownLook
-        ? await ownMapThere(ctl.signal)
+      const there = ownLang
+        ? await loadOwnMap().then((m) => (m.startOwnMap(), m.ownMapThere(ctl.signal)), () => false)
         : await loadStyle(styleUrl, ctl.signal).then(
             () => true,
             () => false,
@@ -282,7 +310,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       if (probe !== ctl) return; // this map is gone
       probe = null;
       if (there) {
-        if (ownLook) ownGone.current = false;
+        if (ownLang) ownGone.current = false;
         setAttempt((n) => n + 1);
         return;
       }
@@ -302,8 +330,21 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     const asked = new AbortController();
     const basemapTimer = setTimeout(goPlain, BASEMAP_TIMEOUT_MS);
-    // Our own style is in the app, there's nothing to wait for. Without any tiles to draw with it, the plain one is better.
-    const coming = ownLook ? Promise.resolve(noTiles ? (plainStyle(dark) as StyleSpecification) : ownLook) : loadStyle(styleUrl, asked.signal);
+    let unwatch: (() => void) | undefined;
+    /** Our own style is in the app. */
+    const ownLook = async (lang: NonNullable<typeof ownLang>) => {
+      const m = await loadOwnMap();
+      if (!styled) {
+        m.startOwnMap();
+        unwatch = m.watchOwnMap(map, () => {
+          ownGone.current = true;
+          setAttempt((n) => n + 1);
+        });
+      }
+      return m.ownStyle({ look: basemapId, lang, origin: window.location.origin });
+    };
+    // Without any tiles to draw with our own style, the plain one is better.
+    const coming = noTiles ? Promise.resolve(plainStyle(dark) as StyleSpecification) : ownLang ? ownLook(ownLang) : loadStyle(styleUrl, asked.signal);
     coming.then(
       (raw) => {
         if (styled) return;
@@ -319,13 +360,6 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       },
     );
     if (noTiles) probeSoon();
-    const unwatch =
-      ownLook && !noTiles
-        ? watchOwnMap(map, () => {
-            ownGone.current = true;
-            setAttempt((n) => n + 1);
-          })
-        : undefined;
 
     const emitView = () => {
       const b = map.getBounds();
@@ -334,6 +368,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
 
     // As soon as there's a style. The `load` event waits for the basemap's tiles, and never comes if their server doesn't
     // answer: radar and warnings mustn't wait for that.
+    watch.current?.built();
     map.once("style.load", () => {
       const { baseLayers, font } = dressed;
       setLoaded({ map, font, basemap: new Set(baseLayers.map((l) => l.id)), baseLayers, dark });
@@ -363,7 +398,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, supported, basemapId, attempt, ownLang]);
+  }, [interactive, supported, drawn, basemapId, attempt, ownLang, graphics, losses]);
 
   useEffect(() => {
     const map = ctx.map;
@@ -390,10 +425,28 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       {/* MapLibre forces `position: relative` on its container, so size it via a wrapper. */}
       <div className={cn("absolute inset-0", className)}>
         <div ref={container} className="h-full w-full" style={{ background: ground }} />
+        {graphics !== "fine" && supported && (
+          // Clear of what a phone's radar has along the map's top.
+          <div className="absolute inset-0 grid place-content-center justify-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
+            {graphics === "gone" ? (
+              // On a ground of its own: the page's light words can't be read on a light map.
+              <div className="grid max-w-72 justify-items-center gap-3 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
+                <p role="status">{t("The map stopped working. Forecasts and warnings still work.")}</p>
+                <button type="button" onClick={() => watch.current?.tryAgain()} className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface-3 px-4 text-sm font-semibold">
+                  {t("Try again")}
+                </button>
+              </div>
+            ) : (
+              <p className="label animate-[air-in_0.3s_0.5s_both] rounded-md bg-surface-2 px-2.5 py-1.5">{t("Loading map")}</p>
+            )}
+          </div>
+        )}
         {!supported && (
-          <p className="absolute inset-0 grid place-items-center p-4 text-center text-[13px] text-ink-3">
-            {t("The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.")}
-          </p>
+          <div className="absolute inset-0 grid place-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px]">
+            <p className="max-w-72 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
+              {t("The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.")}
+            </p>
+          </div>
         )}
       </div>
       {early && opening?.(early.map, early.dressed)}

@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { usePalette } from "@/store/palette-store";
 import { useProStore, VOLUME_RADII } from "@/store/pro-store";
 import { IconButton } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 import { Told } from "../ui/told";
 import { usePro } from "./pro-context";
@@ -339,7 +339,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
                 <label className="flex min-h-8 cursor-pointer items-center gap-1.5 pointer-coarse:min-h-11">
                   <input type="checkbox" checked={sh.on} onChange={(e) => patch({ on: e.target.checked })} className="accent-[var(--color-accent)]" />
                   <span aria-hidden className="size-3 rounded-[2px] border border-line" style={{ background: rgbCss(shellColor(scale, sh.dbz)) }} />
-                  <span className="tabular w-[52px] text-ink">{sh.dbz} dBZ</span>
+                  <span className="tabular w-[52px] text-ink">{sh.dbz}&nbsp;dBZ</span>
                 </label>
                 <input
                   type="range"
@@ -348,7 +348,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
                   step={5}
                   value={sh.dbz}
                   aria-label={t("Surface {n} threshold", { n: i + 1 })}
-                  aria-valuetext={`${sh.dbz} dBZ`}
+                  aria-valuetext={`${sh.dbz}\u00a0dBZ`}
                   onChange={(e) => patch({ dbz: Number(e.target.value) })}
                   className={range}
                 />
@@ -373,7 +373,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
         <label className="block">
           <span className="flex items-baseline justify-between">
             <span className="label">{t("Lowest reflectivity shown")}</span>
-            <span className="label tabular">{settings.threshold} dBZ</span>
+            <span className="label tabular">{settings.threshold}&nbsp;dBZ</span>
           </span>
           <input type="range" min={5} max={65} step={5} value={settings.threshold} onChange={(e) => set({ threshold: Number(e.target.value) })} className={range} />
         </label>
@@ -387,7 +387,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
                 <span className="flex items-baseline justify-between">
                   <span className="label">{t("Inbound and outbound at")}</span>
                   <span className="label tabular">
-                    ±{settings.velocityMs} m/s ({Math.round(settings.velocityMs * MS_TO_KT)} kt)
+                    ±{settings.velocityMs}&nbsp;m/s ({Math.round(settings.velocityMs * MS_TO_KT)}&nbsp;kt)
                   </span>
                 </span>
                 <input type="range" min={5} max={50} step={1} value={settings.velocityMs} onChange={(e) => set({ velocityMs: Number(e.target.value) })} className={range} />

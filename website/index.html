@@ -6,7 +6,7 @@
     <title>Storm Central: free radar, severe weather alerts and forecasts</title>
     <meta
       name="description"
-      content="Storm Central is a free, open-source weather app for Windows, Mac, Android and the web: live NEXRAD radar with every watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode."
+      content="Storm Central is a free, open-source weather app for Windows, Mac, Linux, Android and the web: live NEXRAD radar with every watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode."
     />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
@@ -21,7 +21,7 @@
     <meta property="og:title" content="Storm Central: free radar, severe weather alerts and forecasts" />
     <meta
       property="og:description"
-      content="Live NEXRAD radar with every watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode. Free for Windows, Mac, Android and the web."
+      content="Live NEXRAD radar with every watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode. Free for Windows, Mac, Linux, Android and the web."
     />
     <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-4.jpg" />
     <meta property="og:image:width" content="1280" />
@@ -29,7 +29,7 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=059ea6ae" />
+    <link rel="stylesheet" href="styles.css?v=38d8fe58" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -40,7 +40,7 @@
         "@type": "SoftwareApplication",
         "name": "Storm Central",
         "applicationCategory": "WeatherApplication",
-        "operatingSystem": "Windows 10, Windows 11, macOS 13 or newer, Android 7.0 or newer, Web",
+        "operatingSystem": "Windows 10, Windows 11, macOS 13 or newer, Linux, Android 7.0 or newer, Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "description": "Free, open-source weather app with live NEXRAD radar, every NWS watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode.",
         "image": "https://www.stormcentralwx.com/assets/og-4.jpg",
@@ -116,7 +116,7 @@
               <span class="btn-icon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
             </a>
           </div>
-          <p class="hero-meta" id="hero-meta">Version 0.8.0 for Windows 10 and 11, macOS 13 or newer, Android 7 and newer, and any modern browser.</p>
+          <p class="hero-meta" id="hero-meta">Version 0.9.0 for Windows 10 and 11, macOS 13 or newer, Linux, Android 7 and newer, and any modern browser.</p>
         </div>
         <a class="scroll-cue" href="#showcase" aria-label="Scroll to the tour"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
       </section>
@@ -571,7 +571,7 @@
         <div class="tease-grid">
           <article class="fig reveal">
             <p class="mark held"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m7.5 12.5 3 3 6-6.5" /></svg>Held up on new days</p>
-            <h3><a href="/discoveries#rain-chance">When an app says 30% for tomorrow, it can mean about 60%</a></h3>
+            <h3><a href="/discoveries#rain-chance">When an app shows only the wettest hour's chance, 30% for tomorrow can mean about 60%</a></h3>
             <p>Some forecasts show only the chance of the wettest hour. Days with rain when they said 30%:</p>
             <ul class="bars whole">
               <li><span>What 30% should mean</span> <b>30 of 100</b><i style="--w: 30%"></i></li>
@@ -580,11 +580,11 @@
           </article>
           <article class="fig reveal">
             <p class="mark held"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m7.5 12.5 3 3 6-6.5" /></svg>Held up on new days</p>
-            <h3><a href="/discoveries#snow-on-radar">At more than half of the snow reports, the radar map showed next to nothing</a></h3>
-            <p>Snow clouds are low, and far from a radar the beam passes above them. When an airport reported snow, the map showed something:</p>
+            <h3><a href="/discoveries#snow-on-radar">When airports reported light snow, NOAA's radar map was empty there about a third of the time</a></h3>
+            <p>Snow clouds are low, and far from a radar the beam passes above them. Reports with nothing at all on the map over the airport:</p>
             <ul class="bars whole">
-              <li class="hit"><span>NOAA's base map</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
-              <li class="hit"><span>NOAA's lowest-beam map</span> <b>45 of 100</b><i style="--w: 45.3%"></i></li>
+              <li class="hit"><span>Light snow</span> <b>36 of 100</b><i style="--w: 36%"></i></li>
+              <li><span>Light rain</span> <b>26 of 100</b><i style="--w: 26%"></i></li>
             </ul>
           </article>
           <article class="fig reveal">
@@ -617,7 +617,7 @@
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
             <h3>Your settings everywhere</h3>
-            <p>Sign in and turn on sync, and your map style, places, alerts, color tables and Pro layout follow you between the Windows and Mac apps, the web and your phone.</p>
+            <p>Sign in and turn on sync, and your map style, places, alerts, color tables and Pro layout follow you between the Windows, Mac and Linux apps, the web and your phone.</p>
           </article>
           <article class="feature reveal">
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
@@ -763,6 +763,33 @@
             </p>
           </article>
 
+          <article class="dl reveal" data-platform="linux">
+            <div class="dl-head">
+              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m6 9 3 3-3 3"/><path d="M12 15h5"/></svg>
+              <div>
+                <h3>Linux</h3>
+                <p class="dl-sub">Ubuntu, Debian, Fedora and others, x86&#8209;64 and ARM64</p>
+              </div>
+            </div>
+            <a class="btn btn-primary dl-btn" id="dl-deb-x64" href="https://github.com/KingCreeper531/StormCentral/releases/latest">
+              <span class="btn-icon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span>
+              <span>Download the .deb <small class="dl-size" id="dl-deb-x64-size"></small></span>
+            </a>
+            <a class="btn btn-secondary dl-btn" id="dl-appimage-x64" href="https://github.com/KingCreeper531/StormCentral/releases/latest">
+              <span class="btn-icon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span>
+              <span>Download the AppImage <small class="dl-size" id="dl-appimage-x64-size"></small></span>
+            </a>
+            <p class="dl-more">
+              For ARM64: <a id="dl-deb-arm64" href="https://github.com/KingCreeper531/StormCentral/releases/latest">.deb <span id="dl-deb-arm64-size"></span></a>
+              <a id="dl-appimage-arm64" href="https://github.com/KingCreeper531/StormCentral/releases/latest">AppImage <span id="dl-appimage-arm64-size"></span></a>
+            </p>
+            <p class="dl-note">
+              Take the .deb on Ubuntu, Debian and Linux Mint. To install it, open a terminal in your downloads folder, type
+              <code>sudo apt install ./</code> followed by the file's name, and press Enter. The app tells you when a new version is out. The AppImage is
+              for other systems: allow the file to run, then open it. It updates itself. Tried on Ubuntu 24.04, the .deb on Debian 13 too.
+            </p>
+          </article>
+
           <article class="dl reveal" data-platform="android">
             <div class="dl-head">
               <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
@@ -799,7 +826,7 @@
         </div>
 
         <p class="dl-foot reveal">
-          <span id="dl-version">Latest version: 0.8.0.</span>
+          <span id="dl-version">Latest version: 0.9.0.</span>
           <a href="https://github.com/KingCreeper531/StormCentral/releases">Release notes and older versions</a>.
         </p>
       </section>
@@ -832,7 +859,7 @@
 
     <script src="vendor/lenis.min.js?v=8e5c3404" defer></script>
     <script src="vendor/qrcode.min.js?v=7129a2da" defer></script>
-    <script src="main.js?v=6f49de2e" defer></script>
+    <script src="main.js?v=d5c16222" defer></script>
     <script src="news.js?v=321e4ad4" defer></script>
   </body>
 </html>

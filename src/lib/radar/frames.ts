@@ -29,6 +29,8 @@ export interface RadarFrame {
   /** Future radar: the newest scan extrapolated `leadMinutes` ahead (lib/radar/nowcast). */
   nowcast?: boolean;
   leadMinutes?: number;
+  /** The share of the map where future radar can't tell, because what gets there comes from beyond the radar: it's hatched. */
+  unknown?: number;
   /** Source credit when it differs from the layer's default (IEM). */
   attribution?: string;
   /** Tile edge in px (default 256). WMS sources render 512 px tiles: a quarter of the requests. */
@@ -57,6 +59,9 @@ export function frameLabel(frame: RadarFrame, timeZone: PlaceZone, t: Translator
   const time = clockIn(timeZone, frame.time, t.locale);
   return frame.forecast ? t("Forecast {time}", { time }) : `${frame.approximate ? "~" : ""}${time}`;
 }
+
+/** Whether so much of a future frame is striped that it takes words: `unknown`, beyond a sliver at the edge. */
+export const isStriped = (f: Pick<RadarFrame, "unknown"> | undefined): boolean => (f?.unknown ?? 0) >= 0.01;
 
 /** `2026-10-07T14:23:00Z` → `202610071423` (UTC). */
 export function compactUtc(d: Date): string {

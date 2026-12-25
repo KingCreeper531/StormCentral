@@ -23,9 +23,31 @@ describe("whenText", () => {
     expect(plain(whenText(redFlag, ZONE, NOW, es))).toMatch(/^desde el mié\.? a las 6:00 a\. ?m\. hasta las 6:00 p\. ?m\.$/);
     expect(plain(whenLine(redFlag, ZONE, NOW, en))).toBe("From Wed 6:00 AM until 6:00 PM");
   });
+  it("says the color of one of Canada's in words first, since its color alone can't", () => {
+    const squall = { ...redFlag, onset: undefined, source: "eccc" as const, severity: "Severe" };
+    expect(plain(whenText(squall, ZONE, NOW, en))).toBe("orange, until Wed 6:00 PM");
+    expect(plain(whenLine({ ...squall, severity: "Extreme" }, ZONE, NOW, en))).toBe("Red, until Wed 6:00 PM");
+    expect(plain(whenLine({ ...squall, severity: "Moderate" }, ZONE, NOW, es))).toMatch(/^Nivel amarillo, hasta /);
+    expect(plain(whenLine({ ...squall, severity: "Minor" }, ZONE, NOW, en))).toBe("Until Wed 6:00 PM");
+    expect(plain(whenLine({ ...squall, source: "nws" }, ZONE, NOW, en))).toBe("Until Wed 6:00 PM");
+    expect(whenText({ ...squall, ends: null, expires: "" }, ZONE, NOW, en)).toBe("orange");
+  });
   it("names both days when it ends on another", () => {
     const storm = { ...redFlag, onset: "2026-12-23T00:00:00-06:00", ends: "2026-12-24T12:00:00-06:00" };
     expect(plain(whenText(storm, ZONE, NOW, en))).toBe("from Wed 12:00 AM until Thu 12:00 PM");
+  });
+  it("names an end at midnight by the day that ends with it", () => {
+    const wind = { ...redFlag, onset: undefined };
+    const ends = (at: string, now = NOW, onset?: string) => (t: typeof en) => plain(whenText({ ...wind, onset, ends: at }, ZONE, now, t));
+    expect(ends("2026-12-23T00:00:00-06:00")(en)).toBe("until midnight tonight");
+    expect(ends("2026-12-23T00:00:00-06:00")(es)).toBe("hasta la medianoche de hoy");
+    expect(ends("2026-12-26T00:00:00-06:00")(en)).toBe("until midnight Friday");
+    expect(ends("2026-12-26T00:00:00-06:00")(es)).toBe("hasta la medianoche del viernes");
+    expect(ends("2026-12-24T00:00:00-06:00", NOW, "2026-12-23T06:00:00-06:00")(en)).toBe("from Wed 6:00 AM until midnight");
+    expect(ends("2026-12-23T00:00:00-06:00", NOW, "2026-12-22T18:00:00-06:00")(en)).toBe("from 6:00 PM until midnight tonight");
+    expect(ends("2027-01-05T00:00:00-06:00")(en)).toBe("until midnight Jan 4");
+    // Seen from another zone, the clock is named as always.
+    expect(plain(whenText({ ...wind, ends: "2026-12-23T00:00:00-08:00" }, "America/Los_Angeles", NOW, en))).toBe("until midnight tonight PST");
   });
   it("leaves today's day out", () => {
     expect(plain(whenText({ ...redFlag, onset: "2026-12-22T18:00:00-06:00", ends: "2026-12-22T22:00:00-06:00" }, ZONE, NOW, en))).toBe("from 6:00 PM until 10:00 PM");

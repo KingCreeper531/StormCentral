@@ -5,6 +5,9 @@
  * Stormy programs.
  */
 
+import type { LatLon } from "../geo";
+import type { MosaicAreaId } from "./areas";
+import type { IntlRadarId } from "./intl";
 import type { Reading } from "./reading";
 
 /** Minutes between future frames, and how far ahead they go. */
@@ -50,7 +53,7 @@ export function motionPair<T extends { time: number }>(frames: readonly T[], tar
 const R = 6378137;
 /** Web Mercator's world width in metres. */
 export const WORLD_M = 2 * Math.PI * R;
-const MAX_LAT = 85.05;
+export const MAX_LAT = 85.05;
 const clampLat = (lat: number) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
 export const lonToX = (lon: number) => (R * lon * Math.PI) / 180;
 export const latToY = (lat: number) => R * Math.log(Math.tan(Math.PI / 4 + (clampLat(lat) * Math.PI) / 360));
@@ -67,12 +70,15 @@ export interface Grid {
   height: number;
 }
 
+/** How much of a view its pictures go past it on each side: the map can move a little before they're made anew. */
+export const VIEW_MARGIN = 0.15;
+
 /**
  * The grid for a map view (`[west, south, east, north]` in degrees): the view
- * plus `margin` on each side, so echoes about to move in are tracked too, at
+ * plus `margin` on each side, at
  * most `maxPx` on its longer side.
  */
-export function viewGrid([w, s, e, n]: readonly [number, number, number, number], maxPx = 768, margin = 0.15): Grid {
+export function viewGrid([w, s, e, n]: readonly [number, number, number, number], maxPx = 768, margin = VIEW_MARGIN): Grid {
   let west = lonToX(Math.max(-180, w));
   let east = lonToX(Math.min(180, e));
   let south = latToY(s);
@@ -196,9 +202,13 @@ export interface NowcastSource {
   maxzoom: number;
 }
 
+/** Where a radar picture shows rain: NOAA's mosaic of an area, one radar's surroundings, or another country's. */
+export type Eye = { area: MosaicAreaId } | { at: LatLon; km: number } | { abroad: IntlRadarId };
+
 /** One radar mosaic of those on the map: two of its scans. */
 export interface NowcastLayer {
   id: string;
+  sees: Eye;
   older: NowcastSource;
   newer: NowcastSource;
   /** Minutes between the two scans. */
@@ -206,6 +216,9 @@ export interface NowcastLayer {
   /** How much older its newest scan is than the one the lead times count from, in minutes. */
   behindMin: number;
 }
+
+/** Older than this, in minutes, the picture doesn't say what's here now, nor that nothing is coming. */
+export const OLD_MIN = 20;
 
 /**
  * Why there's no estimate: `dry`, the radar sees no echoes here; `few`, too few or too unclear to follow;
@@ -219,6 +232,8 @@ export interface NowcastJob {
   /** The one that leads first: where two have an echo, the earlier one's shows. */
   layers: NowcastLayer[];
   grid: Grid;
+  /** The map's view, [west, south, east, north] in degrees: what's near enough to get there within the hour is worked out from it. */
+  view: readonly [number, number, number, number];
   /** The zoom of the tiles the map has of these scans; null when it shows others, and a WMS draws a picture of the grid. */
   tilesAt: number | null;
   leads: number[];
@@ -240,7 +255,7 @@ export type NowcastRequest = NowcastJob | ReadingJob | { type: "cancel"; id: num
 export type ReadingResponse = { id: number; reading: Reading | null };
 
 export type NowcastResponse =
-  /** `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
-  | { id: number; ok: true; frames: { lead: number; image: Blob }[]; without: string[] }
+  /** `unknown`: the share of the map whose rain would come from where nothing was loaded or no radar looks (hatched). `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
+  | { id: number; ok: true; frames: { lead: number; image: Blob; unknown: number }[]; without: string[] }
   /** Without `gap` it was given up for a newer job. */
   | { id: number; ok: false; gap?: NowcastGap; error?: string };

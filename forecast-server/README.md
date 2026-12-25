@@ -2,22 +2,11 @@
 
 A small server that makes a forecast for any place in the 48 contiguous states from NOAA's free files. Every three hours it loads a run of the National Blend of Models (NBM), with the HRRR and the GFS beside it, and in the hours between the first 36 hours of a newer one; it takes out what they are known to be off by, and answers one place at a time in the shape every page of the app already reads (`Forecast` in `src/lib/api/forecast-shape.ts`).
 
-It is off: nothing asks it, and `vps/setup.sh` doesn't install it, until one line in the app's settings says so (below).
+It is being tested, and off in the app. The app hands its answers on at `/api/own-forecast`, so it has no address of its own on the internet.
 
 ## Run it
 
-Beside the app, on its server: put `NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in` into `/etc/stormcentral/app.env` and run `vps/setup.sh` again. That starts two services. The app's pages have the line built in, so they ask from the app's next version on, and after it's taken out they stop with the next one; until then they get a quick no and go on to the National Weather Service. Take the line out and run it again, and the services, their user, their program and their data are gone.
-
-**If you host it yourself:** a new version of the app doesn't bring a new forecast server. Run `vps/setup.sh` again for that.
-
-| Service | What it does | What it may use |
-|---|---|---|
-| `stormcentral-forecast` | answers, on 127.0.0.1:8090 only | 350 MB, half the app's share of the processor |
-| `stormcentral-forecast-loader` | loads, checks every five minutes | 450 MB, one core at most, and of the processor and the disk only what nobody else wants |
-
-The app hands the answers on at `/api/own-forecast`, so the server has no address of its own on the internet.
-
-By hand, with Node 22.15 or newer (no packages at run time):
+With Node 22.15 or newer (no packages at run time):
 
 ```sh
 npx esbuild forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile=serve.mjs
@@ -30,15 +19,15 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | `FORECAST_DIR` | `./forecast-data` | where the runs are kept: allow 4 GB |
 | `FORECAST_HOST`, `FORECAST_PORT` | `127.0.0.1`, `8090` | |
 | `FORECAST_WORKERS` | `1` | 2 loads faster and takes two cores |
-| `FORECAST_UPDATES` | `2` | how many of the two hours between whole runs get an update; `1` saves some 120 GB a month. In `app.env`: `OWN_FORECAST_UPDATES=1`, then setup.sh again |
+| `FORECAST_UPDATES` | `2` | how many of the two hours between whole runs get an update; `1` saves some 120 GB a month |
 | `FORECAST_DRIVE` | off | `1` also loads what the weather along a drive needs (below) |
-| `FORECAST_YIELD_TO` | none | a shell script: while it runs, and has for more than ten seconds, nothing is loaded. setup.sh names the one that builds the app |
+| `FORECAST_YIELD_TO` | none | a shell script: while it runs, and has for more than ten seconds, nothing is loaded |
 
 `GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
 
 **A load** is a process of its own, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the same load is tried again 15 minutes later, then after 30, 60 and 180; another one within the hour. When a build of the app cuts it off, it starts again after the build. The newest two runs are kept whole, and the first 12 hours of the older ones of 0, 6, 12 and 18 UTC for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
 
-**The log**, in `log/` of that folder, is there to judge the server by after some weeks. Nothing in it is about who asks, or for where. It goes with the rest when setup.sh takes the server away, so copy it first.
+**The log**, in `log/` of that folder, is there to judge the server by after some weeks. Nothing in it is about who asks, or for where.
 
 | File | |
 |---|---|
@@ -58,8 +47,6 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | nothing comes for 20 hours | 23.2 h | 9 h |
 
 Without an answer from here, the page shows the Weather Service's forecast. Real loads with one bad file (`proof/scripts/faults.mjs.txt`): cut short, missing, without its end, with zeros, garbage or one wrong bit in the middle, or an index cut short. None was used, and the last good run stayed. A value within what weather can be isn't noticed. A file that comes whole the second time goes through; one that never answers is given up after about six minutes. If only the HRRR's index is damaged, the forecast is made without the HRRR.
-
-**When something is off**, the watcher on the other server tells (`vps/trouble-tells.sh`): no data from the last 9 hours, or loads that have failed for over half an hour. Normally a run in use is at most about 6 hours old.
 
 **What it takes**, measured on one core of a 2.1 GHz Xeon with a hard limit of 450 MB:
 

@@ -30,7 +30,7 @@ function run({ env = {}, user = userInfo().username, stuck = "" }: { env?: Recor
   const script = `set -euo pipefail
 main() {
 BASE=${dir}/opt/stormcentral CONF=${dir}/etc/stormcentral SETTINGS=${dir}/${SETTINGS} SVC_USER=${user}
-DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST=backup.test
+DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" NEXT_HOUR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST=backup.test
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 say() { echo "$*"; }
 warn() { echo "!! $*"; }
@@ -96,7 +96,7 @@ describe.skipIf(process.platform !== "linux")("vps/setup.sh on a server that may
     expect(files()).toEqual(before);
     expect(asked).toEqual([]);
     expect(said).toBe("on to the parts\n");
-    expect(saved).toBe("DOMAIN=''\nAPP_DOMAIN=app.test\nOWN_RADAR=no\nWATCHER_IP=192.0.2.1\nWATCH_DOMAIN=''\nWATCH_IP=''\nCF_API_TOKEN=''\nBACKUP_HOST=backup.test\nNTFY_TOPIC=''\n");
+    expect(saved).toBe("DOMAIN=''\nAPP_DOMAIN=app.test\nOWN_RADAR=no\nNEXT_HOUR=no\nWATCHER_IP=192.0.2.1\nWATCH_DOMAIN=''\nWATCH_IP=''\nCF_API_TOKEN=''\nBACKUP_HOST=backup.test\nNTFY_TOPIC=''\n");
   });
 
   it("stops the main stream and takes its files and keys away, and nothing else", () => {

@@ -1,39 +1,20 @@
 "use client";
 
 import type { PlaceZone } from "@/lib/clock";
-import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import { useState } from "react";
 import { useNow } from "@/hooks/use-now";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { zoneFor } from "@/lib/clock";
-import { ARCHIVE_EVENTS, ARCHIVE_START, archiveTime, fromWallTime, toWallTime, type ArchiveEvent } from "@/lib/radar/archive";
-import { fmtIn } from "@/lib/weather/view";
+import { ARCHIVE_START, archiveTime } from "@/lib/radar/archive";
+import { fromWallTime, toWallTime } from "@/lib/radar/archive-clock";
+import { ARCHIVE_EVENTS, type ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
-import { trueNow } from "@/lib/feeds/true-time";
-import { Button, IconButton } from "../ui/button";
+import { Button } from "../ui/button";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
-
-/** "May 20, 2013, 3:00 PM CDT": an archive time, always with its date and zone. */
-export function archiveLabel(at: number, timeZone: PlaceZone, locale?: string): string {
-  const opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" };
-  try {
-    return fmtIn(timeZone, opts, locale).format(at);
-  } catch {
-    return fmtIn(undefined, opts, locale).format(at);
-  }
-}
-
-/** Move the archive time by `ms`; past now, back to live. */
-function shiftArchive(ms: number) {
-  const { archiveAt, setArchiveAt } = useAppStore.getState();
-  if (archiveAt == null) return;
-  const next = archiveAt + ms;
-  setArchiveAt(next >= trueNow() ? null : Math.max(ARCHIVE_START, next));
-}
 
 /**
  * Pick a past time to look at: a date and time (read in the location's zone,
@@ -130,54 +111,6 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
           {t("Back to live")}
         </Button>
       )}
-    </div>
-  );
-}
-
-/** While looking back: when, an hour either way, and the way back to live. */
-export function ArchiveStrip({
-  timeZone,
-  onPick,
-  variant = "overlay",
-  className,
-}: {
-  timeZone?: PlaceZone;
-  onPick?: () => void;
-  /** "inline": in a toolbar rather than over the map. */
-  variant?: "overlay" | "inline";
-  className?: string;
-}) {
-  const t = useT();
-  const archiveAt = useAppStore((s) => s.archiveAt);
-  const setArchiveAt = useAppStore((s) => s.setArchiveAt);
-  if (archiveAt == null) return null;
-  const overlay = variant === "overlay";
-  return (
-    <div
-      role="status"
-      className={cn(
-        "flex items-center gap-1 py-1 pr-1 pl-2.5 text-xs [--spacing:4px]",
-        overlay ? "overlay flex-wrap" : "rounded-[var(--radius-control)] border border-line bg-surface-2 py-0.5",
-        className,
-      )}
-    >
-      <History className="size-3.5 shrink-0 text-accent" aria-hidden />
-      {/* On a phone the zoom buttons share its row: then the hour goes on a second line instead of being cut off, and
-          with large text the buttons go under the date. */}
-      <button type="button" onClick={onPick} className={cn("min-w-0 px-1 text-left font-medium text-ink tabular hover:underline", overlay ? "max-w-max grow-[999] basis-[5.5rem] leading-tight" : "truncate")} title={t("Pick another time")}>
-        {archiveLabel(archiveAt, timeZone, t.locale)}
-      </button>
-      <div className="flex shrink-0 grow items-center gap-1">
-        <IconButton size="sm" label={t("An hour earlier")} onClick={() => shiftArchive(-3_600_000)} disabled={archiveAt <= ARCHIVE_START}>
-          <ChevronLeft className="size-4" aria-hidden />
-        </IconButton>
-        <IconButton size="sm" label={t("An hour later")} onClick={() => shiftArchive(3_600_000)}>
-          <ChevronRight className="size-4" aria-hidden />
-        </IconButton>
-        <Button size="sm" variant="primary" className="ml-auto" onClick={() => setArchiveAt(null)}>
-          {t("Live")}
-        </Button>
-      </div>
     </div>
   );
 }

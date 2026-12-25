@@ -14,8 +14,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -34,7 +36,7 @@ import java.util.TimeZone;
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
  *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },   (and "from" while it's still ahead,
- *            "fast" with how many ms the phone's clock was ahead)
+ *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there)
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
  *   "updated": "2026-10-07T19:05:00Z" }
@@ -320,7 +322,7 @@ final class WeatherWidgetData {
                         + "&current=temperature_2m,weather_code,is_day&timezone=auto",
                 lat, lon)
                 + (nowOnly ? "" : String.format(Locale.US,
-                        "&hourly=temperature_2m,weather_code"
+                        "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,snowfall"
                                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
                                 + "&forecast_days=%d&forecast_hours=%d",
                         STORED_DAYS, STORED_HOURS))
@@ -442,7 +444,7 @@ final class WeatherWidgetData {
         if (t.isEmpty()) return 3;
         if (t.contains("THUNDER")) return 95;
         if (t.contains("HAIL")) return 96;
-        if (t.equals("RAIN_AND_SNOW")) return 67;
+        if (t.equals("RAIN_AND_SNOW")) return 68;
         if (t.contains("SNOW")) return t.contains("HEAVY") || t.contains("STORM") ? 75 : t.contains("LIGHT") ? 71 : t.contains("SHOWER") ? 85 : 73;
         if (t.contains("SHOWER")) return t.contains("HEAVY") ? 82 : t.contains("LIGHT") || t.contains("CHANCE") ? 80 : 81;
         if (t.contains("RAIN")) return t.contains("HEAVY") ? 65 : t.contains("LIGHT") ? 61 : 63;
@@ -508,6 +510,8 @@ final class WeatherWidgetData {
             JSONObject day = new JSONObject();
             day.put("date", date.substring(0, 10));
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
+            // Today's from its hours, which are here from now on. The other days' hours aren't.
+            if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -516,6 +520,19 @@ final class WeatherWidgetData {
             out.put(day);
         }
         return out;
+    }
+
+    private static int codeToday(JSONObject body, String date, int own) {
+        JSONObject hourly = body.optJSONObject("hourly");
+        JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
+        if (times == null) return own;
+        List<StoredForecast.Hour> left = new ArrayList<>();
+        // The first hour's code is for what fell up to now.
+        for (int i = 1; i < times.length() && times.optString(i, "").startsWith(date); i++) {
+            double code = at(hourly, "weather_code", i);
+            left.add(new StoredForecast.Hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i)));
+        }
+        return StoredForecast.dayCode(own, left);
     }
 
     /** Hourly forecast as snapshot "hours": instants, code and temperature. */
@@ -532,7 +549,9 @@ final class WeatherWidgetData {
             JSONObject hour = new JSONObject();
             hour.put("time", formatIso(local - offset));
             hour.put("tempC", round1(temp));
-            double code = at(hourly, "weather_code", i);
+            // An hour's code is for what falls up to its time: the hour that begins here has the next one (lib/weather/hour-row.ts).
+            double code = at(hourly, "weather_code", i + 1);
+            if (Double.isNaN(code)) code = at(hourly, "weather_code", i);
             if (!Double.isNaN(code)) hour.put("code", (int) code);
             out.put(hour);
         }
@@ -556,76 +575,6 @@ final class WeatherWidgetData {
 
     private static double round1(double value) {
         return Math.round(value * 10.0) / 10.0;
-    }
-
-    /** Words for a WMO weather code (matches lib/weather/wmo.ts). */
-    /** Spanish for {@link #describe(int)} (notification text; widgets use the values-es resources). */
-    static String describeEs(int code) {
-        switch (code) {
-            case 0: return "Despejado";
-            case 1: return "Mayormente despejado";
-            case 2: return "Parcialmente nublado";
-            case 3: return "Nublado";
-            case 45: return "Niebla";
-            case 48: return "Niebla helada";
-            case 51: return "Llovizna ligera";
-            case 53: return "Llovizna";
-            case 55: return "Llovizna intensa";
-            case 56: return "Llovizna helada";
-            case 57: return "Llovizna helada intensa";
-            case 61: return "Lluvia ligera";
-            case 63: return "Lluvia";
-            case 65: return "Lluvia fuerte";
-            case 66: return "Lluvia helada";
-            case 67: return "Lluvia helada fuerte";
-            case 71: return "Nieve ligera";
-            case 73: return "Nieve";
-            case 75: return "Nieve fuerte";
-            case 77: return "Granos de nieve";
-            case 80: return "Chubascos ligeros";
-            case 81: return "Chubascos";
-            case 82: return "Chubascos violentos";
-            case 85: return "Chubascos de nieve";
-            case 86: return "Chubascos de nieve fuertes";
-            case 95: return "Tormentas eléctricas";
-            case 96: return "Tormentas eléctricas con granizo";
-            case 99: return "Tormentas eléctricas severas con granizo";
-            default: return "Condiciones variables";
-        }
-    }
-
-    static String describe(int code) {
-        switch (code) {
-            case 0: return "Clear";
-            case 1: return "Mostly clear";
-            case 2: return "Partly cloudy";
-            case 3: return "Overcast";
-            case 45: return "Fog";
-            case 48: return "Freezing fog";
-            case 51: return "Light drizzle";
-            case 53: return "Drizzle";
-            case 55: return "Heavy drizzle";
-            case 56: return "Freezing drizzle";
-            case 57: return "Heavy freezing drizzle";
-            case 61: return "Light rain";
-            case 63: return "Rain";
-            case 65: return "Heavy rain";
-            case 66: return "Freezing rain";
-            case 67: return "Heavy freezing rain";
-            case 71: return "Light snow";
-            case 73: return "Snow";
-            case 75: return "Heavy snow";
-            case 77: return "Snow grains";
-            case 80: return "Light showers";
-            case 81: return "Showers";
-            case 82: return "Violent showers";
-            case 85: return "Snow showers";
-            case 86: return "Heavy snow showers";
-            case 95: return "Thunderstorms";
-            case 96: return "Thunderstorms with hail";
-            case 99: return "Severe thunderstorms with hail";
-            default: return "Mixed conditions";
-        }
     }
 
     /** An emoji for a WMO weather code (the moon for clear nights). */
@@ -657,6 +606,7 @@ final class WeatherWidgetData {
             case 66:
             case 67:
                 return "\uD83C\uDF27\uFE0F";
+            case 68:
             case 71:
             case 73:
             case 75:
@@ -708,6 +658,9 @@ final class WeatherWidgetData {
             case 63:
             case 65:
                 res = R.string.widget_cond_rain;
+                break;
+            case 68:
+                res = R.string.widget_cond_rain_and_snow;
                 break;
             case 71:
             case 73:

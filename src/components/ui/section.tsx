@@ -1,6 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "./section-title";
 
 const COLS = {
   md: "md:[&>*+*]:border-t-0",
@@ -55,9 +56,6 @@ export function Section({ title, subtitle, action, as: Tag = "section", ref, cla
   );
 }
 
-/** A section's heading, for the few that aren't in a <Section>. */
-export const SECTION_TITLE = "min-w-0 text-lg leading-6 font-[650] tracking-[-0.012em] text-ink";
-
 /** The way back to the page this one belongs to, above its title. */
 export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -98,7 +96,7 @@ export function PageHead({
     </header>
   );
 }
-export const PAGE_TITLE = "min-w-0 text-[1.625rem] leading-8 max-[12rem]:text-[1.4375rem] font-[650] tracking-[-0.02em] text-ink";
+export const PAGE_TITLE = "min-w-0 text-[1.625rem] leading-8 max-[12rem]:text-[min(1.4375rem,12vw)] font-[650] tracking-[-0.02em] text-ink";
 
 /** The one large figure a section opens with (the temperature on Daily, a score). */
 export const LEAD_FIGURE = "display-num text-[3.5rem] leading-[3.25rem] font-semibold tracking-[-0.045em] text-ink tabular";

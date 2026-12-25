@@ -20,7 +20,6 @@ export const GUIDE: Record<string, string> = {
   "Look for": "Qué buscar",
   "How to use it": "Cómo usarlo",
   "Desktop only": "Solo en computadora",
-  "Needs the Pro data server": "Requiere el servidor de datos Pro",
   "A tour of the workspace and what every product, tool and term means. It's all optional: open it whenever you like.":
     "Un recorrido por el espacio de trabajo y qué significa cada producto, herramienta y término. Todo es opcional: ábrelo cuando quieras.",
   "Hide the guide button": "Ocultar el botón de la guía",
@@ -48,8 +47,8 @@ export const GUIDE: Record<string, string> = {
   "The radar scans a stack of cones at rising angles. 0.5° is the lowest and closest to the ground; higher tilts look higher into a storm, and the farther the storm, the higher the beam.":
     "El radar escanea una pila de conos a ángulos crecientes. 0.5° es el más bajo y cercano al suelo; los ángulos más altos miran más arriba dentro de la tormenta, y cuanto más lejos está la tormenta, más alto pasa el haz.",
   "Where the data comes from": "De dónde vienen los datos",
-  "Single-site radar comes from NOAA and the Iowa Environmental Mesonet, plus Level III and Level II data decoded in the app. National products come from NOAA's MRMS, satellite from GOES-East and -West. Level II volumes need a desktop; a few products need the Pro data server, and they're only listed when one is connected.":
-    "El radar de una estación viene de NOAA y del Iowa Environmental Mesonet, además de datos Level III y Level II decodificados en la app. Los productos nacionales vienen del MRMS de NOAA y el satélite de GOES-East y -West. Los volúmenes Level II requieren una computadora; algunos productos requieren el servidor de datos Pro y solo aparecen cuando hay uno conectado.",
+  "Single-site radar comes from NOAA and the Iowa Environmental Mesonet, plus Level III and Level II data decoded in the app. National products come from NOAA's MRMS, satellite from GOES-East and -West. Level II volumes need a desktop.":
+    "El radar de una estación viene de NOAA y del Iowa Environmental Mesonet, además de datos Level III y Level II decodificados en la app. Los productos nacionales vienen del MRMS de NOAA y el satélite de GOES-East y -West. Los volúmenes Level II requieren una computadora.",
   Keyboard: "Teclado",
   "Space: play or pause. ← and →: step one frame. Esc: close the warning inspector.": "Espacio: reproducir o pausar. ← y →: avanzar un cuadro. Esc: cerrar el inspector de avisos.",
 
@@ -173,19 +172,19 @@ export const GUIDE: Record<string, string> = {
     "Muestra núcleos que todavía están en lo alto, así que las tormentas pueden verse más grandes y fuertes que lo que llega al suelo.",
   "Echo tops for the whole country (MRMS): the highest point with 18 dBZ of echo.": "Topes de eco de todo el país (MRMS): el punto más alto con 18 dBZ de eco.",
   "Compare storms at a glance: the tallest are usually the strongest.": "Compara tormentas de un vistazo: las más altas suelen ser las más fuertes.",
-  "Maximum expected size of hail (MRMS): the biggest hail likely at the ground, estimated from how much strong echo sits above the freezing level. Needs the Pro data server.":
-    "Tamaño máximo esperado de granizo (MRMS): el granizo más grande probable en el suelo, estimado por cuánto eco fuerte hay sobre el nivel de congelación. Requiere el servidor de datos Pro.",
+  "Maximum expected size of hail (MRMS): the biggest hail likely at the ground, estimated from how much strong echo sits above the freezing level.":
+    "Tamaño máximo esperado de granizo (MRMS): el granizo más grande probable en el suelo, estimado por cuánto eco fuerte hay sobre el nivel de congelación.",
   "Hail diameter. The color bar shows the sizes.": "Diámetro del granizo. La barra de colores muestra los tamaños.",
   "It's an estimate: reports from the ground confirm it.": "Es una estimación: los reportes desde el suelo la confirman.",
-  "The biggest MESH at each spot over the last hour: the path a storm's hail has taken. Needs the Pro data server.":
-    "El MESH más grande en cada punto durante la última hora: el camino que siguió el granizo de una tormenta. Requiere el servidor de datos Pro.",
+  "The biggest MESH at each spot over the last hour: the path a storm's hail has taken.":
+    "El MESH más grande en cada punto durante la última hora: el camino que siguió el granizo de una tormenta.",
   "Hail diameter.": "Diámetro del granizo.",
   "Long, wide swaths mark long-lived hail storms.": "Franjas largas y anchas marcan tormentas de granizo de larga duración.",
-  "Rotation track (MRMS): the strongest low-level rotation at each spot over the last hour, from every radar. Needs the Pro data server.":
-    "Trayectoria de rotación (MRMS): la rotación más fuerte en niveles bajos en cada punto durante la última hora, de todos los radares. Requiere el servidor de datos Pro.",
+  "Rotation track (MRMS): the strongest low-level rotation at each spot over the last hour, from every radar.":
+    "Trayectoria de rotación (MRMS): la rotación más fuerte en niveles bajos en cada punto durante la última hora, de todos los radares.",
   "Brighter colors mean stronger rotation.": "Los colores más brillantes indican rotación más fuerte.",
   "A long, narrow track is where a mesocyclone, and possibly a tornado, has travelled.": "Una trayectoria larga y estrecha es por donde pasó un mesociclón, y posiblemente un tornado.",
-  "Vertically integrated liquid for the whole country (MRMS). Needs the Pro data server.": "Líquido integrado verticalmente de todo el país (MRMS). Requiere el servidor de datos Pro.",
+  "Vertically integrated liquid for the whole country (MRMS).": "Líquido integrado verticalmente de todo el país (MRMS).",
   "In kg/m².": "En kg/m².",
   "Compare storms across states at once.": "Compara tormentas de varios estados a la vez.",
   "Visible satellite (GOES ABI band 2): sunlight reflected off clouds. The sharpest band, but only in daylight.":
@@ -213,16 +212,16 @@ export const GUIDE: Record<string, string> = {
   "Dust shows pink to magenta.": "El polvo se ve de rosa a magenta.",
   "Fire Temperature RGB: hot spots from wildfires.": "RGB de temperatura de incendios: puntos calientes de incendios forestales.",
   "Red is a cooler fire; orange, yellow and white are hotter and more intense.": "El rojo es un fuego menos caliente; naranja, amarillo y blanco son más calientes e intensos.",
-  "Day Cloud Phase Distinction: tells water clouds from ice clouds in daylight. Needs the Pro data server.":
-    "Distinción de fase de nubes diurna: distingue nubes de agua de nubes de hielo durante el día. Requiere el servidor de datos Pro.",
+  "Day Cloud Phase Distinction: tells water clouds from ice clouds in daylight.":
+    "Distinción de fase de nubes diurna: distingue nubes de agua de nubes de hielo durante el día.",
   "Water clouds look cyan or lavender; ice clouds green, yellow or orange.": "Las nubes de agua se ven cian o lavanda; las de hielo verdes, amarillas o naranjas.",
   "A cumulus tower turning from cyan to green and yellow is freezing at the top: a new storm going up.":
     "Una torre de cúmulos que pasa de cian a verde y amarillo se está congelando en la cima: una tormenta nueva en desarrollo.",
-  "Night Fog (nighttime microphysics): picks out fog and low cloud at night. Needs the Pro data server.":
-    "Niebla nocturna (microfísica nocturna): distingue la niebla y las nubes bajas de noche. Requiere el servidor de datos Pro.",
+  "Night Fog (nighttime microphysics): picks out fog and low cloud at night.":
+    "Niebla nocturna (microfísica nocturna): distingue la niebla y las nubes bajas de noche.",
   "Fog and low cloud look aqua; high, cold clouds red; thin high cloud dark.": "La niebla y las nubes bajas se ven aguamarina; las nubes altas y frías, rojas; las nubes altas delgadas, oscuras.",
-  "IR Sandwich: the detail of visible with infrared colors on top. Daytime only. Needs the Pro data server.":
-    "Sándwich IR: el detalle del visible con los colores del infrarrojo encima. Solo de día. Requiere el servidor de datos Pro.",
+  "IR Sandwich: the detail of visible with infrared colors on top. Daytime only.":
+    "Sándwich IR: el detalle del visible con los colores del infrarrojo encima. Solo de día.",
   "The texture of storm tops (overshooting tops, waves) together with how cold they are.": "La textura de las cimas de las tormentas (topes sobresalientes, ondas) junto con qué tan frías están.",
 
   // ─── tools ─────────────────────────────────────────────────────────────────
@@ -264,7 +263,7 @@ export const GUIDE: Record<string, string> = {
   "Draw and issue a warning to the StormCentral spotter network. These are unofficial: they go to signed-in spotters, not the public or the NWS. Needs a spotter account.":
     "Dibuja y emite un aviso para la red de observadores de StormCentral. Son extraoficiales: llegan a los observadores con sesión iniciada, no al público ni al NWS. Requiere una cuenta de observador.",
   "Pick the product: tornado, severe thunderstorm, flash flood, snow squall or significant weather advisory.":
-    "Elige el producto: tornado, tormenta eléctrica severa, inundación repentina, ráfaga de nieve o advertencia de tiempo significativo.",
+    "Elige el producto: tornado, tormenta eléctrica severa, inundaciones repentinas, turbonada de nieve o advertencia de tiempo significativo.",
   "Click the storm's core, step the loop a few frames and click it again to set its motion (or type the motion).":
     "Haz clic en el núcleo de la tormenta, avanza el bucle unos cuadros y vuelve a hacer clic para fijar su movimiento (o escríbelo).",
   "The polygon is drawn along the storm's track. Drag its corners to adjust it; drag a midpoint to add a corner.":

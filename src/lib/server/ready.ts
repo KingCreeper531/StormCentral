@@ -4,6 +4,7 @@ import { keepWarm } from "../feeds/cache";
 import { hazardsFeed } from "../feeds/hazards";
 import { stormCellsFeed } from "../feeds/storm-cells";
 import type { Feed } from "../feeds/types";
+import { recordStorms } from "./canada-storms-file";
 import { keepPacks } from "./hazard-packs-file";
 import { shareNwsMap } from "./nws-map";
 
@@ -19,5 +20,6 @@ export function keepReady() {
   keepWarm();
   keepPacks();
   shareNwsMap();
+  recordStorms();
   for (const [feed, query] of SHARED) feed.load(new URLSearchParams(query)).catch(() => {}); // the first visitor asks again
 }

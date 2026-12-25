@@ -21,7 +21,7 @@ import { smallSquareAt, squareAt, within } from "./squares";
 import { phoneKeys, pushService } from "./testing/phone";
 import recorded from "./testing/storms.json";
 import { weatherService, type Coming } from "./testing/weather";
-import { Watcher } from "./watch";
+import { rankOf, Watcher } from "./watch";
 import { weather } from "./weather";
 
 const toMicrosoft = vi.hoisted(() => ({ port: 0 }));
@@ -159,6 +159,7 @@ function issue(event: string, at: number, area: Coming["geometry"] | string[], m
       sent,
       effective: sent,
       expires: iso(START + at + 60 * MINUTE),
+      ends: (properties.expires as string | undefined) ?? iso(START + at + 60 * MINUTE),
       messageType: "Alert",
       severity: "Severe",
       headline: `${event} number ${number}`,
@@ -913,4 +914,13 @@ describe("browsers", () => {
     edge.closeAllConnections();
     edge.close();
   });
+});
+
+it("sends a tornado that is there before a flash flood emergency, as every list has them, and corrections last", () => {
+  const waiting = (event: string, rank: number, tags: string[], before?: object) => ({ before, news: { m: { a: { event, rank, tags } } } }) as unknown as Parameters<typeof rankOf>[0];
+  const flood = waiting("Flash Flood Warning", 140, ["FLASH FLOOD EMERGENCY"]);
+  const seen = waiting("Tornado Warning", 125, ["OBSERVED"]);
+  const radar = waiting("Tornado Warning", 120, []);
+  const change = waiting("Tornado Warning", 125, ["OBSERVED"], {});
+  expect([change, radar, flood, seen].sort((a, b) => rankOf(b) - rankOf(a))).toEqual([seen, flood, radar, change]);
 });

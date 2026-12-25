@@ -13,19 +13,22 @@ const FRAME = 16;
 interface Canvas {
   style: Record<string, string>;
   on: string[];
+  /** Tiles of land drawn in all, also those that were cleared away since. */
+  tiles: number;
   ends: (() => void)[];
 }
 const canvases: Record<string, Canvas> = {};
 
 function canvas() {
   const dataset = { set openingPicture(part: string) { canvases[part] = c; } };
-  const c = { dataset, style: {} as Record<string, string>, width: 0, height: 0, on: [] as string[], ends: [] as (() => void)[] };
+  const c = { dataset, style: {} as Record<string, string>, width: 0, height: 0, on: [] as string[], tiles: 0, ends: [] as (() => void)[] };
   const own: Record<string, unknown> = {
     globalAlpha: 1,
     clearRect: () => (c.on.length = 0),
     drawImage: (t: { name: string }) => c.on.push(`${t.name} ${own.globalAlpha}`),
     stroke: () => c.on.push("line"),
     fill: () => c.on.push("area"),
+    clip: () => c.tiles++,
   };
   const ctx = new Proxy(own, { get: (o, k: string) => o[k] ?? (() => {}), set: (o, k: string, v) => ((o[k] = v), true) });
   return Object.assign(c, {
@@ -135,8 +138,9 @@ afterEach(() => {
 
 function open(map = fakeMap(), reduced = false) {
   const said: string[] = [];
-  const p = new OpeningPicture(map as unknown as MlMap, { reduced, onScan: () => said.push("scan"), onGone: () => said.push("gone"), onEnd: () => said.push("end") });
-  return { p, map, said };
+  const waits: boolean[] = [];
+  const p = new OpeningPicture(map as unknown as MlMap, { reduced, onScan: () => said.push("scan"), onWait: (w) => waits.push(w), onGone: () => said.push("gone"), onEnd: () => said.push("end") });
+  return { p, map, said, waits };
 }
 /** A picture that's all there: land, scan and one warning. */
 async function whole(map = fakeMap(), reduced = false) {
@@ -185,8 +189,8 @@ it("lets its scan go only once the map has painted its own whole", async () => {
   expect(canvases.scan!.style.opacity).toBe("0");
 });
 
-it("shows the scan once the tiles under the warnings are in, and those after that softly", async () => {
-  const { p, said } = open();
+it("shows on a slow line what's there of the scan after a second, says that some is missing, and has the rest come in softly", async () => {
+  const { p, said, waits } = open();
   p.setStyle(DRESSED);
   // The warning is in the lower left, the place in the lower right.
   p.setWarnings(warning(-86, 31.2));
@@ -195,13 +199,18 @@ it("shows the scan once the tiles under the warnings are in, and those after tha
   // What it can't do without is asked for first.
   expect(asked.map((a) => a.url.split("/").slice(3).join("/")).slice(0, 2).sort()).toEqual(["6/16/26", "6/17/26"].sort());
   await tiles(/6\/16\/25/);
-  await pass(1_500);
+  await pass(500);
   expect(canvases.scan!.on).toEqual([]);
   expect(said).toEqual([]);
-  await tiles(/6\/16\/26|6\/17\/26/);
+  await pass(600);
   expect(canvases.scan!.style.opacity).toBe("0.85");
   expect(said).toEqual(["scan"]);
+  expect(canvases.scan!.on).toHaveLength(1);
+  await tiles(/6\/16\/26|6\/17\/26/);
+  await pass(300);
   expect(canvases.scan!.on).toHaveLength(3);
+  // Under a warning a gap would read as dry weather.
+  expect(waits).toEqual([true]);
   await tiles(/6\/17\/25/);
   const late = () => Number(canvases.scan!.on.find((t) => t.startsWith("6/17/25"))!.split(" ")[1]);
   expect(late()).toBeLessThan(0.2);
@@ -210,6 +219,7 @@ it("shows the scan once the tiles under the warnings are in, and those after tha
   expect(late()).toBeLessThan(0.9);
   await pass(200);
   expect(late()).toBe(1);
+  expect(waits).toEqual([true, false]);
 });
 
 it("lets the storms' small list go before the land, which would keep a rotation off the map on a slow line, but not for good", async () => {
@@ -236,7 +246,7 @@ it("lets the storms' small list go before the land, which would keep a rotation 
   expect(land()).toBeGreaterThan(0);
 });
 
-it("leaves the scan to the map when there's none to be had here, or the map is ahead of it", async () => {
+it("leaves the scan to the map when there's none to be had here, and shows it without land when that doesn't come", async () => {
   const a = open();
   a.p.setStyle(DRESSED);
   a.p.setWarnings("none");
@@ -244,6 +254,7 @@ it("leaves the scan to the map when there's none to be had here, or the map is a
   await tiles(/land/);
   await tiles(/noaa/, false);
   expect(a.said).toEqual(["scan", "gone"]);
+  expect(a.waits.at(-1)).toBe(false);
 
   // The land doesn't come.
   const b = open();
@@ -255,8 +266,12 @@ it("leaves the scan to the map when there's none to be had here, or the map is a
   b.map.paint.set("radar-lyr-a", 0);
   await pass(500, b.map);
   expect(b.said).toEqual([]);
-  await pass(1_000, b.map);
-  expect(b.said).toEqual(["scan", "gone"]);
+  await pass(600, b.map);
+  expect(b.said).toEqual(["scan"]);
+  // The map shows its own from then on.
+  b.map.paint.set("radar-lyr-a", 0.85);
+  await pass(500, b.map);
+  expect(b.said.at(-1)).toBe("gone");
 });
 
 it("draws nothing on a tilted map, not even before that has its style", () => {
@@ -335,4 +350,62 @@ it("lets go of what was asked for a view the map has left", async () => {
   await settle();
   expect(stopped.length).toBeGreaterThan(0);
   expect(stopped.every((u) => /land\.test\/[56]\//.test(u))).toBe(true);
+});
+
+it("adds each tile of land that comes later to those there are, and draws it all anew only for another view", async () => {
+  const { p, map } = open();
+  const land = () => canvases.land!.tiles;
+  p.setWarnings("none");
+  p.setStyle(DRESSED);
+  await tiles(/6\/16\/25/);
+  expect(land()).toBe(0);
+  // A slow line: after a second it shows what's there.
+  await pass(1100);
+  expect(land()).toBe(1);
+  await tiles(/6\/16\/26/);
+  expect(land()).toBe(2);
+  // Something else happens to the map: what's drawn stays.
+  map.fires("moveend");
+  expect(land()).toBe(2);
+  await tiles(/./);
+  expect(land()).toBe(4);
+  Object.assign(map, { getCanvas: () => ({ before: () => {}, after: () => {}, clientWidth: 390, clientHeight: 440 }) });
+  map.fires("resize");
+  // Cleared, and all four again.
+  expect(land()).toBe(8);
+  expect(canvases.land!.style.height).toBe("440px");
+});
+
+it("draws the land in every place where the world shows again, zoomed far out on a large window", async () => {
+  const { p, map } = open();
+  const scale = 512 * 2;
+  const x = (lon: number) => ((lon + 180) / 360) * scale;
+  const y = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * scale;
+  const at = (q: number[] | { lng: number; lat: number }) => (Array.isArray(q) ? q : [q.lng, q.lat]);
+  Object.assign(map, {
+    getZoom: () => 1,
+    getCanvas: () => ({ before: () => {}, after: () => {}, clientWidth: 2560, clientHeight: 1000 }),
+    project: (q: number[] | { lng: number; lat: number }) => ({ x: 1280 + x(at(q)[0]!) - x(-90), y: 500 + y(at(q)[1]!) - y(0) }),
+  });
+  p.setWarnings("none");
+  p.setStyle(DRESSED);
+  await tiles(/./);
+  // Four tiles make up the world here, 1024 px wide: 2560 px show five columns of two rows.
+  expect(canvases.land!.tiles).toBe(10);
+});
+
+it("keeps the land back for the warnings, which come first, but not for long", async () => {
+  const { p } = open();
+  p.setStyle(DRESSED);
+  await tiles(/./);
+  expect(canvases.land!.tiles).toBe(0);
+  p.setWarnings(warning(-84.3, 30.4));
+  expect(canvases.warnings!.style.opacity).toBe("1");
+  expect(canvases.land!.tiles).toBe(4);
+  // Nobody can say what they are: then the land comes by itself.
+  const other = open();
+  other.p.setStyle(DRESSED);
+  await tiles(/./);
+  await pass(1300);
+  expect(canvases.land!.tiles).toBe(4);
 });

@@ -35,6 +35,7 @@ BASE=${dir}/base CONF=${dir}/conf SETTINGS=${dir}/conf/setup.env SVC_USER=somebo
 say() { echo "$*"; }
 warn() { echo "!! $*"; }
 systemctl() { echo "$*" >>${dir}/asked; }
+runuser() { echo "mosaic: $*" >>${dir}/asked; }
 ${inside(between('DOMAIN="" APP_DOMAIN=""', "# ── The old live stream"))}
 ${inside(between("  RADAR_UNIT=", '  say "Building the web app'))}
 return 0
@@ -59,7 +60,48 @@ describe.skipIf(process.platform !== "linux")("our own radar map on a server", (
   it("comes with one line, and goes when that says no", () => {
     expect(run("APP_DOMAIN=app.test\nOWN_RADAR=yes\n")).toEqual(["enable stormcentral-mosaic"]);
     expect(unit()).toBe(true);
-    expect(run("APP_DOMAIN=app.test\nOWN_RADAR=no\n")).toEqual(["disable --now stormcentral-mosaic"]);
+    expect(run("APP_DOMAIN=app.test\nOWN_RADAR=no\n")).toEqual(["disable --now stormcentral-mosaic", `mosaic: -u somebody -- rm -f ${dir}/base/app/mosaic.mjs`]);
     expect(unit()).toBe(false);
+  });
+
+  it("stays off after the command that the setup prints for that, however often the server looks for updates, and goes on after the other", () => {
+    // systemctl as far as this needs it: whether the map is switched on (enabled), and whether it runs (active).
+    const systemctl = `systemctl() {
+  local now="" verb=$1; shift
+  while [[ $1 = -* ]]; do [ "$1" != --now ] || now=yes; shift; done
+  [ "$1" = stormcentral-mosaic ] || { echo "Nobody asked for $1" >&2; exit 9; }
+  case $verb in
+    is-enabled) [ -e ${dir}/enabled ] ;;
+    start) touch ${dir}/active ;;
+    stop) rm -f ${dir}/active ;;
+    enable) touch ${dir}/enabled; if [ -n "$now" ]; then touch ${dir}/active; fi ;;
+    disable) rm -f ${dir}/enabled; if [ -n "$now" ]; then rm -f ${dir}/active; fi ;;
+    *) echo "What is $verb?" >&2; exit 9 ;;
+  esac
+}
+sudo() { "$@"; }
+`;
+    const shell = (command: string) => {
+      const { stderr, status } = spawnSync("bash", ["-c", systemctl + command], { encoding: "utf8" });
+      expect([stderr, status === 9], command).toEqual(["", false]);
+      return existsSync(path.join(dir, "active"));
+    };
+    const printed = (what: string) => new RegExp(`${what}: +(sudo systemctl [^(\\n]*stormcentral-mosaic)`).exec(setup)![1]!;
+    // What systemd runs after each look for updates, every 5 minutes, also when there's nothing new.
+    const after = /^ExecStopPost=-\/bin\/sh -c '(.*stormcentral-mosaic)'$/m.exec(setup)![1]!;
+
+    expect(shell("systemctl enable --now stormcentral-mosaic")).toBe(true);
+    expect(shell(printed("Stop"))).toBe(false);
+    for (let i = 0; i < 3; i++) expect(shell(after)).toBe(false);
+    expect(shell(printed("Go on"))).toBe(true);
+    // An update that was cut off halfway left it stopped: then it goes on.
+    shell("systemctl stop stormcentral-mosaic");
+    expect(shell(after)).toBe(true);
+  });
+
+  it("isn't told to stop anywhere with a command that the next look for updates undoes", () => {
+    for (const file of ["setup.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
+      expect(readFileSync(path.resolve(import.meta.dirname, "../vps", file), "utf8"), file).not.toMatch(/sudo systemctl stop/);
+    }
   });
 });

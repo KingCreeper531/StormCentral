@@ -6,14 +6,15 @@
   of the WebView's error page, whose dark text is invisible on the app's
   dark background. When the backup server (Vercel, the same app) answers
   and the main one doesn't, it opens the backup by itself; with neither,
-  the phone is offline, so it explains and retries. scripts/build-native.mjs
+  the phone is offline, so it explains and retries. Either way it leads to the
+  National Weather Service first: a warning may be out. scripts/build-native.mjs
   writes the build's addresses into the two meta tags. Same look as the
   desktop app's page (desktop/main.mjs).
 
   The website's service worker (public/sw.js) shows it too, with an sc-web
   tag, when the server answers a page with an error (Cloudflare's 52x while
   it's down). There it checks this address's own /api/health, reloads the
-  page once it's back, and offers the backup with a button but doesn't open
+  page once it's back, and offers a backup that works with a button but doesn't open
   it by itself: the backup is another address, so places and settings saved
   on the device aren't there unless they're synced to an account.
 -->
@@ -36,7 +37,7 @@
       }
       main {
         box-sizing: border-box;
-        height: 100%;
+        min-height: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -66,7 +67,9 @@
         gap: 8px;
         margin-top: 6px;
       }
-      button {
+      button,
+      a.primary {
+        box-sizing: border-box;
         min-height: 44px;
         padding: 0 16px;
         border: 1px solid #2b3c5e;
@@ -78,14 +81,22 @@
       button:active {
         background: #2b3c5e;
       }
-      button.primary {
+      #nws {
+        color: #b1bed5;
+      }
+      a.primary {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+      }
+      a.primary {
         border-color: #fff;
         background: #fff;
         color: #101c34;
       }
       /* Until the first check decides: most of the time it opens a server straight away. */
       .checking h1,
-      .checking p:not(#status),
+      .checking p:not(#status, #now),
       .checking .actions {
         display: none;
       }
@@ -100,10 +111,14 @@
     <main>
       <img src="/icon.svg" alt="" />
       <h1 data-t="title">Can't reach Storm Central</h1>
+      <p id="now" data-t="now">There may be a warning you can't see here. Use weather.gov, a weather radio or local TV.</p>
+      <!-- On the website, which needs neither our server nor the backup (src/lifeboat). -->
+      <a id="lifeboat" class="primary" href="https://www.stormcentralwx.com/lifeboat" data-t="lifeboat">Official warnings for your place</a>
+      <a id="nws" href="https://www.weather.gov/alerts" data-t="nws">Warnings on weather.gov</a>
       <p data-t="body">Check your internet connection. If you use a VPN or a private DNS, it may be blocking the address.</p>
       <div class="actions">
         <button id="retry" type="button" data-t="retry">Try again</button>
-        <button id="backup" type="button" data-t="backup">Use the backup server</button>
+        <button id="backup" type="button" data-t="backup" hidden>Use the backup server</button>
       </div>
       <p id="status" role="status"></p>
     </main>
@@ -120,6 +135,9 @@
           ? {
               title: "No se puede conectar con Storm Central",
               body: "Revisa tu conexión a internet. Si usas una VPN o un DNS privado, puede que esté bloqueando la dirección.",
+              now: "Puede haber un aviso que aquí no se ve. Consulta weather.gov, una radio meteorológica o la televisión local.",
+              nws: "Avisos en weather.gov",
+              lifeboat: "Avisos oficiales para tu lugar",
               retry: "Reintentar",
               backup: "Usar el servidor de respaldo",
               checking: "Comprobando…",
@@ -129,7 +147,8 @@
               backupUp: "El servidor de respaldo responde.",
               ...(WEB && {
                 title: "El servidor de Storm Central no responde",
-                body: "Suele volver en unos minutos y esta página se recarga sola. El servidor de respaldo tiene la misma app; lo guardado solo en este dispositivo (lugares, ajustes) no está allí salvo que inicies sesión para sincronizarlo.",
+                body: "Suele volver en unos minutos y esta página se recarga sola.",
+                backupUp: "El servidor de respaldo responde y tiene la misma app; lo guardado solo en este dispositivo (lugares, ajustes) no está allí salvo que inicies sesión para sincronizarlo.",
                 backup: "Abrir el servidor de respaldo",
                 still: "Todavía no responde. Se vuelve a intentar solo.",
               }),
@@ -137,6 +156,9 @@
           : {
               title: "Can't reach Storm Central",
               body: "Check your internet connection. If you use a VPN or a private DNS, it may be blocking the address.",
+              now: "There may be a warning you can't see here. Use weather.gov, a weather radio or local TV.",
+              nws: "Warnings on weather.gov",
+              lifeboat: "Official warnings for your place",
               retry: "Try again",
               backup: "Use the backup server",
               checking: "Checking…",
@@ -146,7 +168,8 @@
               backupUp: "The backup server is answering.",
               ...(WEB && {
                 title: "Storm Central's server isn't answering",
-                body: "It's usually back within a few minutes, and this page reloads by itself when it is. The backup server runs the same app; things saved only on this device (places, settings) aren't there unless you sign in to sync them.",
+                body: "It's usually back within a few minutes, and this page reloads by itself when it is.",
+                backupUp: "The backup server is answering and runs the same app; things saved only on this device (places, settings) aren't there unless you sign in to sync them.",
                 backup: "Open the backup server",
                 still: "Still not answering. Trying again by itself.",
               }),
@@ -155,21 +178,38 @@
         for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
         const status = document.getElementById("status");
         const backupButton = document.getElementById("backup");
-        if (!BACKUP) backupButton.hidden = true;
-
-        const timeout = AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : {};
-        // Whether a server answers at all (an opaque reply is enough).
-        const answers = (base) =>
-          fetch(`${base}/api/health?t=${Date.now()}`, { mode: "no-cors", cache: "no-store", ...timeout }).then(
-            () => true,
-            () => false,
-          );
-        // On the website, Cloudflare answers even while the server is down, so only a real OK counts.
-        const healthy = () =>
-          fetch(`/api/health?t=${Date.now()}`, { cache: "no-store", ...timeout }).then(
-            (r) => r.ok,
-            () => false,
-          );
+        // The weather service's page for the place: the one in the address, else the one the app has noted down. Never the
+        // town the app starts with, which nobody chose (DEFAULT_LOCATION in src/store/app-store.ts) and which the app writes
+        // into the address as well: then the country's.
+        const START = "35.223,-97.439";
+        const show = ({ lat, lon }) => {
+          document.getElementById("nws").href = `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
+          // After the #: the website doesn't get to know it.
+          document.getElementById("lifeboat").href = `https://www.stormcentralwx.com/lifeboat#${lat.toFixed(3)},${lon.toFixed(3)}`;
+        };
+        const isPlace = (p) => typeof p?.lat === "number" && typeof p.lon === "number" && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+        try {
+          const q = new URLSearchParams(location.search);
+          const linked = { lat: Number(q.get("lat") || NaN), lon: Number(q.get("lon") || NaN) };
+          if (isPlace(linked) && `${linked.lat.toFixed(3)},${linked.lon.toFixed(3)}` !== START) show(linked);
+          else {
+            const saved = JSON.parse(localStorage.getItem("stormcentral:v1")).state.location;
+            if (isPlace(saved) && saved.source !== "default") show(saved);
+          }
+        } catch {
+          /* Nothing is noted down. In the Android app this page has another address than the app, so there it never is. */
+        }
+        // Whether one of our servers is up. Only its own word counts: Cloudflare answers for one that's down, and so does
+        // Vercel for one that's switched off, with a page of theirs. (Any page may read this answer: api/health/route.ts.)
+        const healthy = async (base) => {
+          try {
+            const timeout = AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : {};
+            const r = await fetch(`${base}/api/health?t=${Date.now()}`, { cache: "no-store", ...timeout });
+            return r.ok && (await r.json()).ok === true;
+          } catch {
+            return false;
+          }
+        };
         // A server that answers but whose page still fails (an HTTP error) brings the app back here: one opened
         // in the last 20 seconds is passed over, so the page can't bounce between it and this one.
         const store = (() => {
@@ -189,12 +229,13 @@
         const onBackup = () => BACKUP + (WEB ? location.pathname + location.search + location.hash : "");
 
         let busy = false;
+        let tapped = 0; // the timer of the last tap
         const check = async (byHand) => {
-          if (busy) return;
+          if (busy && (WEB || !byHand)) return;
           busy = true;
           if (byHand) status.textContent = T.checking;
           if (WEB) {
-            const [appUp, backupUp] = await Promise.all([healthy(), BACKUP ? answers(BACKUP) : false]);
+            const [appUp, backupUp] = await Promise.all([healthy(""), BACKUP ? healthy(BACKUP) : false]);
             // A server that is up but full may fail this page again: by itself, one try every 20 seconds.
             const justTried = store ? recent("sc-reloaded") : performance.now() < 20000;
             if (appUp && (byHand || !justTried)) {
@@ -202,20 +243,29 @@
               return location.reload();
             }
             document.body.classList.remove("checking");
-            backupButton.classList.toggle("primary", backupUp);
-            status.textContent = byHand ? T.still : backupUp ? T.backupUp : "";
+            backupButton.hidden = !backupUp;
+            status.textContent = backupUp ? T.backupUp : byHand ? T.still : "";
             busy = false;
             return;
           }
-          const [appUp, backupUp] = await Promise.all([answers(APP), BACKUP ? answers(BACKUP) : false]);
-          if (appUp && (byHand || !recent("sc-opened-app"))) return open(APP, "sc-opened-app");
+          // By hand it's tried whatever the check would say: a server from before its answer could be read from here (or gone
+          // back to that) is well all the same. If it isn't, the app shows this page again.
+          if (byHand) {
+            // Still here 20 seconds after the last tap: it doesn't come, and the checks go on.
+            clearTimeout(tapped);
+            tapped = setTimeout(() => (tapped = busy = false), 20000);
+            return open(APP, "sc-opened-app");
+          }
+          const [appUp, backupUp] = await Promise.all([healthy(APP), BACKUP ? healthy(BACKUP) : false]);
+          if (tapped) return; // meanwhile, and the app is on its way: this check mustn't open anything over it
+          if (appUp && !recent("sc-opened-app")) return open(APP, "sc-opened-app");
           // The main server can't be reached from here but the backup can (often a VPN or a private DNS): use it.
           if (backupUp && !recent("sc-opened-backup")) {
             status.textContent = T.switching;
             return open(BACKUP, "sc-opened-backup");
           }
           document.body.classList.remove("checking");
-          backupButton.classList.toggle("primary", backupUp);
+          backupButton.hidden = !backupUp;
           status.textContent = backupUp ? T.backupUp : byHand ? T.still : "";
           busy = false;
         };

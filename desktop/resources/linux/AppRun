@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Starts Storm Central from its AppImage. It takes the place of electron-builder's own (electron-builder.config.mjs),
+# which goes on without the browser's sandbox wherever that doesn't work, and doesn't say so. The app shows pages from
+# the internet: it runs with the sandbox, or it says why it can't.
+
+# An update that was put in place as the app quit (electron-updater) runs the new file once. It isn't to open then.
+[ -z "$APPIMAGE_EXIT_AFTER_INSTALL" ] || exit 0
+
+here="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+export APPDIR="$here"
+export PATH="$here${PATH:+:$PATH}"
+export XDG_DATA_DIRS="$here/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+app="$here/storm-central"
+
+# Ubuntu since 23.10 keeps the sandbox from every program it has no rule for. A person can have added one for this file.
+restricted=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2> /dev/null)
+if [ "$restricted" != 1 ] && { ! command -v unshare > /dev/null || unshare --user --map-root-user true 2> /dev/null; }; then
+  exec "$app" "$@"
+fi
+
+SECONDS=0
+"$app" "$@" &
+child=$!
+trap 'kill -TERM "$child" 2> /dev/null' TERM INT HUP
+wait "$child"
+code=$?
+# Killed by a signal of its own (trap or abort) as it started: that's how the browser says there's no sandbox.
+if { [ "$code" != 133 ] && [ "$code" != 134 ]; } || [ "$SECONDS" -gt 10 ]; then exit "$code"; fi
+
+case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in
+  es*) text="Storm Central no puede iniciarse desde este archivo: este sistema no permite que los AppImage usen el aislamiento (sandbox) que la app necesita para mostrar páginas web con seguridad.
+
+En Ubuntu y Debian, instala el archivo .deb: https://www.stormcentralwx.com/#download" ;;
+  *) text="Storm Central can't start from this file: this system doesn't let AppImages use the sandbox the app needs to show web pages safely.
+
+On Ubuntu and Debian, install the .deb file instead: https://www.stormcentralwx.com/#download" ;;
+esac
+echo "$text" >&2
+export LD_LIBRARY_PATH=""
+if command -v zenity > /dev/null; then zenity --error --no-markup --title="Storm Central" --width=420 --text="$text" 2> /dev/null
+elif command -v kdialog > /dev/null; then kdialog --title "Storm Central" --error "$text" 2> /dev/null
+elif command -v notify-send > /dev/null; then notify-send "Storm Central" "$text" 2> /dev/null
+fi
+exit 1

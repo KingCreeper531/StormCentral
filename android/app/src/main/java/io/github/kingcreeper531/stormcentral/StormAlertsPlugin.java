@@ -39,7 +39,7 @@ public class StormAlertsPlugin extends Plugin {
 
     @PluginMethod
     public void test(PluginCall call) {
-        boolean es = Lang.spanish(getContext());
+        boolean es = Lang.spanish(AlertsWorker.readConfig(getContext()));
         boolean shown = Notifier.show(getContext(), 1, Notifier.WARNINGS,
                 Lang.pick(es, "Storm Central notifications are working", "Las notificaciones de Storm Central funcionan"),
                 Lang.pick(es, "Warnings, lightning and nearby reports for your places will look like this, even when the app is closed.",
@@ -57,6 +57,7 @@ public class StormAlertsPlugin extends Plugin {
         r.put("batteryUnrestricted", NightCheck.unrestricted(ctx));
         long last = AlertsWorker.lastRun(ctx);
         r.put("lastRun", last == 0 ? null : last);
+        r.put("lastCheck", AlertsWorker.prefs(ctx).getString(AlertsWorker.LAST_CHECK, null));
         r.put("lastResult", AlertsWorker.prefs(ctx).getString(AlertsWorker.LAST_RESULT, null));
         JSArray features = new JSArray();
         for (String f : AlertsWorker.FEATURES) features.put(f);

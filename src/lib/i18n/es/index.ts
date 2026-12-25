@@ -8,7 +8,7 @@
  * IEM, Open-Meteo, GitHub, unit symbols (°F, mph, km/h, in, mm, hPa, inHg).
  *
  * Glossary (use these, consistently):
- *   Warning = Aviso · Watch = Vigilancia · Advisory = Advertencia · Statement = Declaración
+ *   Warning = Aviso · Watch = Vigilancia · Advisory = Advertencia · Statement = Comunicado
  *   Alert(s) = Alerta(s) · Notification(s) = Notificación(es) · Custom alert = Alerta personalizada
  *   Forecast = Pronóstico · Hourly forecast = Pronóstico por hora · 10-day forecast = Pronóstico de 10 días
  *   Current conditions = Condiciones actuales · Feels like = Sensación térmica
@@ -36,10 +36,12 @@ import { ALERTS } from "./alerts";
 import { AUTO_OUTLOOK } from "./auto-outlook";
 import { AVIATION } from "./aviation";
 import { BROADCAST } from "./broadcast";
+import { CANADA_EVENTS } from "./canada-events";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
 import { DRIVE } from "./drive";
+import { EVENTS } from "./events";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
 import { LAYERS } from "./layers";
@@ -48,9 +50,11 @@ import { MAP } from "./map";
 import { MAP_DETAIL } from "./map-detail";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
+import { NEXT_HOUR } from "./next-hour";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PRACTICE } from "./practice";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
 import { PUSH } from "./push";
@@ -64,6 +68,8 @@ import { WHAT_CAME } from "./what-came";
 
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
+  ...EVENTS,
+  ...CANADA_EVENTS,
   ...COMMON,
   ...SHELL,
   ...DAILY,
@@ -88,9 +94,11 @@ export const ES: Readonly<Record<string, string>> = {
   ...RECORD,
   ...OPENING,
   ...ADDONS,
+  ...PRACTICE,
   ...PRIVACY,
   ...SENTENCES,
   ...LAYERS,
   ...AUTO_OUTLOOK,
   ...DRIVE,
+  ...NEXT_HOUR,
 };

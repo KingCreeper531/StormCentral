@@ -117,9 +117,9 @@ describe("NOAA's smaller pictures", () => {
   it("reads the same value from the colour the small pictures replace", () => {
     const before = [12, 159, 17] as const;
     const after = [12, 152, 16] as const;
-    const dbz = (c: readonly [number, number, number]) => valueFromColor(c, NOAA_REFLECTIVITY.stops)!.value.toFixed(NOAA_REFLECTIVITY.decimals);
-    expect(dbz(before)).toBe("26");
-    expect(dbz(after)).toBe("26");
+    const dbz = (c: readonly [number, number, number]) => valueFromColor(c, NOAA_REFLECTIVITY.stops)!.value;
+    expect(dbz(before)).toBeCloseTo(28.5, 0);
+    expect(Math.abs(dbz(after) - dbz(before))).toBeLessThan(0.6);
     const [a, b] = echoIntensity([...before, 255, ...after, 255], 2, 1);
     expect(Math.abs(a! - b!)).toBeLessThan(0.01);
   });

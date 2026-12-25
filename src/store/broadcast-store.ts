@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { cleanLook, DEFAULT_LOOK, DEFAULT_TAGLINE, isOldLook, savedLook, type BroadcastLook } from "@/lib/broadcast/look";
+import { BROADCAST_KEY, BROADCAST_VERSION } from "@/lib/broadcast/boot";
 import type { RadarSettings } from "./app-store";
 import { sharedSettings } from "./shared-storage";
 
@@ -162,8 +163,8 @@ export const useBroadcastStore = create<BroadcastState>()(
         }),
     }),
     sharedSettings({
-      name: "stormcentral:broadcast:v1",
-      version: 1,
+      name: BROADCAST_KEY,
+      version: BROADCAST_VERSION,
       partialize: ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, signs, boot, format, proView }) => ({ name, tagline, logo, accent, live, parts, scenes, tourSeconds, look, signs, boot, format, proView }),
       upgrade: upgraded,
       merge: (persisted, current) => {

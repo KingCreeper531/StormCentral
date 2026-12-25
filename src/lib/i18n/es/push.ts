@@ -2,6 +2,7 @@
 export const PUSH: Readonly<Record<string, string>> = {
   // ─── Notifications ─────────────────────────────────────────────────────────
   "{event} near one of your places": "{event} cerca de uno de tus lugares",
+  "New weather alert near {place}": "Nueva alerta del tiempo cerca de {place}",
   "New weather alert near one of your places": "Nueva alerta del tiempo cerca de uno de tus lugares",
   "Open Storm Central to see whether it's for you.": "Abre Storm Central para ver si es para ti.",
   "less than a mile": "menos de una milla",
@@ -39,10 +40,10 @@ export const PUSH: Readonly<Record<string, string>> = {
   // ─── Settings ──────────────────────────────────────────────────────────────
   "Warnings while the app is closed": "Avisos con la app cerrada",
   "Warn me": "Avísame",
-  "Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive.":
-    "Nuestro servidor vigila el Servicio Nacional de Meteorología y envía los avisos nuevos a este dispositivo, normalmente uno o dos minutos después de emitirse. Pueden llegar tarde o no llegar.",
+  "Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive, and none come while our server is down.":
+    "Nuestro servidor vigila el Servicio Nacional de Meteorología y envía los avisos nuevos a este dispositivo, normalmente uno o dos minutos después de emitirse. Pueden llegar tarde o no llegar, y mientras nuestro servidor no funcione no llega ninguno.",
   "New warnings from the National Weather Service for {places}. They can be late or never arrive, so keep Wireless Emergency Alerts on.":
-    "Avisos nuevos del Servicio Nacional de Meteorología para {places}. Pueden llegar tarde o no llegar: deja activadas las Alertas de Emergencia Inalámbricas.",
+    "Avisos nuevos del Servicio Nacional de Meteorología para {places}. Pueden llegar tarde o no llegar: deja activadas las Alertas Inalámbricas de Emergencia.",
   "Lock your phone now: a test comes in a few seconds. Alerts in the settings shows whether it works.":
     "Bloquea el teléfono ahora: en unos segundos llega una prueba. En la configuración, Alertas muestra si funciona.",
   "This couldn't be set up yet. Alerts in the settings says why.": "Todavía no se pudo activar. En la configuración, Alertas dice por qué.",
@@ -50,9 +51,11 @@ export const PUSH: Readonly<Record<string, string>> = {
     "Nuestro servidor solo sabe en qué cuadros del mapa están tus lugares, de unas 3.5 por 3 millas, no dónde exactamente ni quién eres. Los olvida cuando lo desactivas o tras 60 días sin contacto.",
   "Silent mode and Focus also silence these.": "El modo silencio y los modos de concentración también silencian estos avisos.",
   "This is not an official warning system, and no notification doesn't mean that you're safe. Keep Wireless Emergency Alerts on, and have a weather radio.":
-    "Este no es un sistema oficial de avisos, y que no llegue ninguna notificación no significa que estés a salvo. Deja activadas las Alertas de Emergencia Inalámbricas y ten una radio meteorológica.",
+    "Este no es un sistema oficial de avisos, y que no llegue ninguna notificación no significa que estés a salvo. Deja activadas las Alertas Inalámbricas de Emergencia y ten una radio meteorológica.",
   "On for {places}.": "Activado para {places}.",
   "For {places}.": "Para {places}.",
+  "Not for {places}: our server only has U.S. warnings.": "No para {places}: nuestro servidor solo tiene avisos de EE. UU.",
+  "Paused: no place in the U.S. is being watched.": "En pausa: no se vigila ningún lugar de EE. UU.",
   "Save a place first, below.": "Primero guarda un lugar, más abajo.",
   "Paused, because Notify me is off.": "En pausa, porque Notificarme está desactivado.",
   "Paused: no place is being watched.": "En pausa: no se vigila ningún lugar.",

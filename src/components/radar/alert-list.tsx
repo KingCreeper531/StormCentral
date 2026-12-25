@@ -2,14 +2,18 @@
 
 import { CircleAlert } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
+import { alertMeaning } from "@/lib/alert-meaning";
 import { whenLine } from "@/lib/alert-when";
 import type { NearAlert } from "@/lib/abroad";
-import { tagLabel } from "@/lib/alerts";
+import { lacksOutline, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
+import { isExample } from "@/lib/first-visit";
+import { useRivers, withRiver } from "@/lib/flood-part";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
 import { EmptyState } from "../ui/misc";
 import { sentenceCase } from "./radar-legend";
 
@@ -58,11 +62,14 @@ export function AlertList({
 }) {
   const fmt = useFormat();
   const t = useT();
+  const example = useAppStore((s) => (isExample(s.location) ? s.location.name : null));
+  useRivers(items.map((x) => x.alert));
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     <ul className="divide-y divide-line">
       {items.map(({ alert: a, distanceKm, inside }) => {
         const selected = selectedId === a.id;
+        const meaning = alertMeaning(a, now, t);
         return (
           <li key={a.id}>
             <button
@@ -77,14 +84,16 @@ export function AlertList({
               <HazardSwatch color={a.color} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{eventName(t.lang, a.event)}</span>
+                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{withRiver(eventName(t.lang, a.event), a, t)}</span>
                   {a.tags.slice(0, 2).map((tag) => (
                     <AlertTag key={tag}>{tagLabel(tag)}</AlertTag>
                   ))}
                 </span>
+                {meaning && <span className="block text-xs leading-[1.125rem] text-ink-2">{meaning}</span>}
                 <span className="mt-0.5 block truncate text-xs text-ink-3">{a.areaDesc}</span>
+                {lacksOutline(a) && <span className="mt-0.5 block text-xs text-ink-2">{t("no outline")}</span>}
                 <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular">
-                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? t("Over your location") : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
+                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? (lacksOutline(a) && !example ? t("For your county") : example ? t("Over {place}", { place: example }) : t("Over your location")) : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
                   <span className="min-w-0 text-ink-3">{whenLine(a, timeZone, now, t)}</span>
                 </span>
               </span>

@@ -27,9 +27,9 @@ jobs:
       - name: Get the published outlook
         run: |
           # 2 means there's no such branch yet; anything else is GitHub not answering, which isn't the same.
-          found=0; git ls-remote --exit-code --heads origin outlook-data > /dev/null || found=$?
+          found=0; bash scripts/try-again.sh git ls-remote --exit-code --heads origin outlook-data > /dev/null || found=$?
           if [ "$found" = 0 ]; then
-            git fetch --depth=1 origin outlook-data
+            bash scripts/try-again.sh git fetch --depth=1 origin outlook-data
             git worktree add "$RUNNER_TEMP/outlook-data" FETCH_HEAD
             git -C "$RUNNER_TEMP/outlook-data" switch -c outlook-data
           elif [ "$found" = 2 ]; then
@@ -77,7 +77,7 @@ jobs:
           # One fresh commit in the last one's place: 24 a day would pile up.
           before="$(git rev-parse -q --verify HEAD || true)"
           commit="$(git commit-tree "$(git write-tree)" -m "Automatic storm outlook, $(date -u +%Y-%m-%dT%H:%MZ)")"
-          git push --force-with-lease="outlook-data:$before" origin "$commit:refs/heads/outlook-data"
+          bash "$GITHUB_WORKSPACE/scripts/try-again.sh" git push --force-with-lease="outlook-data:$before" origin "$commit:refs/heads/outlook-data"
       # Every outlook that went out is kept, to be judged later (outlook/RECORD.md). When that fails the hour is a gap
       # in the record; the outlook is out, so it's no failure of the run. An hour without one is noted, with whose fault it was.
       - name: Keep it for the record

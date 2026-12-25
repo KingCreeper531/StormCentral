@@ -2,12 +2,15 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogPart } from "@/hooks/use-dialog-part";
+import { useHotkeys } from "@/hooks/use-hotkeys";
+import { AskedFrom } from "@/hooks/use-panel-focus";
 import { usePart } from "@/hooks/use-part";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { floodClipNote } from "@/lib/flood-zones/clip-note";
-import { getFloodView } from "@/lib/flood-zones/view";
+import { getFloodView } from "@/lib/flood-zones/shown";
 import { useFormat } from "@/hooks/use-format";
 import { SCAN_NOTE_ZOOM, spotWords } from "@/lib/radar/scan-words";
 import { GROUND_YEARS } from "@/lib/radar/sharp-ground";
@@ -19,13 +22,21 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import type { FrameSays } from "@/lib/radar/export-loop";
 import { frameOnScreen, useOwnMap } from "@/store/own-map-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
+import { claimClicks } from "../map/layers/use-layer-click";
+import { useMapContext } from "../map/map-view";
 import { Button, IconButton } from "../ui/button";
 import type { ExportLoopProps } from "./export-loop-dialog";
 import { groundInView } from "./ground-note";
+import { LayerPart } from "../map/layers/layer-part";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
 // Parts of the page most visits never open: their code loads the first time they're wanted.
+const colorLine = () => import("./color-hint").then((m) => m.ColorLine);
+const measureTool = () => import("../map/measure-tool").then((m) => m.MeasureTool);
+const drawOverMap = () => import("../draw/draw-over-map").then((m) => m.DrawOverMap);
+const archivePanel = () => import("./archive-panel").then((m) => m.ArchivePanel);
+const fadingDetail = () => import("./floating-detail").then((m) => m.FadingDetail);
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
 
 function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is from an older version whose files the server no longer has. */ gone: boolean; onRetry: () => void; onClose: () => void; className?: string }) {
@@ -47,6 +58,62 @@ function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is fro
       </IconButton>
     </div>
   );
+}
+
+/** Whether the colors are hard to tell apart (./color-hint). It can wait: nothing says so when it can't be loaded. */
+export const ColorHint = (props: { data: RadarData }) => <LayerPart load={colorLine} props={props} />;
+
+/**
+ * A tool over the map whose code comes once the page is quiet or with the first press (use-dialog-part): the tap that
+ * opens it finds it there. Until then, or without it, it's open all the same: Escape closes it, and a tap on the map
+ * (`map`: whose clicks the tool takes) opens nothing.
+ */
+export function MapTool<P extends object>({ load, open, onClose, map = null, props }: { load: () => Promise<React.ComponentType<P>>; open: boolean; onClose: () => void; map?: MlMap | null; props: P }) {
+  const { Part, failed, gone, retry } = useDialogPart(load, open);
+  const waiting = open && !Part;
+  useHotkeys({ Escape: onClose }, waiting);
+  const asked = useRef<Element | null>(null);
+  useEffect(() => {
+    if (waiting) asked.current = document.activeElement;
+    else if (!open) asked.current = null;
+  }, [waiting, open]);
+  useEffect(() => {
+    if (!waiting || !map) return;
+    claimClicks(map, true);
+    return () => claimClicks(map, false);
+  }, [waiting, map]);
+  if (!open) return null;
+  if (Part)
+    return (
+      <AskedFrom value={asked}>
+        <Part {...props} />
+      </AskedFrom>
+    );
+  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={onClose} className="top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] translate-x-[var(--map-tools-shift,-50%)]" /> : null;
+}
+
+/** Distance and bearing. Inside the map: it takes its clicks. */
+export function Measuring({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof measureTool>>>[0]) {
+  const { map } = useMapContext();
+  return <MapTool load={measureTool} open={open} onClose={props.onClose} map={map} props={props} />;
+}
+export const Drawing = ({ open, onClose, ...props }: { open: boolean; onClose: () => void } & Parameters<Awaited<ReturnType<typeof drawOverMap>>>[0]) => <MapTool load={drawOverMap} open={open} onClose={onClose} map={props.map} props={props} />;
+/** Pick a past date. */
+export const Archive = ({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof archivePanel>>>[0]) => <MapTool load={archivePanel} open={open} onClose={props.onClose} props={props} />;
+
+export const FLOATING_DETAIL = "on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain";
+/** The card of what's selected (`id`), on the map of a large screen. It fades with the animation library, which comes once the page is quiet or with the first press; without it the card is simply there. */
+export function FloatingDetail({ id, children }: React.PropsWithChildren<{ id: string | null }>) {
+  const { Part } = useDialogPart(fadingDetail, false);
+  // One that opened without it stays as it is until it closes: changed for the fading one it would blink.
+  const [plain, setPlain] = useState(false);
+  if (plain !== (!!id && (plain || !Part))) setPlain(!plain);
+  if (Part && !plain) return <Part id={id}>{children}</Part>;
+  return id ? (
+    <div key={id} {...MAP_OVERLAY} className={FLOATING_DETAIL}>
+      {children}
+    </div>
+  ) : null;
 }
 
 /** Our own radar map's scans come from NOAA itself, and the map under it from where all the others do. */
@@ -73,6 +140,7 @@ export function LoopExport({
   onClose,
   noteClass,
   overlay,
+  playsTo,
 }: {
   data: RadarData;
   map: MlMap | null;
@@ -82,6 +150,7 @@ export function LoopExport({
   noteClass?: string;
   /** Broadcast mode's graphics, over every frame. */
   overlay?: ExportLoopProps["overlay"];
+  playsTo?: ExportLoopProps["playsTo"];
 }) {
   const t = useT();
   const fmt = useFormat();
@@ -101,5 +170,5 @@ export function LoopExport({
     return notes.join("\n") || undefined;
   };
   if (failed) return <LoadFailed gone={gone} onRetry={retry} onClose={close} className={noteClass} />;
-  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} shows={(f) => frameSays(f, d.product, t)} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
+  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} playsTo={playsTo} speed={d.radar.speed} shows={(f) => frameSays(f, d.product, t)} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
 }

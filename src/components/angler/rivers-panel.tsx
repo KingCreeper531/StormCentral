@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { RiverSite } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
-import { flowText, riverFlow, stageText } from "@/lib/river-gauges";
+import { flowText, riverFlow, stageText } from "@/lib/river-words";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
@@ -37,7 +37,7 @@ export function Rivers({
   const t = useT();
   const fmt = useFormat();
   const radiusKm = useAppStore((s) => s.radiusKm);
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
 
   return (
     <Section title={t("Rivers near you")} subtitle={t("USGS real-time stream gauges")}>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getSite } from "./site-utils";
-import { ARCHIVE_EVENTS, ARCHIVE_START, archiveTime, fromWallTime, isoMinute, toWallTime } from "./archive";
+import { ARCHIVE_START, archiveTime, isoMinute } from "./archive";
+import { fromWallTime, toWallTime } from "./archive-clock";
+import { ARCHIVE_EVENTS } from "./archive-events";
 
 describe("archiveTime", () => {
   const now = Date.UTC(2026, 9, 20, 12, 0);

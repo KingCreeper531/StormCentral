@@ -11,12 +11,15 @@ import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
-import { legendOf } from "@/lib/radar/safe-colors";
+import { scaleOf } from "@/lib/radar/picture-colors";
+import { legendOf, type LegendColors } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
+import { isStriped } from "@/lib/radar/frames";
 import { useOwnMap } from "@/store/own-map-store";
-import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
+import { EstimateArrowIcon, TvsIcon } from "../map/layers/mark-icons";
+import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
 import { IconButton } from "../ui/button";
@@ -32,7 +35,7 @@ import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 
 /**
- * What the colours mean, in words, from the stop each word starts at. (Hydrometeor classes have names of their own.)
+ * What the colours mean, in words, from the stop each word starts at: for rain 35, 50 and 65 dBZ, as in the sentence under the map (STEPS in lib/radar/reading.ts). (Hydrometeor classes have names of their own.)
  * "Light" alone is the light theme's name to the translations: they go by "Light rain".
  */
 const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, string, string?])[]> = {
@@ -43,10 +46,31 @@ const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, st
   zdr: [[0, "Round"], [3, "Flat"], [6, "Very flat"]],
 };
 
-/** The product's colours in equal steps, with what they mean under them. */
-export const ScaleWords = memo(function ScaleWords({ family, safe = false, className }: { family: ProductFamily; /** In the colour-blind safe colours. */ safe?: boolean; className?: string }) {
+/** The colours of the picture on screen: only the archive's oldest years have the bright ones. */
+function useLegendColors(): LegendColors {
+  const { loop } = useLoop();
+  const safe = useSafeColors();
+  return safe ? "safe" : scaleOf(loop.frames[loop.index]?.tileUrl ?? "") === "classic" ? "classic" : "noaa";
+}
+
+/** Germany's, Finland's, the Netherlands' and Japan's pictures: a wrong scale would be worse than none. */
+const OWN_COLORS = "This radar has the other country's own colors. Our scale doesn't fit them.";
+
+/** The scale in words, for the picture on screen. */
+export function ScaleWords({ family, className }: { family: ProductFamily; className?: string }) {
   const t = useT();
-  const stops = legendOf(family, safe);
+  const { loop } = useLoop();
+  const colors = useLegendColors();
+  if (loop.ownColors) return <p className={cn("text-[0.8125rem] leading-[1.125rem] text-ink", className)}>{t(OWN_COLORS)}</p>;
+  return <Scale family={family} colors={colors} className={className} />;
+}
+
+/** The product's colours in equal steps, with what they mean under them. */
+const Scale = memo(function Scale({ family, colors, className }: { family: ProductFamily; colors: LegendColors; className?: string }) {
+  const t = useT();
+  const stops = legendOf(family, colors);
+  // These pictures have a colour of their own for every half dBZ, so each step goes over into the next; the others come in steps.
+  const runs = family === "reflectivity" && colors !== "classic";
   const name = sentenceCase(t(FAMILIES[family].label));
   if (family === "hc") {
     return (
@@ -67,7 +91,7 @@ export const ScaleWords = memo(function ScaleWords({ family, safe = false, class
       <span className="sr-only">{name}</span>
       <div aria-hidden className="flex h-[var(--scale-h,10px)]">
         {stops.map((s, i) => (
-          <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: s.color }} />
+          <span key={s.value} className={cn("flex-1", i > 0 && words.some(([at]) => at === i) && "border-l-2 border-[var(--color-canvas)]")} style={{ background: runs && stops[i + 1] ? `linear-gradient(90deg,${s.color},${stops[i + 1]!.color})` : s.color }} />
         ))}
       </div>
       {/* Each word starts under its first colour, or a little on where the word before needs the room; enlarged text goes on to a second line. */}
@@ -96,7 +120,7 @@ const SWITCH: readonly { family: ProductFamily; name: string; what: string }[] =
  */
 export const ProductSwitch = memo(function ProductSwitch({ product, archived, onChange, className }: { product: RadarData["product"]; archived: boolean; onChange: RadarData["setRadar"]; className?: string }) {
   const t = useT();
-  const { family, isSite, productSite, available } = product;
+  const { family, isSite, productSite, farOff, unseen, available } = product;
   const has = familiesAvailable(available);
   const items = family === "hc" ? [...SWITCH, { family: "hc" as const, name: "Type", what: "What it is" }] : SWITCH;
   return (
@@ -106,10 +130,10 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
         const srv = x.family === "velocity" && family === "srv";
         const on = x.family === family || srv;
         const moves = !isSite && x.family !== "reflectivity";
-        const can = x.family === "reflectivity" || (!archived && has.includes(x.family));
+        const can = x.family === "reflectivity" || (!archived && !(farOff && x.family === "velocity") && has.includes(x.family));
         const site = t("{site} radar alone", { site: productSite.icao });
         // This page's radar pictures come ready-made, in reflectivity and velocity; Professional mode opens the radars' own files.
-        const why = can ? null : archived ? t("Not in the archive") : x.family === "velocity" ? t("Not from {site}", { site: productSite.icao }) : t("In Pro mode");
+        const why = can ? null : archived ? t("Not in the archive") : x.family === "velocity" && farOff ? t(unseen ? "No radar here" : "Not here") : x.family === "velocity" ? t("Not from {site}", { site: productSite.icao }) : t("In Pro mode");
         return (
           <button
             key={x.family}
@@ -157,7 +181,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
   if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;
-  if (f.nowcast) return t("Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
+  if (f.nowcast) return t(isStriped(f) ? "Our estimate, {when}. Striped: unknown" : "Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   if (f.forecast) return t("HRRR forecast, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   return t("{source}. Scan from {time}", { source: from, time: `${f.approximate ? "~" : ""}${clockIn(timeZone, f.time, t.locale)}` });
 }
@@ -180,7 +204,7 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
     <section {...MAP_OVERLAY} data-chrome aria-label={t("Radar legend")} className={cn("on-frame map-card pointer-events-auto w-[max(436px,min(27.25rem,540px))] max-w-full min-w-0", className)}>
       <ProductSwitch product={data.product} archived={data.archived} onChange={data.setRadar} />
       <div className="px-3.5 pt-[13px] pb-[7px]">
-        <ScaleWords family={data.product.family} safe={useSafeColors()} />
+        <ScaleWords family={data.product.family} />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[min(0.8125rem,18px)] leading-[1.3] text-ink-2">
           <Caption data={data} />
           <KeyButton open={keyOpen} onClick={onKey} className="-mr-2 inline-flex min-h-7 shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] px-2 text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink pointer-coarse:-my-1.5 pointer-coarse:min-h-11">
@@ -231,7 +255,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
   const box = useRef<HTMLElement>(null);
   usePanelFocus(box, "key");
   const def = FAMILIES[product.family];
-  const stops = legendOf(product.family, useSafeColors());
+  const stops = legendOf(product.family, useLegendColors());
   const newest = loop.liveCount > 0 ? loop.frames[loop.liveCount - 1]?.time : undefined;
   const age = newest ? Math.max(0, Math.round((now - newest) / 60_000)) : null;
   const caption = useCaption(product, now, data.timeZone);
@@ -253,10 +277,10 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
         <div>
           <p className="flex items-baseline justify-between gap-3 font-semibold text-ink">
             {sentenceCase(t(def.label))}
-            {product.family !== "hc" && <span className="font-normal text-ink-2">{def.unit}</span>}
+            {product.family !== "hc" && !loop.ownColors && <span className="font-normal text-ink-2">{def.unit}</span>}
           </p>
-          {product.family === "hc" ? (
-            <ScaleWords family="hc" className="mt-2" />
+          {product.family === "hc" || loop.ownColors ? (
+            <ScaleWords family={product.family} className="mt-2" />
           ) : (
             <>
               <div aria-hidden className="mt-2 h-2.5 rounded-[2px]" style={{ background: legendGradient(stops) }} />
@@ -279,7 +303,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
             </p>
           )}
           {!data.archived && !familiesAvailable(product.available).includes("cc") && <p className="mt-0.5">{t("Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.")}</p>}
-          {!product.isSite && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
+          {!product.isSite && !product.farOff && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
         </div>
         <ul className="space-y-2 border-t border-line pt-3">
           <Sign mark={<span className="h-3 w-6 rounded-[2px] border-2 border-ink" />}>{t("Solid outline: an official warning")}</Sign>

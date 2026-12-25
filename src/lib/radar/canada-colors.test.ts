@@ -3,11 +3,26 @@ import { NOAA_REFLECTIVITY } from "../pro/scales";
 import { latToY, lonToX } from "./nowcast-view";
 import { CANADA_RAIN, dbzOfRain } from "./canada-colors";
 import { INTL_RADARS } from "./intl";
-import { boxOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
+import measured from "../pro/noaa-colors.json";
+import { scaleOf } from "./picture-colors";
+import { boxOf, dbzOf, keepBeyondNoaa, recolor } from "./recolor";
 
 const color = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
+it("the sentence reads NOAA's own colours as NOAA's values", () => {
+  const all = Object.entries(measured);
+  const read = dbzOf(Uint8ClampedArray.from(all.flatMap(([, c]) => [...c, 255])));
+  all.forEach(([dbz], i) => expect(Math.abs(read[i]! - Number(dbz)), `${dbz} dBZ`).toBeLessThan(0.25));
+});
+
 describe("Canada's radar beside NOAA's", () => {
+  it("is read back as the rain it was painted for", () => {
+    const px = new Uint8ClampedArray(CANADA_RAIN.flatMap((s) => [...color(s.color), 255]));
+    recolor(px, "canada", "noaa");
+    const read = dbzOf(px);
+    CANADA_RAIN.forEach((s, i) => expect(Math.abs(read[i]! - s.value), `${s.value} dBZ`).toBeLessThan(0.7));
+  });
+
   it("reads rain rates as reflectivity", () => {
     expect(dbzOfRain(1)).toBeCloseTo(23, 0);
     expect(dbzOfRain(50)).toBeCloseTo(50, 0);

@@ -26,10 +26,75 @@ it("lets long links and buttons wrap when the text is very large, so the page ne
 });
 
 it("breaks a long word in a switch's name before it pushes the switch off a small phone", () => {
-  expect(readFileSync(path.join(root, "ui/misc.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
+  expect(readFileSync(path.join(root, "ui/toggle.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
 });
 
 it("keeps the button beside a section's heading on the page: its box can't be wider than the section", () => {
   // The button wraps, but only in a box that ends: "Guardar el actual" made the alerts page wider than a small phone.
   expect(readFileSync(path.join(root, "ui/section.tsx"), "utf8")).toContain('{action && <div className="max-w-full shrink-0">');
+});
+
+it("keeps a credit's link off the one in the line above it: a finger's tap there opened the wrong site", () => {
+  // 12 px letters in 16 px lines, or 13 in 20: more than half a line of padding covers the middle of the next line.
+  const padding = readFileSync(path.join(root, "ui/open-meteo-links.tsx"), "utf8").match(/pointer-coarse:py-([\d.]+)/)![1];
+  expect(Number(padding) * 4).toBeLessThan(8);
+});
+
+it("keeps titles, verdicts and rows on a small phone at twice the text size", () => {
+  // "Configuración" and "Vuela con precaución" ran off a 320 px page and made it wider; "Hide these buttons" ran out of
+  // its button, "Open radar" out of the map, and a detail's first line was cut in the middle of a word.
+  const has = (f: string, c: string) => expect(readFileSync(path.join(root, f), "utf8"), f).toContain(c);
+  has("ui/section.tsx", "max-[12rem]:text-[min(1.4375rem,12vw)]");
+  has("ui/status.tsx", "whitespace-nowrap max-[17rem]:whitespace-normal");
+  has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
+  has("daily/radar-bar.tsx", "size-[0.9375rem] max-[12rem]:hidden");
+  has("daily/chapter.tsx", "break-words hyphens-auto");
+  has("broadcast/one-window.tsx", "@max-[16rem]:text-[17px] @max-[16rem]:leading-[21px]");
+  // By the panel's width: on a phone held sideways, or a tablet, the window is wide and the panel isn't.
+  has("broadcast/one-window.tsx", "@container absolute z-40");
+  // "More" on Radar's time bar brings rows that lie under the sheet: the page moves up to show them.
+  has("modes/severe-mode.tsx", 'pressed.current.button.scrollIntoView({ block: "nearest" })');
+  has("modes/severe-mode.tsx", "if (barMore && barCovered && !openedNow.current) setRadar({ barMore: false })");
+  // The menu of the tools slides down over the sheet: standing on the bar, its first ones were above the screen.
+  has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-3 bottom-[calc(var(--tabbar-h)+8px)]");
+  // A warning's row gives the icon's room to its name: "Advertencia" broke in the middle of the word.
+  has("opening/alert-rows.tsx", '<AlertIcon event={row.alert.event} className="size-5 shrink-0 max-[15rem]:hidden" />');
+  // The title has its own line, or "Cancel" and "Post" lie over it.
+  for (const form of ["community/report-form.tsx", "radar/export-loop-dialog.tsx"]) {
+    has(form, "max-[17rem]:h-auto max-[17rem]:grid-cols-2");
+    has(form, "max-[17rem]:order-first max-[17rem]:col-span-2");
+  }
+  has("daily/severe-risk-panel.tsx", "max-[12rem]:text-[min(1.4375rem,11vw)]");
+  has("modes/drone-mode.tsx", "bg-surface-3 max-[14rem]:order-last max-[14rem]:col-span-3");
+});
+
+it("asks for the window's width in rem everywhere, as the classes do", () => {
+  // `md:` is 48rem. Where the scripts and the frame's sizes said 768 px, a tablet or a laptop with twice the text size got
+  // neither the rail (hidden below 48rem) nor the tab bar (0 px high from 768 px): no menu at all.
+  const src = path.resolve(root, "..");
+  const inPixels = (readdirSync(src, { recursive: true }) as string[])
+    .filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f))
+    .flatMap((f) => (readFileSync(path.join(src, f), "utf8").match(/\((?:min|max)-width: ?(?:640|76[78]|102[34]|1279|1280)(?:\.\d+)?px\)(?! 640px)/g) ?? []).map((c) => `${f}: ${c}`));
+  expect(inPixels).toEqual([]);
+});
+
+it("keeps a number and its unit on one line: facts stand under each other, and no plain space joins the two", () => {
+  for (const f of ["alert-detail", "storm-detail", "tropical-detail", "buoy-detail", "aviation-detail"]) {
+    const grids = readFileSync(path.join(root, `radar/${f}.tsx`), "utf8").match(/<dl className="[^"]*"/g) ?? [];
+    expect(grids.length, f).toBeGreaterThan(0);
+    expect(grids.filter((g) => !g.includes("max-[17rem]:grid-cols-1")), f).toEqual([]);
+  }
+  const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx"));
+  const plain = files.flatMap((f) => (readFileSync(path.join(root, f), "utf8").match(/\} (?:mph|km\/h|m\/s|kt|kn|mi|km|mm|inHg|hPa|dBZ|µg\/m³)[²`<]/g) ?? []).map((m) => `${f}: ${m}`));
+  expect(plain).toEqual([]);
+});
+
+it("has the question where somebody lives wait for an open warning and for the open list of them", () => {
+  expect(readFileSync(path.join(root, "radar/alert-detail.tsx"), "utf8")).toContain("<div {...WARNING_LINE}");
+  expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE');
+});
+
+it("says whose words a story is in full, on a second line where it has to", () => {
+  // Beside a picture on a small phone "NWS Newport/Morehead City, NC" ended in dots, with very large text everywhere.
+  for (const f of ["news/news-list.tsx", "news/news-reader.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("truncate");
 });

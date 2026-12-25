@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
-import { ceilingOf, decodeMetar, decodeTaf, flightCategory, formatSm, parseWeather, resolveDayTime, tafPeriodAt, weatherText, type WxGroup } from "./decode";
+import { ceilingOf, decodeMetar, decodeTaf, flightCategory, formatSm, resolveDayTime, tafPeriodAt } from "./decode";
+import { parseWeather, weatherText, type WxGroup } from "./weather";
 
 // Reports in the formats aviationweather.gov serves (rawOb / rawTAF), US and ICAO.
 const REF = Date.UTC(2026, 9, 20, 18, 0);
@@ -234,7 +235,7 @@ describe("weatherText", () => {
     const es = translator("es");
     expect(weatherText(wx("-RA"), es)).toBe("Lluvia débil");
     expect(weatherText(wx("+TSRA"), es)).toBe("Tormenta eléctrica con lluvia fuerte");
-    expect(weatherText(wx("FZFG"), es)).toBe("Niebla engelante");
+    expect(weatherText(wx("FZFG"), es)).toBe("Niebla helada");
   });
 
   it("only reads weather groups", () => {

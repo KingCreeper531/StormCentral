@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CheckLine, OpeningLead } from "../opening";
 import { SHORT_QUERY, useColumnWidth, useLowColumn } from "../radar/column-size";
 import { PlaceHeader } from "./place-header";
+import { wordsLeft } from "./use-shown-mode";
 
 /** Map-first modes load into the full area between the bars. It says so only when it takes long (lib/loading-words). */
 export function MapLoading() {
@@ -18,7 +19,7 @@ export function MapLoading() {
     const words = typeof document !== "undefined" && document.documentElement.dataset.opening && document.documentElement.style.getPropertyValue("--opening-words");
     return words ? words.trim().replace(/^"|"$/g, "") : null;
   });
-  const [wait] = useState(() => (typeof document === "undefined" ? WORDS_AFTER_MS : wordsIn(!!document.documentElement.dataset.opening, performance.now())));
+  const [wait] = useState(() => (typeof document === "undefined" ? WORDS_AFTER_MS : wordsLeft(performance.now()) ?? wordsIn(!!document.documentElement.dataset.opening, performance.now())));
   return (
     <div className="absolute inset-0 grid place-items-center bg-[var(--map-ground,var(--color-canvas))]">
       {/* The head's script has said so already: these take their place. */}

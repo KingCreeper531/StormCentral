@@ -47,13 +47,22 @@ export function floodLevel(a: Pick<WeatherAlert, "event" | "description">): 0 | 
 }
 
 /**
+ * An emergency by its words only (`onlyNamed`): told as one, but just below a declared one. When that comes, it's news
+ * again, with its sound, so no wording that nobody has thought of can silence it.
+ */
+export const NAMED_ONLY = 2.75;
+
+/**
  * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable or
- * major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more: that's told
- * about too when it's added later, whatever its wind and hail.
+ * major flooding, 3 tornado or flash flood emergency (NAMED_ONLY by its words only). A thunderstorm that may bring a tornado is a half more: that's told
+ * about too when it's added later, whatever its wind and hail. Canada's: 1 orange, 2 red.
  */
 export function dangerLevel(a: WeatherAlert): number {
+  // Canada says it by color. Only for its notifications: `said`.
+  if (a.said) return a.severity === "Extreme" ? 2 : a.severity === "Severe" ? 1 : 0;
   const has = (tag: string) => a.tags.includes(tag);
-  if (has("TORNADO EMERGENCY") || has("FLASH FLOOD EMERGENCY")) return 3;
+  const emergencies = ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].filter(has);
+  if (emergencies.length) return emergencies.every((tag) => a.onlyNamed?.includes(tag)) ? NAMED_ONLY : 3;
   // A thunderstorm has "destructive" above "considerable", still to be told about.
   const thunderstorm = /thunderstorm/i.test(a.event);
   const level = has("PDS") || has("DESTRUCTIVE") || (has("CONSIDERABLE") && !thunderstorm) ? 2 : has("CONSIDERABLE") || has("OBSERVED") ? 1 : floodLevel(a);
@@ -61,16 +70,44 @@ export function dangerLevel(a: WeatherAlert): number {
 }
 
 /** The levels there are, as the notifications' ids have them. */
-export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, NAMED_ONLY, 3];
 
-/** When it ends, or stops being repeated; without a time that can be read, six hours from now. */
+/** Hurricane, tropical storm and storm surge warnings never have an end: they're taken back. */
+export const NEVER_ENDS = /^(?:Hurricane|Typhoon|Tropical Storm|Storm Surge) (?:Warning|Watch)$/i;
+/** An event line that says "no end". Those of storms always have one, so there it's a mistake, and the message's own time counts. */
+export const NO_END = /-0{6}T0000Z/;
+const OPEN_ENDED = /until\s+further\s+notice/i;
+
+/**
+ * Whether it goes on until further notice. Then `expires` is only when the message runs out: the next one comes a few
+ * hours later, and read as the warning's end it would sound like the all-clear. On Android `WarningRules.openEnded`.
+ */
+export function openEnded(a: Partial<Pick<WeatherAlert, "ends" | "headline" | "description" | "event" | "vtec" | "lean" | "source">>): boolean {
+  if (a.ends) return false;
+  if (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description ?? "")) return true;
+  if ((a.source ?? "nws") !== "nws") return false;
+  // The hazard map's list has neither text nor event line. A flood there has no end only if it really has none.
+  return NEVER_ENDS.test(a.event ?? "") || (NO_END.test(a.vtec ?? "") && !LISTED_TO_THE_END.test(a.vtec!)) || (!!a.lean && /^Flood (?:Warning|Advisory)$/.test(a.event ?? ""));
+}
+
+/** When it's over, in epoch ms: never by itself (Infinity) until further notice; NaN without a time that can be read. */
+export const endsAt = (a: Parameters<typeof openEnded>[0] & Pick<WeatherAlert, "expires">): number => (openEnded(a) ? Infinity : Date.parse(a.ends ?? a.expires));
+
+/** One without an end counts as going on this long after its last message has run out: bulletins can be hours late (four and a half, for a river in Hurricane Ian). */
+export const HOLD_MS = 6 * 3_600_000;
+
+/**
+ * Until when it's remembered as going on: when it ends, or stops being repeated; until further notice, six hours after
+ * its message runs out, or after it was last listed; without a time that can be read, six hours from now.
+ */
 export function endOf(a: WeatherAlert, now: number): number {
   const end = Date.parse(a.ends ?? a.expires);
-  return Number.isFinite(end) ? end : now + 6 * 3_600_000;
+  if (!Number.isFinite(end)) return now + HOLD_MS;
+  return openEnded(a) ? Math.max(end, now) + HOLD_MS : end;
 }
 
 /** Whether it warns of nothing real, or no longer does. */
-export const isOver = (a: WeatherAlert, now: number) => isPast(endOf(a, now), now) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
+export const isOver = (a: WeatherAlert, now: number) => (!openEnded(a) && isPast(endOf(a, now), now)) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
 
 /**
  * What a message's event goes by: year and number ("2026.KTAE.FF.W.0062"), or the message's id where it has no number.
@@ -86,10 +123,10 @@ export function eventOf(a: WeatherAlert, endsAt: (event: string) => number | und
 }
 
 /** What a message is known by: its event, itself, and the messages it says it updates. */
-const namesOf = (a: WeatherAlert, told: Told, place: string) => [eventOf(a, (name) => told.ends[`${name}@${place}`]), a.id, ...(a.references ?? [])];
+export const namesOf = (a: WeatherAlert, told: Told, place: string) => [eventOf(a, (name) => told.ends[`${name}@${place}`]), a.id, ...(a.references ?? [])];
 
 /** Two messages of one event can be out at once: the more dangerous counts, then the newer. */
-const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAlert) => number) => levelOf(a) - levelOf(b) || Date.parse(a.sent) - Date.parse(b.sent);
+export const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAlert) => number) => levelOf(a) - levelOf(b) || Date.parse(a.sent) - Date.parse(b.sent);
 
 /**
  * The alerts at a place that are news. For one told about before, its end and danger are brought up to date in `told`
@@ -112,26 +149,25 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
   return [...news.values()];
 }
 
-/** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-const LISTED_TO_THE_END = /^\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
+/** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+export const LISTED_TO_THE_END = /^eccc:|\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
 
 /**
- * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
- * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
- * and may still go on is left out. `gone`: it isn't over, only missing from this list (goneForGood).
+ * Until when the last message about an event stays on the list, by event and place, as `Told`. Missing before that, it was
+ * cancelled, replaced or lowered; after that, the next bulletin may only be late.
  */
-export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number): { event: string; level: number; a: WeatherAlert | null; gone: boolean }[] {
-  const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
-  const here = `@${place}`;
-  return Object.keys(told.ends)
-    .filter((k) => k.endsWith(here))
-    .flatMap((k) => {
-      const event = k.slice(0, -here.length);
-      const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
-      const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event)) return [];
-      return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
-    });
+export type Runs = Record<string, number>;
+/** For a message that lasts as long as its warning: nothing has to come after it. */
+const TO_THE_END = 8.64e15;
+
+/** Notes that from a place's whole list. */
+export function noteRuns(runs: Runs, told: Told, alerts: readonly WeatherAlert[], place: string, now: number) {
+  for (const a of alerts) {
+    const until = Date.parse(a.expires);
+    if (isOver(a, now) || !Number.isFinite(until)) continue;
+    const key = `${namesOf(a, told, place)[0]}@${place}`;
+    if (told.ends[key] != null) runs[key] = endsAt(a) <= until ? TO_THE_END : until;
+  }
 }
 
 /** Notes that this was told. Its earlier end and danger give way to these. */
@@ -147,36 +183,26 @@ export function remember(told: Told, { a, event, place, ends, level }: News) {
  * that spot in it: "My location" moves on, and by its new spot the notification couldn't be found again.
  */
 export type Spots = Record<string, string>;
-export const spotTold = (spots: Spots, event: string, place: string, here: string) => spots[`${event}@${place}`] ?? here;
-
-/** Whether the notification is another place's by now: the spot was saved, told about under the same id, and `place` has moved on (`here`). */
-export const isAnothers = (spots: Spots, event: string, place: string, here: string) => {
-  const spot = spotTold(spots, event, place, here);
-  return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
-};
 
 /**
  * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
- * none has yet, and those from before that time don't count, since this device was told of the warning in another way then.
+ * none has yet, and those from before that time don't count: a list of that time had the warning, or this device was told
+ * of it in another way then.
  */
 export type Missing = Record<string, number>;
-const GAP_MS = 60_000;
 
-/**
- * Whether a warning has really left the place, now that the whole list of `listAt` lacks it. One that's cancelled for a
- * part and goes on for the rest comes in two messages, and between them no list has it: it takes a second list, a minute newer.
- */
-export function goneForGood(missing: Missing, event: string, place: string, listAt: number): boolean {
+/** Notes that the list of `listAt` has the warning. One of the NWS's servers can be minutes behind the others: a list from before that isn't missing it. */
+export function stillListed(missing: Missing, event: string, place: string, listAt: number) {
   const key = `${event}@${place}`;
-  const since = missing[key];
-  if (since != null && since >= 0) return listAt - since >= GAP_MS;
-  if (since != null && !(listAt > -since)) return false;
-  if (Number.isFinite(listAt)) missing[key] = listAt;
-  return false;
+  if (!Number.isFinite(listAt)) delete missing[key];
+  else if (!(Math.abs(missing[key] ?? 0) > listAt)) missing[key] = -listAt;
 }
 
-/** Drops what ended long enough ago. */
-export function forget(told: Told, now: number, ...others: Record<string, unknown>[]) {
-  for (const [k, ends] of Object.entries(told.ends)) if (ends + KEEP_MS < now) delete told.ends[k];
-  for (const noted of [told.levels, ...others]) for (const k of Object.keys(noted)) if (!(k in told.ends)) delete noted[k];
+/** The first list without a warning whose notification was taken down for that, by event and the place's spot: a list from before it still has the warning, and that's no news. */
+export type Down = Record<string, number>;
+export const wasTakenDown = (down: Down, event: string, spot: string, listAt: number) => listAt < (down[`${event}@${spot}`] ?? 0);
+
+/** Drops those no server can be behind by. */
+export function forgetDown(down: Down, now: number) {
+  for (const [k, at] of Object.entries(down)) if (at + KEEP_MS < now) delete down[k];
 }

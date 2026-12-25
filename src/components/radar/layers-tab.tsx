@@ -3,11 +3,12 @@
 import { memo } from "react";
 import { placeOf } from "@/lib/auto-outlook/words";
 import { useT } from "@/lib/i18n/use-t";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { issuedIn } from "@/lib/weather/view";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { MapStyleControls } from "../map/map-style-controls";
 import { ArchivePicker } from "./archive-picker";
+import { NextHour } from "./next-hour-parts";
 import { RadarControls } from "./radar-controls";
 import type { SelectionKind } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
@@ -53,7 +54,7 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
   const t = useT();
   return (
     <>
-      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} autoAreas={onFocus && <PanelBoundary name="auto-outlook-list"><AutoAreas data={d} onFocus={onFocus} /></PanelBoundary>} />
+      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} nextHour={<PanelBoundary name="next-hour-part"><NextHour as="part" data={d} /></PanelBoundary>} autoAreas={onFocus && <PanelBoundary name="auto-outlook-list"><AutoAreas data={d} onFocus={onFocus} /></PanelBoundary>} />
       <section className="mt-5 space-y-4 border-t border-line pt-4">
         <h3 className="text-[0.8125rem] font-semibold text-ink">{t("Map style")}</h3>
         <MapStyleControls zoom={d.zoom} onAir={onAir} />

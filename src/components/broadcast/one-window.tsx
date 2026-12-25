@@ -192,6 +192,10 @@ function Big({ icon, on, children, ...rest }: React.ButtonHTMLAttributes<HTMLBut
   );
 }
 
+/** A phone lying on its side: there the buttons stand beside the picture, `BESIDE` wide, and it gets the rest (broadcast-page.tsx). */
+export const useFlat = () => useMediaQuery("(orientation: landscape) and (max-height: 600px)");
+export const BESIDE = "clamp(300px, 50%, 380px)";
+
 /** Under a finger: a panel over the foot of the picture (beside it on a phone lying on its side, over the map on a tablet, never over the warning's box), gone until the picture is tapped. */
 function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
   const t = useT();
@@ -201,7 +205,7 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
   const { playing, tour, scene, goScene, held, heldSince } = useAirStore();
   const scenes = useBroadcastStore((s) => s.scenes);
   const now = useNow(15_000);
-  const flat = useMediaQuery("(orientation: landscape) and (max-height: 600px)");
+  const flat = useFlat();
   const lying = useMediaQuery("(orientation: landscape)");
   const [ref, height] = useHeight<HTMLDivElement>();
   const main = !panel && !drawing;
@@ -230,16 +234,18 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
         {t("Show the buttons")}
       </button>
     );
-  const icon = "size-5 shrink-0";
+  const icon = "size-5 @max-[16rem]:size-[22px] shrink-0";
   return (
     <div
       ref={ref}
       role="region"
       aria-label={t("Broadcast controls")}
+      style={flat ? { width: BESIDE } : undefined}
       className={cn(
-        "absolute z-40 flex flex-col border-line-strong bg-surface-2 px-3 pt-2.5 text-ink",
+        // Its own width says how large the words may be: beside the picture, or on a tablet, it's much narrower than the window.
+        "@container absolute z-40 flex flex-col border-line-strong bg-surface-2 px-[12px] pt-[10px] text-ink",
         flat
-          ? "inset-y-0 right-0 w-[min(380px,60%)] overflow-y-auto border-l pr-[max(12px,env(safe-area-inset-right))] pb-3"
+          ? "inset-y-0 right-0 overflow-y-auto border-l pr-[max(12px,env(safe-area-inset-right))] pb-3"
           : lying
             ? "top-[max(12px,env(safe-area-inset-top))] right-3 w-[420px] rounded-[var(--radius-panel)] border pb-3"
             : "inset-x-0 bottom-0 mx-auto max-w-[600px] border-t pb-[max(14px,env(safe-area-inset-bottom))] sm:rounded-t-[var(--radius-panel)] sm:border-x",
@@ -286,12 +292,13 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
               {t("Graphics")}
             </Big>
           </div>
+          {/* One row at every text size: a second one makes the panel cover the time in the warning's box. */}
           <div className="mt-[7px] flex gap-[7px]">
-            <button type="button" onClick={() => setShown(false)} className="flex min-h-[50px] min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[var(--radius-control)] bg-accent px-3 text-base font-semibold text-surface-1">
+            <button type="button" onClick={() => setShown(false)} className="flex min-h-[50px] min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[var(--radius-control)] bg-accent px-3 text-base break-words font-semibold text-surface-1 @max-[16rem]:gap-[8px] @max-[16rem]:px-[10px] @max-[16rem]:text-[17px] @max-[16rem]:leading-[21px]">
               <EyeOff className={icon} aria-hidden />
               {t("Hide these buttons")}
             </button>
-            <button type="button" onClick={() => openPanel("more")} className="flex min-h-[50px] items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-4 text-base font-semibold">
+            <button type="button" onClick={() => openPanel("more")} className="flex min-h-[50px] items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-4 text-base font-semibold @max-[16rem]:gap-[8px] @max-[16rem]:px-[10px] @max-[16rem]:text-[17px] @max-[16rem]:leading-[21px]">
               <Ellipsis className={icon} aria-hidden />
               {t("More")}
             </button>

@@ -7,7 +7,8 @@
  */
 import type { Forecast } from "./api/forecast-shape";
 import { trueNow } from "./feeds/true-time";
-import { sunCrossings, sunPosition } from "./astro/sun";
+import { sunPosition } from "./astro/sun";
+import { sunCrossings } from "./astro/sun-day";
 
 const HOUR = 3600;
 const DAY = 86_400;
@@ -65,7 +66,7 @@ export function offsetIn(zone: string, t: number): number {
 }
 
 /** Local midnights from the day of `now` on, `count` of them. */
-function midnights(zone: string, now: number, count: number): number[] {
+export function midnights(zone: string, now: number, count: number): number[] {
   const today = Math.floor((now + offsetIn(zone, now)) / DAY);
   return Array.from({ length: count }, (_, k) => {
     const wall = (today + k) * DAY;
@@ -159,12 +160,14 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
   const none = () => new Array<number | null>(time.length).fill(null);
   const cloud = at("skyCover");
   const precip = ending("quantitativePrecipitation", true);
-  const code: (number | null)[] = cloud.map(cloudCode);
+  const sky: (number | null)[] = cloud.map(cloudCode);
   for (const s of spans(g.weather)) {
     const c = wmoOf(s.value);
     if (c == null) continue;
-    for (let i = Math.max(0, Math.ceil((s.start - first) / HOUR)); i < time.length && time[i]! < s.end; i++) code[i] = c;
+    for (let i = Math.max(0, Math.ceil((s.start - first) / HOUR)); i < time.length && time[i]! < s.end; i++) sky[i] = c;
   }
+  /** Like the chances: at the end of the hour it is for. */
+  const code = time.map((_, i) => sky[Math.max(0, i - 1)]!);
 
   const hourly: Forecast["hourly"] = {
     time,
@@ -191,7 +194,7 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
     dir80: none(),
     dir120: none(),
     dir180: none(),
-    gust10: at("windGust", 1 / 3.6),
+    gust10: ending("windGust", false, 1 / 3.6),
     uv: none(),
     isDay: time.map((t) => (sunPosition(new Date(t * 1000), lat, lon).altitude > HORIZON ? 1 : 0)),
     cape: none(),
@@ -227,7 +230,7 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
     const lows = [num(low?.value), ...day].filter((v): v is number => v != null);
     daily.tMax[d] = highs.length ? Math.max(...highs) : null;
     daily.tMin[d] = lows.length ? Math.min(...lows) : null;
-    daily.code[d] = most(code);
+    daily.code[d] = most(sky);
     // Totals and chances are for the hour that ends: midnight's belong to the day before.
     const over = time.flatMap((t, i) => (t > start && t <= next ? [i] : []));
     const rain = over.map((i) => precip[i]).filter((v): v is number => v != null);
@@ -251,7 +254,8 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
     const set = sun.find((c) => !c.rising)?.time.getTime();
     daily.sunrise[d] = rise == null ? null : Math.round(rise / 1000);
     daily.sunset[d] = set == null ? null : Math.round(set / 1000);
-    daily.daylight[d] = rise != null && set != null && set > rise ? Math.round((set - rise) / 1000) : null;
+    // Without either it stays down or up all day: how it stands in the middle of it tells.
+    daily.daylight[d] = rise != null && set != null && set > rise ? Math.round((set - rise) / 1000) : rise == null && set == null ? (sunPosition(new Date((start + next) * 500), lat, lon).altitude > HORIZON ? 86_400 : 0) : null;
   });
 
   // Now: between this hour's value and the next one's.
@@ -281,13 +285,13 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
       feelsLike: between(hourly.feelsLike),
       isDay: sunPosition(new Date(fetchedAt), lat, lon).altitude > HORIZON ? 1 : 0,
       precip: hourly.precip[i + 1] ?? null,
-      code: hourly.code[i] ?? null,
+      code: sky[i] ?? null,
       cloud: hourly.cloud[i] ?? null,
       pressureMsl: null,
       surfacePressure: null,
       windSpeed: between(hourly.wind10),
       windDir: hourly.dir10[i] ?? null,
-      windGust: between(hourly.gust10),
+      windGust: hourly.gust10[i + 1] ?? hourly.gust10[i] ?? null,
     },
     hourly,
     daily,

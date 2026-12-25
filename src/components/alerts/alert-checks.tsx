@@ -2,14 +2,21 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { knownAlerts, onNewAlert, qk, riversQuery, useSession, waterTempsQuery } from "@/hooks/queries";
+import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
+import { onNewAlert } from "@/hooks/new-alerts";
+import { waterTempsQuery } from "@/hooks/later-queries";
+import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/geo";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
-import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
+import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
+import { fetchNowcast } from "@/lib/api/open-meteo-more";
 import type { AlertsResponse } from "@/lib/api/types";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
 import { waterHere } from "@/lib/water-here";
+import { placeAlerts } from "@/lib/alerting/canada-check";
+import { canadaLangOf } from "@/lib/canada-details";
+import { deviceLangs } from "@/lib/i18n/lang";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
@@ -23,6 +30,7 @@ import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
+import { withDayChances } from "@/lib/day-chance";
 import { storedForecast } from "@/lib/stored-forecast";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
@@ -44,7 +52,7 @@ const KV_PREFIX = "stormcentral:alerts:kv:";
 /** Engine state shared with the Android background runner, so a warning isn't announced twice. */
 const SHARED_KV_KEYS = [...TOLD_KEYS, ALARM_KEY, "fired-rules", "lightning-at", "seen-reports", "briefing-day", "rain-notified", "rain-checked", "storms-seen", "activity-since"];
 /** Checks the Android app may run natively (StormAlerts status().features); the page runs any it lacks while open. */
-type NativeFeature = "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
+type NativeFeature = "canada" | "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
 const LEGACY_NATIVE: NativeFeature[] = ["warnings", "lightning", "spotter", "briefing"];
 
 /** The engine's view of the stores: saved places plus (optionally) the selected location. */
@@ -56,6 +64,7 @@ export function useWatchConfig(): WatchConfig | null {
   const settings = useAlertsStore((s) => s.settings);
   const rules = useAlertsStore((s) => s.rules);
   const location = useAppStore((s) => s.location);
+  const exampleWatched = useAppStore((s) => s.exampleWatched);
   const units = useAppStore((s) => s.units);
   const drone = useAppStore((s) => s.drone);
   const clock = useAppStore((s) => s.clock);
@@ -72,8 +81,10 @@ export function useWatchConfig(): WatchConfig | null {
   const lang = useLang();
   return useMemo(() => {
     if (!hydrated) return null;
-    const usesCurrent = settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID);
-    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon }, ...places] : places;
+    // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
+    const example = isExample(location);
+    const usesCurrent = (!example || exampleWatched) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
+    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(location.country && { country: location.country }), ...(example && { example }) }, ...places] : places;
     return {
       settings,
       // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
@@ -90,13 +101,17 @@ export function useWatchConfig(): WatchConfig | null {
       server: typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) ? window.location.origin : null,
       lang,
     };
-  }, [hydrated, places, settings, rules, location, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
+  }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
+
+/** The forecast with its days as Daily has them now, also when it came without the code that works them out (lib/api/open-meteo). */
+const withDaysNow = <F extends Forecast>(f: F): F => withDayChances(f, null, trueNow());
 
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
   const now = trueNow();
-  const f = qc.getQueryData<Forecast>(qk.forecast(loc)) ?? null;
+  const loaded = qc.getQueryData<Forecast>(qk.forecast(loc));
+  const f = loaded ? withDaysNow(loaded) : null;
   const local = knownAlerts(qc, loc).here;
   const climate = qc.getQueryData<ClimateResponse>(qk.climate(loc)) ?? null;
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
@@ -108,17 +123,17 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
 function loadedForecast(qc: QueryClient, loc: AppLocation) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, f, trueNow()) : null;
+  return f ? storedForecast(loc, withDaysNow(f), trueNow()) : null;
 }
 
 /** Each place's list of warnings, and when it got here. */
 const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-/** By the NWS's time. The national list standing in lacks what has no outline: by it, no notification is taken down. */
+/** By the time of whoever warns there. The national list standing in lacks what has no outline, Canada's can be cut short, and a message that can't be read may be the one looked for: by those, no notification is taken down. */
 function listAt({ lat, lon }: { lat: number; lon: number }): number {
   const list = lists.get(pointOf(lat, lon))?.data;
-  return list && !list.partial ? Date.parse(list.listChanged ?? "") : NaN;
+  return list && !list.partial && !list.unread ? Date.parse(list.listChanged ?? "") : NaN;
 }
 
 export const pageIO: EngineIO = {
@@ -126,7 +141,7 @@ export const pageIO: EngineIO = {
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => {
     const point = pointOf(lat, lon);
-    const answer = await getJson<AlertsResponse>(`/api/alerts?${point}`);
+    const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
     // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
     const now = Date.now();
     const data = newest(answer, lists.get(point), now);
@@ -134,7 +149,7 @@ export const pageIO: EngineIO = {
     return data.alerts;
   },
   // As the page loads it, so a briefing says the same high as the page.
-  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
+  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
   kvGet: (key) => {
     try {
@@ -150,9 +165,9 @@ export const pageIO: EngineIO = {
       /* storage full or blocked: worst case a notification repeats */
     }
   },
-  notify: (n) => showWebNotification(n),
+  notify: (n) => showWebNotification(n, n.silent),
   turn: (tell) => toldHere(pageIO, tell),
-  replace: (id, n, place) => replaceWebNotification(id, n, ownTime(listAt(place))),
+  replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime(listAt(place)) : Infinity),
   listAt,
 };
 
@@ -186,6 +201,7 @@ function extrasIO(io: EngineIO): ExtrasIO {
       return { minutes: d.getHours() * 60 + d.getMinutes(), day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` };
     },
     fetchForecast: io.fetchForecast,
+    fetchAlerts: io.fetchAlerts,
     fetchLightningKm: async (lat, lon, radiusKm) =>
       (await getJson<{ nearestKm: number | null }>(`/api/lightning?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&radiusKm=${Math.round(radiusKm)}`)).nearestKm,
     fetchNearbyReports: async (lat, lon, radiusKm) =>
@@ -271,7 +287,9 @@ export function AlertChecks() {
   useEffect(() => {
     if (!isNativeApp() || !cfg) return;
     const t = setTimeout(() => {
-      void syncRunner(cfg, buildWidget(qc, location, unit, cfg.lang ?? "en"), loadedForecast(qc, location))
+      // Android's own checks can't tell which languages the page goes by.
+      const settings = { ...cfg.settings, canadaLang: canadaLangOf(cfg.settings.canadaLang, deviceLangs()) };
+      void syncRunner({ ...cfg, settings }, buildWidget(qc, location, unit, cfg.lang ?? "en"), loadedForecast(qc, location))
         .catch(() => {})
         // Native notifications (0.4.3+): reschedule and check with the new settings.
         .then(() => (nativeAlertsAvailable() ? nativeAlerts.sync() : undefined))

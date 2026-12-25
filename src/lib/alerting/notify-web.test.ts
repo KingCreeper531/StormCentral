@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { replaceWebNotification, showWebNotification } from "./notify-web";
+import { onTold } from "../warning-told";
 
 const n = { id: 7, title: "Tornado Warning: Norman, OK", body: "Until 4:45 PM.", kind: "warning" as const };
 
@@ -50,6 +51,26 @@ describe("showWebNotification", () => {
   });
 });
 
+describe("word of a warning's notification", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("reaches this page when one comes up, not when its words change or it's about something else", async () => {
+    browser("granted", true);
+    const heard = vi.fn();
+    const stop = onTold(heard);
+    const after = () => new Promise((r) => setTimeout(r, 50));
+    await showWebNotification(n);
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    await showWebNotification(n, true);
+    await showWebNotification({ ...n, id: 9, kind: "custom" });
+    await after();
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
+    await showWebNotification(n);
+    await after();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("replaceWebNotification", () => {
   afterEach(() => vi.unstubAllGlobals());
   const later = { ...n, body: "Until 5:15 PM." };
@@ -70,9 +91,21 @@ describe("replaceWebNotification", () => {
   it("doesn't take one down by a list from before it was shown, or of no known time", async () => {
     const made = browser("granted", true);
     await showWebNotification(n);
-    await replaceWebNotification(7, null, Date.now() - 60_000);
-    await replaceWebNotification(7, null, NaN);
+    expect(await replaceWebNotification(7, null, Date.now() - 60_000)).toBe(false);
+    expect(await replaceWebNotification(7, null, NaN)).toBe(false);
     expect(made[0]!.closed).toBe(false);
+    // It's still up, so it isn't forgotten: a list from after it takes it down.
+    expect(await replaceWebNotification(7, null, Date.now() + 1)).toBe(true);
+    expect(made[0]!.closed).toBe(true);
+  });
+
+  it("doesn't change one by a list from before it was shown: there an emergency is still the warning it was", async () => {
+    const made = browser("granted", true);
+    await showWebNotification({ ...n, title: "Tornado Emergency: Home" });
+    await replaceWebNotification(7, { ...n, title: "Tornado Warning: Home" }, Date.now() - 60_000);
+    expect(made).toHaveLength(1);
+    await replaceWebNotification(7, later, Date.now() + 1);
+    expect(made[1]).toMatchObject({ body: later.body, options: { silent: true } });
   });
 
   it("leaves one alone that was closed or never shown", async () => {

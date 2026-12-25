@@ -11,22 +11,34 @@ import { useAppStore } from "@/store/app-store";
 import { PAD } from "./parts";
 
 /**
- * "Warnings as of 8:41 PM, the weather service isn't answering": over what leads, while the server gives out its last
- * list, or where they're from when an archive stands in.
- * Not beside "we can't check warnings", which says more, nor while looking back at another day.
+ * The words of <WarningsAge>, or null when there's nothing to say. The pages with the red bar (shell/red-bar) say them there,
+ * so no two screens disagree about the same silence.
  */
-export function WarningsAge({ model: m }: { model: OpeningModel }) {
+export function useWarningsAge(m: OpeningModel): string | null {
   const t = useT();
   const local = useLocalAlerts();
   const national = useNationalAlerts();
   const lookingBack = useAppStore((s) => s.archiveAt != null);
-  const since = oldestSince([local, national], m.say.now);
+  // Most pages don't ask for the country's list: that it failed on the radar an hour ago says nothing here.
+  const country = { data: national.data, dataUpdatedAt: national.dataUpdatedAt, fetchStatus: national.fetchStatus, errorUpdatedAt: national.errorUpdatedAt, error: national.isEnabled ? national.error : null };
+  const since = oldestSince([local, country], m.say.now);
   const archive = fromArchive([local, national], m.say.now);
-  if ((since === null && !archive) || lookingBack || m.opening.kind === "unknown") return null;
+  if ((since === null && !archive) || lookingBack || m.opening.example || m.opening.kind === "unknown") return null;
+  return archive ? t("From the Iowa State University archive, the weather service isn't answering") : t("Warnings as of {time}, the weather service isn't answering", { time: issuedIn(m.say.timeZone, since!, m.say.now, t) });
+}
+
+/**
+ * "Warnings as of 8:41 PM, the weather service isn't answering": over what leads, while the server gives out its last
+ * list or none at all, or where they're from when an archive stands in.
+ * Not beside "we can't check warnings", which says more, nor while looking back at another day.
+ */
+export function WarningsAge({ model: m }: { model: OpeningModel }) {
+  const words = useWarningsAge(m);
+  if (!words) return null;
   return (
     <p role="status" className={cn("on-frame flex items-start gap-2.5 border-b border-line py-2.5 text-[0.84375rem] leading-[1.1875rem] font-medium text-pretty text-ink", PAD)}>
       <Clock className="mt-px size-[1.0625rem] shrink-0 text-est" aria-hidden />
-      <span className="min-w-0 break-words">{archive ? t("From the Iowa State University archive, the weather service isn't answering") : t("Warnings as of {time}, the weather service isn't answering", { time: issuedIn(m.say.timeZone, since!, m.say.now, t) })}</span>
+      <span className="min-w-0 break-words">{words}</span>
     </p>
   );
 }

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasEnded } from "./alerts";
 import { parseWatchOutlines } from "./feeds/hazards";
-import { newsFor, sinceTold } from "./alerting/told";
+import { newsFor } from "./alerting/told";
+import { sinceTold } from "./alerting/told-more";
 import type { WeatherAlert } from "./api/types";
 import { cached } from "./feeds/cache";
 import { clockOffset, setClock, setListClock, setSurelyPast, trueNow, trueTime } from "./feeds/true-time";
@@ -191,6 +192,65 @@ describe("who is believed", () => {
       clock.hearServer(answer(NOW + wrong, { "content-type": "text/html" }), clock.moment());
       expect(hasEnded(ending, trueNow())).toBe(false);
     }
+  });
+});
+
+describe("a device that slept", () => {
+  const woken = () => {
+    const woke = vi.fn();
+    clock.onWake(woke);
+    return woke;
+  };
+
+  it("is noticed at the next look, whatever the browser says, and what's known from before then is old", () => {
+    const woke = woken();
+    const before = Date.now();
+    pass(10_000);
+    set(3 * H);
+    clock.lookAtClock();
+    expect(woke).toHaveBeenCalledTimes(1);
+    expect([clock.sleptSince(before), clock.sleptSince(0), clock.sleptSince(Date.now())]).toEqual([true, false, false]);
+    pass(2_000);
+    clock.lookAtClock();
+    expect(woke).toHaveBeenCalledTimes(1);
+    expect(clock.sleptSince(Date.now() - 1_000)).toBe(false);
+  });
+
+  it("isn't one that slept for less than a minute, or whose clock was put right or set back", () => {
+    const woke = woken();
+    set(50_000);
+    clock.lookAtClock();
+    // Two hours slow, known, and set right.
+    set(-2 * H);
+    clock.lookAtClock();
+    clock.hearServer(answer(device + 2 * H), clock.moment());
+    set(2 * H);
+    clock.lookAtClock();
+    expect(woke).not.toHaveBeenCalled();
+  });
+
+  it("doesn't take the answers of a clock that was set back afterwards for old ones", () => {
+    set(2 * H);
+    clock.lookAtClock();
+    set(-2 * H);
+    clock.lookAtClock();
+    pass(1_000);
+    expect(clock.sleptSince(Date.now())).toBe(false);
+  });
+
+  it("is noticed by the looks that are missing where the even clock goes on in sleep (Windows), not by a background page's minute", () => {
+    const woke = woken();
+    pass(3 * H);
+    clock.lookAtClock(); // nobody watched: there are no looks to miss
+    const { look, stop } = clock.watchClock(() => {});
+    look();
+    pass(61_000);
+    look();
+    expect(woke).not.toHaveBeenCalled();
+    pass(3 * H);
+    look();
+    expect(woke).toHaveBeenCalledTimes(1);
+    stop();
   });
 });
 

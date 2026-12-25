@@ -1,7 +1,5 @@
 package io.github.kingcreeper531.stormcentral;
 
-import android.content.Context;
-
 import org.json.JSONObject;
 
 import java.util.HashMap;
@@ -12,19 +10,15 @@ import java.util.Map;
  * Notification language for the native side: the app's choice, saved in the
  * page's config ({@code lang}, see lib/alerting/types.ts), else the phone's.
  * Wording matches src/lib/i18n/es/notify.ts.
+ * Nothing of Android in here, so what uses it is tested without a phone.
  */
 final class Lang {
 
     private Lang() {}
 
-    /** True when notifications should be in Spanish. */
-    static boolean spanish(Context ctx) {
-        JSONObject cfg = AlertsWorker.readConfig(ctx);
-        return spanish(cfg);
-    }
-
+    /** True when notifications should be in Spanish. {@code cfg}: {@link AlertsWorker#readConfig}. */
     static boolean spanish(JSONObject cfg) {
-        String lang = cfg == null ? "" : AlertsWorker.str(cfg, "lang");
+        String lang = cfg == null ? "" : WarningRules.str(cfg, "lang");
         if (lang.isEmpty()) lang = Locale.getDefault().getLanguage();
         return lang.startsWith("es");
     }
@@ -56,28 +50,67 @@ final class Lang {
                 {"Tornado Emergency", "Emergencia de tornado"},
                 {"Severe Thunderstorm Warning", "Aviso de tormenta eléctrica severa"},
                 {"Severe Thunderstorm Watch", "Vigilancia de tormenta eléctrica severa"},
-                {"Flash Flood Warning", "Aviso de inundación repentina"},
-                {"Flash Flood Watch", "Vigilancia de inundación repentina"},
-                {"Flash Flood Emergency", "Emergencia de inundación repentina"},
+                {"Flash Flood Warning", "Aviso de inundaciones repentinas"},
+                {"Flash Flood Watch", "Vigilancia de inundaciones repentinas"},
+                {"Flash Flood Emergency", "Emergencia de inundaciones repentinas"},
                 {"Flood Warning", "Aviso de inundación"},
                 {"Flood Watch", "Vigilancia de inundación"},
                 {"Flood Advisory", "Advertencia de inundación"},
-                {"Flood Statement", "Declaración de inundación"},
-                {"Flash Flood Statement", "Declaración de inundación repentina"},
+                {"Flood Statement", "Comunicado de inundación"},
+                {"Flash Flood Statement", "Comunicado de inundaciones repentinas"},
                 {"Coastal Flood Warning", "Aviso de inundación costera"},
                 {"Coastal Flood Watch", "Vigilancia de inundación costera"},
                 {"Coastal Flood Advisory", "Advertencia de inundación costera"},
                 {"Hurricane Warning", "Aviso de huracán"},
                 {"Hurricane Watch", "Vigilancia de huracán"},
+                {"Typhoon Warning", "Aviso de tifón"},
+                {"Typhoon Watch", "Vigilancia de tifón"},
+                {"Typhoon Local Statement", "Comunicado local de tifón"},
+                {"Hurricane Local Statement", "Comunicado local de huracán"},
+                {"Tropical Cyclone Local Statement", "Comunicado local de ciclón tropical"},
+                {"Coastal Flood Statement", "Comunicado de inundación costera"},
+                {"Lakeshore Flood Warning", "Aviso de inundación a orillas del lago"},
+                {"Lakeshore Flood Watch", "Vigilancia de inundación a orillas del lago"},
+                {"Lakeshore Flood Advisory", "Advertencia de inundación a orillas del lago"},
+                {"Lakeshore Flood Statement", "Comunicado de inundación a orillas del lago"},
+                {"Volcano Warning", "Aviso de volcán"},
+                {"Earthquake Warning", "Aviso de terremoto"},
+                {"Ashfall Warning", "Aviso de caída de ceniza"},
+                {"Ashfall Advisory", "Advertencia de caída de ceniza"},
+                {"Blowing Dust Warning", "Aviso de polvo levantado por el viento"},
+                {"Blowing Dust Advisory", "Advertencia de polvo levantado por el viento"},
+                {"Hard Freeze Warning", "Aviso de congelación fuerte"},
+                {"Hard Freeze Watch", "Vigilancia de congelación fuerte"},
+                {"Excessive Heat Watch", "Vigilancia de calor excesivo"},
+                {"Wind Chill Watch", "Vigilancia de sensación térmica"},
+                {"Avalanche Watch", "Vigilancia de avalancha"},
+                {"Avalanche Advisory", "Advertencia de avalancha"},
+                {"Heavy Freezing Spray Warning", "Aviso de fuerte rocío marino congelado"},
+                {"Heavy Freezing Spray Watch", "Vigilancia de fuerte rocío marino congelado"},
+                {"Hazardous Seas Warning", "Aviso de mar peligroso"},
+                {"Hazardous Seas Watch", "Vigilancia de mar peligroso"},
+                {"Brisk Wind Advisory", "Advertencia de viento vigoroso"},
+                {"Lake Wind Advisory", "Advertencia de viento en lagos"},
+                {"Marine Weather Statement", "Comunicado del tiempo marítimo"},
+                {"Shelter In Place Warning", "Aviso de refugio en el lugar"},
+                {"Civil Danger Warning", "Aviso de peligro civil"},
+                {"Nuclear Power Plant Warning", "Aviso de planta nuclear"},
+                {"Radiological Hazard Warning", "Aviso de peligro radiológico"},
+                {"Hazardous Materials Warning", "Aviso de materiales peligrosos"},
+                {"Fire Warning", "Aviso de incendio"},
+                {"Law Enforcement Warning", "Aviso de la policía"},
+                {"Local Area Emergency", "Emergencia local"},
+                {"Extreme Fire Danger", "Peligro extremo de incendio"},
+                {"Air Stagnation Advisory", "Advertencia de aire estancado"},
                 {"Tropical Storm Warning", "Aviso de tormenta tropical"},
                 {"Tropical Storm Watch", "Vigilancia de tormenta tropical"},
                 {"Storm Surge Warning", "Aviso de marejada ciclónica"},
                 {"Storm Surge Watch", "Vigilancia de marejada ciclónica"},
                 {"Winter Storm Warning", "Aviso de tormenta invernal"},
                 {"Winter Storm Watch", "Vigilancia de tormenta invernal"},
-                {"Winter Weather Advisory", "Advertencia de tiempo invernal"},
+                {"Winter Weather Advisory", "Advertencia de condiciones invernales"},
                 {"Blizzard Warning", "Aviso de ventisca"},
-                {"Snow Squall Warning", "Aviso de chubasco de nieve"},
+                {"Snow Squall Warning", "Aviso de turbonada de nieve"},
                 {"Lake Effect Snow Warning", "Aviso de nieve por efecto de lago"},
                 {"Avalanche Warning", "Aviso de avalancha"},
                 {"Ice Storm Warning", "Aviso de tormenta de hielo"},
@@ -107,17 +140,17 @@ final class Lang {
                 {"Air Quality Alert", "Alerta de calidad del aire"},
                 {"Evacuation Immediate", "Evacuación inmediata"},
                 {"Civil Emergency Message", "Mensaje de emergencia civil"},
-                {"Special Weather Statement", "Declaración especial del tiempo"},
-                {"Severe Weather Statement", "Declaración de tiempo severo"},
+                {"Special Weather Statement", "Comunicado especial del tiempo"},
+                {"Severe Weather Statement", "Comunicado de tiempo severo"},
                 {"Small Craft Advisory", "Advertencia para embarcaciones pequeñas"},
                 {"Special Marine Warning", "Aviso marítimo especial"},
-                {"Gale Warning", "Aviso de vendaval"},
-                {"Gale Watch", "Vigilancia de vendaval"},
+                {"Gale Warning", "Aviso de vientos de galerna"},
+                {"Gale Watch", "Vigilancia de vientos de galerna"},
                 {"Storm Warning", "Aviso de tormenta"},
-                {"Beach Hazards Statement", "Declaración de peligros en la playa"},
-                {"Rip Current Statement", "Declaración de corrientes de resaca"},
-                {"High Surf Advisory", "Advertencia de oleaje alto"},
-                {"High Surf Warning", "Aviso de oleaje alto"},
+                {"Beach Hazards Statement", "Comunicado de peligros en la playa"},
+                {"Rip Current Statement", "Comunicado de corrientes marinas"},
+                {"High Surf Advisory", "Advertencia de oleaje fuerte"},
+                {"High Surf Warning", "Aviso de oleaje fuerte"},
         };
         for (String[] p : pairs) EVENTS.put(p[0], p[1]);
     }

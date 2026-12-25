@@ -12,6 +12,8 @@ import { severeReports, summarize as summarizeSevere } from "../shorts/kinds/rec
 import { snowReports, summarize as summarizeSnow } from "../shorts/kinds/snow";
 import { stageName, toMph } from "../shorts/kinds/tropical";
 import { STATE_NAMES } from "../shorts/narration";
+import { threeTries } from "../shorts/source";
+import { HttpError } from "../src/lib/api/http-error";
 import { lsrUrl, parseLsrGeoJson } from "../src/lib/feeds/storm-parse";
 import { parseCurrentStorms } from "../src/lib/feeds/tropical-parse";
 
@@ -58,12 +60,13 @@ export interface Briefing {
   missing: string[];
 }
 
-async function get(url: string, accept = "application/json"): Promise<Response> {
-  const res = await fetch(url, { headers: { "User-Agent": UA, Accept: accept }, signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
-  return res;
-}
-const json = async <T>(url: string) => (await (await get(url)).json()) as T;
+/** Up to three tries: a source that's missing for a moment would be missing from the stories of half a day. */
+const json = <T>(url: string) =>
+  threeTries(new URL(url).host, async () => {
+    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) throw new HttpError(`${new URL(url).host} ${res.status}`, res.status, url);
+    return (await res.json()) as T;
+  });
 
 /** The newest text product of a type (SWO = SPC outlooks, PMDSPD = WPC's short range discussion). */
 async function latestProduct(type: string, location: string): Promise<{ text: string; issued: string; id: string }> {

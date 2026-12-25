@@ -11,6 +11,7 @@
  * alerts at all. It numbers its rows anew each time too. So an empty list counts as a failure (hazards.ts), shapes are
  * asked for by alert id and never by row number, and an alert is only drawn once all of its zones are here.
  */
+import { endsAt } from "../alerting/told";
 import type { WeatherAlert } from "../api/types";
 import { warmFor } from "./cache";
 import { trueNow, trueTime } from "./true-time";
@@ -38,6 +39,8 @@ export interface SourceAlerts {
   alerts: WeatherAlert[];
   /** Alerts that are out but whose shapes aren't here yet; null when it isn't known what's out. */
   missing: string[] | null;
+  /** It may lack some (HazardsResponse). */
+  unsure?: true;
   /** When the list is from, if it couldn't be loaded anew for longer than usual. */
   asOf?: number;
 }
@@ -90,7 +93,7 @@ function sameOnes(a: readonly unknown[] | null, b: readonly unknown[] | null): b
 }
 
 /** When an alert ends, read as the list reads it (hazards.ts). */
-const endOf = (a: WeatherAlert) => Date.parse(a.ends || a.expires || "") || Infinity;
+const endOf = (a: WeatherAlert) => endsAt(a) || Infinity;
 
 /**
  * `ahead`: the server's way. It refreshes its copy by itself and answers from it at once. Otherwise (a phone or a
@@ -136,7 +139,7 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
   function answer(): SourceAlerts {
     const now = trueNow();
     const out = new Map<string, WeatherAlert>();
-    for (const a of recent(stormsAt, KEEP_STORMS_MS) ? storms : []) if (Date.parse(a.ends ?? a.expires) > now) out.set(a.id, a);
+    for (const a of recent(stormsAt, KEEP_STORMS_MS) ? storms : []) if (endsAt(a) > now) out.set(a.id, a);
     const known = recent(listedAt, KEEP_LIST_MS);
     const missing: string[] = [];
     for (const r of known ? listed : []) {

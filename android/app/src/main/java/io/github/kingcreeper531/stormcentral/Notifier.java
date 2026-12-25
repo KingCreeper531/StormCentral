@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
@@ -41,7 +42,7 @@ final class Notifier {
     private static final int ICON_BLUE = 0xFF2A62D8;
     /** Warnings that flash the Glyph lights faster and longer. */
     private static final java.util.regex.Pattern LIFE_THREATENING = java.util.regex.Pattern.compile(
-            "tornado|extreme wind|emergency|particularly dangerous|hurricane warning", java.util.regex.Pattern.CASE_INSENSITIVE);
+            "tornad[oe]|extreme wind|emergency|particularly dangerous|hurricane warning", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private Notifier() {}
 
@@ -51,7 +52,7 @@ final class Notifier {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         if (nm == null) return;
         // Names follow the app's language (Android keeps the user's sound and importance choices).
-        boolean es = Lang.spanish(context);
+        boolean es = Lang.spanish(AlertsWorker.readConfig(context));
         nm.createNotificationChannel(channel(WARNINGS, Lang.pick(es, "Weather warnings", "Avisos meteorológicos"), Lang.pick(es, "NWS warnings for your places", "Avisos del NWS para tus lugares"), NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(channel(STORMS, Lang.pick(es, "Storms heading your way", "Tormentas que se acercan"), Lang.pick(es, "Strong storms on radar due to reach your places", "Tormentas fuertes en el radar que llegarán a tus lugares"), NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(channel(LIGHTNING, Lang.pick(es, "Lightning nearby", "Rayos cerca"), Lang.pick(es, "Lightning detected near your places", "Rayos detectados cerca de tus lugares"), NotificationManager.IMPORTANCE_HIGH));
@@ -66,7 +67,7 @@ final class Notifier {
     private static void ensureTestChannel(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = context.getSystemService(NotificationManager.class);
-        boolean es = Lang.spanish(context);
+        boolean es = Lang.spanish(AlertsWorker.readConfig(context));
         if (nm != null) nm.createNotificationChannel(channel(TEST, Lang.pick(es, "Tests", "Pruebas"), Lang.pick(es, "Test messages from our server, never a warning", "Mensajes de prueba de nuestro servidor, nunca un aviso"), NotificationManager.IMPORTANCE_DEFAULT));
     }
 
@@ -91,6 +92,11 @@ final class Notifier {
     /** Shows a notification that opens the app; returns false when Android won't allow it. */
     static boolean show(Context context, int id, String channel, String title, String body) {
         return showWithIntent(context, id, channel, title, body, openApp(context, id));
+    }
+
+    /** A warning: {@code page} is what a tap opens, or null for the app as it was left. {@code silent}: without a sound or a buzz. */
+    static boolean warning(Context context, int id, String title, String body, String page, boolean silent) {
+        return post(context, id, WARNINGS, title, body, page == null ? openApp(context, id) : openPage(context, id, page), silent);
     }
 
     /** The same without a sound or a buzz, whatever its channel does. */
@@ -133,6 +139,13 @@ final class Notifier {
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (open == null) open = new Intent(context, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** A page of our server in the app (src/lib/native/app-links.ts goes there), any other in the browser. */
+    private static PendingIntent openPage(Context context, int id, String page) {
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(page));
+        if (!page.startsWith(CanadaText.PAGE)) open.setClass(context, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 

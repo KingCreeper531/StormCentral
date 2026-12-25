@@ -2,7 +2,8 @@
 
 import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO, PUSH_OFFERED } from "@/lib/platform";
-import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
+import { PAGE_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 
 const EFFECTIVE = Date.UTC(2026, 11, 24);
 /** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
@@ -39,7 +40,7 @@ export function PrivacyPolicy() {
         <p className="note">{t("Effective {date}", { date: new Intl.DateTimeFormat(t.locale, { dateStyle: "long", timeZone: "UTC" }).format(EFFECTIVE) })}</p>
         <p className={P}>
           {t(
-            "Storm Central is a free, open-source weather app for the web, Windows, Mac and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
+            "Storm Central is a free, open-source weather app for the web, Windows, Mac, Linux and Android. This policy explains what information Storm Central handles, why, and the control you have over it. The short version: Storm Central has no ads, no analytics and no tracking, and it doesn't sell or share your information.",
           )}
         </p>
       </header>
@@ -62,7 +63,7 @@ export function PrivacyPolicy() {
           )}
         </p>
         <p className={P}>
-          {t("The Windows, Mac and Android apps use the same accounts as the web app, so accounts and reports made in them are kept on our servers, as described below.")}
+          {t("The Windows, Mac, Linux and Android apps use the same accounts as the web app, so accounts and reports made in them are kept on our servers, as described below.")}
         </p>
       </Section>
 
@@ -95,7 +96,7 @@ export function PrivacyPolicy() {
           </li>
           <li>
             {t(
-              "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
+              "Maps: Cloudflare (our own base map) and CARTO (the base map when ours is slow or doesn't have a place), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
             )}
           </li>
           <li>
@@ -194,7 +195,7 @@ export function PrivacyPolicy() {
       <Section title={t("App updates")}>
         <p className={P}>
           {t(
-            "The Windows, Mac and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
+            "The Windows, Mac, Linux and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
           )}
         </p>
       </Section>

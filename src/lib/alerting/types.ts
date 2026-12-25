@@ -1,4 +1,5 @@
 import type { Lang } from "../i18n/lang";
+import type { CanadaLang } from "../canada-details";
 import type { ClockPref } from "../clock";
 import type { DistanceUnit, PrecipUnit, TempUnit, WindUnit } from "../weather/units";
 
@@ -8,6 +9,10 @@ export interface SavedPlace {
   name: string;
   lat: number;
   lon: number;
+  /** Two letters, where the search said it (lib/same-spot). */
+  country?: string;
+  /** Nobody chose it: the example's, for whoever has had its warnings all along (./named-place). */
+  example?: true;
 }
 
 /** Id of the pseudo-place that follows the app's selected location. */
@@ -56,6 +61,8 @@ export interface AlertSettings {
   watchCurrent: boolean;
   /** Muted warning types are `false`; missing means on (older saved settings). */
   categories?: Partial<Record<AlertCategory, boolean>>;
+  /** The language to read Environment Canada's warnings in. Missing: the device's (lib/canada). */
+  canadaLang?: CanadaLang;
   /** Custom alerts (forecast thresholds); missing means on. */
   custom?: boolean;
   /** A daily forecast summary at a chosen time ("HH:MM", the device's clock). Missing means off. */
@@ -113,5 +120,7 @@ export interface AppNotification {
   id: number;
   title: string;
   body: string;
+  /** Shown without a sound: another one for the same river was told already. */
+  silent?: boolean;
   kind: "warning" | "custom" | "test" | "lightning" | "spotter" | "briefing" | "rain" | "storm" | "activity";
 }

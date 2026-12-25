@@ -1,0 +1,419 @@
+{
+ "about": "Environment Canada's warnings of December 24, 2026 as our server hands them over (their texts shortened to two paragraphs, a few times and names changed) and what their notifications say. The page (canada-alerts.test.ts) and Android (CanadaTextTest.java) run this same list, so their words can't differ. 24-hour clock.",
+ "cases": [
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2026-12-26T01:00:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Kincardine",
+   "en": "Orange. Until Sat 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Hasta el sáb a la 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 1,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2026-12-26T01:00:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - comté de Bruce Sud",
+    "said": {
+     "lang": "fr",
+     "name": "Avertissement de bourrasques de neige",
+     "color": "Orange",
+     "text": "On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir."
+    }
+   },
+   "title": "Avertissement de bourrasques de neige : Kincardine",
+   "en": "Orange. Fin : samedi à 1 h. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "es": "Orange. Fin : samedi à 1 h. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "level": 1,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Sussex",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:55919844766686984202612240506_fea1-813",
+    "event": "Wind Warning",
+    "severity": "Moderate",
+    "sent": "2026-12-24T15:35:13-04:00",
+    "onset": "2026-12-25T00:00:00-04:00",
+    "expires": "2026-12-25T13:00:00-04:00",
+    "ends": "2026-12-25T13:00:00-04:00",
+    "areaDesc": "Sussex - Kennebecasis Valley and Kings County",
+    "said": {
+     "lang": "en",
+     "name": "Wind warning",
+     "color": "Yellow",
+     "text": "Strong winds are expected for Christmas Day.\n\nLocations: parts of southern New Brunswick."
+    }
+   },
+   "title": "Wind warning: Sussex",
+   "en": "Yellow. From Fri 00:00 until 13:00. Sussex - Kennebecasis Valley and Kings County. Environment Canada: Strong winds are expected for Christmas Day.\n\nLocations: parts of southern New Brunswick.",
+   "es": "Yellow. Desde el vie a las 00:00 hasta las 13:00. Sussex - Kennebecasis Valley and Kings County. Environment Canada: Strong winds are expected for Christmas Day.\n\nLocations: parts of southern New Brunswick.",
+   "level": 0,
+   "category": "wind"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Sussex",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:55919844766686984202612240506_fea1-813",
+    "event": "Wind Warning",
+    "severity": "Moderate",
+    "sent": "2026-12-24T15:35:13-04:00",
+    "onset": "2026-12-25T00:00:00-04:00",
+    "expires": "2026-12-25T13:00:00-04:00",
+    "ends": "2026-12-25T13:00:00-04:00",
+    "areaDesc": "Sussex - vallée de Kennebecasis et comté de Kings",
+    "said": {
+     "lang": "fr",
+     "name": "Avertissement de vent",
+     "color": "Jaune",
+     "text": "On prévoit des vents forts le jour de Noël.\n\nRégions : certaines parties du sud du Nouveau-Brunswick."
+    }
+   },
+   "title": "Avertissement de vent : Sussex",
+   "en": "Jaune. Début : vendredi à 0 h. Fin : vendredi à 13 h. Sussex - vallée de Kennebecasis et comté de Kings. Environnement Canada : On prévoit des vents forts le jour de Noël.\n\nRégions : certaines parties du sud du Nouveau-Brunswick.",
+   "es": "Jaune. Début : vendredi à 0 h. Fin : vendredi à 13 h. Sussex - vallée de Kennebecasis et comté de Kings. Environnement Canada : On prévoit des vents forts le jour de Noël.\n\nRégions : certaines parties du sud du Nouveau-Brunswick.",
+   "level": 0,
+   "category": "wind"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Sussex",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1932542481311501583202612230506_fea1-813",
+    "event": "Rainfall Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T15:34:25-04:00",
+    "expires": "2026-12-25T17:00:00-04:00",
+    "ends": "2026-12-25T17:00:00-04:00",
+    "areaDesc": "Sussex - Kennebecasis Valley and Kings County",
+    "said": {
+     "lang": "en",
+     "name": "Rainfall warning",
+     "color": "Orange",
+     "text": "Heavy rain is expected for this evening into Christmas Day.\n\nLocations: Southern New Brunswick."
+    }
+   },
+   "title": "Rainfall warning: Sussex",
+   "en": "Orange. Until Fri 17:00. Sussex - Kennebecasis Valley and Kings County. Environment Canada: Heavy rain is expected for this evening into Christmas Day.\n\nLocations: Southern New Brunswick.",
+   "es": "Orange. Hasta el vie a las 17:00. Sussex - Kennebecasis Valley and Kings County. Environment Canada: Heavy rain is expected for this evening into Christmas Day.\n\nLocations: Southern New Brunswick.",
+   "level": 1,
+   "category": "flood"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Sussex",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1932542481311501583202612230506_fea1-813",
+    "event": "Rainfall Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T15:34:25-04:00",
+    "expires": "2026-12-25T17:00:00-04:00",
+    "ends": "2026-12-25T17:00:00-04:00",
+    "areaDesc": "Sussex - vallée de Kennebecasis et comté de Kings",
+    "said": {
+     "lang": "fr",
+     "name": "Avertissement de pluie",
+     "color": "Orange",
+     "text": "On prévoit de la pluie forte ce soir, cette nuit et le jour de Noël.\n\nRégion : le sud du Nouveau-Brunswick."
+    }
+   },
+   "title": "Avertissement de pluie : Sussex",
+   "en": "Orange. Fin : vendredi à 17 h. Sussex - vallée de Kennebecasis et comté de Kings. Environnement Canada : On prévoit de la pluie forte ce soir, cette nuit et le jour de Noël.\n\nRégion : le sud du Nouveau-Brunswick.",
+   "es": "Orange. Fin : vendredi à 17 h. Sussex - vallée de Kennebecasis et comté de Kings. Environnement Canada : On prévoit de la pluie forte ce soir, cette nuit et le jour de Noël.\n\nRégion : le sud du Nouveau-Brunswick.",
+   "level": 1,
+   "category": "flood"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Extreme",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2027-01-01T06:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2027-01-01T18:05:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - comté de Bruce Sud",
+    "said": {
+     "lang": "fr",
+     "name": "Avertissement de bourrasques de neige",
+     "color": "Orange",
+     "text": "On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir."
+    }
+   },
+   "title": "Avertissement de bourrasques de neige : Kincardine",
+   "en": "Orange. Début : 1er janvier à 6 h. Fin : 1er janvier à 18 h 5. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "es": "Orange. Début : 1er janvier à 6 h. Fin : 1er janvier à 18 h 5. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "level": 2,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Extreme",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2027-01-01T06:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2027-01-01T18:05:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Kincardine",
+   "en": "Orange. From Jan 1 06:00 until 18:05. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Desde el 1 ene a las 06:00 hasta las 18:05. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 2,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Mabou",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Freezing Rain Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2026-12-26T01:00:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Mabou",
+   "en": "Orange. Until Sat 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Hasta el sáb a la 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 1,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Mabou",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Storm Surge Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2026-12-26T01:00:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Mabou",
+   "en": "Orange. Until Sat 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Hasta el sáb a la 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 1,
+   "category": "flood"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Mabou",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Tornado Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2026-12-26T01:00:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Mabou",
+   "en": "Orange. Until Sat 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Hasta el sáb a la 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 1,
+   "category": "tornado"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Mabou",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Flash Freeze Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "2026-12-26T01:00:00-05:00",
+    "ends": "2026-12-26T01:00:00-05:00",
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Mabou",
+   "en": "Orange. Until Sat 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Hasta el sáb a la 01:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 1,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "",
+    "ends": null,
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Kincardine",
+   "en": "Orange. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 1,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Severe",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2026-12-24T18:00:00-05:00",
+    "expires": "",
+    "ends": null,
+    "areaDesc": "Saugeen Shores - Kincardine - comté de Bruce Sud",
+    "said": {
+     "lang": "fr",
+     "name": "Avertissement de bourrasques de neige",
+     "color": "Orange",
+     "text": "On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir."
+    }
+   },
+   "title": "Avertissement de bourrasques de neige : Kincardine",
+   "en": "Orange. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "es": "Orange. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "level": 1,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Extreme",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2027-01-01T06:00:00-05:00",
+    "expires": "",
+    "ends": null,
+    "areaDesc": "Saugeen Shores - Kincardine - Southern Bruce County",
+    "said": {
+     "lang": "en",
+     "name": "Snow squall warning",
+     "color": "Orange",
+     "text": "Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening."
+    }
+   },
+   "title": "Snow squall warning: Kincardine",
+   "en": "Orange. From Jan 1 06:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "es": "Orange. Desde el 1 ene a las 06:00. Saugeen Shores - Kincardine - Southern Bruce County. Environment Canada: Snow squalls are expected. Under the snow squall bands, visibility will be significantly reduced due to the heavy snow combined with blowing snow, and snow will rapidly accumulate.\n\nLake effect snow squalls are expected beginning this evening.",
+   "level": 2,
+   "category": "winter"
+  },
+  {
+   "at": "2026-12-25T00:10:00.000Z",
+   "place": "Kincardine",
+   "alert": {
+    "source": "eccc",
+    "id": "eccc:1032034322047630690202612240503_fea1-1252",
+    "event": "Snow Squall Warning",
+    "severity": "Extreme",
+    "sent": "2026-12-24T16:54:30-05:00",
+    "onset": "2027-01-01T06:00:00-05:00",
+    "expires": "",
+    "ends": null,
+    "areaDesc": "Saugeen Shores - Kincardine - comté de Bruce Sud",
+    "said": {
+     "lang": "fr",
+     "name": "Avertissement de bourrasques de neige",
+     "color": "Orange",
+     "text": "On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir."
+    }
+   },
+   "title": "Avertissement de bourrasques de neige : Kincardine",
+   "en": "Orange. Début : 1er janvier à 6 h. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "es": "Orange. Début : 1er janvier à 6 h. Saugeen Shores - Kincardine - comté de Bruce Sud. Environnement Canada : On prévoit des bourrasques de neige. Sous les bandes de bourrasques de neige, la visibilité sera grandement réduite en raison de l’effet combiné de la neige forte et de la poudrerie, et la neige s'accumulera rapidement.\n\nOn prévoit des bourrasques de neige dues à l'effet de lac à compter de ce soir.",
+   "level": 2,
+   "category": "winter"
+  }
+ ]
+}

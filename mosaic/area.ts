@@ -106,7 +106,7 @@ export function ownArea(site: Site, others: readonly Site[]): Float32Array {
 }
 
 /** Goes up when the cleaning or the cutting changes, so a piece made the new way gets a new name. */
-const EDITION = 3;
+const EDITION = 4;
 
 /**
  * A number for an area and what's hidden in it: the same ones have the same number, on every start. Even; the odd one

@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { useFeed } from "@/hooks/queries";
+import { useFeed } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
@@ -83,7 +83,7 @@ export function Feed({ user }: { user?: string }) {
       )}
 
       <div role={user ? undefined : "tabpanel"} aria-label={user ? undefined : t("Reports")}>
-        {feed.isLoading && (
+        {feed.isPending && (
           <div className="divide-y divide-line">
             <PostSkeleton />
             <PostSkeleton />
@@ -95,7 +95,7 @@ export function Feed({ user }: { user?: string }) {
             <ErrorNote error={feed.error} what="reports" />
           </div>
         )}
-        {!feed.isLoading && !posts.length && !feed.error && (
+        {!feed.isPending && !posts.length && !feed.error && (
           <EmptyState title={t(empty.title)}>
             <p>{t(empty.body, { radius })}</p>
             {!user && (

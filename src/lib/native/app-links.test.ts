@@ -51,6 +51,12 @@ describe("linkedPage", () => {
   });
 });
 
+it("leads /radar, which people write by hand, to Radar with its place", () => {
+  expect(linkedPage("https://app.stormcentralwx.com/radar")).toBe("/?mode=severe");
+  expect(linkedPage("https://app.stormcentralwx.com/radar?lat=44.9778&lon=-93.265&name=Minneapolis%2C%20MN")).toBe("/?lat=44.9778&lon=-93.265&name=Minneapolis%2C+MN&mode=severe");
+  expect(linkedPage("https://app.stormcentralwx.com/radar-scores")).toBe("/radar-scores");
+});
+
 describe("followAppLinks", () => {
   it("does nothing outside the app, and goes to each link's page inside it", async () => {
     const go = vi.fn();

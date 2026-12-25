@@ -2,12 +2,13 @@
  * Our forecast for many airports at once, by the app's own code. The app's whole request has about 50 figures, which
  * Open-Meteo counts as five calls; a high, a low and a chance of rain need nine of them, which is one.
  */
-import { blendUrl, BLEND_RUN_URL, forecastUrl, parseBlendRun, parseForecast, type Forecast, type RawForecast } from "../src/lib/api/forecast-shape";
+import { blendUrl, BLEND_RUN_URL, forecastUrl, parseBlend, parseBlendRun, parseForecast, unlikePlace, type Forecast, type RawForecast } from "../src/lib/api/forecast-shape";
 import { withDayChances } from "../src/lib/day-chance";
 import { LEADS, type Airport, type Said } from "../src/lib/forecast-record";
 import { mixUs, runTooOld } from "../src/lib/us-mix";
 import { haveOutline, in48 } from "../src/lib/us-outline";
 import { insideOutline } from "../src/lib/us-outline-exact";
+import { valleyDepth } from "../src/lib/valley";
 import { cToF } from "../src/lib/weather/units";
 
 haveOutline(insideOutline);
@@ -22,7 +23,7 @@ const DROPPED = ["minutely_15", "forecast_minutely_15", "past_minutely_15"];
 export function lean(urlOf: (lat: number, lon: number) => string, places: readonly Pick<Airport, "lat" | "lon">[], needs: typeof BASE_NEEDS): string {
   const urls = places.map((p) => new URL(urlOf(p.lat, p.lon)));
   const url = urls[0]!;
-  for (const key of ["latitude", "longitude"]) url.searchParams.set(key, urls.map((u) => u.searchParams.get(key)).join(","));
+  for (const key of ["latitude", "longitude", "elevation"]) if (url.searchParams.has(key)) url.searchParams.set(key, urls.map((u) => u.searchParams.get(key)).join(","));
   for (const [key, vars] of Object.entries(needs)) {
     if (vars.length) url.searchParams.set(key, vars.join(","));
     else url.searchParams.delete(key);
@@ -33,12 +34,12 @@ export function lean(urlOf: (lat: number, lon: number) => string, places: readon
 }
 
 export const baseUrl = (places: readonly Pick<Airport, "lat" | "lon">[]) => lean((lat, lon) => forecastUrl(lat, lon), places, BASE_NEEDS);
-export const nbmUrl = (places: readonly Pick<Airport, "lat" | "lon">[]) => lean(blendUrl, places, BLEND_NEEDS);
+export const nbmUrl = (places: readonly Pick<Airport, "lat" | "lon">[], land?: boolean) => lean((lat, lon) => blendUrl(lat, lon, land), places, BLEND_NEEDS);
 
-/** The forecast as the app makes it (lib/api/open-meteo `fetchForecast`, lib/forecast-load `fetchMixed`). */
-export function ourForecast(place: Pick<Airport, "lat" | "lon">, base: unknown, blend: unknown, blendBegan: number | null, now: number): Forecast {
+/** The forecast as the app makes it (lib/api/open-meteo `fetchForecast`, lib/forecast-load `fetchMixed`). `around`: lib/valley `heightAround`. `land`: see `parseBlend`. */
+export function ourForecast(place: Pick<Airport, "lat" | "lon">, base: unknown, blend: unknown, blendBegan: number | null, now: number, around: number | "flat" | null, land?: unknown): Forecast {
   const f = withDayChances({ ...parseForecast(base, now), us: in48(place.lat, place.lon) === true });
-  return runTooOld(blendBegan, now) ? f : mixUs(f, parseForecast(blend, now));
+  return runTooOld(blendBegan, now) ? f : mixUs(f, parseBlend(blend, now, land), undefined, valleyDepth(f.elevation, around));
 }
 
 const whole = (v: number) => Math.round(v) || 0;
@@ -60,4 +61,4 @@ export function answers(raw: unknown, count: number): RawForecast[] {
   return list;
 }
 
-export { BLEND_RUN_URL, parseBlendRun };
+export { BLEND_RUN_URL, parseBlendRun, unlikePlace };

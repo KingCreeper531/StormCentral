@@ -1,12 +1,12 @@
 # The servers' parts, tested on fresh runners before they reach a real server:
-# (1) vps/setup.sh installs the web app with our own radar map, and it answers through Caddy; run again, it updates it and
+# (1) vps/setup.sh installs the web app with our own radar map and the chance for the next hour, and it answers through Caddy; run again, it updates it and
 #     takes away the live stream that older versions installed;
 # (2) the Pro data server starts and publishes its index.
 name: Server test
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["vps/**", "pro-server/**", "mosaic/**", "scripts/caddy-lanes.test.ts", ".github/workflows/server-test.yml"]
+    paths: ["vps/**", "pro-server/**", "mosaic/**", "research/next-hour/**", "scripts/caddy-lanes.test.ts", ".github/workflows/server-test.yml"]
 concurrency:
   group: server-test-${{ github.ref }}
   cancel-in-progress: true
@@ -21,15 +21,55 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - name: Caddy leaves 127.0.0.2 alone where GitHub needs it
+        # Since Dec 9, 2026 a proxy of GitHub's own holds 127.0.0.2:443 on some of its machines (actions/runner-images#15496),
+        # and Caddy, which listens on every address, can't start there. On those it runs with the settings that setup.sh
+        # writes and one more line: listen on 127.0.0.1 only. Everything below is tested on every machine.
+        run: |
+          held=$(sudo ss -Hltnp 'sport = :443')
+          if [ -z "$held" ]; then echo "Nobody has port 443: Caddy runs as on a real server."; exit 0; fi
+          echo "$held"
+          sudo tee /usr/local/bin/caddy-beside > /dev/null <<'EOF'
+          #!/bin/sh
+          # caddy-beside run|reload [more]: Caddy with /etc/caddy/Caddyfile, on 127.0.0.1 only
+          sed '0,/^{$/s//{\n\tdefault_bind 127.0.0.1/' /etc/caddy/Caddyfile > /run/caddy-beside/Caddyfile
+          exec /usr/bin/caddy "$@" --adapter caddyfile --config /run/caddy-beside/Caddyfile
+          EOF
+          sudo chmod 755 /usr/local/bin/caddy-beside
+          sudo mkdir -p /etc/systemd/system/caddy.service.d
+          printf '[Service]\nRuntimeDirectory=caddy-beside\nExecStart=\nExecStart=/usr/local/bin/caddy-beside run --environ\nExecReload=\nExecReload=/usr/local/bin/caddy-beside reload --force\n' | sudo tee /etc/systemd/system/caddy.service.d/beside.conf > /dev/null
       - name: Answers for setup.sh (there's no terminal in CI)
         run: |
           sudo mkdir -p /etc/stormcentral
-          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
+          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nNEXT_HOUR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
           echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
+      - name: Ubuntu's daily updates have just been
+        # The machine's image is weeks old, so they'd start as soon as setup.sh switches their timers on, beside everything below.
+        run: sudo mkdir -p /var/lib/systemd/timers && sudo touch /var/lib/systemd/timers/stamp-apt-daily.timer /var/lib/systemd/timers/stamp-apt-daily-upgrade.timer
       - name: Install the web app with vps/setup.sh
-        run: sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null
+        # The runner's own Node goes first: a new server has none.
+        run: |
+          set -o pipefail
+          sudo rm -f /usr/local/bin/{node,npm,npx,corepack}
+          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/first.txt
+          grep -q '==> Done' /tmp/first.txt
+          # Nobody can get to app.test from outside, and it says so.
+          grep -q "https://app.test doesn't answer from outside" /tmp/first.txt
+      - name: Ubuntu installs its security updates and nothing else, and everything of ours starts with the server
+        run: |
+          grep -E "needs a restart|doesn't need a restart" /tmp/first.txt
+          sudo unattended-upgrade --dry-run -v 2>&1 | tee /tmp/updates.txt | grep 'Allowed origins'
+          grep 'Allowed origins' /tmp/updates.txt | grep -q 'a=noble-security'
+          if grep 'Allowed origins' /tmp/updates.txt | grep -E 'noble-updates|nodesource|cloudsmith'; then echo "::error::More than security updates"; exit 1; fi
+          for u in caddy stormcentral-app stormcentral-mosaic stormcentral-app-deploy.timer stormcentral-trouble.timer apt-daily.timer apt-daily-upgrade.timer; do
+            echo "$u: $(systemctl is-enabled $u)"
+            test "$(systemctl is-enabled $u)" = enabled
+          done
+          # The updates wait for a build that is under way, and however often these fail, they're tried again.
+          systemctl show -p After --value apt-daily-upgrade.service | grep -qw stormcentral-app-deploy.service
+          for u in caddy stormcentral-app; do test "$(systemctl show -p StartLimitIntervalUSec --value $u)" = 0; done
       - name: Running it again updates the server, and takes away the live stream older versions installed
-        # Before Caddy keeps to 127.0.0.1 (below): setup.sh writes its settings again. The stream's parts are stand-ins.
+        # The stream's parts are stand-ins.
         run: |
           set -o pipefail
           units=/etc/systemd/system
@@ -41,36 +81,87 @@ jobs:
           printf '[Service]\nNice=10\n' | sudo tee $units/ollama.service.d/stormcentral.conf > /dev/null
           echo YT_STREAM_KEY=ci-dummy-key | sudo tee /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env > /dev/null
           printf 'YT_STREAM_KEY=ci-dummy-key\nAI=yes\n' | sudo tee -a /etc/stormcentral/setup.env > /dev/null
+          # Root's code lay among the app user's files.
+          sudo mkdir -p /opt/stormcentral/StormCentral/vps
           sudo -u stormcentral mkdir /tmp/org.chromium.Chromium.old123 /tmp/playwright-artifacts-old123
           sudo systemctl daemon-reload
           sudo systemctl enable --now stormcentral-stream stormcentral-stream-vertical stormcentral-stream-restart.timer ollama
           # The timer's first run is building main by now, and only one update runs at a time: setup.sh's own would do nothing.
           sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          # A Node and a Caddy from a while ago.
+          sudo apt-get install -y -qq --allow-downgrades nodejs=22.12.0-1nodesource1 caddy=2.9.1 > /dev/null
+          caddy=$(cat /etc/caddy/Caddyfile*| md5sum)
           sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/again.txt
+          # The same answers: Caddy's settings are the same, and none are put aside.
+          test "$caddy" = "$(cat /etc/caddy/Caddyfile* | md5sum)"
+          grep -q '==> Done' /tmp/again.txt
           grep -q 'The live stream is gone from this server' /tmp/again.txt
           grep -q '^Now running' /tmp/again.txt
           test -z "$(systemctl list-unit-files --no-legend 'stormcentral-stream*'; systemctl list-units --all --no-legend 'stormcentral-stream*')"
-          for f in /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env /opt/stormcentral/stream /opt/stormcentral/browsers \
+          for f in /opt/stormcentral/StormCentral /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env /opt/stormcentral/stream /opt/stormcentral/browsers \
             /tmp/org.chromium.Chromium.old123 /tmp/playwright-artifacts-old123 $units/ollama.service.d; do sudo test ! -e "$f"; done
           test "$(systemctl is-enabled ollama) $(systemctl is-active ollama)" = "disabled inactive"
           sudo grep -x APP_DOMAIN=app.test /etc/stormcentral/setup.env
           if sudo grep -E '^(YT_|AI=)' /etc/stormcentral/setup.env; then echo "::error::The stream's answers are still saved"; exit 1; fi
           systemctl is-active stormcentral-app stormcentral-app-deploy.timer
           curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
-      - name: Caddy listens on 127.0.0.1 only
-        # Since Dec 9, 2026 a proxy of GitHub's own holds 127.0.0.2:443 on some of its machines (actions/runner-images#15496),
-        # and Caddy, which listens on every address, can't start there.
+      - name: Node and Caddy were brought up to date, and without their sources everything else still goes through
         run: |
-          sudo ss -Hltnp 'sport = :443' || true
-          sudo sed -i '0,/^{$/s//{\n\tdefault_bind 127.0.0.1/' /etc/caddy/Caddyfile
-          # Where it couldn't start, it's still trying, and may have tried too often for systemd by now.
-          sudo systemctl reload caddy || { sudo systemctl reset-failed caddy; sudo systemctl restart caddy; }
+          set -o pipefail
+          # The installer has just started the timer again. Its first run puts the main it had built back in place, and
+          # restarts the app while this looks at it.
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          curl -sf --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:3000/api/health
+          ls -l --time-style=long-iso "$(command -v node)" "$(command -v caddy)"
+          grep -E '(Node|Caddy) .*[0-9]' /tmp/first.txt
+          grep -x 'Node 22\.[0-9.]*, Caddy 2\.[0-9.]*: up to date\.' /tmp/again.txt
+          node -v; caddy version
+          test "$(node -p 'process.versions.node.split(".")[1] > 12')" = true
+          if caddy version | grep '^v2\.9\.1'; then echo "::error::The old Caddy is still there"; exit 1; fi
+          # What runs is the new one, not the old one's deleted file.
+          for u in caddy stormcentral-app; do sudo readlink /proc/$(systemctl show -p MainPID --value $u)/exe | tee /dev/stderr | grep -qE '^/usr/bin/(node|caddy)$'; done
+          printf '127.0.0.1 deb.nodesource.com\n127.0.0.1 dl.cloudsmith.io\n' | sudo tee -a /etc/hosts > /dev/null
+          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/down.txt
+          sudo sed -i '/nodesource\|cloudsmith/d' /etc/hosts
+          grep -q '==> Done' /tmp/down.txt
+          grep -q "Node stays at 22.*deb.nodesource.com couldn't be asked" /tmp/down.txt
+          grep -q "Caddy stays at 2.*dl.cloudsmith.io couldn't be asked" /tmp/down.txt
+          curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
+      - name: Settings that Caddy doesn't take leave the app and Caddy as they are
+        run: |
+          # Nothing else may restart the app meanwhile: not our timer with a new main, and not Ubuntu's updates, after which
+          # needrestart does it. (These also keep the installer waiting for minutes.)
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service apt-daily.timer apt-daily-upgrade.timer
+          for _ in $(seq 180); do
+            case "$(systemctl is-active apt-daily.service apt-daily-upgrade.service)" in *activating*) sleep 5 ;; *) break ;; esac
+          done
+          before=$(sudo md5sum /etc/caddy/Caddyfile)
+          pid=$(systemctl show -p MainPID --value stormcentral-app)
+          refused() { # refused "What it says" (what is wrong is in setup.env)
+            if sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null > /tmp/refused.txt 2>&1; then cat /tmp/refused.txt; exit 1; fi
+            tail -5 /tmp/refused.txt
+            grep -q "$1" /tmp/refused.txt
+            test "$before" = "$(sudo md5sum /etc/caddy/Caddyfile)"
+            test "$pid" = "$(systemctl show -p MainPID --value stormcentral-app)"
+            curl -sf http://127.0.0.1:3000/api/health | grep -q '"ok":true'
+          }
+          sudo cp /etc/stormcentral/setup.env /tmp/setup.env
+          sudo sed -i 's/^WATCHER_IP=.*/WATCHER_IP=203.0.113/' /etc/stormcentral/setup.env
+          refused "isn't an IP address like"
+          # Looks like one, and only Caddy knows better.
+          sudo sed -i 's/^WATCHER_IP=.*/WATCHER_IP=1::2::3/' /etc/stormcentral/setup.env
+          refused "Run the same command again"
+          sudo cp /tmp/setup.env /etc/stormcentral/setup.env
       - name: It answers through Caddy, and an update with nothing new is a no-op
         run: |
           curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | tee /dev/stderr | grep -q '"ok":true'
           curl -skf --resolve app.test:443:127.0.0.1 https://app.test/trouble | tee /dev/stderr | grep -qE '^[0-9]+$'
           curl -skf --resolve app.test:443:127.0.0.1 -o /dev/null -w "page: %{http_code} %{size_download} bytes\n" "https://app.test/?mode=severe"
           curl -skf --resolve app.test:443:127.0.0.1 -o /dev/null -w "feed: %{http_code}\n" https://app.test/api/outlook || true
+          # It knows its version, from a file that systemd doesn't read as root.
+          # (The one it runs from: an update that was stopped halfway, as above, hasn't written down yet what is deployed.)
+          runs=$(basename "$(sudo readlink "/proc/$(systemctl show -p MainPID --value stormcentral-app)/cwd")")
+          test "$(curl -sf http://127.0.0.1:3000/api/health | jq -r .version)" = "$runs"
           sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy && echo "deploy again: nothing to do"
           systemctl status stormcentral-app --no-pager | head -5
           systemctl list-timers stormcentral-app-deploy.timer --no-pager | head -3
@@ -100,6 +191,22 @@ jobs:
           systemctl show stormcentral-mosaic -p MemoryPeak -p CPUUsageNSec -p NRestarts
           test "$(systemctl show stormcentral-mosaic -p NRestarts --value)" = 0
           sudo journalctl -u stormcentral-mosaic -n 20 --no-pager
+      - name: The chance of rain in the next hour is made, and the app hands it out
+        run: |
+          page() { curl -skf --resolve app.test:443:127.0.0.1 "$@"; }
+          systemctl is-active stormcentral-next-hour.timer
+          systemd-analyze verify /etc/systemd/system/stormcentral-next-hour.service /etc/systemd/system/stormcentral-next-hour.timer
+          sudo systemctl start stormcentral-next-hour.service
+          page https://app.test/api/health | jq -e 'now - (.nextHour.newest | sub("\\.[0-9]+Z$"; "Z") | fromdate) < 1200'
+          page -o /tmp/next-hour "https://app.test/api/next-hour/$(page https://app.test/api/next-hour | jq -r .file)"
+          test "$(zcat < /tmp/next-hour | wc -c)" = 6125000
+          # Again on a single slow core: a third of one.
+          sudo systemctl set-property --runtime stormcentral-next-hour.service CPUQuota=33%
+          sudo rm -rf /var/lib/stormcentral/next-hour/*
+          sudo systemctl start stormcentral-next-hour.service
+          sudo journalctl -u stormcentral-next-hour -n 30 --no-pager
+          test -z "$(sudo find /var/lib/stormcentral/next-hour -name '*.part*')"
+          du -sh /opt/stormcentral/app/next-hour
       - name: An older version's files stay after an update, and Cloudflare may keep the page but not its data
         run: |
           app=/opt/stormcentral/app
@@ -128,12 +235,105 @@ jobs:
           # ...and nothing else.
           if ahead | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep a stray piece as a main screen"; exit 1; fi
           if page -o /dev/null -D - -H 'next-router-prefetch: 1' https://app.test/news | grep -iE '^cloudflare-cdn|s-maxage'; then echo "::error::Cloudflare could keep a whole page as a main screen's data"; exit 1; fi
+      - name: What the web app's user puts into its folder doesn't make root write anywhere else
+        # As if somebody had got into the app: links in the places where an update writes.
+        run: |
+          app=/opt/stormcentral/app
+          as() { sudo -u stormcentral "$@"; }
+          sudo mkdir -p /srv/root/folder && echo untouched | sudo tee /srv/root/program /srv/root/file > /dev/null
+          before=$(sudo find /srv/root -printf '%p %u %s\n' | sort)
+          as mv $app/deployed $app/deployed.away; as mv $app/places $app/places.away; as mv $app/next-hour $app/next-hour.away
+          as ln -sfn /srv/root/program $app/mosaic.mjs.new
+          as ln -s /srv/root/file $app/deployed
+          as ln -s /srv/root/folder $app/places
+          as ln -s /srv/root/folder $app/next-hour
+          sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
+          test "$before" = "$(sudo find /srv/root -printf '%p %u %s\n' | sort)"
+          grep -qx untouched /srv/root/program && grep -qx untouched /srv/root/file
+          as rm $app/mosaic.mjs.new $app/places $app/next-hour && as mv $app/places.away $app/places && as mv $app/next-hour.away $app/next-hour
+          # Whoever can open the update's lock can keep every update away.
+          if as test -r /run/stormcentral-app-deploy.lock; then echo "::error::The app's user can hold up every update"; exit 1; fi
+          # A folder whose name is an option for grep (it searched the whole server), and pipes that nobody writes into.
+          as mkdir "$app/places/-reanything" && as touch -d '4 days ago' "$app/places/-reanything"
+          as rm -f $app/deployed $app/failed && as mkfifo $app/deployed $app/failed
+          sudo STORMCENTRAL_BRANCH="$BRANCH" timeout 120 /usr/local/bin/stormcentral-app-deploy
+          sudo test ! -e "$app/places/-reanything" && test -f $app/deployed
+          curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | grep -q '"ok":true'
+          # Nor can it put anything beside the code that the setup runs as root, in it or in a folder above it.
+          for d in $(find /usr/local/lib/stormcentral-code -type d -not -path '*/.git/*') /usr/local/lib /usr/local /usr /; do
+            if as test -w "$d"; then echo "::error::The app's user can write to $d"; exit 1; fi
+          done
+      - name: Our own radar map and the chance for the next hour stay off after the commands that the setup prints for that
+        run: |
+          # Off for good, not until the next look for updates. (With the lock taken, that look ends at once, as when there's nothing new.)
+          look() { sudo flock /run/stormcentral-app-deploy.lock systemctl start stormcentral-app-deploy.service; sleep 3; }
+          for unit in stormcentral-mosaic stormcentral-next-hour.timer; do
+            printed() { grep -oP "^  $1: +sudo \Ksystemctl [^(]*$unit" vps/setup.sh; }
+            systemctl is-active $unit
+            sudo $(printed Stop)
+            look
+            test "$(systemctl is-active $unit)" = inactive
+            sudo $(printed "Go on")
+            systemctl is-active $unit
+            # Left stopped by an update that was cut off: it goes on.
+            sudo systemctl stop $unit
+            look
+            systemctl is-active $unit
+          done
+      - name: An update that hangs is ended with all it started, the next one comes, and the owner is told
+        # The real scripts with the real systemd; only the time is shorter, and the code comes from a place that never answers.
+        run: |
+          units=/etc/systemd/system lock=/run/stormcentral-app-deploy.lock
+          hung() { pgrep -fx 'sleep 98765'; }
+          nothing_left() { sleep 3; if hung; then echo "::error::Left running: $1"; exit 1; fi; sudo flock -n $lock true || { echo "::error::The lock is still held: $1"; exit 1; }; }
+          told() { sudo /usr/local/bin/stormcentral-trouble; grep -cx build /var/lib/stormcentral/trouble/status || true; }
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service stormcentral-trouble.timer
+          # A repository that says there's a new version, and never hands it to the app's user.
+          git init -q --bare /tmp/slow.git
+          git --git-dir=/tmp/slow.git update-ref "refs/heads/$BRANCH" "$(git -c user.name=ci -c user.email=ci@example.com --git-dir=/tmp/slow.git commit-tree -m x "$(git --git-dir=/tmp/slow.git mktree < /dev/null)")"
+          printf '#!/bin/bash\n[ "$(id -u)" != 0 ] || exec git -c safe.directory="*" upload-pack /tmp/slow.git\nexec sleep 98765\n' | sudo tee /usr/local/bin/slow-git > /dev/null
+          sudo chmod 755 /usr/local/bin/slow-git
+          slow=(GIT_ALLOW_PROTOCOL=ext:https STORMCENTRAL_REPO="ext::/usr/local/bin/slow-git" STORMCENTRAL_BRANCH="$BRANCH")
+
+          # In the installer: too long, and stopped by whoever runs it.
+          sudo env "${slow[@]}" UPDATE_LIMIT=15 bash vps/setup.sh < /dev/null | tee /tmp/slow.txt
+          grep -q "The update wasn't through" /tmp/slow.txt && grep -q "NOT DONE: the update didn't go through" /tmp/slow.txt
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service stormcentral-trouble.timer
+          nothing_left "after the installer's limit"
+          sudo env "${slow[@]}" bash vps/setup.sh < /dev/null > /tmp/stopped.txt 2>&1 &
+          for _ in $(seq 120); do if hung > /dev/null; then break; fi; sleep 1; done
+          hung
+          sudo pkill -TERM -fx 'bash vps/setup.sh'
+          wait $! || true
+          nothing_left "after the installer was stopped"
+
+          # In its service, which systemd cuts off and starts again at once.
+          sudo mkdir -p $units/stormcentral-app-deploy.service.d $units/stormcentral-app-deploy.timer.d
+          { echo '[Service]'; echo TimeoutStartSec=8; for s in "${slow[@]}"; do echo "Environment=\"$s\""; done; } | sudo tee $units/stormcentral-app-deploy.service.d/slow.conf > /dev/null
+          printf '[Timer]\nOnBootSec=\nOnUnitActiveSec=2\nAccuracySec=100ms\n' | sudo tee $units/stormcentral-app-deploy.timer.d/slow.conf > /dev/null
+          sudo systemctl daemon-reload
+          test "$(told)" = 0
+          sudo systemctl start --no-block stormcentral-app-deploy.service
+          sudo systemctl start stormcentral-app-deploy.timer
+          sleep 12
+          for i in $(seq 25); do test "$(told)" = 1 || { echo "::error::Not told at look $i"; exit 1; }; sleep 0.7; done
+          sudo journalctl -u stormcentral-app-deploy -n 12 --no-pager
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          nothing_left "after the service"
+          # And one that gets through ends it.
+          sudo rm $units/stormcentral-app-deploy.{service,timer}.d/slow.conf
+          printf '[Service]\nEnvironment="STORMCENTRAL_BRANCH=%s"\n' "$BRANCH" | sudo tee $units/stormcentral-app-deploy.service.d/branch.conf > /dev/null
+          sudo systemctl daemon-reload
+          sudo systemctl start stormcentral-app-deploy.service
+          test "$(told)" = 0
+          curl -sf http://127.0.0.1:3000/api/health | grep -q '"ok":true'
       - name: Logs if it failed
         if: failure()
         run: |
           sudo journalctl -u stormcentral-app -n 80 --no-pager || true
           sudo journalctl -u caddy -n 30 --no-pager || true
           sudo journalctl -u stormcentral-mosaic -n 40 --no-pager || true
+          sudo journalctl -u stormcentral-next-hour -n 40 --no-pager || true
           ls -la /opt/stormcentral/app /opt/stormcentral/app/current/ 2>&1 | head -30
           which -a node; node -v
   pro-server:
@@ -143,7 +343,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Start it the way vps/setup.sh does (plain HTTP here, no domain)
         working-directory: pro-server
-        # Not 443: see "Caddy listens on 127.0.0.1 only". Nothing here uses HTTPS.
+        # Not 443: see "Caddy leaves 127.0.0.2 alone". Nothing here uses HTTPS.
         env: { PRO_HTTPS: "8443" }
         run: docker compose up -d --build
       - name: The processor can write its output, and Caddy serves it

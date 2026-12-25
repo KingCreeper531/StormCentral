@@ -1,13 +1,12 @@
 "use client";
 
+import type { NextHourKind } from "@/lib/next-hour/next-hour";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
-import { FAMILIES, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/products";
-import { SPEEDS, type Speed } from "@/lib/radar/playback";
-import { isSnowMap, isSnowThreshold, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
+import { DEFAULT_RING_STEP, FAMILY_ORDER, isRingStep, isSnowMap, isSnowThreshold, SPEEDS, TILTS, type ProductFamily, type RingStep, type SnowMap, type SnowThreshold, type Speed, type TiltPrefix } from "@/lib/setting-values";
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/daily-layout";
 import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref } from "@/lib/clock";
@@ -15,20 +14,21 @@ import { deviceLangs, isLangPref, resolveLang, type LangPref } from "@/lib/i18n/
 import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
 import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
-import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
 import { choseTheirPlace } from "@/lib/first-visit";
 import type { PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
-import { isModeId, type ModeId } from "@/modes/registry";
-import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
+import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
+import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/fields";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 export interface AppLocation extends LatLon {
   name: string;
   source: "default" | "search" | "gps" | "url";
+  /** Two letters, where the search said it (lib/same-spot). */
+  country?: string;
 }
 
 export interface RadarSettings {
@@ -47,6 +47,9 @@ export interface RadarSettings {
   outlookKind: OutlookKind;
   /** Our own automatic, unofficial storm outlook, an experiment (lib/auto-outlook). */
   showAutoOutlook: boolean;
+  /** Our own chance of rain or storms within the next hour (Experiment; lib/next-hour). */
+  showNextHour: boolean;
+  nextHourKind: NextHourKind;
   /** Community spotter reports. */
   showReports: boolean;
   /** Official NWS local storm reports. */
@@ -147,6 +150,8 @@ export interface AppState {
   location: AppLocation;
   /** They answered where they live, or closed the question (lib/first-visit): it never comes back. */
   placeAsked: boolean;
+  /** Notifications were on for the example's place before it was called one: they go on until a place is chosen or they're switched off (lib/first-visit `wasWatched`). */
+  exampleWatched: boolean;
   units: UnitPrefs;
   /** Light, dark, or follow the system. */
   theme: ThemePref;
@@ -207,12 +212,11 @@ export interface AppState {
   proAsked: boolean;
   /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
   cellAsked: string | null;
-  /** Opens Radar on that rotation. */
-  showRotation: (cell: string) => void;
+  /** It was asked for as a detected rotation (TVS), so its details stay open when the next scan shows none. */
+  cellTvs: boolean;
+  /** Opens Radar on that storm. */
+  showRotation: (cell: string, tvs?: boolean) => void;
 }
-
-/** The modes that can look back at the radar archive. */
-export const MODES_WITH_ARCHIVE: ReadonlySet<ModeId> = new Set(["severe", "professional"]);
 
 export type WidgetBackground = "solid" | "transparent";
 
@@ -225,7 +229,7 @@ export const MAX_RADIUS_KM = 500;
 /** River gauge searches stop here (USGS limits the area of one request). */
 export const MAX_GAUGE_RADIUS_KM = 150;
 
-export const DEFAULT_LOCATION: AppLocation = { lat: 35.2226, lon: -97.4395, name: "Norman, OK", source: "default" };
+export const DEFAULT_LOCATION: AppLocation = { lat: 35.2226, lon: -97.4395, name: "Norman, OK", source: "default", country: "US" };
 
 export const DEFAULT_RADAR: RadarSettings = {
   source: "mosaic",
@@ -240,6 +244,8 @@ export const DEFAULT_RADAR: RadarSettings = {
   showOutlook: false,
   outlookKind: "categorical",
   showAutoOutlook: false,
+  showNextHour: false,
+  nextHourKind: "rain",
   showReports: true,
   showStormReports: true,
   showCells: true,
@@ -286,7 +292,7 @@ const oneOf = <T>(v: unknown, choices: readonly T[], fallback: T): T => (choices
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === "number" && v >= min && v <= max;
 
 /** A saved place, or null when it can't be one: every page needs its name and its position. */
-function cleanLocation(v: unknown): AppLocation | null {
+export function cleanLocation(v: unknown): AppLocation | null {
   const l = v as Partial<AppLocation> | null | undefined;
   if (!l || !inRange(l.lat, -90, 90) || !inRange(l.lon, -180, 180) || typeof l.name !== "string") return null;
   return { ...l, lat: l.lat, lon: l.lon, name: l.name, source: oneOf(l.source, ["default", "search", "gps", "url"], "search") };
@@ -303,7 +309,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     ...r,
     source: oneOf(r.source, ["mosaic", "site"], d.source),
     site: typeof r.site === "string" ? r.site : null,
-    family: oneOf(r.family, Object.keys(FAMILIES) as ProductFamily[], d.family),
+    family: oneOf(r.family, FAMILY_ORDER, d.family),
     tilt: oneOf(r.tilt, TILTS.map((t) => t.prefix), d.tilt),
     frames: inRange(r.frames, 1, 100) ? r.frames : d.frames,
     speed: oneOf(r.speed, SPEEDS, d.speed),
@@ -319,6 +325,8 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showSpotterWarnings: r.showSpotterWarnings !== false,
     showTvs: r.showTvs !== false,
     showAutoOutlook: r.showAutoOutlook === true,
+    showNextHour: r.showNextHour === true,
+    nextHourKind: oneOf(r.nextHourKind, ["rain", "storms"], d.nextHourKind),
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,
@@ -371,6 +379,7 @@ export const useAppStore = create<AppState>()(
       previousMode: null,
       location: DEFAULT_LOCATION,
       placeAsked: false,
+      exampleWatched: false,
       units: { ...UNIT_PRESETS.imperial },
       theme: "system",
       radar: DEFAULT_RADAR,
@@ -390,8 +399,9 @@ export const useAppStore = create<AppState>()(
       paletteOpen: false,
       proAsked: false,
       cellAsked: null,
-      showRotation: (cellAsked) => {
-        set({ cellAsked });
+      cellTvs: true,
+      showRotation: (cellAsked, cellTvs = true) => {
+        set({ cellAsked, cellTvs });
         get().setMode("severe");
       },
       riverGauges: [],
@@ -406,7 +416,7 @@ export const useAppStore = create<AppState>()(
         if (cur !== mode) set({ mode, previousMode: cur, ...(MODES_WITH_ARCHIVE.has(mode) ? {} : { archiveAt: null }) });
         if (get().proAsked !== (to !== mode)) set({ proAsked: to !== mode });
       },
-      setLocation: (location) => set(choseTheirPlace(location) ? { location, placeAsked: true } : { location }),
+      setLocation: (location) => set(choseTheirPlace(location) ? { location, placeAsked: true, exampleWatched: false } : { location }),
       setPlaceAsked: () => set({ placeAsked: true }),
       setUnits: (u) =>
         set((s) => ({ units: typeof u === "string" ? { ...UNIT_PRESETS[u] } : { ...s.units, ...u } })),
@@ -433,9 +443,9 @@ export const useAppStore = create<AppState>()(
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
-      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, exampleWatched: s.exampleWatched, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
-      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings }),
+      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings, placeAsked: saved.placeAsked ?? choseTheirPlace(saved.location), exampleWatched: saved.exampleWatched ?? false }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
@@ -444,6 +454,7 @@ export const useAppStore = create<AppState>()(
           mode: isModeId(p.mode) ? p.mode : current.mode,
           // Someone who had chosen a place before there was a question has answered it.
           placeAsked: p.placeAsked === true || choseTheirPlace(cleanLocation(p.location) ?? undefined),
+          exampleWatched: p.exampleWatched === true,
           radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
           location: cleanLocation(p.location) ?? current.location,
           drone: {
@@ -475,13 +486,12 @@ export const useAppStore = create<AppState>()(
         setTimePrefs({ clock: state.clock, zone: state.timeZoneMode });
         // First visit: pick units from the browser locale.
         if (!localStorage.getItem(APP_STORE_KEY)) {
-          let zone: string | undefined;
           try {
-            zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
           } catch {
-            /* no Intl time zone support */
+            /* No room to save them, or saving isn't allowed: they hold for this visit, and the app opens all the same. */
           }
-          state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
         }
         // The page waits for the words of its language (they're on their way since the start, app/providers): nothing is
         // drawn, saved or notified in English for someone who reads Spanish. Not for long: the weather comes first.
@@ -500,4 +510,4 @@ useAppStore.subscribe((s, prev) => {
 });
 // Units, times and language read alike in every tab, and one tab writes the notifications for all. The place, the mode
 // and what a map shows stay each tab's own.
-followOtherTabs(useAppStore, ["units", "clock", "timeZoneMode", "language"]);
+followOtherTabs(useAppStore, ["units", "clock", "timeZoneMode", "language", "exampleWatched"]);

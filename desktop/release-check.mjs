@@ -1,6 +1,7 @@
 // @ts-check
 import { app, BrowserWindow, dialog, net, shell } from "electron";
-import { compareVersions, httpsUrl, parseRelease } from "./release-info.mjs";
+import { appImage } from "./linux.mjs";
+import { compareVersions, downloadName, httpsUrl, parseRelease } from "./release-info.mjs";
 
 /**
  * Update notices for the Mac app, which can't update itself: it's ad-hoc
@@ -9,6 +10,10 @@ import { compareVersions, httpsUrl, parseRelease } from "./release-info.mjs";
  * this checks the latest GitHub release on launch and every 4 hours and, when
  * it's newer, says so with a Download button that opens the .dmg in the
  * browser, like the Android app's notice. updater.mjs routes here on macOS.
+ *
+ * The same on Linux for what's installed from the .deb (replacing it takes
+ * the administrator's password, which a program in the background has no
+ * business asking for), and for an AppImage in a folder it can't write to.
  */
 const CHECK_EVERY_MS = 4 * 3_600_000;
 /** Settings checks when it opens and again from its button; one GitHub call answers both. */
@@ -53,7 +58,7 @@ async function fetchLatest() {
     headers: { Accept: "application/vnd.github+json", "User-Agent": `StormCentral/${current()}` },
   });
   if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-  const info = parseRelease(await res.json());
+  const info = parseRelease(await res.json(), downloadName(process.platform, process.arch, !!appImage()));
   if (!info) throw new Error("the latest release has no version or download");
   return info;
 }
@@ -71,6 +76,13 @@ function refresh() {
   return inFlight;
 }
 
+const HOW =
+  process.platform === "darwin"
+    ? "Download the new one, open it and drag Storm Central to Applications to replace this copy."
+    : appImage()
+      ? "Download the new AppImage and put it in place of this one."
+      : "Download the new .deb and install it over this one.";
+
 /** @param {ReleaseInfo} release */
 async function announce(release) {
   announced = release.version;
@@ -80,7 +92,7 @@ async function announce(release) {
     defaultId: 0,
     cancelId: 1,
     message: `Storm Central ${release.version} is available`,
-    detail: `You have version ${current()}. Download the new one, open it and drag Storm Central to Applications to replace this copy. Your settings stay.`,
+    detail: `You have version ${current()}. ${HOW} Your settings stay.`,
   });
   if (response === 0) openInBrowser(release.downloadUrl);
 }

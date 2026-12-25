@@ -2,7 +2,9 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/chasers";
+import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/setting-values";
+import { CHASER } from "./late";
+import { arrived } from "./late-store";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 /** What the sharing beacon (components/community/chaser-beacon) is doing, for Settings to show. */
@@ -69,9 +71,9 @@ export const useChaserStore = create<ChaserState>()(
       setStatus: (status, lastSentAt) => set((s) => ({ status, lastSentAt: lastSentAt ?? s.lastSentAt })),
     }),
     sharedSettings({
-      name: "stormcentral:chaser:v1",
+      name: CHASER.name,
       version: 1,
-      // Rehydrated from a client effect (Providers) so SSR markup and first render match.
+      // Not while it's being made: `arrived` does it.
       skipHydration: true,
       partialize: (s): Persisted => ({ sharing: s.sharing, by: s.by, hours: s.hours, until: s.until, stream: s.stream }),
       merge: (persisted, current) => ({ ...current, ...normalizeChaser(persisted as Partial<Persisted>, Date.now()) }),
@@ -82,3 +84,5 @@ export const useChaserStore = create<ChaserState>()(
 
 // Turning sharing off in one tab has to stop it in all of them.
 followOtherTabs(useChaserStore, ["sharing", "by", "hours", "until", "stream"]);
+
+arrived(CHASER.name, useChaserStore, useChaserStore);

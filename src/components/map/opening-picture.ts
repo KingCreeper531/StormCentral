@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { PbfReader } from "pbf";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { scaleOf } from "@/lib/radar/picture-colors";
 import type { DressedStyle } from "@/lib/map/dress";
 import { landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, TILE_FADE_MS as FADE_MS, SETTLE_MS, type FlatView, type Tile } from "@/lib/map/opening-picture";
 import { paintLayer, type Shape } from "@/lib/map/paint2d";
@@ -14,6 +15,7 @@ import { paintTvsMark } from "./layers/mark-images";
 import { tvsOnMap } from "./layers/tvs-on-map";
 import { TVS_LAYER } from "./layers/tvs-style";
 import { WARNINGS_SRC, warningLayers } from "./layers/warnings-style";
+import { loadOwnMap } from "./own-map-code";
 
 /** The land's and the scan's tiles show once they're all in, or after this long those that are there. */
 const TOGETHER_MS = 900;
@@ -22,6 +24,15 @@ const WARNINGS_FIRST_MS = 1_200;
 
 /** The land leaves the line to the list of storms for this long at most. */
 const STORMS_FIRST_MS = 1_500;
+
+declare global {
+  interface Window {
+    /** The newest scan's first tiles, by their addresses. */
+    __scan?: Record<string, HTMLImageElement>;
+    /** The land's, by their paths (own-map-protocol). */
+    __land?: Record<string, Promise<ArrayBuffer | null>>;
+  }
+}
 
 type LayerOf = "land" | "scan" | "warnings";
 interface Loaded<T> {
@@ -82,7 +93,7 @@ export class OpeningPicture {
   private readonly canvas = {} as Record<LayerOf, HTMLCanvasElement>;
   private readonly started = performance.now();
   private readonly stop = new AbortController();
-  private tiles: { land: Loaded<Map<string, Shape[]>>; scan: Loaded<HTMLImageElement | HTMLCanvasElement> } = { land: nothing(), scan: nothing() };
+  private tiles: { land: Loaded<() => Map<string, Shape[]>>; scan: Loaded<HTMLImageElement | HTMLCanvasElement> } = { land: nothing(), scan: nothing() };
   private readonly gone = new Set<LayerOf>();
   /** The view each part was last drawn for. */
   private readonly at: Partial<Record<LayerOf, FlatView>> = {};
@@ -99,11 +110,11 @@ export class OpeningPicture {
 
   /**
    * `onScan` once the scan is on screen here, or won't be: until then the map keeps its own back, or its tiles would come
-   * one by one all the same. `onGone` once the scan is the map's: the loop may run. `onEnd` once everything is.
+   * one by one all the same. `onWait` when some of it is missing on the map, and when it no longer is. `onGone` once the scan is the map's: the loop may run. `onEnd` once everything is.
    */
   constructor(
     private readonly map: MlMap,
-    private readonly o: { reduced: boolean; onScan: () => void; onGone: () => void; onEnd: () => void },
+    private readonly o: { reduced: boolean; onScan: () => void; onWait: (missing: boolean) => void; onGone: () => void; onEnd: () => void },
   ) {
     for (const part of ["land", "scan", "warnings"] as const) {
       const c = (this.canvas[part] = document.createElement("canvas"));
@@ -119,10 +130,11 @@ export class OpeningPicture {
     const id = setInterval(() => this.look(false), 250);
     this.stop.signal.addEventListener("abort", () => clearInterval(id));
     this.turned();
+    this.wait();
   }
 
   private landFrom = 0;
-  /** Their list is still on its way (`coming`): it's small, and a rotation on the map matters more than the land under it. */
+  /** Their list is still on its way (`coming`): it's small, and a rotation on the map matters more than the land under it. (Not when the head's script has got the land already.) */
   setStorms(coming: boolean) {
     this.landFrom = coming ? performance.now() + STORMS_FIRST_MS : 0;
     if (coming) this.later(STORMS_FIRST_MS, this.load);
@@ -173,7 +185,9 @@ export class OpeningPicture {
     this.so.warnings = null;
     if (this.areas) this.show("warnings");
     this.drawWarnings();
-    this.drawScan(); // it may have waited for them
+    // They may have waited for them.
+    if (this.areas) this.drawLand();
+    this.drawScan();
   }
 
   /** The triangles of rotating storms. The map has them under this scan: without them here they'd be gone while it stands. Null: the map shows none. */
@@ -194,6 +208,7 @@ export class OpeningPicture {
     this.map.off("resize", this.resized);
     this.map.off("render", this.painted);
     for (const c of Object.values(this.canvas)) c.remove();
+    this.wait();
     this.fill();
     // Taken away before the map had its style: it gets its ground with it.
     if (this.background) this.map.once("style.load", () => this.fill());
@@ -218,7 +233,7 @@ export class OpeningPicture {
     // The map opens wide and goes to the warning a moment later: what was asked for the view it has left would only keep a slow line busy.
     if (this.frame) this.dropOthers(this.tiles.scan, new Set((scanTiles(this.frame, v) ?? []).map((t) => t.url)));
     if (this.style) this.dropOthers(this.tiles.land, new Set(tilesOn(v, landZoom(v.zoom, this.style.maxzoom)).map((t) => `${t.z}/${t.x}/${t.y}`)));
-    if (this.style && !this.gone.has("land") && performance.now() >= this.landFrom) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, (stop) => this.fetch(stop, withBasemapKey(fill(this.style!.url, t), process.env.NEXT_PUBLIC_CARTO_KEY)).then((r) => r && this.land(r)), this.drawLand);
+    if (this.style && !this.gone.has("land") && (performance.now() >= this.landFrom || window.__land)) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, (stop) => this.fetch(stop, withBasemapKey(fill(this.style!.url, t), process.env.NEXT_PUBLIC_CARTO_KEY)).then((r) => r && this.land(r)), this.drawLand);
     // Those the scan can't show without first (`needed`): a slow line brings one after the other.
     if (this.frame && !this.gone.has("scan")) for (const t of (scanTiles(this.frame, v) ?? []).sort((a, b) => Number(this.needed(b, v)) - Number(this.needed(a, v)))) void this.get(this.tiles.scan, t.url, (stop) => this.scanTile(t.url, stop, this.asMap?.safe), this.drawScan);
     this.drawLand();
@@ -236,7 +251,12 @@ export class OpeningPicture {
       }
   }
 
-  private readonly fetch = (stop: AbortSignal, url: string) => fetch(url, { signal: stop }).then((r) => (r.ok ? r : null));
+  /** Our own map's tiles have an address only the map knows how to read. */
+  private readonly fetch = async (stop: AbortSignal, url: string) => {
+    if (url.startsWith("own-map:")) return (await loadOwnMap()).ownTile(url, stop);
+    const r = await fetch(url, { signal: stop });
+    return r.ok ? r.arrayBuffer() : null;
+  };
 
   private async get<T>(into: Loaded<T>, key: string, ask: (stop: AbortSignal) => Promise<T | null>, draw: () => void) {
     if (into.data.has(key)) return;
@@ -261,15 +281,23 @@ export class OpeningPicture {
     return safe ? repaint(tile, url) : tile;
   }
 
-  private async land(r: Response): Promise<Map<string, Shape[]>> {
-    const tile = new VectorTile(new PbfReader(await r.arrayBuffer()));
-    const out = new Map<string, Shape[]>();
-    for (const name of new Set(this.style!.layers.map((l) => l["source-layer"]!))) {
-      const from = tile.layers[name];
-      if (from) out.set(name, Array.from({ length: from.length }, (_, i) => shapeOf(from.feature(i))));
-    }
-    return out;
+  /** Taken apart when it's drawn, which can be a while after it came. */
+  private land(data: ArrayBuffer): () => Map<string, Shape[]> {
+    let out: Map<string, Shape[]> | null = null;
+    return () => {
+      if (out) return out;
+      const tile = new VectorTile(new PbfReader(data));
+      out = new Map<string, Shape[]>();
+      for (const name of new Set(this.style!.layers.map((l) => l["source-layer"]!))) {
+        const from = tile.layers[name];
+        if (from) out.set(name, Array.from({ length: from.length }, (_, i) => shapeOf(from.feature(i))));
+      }
+      return out;
+    };
   }
+
+  /** How long the rest still waits for the warnings, ms. */
+  private firstWarnings = () => (this.areas ? 0 : this.started + WARNINGS_FIRST_MS - performance.now());
 
   // ── Drawing ───────────────────────────────────────────────────────────────
 
@@ -292,25 +320,43 @@ export class OpeningPicture {
     this.load();
   };
 
+  /** The land's tiles that are in the picture, and for which view. */
+  private laid: { view: FlatView; style: object; dpr: number; tiles: Set<string> } | null = null;
   private readonly drawLand = () => {
+    // Drawing it takes a slow phone a quarter of a second, and nothing keeps the warnings waiting.
+    const wait = this.firstWarnings();
+    if (wait > 0) return this.later(wait, this.drawLand);
     const v = this.view();
     // The map has its own by now.
     if (!this.gone.has("land") && this.style && (this.shown.has("land") || this.so.land == null)) {
       const tiles = tilesOn(v, landZoom(v.zoom, this.style.maxzoom)).map((t) => ({ t, got: this.tiles.land.data.get(`${t.z}/${t.x}/${t.y}`) }));
       if (this.ready(tiles, this.tiles.land.asked, this.drawLand)) {
-        const ctx = this.begin("land", v);
-        ctx.fillStyle = this.style.ground;
-        ctx.fillRect(0, 0, v.width, v.height);
-        for (const layer of this.style.layers)
-          for (const { t, got } of tiles) {
-            const shapes = got?.get(layer["source-layer"]!);
+        // On a large window with a slow processor all of it takes half a second: with each tile that comes, only that one is added.
+        let ctx = this.canvas.land.getContext("2d")!;
+        if (!this.laid || this.laid.style !== this.style || this.laid.dpr !== window.devicePixelRatio || !sameView(this.laid.view, v)) {
+          ctx = this.begin("land", v);
+          ctx.fillStyle = this.style.ground;
+          ctx.fillRect(0, 0, v.width, v.height);
+          this.laid = { view: v, style: this.style, dpr: window.devicePixelRatio, tiles: new Set() };
+        }
+        for (const { t, got } of tiles) {
+          // Zoomed far out on a large window the same tile stands in several places.
+          const key = `${t.z}/${t.x}/${t.y}/${Math.round(t.left)}`;
+          if (!got || this.laid.tiles.has(key)) continue;
+          this.laid.tiles.add(key);
+          // Nothing of a tile reaches past its square: the others stay as they are.
+          ctx.save();
+          clip(ctx, t);
+          for (const layer of this.style.layers) {
+            const shapes = got().get(layer["source-layer"]!);
             if (!shapes) continue;
             ctx.save();
-            clip(ctx, t);
             // A tile's shapes are in its own units: their points are laid out here, widths stay in px.
             paintLayer(ctx, layer, shapes.map((s) => ({ ...s, trace: (c) => s.trace(moved(c, t)) })), v.zoom);
             ctx.restore();
           }
+          ctx.restore();
+        }
         this.show("land");
         this.drawScan();
       }
@@ -324,15 +370,21 @@ export class OpeningPicture {
     const tiles = (scanTiles(this.frame, v) ?? []).map((t) => ({ t, got: data.get(t.url), over: failed.has(t.url) }));
     if (!this.shown.has("scan")) {
       // Not made of tiles, none here, or none to be had: that's between the map and its server.
-      if (tiles.every((x) => x.over)) return this.leave("scan");
-      const wait = this.areas ? 0 : this.started + WARNINGS_FIRST_MS - performance.now();
+      if (tiles.every((x) => x.over)) {
+        this.none = true;
+        this.wait();
+        return this.leave("scan");
+      }
+      const wait = this.firstWarnings();
       if (wait > 0) return this.later(wait, this.drawScan);
-      // Over land, or it would hang in nothing.
-      if (!this.shown.has("land") && this.so.land == null) return;
-      const in_ = tiles.map((x) => ({ got: x.got || x.over }));
-      if (!this.ready(in_, this.tiles.scan.asked, this.drawScan)) return;
-      // Under a warning a missing tile reads as dry weather.
-      if (tiles.some((x) => !x.got && !x.over && this.needed(x.t, v))) return;
+      // In one piece, and over land. On a slow line that takes many seconds: then what's there shows as it comes, and
+      // the map says that some is missing (`onWait`), or a gap under a warning would read as dry weather.
+      const some = tiles.some((x) => x.got);
+      const late = some && performance.now() - this.tiles.scan.asked >= TOGETHER_MS;
+      if (!late && ((!this.shown.has("land") && this.so.land == null) || !tiles.every((x) => x.got || x.over))) {
+        if (some) this.later(this.tiles.scan.asked + TOGETHER_MS - performance.now(), this.drawScan);
+        return;
+      }
     }
     // The view has come to rest somewhere else, at another zoom mostly: the rain stays, stretched, until its new tiles are in. It mustn't go out in between.
     const other = !tiles.some((x) => this.on.has(x.t.url));
@@ -360,7 +412,18 @@ export class OpeningPicture {
     ctx.globalAlpha = 1;
     if (coming) this.later(16, this.drawScan);
     this.show("scan", this.opacity);
+    this.wait();
   };
+  /** Tells whether some of the scan is missing on the map (`onWait`). */
+  private wait() {
+    const has = this.stop.signal.aborted || this.so.scan != null || (this.shown.has("scan") && !this.gone.has("scan") && !this.tiles.scan.coming.size) || this.none;
+    if (has !== this.waiting) return;
+    this.waiting = !has;
+    this.o.onWait(this.waiting);
+  }
+  private waiting = false;
+  /** There's no scan to be had here. */
+  private none = false;
   /** The tiles that are drawn, and since when others are waited for. */
   private on = new Set<string>();
   private changed: number | null = null;
@@ -471,6 +534,7 @@ export class OpeningPicture {
       // Those in view go to the map first; the rest of the country keeps its source busy for a while (use-geojson-source).
       if (so.warnings == null && this.areas && (!this.outlined || drawn(WARNINGS_SRC)) && this.hasTriangles()) so.warnings = now;
     }
+    this.wait();
     const goes = (part: LayerOf) => partGoes(part, now, so.styled, so[part], painted);
     if (goes("land")) this.leave("land");
     if (goes("scan")) this.leave("scan");
@@ -527,6 +591,8 @@ export class OpeningPicture {
 
 const fill = (url: string, t: Tile) => url.replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
 
+const sameView = (a: FlatView, b: FlatView) => a.zoom === b.zoom && a.scale === b.scale && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
 /** A tile's square on whole pixels, so that two next to each other leave no line between them. */
 function rect(t: Tile): [number, number, number, number] {
   const dpr = window.devicePixelRatio || 1;
@@ -555,6 +621,9 @@ const moved = (c: Pen, t: Tile): Pen => ({
  */
 const picture = (url: string, stop: AbortSignal) =>
   new Promise<HTMLImageElement>((ok, no) => {
+    // The head's script has asked for the first ones (lib/opening-boot): one that's in needs no turn at all.
+    const early = window.__scan?.[url];
+    if (early?.complete && early.naturalWidth) return ok(early);
     const img = new Image();
     img.crossOrigin = "anonymous"; // the map finds it in the browser's cache, and asks like that
     img.fetchPriority = "high";
@@ -566,7 +635,7 @@ const picture = (url: string, stop: AbortSignal) =>
 
 /** One in the colour-blind safe colours, as the map gets it (lib/radar/recolor-client). */
 async function repaint(image: HTMLImageElement, url: string): Promise<HTMLCanvasElement> {
-  const { recolor, scaleOf } = await import("@/lib/radar/recolor");
+  const { recolor } = await import("@/lib/radar/recolor");
   const c = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight });
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(image, 0, 0);

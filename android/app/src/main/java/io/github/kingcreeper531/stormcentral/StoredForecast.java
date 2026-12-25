@@ -5,8 +5,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -117,7 +119,10 @@ final class StoredForecast {
         for (int i = 0; allDays != null && i < allDays.length() && days.length() < DAYS; i++) {
             JSONObject d = allDays.optJSONObject(i);
             if (d == null || d.optString("date").compareTo(date) < 0) continue;
-            days.put(copy(d, "date", "code", "hiC", "loC"));
+            JSONObject day = copy(d, "date", "code", "hiC", "loC");
+            JSONObject left = date.equals(d.optString("date")) ? left(f, now) : null;
+            if (left != null) day.put("code", left.optInt("code"));
+            days.put(day);
         }
         JSONArray hours = new JSONArray();
         JSONArray allHours = f.optJSONArray("hours");
@@ -184,6 +189,225 @@ final class StoredForecast {
         return out;
     }
 
+    /** What the rest of today is called where that isn't the day's name any more: snow, once the morning's rain is over (DayLeft in lib/stored-forecast.ts). */
+    private static JSONObject left(JSONObject f, long now) {
+        JSONArray hours = f.optJSONArray("hours");
+        for (int i = 0; hours != null && i < hours.length(); i++) {
+            JSONObject h = hours.optJSONObject(i);
+            long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
+            if (at != IsoTime.NONE && at <= now && now < at + HOUR) return h.optJSONObject("left");
+        }
+        return null;
+    }
+
+    private static boolean isIce(int code) {
+        return code == 56 || code == 57 || code == 66 || code == 67;
+    }
+
+    private static boolean isSnow(int code) {
+        return (code >= 71 && code <= 77) || code == 85 || code == 86;
+    }
+
+    /** One of a day's hours still to come, for a forecast of our own. */
+    static final class Hour {
+        /** When it begins (ms). */
+        final long at;
+        /** WMO weather code, or -1 when unknown. */
+        final int code;
+        /** %, mm and cm. */
+        final double chance;
+        final double mm;
+        final double cm;
+        private String kind;
+
+        Hour(long at, int code, double chance, double mm, double cm) {
+            this.at = at;
+            this.code = code;
+            this.chance = Double.isNaN(chance) ? 100 : chance;
+            this.mm = Double.isNaN(mm) ? 0 : mm;
+            this.cm = Double.isNaN(cm) ? 0 : cm;
+        }
+    }
+
+    /** From this chance (%) on an hour is likely (lib/day-code.ts). */
+    private static final int LIKELY = 50;
+
+    /**
+     * Ice or thunder that's likely in no hour of the day; rain between the thunder doesn't make it so (dayCourse in
+     * lib/day-course.ts). The page adds the hours up as its own chance does; the chance beside these words is the largest hour's.
+     */
+    private static boolean maybe(String kind, List<Hour> wet) {
+        if (!"ice".equals(kind) && !"storm".equals(kind)) return false;
+        for (Hour h : wet) if (kind.equals(h.kind) && h.chance >= LIKELY && ("ice".equals(kind) || h.code >= 95)) return false;
+        return true;
+    }
+
+    private static boolean isHeavySnow(int code) {
+        return code == 75 || code == 86;
+    }
+
+    /** Those of the hours with rain or snow, each with its kind (wetHours in lib/day-code.ts). With one unknown: none, unless there's ice or thunder in the others. */
+    private static List<Hour> wet(List<Hour> left) {
+        List<Hour> wet = new ArrayList<>();
+        long thunder = IsoTime.NONE;
+        boolean likely = false;
+        boolean known = true;
+        boolean danger = false;
+        // An hour or two of ice at under 10% aren't told (slightIce in lib/day-chance.ts).
+        int slight = 0;
+        for (Hour h : left) if (isIce(h.code) && h.chance < 10) slight++;
+        for (Hour h : left) {
+            known &= h.code >= 0;
+            if (h.code < WET_CODE || (slight <= 2 && isIce(h.code) && h.chance < 10)) continue;
+            h.kind = h.code >= 95 ? "storm" : isIce(h.code) ? "ice" : isSnow(h.code) ? "snow" : h.code == 68 ? "mix" : "rain";
+            // Rain so soon after thunder is still the thunderstorms', but not likely rain after unlikely thunder.
+            boolean near = thunder != IsoTime.NONE && h.at - thunder <= 3 * HOUR;
+            if ("rain".equals(h.kind) && near && (likely || h.chance < LIKELY)) h.kind = "storm";
+            if (h.code >= 95) likely = h.chance >= LIKELY || (near && likely);
+            if ("storm".equals(h.kind)) thunder = h.at;
+            danger |= "storm".equals(h.kind) || ("ice".equals(h.kind) && h.chance >= 20);
+            wet.add(h);
+        }
+        return known || danger ? wet : new ArrayList<>();
+    }
+
+    /** What gives these hours their name (mainOf in lib/day-code.ts). */
+    private static String main(List<Hour> wet) {
+        double chance = 0;
+        double mm = 0;
+        double cm = 0;
+        double iceChance = 0;
+        double snowChance = 0;
+        int heavy = 0;
+        boolean storm = false;
+        boolean ice = true;
+        for (Hour h : wet) {
+            chance += h.chance;
+            mm += h.mm;
+            if ("snow".equals(h.kind)) cm += h.cm;
+            if (isHeavySnow(h.code)) heavy++;
+            storm |= "storm".equals(h.kind);
+            ice &= "ice".equals(h.kind);
+            if ("ice".equals(h.kind)) iceChance += h.chance;
+            if ("snow".equals(h.kind)) snowChance += h.chance;
+        }
+        if (ice) return "ice";
+        boolean much = cm >= 5 || heavy >= 3;
+        double rain = 0;
+        double snow = 0;
+        double mix = 0;
+        for (Hour h : wet) {
+            if ("ice".equals(h.kind) && h.chance >= 20 && (!much || h.code != 56 || iceChance > snowChance)) return "ice";
+            double share = h.chance / (chance > 0 ? chance : 1) + h.mm / (mm > 0 ? mm : 1);
+            if ("rain".equals(h.kind)) rain += share;
+            else if ("snow".equals(h.kind)) snow += share;
+            else if ("mix".equals(h.kind)) mix += share;
+        }
+        if (storm) return "storm";
+        if (much) return "snow";
+        return mix > Math.max(rain, snow) ? "mix" : snow > rain ? "snow" : "rain";
+    }
+
+    /** Heavy snow goes before snow showers, whose code is higher. */
+    private static int rank(int code) {
+        return code + (isHeavySnow(code) ? 20 : 0);
+    }
+
+    /** Heavy freezing rain, heavy snow, and thunderstorms with hail (isWorst in lib/day-course.ts). */
+    private static boolean isWorst(int code) {
+        return code == 67 || isHeavySnow(code) || code == 96 || code == 99;
+    }
+
+    /**
+     * A day's code from its hours still to come, for a forecast of our own: Open-Meteo's is the highest hour's, and one hour
+     * of snow makes a day of rain "Snow". By the page's rules (lib/day-code.ts). {@code own}: the day's, for one whose hours
+     * aren't known.
+     */
+    static int dayCode(int own, List<Hour> left) {
+        List<Hour> wet = wet(left);
+        String main = main(wet);
+        int code = -1;
+        for (Hour h : wet) if (main.equals(h.kind) && (code < 0 || rank(h.code) > rank(code))) code = h.code;
+        if (code >= 0 || left.isEmpty()) return code >= 0 ? code : own;
+        // An hour or two of ice at under 10% among dry ones don't name the day either.
+        int ice = -1;
+        for (Hour h : left) {
+            if (h.code < 0) return own;
+            if (isIce(h.code)) ice = Math.max(ice, h.code);
+            else code = Math.max(code, h.code);
+        }
+        return code >= 0 ? code : ice;
+    }
+
+    /** The day's code, what falls and what comes after what, from its hours (dayCourse in lib/day-course.ts). After the high is known. */
+    static void course(Today t, int own, List<Hour> left, long offsetSeconds, long now) {
+        t.code = dayCode(own, left);
+        List<Hour> wet = wet(left);
+        String main = main(wet);
+        List<Hour> real = new ArrayList<>();
+        for (Hour h : wet) if (told(h.kind, main, wet)) real.add(h);
+        List<List<Hour>> runs = together(real);
+        // An hour of rain right before the thunder is the storm's own.
+        for (int i = runs.size() - 2; i >= 0; i--) {
+            Hour first = runs.get(i).get(0);
+            Hour next = runs.get(i + 1).get(0);
+            if (runs.get(i).size() == 1 && "rain".equals(first.kind) && (first.chance < LIKELY || !maybe("storm", wet)) && "storm".equals(next.kind) && next.at - first.at == HOUR) runs.remove(i);
+        }
+        t.runs = new String[runs.size()];
+        t.runHours = new int[runs.size()];
+        t.runHeavy = new int[runs.size()];
+        t.runFaint = new boolean[runs.size()];
+        t.runMaybe = new boolean[runs.size()];
+        t.runLater = new boolean[runs.size()];
+        double mm = 0;
+        double cm = 0;
+        for (Hour h : left) {
+            mm += h.mm;
+            cm += h.cm;
+        }
+        // Where the code names nothing the amounts do, however unlikely: "Little chance of snow".
+        String falls = t.code < WET_CODE && cm / 0.7 > 0.2 * mm ? "snow" : falls(t.code, t.hiC);
+        boolean rain = falls.startsWith("rain");
+        boolean snow = falls.endsWith("snow");
+        boolean ice = "freezing rain".equals(falls);
+        for (int i = 0; i < t.runs.length; i++) {
+            String kind = runs.get(i).get(0).kind;
+            t.runs[i] = kind;
+            t.runMaybe[i] = maybe(kind, wet);
+            t.runLater[i] = runs.get(i).get(0).at - now > HOUR;
+            t.runHours[i] = clockHour(runs.get(i).get(0).at, offsetSeconds);
+            t.runHeavy[i] = -1;
+            for (Hour h : runs.get(i)) if (t.runHeavy[i] < 0 && isWorst(h.code)) t.runHeavy[i] = clockHour(h.at, offsetSeconds);
+            rain |= "rain".equals(kind) || "storm".equals(kind) || "mix".equals(kind);
+            snow |= "snow".equals(kind) || "mix".equals(kind);
+            ice |= "ice".equals(kind);
+        }
+        // As dayFalls in lib/weather/day-rain.ts: the chance is for all of it.
+        t.what = rain && snow ? (ice ? "rain, snow or freezing rain" : "rain or snow") : !ice ? falls : rain ? "rain or freezing rain" : snow ? "snow or freezing rain" : falls;
+    }
+
+    /** Whether what falls is worth a word: not a single unlikely hour, unless it's a danger. */
+    private static boolean told(String kind, String main, List<Hour> wet) {
+        if (kind.equals(main) || "storm".equals(kind) || "ice".equals(kind)) return true;
+        int n = 0;
+        for (Hour h : wet) {
+            if (!kind.equals(h.kind)) continue;
+            n++;
+            if (h.chance >= LIKELY || ("snow".equals(kind) && h.cm >= 1) || isHeavySnow(h.code)) return true;
+        }
+        return n > 1;
+    }
+
+    /** Hours of the same after one another. */
+    private static List<List<Hour>> together(List<Hour> wet) {
+        List<List<Hour>> runs = new ArrayList<>();
+        for (Hour h : wet) {
+            if (runs.isEmpty() || !runs.get(runs.size() - 1).get(0).kind.equals(h.kind)) runs.add(new ArrayList<>());
+            runs.get(runs.size() - 1).add(h);
+        }
+        return runs;
+    }
+
     /** What the morning briefing says about today. */
     static final class Today {
         /** WMO weather code, or -1. */
@@ -197,6 +421,32 @@ final class StoredForecast {
         int pop = -1;
         /** The place's clock hour rain is likeliest, of those still ahead today; -1 when unknown. */
         int rainHour = -1;
+        /** What falls: "rain", "snow", "freezing rain" or some of them, "rain or snow" (lib/weather/day-rain.ts). */
+        String what = "rain";
+        /** The forecast has an amount or thunder, however small the chance. */
+        boolean wet;
+        /** From which chance (%) on a figure is said. */
+        int some = SOME_CHANCE;
+        /** What comes one after the other, "rain", "snow", "ice" or "storm", where that changes; and the place's clock hours it begins at. */
+        String[] runs = {};
+        int[] runHours = {};
+        /** The clock hour its worst begins at (heavy snow, heavy freezing rain, hail); -1 without any. */
+        int[] runHeavy = {};
+        /** Heavy snow with so small a chance that it's only "a chance of". */
+        boolean[] runFaint = {};
+        /** Ice or thunder without a likely hour: "possible". */
+        boolean[] runMaybe = {};
+        /** Begins more than an hour from now. */
+        boolean[] runLater = {};
+    }
+
+    /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
+    static String falls(int code, double hiC) {
+        if (code == 68) return "rain or snow";
+        if (isIce(code)) return "freezing rain";
+        if (isSnow(code)) return "snow";
+        if (code >= WET_CODE || Double.isNaN(hiC) || hiC > 2) return "rain";
+        return hiC <= 0 ? "snow" : "rain or snow";
     }
 
     static Today briefing(JSONObject f, long now) {
@@ -208,20 +458,55 @@ final class StoredForecast {
         t.loC = number(d, "loC");
         t.gustKmh = number(d, "gust") * 3.6;
         t.uv = number(d, "uv");
+        t.what = d.optString("what", "rain");
+        t.wet = d.optBoolean("wet");
+        t.some = f.optInt("some", SOME_CHANCE);
+        JSONObject left = left(f, now);
+        if (left != null) {
+            t.code = left.optInt("code", t.code);
+            t.what = left.optString("what", t.what);
+        }
+        JSONArray runs = (left != null ? left : d).optJSONArray("runs");
+        if (runs != null) {
+            t.runs = new String[runs.length()];
+            t.runHours = new int[runs.length()];
+            t.runHeavy = new int[runs.length()];
+            t.runFaint = new boolean[runs.length()];
+            t.runMaybe = new boolean[runs.length()];
+            t.runLater = new boolean[runs.length()];
+            for (int i = 0; i < t.runs.length; i++) {
+                JSONObject r = runs.optJSONObject(i);
+                t.runs[i] = r == null ? "" : r.optString("kind");
+                t.runFaint[i] = r != null && r.optBoolean("faint");
+                t.runMaybe[i] = r != null && r.optBoolean("maybe");
+                t.runLater[i] = r != null && r.optLong("at") - now > HOUR;
+                t.runHeavy[i] = r == null || !r.has("heavy") ? -1 : clockHour(r.optLong("heavy"), f.optLong("utcOffsetSeconds", 0));
+                t.runHours[i] = r == null ? 0 : clockHour(r.optLong("at"), f.optLong("utcOffsetSeconds", 0));
+            }
+        }
         double pop = number(d, "pop");
         t.pop = Double.isNaN(pop) ? -1 : (int) Math.round(pop);
         String date = dateAt(f, now);
         double best = -1;
         double rest = Double.NaN;
         int ahead = -1;
+        int slight = 0;
+        int ice = -1;
+        boolean known = true;
         JSONArray hours = f.optJSONArray("hours");
         for (int i = 0; hours != null && i < hours.length(); i++) {
             JSONObject h = hours.optJSONObject(i);
             long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
             if (at == IsoTime.NONE || at + HOUR <= now || !date.equals(dateAt(f, at))) continue;
             if (at <= now) rest = number(h, "rest");
-            if (!h.isNull("code")) ahead = Math.max(ahead, h.optInt("code", -1));
             double p = number(h, "pop");
+            int code = h.optInt("code", -1);
+            known &= code >= 0;
+            // An hour or two of ice at under 10% don't name the day (slightIce in lib/day-chance.ts).
+            if (isIce(code) && p < 10) {
+                slight++;
+                ice = Math.max(ice, code);
+            } else ahead = Math.max(ahead, code);
             // The Weather Service's chances are for blocks of hours: none is the likeliest.
             if (f.optBoolean("nws") || !(p > best)) continue;
             best = p;
@@ -230,8 +515,9 @@ final class StoredForecast {
         // Stored hours ago, the day's own chance counts rain that is over by now.
         if (!Double.isNaN(rest)) {
             t.pop = (int) Math.round(rest);
+            if (slight > 2) ahead = Math.max(ahead, ice);
             // Rain that's over goes with its chance (lib/day-chance.ts, withDayChances).
-            if (t.pop < SOME_CHANCE && t.code >= WET_CODE && ahead >= 0) t.code = ahead;
+            if (t.pop < t.some && t.code >= WET_CODE && ahead >= 0 && known) t.code = ahead;
         }
         return t;
     }

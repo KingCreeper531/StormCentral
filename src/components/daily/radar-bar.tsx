@@ -21,7 +21,7 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: PlaceZone) 
   return {
     none,
     time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : loop.unavailable === "offline" ? t("No connection for the radar") : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
-    age: frame ? `${agoInText(frame.time, now, t)}${loop.offline ? `, ${t("no connection")}` : ""}` : null,
+    age: frame && loop.going >= 0 && !loop.goingFailed ? t("Loading radar") : frame ? `${agoInText(frame.time, now, t)}${loop.offline ? `, ${t("no connection")}` : ""}` : null,
     source: none ? null : loop.canada && loop.sourceLabel ? t("NOAA and Environment Canada") : loop.area === "conus" && !loop.sourceLabel ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };
 }
@@ -107,9 +107,9 @@ export function OpenRadar({ onOpen, className }: { onOpen: () => void; className
     <button
       type="button"
       onClick={onOpen}
-      className={cn("inline-flex h-[2.125rem] shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] border border-line-strong px-[0.8125rem] text-[0.84375rem] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-3", className)}
+      className={cn("inline-flex h-[2.125rem] shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] border border-line-strong px-[0.8125rem] text-[0.84375rem] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-3 max-[12rem]:px-2", className)}
     >
-      <Maximize2 className="size-[0.9375rem]" aria-hidden />
+      <Maximize2 className="size-[0.9375rem] max-[12rem]:hidden" aria-hidden />
       {t("Open radar")}
     </button>
   );

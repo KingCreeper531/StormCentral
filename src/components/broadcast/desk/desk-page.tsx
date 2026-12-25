@@ -24,6 +24,7 @@ import { canOpenPicture, endPicture, fullScreenPicture, isThere, usePicture } fr
 import { Ask, AskEnd } from "../questions";
 import { SamplePicture } from "../sample-picture";
 import { useSaveScene } from "../scene-controls";
+import { SickRadarOnAir } from "../sick-on-air";
 import { AirMap, AirStudio, useDarkMap, useStudio, useStudioMaybe } from "../studio";
 import { LinkedMap, useDeskLink } from "../use-air-link";
 import { useAirKeys } from "../use-air-keys";
@@ -105,7 +106,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
   const satellite = useAppStore((s) => s.radar.satelliteMap);
   const dark = useDarkMap(satellite);
   const [exporting, setExporting] = useState(false);
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const setup = tab === "setup" || !canOpenPicture();
   const leave = () => (since == null ? router.push("/?mode=severe") : ask("leave"));
   // Back and closing this tab leave a picture on air without its controls. Where both share one window, that one asks (broadcast-page.tsx).
@@ -166,6 +167,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
                 </div>
               )}
             </div>
+            <SickRadarOnAir />
             {setup && satellite && <p className="note">{t("Satellite pictures only show under Right now. The samples have a dark map.")}</p>}
             {setup ? <SetupFoot dark={dark} wide={wide} /> : <RunFoot />}
             {setup && !wide && !upright && vertical}

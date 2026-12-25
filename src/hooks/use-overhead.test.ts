@@ -1,0 +1,489 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Reading } from "@/components/radar/radar-reading";
+import { useDoubt } from "@/components/daily/stage";
+import { lookAtClock } from "@/lib/device-clock";
+import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
+import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
+import { useAppStore } from "@/store/app-store";
+import { qk } from "./queries";
+import { barePage } from "./test-page";
+import { useOpening, type OpeningModel } from "./use-opening";
+import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
+
+const said = vi.hoisted(() => ({ now: null as ReadingSaid | null }));
+vi.mock("./use-radar-reading", () => ({ useRadarReading: () => said.now }));
+vi.mock("@/components/radar/loop-context", () => ({ useLoop: () => ({ loop: {} }) }));
+
+const MIN = 60_000;
+const NOW = Date.parse("2026-12-24T20:00:00Z");
+const HERE = useAppStore.getState().location;
+const AWAY = { ...HERE, lat: HERE.lat + 1 };
+const NO_STORM = { place: HERE, say: { now: NOW }, tracks: [], unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  setClock(0, true);
+});
+afterEach(() => {
+  setClock(0, true);
+  setSurelyPast(null);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  for (const place of [HERE, AWAY]) {
+    lookAtStorms(place, [], NOW, NOW);
+    setOverhead(place, 0);
+  }
+});
+
+/** Daily at these minutes after `NOW`, with the storms the tracking has then: until how many minutes after `NOW` nothing dry is said, or null. */
+function daily() {
+  const root = createRoot(barePage());
+  let until: number | null = null;
+  const Page = ({ m }: { m: OpeningModel }) => ((until = useDoubt(m)), null);
+  const at = async (minutes: number, storms: { at: number; from?: string }[], place = HERE, trackStatus = "ready") => {
+    const tracks = storms.map((s) => ({ from: "arriving", ...s, at: NOW + s.at * MIN }));
+    const m = { place, trackStatus, tracksAsOf: trackStatus === "ready" ? NOW + minutes * MIN : 0, say: { now: NOW + minutes * MIN }, tracks, unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+    await act(async () => root.render(createElement(Page, { m })));
+    return until === null ? null : (until - NOW) / MIN;
+  };
+  return { at, close: () => act(async () => root.unmount()) };
+}
+
+it("a storm that has arrived counts for an hour after it left the tracking", async () => {
+  const { at, close } = daily();
+  expect(await at(0, [{ at: 24 }])).toBe(84);
+  expect(await at(23, [{ at: 24 }])).toBe(84);
+  expect(await at(26, [])).toBe(84);
+  expect(await at(30, [], AWAY)).toBeNull();
+  expect(await at(83, [])).toBe(84);
+  expect(await at(85, [])).toBeNull();
+  await close();
+});
+
+it("one that arrived while the phone was asleep counts too, but not for another place", async () => {
+  const { at, close } = daily();
+  await at(0, [{ at: 16 }]);
+  await at(13, [{ at: 16 }]);
+  expect(await at(20, [], AWAY)).toBeNull();
+  await close();
+  const again = daily();
+  await again.at(0, [{ at: 16 }]);
+  await again.at(13, [{ at: 16 }]);
+  expect(await again.at(20, [])).toBe(76);
+  expect(await again.at(77, [])).toBeNull();
+  await again.close();
+});
+
+it("one that arrived while somebody was on Radar counts too, unless Radar read that nothing falls", async () => {
+  for (const [dry, until] of [[false, 76], [true, null]] as const) {
+    const before = daily();
+    await before.at(0, [{ at: 16 }]);
+    await before.close();
+    vi.setSystemTime(NOW + 18 * MIN);
+    if (dry) setOverhead(HERE, 0);
+    const after = daily();
+    expect(await after.at(20, [])).toBe(until);
+    await after.close();
+    vi.setSystemTime(NOW);
+    setOverhead(HERE, 0);
+  }
+});
+
+it("a look without an answer doesn't say that the storm has turned away, nor does a dry reading before its time", async () => {
+  const { at, close } = daily();
+  await at(0, [{ at: 40 }]);
+  // Nobody has taken back what the page said of it.
+  expect(await at(25, [], HERE, "failed")).toBe(100);
+  await act(async () => setOverhead(HERE, 0));
+  expect(await at(26, [], HERE, "loading")).toBe(100);
+  expect(await at(41, [], HERE, "failed")).toBe(100);
+  expect(await at(101, [], HERE, "failed")).toBeNull();
+  await close();
+  await act(async () => setOverhead(HERE, 0));
+  const again = daily();
+  await again.at(0, [{ at: 40 }]);
+  await again.at(25, []);
+  expect(await again.at(41, [], HERE, "failed")).toBeNull();
+  await again.close();
+});
+
+let tone = "";
+/** Daily with the storm tracking's own answers: until when nothing dry is said with this one, made then, or null. `wrong`: how many minutes the device's clock is fast, which nobody has said yet. */
+function dailyAsked(wrong = 0) {
+  vi.setSystemTime(NOW + wrong * MIN);
+  // Not the test's own jump in time.
+  lookAtClock();
+  setClock(0, !wrong);
+  const page = barePage();
+  Object.assign(document, { visibilityState: "visible" });
+  const client = new QueryClient();
+  const root = createRoot(page);
+  let seen: { m: OpeningModel; until: number | null } | undefined;
+  const Page = ({ estimate }: { estimate: boolean }) => {
+    const m = useOpening({ estimate });
+    seen = { m, until: useDoubt(m) };
+    return null;
+  };
+  const at = async (minutes: number, { storms, made, national, estimate = true }: { storms?: number[]; made?: number; national?: object[]; estimate?: boolean } = {}, place = useAppStore.getState().location) => {
+    const { lat, lon } = place;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + (minutes + wrong) * MIN - Date.now())));
+    await act(async () => {
+      useAppStore.setState({ location: place });
+      client.setQueryData(qk.localAlerts(place), { alerts: [], updated: "" });
+      if (storms) client.setQueryData(["stormEta", Math.round(lat * 100) / 100, Math.round(lon * 100) / 100], { storms: storms.map((x) => ({ id: "a", arrivesAt: NOW + x * MIN, level: 2, lat, lon: lon - 0.3, headingDeg: 90, speedKt: 30, tvs: null })), updated: new Date(NOW + (made ?? minutes) * MIN).toISOString() });
+      if (national) client.setQueryData(qk.nationalAlerts, { alerts: national, updated: new Date(NOW + minutes * MIN).toISOString() });
+      root.render(createElement(QueryClientProvider, { client }, createElement(Page, { estimate })));
+    });
+    tone = seen!.m.tone;
+    return [seen!.m.trackStatus, seen!.until && Math.floor((seen!.until - NOW) / MIN)];
+  };
+  return { at, close: () => act(async () => (root.unmount(), client.clear())) };
+}
+
+it("an old list without the storm, which the server gives out while its source fails, doesn't say that it has turned away; a new one does", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked();
+  expect(await at(13, { storms: [31], made: 13 })).toEqual(["ready", 91]);
+  expect(await at(25, { storms: [], made: 14 })).toEqual(["ready", 91]);
+  expect(await at(36, { storms: [], made: 14 })).toEqual(["ready", 91]);
+  await close();
+  const again = dailyAsked();
+  expect(await again.at(50, { storms: [70] })).toEqual(["ready", 130]);
+  expect(await again.at(52, { storms: [], made: 50 })).toEqual(["ready", 91]);
+  expect(await again.at(92, { storms: [] })).toEqual(["ready", null]);
+  await again.close();
+  useAppStore.setState({ location: HERE });
+});
+
+it("an old list's storm counts where nobody had a newer one; where another tab had, one it no longer has stays gone", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked();
+  await at(0, { storms: [] });
+  // From a server whose source fails.
+  expect(await at(15, { storms: [30], made: 4 })).toEqual(["ready", 90]);
+  expect(await at(32, { storms: [], made: 4 })).toEqual(["ready", 90]);
+  await at(100, { storms: [114] });
+  lookAtStorms(HERE, [], NOW + 103 * MIN, NOW + 103 * MIN);
+  for (const minutes of [104, 113]) await at(minutes);
+  expect(await at(116, { storms: [] })).toEqual(["ready", null]);
+  await close();
+  useAppStore.setState({ location: HERE });
+});
+
+it("a storm that isn't shown at the example's place is remembered there for its hour too", async () => {
+  const { at, close } = dailyAsked();
+  expect(await at(0, { storms: [16] })).toEqual(["ready", 76]);
+  for (const minutes of [18, 75]) expect(await at(minutes, { storms: [] }), `minute ${minutes}`).toEqual(["ready", 76]);
+  expect(await at(77, { storms: [] })).toEqual(["ready", null]);
+  await close();
+});
+
+it("the storm of a neighbour's Tornado Warning that heads for the example's place counts there, also when the tracking doesn't have it", async () => {
+  // The warned area ends 9 miles west of the place; the storm in it moves east at 40 knots.
+  const ring = [[-97.9, 35.1], [-97.6, 35.1], [-97.6, 35.35], [-97.9, 35.35], [-97.9, 35.1]];
+  const [sent, ends] = [-2, 40].map((minutes) => new Date(NOW + minutes * MIN).toISOString());
+  const warning = { id: "n", event: "Tornado Warning", headline: null, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent, effective: sent, expires: ends, ends, areaDesc: "", sender: "NWS", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 120, source: "nws", geometry: { type: "Polygon", coordinates: [ring] }, motion: { time: sent, headingDeg: 90, speedKt: 40, positions: [[-97.8, HERE.lat]] } };
+  const { at, close } = dailyAsked();
+  expect([await at(0, { storms: [], national: [warning] }), tone]).toEqual([["ready", 84], "frame"]);
+  // It has arrived, and the warning was cancelled.
+  expect(await at(26, { storms: [], national: [] })).toEqual(["ready", 84]);
+  await close();
+});
+
+it("customizing the page, which leaves the tracking out, doesn't say that the storm has turned away", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked();
+  expect(await at(0, { storms: [16] })).toEqual(["ready", 76]);
+  expect(await at(5, { estimate: false })).toEqual(["off", 76]);
+  expect(await at(25, { estimate: false })).toEqual(["off", 76]);
+  expect(await at(77, { estimate: false })).toEqual(["off", null]);
+  await close();
+  useAppStore.setState({ location: HERE });
+});
+
+it.each([30, 65])("on the road at %i mph the storm that arrives goes along, and where it was first seen keeps it too", async (mph) => {
+  const on = (minutes: number) => ({ ...HERE, source: "gps" as const, lat: HERE.lat + (minutes * mph) / 60 / 69 });
+  const { at, close } = dailyAsked();
+  // Past 0.1 degree from where it began, before and after it arrived.
+  for (let i = 0; i <= 26; i++) expect(await at(i, { storms: i <= 13 ? [13] : [] }, on(i)), `minute ${i}`).toEqual(["ready", 73]);
+  expect(await at(27, { storms: [] }, { ...HERE, source: "search" })).toEqual(["ready", 73]);
+  expect(await at(74, { storms: [] }, on(26))).toEqual(["ready", null]);
+  expect(await at(75, { storms: [] }, on(0))).toEqual(["ready", null]);
+  // One that turns away after a step is gone at once, also from where it was first seen.
+  expect(await at(80, { storms: [120] }, on(200))).toEqual(["ready", 180]);
+  expect(await at(81, { storms: [120] }, on(201))).toEqual(["ready", 180]);
+  expect(await at(82, { storms: [] }, on(202))).toEqual(["ready", null]);
+  await close();
+  useAppStore.setState({ location: HERE });
+});
+
+it.each([90, 300])("a clock %i minutes slow that nobody has put right yet doesn't take a storm that has arrived for one that has turned away", async (slow) => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked(-slow);
+  await at(0, { storms: [16, 50] });
+  expect(await at(20, { storms: [] })).toEqual(["ready", 76]);
+  setClock(slow * MIN, true);
+  expect(await at(30, { storms: [] })).toEqual(["ready", 76]);
+  expect(await at(77, { storms: [] })).toEqual(["ready", null]);
+  await close();
+  useAppStore.setState({ location: HERE });
+});
+
+it("a rain reading doesn't shorten the hour; one that nothing falls ends it", async () => {
+  const { at, close } = daily();
+  await at(0, [{ at: 0 }]);
+  await act(async () => setOverhead(HERE, NOW + 20 * MIN));
+  expect(await at(5, [])).toBe(60);
+  await act(async () => setOverhead(HERE, 0));
+  expect(await at(6, [])).toBeNull();
+  await close();
+});
+
+it("one that turned away or only passed by doesn't", async () => {
+  const { at, close } = daily();
+  expect(await at(0, [{ at: 24 }])).toBe(84);
+  expect(await at(10, [])).toBeNull();
+  expect(await at(20, [{ at: 21, from: "passing" }])).toBe(81);
+  expect(await at(23, [])).toBeNull();
+  await close();
+});
+
+it("goes by what Radar has just read over the place, until it reads that nothing falls or 15 minutes have gone", async () => {
+  const read = async (weather: Weather) => {
+    said.now = { text: weather, meaning: weather, weather };
+    const root = createRoot(barePage());
+    await act(async () => root.render(createElement(Reading, { archived: false, warned: false, model: NO_STORM })));
+    await act(async () => root.unmount());
+    const page = daily();
+    const [soon, later] = [await page.at(1, []), await page.at(16, [])];
+    await page.close();
+    return [soon, later];
+  };
+  for (const weather of ["rain", "snow", "mix", "storm"] as const) expect(await read(weather), weather).toEqual([15, null]);
+  for (const weather of ["dry", "soon", "ice", "unknown"] as const) {
+    setOverhead(HERE, 0);
+    expect(await read(weather), weather).toEqual([null, null]);
+  }
+  await read("rain");
+  expect(await read("dry")).toEqual([null, null]);
+});
+
+it("a look or a reading at another place leaves what's known of this one alone", async () => {
+  const { at, close } = daily();
+  // On its way: a glance at the other place, and Radar reading that nothing falls there.
+  expect(await at(0, [{ at: 16 }])).toBe(76);
+  expect(await at(5, [], AWAY)).toBeNull();
+  await act(async () => (vi.setSystemTime(NOW + 20 * MIN), setOverhead(AWAY, 0)));
+  expect(await at(25, [])).toBe(76);
+  // Arrived: the same, and a storm there has its own hour.
+  expect(await at(30, [{ at: 31 }], AWAY)).toBe(91);
+  expect(await at(35, [])).toBe(76);
+  await act(async () => setOverhead(AWAY, 0));
+  expect(await at(40, [])).toBe(76);
+  await act(async () => setOverhead(HERE, 0));
+  expect(await at(45, [])).toBeNull();
+  await close();
+});
+
+it("a look at one neighbouring place after the other leaves the storm where it is, and one that turned away is gone from all of them", async () => {
+  const [next, farther] = [0.08, 0.16].map((by) => ({ ...HERE, lat: HERE.lat + by }));
+  const { at, close } = daily();
+  await at(0, [{ at: 1 }, { at: 30 }]);
+  await at(5, [], next);
+  await at(6, [], farther);
+  expect(await at(7, [])).toBe(61);
+  await act(async () => (vi.setSystemTime(NOW + 8 * MIN), setOverhead(HERE, 0)));
+  expect(await at(9, [])).toBeNull();
+  expect(await at(10, [], next)).toBeNull();
+  await close();
+});
+
+describe("on the device", () => {
+  const kept = new Map<string, string>();
+  let full = false;
+  const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => (full ? (() => { throw new Error("full"); })() : void kept.set(k, v)), removeItem: (k: string) => void kept.delete(k) };
+  const KEY = "stormcentral:overhead";
+  beforeEach(() => {
+    kept.clear();
+    full = false;
+  });
+  type Page = typeof import("./use-overhead");
+  /** The app as it starts, or another tab: its modules have nothing in them yet. */
+  const start = async (): Promise<Page> => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", storage);
+    return await import("./use-overhead");
+  };
+  const NO_LIST = -1;
+  /** What is kept of storms and rain, apart from when a place's list was made. */
+  const left = () => (JSON.parse(kept.get(KEY)!) as { until: number; times: number[] }[]).filter((s) => s.until || s.times.length);
+  /** Daily's look with these storms, in a list made then, and until when nothing dry is said there after it. */
+  const look = async (page: Page, minutes: number, storms: number[] = [], { place = HERE, made = minutes, from = "arriving", wrong = 0 } = {}) => {
+    vi.setSystemTime(NOW + (minutes + wrong) * MIN);
+    const now = trueNow();
+    const root = createRoot(barePage());
+    vi.stubGlobal("localStorage", storage);
+    page.lookAtStorms(place, storms.map((at) => ({ at: NOW + at * MIN, from })), now, made === NO_LIST ? 0 : NOW + made * MIN);
+    let until = 0;
+    const Says = () => ((until = page.useOverhead(place, now)), null);
+    await act(async () => root.render(createElement(Says)));
+    await act(async () => root.unmount());
+    return until ? (until - NOW) / MIN : null;
+  };
+
+  it("a page loaded anew remembers what was here, and what was on its way, for an hour", async () => {
+    await look(await start(), 0, [16]);
+    // Loaded anew after it arrived, and once more within the hour.
+    expect(await look(await start(), 20)).toBe(76);
+    expect(await look(await start(), 60)).toBe(76);
+    // Then nothing is left of it on the device.
+    expect(await look(await start(), 77)).toBeNull();
+    expect(left()).toEqual([]);
+    // A look at another place in between doesn't clear it, nor does the other place get it.
+    await look(await start(), 79, [80]);
+    expect(await look(await start(), 85, [], { place: AWAY })).toBeNull();
+    expect(await look(await start(), 90)).toBe(140);
+  });
+
+  it("a page loaded anew knows of the one on its way before the tracking answers, until it says that it has turned away", async () => {
+    await look(await start(), 0, [42]);
+    const page = await start();
+    expect(await look(page, 5, [], { made: NO_LIST })).toBe(102);
+    expect(await look(page, 6)).toBeNull();
+    expect(await look(await start(), 7, [], { made: NO_LIST })).toBeNull();
+  });
+
+  it("a clock that is fast forgets nothing until somebody has told the time, however often the page is loaded", async () => {
+    await look(await start(), 0, [16]);
+    const wrong = 90;
+    setClock(0, false);
+    for (const minutes of [20, 21]) {
+      const page = await start();
+      await look(page, minutes, [], { wrong });
+      page.setOverhead(HERE, 0);
+    }
+    const page = await start();
+    await look(page, 22, [], { wrong });
+    setClock(-wrong * MIN, true);
+    expect(await look(page, 23, [], { wrong })).toBe(76);
+    expect(await look(page, 77, [], { wrong })).toBeNull();
+    expect(left()).toEqual([]);
+  });
+
+  it("what was noted by a clock a day fast doesn't keep the page from saying dry", async () => {
+    const page = await start();
+    setClock(0, false);
+    vi.setSystemTime(NOW + 1440 * MIN);
+    page.setOverhead(HERE, trueNow() + 15 * MIN);
+    expect(await look(page, 1440)).toBe(1455);
+    setClock(-1440 * MIN, true);
+    expect(await look(page, 1, [], { wrong: 1440 })).toBeNull();
+    // Set right by hand, where only the weather service's list tells the time.
+    setClock(0, false);
+    setSurelyPast(-3 * MIN);
+    expect(await look(page, 2)).toBeNull();
+  });
+
+  it("two tabs at two places don't take each other's storms away", async () => {
+    const [norman, denver] = [await start(), await start()];
+    await look(norman, 0, [16]);
+    await look(denver, 1, [40], { place: AWAY });
+    await look(norman, 2, [16]);
+    // Both loaded anew after the storms arrived.
+    expect(await look(await start(), 41)).toBe(76);
+    expect(await look(await start(), 42, [], { place: AWAY })).toBe(100);
+    // And what one tab saw at a place, the other knows there.
+    expect(await look(norman, 43, [], { place: AWAY })).toBe(100);
+  });
+
+  it("a tab with an older list changes nothing where another went by a newer one, except for the storm of an official warning", async () => {
+    const [older, newer] = [await start(), await start()];
+    // One that the older list doesn't have yet.
+    await look(older, 0);
+    await look(newer, 3, [14]);
+    expect(await look(older, 4, [], { made: 0 })).toBe(74);
+    expect(await look(newer, 17)).toBe(74);
+    expect(await look(await start(), 18)).toBe(74);
+    // One that the newer list has taken back.
+    await look(older, 100, [114]);
+    expect(await look(newer, 103)).toBeNull();
+    for (const minutes of [104, 113]) expect(await look(older, minutes, [114], { made: 100 }), `minute ${minutes}`).toBeNull();
+    expect(await look(newer, 116)).toBeNull();
+    expect(await look(older, 117, [118], { made: NO_LIST, from: "warning" })).toBe(178);
+  });
+
+  it("a list dated by a server's wrong clock doesn't keep later ones from counting", async () => {
+    const page = await start();
+    await look(page, 0, [], { made: 600 });
+    expect(await look(page, 1, [14])).toBe(74);
+    expect(await look(page, 2)).toBeNull();
+  });
+
+  it("a place without a storm is let go of before one with a storm, and soon", async () => {
+    const page = await start();
+    await look(page, 0, [16]);
+    for (let i = 1; i < 8; i++) await look(page, i, [], { place: { ...HERE, lat: HERE.lat - i } });
+    expect(JSON.parse(kept.get(KEY)!)).toHaveLength(5);
+    expect(await look(page, 20)).toBe(76);
+    await look(page, 41, [], { place: AWAY });
+    expect(JSON.parse(kept.get(KEY)!)).toHaveLength(2);
+  });
+
+  it("keeps a few places at most, the last ones", async () => {
+    const page = await start();
+    for (let i = 0; i < 8; i++) await look(page, i, [50], { place: { ...HERE, lat: HERE.lat - i } });
+    expect((JSON.parse(kept.get(KEY)!) as { place: { lat: number } }[]).map((s) => Math.round(HERE.lat - s.place.lat))).toEqual([7, 6, 5, 4, 3]);
+  });
+
+  it("drops what an earlier version kept, and what is broken", async () => {
+    const at = NOW + 60 * MIN;
+    const place = { lat: HERE.lat, lon: HERE.lon };
+    for (const other of [{ at: place, until: at, due: { place, times: [at] } }, [{ place, until: at, asOf: at }], [{ until: at, times: [], asOf: at }], [null, 5, { place, until: "x", times: [at], asOf: at }], [{ place, until: 0, times: [null], asOf: at }], [{ place, until: at, times: [at] }], "x"]) {
+      kept.set(KEY, JSON.stringify(other));
+      expect(await look(await start(), 0), JSON.stringify(other)).toBeNull();
+      expect(left()).toEqual([]);
+    }
+    kept.set(KEY, "{");
+    expect(await look(await start(), 0)).toBeNull();
+  });
+
+  it("goes by what the page itself saw where nothing can be kept", async () => {
+    const page = await start();
+    await look(page, 0, [16]);
+    full = true;
+    await look(page, 1, [30]);
+    expect(await look(page, 31)).toBe(90);
+  });
+});
+
+it("says when a storm was due here, until it's dry again, and not of one that turned away or at another place", async () => {
+  const root = createRoot(barePage());
+  let came = 0;
+  const Page = ({ place, now }: { place: typeof HERE; now: number }) => ((came = useCame(place, now)), null);
+  const look = async (minutes: number, place = HERE) => {
+    await act(async () => root.render(createElement(Page, { place, now: NOW + minutes * MIN })));
+    return came && (came - NOW) / MIN;
+  };
+  const list = (minutes: number, ...times: number[]) => {
+    vi.setSystemTime(NOW + minutes * MIN);
+    lookAtStorms(HERE, times.map((m) => ({ at: NOW + m * MIN, from: "arriving" })), NOW + minutes * MIN, NOW + minutes * MIN);
+  };
+  list(0, 16);
+  expect(await look(0)).toBe(0);
+  list(20);
+  expect(await look(20)).toBe(16);
+  expect(await look(20, AWAY)).toBe(0);
+  // Radar reads rain here: that says nothing else of when it came. Then it's dry.
+  setOverhead(HERE, NOW + 90 * MIN);
+  expect(await look(20)).toBe(16);
+  setOverhead(HERE, 0);
+  expect(await look(20)).toBe(0);
+  // Gone from a fresh list long before its time: it turned away.
+  list(21, 60);
+  list(30);
+  expect(await look(61)).toBe(0);
+  await act(async () => root.unmount());
+});

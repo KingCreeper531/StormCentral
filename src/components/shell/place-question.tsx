@@ -2,31 +2,22 @@
 
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
-import { useGeolocate } from "@/hooks/use-geolocate";
+import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { useQuestionRoom } from "@/hooks/use-question-room";
+import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
+import { LiveHere } from "./live-here";
 import { usePlaceName } from "./place-header";
+import { FOCUS_MS, PLACE_QUESTION as HEADING, toPlace } from "./to-place";
 
 /** More saved places than this are in the search. */
 const SAVED = 3;
 const ANSWER = "min-h-11 h-auto min-w-0 shrink grow basis-[min(100%,11rem)] py-2 text-[0.9375rem] leading-5 whitespace-normal";
-
-/** The search takes a moment to fade out, and on a busy phone a longer one. */
-const FOCUS_MS = 250;
-const FOCUS_TRIES = 8;
-const HEADING = "place-question";
-
-/** Answered, the question is gone and the keyboard would start over: it goes on at the place, where that can be changed later. */
-function toPlace(tries = FOCUS_TRIES) {
-  if (document.getElementById(HEADING)) return;
-  if (document.activeElement && document.activeElement !== document.body) return tries > 1 ? void setTimeout(toPlace, FOCUS_MS, tries - 1) : undefined;
-  [...document.querySelectorAll<HTMLElement>("[data-place-search]")].find((b) => b.getClientRects().length > 0)?.focus({ preventScroll: true });
-}
 
 /**
  * Asks a newcomer where they live, once (lib/first-visit), over the weather
@@ -41,6 +32,7 @@ export function PlaceQuestion() {
   const t = useT();
   const place = usePlaceName();
   const saved = useAlertsStore((s) => s.places);
+  const example = useAppStore((s) => isExample(s.location));
   const setLocation = useAppStore((s) => s.setLocation);
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const { locate, state, error, denied } = useGeolocate({ quick: true });
@@ -55,9 +47,11 @@ export function PlaceQuestion() {
     ? t("Finding your location…")
     : denied
       ? t("Location is off for Storm Central. Type your town instead, or allow it in your settings.")
-      : error
-        ? t("Your location couldn't be found. Type your town instead.")
-        : "";
+      : error === TYPE_ON_LINUX
+        ? t(error)
+        : error
+          ? t("Your location couldn't be found. Type your town instead.")
+          : "";
   const room = useQuestionRoom(box, foot, `${t.lang} ${place} ${said} ${saved.length}`);
   const bar = room?.as === "bar";
   useLayoutEffect(() => () => void setTimeout(toPlace, FOCUS_MS), []);
@@ -110,13 +104,14 @@ export function PlaceQuestion() {
                 <h2 id={HEADING} className="text-lg leading-6 font-semibold text-ink">
                   {t("Where are you?")}
                 </h2>
-                <p className="mt-1 text-sm text-ink-2">{t("This is the weather in {place}.", { place })}</p>
+                <p className="mt-1 text-sm text-ink-2">{example ? t("This is the weather in {place}, as an example.", { place }) : t("This is the weather in {place}.", { place })}</p>
               </div>
               <IconButton label={t("Close")} onClick={close} className="-mt-1.5 -mr-1.5">
                 <X className="size-5" aria-hidden />
               </IconButton>
             </div>
             <div className="mt-3.5 flex flex-wrap gap-2.5">{typing ? [type, here] : [here, type]}</div>
+            {example && <LiveHere className="mt-1.5 w-full" />}
           </>
         )}
         {/* Always there, so that what changes in it is read out. */}
@@ -129,7 +124,7 @@ export function PlaceQuestion() {
             <ul className="mt-1.5 flex flex-wrap gap-2">
               {saved.slice(0, SAVED).map((p) => (
                 <li key={p.id}>
-                  <Button size="sm" className="h-auto min-h-8 whitespace-normal" onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" })}>
+                  <Button size="sm" className="h-auto min-h-8 whitespace-normal" onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" })}>
                     <MapPin className="size-4 shrink-0" aria-hidden />
                     {p.name}
                   </Button>

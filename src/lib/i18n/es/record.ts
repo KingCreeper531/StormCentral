@@ -49,6 +49,8 @@ export const RECORD: Record<string, string> = {
   "About 30% is 25 to 34%.": "Cerca del 30% es del 25 al 34%.",
   "When we said a chance of about 30% for tomorrow, it rained {k} of 100 times ({n} forecasts). Right would be 30.":
     "Cuando dijimos una probabilidad de cerca del 30% para el día siguiente, llovió {k} de cada 100 veces ({n} pronósticos). Lo correcto sería 30.",
+  "From {day} on, our lows in mountains and valleys are worked out in a new way. The count goes on.":
+    "Desde el {day}, calculamos de otra manera nuestras mínimas en montañas y valles. La cuenta sigue.",
   "No forecast could be saved on these days: {days}.": "No se pudo guardar ningún pronóstico en estos días: {days}.",
   "Measured: the National Weather Service's daily climate reports, collected by the {iem}. Our forecast: {openMeteo}, {licence}, with NOAA's National Blend; combined and adjusted by Storm Central. {files}":
     "Medido: los informes climáticos diarios del Servicio Nacional de Meteorología, reunidos por el {iem}. Nuestro pronóstico: {openMeteo}, {licence}, con la Combinación Nacional de la NOAA; combinado y ajustado por Storm Central. {files}",

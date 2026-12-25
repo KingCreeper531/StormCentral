@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Subscribe to a CSS media query. Server snapshot is `false`, so pass the
- * *larger* breakpoint (e.g. "(min-width: 768px)") and treat false as mobile.
+ * *larger* breakpoint (e.g. "(min-width: 48rem)") and treat false as mobile.
  */
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
@@ -18,5 +18,8 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** md breakpoint (768 px): true on tablets/desktop, false on phones. */
-export const useIsDesktop = () => useMediaQuery("(min-width: 768px)");
+/**
+ * md breakpoint: true on tablets/desktop, false on phones. 768 px at the usual text size, and in rem like the classes'
+ * `md:`: in pixels, a window between the two (a tablet, a laptop with twice the text size) had neither menu.
+ */
+export const useIsDesktop = () => useMediaQuery("(min-width: 48rem)");

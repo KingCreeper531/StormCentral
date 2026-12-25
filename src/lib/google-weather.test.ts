@@ -45,15 +45,21 @@ describe("Google Weather", () => {
     expect(f.fetchedAt).toBe(123);
     expect(f.current).toMatchObject({ temp: 24.5, feelsLike: 25.1, rh: 40, code: 0, windSpeed: 5, windGust: 10, windDir: 200, isDay: 1, pressureMsl: 1015 });
     expect(f.hourly.temp).toEqual([10, 22, 10]);
-    expect(f.hourly.precipProb[1]).toBe(70);
-    expect(f.hourly.precip[1]).toBe(2.5);
-    expect(f.hourly.code[1]).toBe(63);
+    // What falls in the hour from its time on is at the hour's end, as in every forecast.
+    expect(f.hourly.precipProb[2]).toBe(70);
+    expect(f.hourly.precip[2]).toBe(2.5);
+    expect(f.hourly.code[2]).toBe(63);
+    expect(f.hourly.precipProb[1]).toBe(b.hourly.precipProb[1]);
     expect(f.hourly.visibility[1]).toBe(8000);
     expect(f.hourly.cape).toEqual([100, 100, 100]); // Open-Meteo's, untouched
     expect(f.daily.tMax).toEqual([27, 21]);
-    expect(f.daily.precipProbMax[0]).toBe(60);
+    // Today's from the hours still to come, as the page has it.
+    expect(f.daily.precipProbMax[0]).toBe(70);
     expect(f.daily.precipSum[0]).toBe(3);
     expect(f.daily.code[0]).toBe(2);
+    // Google's hours end here: the days after are named by Google alone.
+    expect(f.hoursTo).toBe(T0 + 7200);
+    expect(googleTypeToWmo("RAIN_AND_SNOW")).toBe(68);
     // The base forecast isn't modified.
     expect(b.current.temp).toBe(10);
   });

@@ -74,3 +74,10 @@ export function stagePlan({ width, storm, hero, rain, wet, hours, map }: StagePa
   const row = (ids: StageBlock[], n: number): StagePlace[] => ids.map((id, i) => ({ id, row: n, col: i + 1, last: i === ids.length - 1 }));
   return [...row(beside ? ["lead", beside] : ["lead"], 1), ...row(band, 2), ...row(under, 3)];
 }
+
+/**
+ * How many of a phone's parts share a box: under a warning (`tall`) all but the rain fill the first screen, else those
+ * down to the map. None without a map: nothing stretches, and what a tapped hour says stands right under the hours.
+ */
+export const firstScreen = (plan: readonly StagePlace[], tall: boolean): number =>
+  plan.some((p) => p.id === "map") ? plan.findLastIndex((p) => (tall ? p.id !== "rain" : p.id === "map")) + 1 : 0;

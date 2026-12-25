@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PollAs } from "@/hooks/poll-as";
 import { useHotkeys } from "@/hooks/use-hotkeys";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { deskId, deskIn, pictureSize, pictureUrl } from "@/lib/broadcast/link";
 import { proView } from "@/lib/broadcast/pro-view";
@@ -16,7 +17,7 @@ import { useBroadcastStore, type BroadcastFormat } from "@/store/broadcast-store
 import { AirPanels } from "./air-panels";
 import { NEW_DESK_UI, useDeskUi } from "./desk-ui";
 import { useGuardBack, useGuardClosing } from "./leave-guard";
-import { OneWindow } from "./one-window";
+import { BESIDE, OneWindow, useFlat } from "./one-window";
 import { ownButtons } from "./own-buttons";
 import { FULL_SCREEN } from "./picture-window";
 import { AirMap, AirStudio, useStudioMaybe } from "./studio";
@@ -25,8 +26,8 @@ import { useOnPage } from "./use-on-page";
 
 const FRAME: Record<BroadcastFormat, React.CSSProperties | undefined> = {
   auto: undefined,
-  wide: { width: "min(100vw, 100dvh * 16 / 9)", height: "min(100dvh, 100vw * 9 / 16)" },
-  tall: { width: "min(100vw, 100dvh * 9 / 16)", height: "min(100dvh, 100vw * 16 / 9)" },
+  wide: { width: "min(100cqw, 100cqh * 16 / 9)", height: "min(100cqh, 100cqw * 9 / 16)" },
+  tall: { width: "min(100cqw, 100cqh * 9 / 16)", height: "min(100cqh, 100cqw * 16 / 9)" },
 };
 /** Room for the bar with the buttons, so it never covers the Pro panels' own toolbar. */
 const BAR_CLEARANCE = 64;
@@ -163,6 +164,11 @@ function Picture() {
     useDeskUi.setState({ panel: null });
   };
 
+  // On a phone held sideways the buttons stand beside the picture: over it they hid until when a warning lasts.
+  const flat = useFlat();
+  const touch = useMediaQuery("(pointer: coarse)");
+  const shown = useDeskUi((s) => s.buttons);
+
   if (ended)
     return (
       <div className="grid h-full place-items-center bg-black p-6 text-center">
@@ -174,11 +180,19 @@ function Picture() {
   const buttons = ownButtons({ linked: !!desk, alone, fresh, used });
   /** What the buttons cover of the picture itself, which may stand in the middle of the window. */
   const below = (h: number) => (!buttons.there ? 0 : Math.max(0, covered - (framed ? (window.innerHeight - h) / 2 : 0)));
+  const beside = buttons.there && flat && touch && shown;
+  const picture = (inside: React.ReactNode) => (
+    <div className={cn("absolute inset-y-0 left-0", framed && "grid place-items-center")} style={{ right: beside ? BESIDE : 0, containerType: framed ? "size" : undefined }}>
+      <div className="relative isolate h-full w-full overflow-hidden bg-canvas" style={FRAME[format]}>
+        {inside}
+      </div>
+    </div>
+  );
   const controls = buttons.there && <OneWindow open={buttons.open} full={full} onFull={toggleFull} onEnd={leave} onOwnWindow={ownWindow} onBelow={setCovered} />;
   return (
     <PollAs.Provider value={pro ? "professional" : "severe"}>
       <div
-        className={cn("absolute inset-0", framed && "grid place-items-center bg-black")}
+        className={cn("absolute inset-0", framed && "bg-black")}
         onPointerDownCapture={() => alone && setUsed(true)}
         // A tap on the picture brings the buttons back. The map's canvas calls itself a region too.
         onClick={(e) => e.target instanceof Element && !e.target.closest("button, [role=region]:not(canvas), [role=toolbar], [role=dialog], [role=alertdialog]") && useDeskUi.setState({ buttons: true })}
@@ -188,9 +202,7 @@ function Picture() {
         {/* A picture of a shape of its own stands in the middle of the window, as large as fits. */}
         {pro ? (
           <>
-            <div className="relative isolate h-full w-full overflow-hidden bg-canvas" style={FRAME[format]}>
-              <AirPanels workspace={panels} clearance={buttons.room ? BAR_CLEARANCE : 0} below={below(window.innerHeight)} onNewest={setNewest} />
-            </div>
+            {picture(<AirPanels workspace={panels} clearance={buttons.room ? BAR_CLEARANCE : 0} below={below(window.innerHeight)} onNewest={setNewest} />)}
             {controls}
           </>
         ) : (
@@ -202,9 +214,7 @@ function Picture() {
                 <CalmDoubleClick on={linked} />
               </>
             )}
-            <div className="relative isolate h-full w-full overflow-hidden bg-canvas" style={FRAME[format]}>
-              <AirMap below={below(framed ? Math.min(window.innerHeight, format === "tall" ? (window.innerWidth * 16) / 9 : (window.innerWidth * 9) / 16) : window.innerHeight)} />
-            </div>
+            {picture(<AirMap below={below(framed ? Math.min(window.innerHeight, format === "tall" ? (window.innerWidth * 16) / 9 : (window.innerWidth * 9) / 16) : window.innerHeight)} />)}
             {controls}
           </AirStudio>
         )}

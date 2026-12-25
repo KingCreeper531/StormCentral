@@ -75,7 +75,7 @@ interface Colors {
 
 const COLORS: Record<OwnLook, Colors> = {
   dark: {
-    land: "#030406", green: "#080b0a", town: "#090a0d", water: "#070b12", river: "#1d2c3a", runway: "#14171d",
+    land: "#030406", green: "#080b0a", town: "#090a0d", water: "#070b12", river: "#3f5a6d", runway: "#14171d",
     house: "#14171d", houseEdge: "#262b35", path: "#20242c", rail: "#1d2027",
     service: ["#15181e", "#1c2028"], minor: ["#2b303b", "#2f3541"], main: ["#363c4a", "#3c4352"], primary: ["#232830", "#4a5061"], highway: ["#262a33", "#555b69"],
     county: "#262c36", state: "#565861", country: "#6a6c6f", countryGlow: "#1b2128",
@@ -158,7 +158,8 @@ function ground(c: Colors): Layer[] {
     map("landuse_town", "fill", "landuse", { minzoom: 9, maxzoom: 13, filter: is("kind", ...TOWNS), paint: { "fill-color": c.town, "fill-opacity": zoom(9, 0.6, 11, 1, 12, 1, 13, 0) } }),
     map("landcover", "fill", "landuse", { minzoom: 7, filter: ["any", is("kind", ...BIG_GREENS), all([">=", ["zoom"], 10], is("kind", ...GREENS))], paint: { "fill-color": c.green, "fill-opacity": zoom(7, 0.85, 10, 1) } }),
     // Under the water: a river shows its own line only where it has no banks, and states don't meet in the middle of a lake.
-    map("waterway", "line", "water", { minzoom: 8, filter: all(isLine, is("kind", "river", "canal", "stream")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 11, 0.8, 14, 1.6, 18, 5) } }),
+    map("waterway", "line", "water", { minzoom: 8, filter: all(isLine, is("kind", "river", "canal", "stream")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 9, 1, 15, 2, 16, 3, 18, 5) } }),
+    map("waterway_small", "line", "water", { minzoom: 13, filter: all(isLine, is("kind", "drain", "ditch")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 9, 1, 15, 2, 16, 3, 18, 5) } }),
     map("boundary_county", "line", "boundaries", { minzoom: 9, filter: ["==", get("kind_detail"), 6], paint: { "line-color": c.county, "line-width": zoom(9, 0.8, 12, 1.2) } }),
     map("boundary_state", "line", "boundaries", { minzoom: 3, filter: ["==", get("kind_detail"), 4], paint: { "line-color": c.state, "line-width": zoom(3, 0.4, 5, 0.7, 7, 1, 10, 1.4) } }),
     map("water", "fill", "water", { filter: ["!", ["any", isPoint, isLine]], paint: { "fill-color": c.water } }),
@@ -191,6 +192,9 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     paint: { "text-color": color, "text-halo-color": c.halo, "text-halo-width": 1.2, ...paint },
   });
   const along = { "symbol-placement": "line", "text-max-angle": 35, "text-padding": 4 };
+  // A road cut by a tile's edge gets its first name half of this from there. With MapLibre's own 250, many of a downtown's
+  // main roads had none for lack of room; 140 names the most of them, closer together none are won and names get in each other's way.
+  const often = { ...along, "symbol-spacing": 140 };
   const water = { "text-font": ITALIC };
   const wet = { "text-halo-color": c.waterHalo, "text-halo-width": 1 };
   const locality = (...detail: string[]) => all(is("kind", "locality"), is("kind_detail", ...detail));
@@ -201,9 +205,9 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   return [
     { id: "housenumber", type: "symbol", source: HOUSES_SOURCE, "source-layer": "housenumber", minzoom: 16.5, layout: { "text-field": get("n"), "text-font": MEDIUM, "text-size": zoom(16.5, 9, 19, 12), "text-padding": 3 }, paint: { "text-color": c.number, "text-halo-color": c.halo, "text-halo-width": 1 } },
     text("roadname_minor", "roads", 15.5, undefined, all(["has", "name"], is("kind", "minor_road")), { ...along, "text-field": get("name"), "text-size": zoom(15.5, 9.5, 18, 12) }, c.roadName),
-    text("roadname_sec", "roads", 14, undefined, all(["has", "name"], is("kind_detail", "secondary", "tertiary")), { ...along, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
-    text("roadname_pri", "roads", 13, undefined, all(["has", "name"], is("kind_detail", "primary", "trunk")), { ...along, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
-    text("roadname_mot", "roads", 13, undefined, all(["has", "name"], is("kind", "highway"), not(link)), { ...along, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
+    text("roadname_sec", "roads", 14, undefined, all(["has", "name"], is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
+    text("roadname_pri", "roads", 13, undefined, all(["has", "name"], is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
+    text("roadname_mot", "roads", 13, undefined, all(["has", "name"], is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
     text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wet),
     text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),

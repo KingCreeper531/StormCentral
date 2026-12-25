@@ -2,11 +2,12 @@ import { addProtocol, type Map as MlMap, type StyleSpecification } from "maplibr
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl } from "@/lib/map/style";
 import { MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
-import { OWN_MAP_URL } from "@/lib/own-map/switch";
+import { MONTH_KEY, OWN_MAP_URL } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
 
+export { ownStyle } from "@/lib/own-map/style";
+
 const SCHEME = "own-map";
-const NOTE = "stormcentral:own-map-month";
 const SHELF = "own-map-v1";
 /** Pieces kept on the device, a few KB each. */
 const SHELF_MAX = 1500;
@@ -22,8 +23,8 @@ const watching = new Set<() => void>();
 const tell = () => watching.forEach((f) => f());
 
 /** CARTO's address for its tiles is in its own styles. */
-async function cartoTiles(): Promise<string> {
-  const res = await fetch(withBasemapKey(basemapUrl("dark"), KEY));
+async function cartoTiles(signal: AbortSignal): Promise<string> {
+  const res = await fetch(withBasemapKey(basemapUrl("dark"), KEY), { signal });
   if (!res.ok) throw new Error(`${res.status} for CARTO's style`);
   const { sources } = (await res.json()) as StyleSpecification;
   const url = Object.values(sources).flatMap((s) => (s.type === "vector" ? (s.tiles ?? []) : []))[0];
@@ -47,7 +48,7 @@ const shelf = () => {
       // A full disk or a private window: then it's fetched again.
       void open()
         .then((c) => c.put(at(key), new Response(data.slice(0))))
-        .then(() => (++puts % 200 === 0 ? trim() : undefined))
+        .then(() => (puts++ % 200 === 0 ? trim() : undefined))
         .catch(() => {});
     },
   };
@@ -55,41 +56,95 @@ const shelf = () => {
 
 let tiles: OwnTiles | null = null;
 
-/** Our own map's tiles for MapLibre (lib/own-map/tiles). Asks which month is in use right away, while the page still loads the map itself. */
-export function startOwnMap() {
-  if (tiles) return;
-  const own = (tiles = new OwnTiles({
-    base: OWN_MAP_URL,
-    carto: cartoTiles,
-    fetch: (url, init) => fetch(url, init),
-    shelf: shelf(),
-    note: {
-      read: () => localStorage.getItem(NOTE),
-      write: (text) => {
-        try {
-          localStorage.setItem(NOTE, text);
-        } catch {
-          // Full or blocked: it's asked for again next time.
-        }
-      },
-    },
-  }));
-  void own.month();
-  addProtocol(SCHEME, async ({ url }, abort) => {
-    const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
-    try {
-      const { data, from } = await own.get(what as What, Number(z), Number(x), Number(y), abort.signal);
+/** A tile that is asked for, or came a moment ago, and how many still want it. */
+interface Asked {
+  answer: Promise<ArrayBuffer>;
+  stop: AbortController;
+  wanted: number;
+}
+const asked = new Map<string, Asked>();
+/** The map asks for what the picture has just had, or the other way round. */
+const SHARED_MS = 10_000;
+
+function ask(own: OwnTiles, url: string): Asked {
+  const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
+  const stop = new AbortController();
+  const drop = () => asked.get(url) === tile && asked.delete(url);
+  const answer = own.get(what as What, Number(z), Number(x), Number(y), stop.signal).then(
+    ({ data, from }) => {
       someCame = true;
       if (from === "carto" && !cartoUsed) {
         cartoUsed = true;
         tell();
       }
-      return { data };
-    } catch (err) {
-      if (!abort.signal.aborted && !someCame && ++failures === 4) tell();
+      setTimeout(drop, SHARED_MS);
+      return data;
+    },
+    (err: unknown) => {
+      drop();
+      if (!stop.signal.aborted && !someCame && ++failures === 4) tell();
       throw err;
-    }
+    },
+  );
+  answer.catch(() => {}); // maybe nobody wants it anymore
+  const tile: Asked = { answer, stop, wanted: 0 };
+  return tile;
+}
+
+/** A tile of our own map ("own-map://map/6/14/25"), for the map and for the picture that stands in for it (./opening-picture). Asked for once for both. */
+export async function ownTile(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
+  if (!tiles) throw new Error("Our own map hasn't been started");
+  signal.throwIfAborted();
+  let tile = asked.get(url);
+  if (!tile) asked.set(url, (tile = ask(tiles, url)));
+  const { answer, stop } = tile;
+  tile.wanted++;
+  const mine = tile;
+  let leave = () => {};
+  const left = new Promise<never>((_, no) => {
+    leave = () => {
+      if (!--mine.wanted) {
+        stop.abort();
+        if (asked.get(url) === mine) asked.delete(url);
+      }
+      no(new DOMException("Not needed anymore", "AbortError"));
+    };
   });
+  signal.addEventListener("abort", leave, { once: true });
+  try {
+    // A copy: MapLibre hands its own over to a worker, and it's gone here then.
+    return (await Promise.race([answer, left])).slice(0);
+  } finally {
+    signal.removeEventListener("abort", leave);
+  }
+}
+
+/** Our own map's tiles for MapLibre (lib/own-map/tiles). Asks which month is in use right away, while the page still loads the map itself. */
+export function startOwnMap() {
+  if (tiles) return;
+  tiles = new OwnTiles({
+    base: OWN_MAP_URL,
+    carto: cartoTiles,
+    fetch: (url, init) => fetch(url, init),
+    early: (path) => {
+      const kept = window.__land?.[path];
+      delete window.__land?.[path];
+      return kept;
+    },
+    shelf: shelf(),
+    note: {
+      read: () => localStorage.getItem(MONTH_KEY),
+      write: (text) => {
+        try {
+          localStorage.setItem(MONTH_KEY, text);
+        } catch {
+          // Full or blocked: it's asked for again next time.
+        }
+      },
+    },
+  });
+  void tiles.month();
+  addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
 }
 
 /** One tile of the whole world: true when there's a map to be had again. */

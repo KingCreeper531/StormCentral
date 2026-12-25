@@ -54,14 +54,16 @@ describe("our forecast for many places", () => {
       const now = (start + (24 + 7 + roll() * 11) * HOUR) * 1000;
       const [base, blend] = [answer(forecastUrl(42.9, -78.7), start, now, roll), answer(blendUrl(42.9, -78.7), start, now, roll)];
       const place = PLACES[0]!;
-      const whole = ourForecast(place, base, blend, now, now);
+      const around = [null, "flat", 150, 260][n % 4] as number | "flat" | null;
+      blend.elevation = 200 + (n % 5) * 60;
+      const whole = ourForecast(place, base, blend, now, now, around);
       expect(whole.mixed).toBe(true);
       const said = saidBy(whole, now);
       expect(said.every(Boolean)).toBe(true);
-      expect(saidBy(ourForecast(place, only(base, BASE_NEEDS), only(blend, BLEND_NEEDS), now, now), now)).toEqual(said);
+      expect(saidBy(ourForecast(place, only(base, BASE_NEEDS), only(blend, BLEND_NEEDS), now, now, around), now)).toEqual(said);
       // And where the Blend is too old to go in.
       const old = now - 13 * HOUR * 1000;
-      expect(saidBy(ourForecast(place, only(base, BASE_NEEDS), only(blend, BLEND_NEEDS), old, now), now)).toEqual(saidBy(ourForecast(place, base, blend, old, now), now));
+      expect(saidBy(ourForecast(place, only(base, BASE_NEEDS), only(blend, BLEND_NEEDS), old, now, around), now)).toEqual(saidBy(ourForecast(place, base, blend, old, now, around), now));
     }
   });
 
@@ -76,6 +78,8 @@ describe("our forecast for many places", () => {
       for (const [key, v] of asked) expect(app.get(key)!.split(",")).toContain(v);
       expect(url).not.toContain("minutely");
     }
+    // One for each place, as Open-Meteo wants it.
+    expect(new URL(nbmUrl(PLACES)).searchParams.get("elevation")).toBe("nan,nan");
   });
 
   it("an answer for the wrong number of places isn't used", () => {

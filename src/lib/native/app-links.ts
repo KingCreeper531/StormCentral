@@ -18,6 +18,11 @@ export function linkedPage(link: string): string | null {
   if (url.protocol !== "https:" || !LINK_HOSTS.includes(url.host)) return null;
   // Two slashes at the start would lead to another site.
   if (url.pathname.startsWith("//") || url.pathname.startsWith("/api/")) return null;
+  // People write it by hand; the website sends it on (next.config.ts).
+  if (/^\/radar\/?$/.test(url.pathname)) {
+    url.pathname = "/";
+    url.searchParams.set("mode", "severe");
+  }
   const page = url.pathname + url.search + url.hash;
   return page === "/" ? null : page;
 }

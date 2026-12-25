@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { messySweep, same } from "@/lib/stormy/kernels/reference/sweeps";
 import { useEngine as run } from "@/lib/stormy/runtime";
 import { clockwise, dealiasSweep, gatePlaces, unfoldVolume, unfoldVolumeWithWind, type MeanWind } from "./dealias";
-import { polarOf, type Sweep } from "./sweep";
+import type { Sweep } from "./sweep";
+import { polarOf } from "./sweep-read";
 import { rankine, random } from "./test-sweeps";
 import { readVolume } from "./test-volumes";
 

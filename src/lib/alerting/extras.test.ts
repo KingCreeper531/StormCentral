@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
+import type { WeatherAlert } from "../api/types";
 import type { ActivityItem, PostDto } from "../community";
 import { withDayChances } from "../day-chance";
 import type { IncomingStorm } from "../storm-eta";
@@ -52,7 +53,7 @@ function forecast(): Forecast {
     utcOffsetSeconds: -5 * 3600,
     fetchedAt: 0,
     current: {} as Forecast["current"],
-    hourly: { time: hours, precipProb: hours.map((_, i) => (i === 15 ? 80 : 10)) } as unknown as Forecast["hourly"],
+    hourly: { time: hours, precipProb: hours.map((_, i) => (i === 15 ? 80 : 10)), precip: hours.map(() => 0), snowfall: hours.map(() => 0), code: hours.map(() => null) } as unknown as Forecast["hourly"],
     daily: { time: [day0, day0 + 86_400], tMax: [26, 20], tMin: [15, 10], code: [95, 3], precipProbMax: [80, 0], gustMax: [16, 5], uvMax: [7, 3] } as unknown as Forecast["daily"],
     minutely15: null,
   };
@@ -172,7 +173,21 @@ describe("morning briefing", () => {
   });
 
   it("summarises today", () => {
-    expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 3 PM. Gusts to 36 mph. UV 7 (high).");
+    expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 2 PM. Gusts to 36 mph. UV 7 (high).");
+  });
+
+  it("says none, little or a figure where the page does, and snow for snow", () => {
+    const said = (pop: number, code = 1, c = 26, o: Partial<Forecast> = {}) => {
+      const f = { ...forecast(), ...o };
+      return /low \S+ (.*?\.)(?= Gusts| Ráfagas)/.exec(briefingText({ ...f, daily: { ...f.daily, precipProbMax: [pop, 0], code: [code, 3], tMax: [c, c] } }, cfg(), NOW))?.[1];
+    };
+    expect([4, 5, 19, 20].map((p) => said(p))).toEqual(["No rain expected.", "Little chance of rain.", "Little chance of rain.", "20% chance of rain."]);
+    expect([said(43, 73, -1), said(12, 3, -1), said(2, 3, 1), said(30, 66, 1)]).toEqual(["43% chance of snow, most likely around 2 PM.", "Little chance of snow.", "No rain or snow expected.", "30% chance of freezing rain."]);
+    // Thunder in the name: not "none". Elsewhere a figure from 10% on.
+    expect([said(2, 95), said(12, 61, 26, { lat: 48.9, lon: 2.4 })]).toEqual(["Little chance of rain.", "12% chance of rain."]);
+    const es = forecast();
+    es.daily.code = [73, 3];
+    expect(briefingText(es, cfg({}, { lang: "es" }), NOW)).toContain("80% de probabilidad de nieve, sobre todo cerca de las 2 p. m.");
   });
 
   it("names no likeliest hour in the Weather Service's blocks of hours", () => {
@@ -186,7 +201,24 @@ describe("morning briefing", () => {
     f.hourly.precipProb = f.hourly.time.map((_, i) => (i <= 6 ? 95 : 2));
     f.hourly.code = f.hourly.time.map((_, i) => (i <= 6 ? 65 : 3));
     f.daily.code = [65, 3];
-    expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. Little chance of rain\./);
+    expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. No rain expected\./);
+  });
+
+  it("promises no dry day under a red or orange warning, or a storm watch", async () => {
+    const dry = forecast();
+    dry.daily.code = [0, 3];
+    dry.daily.precipProbMax = [5, 0];
+    const flood = { id: "a", event: "Flash Flood Warning", tags: [], source: "nws", severity: "Severe", ends: new Date(NOW + 3_600_000).toISOString(), expires: null } as unknown as WeatherAlert;
+    const body = async (fetchAlerts: ExtrasIO["fetchAlerts"], f = dry) => (await checkBriefing(cfg({ briefing: { enabled: true, time: "07:00" } }), io({ fetchForecast: async () => f, fetchAlerts }).io))!.body;
+    const usual = "Clear. High 79°, low 59°. Little chance of rain. Gusts to 36 mph. UV 7 (high).";
+    expect(await body(async () => [flood])).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    for (const event of ["Tornado Watch", "Severe Thunderstorm Watch"]) expect(await body(async () => [{ ...flood, event }]), event).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await body(async () => [])).toBe(usual);
+    expect(await body(async () => [{ ...flood, event: "Flood Watch" }])).toBe(usual);
+    expect(await body(async () => [{ ...flood, ends: new Date(NOW - 60_000).toISOString() }])).toBe(usual);
+    // The list can't be had: the briefing still comes.
+    expect(await body(async () => Promise.reject(new Error("offline")))).toBe(usual);
+    expect(await body(async () => [flood], forecast())).toContain("80% chance of rain");
   });
 
   it("sends once a day, from the chosen time until three hours later", async () => {
@@ -221,7 +253,7 @@ describe("morning briefing", () => {
   });
 
   it("writes times on the 24-hour clock when that's chosen", () => {
-    expect(briefingText(forecast(), cfg({}, { clock: "24" }), NOW)).toContain("most likely around 15:00.");
+    expect(briefingText(forecast(), cfg({}, { clock: "24" }), NOW)).toContain("most likely around 14:00.");
   });
 });
 
@@ -299,6 +331,170 @@ describe("storms heading your way", () => {
     expect(await checkStorms(c, x)).toHaveLength(0);
   });
 
+  it("names the most dangerous first when several are new, and the soonest beside it, once", async () => {
+    const storms = [storm({ id: "a", level: 1, maxHailIn: 0, etaMin: 10 }), storm({ id: "b", level: 3, meso: 8, etaMin: 30 }), storm({ id: "c", level: 4, tvs: "TVS", etaMin: 35 }), storm({ id: "d", level: 4, tvs: "TVS", etaMin: 40 })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true }, watchCurrent: true });
+    const [first] = await checkStorms(c, x);
+    expect(first!.title).toMatch(/^Storm with rotation/);
+    expect(first!.body).toMatch(/^Arriving around [^(]*\(in about 35 min\)\. .*be ready to take shelter\. A strong storm gets here first, around [^(]*\(in about 10 min\)\.$/);
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    // One that was told already isn't named again.
+    const { io: y } = io({ fetchIncomingStorms: async () => told });
+    let told = storms.slice(0, 1);
+    expect((await checkStorms(c, y))[0]!.body).not.toContain("gets here first");
+    told = storms;
+    const [next] = await checkStorms(c, y);
+    expect(next!.title).toMatch(/^Storm with rotation/);
+    expect(next!.body).not.toContain("gets here first");
+  });
+
+  it("says what the first one brings, since it isn't told again", async () => {
+    const tornado = storm({ id: "c", level: 4, tvs: "TVS", maxHailIn: 0, etaMin: 35 });
+    const body = async (first: Partial<Parameters<typeof storm>[0]>) => (await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), io({ fetchIncomingStorms: async () => [storm({ id: "a", etaMin: 10, ...first }), tornado] }).io))[0]!.body;
+    expect(await body({ level: 2, maxHailIn: 2.5 })).toMatch(/shelter\. A hailstorm gets here first, around [^(]*\(in about 10 min\)\. Hail up to 2\.5 in possible\.$/);
+    expect(await body({ level: 3, meso: 8, maxHailIn: 0 })).toMatch(/ A rotating storm gets here first, around [^(]*\(in about 10 min\)\.$/);
+    expect(await body({ level: 1, meso: null, maxHailIn: 0, turns: true })).toMatch(/ A strong storm gets here first, around [^(]*\(in about 10 min\)\. The radar sees it spinning\.$/);
+  });
+
+  it("knows a told storm by the name another radar gives it", async () => {
+    let storms = [storm({ id: "TLX-A0", also: ["INX-K2"], level: 2 })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true }, watchCurrent: true });
+    expect((await checkStorms(c, x)).length).toBeGreaterThan(0);
+    storms = [storm({ id: "INX-K2", also: ["VNX-Q1"], level: 2 })];
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    storms = [storm({ id: "INX-K2", also: ["TLX-A0"], level: 4, tvs: "TVS" })];
+    expect((await checkStorms(c, x))[0]!.title).toMatch(/^Storm with rotation/);
+  });
+
+  it("tells a place that was just saved nothing that was told there already, and one farther off everything", async () => {
+    let [storms, now] = [[storm({ id: "a", also: ["b"], level: 2 })], NOW];
+    const { io: x } = io({ now: () => now, fetchLightningKm: async () => 5, fetchIncomingStorms: async () => storms });
+    const me = (lat: number) => ({ id: "current", name: "My location", lat, lon: -97.44 });
+    const saved = (id: string, lat: number) => ({ id, name: id, lat, lon: -97.44 });
+    const check = async (...places: WatchConfig["places"]) => {
+      const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places });
+      now += 60_000;
+      return [...(await checkLightning(c, x)), ...(await checkStorms(c, x))].map((n) => n.title);
+    };
+    const all = (name: string) => [`Lightning near ${name}`, `Hailstorm heading for ${name}`];
+    expect(await check(me(35.22))).toEqual(all("My location"));
+    // 200 m off, by the storm's other name, and with My location on its way.
+    storms = [storm({ id: "b", level: 2 })];
+    expect(await check(me(35.22), saved("Home", 35.2218))).toEqual([]);
+    expect(await check(me(35.227), saved("Home", 35.2218))).toEqual([]);
+    // Deleted by mistake and saved again.
+    expect(await check(me(35.227), saved("Again", 35.2218))).toEqual([]);
+    expect(await check(me(35.227), saved("Again", 35.2218), saved("Work", 35.25))).toEqual(all("Work"));
+    // It got worse: that's news for each.
+    storms = [storm({ id: "b", level: 4, tvs: "TVS" })];
+    expect(await check(saved("Again", 35.2218), saved("Work", 35.25))).toEqual(["Storm with rotation heading for Again", "Storm with rotation heading for Work"]);
+    now += 90 * 60_000;
+    expect(await check(saved("Third", 35.2218))).toEqual(["Lightning near Third", "Storm with rotation heading for Third"]);
+  });
+
+  /** Minutes at which somebody at 60 mph is told of what is around, checked every five minutes. */
+  const drive = async (lightning: (mile: number) => boolean, storms: (mile: number) => string[]) => {
+    const told: Record<string, number[]> = { lightning: [], storms: [] };
+    let mile = 0;
+    const { io: x } = io({ now: () => NOW + mile * 60_000, fetchLightningKm: async () => (lightning(mile) ? 5 : null), fetchIncomingStorms: async () => storms(mile).map((id) => storm({ id, level: 2 })) });
+    for (; mile <= 60; mile += 5) {
+      const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places: [{ id: "current", name: "My location", lat: 35 + mile / 69.05, lon: -97.44 }] });
+      for (const n of [...(await checkLightning(c, x)), ...(await checkStorms(c, x))]) told[n.title.startsWith("Lightning") ? "lightning" : "storms"]!.push(mile);
+    }
+    return told;
+  };
+
+  it("tells of another storm's lightning before the 45 minutes are over, but not at every check on a drive along one", async () => {
+    // From one storm into another: before the 45 minutes are over.
+    expect(await drive((m) => m <= 12 || m >= 38, (m) => (m <= 12 ? ["a"] : m >= 38 ? ["b"] : []))).toEqual({ lightning: [0, 40], storms: [0, 40] });
+    expect(await drive(() => true, () => ["a"])).toEqual({ lightning: [0, 30, 60], storms: [0] });
+    // Two whose lightning is a few miles apart: a check in between saw none.
+    expect((await drive((m) => m <= 10 || m >= 20, () => [])).lightning).toEqual([0, 20, 50]);
+  });
+
+  it("a place saved where My location was told isn't told again once that is told far away", async () => {
+    let now = NOW;
+    const { io: x, kv } = io({ now: () => now, fetchLightningKm: async () => 5 });
+    const check = async (minute: number, lat: number, ...places: WatchConfig["places"]) => {
+      now = NOW + minute * 60_000;
+      return (await checkLightning(cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places: [{ id: "current", name: "My location", lat, lon: -97.44 }, ...places] }), x)).map((n) => n.title);
+    };
+    const home = { id: "home", name: "Home", lat: 35, lon: -97.44 };
+    await check(0, 35);
+    expect(await check(5, 35, home)).toEqual([]);
+    expect(await check(30, 35.5, home)).toEqual(["Lightning near My location"]);
+    expect(await check(40, 35.5, home)).toEqual([]);
+    // Its own 45 minutes are over, and no older note stays for good.
+    expect(await check(46, 35.5, home)).toEqual(["Lightning near Home"]);
+    expect(Object.keys(JSON.parse(kv.get("lightning-at")!) as object).sort()).toEqual(["current", "home"]);
+  });
+
+  it("knows a check without lightning from one that failed, and doesn't look while the place stays where it was", async () => {
+    let [now, asked] = [NOW, 0];
+    let around: () => Promise<number | null> = async () => 5;
+    const { io: x } = io({ now: () => now, fetchLightningKm: () => (asked++, around()) });
+    const at = async (minute: number, mile: number) => {
+      now = NOW + minute * 60_000;
+      return (await checkLightning(cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places: [{ id: "current", name: "My location", lat: 35 + mile / 69.05, lon: -97.44 }] }), x)).length;
+    };
+    expect(await at(0, 0)).toBe(1);
+    // It pauses for a while: still the same storm.
+    expect([await at(10, 0), await at(20, 5), asked]).toEqual([0, 0, 1]);
+    around = () => Promise.reject(new Error("offline"));
+    await at(22, 15);
+    around = async () => 5;
+    expect(await at(25, 15)).toBe(0);
+    around = async () => null;
+    await at(28, 18);
+    around = async () => 5;
+    expect(await at(30, 20)).toBe(1);
+    // Never sooner than about a quarter of an hour, however far.
+    expect([await at(35, 200), await at(45, 200)]).toEqual([0, 1]);
+  });
+
+  it("isn't kept silent by a clock that was ahead", async () => {
+    let now = NOW + 24 * 3_600_000;
+    const { io: x } = io({ now: () => now, fetchLightningKm: async () => 5, fetchIncomingStorms: async () => [storm()] });
+    const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places: [{ id: "home", name: "Home", lat: 35.4, lon: -97.5 }] });
+    const told = async () => (await checkLightning(c, x)).length + (await checkStorms(c, x)).length;
+    expect(await told()).toBe(2);
+    now = NOW;
+    expect(await told()).toBe(2);
+    // A little behind is only a clock that was set right.
+    now = NOW - 4 * 60_000;
+    expect(await told()).toBe(0);
+  });
+
+  it("tells with the next check what the device refused", async () => {
+    let refuses: "no" | "throws" | null = "no";
+    const { io: x } = io({
+      fetchLightningKm: async () => 5, fetchIncomingStorms: async () => [storm()],
+      notify: () => {
+        if (refuses === "throws") throw new Error("not now");
+        return !refuses;
+      },
+    });
+    const c = cfg({ lightning: { enabled: true, radiusKm: 16 }, storms: { enabled: true } }, { places: [{ id: "home", name: "Home", lat: 35.4, lon: -97.5 }] });
+    const told = async () => (await checkLightning(c, x)).length + (await checkStorms(c, x)).length;
+    expect(await told()).toBe(0);
+    refuses = "throws";
+    expect(await told()).toBe(0);
+    refuses = null;
+    expect(await told()).toBe(2);
+    expect(await told()).toBe(0);
+  });
+
+  it("doesn't take to work what only a saved place was told", async () => {
+    const { io: x } = io({ fetchLightningKm: async () => 5 });
+    const check = async (places: WatchConfig["places"]) => (await checkLightning(cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places }), x)).map((n) => n.title);
+    const home = { id: "home", name: "Home", lat: 35.22, lon: -97.44 };
+    expect(await check([home])).toEqual(["Lightning near Home"]);
+    expect(await check([{ ...home, id: "current", name: "My location" }])).toEqual([]);
+    expect(await check([{ ...home, id: "current", name: "My location", lat: 35.4 }])).toEqual(["Lightning near My location"]);
+  });
+
   it("speaks up again when an announced storm gets a tornado signature, once, whatever else is behind it", async () => {
     let storms = [storm({ id: "a", level: 1 })];
     const { io: x } = io({ fetchIncomingStorms: async () => storms });
@@ -330,6 +526,13 @@ describe("storms heading your way", () => {
     const { io: x } = io({ fetchIncomingStorms: async () => [storm()] });
     const [n] = await checkStorms(cfg({ storms: { enabled: true } }, { units: { temp: "C", wind: "kmh", distance: "mi", precip: "in" }, clock: "24" }), x);
     expect(n!.body).toMatch(/^Arriving around \d\d:\d\d \(in about 20 min\)\. Hail up to 1\.25 in possible\./);
+  });
+
+  it("says of an ordinary one that it turns, without calling it a rotating storm", async () => {
+    const { io: x } = io({ fetchIncomingStorms: async () => [storm({ level: 1, maxHailIn: 0, turns: true })] });
+    const [n] = await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), x);
+    expect(n!.title).toBe("Strong storm heading for Norman, OK");
+    expect(n!.body).toMatch(/The radar sees it spinning\.$/);
   });
 
   it("calls out rotation", async () => {

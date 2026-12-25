@@ -50,6 +50,9 @@ export const MODES: Record<ModeId, ModeDef> = {
   },
 };
 
+/** The modes that can look back at the radar archive. */
+export const MODES_WITH_ARCHIVE: ReadonlySet<ModeId> = new Set(["severe", "professional"]);
+
 /** The modes to offer: everything, minus Professional Mode while its setting is off. */
 export function visibleModes(professional: boolean): ModeId[] {
   return MODE_IDS.filter((id) => MODES[id].requires !== "professional" || professional);

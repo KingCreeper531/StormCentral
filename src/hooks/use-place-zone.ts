@@ -1,15 +1,16 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { deviceZone } from "@/lib/clock";
 import { geometryContains } from "@/lib/geo";
-import { writtenElsewhere, zoneOfAlerts } from "@/lib/place-zone";
+import { keepZone, keptZone, writtenElsewhere, zoneOfAlerts } from "@/lib/place-zone";
 import { useAppStore } from "@/store/app-store";
 import { useForecast, useLocalAlerts, useNationalAlerts } from "./queries";
 
 /**
  * The selected place's time zone. The forecast names it; warnings are often there seconds earlier, or alone when the
- * forecast can't be had, so until then: the one the place's alerts were written in, or with My location the device's.
+ * forecast can't be had, so until then: the one it named the last time, the one the place's alerts were written in, or
+ * with My location the device's.
  * Null when nothing tells it: times then name the zone they're in (lib/weather/view `clockIn`).
  *
  * My location is no proof of the device's zone: it may be a place kept from a trip, or a laptop on its home time. So
@@ -18,11 +19,16 @@ import { useForecast, useLocalAlerts, useNationalAlerts } from "./queries";
  */
 export function usePlaceZone(): string | null {
   const loc = useAppStore((s) => s.location);
-  const known = useForecast().data?.timezone;
+  const { data: forecast, isPlaceholderData: nearby } = useForecast();
+  const known = forecast?.timezone;
   const local = useLocalAlerts().data;
   const national = useNationalAlerts().data;
+  useEffect(() => {
+    if (known && !nearby) keepZone(loc, known);
+  }, [loc, known, nearby]);
   return useMemo(() => {
-    if (known) return known;
+    const named = known ?? keptZone(loc);
+    if (named) return named;
     const alerts = [...(local?.alerts ?? []), ...(national?.alerts ?? []).filter((a) => geometryContains(a.geometry, loc))];
     const own = loc.source === "gps" ? deviceZone() : null;
     if (own) return writtenElsewhere(alerts, own) ? null : own;

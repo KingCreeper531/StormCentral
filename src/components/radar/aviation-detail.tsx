@@ -11,13 +11,13 @@ import {
   decodeTaf,
   formatSm,
   tafPeriodAt,
-  weatherText,
   type Conditions,
   type FlightCategory,
   type TafPeriod,
   type Visibility,
   type Wind,
 } from "@/lib/aviation/decode";
+import { weatherText } from "@/lib/aviation/weather";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
@@ -77,14 +77,14 @@ function Raw({ text }: { text: string }) {
 
 // ── Words for the decoded groups (aviation units: kt, SM, ft) ────────────────
 
-const ft = (n: number, t: Translator) => t("{n} ft", { n: n.toLocaleString(t.locale) });
+const ft = (n: number, t: Translator) => t("{n}\u00a0ft", { n: n.toLocaleString(t.locale) });
 const pad3 = (deg: number) => String(deg).padStart(3, "0");
 
 export function windWords(w: Wind | null, t: Translator): string {
   if (!w) return "—";
   if (w.speedKt === 0 && !w.gustKt) return t("Calm");
-  const parts = [w.dirDeg == null ? t("Variable at {speed} kt", { speed: w.speedKt }) : t("{deg}° at {speed} kt", { deg: pad3(w.dirDeg), speed: w.speedKt })];
-  if (w.gustKt) parts.push(t("gusts {n} kt", { n: w.gustKt }));
+  const parts = [w.dirDeg == null ? t("Variable at {speed}\u00a0kt", { speed: w.speedKt }) : t("{deg}° at {speed}\u00a0kt", { deg: pad3(w.dirDeg), speed: w.speedKt })];
+  if (w.gustKt) parts.push(t("gusts {n}\u00a0kt", { n: w.gustKt }));
   if (w.varFromDeg != null && w.varToDeg != null) parts.push(t("varying {from}°–{to}°", { from: pad3(w.varFromDeg), to: pad3(w.varToDeg) }));
   return parts.join(", ");
 }
@@ -93,7 +93,7 @@ export function visibilityWords(v: Visibility | null, t: Translator): string {
   if (!v) return "—";
   if (v.meters != null) {
     if (v.plus) return t("10 km or more");
-    return v.meters >= 5000 ? `${v.meters / 1000} km` : `${v.meters.toLocaleString(t.locale)} m`;
+    return v.meters >= 5000 ? `${v.meters / 1000}\u00a0km` : `${v.meters.toLocaleString(t.locale)}\u00a0m`;
   }
   const n = formatSm(v.sm);
   return v.plus ? t("More than {n} SM", { n }) : v.minus ? t("Less than {n} SM", { n }) : t("{n} SM", { n });
@@ -137,7 +137,7 @@ function periodWords(p: TafPeriod, t: Translator): string {
     p.weather.length ? weatherWords(p, t) : p.noSignificantWeather ? t("No significant weather") : null,
     (p.clouds.length || p.skyClear) && cloudWords(p, t),
     p.windShear &&
-      t("Wind shear at {height}: {wind}", { height: ft(p.windShear.heightFt, t), wind: t("{deg}° at {speed} kt", { deg: pad3(p.windShear.dirDeg), speed: p.windShear.speedKt }) }),
+      t("Wind shear at {height}: {wind}", { height: ft(p.windShear.heightFt, t), wind: t("{deg}° at {speed}\u00a0kt", { deg: pad3(p.windShear.dirDeg), speed: p.windShear.speedKt }) }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -198,12 +198,12 @@ export function AirportDetail({
             <CategoryChip category={category} />
           </div>
           {metar && (
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
               <Fact label={t("Wind")}>{windWords(metar.wind, t)}</Fact>
               <Fact label={t("Visibility")}>{visibilityWords(metar.visibility, t)}</Fact>
               <Fact label={t("Ceiling")}>{metar.ceilingFt != null ? ft(metar.ceilingFt, t) : metar.clouds.length || metar.skyClear ? t("None") : "—"}</Fact>
               <Fact label={t("Altimeter")}>
-                {metar.altimeter ? (metar.altimeter.unit === "inHg" ? `${metar.altimeter.value.toFixed(2)} inHg` : `${metar.altimeter.value} hPa`) : "—"}
+                {metar.altimeter ? (metar.altimeter.unit === "inHg" ? `${metar.altimeter.value.toFixed(2)}\u00a0inHg` : `${metar.altimeter.value}\u00a0hPa`) : "—"}
               </Fact>
               <Fact label={t("Temperature / dew point")}>
                 {fmt.temp(metar.tempC, true)} / {fmt.temp(metar.dewpointC, true)}
@@ -305,7 +305,7 @@ export function AdvisoryDetail({
     <div className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && <Title color={HAZARD_COLORS[a.hazard]} title={advisoryTitle(a, t)} sub={when} onClose={onClose} closeLabel={t("Close advisory")} />}
       {hideTitle && <p className="text-xs text-ink-3 tabular">{when}</p>}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         <Fact label={t("Hazard")}>{t(HAZARD_LABELS[a.hazard])}</Fact>
         {levels && <Fact label={t("Altitudes")}>{levels}</Fact>}
         <Fact label={t("Ends")} wide>

@@ -22,7 +22,7 @@ export function TabBar() {
       aria-label={t("Operating mode")}
       className="on-frame fixed inset-x-0 bottom-0 z-40 h-[var(--tabbar-h)] border-t border-line pr-[max(4px,env(safe-area-inset-right))] pb-[max(4px,env(safe-area-inset-bottom))] pl-[max(4px,env(safe-area-inset-left))] [--focus-offset:-3px] md:hidden"
     >
-      <div className="grid h-full pt-1" style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}>
+      <div data-tabs className="grid h-full pt-1" style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}>
         {modes.map((id) => {
           const m = MODES[id];
           const Icon = m.Icon;

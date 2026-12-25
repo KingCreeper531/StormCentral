@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Section } from "@/components/ui/section";
-import { Skeleton, Toggle } from "@/components/ui/misc";
+import { Skeleton } from "@/components/ui/misc";
+import { Toggle } from "@/components/ui/toggle";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge, type DesktopSettings as Settings } from "@/lib/native/desktop";
 
@@ -44,27 +45,25 @@ export function DesktopSettings() {
     });
   };
 
-  // Sign-in launch is a Windows (and macOS) login item; Linux builds have no equivalent.
-  const loginLabel =
-    bridge.platform === "win32"
-      ? t("Start Storm Central when you sign in to Windows")
-      : bridge.platform === "darwin"
-        ? t("Start Storm Central when you log in")
-        : null;
+  const loginLabel = bridge.platform === "win32" ? t("Start Storm Central when you sign in to Windows") : t("Start Storm Central when you log in");
 
   // A Mac app stays in the Dock and menu bar; "tray" is a Windows word.
   const mac = bridge.platform === "darwin";
+  // Some Linux desktops have no tray at all.
+  const tray = settings?.closeToTraySupported !== false;
 
   return (
     <Section title={t("Desktop app")}>
       {settings ? (
         <div className="divide-y divide-line">
-          <Toggle
-            label={mac ? t("Keep running when the window is closed") : t("Keep running in the tray when the window is closed")}
-            checked={settings.closeToTray}
-            onChange={(closeToTray) => change({ closeToTray })}
-          />
-          {loginLabel && settings.launchAtLoginSupported !== false && (
+          {tray && (
+            <Toggle
+              label={mac ? t("Keep running when the window is closed") : t("Keep running in the tray when the window is closed")}
+              checked={settings.closeToTray}
+              onChange={(closeToTray) => change({ closeToTray })}
+            />
+          )}
+          {settings.launchAtLoginSupported !== false && (
             <Toggle label={loginLabel} checked={settings.launchAtLogin} onChange={(launchAtLogin) => change({ launchAtLogin })} />
           )}
         </div>
@@ -72,11 +71,11 @@ export function DesktopSettings() {
         error !== "load" && (
           <div className="space-y-2" aria-busy>
             <Skeleton className="h-10" />
-            {loginLabel && <Skeleton className="h-10" />}
+            <Skeleton className="h-10" />
           </div>
         )
       )}
-      {settings?.closeToTray && (
+      {tray && settings?.closeToTray && (
         <p className="mt-2 note">
           {mac
             ? t("With the window closed, Storm Central keeps checking for warnings. Quit from the menu bar icon or with ⌘Q.")

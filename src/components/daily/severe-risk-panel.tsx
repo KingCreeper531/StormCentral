@@ -1,18 +1,21 @@
 "use client";
 
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { useMemo } from "react";
-import { useOutlook } from "@/hooks/queries";
+import { useOutlook } from "@/hooks/radar-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { OutlookFeature, OutlookKind, OutlookResponse } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
+import { trueTime } from "@/lib/feeds/true-time";
 import { OUTLOOK_RADIUS_KM, SPC_CATEGORICAL, SPC_PROB_STEPS, type SpcCategory, type SpcHazard } from "@/lib/feeds/parse";
 import { geometryContains, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { categoryAt } from "@/lib/storm-risk";
 import { oneStop } from "@/lib/weather/say-time";
 import { clockIn, fmtIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
@@ -54,13 +57,6 @@ function hazardAt(features: OutlookFeature[], p: LatLon): HazardAt {
   return out;
 }
 
-/** Highest categorical risk containing the point. */
-function categoryAt(features: OutlookFeature[], p: LatLon): OutlookFeature | null {
-  let best: OutlookFeature | null = null;
-  for (const f of features) if ((!best || f.properties.rank > best.properties.rank) && geometryContains(f.geometry, p)) best = f;
-  return best;
-}
-
 /**
  * The categorical level a probability implies on its own (SPC's conversion,
  * roughly), so "Show on map" opens the hazard driving the risk.
@@ -86,6 +82,7 @@ function untilLabel(expires: string, now: number, timeZone: PlaceZone, t: Transl
 export function useSevereRisk(enabled = true) {
   const loc = useAppStore((s) => s.location);
   const inside = useIn48(loc);
+  const now = useNow(60_000);
   const categorical = useOutlook(enabled, "categorical");
   const tornado = useOutlook(enabled, "tornado");
   const hail = useOutlook(enabled, "hail");
@@ -110,10 +107,16 @@ export function useSevereRisk(enabled = true) {
     return { level, hazards, expires: expires ?? null };
   }, [cat, torn, hl, wnd, loc.lat, loc.lon]);
 
+  // An outlook past its time says nothing, and one of this morning can't say that there's no risk by now.
+  const over = risk.expires != null && Date.parse(risk.expires) <= now;
+  const old = over || !tellsNone(categorical, now, NONE_MS.outlook);
+  // One that came in past its time already: SPC hasn't renewed its file, and asking again changes nothing.
+  const overdue = over && (categorical.fetchStatus === "idle" || trueTime(categorical.dataUpdatedAt) >= Date.parse(risk.expires!));
+  const unreachable = overdue || categorical.isError || categorical.failureCount > 1 || categorical.fetchStatus === "paused";
   const loading = [categorical, tornado, hail, wind].some((q) => q.data === undefined && !q.isError);
   const some = !!risk.level || HAZARDS.some(({ kind }) => (risk.hazards[kind]?.pct ?? 0) > 0 || risk.hazards[kind]?.significant);
   // Left out, the panel would say what it says on a quiet day.
-  const state = categorical.isError && !cat ? (inside === false ? "none" : "failed") : loading ? "loading" : some ? "shown" : "none";
+  const state = unreachable && (!cat || over || (old && !some)) ? (inside === false ? "none" : "failed") : loading || over ? "loading" : some ? "shown" : "none";
   return { ...risk, byHazard: { tornado, hail, wind }, state } as const;
 }
 
@@ -186,7 +189,7 @@ export function SevereRiskPanel({ className }: { className?: string }) {
         </button>
       }
     >
-      <p className="text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
+      <p className="text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] break-words text-ink max-[12rem]:text-[min(1.4375rem,11vw)]">
         {headline}
         {levelNum > 0 && (
           <span className="text-[0.9375rem] font-normal tracking-normal text-ink-2">

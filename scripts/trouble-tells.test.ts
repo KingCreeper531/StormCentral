@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -110,6 +110,12 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(told(12, { notes: ["disk"] })).toEqual([]);
   }, 60_000);
 
+  it.each([["empty", ""], ["full of something else", "x y\n"]])("is told also when the watcher's own files are %s", (_, left) => {
+    mkdirSync(path.join(dir, "state"));
+    for (const f of ["disk.seen", "disk.gone", "disk.last", "weather-silent.last", "day"]) writeFileSync(path.join(dir, "state", f), left);
+    expect(told(6, { weather: "silent", notes: ["disk"] })).toEqual([expect.stringContaining("hasn't answered"), expect.stringContaining("over 90 %")]);
+  });
+
   it("tells of our own forecast only where it's installed, and gives it time to try again", () => {
     const there = (what: string, minutes: number) => writeFileSync(path.join(dir, "state", `${what}.seen`), String(minutes));
     expect(told(1, { notes: ["forecast", "forecast-old"] })).toEqual([]);
@@ -140,7 +146,37 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(note(2_000_000, 90)).toEqual([]);
     writeFileSync(path.join(app, "failed"), "abc");
     expect(note(300_000, 91)).toEqual(["memory", "disk", "build"]);
+    // With not a byte left on the disk it's told as well: written over the old words, which leaves none of them.
+    symlinkSync("/dev/full", path.join(out, "new"));
+    expect(note(2_000_000, 100)).toEqual(["disk", "build"]);
+    symlinkSync("/dev/full", path.join(out, "new"));
     rmSync(path.join(app, "failed"));
+    expect(note(2_000_000, 100)).toEqual(["disk"]);
+    expect(note(2_000_000, 90)).toEqual([]);
+    // An update that never got as far as to note that. `is`: how systemd says the service is.
+    // (With a real systemd, and an update that hangs: .github/workflows/server-test.yml.)
+    const update = (is: string) => {
+      writeFileSync(path.join(dir, "bin/systemctl"), `#!/bin/bash\ncase "$1" in is-failed) echo ${is} ;; esac\n`, { mode: 0o755 });
+      return note(2_000_000, 90);
+    };
+    const since = (minutes: number) => utimesSync(path.join(out, "update-fails"), Date.now() / 1000 - minutes * 60, Date.now() / 1000 - minutes * 60);
+    expect(update("inactive")).toEqual([]);
+    // GitHub that's away for a while is told when it lasts; the next try alone doesn't end it.
+    expect(update("failed")).toEqual([]);
+    since(29);
+    expect(update("failed")).toEqual([]);
+    since(31);
+    expect([update("failed"), update("activating"), update("deactivating"), update("failed")]).toEqual([["build"], ["build"], ["build"], ["build"]]);
+    expect([update("inactive"), update("failed")]).toEqual([[], []]);
+    // One that was cut off for its time is noted by its service itself, as an old one, and the next is under way at once.
+    const setup = readFileSync(script("setup.sh"), "utf8");
+    const after = /^ExecStopPost=-\/bin\/sh -c '(if \[ "\$SERVICE_RESULT".*)'$/m.exec(setup)![1]!.replace("/var/lib/stormcentral/trouble", out);
+    const ended = (result: string) => (rmSync(path.join(out, "update-fails"), { force: true }), spawnSync("sh", ["-c", after], { env: { ...process.env, SERVICE_RESULT: result } }));
+    ended("exit-code");
+    expect(update("activating")).toEqual([]);
+    ended("timeout");
+    expect([update("activating"), update("activating"), update("inactive"), update("activating")]).toEqual([["build"], ["build"], [], []]);
+    rmSync(path.join(dir, "bin/systemctl"));
     // Our own forecast, once it's installed.
     const says = (status: object) => (writeFileSync(path.join(dir, "forecast"), JSON.stringify(status)), note(2_000_000, 90));
     expect(says({ ageHours: 12, trouble: "x" })).toEqual([]);

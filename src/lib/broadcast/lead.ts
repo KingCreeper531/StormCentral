@@ -4,8 +4,10 @@
  * or none. And what the bar under it shows.
  */
 import { startsAt } from "../alert-when";
+import { endsAt } from "../alerting/told";
 import { inEffect } from "../alerts";
 import type { WeatherAlert } from "../api/types";
+import { canadaColor } from "../canada";
 import { distanceToGeometryKm, geometryContains, type BBox, type LatLon } from "../geo";
 import { isTornadoNow } from "../warning-advice";
 import { isEmergency } from "./kinds";
@@ -21,7 +23,12 @@ export const following = (id: string, alerts: readonly WeatherAlert[]): WeatherA
 
 /** Emergencies and a tornado that is there, then the kind, then its own rank (observed, destructive). */
 const KIND_RANK: Readonly<Record<string, number>> = { "Tornado Warning": 3, "Extreme Wind Warning": 3, "Severe Thunderstorm Warning": 1, "Flash Flood Warning": 1 };
-const seriousness = (a: WeatherAlert) => (isEmergency(a) || isTornadoNow(a) ? 1000 : 0) + (KIND_RANK[a.event] ?? 0) * 200 + a.rank;
+/** Among Canada's its color counts too, and a red one of any kind is a storm's equal. */
+const COLOR = { Red: 100, Orange: 50, Yellow: 0 };
+const seriousness = (a: WeatherAlert) => {
+  const color = canadaColor(a);
+  return (isEmergency(a) || isTornadoNow(a) ? 1000 : 0) + (KIND_RANK[a.event] ?? (color === "Red" ? 1 : 0)) * 200 + a.rank + (color ? COLOR[color] : 0);
+};
 
 function corners(a: WeatherAlert): number[][] {
   const g = a.geometry;
@@ -38,6 +45,8 @@ export interface LeadInput {
   /** Everything on the map, for a pick of another kind (a watch, a winter storm warning). While it can't be loaded it may hold some that are over. */
   all?: readonly WeatherAlert[];
   place: LatLon;
+  /** Those on the place's own list that came without an outline, by id: they're its own all the same. */
+  own?: ReadonlySet<string>;
   /** What a scene shows: only warnings in it lead then. Null without a scene. */
   view?: BBox | null;
   /** The warning that leads now: it stays while nothing more serious comes up, so the picture doesn't jump between two. */
@@ -45,19 +54,31 @@ export interface LeadInput {
 }
 
 /** The warnings that count as the place's, or as the scene's: the ones it shows. */
-export const nearWarnings = ({ warnings, place, view = null }: Pick<LeadInput, "warnings" | "place" | "view">): WeatherAlert[] =>
-  warnings.filter((a) => a.geometry && (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM));
+export const nearWarnings = ({ warnings, place, own, view = null }: Pick<LeadInput, "warnings" | "place" | "own" | "view">): WeatherAlert[] =>
+  warnings.filter((a) => !a.geometry ? !view && !!own?.has(a.id) : (view ? inView(a, view) : geometryContains(a.geometry, place) || distanceToGeometryKm(a.geometry, place) <= LEAD_KM));
 
-export function pickLead({ now, pick, warnings, all = [], place, view = null, before = null }: LeadInput): WeatherAlert | null {
+/** A red one of Canada's this close to a place in the U.S. is named beside it: the map around the place shows it, and nothing else would say what it is. */
+export const ACROSS_KM = 80;
+
+/**
+ * The gravest across the border from a place or in a scene's view in the U.S.: one of Canada's in red, or for a tornado.
+ * It doesn't lead by itself, for it isn't for the people there.
+ */
+export function acrossBorder(canada: readonly WeatherAlert[], { place, view = null }: Pick<LeadInput, "place" | "view">): WeatherAlert | null {
+  const shown = (a: WeatherAlert) => !!a.geometry && (view ? inView(a, view) || geometryContains(a.geometry, { lat: (view.south + view.north) / 2, lon: (view.west + view.east) / 2 }) : distanceToGeometryKm(a.geometry, place) <= ACROSS_KM);
+  return canada.filter((a) => (canadaColor(a) === "Red" || a.event === "Tornado Warning") && shown(a)).sort((x, y) => seriousness(y) - seriousness(x))[0] ?? null;
+}
+
+export function pickLead({ now, pick, warnings, all = [], place, own, view = null, before = null }: LeadInput): WeatherAlert | null {
   if (pick === "none") return null;
   if (pick !== "auto") {
     const picked = following(pick.id, warnings) ?? following(pick.id, inEffect([...all], now));
     // One that ended gives the lead back.
     if (picked) return picked;
   }
-  const near = nearWarnings({ warnings, place, view })
-    .map((a) => ({ a, weight: seriousness(a), km: geometryContains(a.geometry, place) ? 0 : distanceToGeometryKm(a.geometry!, place) }))
-    .sort((x, y) => y.weight - x.weight || x.km - y.km || Date.parse(y.a.ends ?? y.a.expires) - Date.parse(x.a.ends ?? x.a.expires));
+  const near = nearWarnings({ warnings, place, own, view })
+    .map((a) => ({ a, weight: seriousness(a), km: !a.geometry || geometryContains(a.geometry, place) ? 0 : distanceToGeometryKm(a.geometry, place) }))
+    .sort((x, y) => y.weight - x.weight || x.km - y.km || (endsAt(y.a) - endsAt(x.a) || 0));
   const best = near[0];
   if (!best) return null;
   const leading = before ? following(before, near.map((n) => n.a)) : undefined;

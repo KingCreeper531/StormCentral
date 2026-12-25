@@ -20,10 +20,13 @@ export interface Store {
 }
 
 const FOREVER = "public, max-age=31536000, immutable";
-/** What browsers and Cloudflare are told about a file. Only current.json ever changes. */
+/**
+ * What browsers and Cloudflare are told about a file. Only current.json ever changes. That a tile is gzipped isn't said:
+ * Cloudflare unpacks one of this type then and sends it so, half as big again. The app sees it by the first bytes.
+ */
 export const headersFor = (type: Put["type"]): Record<string, string> =>
   type === "tile"
-    ? { "content-type": "application/vnd.mapbox-vector-tile", "content-encoding": "gzip", "cache-control": FOREVER }
+    ? { "content-type": "application/vnd.mapbox-vector-tile", "cache-control": FOREVER }
     : type === "file"
       ? { "content-type": "application/octet-stream", "cache-control": FOREVER }
       : { "content-type": type === "json" ? "application/json" : "text/plain; charset=utf-8", "cache-control": "public, max-age=300" };

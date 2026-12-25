@@ -6,7 +6,7 @@ import type { WeatherAlert } from "./api/types";
 import { setTimePrefs } from "./clock";
 import { translator } from "./i18n/core";
 import { arrivingWords, trackingRows, type Speaking } from "./opening";
-import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
+import { announceLonger, announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { UNIT_PRESETS } from "./weather/units";
@@ -30,7 +30,7 @@ const pass = (o: Partial<PassingStorm> = {}): PassingStorm => ({
   id: "b", passesInMin: 25, passesAt: NOW + 25 * MIN, closestKm: 11.3, sideDeg: 180, level: 4, distanceKm: 30, headingDeg: 60, speedKt: 30, maxHailIn: null, maxDbz: 60, tvs: "TVS", meso: 10, radar: "KTLX", stormId: "B1",
   lat: 35.0, lon: -97.7, ...o,
 } as PassingStorm);
-const lines = (storms: IncomingStorm[], passing: PassingStorm[] = [], s = say) => trackLines(trackingRows(storms, passing, NORMAN, s), NORMAN, s);
+const lines = (storms: IncomingStorm[], passing: PassingStorm[] = [], s = say) => trackLines(trackingRows(storms, passing, NORMAN, s), NORMAN, s, () => true);
 
 describe("trackLines", () => {
   it("gives the list, the narrow list and the map the same storm in the same words", () => {
@@ -47,6 +47,12 @@ describe("trackLines", () => {
     expect(lines([hail({ maxHailIn: 0.25 })])[0]).toMatchObject({ kind: "rain", tag: "Rain" });
     expect(lines([hail({ maxHailIn: null })])[0]).toMatchObject({ kind: "rain", tag: "Rain" });
     expect(lines([hail({ level: 4, tvs: "TVS" })])[0]).toMatchObject({ kind: "rotation", tag: "Rotating storm" });
+  });
+
+  it("doesn't speak of a tornado warning as still to come under the one that's in effect for the place", () => {
+    const at = (covered: boolean) => trackLines(trackingRows([hail({ level: 4, tvs: "TVS" })], [pass()], NORMAN, say), NORMAN, say, () => false, covered);
+    for (const l of at(false)) expect(l.plain.act).toBe("If a tornado warning covers you, take cover at once.");
+    for (const l of at(true)) expect(l.plain).toMatchObject({ act: null, risk: "The radar sees it spinning." });
   });
 
   it("is translated", () => {
@@ -141,6 +147,22 @@ describe("announceNew", () => {
     expires: new Date(NOW + 25 * MIN).toISOString(), ends: new Date(NOW + 25 * MIN).toISOString(), areaDesc: "", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 100, motion: null, geometry: AROUND, ...o,
   });
 
+  it("says once, for each later end, that a warning lasts longer, in both languages", () => {
+    const until = (min: number) => ({ expires: new Date(NOW + min * MIN).toISOString(), ends: new Date(NOW + min * MIN).toISOString() });
+    const said: Said = { ends: {}, levels: {} };
+    const both = (a: WeatherAlert, s = say) => [announceNew([a], said, NORMAN, s), announceLonger([a], said, NORMAN, s)].map((x) => x && plain(x));
+    expect(both(alert("1", "Tornado Warning"))).toEqual([expect.stringMatching(/until 8:00 PM/), null]);
+    expect(both(alert("2", "Tornado Warning", { references: ["1"], ...until(40) }))).toEqual([null, "Tornado Warning now until 8:15 PM."]);
+    expect(both(alert("2", "Tornado Warning", { references: ["1"], ...until(40) }))).toEqual([null, null]);
+    // Its next update names only the last message. A shorter end isn't said, nor the same one again.
+    expect(both(alert("3", "Tornado Warning", { references: ["2"], ...until(30) }))).toEqual([null, null]);
+    expect(both(alert("4", "Tornado Warning", { references: ["3"], ...until(40) }))).toEqual([null, null]);
+    expect(both(alert("5", "Tornado Warning", { references: ["4"], ...until(55) }), { ...say, t: translator("es") })[1]).toMatch(/^Aviso de tornado: ahora hasta .*8:30/);
+    // Worse and longer: the alarm says the new end, and that's enough.
+    expect(both(alert("6", "Tornado Warning", { references: ["5"], tags: ["TORNADO EMERGENCY"], ...until(70) }))).toEqual([expect.stringMatching(/Emergency until 8:45 PM/), null]);
+    expect(announceLonger([alert("9", "Tornado Warning", until(90))], said, NORMAN, say)).toBeNull();
+  });
+
   it("says a new warning once: name, end, what to do and where", () => {
     const said: Said = { ends: {}, levels: {} };
     const a = alert("1", "Tornado Warning");
@@ -149,6 +171,27 @@ describe("announceNew", () => {
     // An update of the same warning has an id of its own.
     expect(announceNew([alert("2", "Tornado Warning", { references: ["1"] })], said, NORMAN, say)).toBeNull();
     expect(announceNew([alert("3", "Tornado Warning", { references: ["1", "2"] })], said, NORMAN, say)).toBeNull();
+  });
+
+  it("says no time of the device's before the place's zone is known, and the end once it is", () => {
+    const said: Said = { ends: {}, levels: {} };
+    const a = alert("1", "Tornado Warning", { source: "eccc" });
+    const unknown = { ...say, timeZone: null };
+    expect(announceNew([a], said, NORMAN, unknown)).toMatch(/^Tornado Warning\. Take cover now\. Norman is inside/);
+    expect(announceLonger([a], said, NORMAN, unknown)).toBeNull();
+    expect(announceNew([a], said, NORMAN, say)).toBeNull();
+    expect(plain(announceLonger([a], said, NORMAN, say)!)).toBe("Tornado Warning red, until 8:00 PM.");
+    expect(announceLonger([a], said, NORMAN, say)).toBeNull();
+    // Somebody who chose the device's zone hears it at once.
+    setTimePrefs({ clock: "auto", zone: "device" });
+    expect(plain(announceNew([alert("2", "Tornado Warning")], { ends: {}, levels: {} }, NORMAN, unknown)!)).toMatch(/^Tornado Warning until 8:00 PM\./);
+  });
+
+  it("says once, and never again each minute, one whose end can't be read", () => {
+    const said: Said = { ends: {}, levels: {} };
+    const a = alert("1", "Tornado Warning", { source: "eccc", ends: null, expires: "" });
+    expect(announceNew([a], said, NORMAN, say)).toMatch(/^Tornado Warning red\. Take cover now/);
+    for (const min of [1, 2, 10, 60]) for (const say2 of [announceNew, announceLonger]) expect(say2([a], said, NORMAN, { ...say, now: NOW + min * MIN })).toBeNull();
   });
 
   it("speaks up again when it became worse, or for another warning", () => {
@@ -206,24 +249,24 @@ describe("what a storm means, in plain words", () => {
   it("says what comes, and when", () => {
     expect(plain1(lines([hail()])[0]!)).toBe("Heavy rain and hail here | About 7:48 PM.");
     expect(plain1(lines([hail({ maxHailIn: null })])[0]!)).toBe("Heavy rain here | About 7:48 PM.");
-    expect(plain1(lines([hail({ level: 4, tvs: "TVS" })])[0]!)).toBe("Rotating storm heading here | About 7:48 PM. It could make a tornado.");
+    expect(plain1(lines([hail({ level: 4, tvs: "TVS" })])[0]!)).toBe("Rotating storm heading here | About 7:48 PM. The radar sees it spinning. Most storms like it don't make a tornado.");
   });
   it("speaks of a tornado only where the radar shows rotation, and never says there is one", () => {
     for (const level of [0, 1, 2] as const) expect(JSON.stringify(lines([hail({ level })]).map((l) => l.plain))).not.toMatch(/tornado|rotat/i);
-    for (const l of [...lines([hail({ level: 3, meso: 8 })]), ...lines([], [pass()])]) expect(JSON.stringify(l.plain)).toMatch(/could make a tornado/);
+    for (const l of [...lines([hail({ level: 3, meso: 8 })]), ...lines([], [pass()])]) expect(JSON.stringify(l.plain)).toMatch(/spinning\. Most storms like it don't make a tornado/);
   });
   it("says it passes by only when the miss is larger than the track can be off", () => {
     const at = (min: number, closestKm: number) => lines([], [pass({ passesInMin: min, passesAt: NOW + min * MIN, closestKm })])[0]!;
     // 9 miles off in 20 minutes, when a track may be off by 10 km; in 40 minutes it may be off by 20.
-    expect(plain1(at(20, 14.5))).toBe("Rotating storm passes by | 9 mi south. It could make a tornado.");
-    expect(plain1(at(40, 14.5))).toBe("Rotating storm may pass close by | About 9 mi south. It could make a tornado.");
+    expect(plain1(at(20, 14.5))).toBe("Rotating storm passes by | 9 mi south. The radar sees it spinning. Most storms like it don't make a tornado.");
+    expect(plain1(at(40, 14.5))).toBe("Rotating storm may pass close by | About 9 mi south. The radar sees it spinning. Most storms like it don't make a tornado.");
     expect(surelyMisses(10, 20)).toBe(false);
     expect(surelyMisses(10.1, 20)).toBe(true);
   });
   it("says it in Spanish, with one full stop", () => {
     expect(lines([hail({ level: 4 })], [pass({ passesInMin: 5, passesAt: NOW + 5 * MIN })], es).map(plain1)).toEqual([
-      "Tormenta con rotación pasa cerca | A 11 km al sur. Podría formar un tornado.",
-      "Tormenta con rotación viene hacia aquí | Hacia las 7:48 p. m. Podría formar un tornado.",
+      "Tormenta con rotación pasa cerca | A 11 km al sur. El radar ve vientos que giran dentro de la tormenta. La mayoría de las tormentas así no producen un tornado.",
+      "Tormenta con rotación viene hacia aquí | Hacia las 7:48 p. m. El radar ve vientos que giran dentro de la tormenta. La mayoría de las tormentas así no producen un tornado.",
     ]);
   });
 });

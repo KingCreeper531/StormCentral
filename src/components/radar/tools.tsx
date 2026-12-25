@@ -1,19 +1,17 @@
 "use client";
 
-import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
-import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler, X } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler } from "lucide-react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useMapTilt, type MapTilt } from "@/hooks/use-map-tilt";
-import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
-import type { ArchiveEvent } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
-import { IconButton } from "../ui/button";
-import { ArchivePicker } from "./archive-picker";
+import { MapTool } from "./on-demand";
 import { GHOST_BUTTON } from "./time-bar";
+
+const menuBox = () => import("./tools-menu-box").then((m) => m.ToolsMenuBox);
 
 /** What's open over the map. Drawing and measuring each take the map's clicks: one at a time. */
 export function useRadarTools() {
@@ -156,79 +154,56 @@ export function ToolsMenu({ map, tools }: { map: MlMap | null; tools: RadarTools
   const t = useT();
   const list = useToolList(tools, map);
   const button = useRef<HTMLButtonElement>(null);
+  /** Where the time bar begins: the menu stands on it. */
+  const [barTop, setBarTop] = useState(0);
   const { menu, setMenu } = tools;
   const using = tools.measuring || tools.drawing || tools.archive;
   return (
     <>
-      <button ref={button} type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className={cn(GHOST_BUTTON, t("Tools").length > 7 && "px-[calc(6*var(--u))] text-[calc(12.5*var(--u))]", using && "border-accent text-accent")}>
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={menu}
+        onClick={(e) => {
+          setBarTop(e.currentTarget.closest("[data-chrome]")?.getBoundingClientRect().top ?? 0);
+          setMenu(!menu);
+        }}
+        className={cn(GHOST_BUTTON, t("Tools").length > 7 && "px-[calc(6*var(--u))] text-[calc(12.5*var(--u))]", using && "border-accent text-accent")}
+      >
         {t("Tools")}
       </button>
-      {menu && (
-        <MenuBox button={button} onClose={() => setMenu(false)}>
-          {list.map(({ id, Icon, label, on, press, disabled }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={on}
-              disabled={disabled}
-              onClick={() => {
-                // Focus goes back to "Tools" first, so what opens next returns there when it closes.
-                button.current?.focus({ preventScroll: true });
-                setMenu(false);
-                press();
-              }}
-              className="flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 aria-pressed:text-accent [--focus-offset:-3px]"
-            >
-              <Icon className="size-5 shrink-0" aria-hidden />
-              {t(label)}
-            </button>
-          ))}
-        </MenuBox>
-      )}
+      <MapTool
+        load={menuBox}
+        open={menu}
+        onClose={() => setMenu(false)}
+        props={{
+          button,
+          barTop,
+          onClose: () => setMenu(false),
+          children: (
+            <>
+              {list.map(({ id, Icon, label, on, press, disabled }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={disabled}
+                  onClick={() => {
+                    // Focus goes back to "Tools" first, so what opens next returns there when it closes.
+                    button.current?.focus({ preventScroll: true });
+                    setMenu(false);
+                    press();
+                  }}
+                  className="flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 aria-pressed:text-accent [--focus-offset:-3px]"
+                >
+                  <Icon className="size-5 shrink-0" aria-hidden />
+                  {t(label)}
+                </button>
+              ))}
+            </>
+          ),
+        }}
+      />
     </>
-  );
-}
-
-function MenuBox({ button, onClose, children }: { button: React.RefObject<HTMLButtonElement | null>; onClose: () => void; children: React.ReactNode }) {
-  const t = useT();
-  const box = useRef<HTMLDivElement>(null);
-  usePanelFocus(box, "tools");
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      const at = e.target as Node;
-      if (!box.current?.contains(at) && !button.current?.contains(at)) onClose();
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, [button, onClose]);
-  return (
-    <div
-      ref={box}
-      tabIndex={-1}
-      role="group"
-      aria-label={t("Tools")}
-      {...MAP_OVERLAY}
-      className="on-frame map-card absolute right-3 bottom-[calc(100%+8px)] z-40 w-max max-w-[calc(100%-24px)] py-1 shadow-xl outline-none"
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Pick a past date, over the map. */
-export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZone?: PlaceZone; onEvent: (e: ArchiveEvent) => void; onClose: () => void; className?: string }) {
-  const t = useT();
-  const box = useRef<HTMLDivElement>(null);
-  usePanelFocus(box, "archive");
-  return (
-    <div ref={box} tabIndex={-1} role="group" aria-label={t("Radar archive")} {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto overflow-y-auto overscroll-contain p-3.5 outline-none", className)}>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-ink">{t("Radar archive")}</h3>
-        <IconButton size="sm" label={t("Close")} onClick={onClose} className="-mr-1.5">
-          <X className="size-4" aria-hidden />
-        </IconButton>
-      </div>
-      <ArchivePicker timeZone={timeZone} onEvent={onEvent} />
-    </div>
   );
 }

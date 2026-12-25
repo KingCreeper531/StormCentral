@@ -4,7 +4,7 @@
  * (reports are given to about a kilometer), from its start to its end. Tornadoes up to BESIDE_MIN before or after are told apart.
  */
 import type { StormReport } from "./feeds/storm-reports";
-import { reportMagnitude } from "./feeds/storm-parse";
+import { reportMagnitude } from "./feeds/report-words";
 import { distanceToGeometryKm, type PolygonalGeometry } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { CameKind } from "./what-came-key";

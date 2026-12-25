@@ -7,12 +7,18 @@ import { useEffect, useMemo, useState } from "react";
 import { HttpError } from "@/lib/api/http";
 import { fetchAirQuality, reverseGeocode, type AirQuality } from "@/lib/api/open-meteo";
 import type { BBox } from "@/lib/geo";
-import { bestOutdoorWindow, pm25ToAqi, pollenLevel, US_AQI_CATEGORIES, usAqiCategory, type PollenLevel, type PollenType } from "@/lib/science/air";
+import { AQI_ADVICE } from "@/lib/science/aqi-advice";
+import { US_AQI_CATEGORIES, usAqiCategory, type PollenLevel, type PollenType } from "@/lib/science/air";
+import { bestOutdoorWindow, pm25ToAqi, pollenLevel } from "@/lib/science/pollen";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
-import { useAirGrid, useAirQuality } from "@/hooks/queries";
+import { useAirQuality } from "@/hooks/queries";
+import { useAirGrid } from "@/hooks/later-queries";
+import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
+import { nobodyWarns } from "@/lib/abroad-words";
+import { isCanadianZone } from "@/lib/canada";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { rich } from "../daily/rich";
@@ -22,11 +28,13 @@ import { UserMarker } from "../map/layers/user-marker";
 import { MapView } from "../map/map-view";
 import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { Meter } from "../ui/meter";
-import { Row, Skeleton } from "../ui/misc";
+import { Skeleton } from "../ui/misc";
+import { Row } from "../ui/figures";
 import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { IconButton } from "../ui/button";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Segmented } from "../ui/segmented";
+import { UnderWarnings } from "../shell/under-warnings";
 
 const POLLUTANTS = [
   { key: "pm25", label: "PM2.5", unit: "µg/m³" },
@@ -137,7 +145,7 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
               <span className="text-ink-2">{t(cat?.label ?? "US AQI")}</span>
             </p>
             <p className="note mt-0.5 tabular">
-              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)} µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)} µg/m³` : "—" })}
+              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)}\u00a0µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)}\u00a0µg/m³` : "—" })}
             </p>
           </>
         )}
@@ -153,12 +161,14 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
  * Phones: current reading first, then the map, forecast and pollen.
  * Desktop: map and current reading side by side, charts and pollen below.
  */
-export function AirMode() {
+function AirMode() {
   const t = useT();
   const links = useOpenMeteoLinks();
   const air = useAirQuality(true);
   const failed = useNeverLoaded(air);
   const loc = useAppStore((s) => s.location);
+  // (Worked out again once the outline is here.)
+  useIn48(loc);
   const layer = useAppStore((s) => s.airLayer);
   const setLayer = useAppStore((s) => s.setAirLayer);
   const now = useNow(60_000);
@@ -192,6 +202,10 @@ export function AirMode() {
 
   const aqi = view && a ? a.hourly.usAqi[view.i] : null;
   const cat = usAqiCategory(aqi);
+  // Whoever knows another scale has to be told which this is.
+  const scale = isCanadianZone(a?.timezone)
+    ? t("US scale: up to 50 is good, over 100 is unhealthy for some. Canada's own index goes from 1 to 10+.")
+    : nobodyWarns(loc) ? t("US scale: up to 50 is good, over 100 is unhealthy for some.") : null;
   const timeFmt = fmtIn(a?.timezone, { weekday: "short", hour: "numeric" }, t.locale);
   const hourFmt = fmtIn(a?.timezone, { hour: "numeric" }, t.locale);
   const pollenAvailable = a && view ? POLLEN.some((p) => a.hourly[p.key][view.i] != null) : false;
@@ -232,7 +246,8 @@ export function AirMode() {
                 )}
               </div>
               {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
-              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(cat.advice)}</p>}
+              {scale && cat && <p className="note mt-2">{scale}</p>}
+              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(AQI_ADVICE[cat.level])}</p>}
 
               {(view.best || view.peak) && (
                 <div className="mt-3 divide-y divide-line border-t border-line">
@@ -346,7 +361,7 @@ export function AirMode() {
                 thresholds={[{ value: 100, label: t("Limit for sensitive groups"), color: USG_COLOR }]}
                 series={[aqiBars]}
               />
-              <div className="mt-4 border-t border-line pt-3">
+              {view.idx.some((k) => a.hourly.uv[k] != null) && <div className="mt-4 border-t border-line pt-3">
                 <p className="note mb-1">{t("UV index")}</p>
                 <TimeSeriesChart
                   ariaLabel={t("UV index, next 48 hours")}
@@ -366,7 +381,7 @@ export function AirMode() {
                     },
                   ]}
                 />
-              </div>
+              </div>}
             </>
           ) : (
             <Skeleton className="h-72" />
@@ -405,3 +420,10 @@ export function AirMode() {
     </>
   );
 }
+
+/** The page as it opens: under the place's warnings, once those are known. */
+export const AirModePage = () => (
+  <UnderWarnings>
+    <AirMode />
+  </UnderWarnings>
+);

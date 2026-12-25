@@ -4,6 +4,7 @@
  * provides neither.
  */
 import type { TempUnit, WindUnit } from "../weather/units";
+import { midnightWords } from "../midnight";
 
 const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
 
@@ -43,6 +44,10 @@ export function clockFromIso(iso: string, lang: "en" | "es" = "en", h24 = false)
 }
 
 const WEEKDAYS = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"] } as const;
+const LONG_DAYS = {
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+} as const;
 const MONTHS = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
@@ -74,6 +79,21 @@ export function untilFromIso(iso: string, now: number, lang: "en" | "es" = "en",
     return day ? `el ${day} a ${at}` : at;
   }
   return day ? `${day} ${clock}` : clock;
+}
+
+/**
+ * `untilFromIso` for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (lib/midnight).
+ * `from`: when it begins, if that's still ahead.
+ */
+export function endFromIso(iso: string, now: number, lang: "en" | "es" = "en", h24 = false, from = now): string {
+  const off = /T00:00(?::00)?(?:\.0+)?([+-])(\d{2}):?(\d{2})$/.exec(iso);
+  if (!off) return untilFromIso(iso, from, lang, h24);
+  const offsetSec = (off[1] === "-" ? -1 : 1) * (Number(off[2]) * 3600 + Number(off[3]) * 60);
+  const eve = Date.parse(iso) - 1;
+  const on = dayKeyAt(eve, offsetSec);
+  const d = new Date(eve + offsetSec * 1000);
+  const day = on === dayKeyAt(now, offsetSec) ? "today" : on === dayKeyAt(from, offsetSec) ? null : Math.abs(eve - from) < 6 * 86_400_000 ? LONG_DAYS[lang][d.getUTCDay()]! : lang === "es" ? `${d.getUTCDate()} ${MONTHS.es[d.getUTCMonth()]}` : `${MONTHS.en[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  return midnightWords(day, lang);
 }
 
 export function formatTemp(c: number, unit: TempUnit): string {
