@@ -90,3 +90,7 @@ That scans hold nothing more: only that this small network with these days doesn
 **Its own 99% range lies above 50 as well.** The line wins only 47.4 in these pairs, so a score of pure chance would lead it by 2.6. The other conditions stay. It can only make a pass harder.
 
 **Before the count the keeper sees,** from left-out learning days: how well network and control guess the warning, before and after it was issued and in each third of the control; how alike the two are; the checksums of the networks and of the gate's scripts. **If the network guesses warnings no better than the control, it stops there** and the 232 days aren't looked at again.
+
+**How often it passes with all five conditions** (`power.txt`, 30 made-up scores each, finished before any network was learned): true number 50: 0 of 100; 52: 10; 55: 53; 57: 93; 60 and more: 100. So a result up to about 57 is told as "not shown", not as "there is nothing".
+
+**Learning began 2026-12-25 12:30 UTC:** 25,070 volumes read, 62 unusable; 13,550 of 14,160 moments have all four looks in time, 7,250 yes and 6,300 no.

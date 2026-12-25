@@ -1,0 +1,7 @@
+the line itself: all  47.5  90% [44.9 to 50.5]  99% [43.4 to 52.1]; without the biggest days  46.2  90% [43.4 to 49.8]  99% [41.8 to 51.8]; warned  49.5  90% [46.2 to 52.5]  99% [44.0 to 54.1]; unwarned  44.6  90% [40.8 to 48.4]  99% [38.1 to 50.4]
+  lead 0: number 50.4, the 99% range against the line reaches 5.9 below; passes 0 of 100
+  lead 0.1: number 52.4, the 99% range against the line reaches 6.2 below; passes 10 of 100
+  lead 0.18: number 54.8, the 99% range against the line reaches 5.7 below; passes 53 of 100
+  lead 0.25: number 57.4, the 99% range against the line reaches 5.7 below; passes 93 of 100
+  lead 0.35: number 59.6, the 99% range against the line reaches 5.5 below; passes 100 of 100
+  lead 0.5: number 63.6, the 99% range against the line reaches 5.7 below; passes 100 of 100
