@@ -204,6 +204,15 @@ const tests = {
     await ctx.route("https://api.weather.gov/alerts**", async (r) => { if (!/point=/.test(r.request().url())) return r.abort(); await new Promise((f) => setTimeout(f, 8000)); await r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/geo+json", body: JSON.stringify({ type: "FeatureCollection", updated: new Date().toISOString(), features: [cap("Tornado Warning")] }) }).catch(() => {}); });
     await openIt(page); await page.getByRole("button", { name: n.start }).waitFor(); await page.waitForTimeout(5500); ok(served > 0, "our server wasn't asked"); ok(!(await page.locator(R).count()), "too early for this check"); await page.locator(R).waitFor({ timeout: 9000 }); ok(!(await page.locator(P).count()), "practice stays");
   },
+  async "3 the connection is lost for 5 minutes in the middle, and a saved place's warning comes meanwhile"(b) {
+    const s = {}; const { page } = await open(b, s, { clock: true, places: [moore] }); await openIt(page); await page.clock.runFor(1500); await page.getByText(n.full).click(); await startIt(page);
+    s.alerts = (lat) => (lat > 35.3 ? [cap("Tornado Warning", { n: 6 })] : []); s.down = true; await page.context().setOffline(true);
+    for (let i = 0; i < 31; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(30); } const x = await page.locator(P).innerText(); ok(/The practice has ended/.test(x) && /can't go on/.test(x), x); ok(!(await page.locator(R).count()), "knows without a connection");
+    s.down = false; await page.context().setOffline(false); for (let i = 0; i < 20 && !(await page.locator(R).count()); i++) { await page.clock.runFor(1000); await page.waitForTimeout(100); } const y = await page.locator(R).innerText(); ok(/^This is real/.test(y) && /In effect for Moore: Tornado Warning/.test(y) && !(await page.locator(P).count()), y);
+    // Lost for less than that: the practice goes on, and the warning still comes with the connection.
+    const s2 = {}; const { page: p2 } = await open(b, s2, { clock: true, places: [moore] }); await openIt(p2); await p2.clock.runFor(1500); await p2.getByText(n.full).click(); await startIt(p2); s2.down = true; await p2.context().setOffline(true); for (let i = 0; i < 18; i++) { await p2.clock.runFor(10_000); await p2.waitForTimeout(20); } ok(await p2.getByRole("button", { name: n.safe }).isVisible(), "ended after 3 minutes");
+    s2.alerts = s.alerts; s2.down = false; await p2.context().setOffline(false); for (let i = 0; i < 20 && !(await p2.locator(R).count()); i++) { await p2.clock.runFor(1000); await p2.waitForTimeout(100); } const z = await p2.locator(R).innerText(); ok(/The practice has stopped/.test(z) && /Moore/.test(z), z);
+  },
   async "3 an old list from our server isn't enough"(b) {
     const s = { old: 240 }; const { page } = await open(b, s); await openIt(page); await page.waitForTimeout(12_500);
     ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start on a list from 4 minutes ago"); ok(/couldn't be checked right now/.test(await page.locator(P).innerText()), "words");
