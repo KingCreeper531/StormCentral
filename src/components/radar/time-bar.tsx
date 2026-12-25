@@ -111,11 +111,15 @@ export const SpeedButton = memo(function SpeedButton({ speed, onSpeed, className
 /** How old a frame on screen is, by the right time where our own map knows it. */
 const ageOnScreen = (f: RadarFrame, now: number, own: OwnMap, t: Translator) => agoLabel(frameOnScreen(f, own).time, own.state === "shown" ? now + own.clock : now, t);
 
+/** A forecast hour whose picture isn't there: the empty map would pass for a dry hour. */
+const isBare = (loop: RadarLoop) => !!loop.frames[loop.index]?.forecast && loop.ready[loop.index] === false;
+
 /** What the frame is, under or beside its time: how old a scan is, its day in the archive, or that it wasn't observed. */
 function frameNote(loop: RadarLoop, now: number, own: OwnMap, t: Translator, archived: boolean, zone: PlaceZone): string {
   const f = loop.frames[loop.index];
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
+  if (isBare(loop)) return t("forecast, not loaded yet");
   if (f.nowcast) return t("our estimate");
   if (f.forecast) return t("forecast, HRRR model");
   return ageOnScreen(f, now, own, t);
@@ -229,7 +233,7 @@ const PART: Record<BarPartKind, { box: string; ready: string; waiting: string }>
 const CORNERS = (parts: readonly BarPart[], i: number) => cn(i === 0 && "rounded-l-full", i === parts.length - 1 && "rounded-r-full");
 
 /** Everything on the bar that stays the same from one frame to the next. */
-const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, gap, onNow }: { /** A press on the word "Now". */ onNow: () => void; bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: PlaceZone; loading: string | null; /** Why there is no estimate, the longest first. */ gap: readonly string[] | null }) {
+const Around = memo(function Around({ bar, frames, size, now, old, timeZone, loading, gap, onNow }: { /** The scans are old: when the newest was made matters most then. */ old: boolean; /** A press on the word "Now". */ onNow: () => void; bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: PlaceZone; loading: string | null; /** Why there is no estimate, the longest first. */ gap: readonly string[] | null }) {
   const t = useT();
   const g = GEOMETRY[size];
   const slim = size === "slim";
@@ -249,13 +253,16 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
     // The start and the end of each part, on one clock from left to right.
     const last = (kind: BarPartKind) => bar.cells.findLast((c) => c.kind === kind);
     const [scan, estimate, model] = [last("scans"), last("estimate"), last("model")];
-    if (nowX != null) out.push({ key: "now", x: nowX, texts: [t("Now {time}", { time: noHalf(bareTime(now, timeZone, t)) }), t("Now")], align: "middle" });
+    // One silent radar mustn't look current: the scans end long before "Now", and only their time says so.
+    if (old && scan) out.push({ key: "last", x: scan.x1, texts: time(frames[scan.i]!.time), align: "end" });
+    // (From its line on then, so that both fit side by side.)
+    if (nowX != null) out.push({ key: "now", x: nowX, texts: [t("Now {time}", { time: noHalf(bareTime(now, timeZone, t)) }), t("Now")], align: old ? "start" : "middle" });
     if (scan) out.push({ key: "first", x: 0, texts: time(frames[bar.cells[0]!.i]!.time), align: "start" });
     if (model) out.push({ key: "end", x: 1, texts: [roundTime(frames[model.i]!.time, timeZone, t)], align: "end" });
     if (estimate) out.push({ key: "hour", x: estimate.x1, texts: time(frames[estimate.i]!.time), align: "end" });
-    if (nowX == null && scan && bar.cells.length > 1) out.push({ key: "last", x: scan.x1, texts: time(frames[scan.i]!.time), align: "end" });
+    if (!old && nowX == null && scan && bar.cells.length > 1) out.push({ key: "last", x: scan.x1, texts: time(frames[scan.i]!.time), align: "end" });
     return placeLabels(out, em, measure);
-  }, [bar, frames, em, measure, now, nowX, timeZone, t, slim, gap]);
+  }, [bar, frames, em, measure, now, nowX, old, timeZone, t, slim, gap]);
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -311,9 +318,10 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
   const cell = bar.cells.find((c) => c.i === index);
   const at = cell && (cell.x0 + cell.x1) / 2;
   const shown = frame && bareTime(frameOnScreen(frame, own).time, timeZone, t);
-  // After hours asleep the loop is last night's until the new scans are here, and a time alone doesn't say that.
+  // Asleep, or with a radar that has gone silent, the loop is an old one, and a time alone doesn't say that.
   const scan = frames.findLast((f) => !f.forecast && !f.nowcast);
-  const ago = size === "slim" && !archived && scan && frame && now - scan.time >= HOUR_MS ? timeAgo(frameOnScreen(frame, own).time, now, t) : null;
+  const old = !archived && !!scan && now - scan.time > OLD_MIN * 60_000;
+  const ago = size !== "slim" || !frame ? null : isBare(loop) ? t("not loaded yet") : !old ? null : now - frame.time < HOUR_MS && !frame.forecast ? ageOnScreen(frame, now, own, t) : timeAgo(frameOnScreen(frame, own).time, now, t);
   const half = shown ? `${(shown.length * 0.3 + (ago ? ago.length * 0.25 + 0.5 : 0)).toFixed(1)}em` : "0px";
 
   const nowX = xOf(bar, now);
@@ -337,7 +345,7 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
   return (
     <div data-chrome className={cn("relative", size === "row" ? "text-[calc(12*var(--u))]" : "text-[calc(13*var(--u))]", "leading-[calc(16*var(--u))]", GROW, className)} style={{ height: below(g.h, 2) }}>
       {n > 0 ? (
-        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} loading={loading} gap={gap} onNow={toNow} />
+        <Around bar={bar} frames={frames} size={size} now={now} old={from != null && !archived} timeZone={timeZone} loading={loading} gap={gap} onNow={toNow} />
       ) : (
         <>
           {(size === "slim" || loop.unavailable === "nowhere") && <span className="absolute left-0 font-semibold text-ink" style={{ top: u(g.name) }}>{loop.unavailable === "nowhere" ? t("No radar here") : noTimeLabel(loop, t)}</span>}
@@ -353,7 +361,7 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
         aria-valuemin={1}
         aria-valuemax={n}
         aria-valuenow={index + 1}
-        aria-valuetext={frame ? `${shown}, ${frame.forecast ? `${t(frame.nowcast ? "our estimate" : "forecast")}, ` : ""}${ageOnScreen(frame, now, own, t)}` : noTimeLabel(loop, t)}
+        aria-valuetext={frame ? `${shown}, ${frame.forecast ? `${t(frame.nowcast ? "our estimate" : "forecast")}, ` : ""}${isBare(loop) ? t("not loaded yet") : ageOnScreen(frame, now, own, t)}` : noTimeLabel(loop, t)}
         tabIndex={0}
         onKeyDown={(e) => {
           let handled = true;

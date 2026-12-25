@@ -212,3 +212,16 @@ it("doesn't call it dry from the answer before another radar's scans were there"
   await answer({ ok: false, gap: "dry" });
   expect(now).toMatchObject({ gap: "dry", coming: false });
 });
+
+it("after two hours asleep doesn't call the next hour dry by the scan from before, while the new one is worked on", async () => {
+  await answer({ ok: false, gap: "dry" });
+  expect([now.coming, now.gap]).toEqual([false, "dry"]);
+  // A new scan as they come: the last word stands until the next.
+  await draw([...OLD, scan(6)]);
+  expect([now.coming, now.gap]).toEqual([false, "dry"]);
+  // The first after two hours.
+  await draw([scan(114), scan(120)]);
+  expect([now.coming, now.gap]).toEqual([true, null]);
+  await answer({ ok: false, gap: "dry" });
+  expect([now.coming, now.gap]).toEqual([false, "dry"]);
+});

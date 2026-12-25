@@ -10,7 +10,7 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
+const world = vi.hoisted(() => ({ now: 0, online: true, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
 vi.mock("./queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   // The same object until something about it changes, as React Query has it.
@@ -24,7 +24,7 @@ vi.mock("./use-mosaic-areas", () => {
   return { useMosaicAreas: () => areas, useBeside: () => beside };
 });
 vi.mock("./use-now", () => ({ useNow: () => world.now }));
-vi.mock("./use-online", () => ({ useOnline: () => true }));
+vi.mock("./use-online", () => ({ useOnline: () => world.online }));
 vi.mock("@/lib/radar/noaa", async (real) => ({ ...(await real<object>()), noaaTilesUsable: async () => true }));
 
 const MAP = { on: () => {}, off: () => {}, getBounds: () => ({}), getZoom: () => 6 } as unknown as NowcastMap;
@@ -49,7 +49,7 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
-  Object.assign(world, { now: 0, renewal: "ok" });
+  Object.assign(world, { now: 0, renewal: "ok", online: true });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
   world.estimate = { ...world.estimate, frames: [], coming: true, gap: null };
   const el = barePage();
@@ -173,4 +173,23 @@ it("after two hours asleep the model's hours start from now, by their own clock,
   world.now += MIN;
   await draw();
   expect(loop.drawn.frames).toBe(before);
+});
+
+it("without a connection the model's loaded hours stay, without those that are over, and no newer run is offered", async () => {
+  const model = () => loop.frames.filter((f) => f.forecast && !f.nowcast);
+  world.estimate = { ...world.estimate, coming: false, gap: "dry" };
+  world.now = NOW + 2 * MIN;
+  await draw();
+  await status(() => true);
+  const loaded = model().map((f) => f.id);
+  world.online = false;
+  world.now = NOW + 120 * MIN;
+  await draw();
+  await status((f) => loaded.includes(f.id) || !f.forecast);
+  expect(model().length).toBeGreaterThan(5);
+  expect(model().every((f) => loaded.includes(f.id) && f.time > NOW + 105 * MIN)).toBe(true);
+  // Back online it's the newest run again.
+  world.online = true;
+  await draw();
+  expect(model().some((f) => loaded.includes(f.id))).toBe(false);
 });

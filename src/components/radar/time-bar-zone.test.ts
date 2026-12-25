@@ -30,12 +30,13 @@ it("the time bar names the device's zone until the place's is known, never the t
   }
 });
 
-it("says beside a phone's time how old the scans are once the last one is over an hour old, in both languages, not while looking back", () => {
+it("says beside a phone's time how old the scans are once the last one is over twenty minutes old, in both languages, not while looking back", () => {
   vi.stubEnv("TZ", "UTC");
   setTimePrefs({ clock: "12" });
   const bar = (min: number, archived = false) => renderToString(createElement(PhoneTimeBar, { speed: 1, onSpeed: () => {}, now: at + min * 60_000, archived, timeZone: "UTC", scale: null, tools: { key: null, menu: null }, more: false, onMore: () => {} })).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
   expect(bar(180)).toMatch(/5:42 AM 3 hr\.? ago/);
-  expect(bar(50)).not.toMatch(/ago/);
+  expect(bar(50)).toMatch(/5:42 AM 50 min ago/);
+  expect(bar(19)).not.toMatch(/ago/);
   expect(bar(180, true)).not.toMatch(/ago/);
   page.lang = "es";
   expect(bar(180)).toMatch(/hace 3 h/);

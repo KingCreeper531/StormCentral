@@ -146,6 +146,30 @@ describe("a press on the word Now", () => {
     }
     expect(frameNow(withEstimate, T0 + 12 * 60 * MIN)).toBeNull();
   });
+  it("and a pull there go to the model's frame with the empty hour on the bar too, which begins at Now", () => {
+    for (const age of [61, 62, 120, 180, 240, 300]) for (const [px, hold] of [[214, 16], [2000, 8]] as const) {
+      const now = T0 + age * MIN;
+      // As the loop asks for the model's hours then: from now on, by the quarter of an hour.
+      const quarter = Math.floor(now / (15 * MIN)) * 15 * MIN;
+      const list = [...scans(12), ...hrrrFrames(quarter, quarter, 6)];
+      const bar = layoutBar(list, { hour: true, now });
+      const x = xOf(bar, now)!;
+      const is = (i: number | null, what: string) => {
+        expect(list[i!]!.time, `${what}, ${age} min`).toBeGreaterThanOrEqual(now);
+        expect(list[i!]!.time - now, `${what}, ${age} min`).toBeLessThanOrEqual(45 * MIN);
+      };
+      is(frameNow(bar, now), "a press");
+      is(frameAt(bar, x, { x, hold: hold / px }), "a pull");
+      // The scans stay in reach, and the hour's end is the model's frame of that time.
+      expect(frameAt(bar, (bar.cells[11]!.x0 + bar.cells[11]!.x1) / 2, { x, hold: hold / px })).toBe(11);
+      expect(list[frameAt(bar, bar.hour!.x1, { x, hold: hold / px })!]!.time).toBeGreaterThanOrEqual(bar.hour!.to);
+    }
+    // Without any model there's nothing of now on it.
+    const bare = layoutBar(scans(12), { hour: true, now: T0 + 120 * MIN });
+    expect(frameNow(bare, T0 + 120 * MIN)).toBeNull();
+    // Half an hour old, the newest scan is still what the radar saw last.
+    expect(frameNow(layoutBar(scans(12), { hour: true, now: T0 + 30 * MIN }), T0 + 30 * MIN)).toBe(11);
+  });
 });
 
 describe("placeLabels", () => {

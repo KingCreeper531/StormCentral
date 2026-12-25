@@ -748,6 +748,8 @@ export const RADAR: Record<string, string> = {
   "Next hour": "Próxima hora",
   Later: "Después",
   "forecast, HRRR model": "pronóstico, modelo HRRR",
+  "forecast, not loaded yet": "pronóstico, aún sin cargar",
+  "not loaded yet": "aún sin cargar",
   "Show all": "Ver todo",
   "NOAA {source} mosaic, with Environment and Climate Change Canada's radars": "Mosaico {source} de la NOAA, con los radares de Environment and Climate Change Canada",
   "NOAA and Environment Canada": "NOAA y Environment Canada",
