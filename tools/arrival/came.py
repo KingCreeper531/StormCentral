@@ -7,7 +7,9 @@ last 30 minutes (the rival). -99: no echo, -128: no radar sees it or no scan.
 """
 import json
 import os
+import struct
 import sys
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 
 import cv2
@@ -51,7 +53,7 @@ def scan(w, have, sec):
         os.rename(o + ".part", o)
     try:
         return mrms.decode(open(o, "rb").read())
-    except (ValueError, AssertionError, EOFError, OSError) as e:  # cut short in the archive
+    except (ValueError, AssertionError, EOFError, OSError, struct.error, zlib.error) as e:  # cut short in the archive
         print("broken, counted as missing:", os.path.basename(o), type(e).__name__, flush=True)
         return None
 
