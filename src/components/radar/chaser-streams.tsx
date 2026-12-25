@@ -10,7 +10,7 @@ import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Button, buttonClass } from "../ui/button";
 import { ErrorNote } from "../ui/misc";
-import { whyNoAnswer } from "./waits";
+import { useWhyNoAnswer } from "./waits";
 
 const LIVE_PILL = "rounded-[3px] bg-nogo px-1 text-[0.625rem] leading-4 font-bold tracking-wide text-white uppercase";
 
@@ -34,7 +34,8 @@ export function ChaserStreams({
   const t = useT();
   const [playing, setPlaying] = useState<string | null>(null);
   const { data } = streams;
-  const error = data ? streams.error : whyNoAnswer(streams);
+  const why = useWhyNoAnswer(streams);
+  const error = data ? streams.error : why;
   const live = data?.live ?? [];
   const current = live.find((s) => s.videoId === playing) ?? null;
   const liveNames = new Set(live.map((s) => s.channelName.toLowerCase()));

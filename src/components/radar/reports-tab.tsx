@@ -17,7 +17,7 @@ import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
-import { whyNoAnswer } from "./waits";
+import { useWhyNoAnswer } from "./waits";
 
 /** How many the list shows; the newest are what matters while a storm is on. */
 const SHOWN = 40;
@@ -66,8 +66,9 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
   const official = layers.showStormReports;
   const spotters = layers.showReports && COMMUNITY_ENABLED;
   const waiting = (official && !d.none.lsr) || (spotters && !d.none.posts);
-  const noOfficial = official && (d.none.lsr ? d.lsr.error : whyNoAnswer(d.lsr));
-  const noPosts = spotters && (d.none.posts ? d.nearPosts.error : whyNoAnswer(d.nearPosts));
+  const [whyOfficial, whyPosts] = [useWhyNoAnswer(d.lsr), useWhyNoAnswer(d.nearPosts)];
+  const noOfficial = official && (d.none.lsr ? d.lsr.error : whyOfficial);
+  const noPosts = spotters && (d.none.posts ? d.nearPosts.error : whyPosts);
   const failed = !!noOfficial || !!noPosts;
   const pick = (r: NearbyReport) => (r.kind === "lsr" ? onFocus("lsr", r.id, r.report.lon, r.report.lat) : onFocus("post", r.id, r.post.lon, r.post.lat));
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };

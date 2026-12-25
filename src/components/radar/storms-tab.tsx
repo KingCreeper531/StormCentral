@@ -6,7 +6,6 @@ import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { inTyphoonWaters } from "@/lib/radar/beyond";
-import { ErrorNote } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { StormCellList, StormReportsList } from "./storm-detail";
 import { TropicalList } from "./tropical-list";
@@ -21,15 +20,8 @@ function Section({ title, pending, query, error = query.error, what, children }:
   return (
     <section className="border-b border-line last:border-b-0">
       <h3 className="px-4 pt-3.5 pb-1 text-[0.8125rem] font-semibold text-ink">{t(title, { n: LSR_HOURS })}</h3>
-      {error ? (
-        <div className="px-4 pb-3">
-          <ErrorNote error={error} what={what} />
-        </div>
-      ) : pending ? (
-        <Waits query={query} what={what} />
-      ) : (
-        children
-      )}
+      {/* The same note before, during and after a new try. */}
+      {error || pending ? <Waits query={query} what={what} /> : children}
     </section>
   );
 }
