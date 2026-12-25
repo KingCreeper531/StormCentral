@@ -296,6 +296,9 @@ export const DAILY: Record<string, string> = {
   // ─── risk-line.tsx ─────────────────────────────────────────────────────────
   "They could be severe.": "Podrían ser severas.",
   // ─── outside-line.tsx ──────────────────────────────────────────────────────
+  "Expect gusts over {speed} today.": "Hoy se esperan ráfagas de más de {speed}.",
+  "Expect gusts over {speed} tonight.": "Esta noche se esperan ráfagas de más de {speed}.",
+  "Bring in or tie down what could blow away, and be careful under trees.": "Guarda o sujeta lo que el viento pueda llevarse y ten cuidado bajo los árboles.",
   "Bare skin can freeze in {n} minutes{when}.": "La piel descubierta puede congelarse en {n} minutos{when}.",
   "Bare skin can freeze in as little as {n} minutes{when}.": "La piel descubierta puede congelarse en tan solo {n} minutos{when}.",
   "Sooner for children and older people, and in wet clothes.": "Antes en niños y personas mayores, y con la ropa mojada.",
