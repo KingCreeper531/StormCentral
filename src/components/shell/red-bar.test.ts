@@ -38,6 +38,8 @@ describe("the red warning's bar", () => {
     expect(html).toContain("Take cover now");
     expect(html).toMatch(/Tornado Warning until \d/);
     expect(html).toContain("Open radar");
+    // The practice warning goes by it, so as not to say the same one again.
+    expect(html).toContain('data-red-bar="Tornado Warning"');
   });
 
   it("says that warnings can't be checked where the page is about warnings, not on News and Settings", () => {

@@ -112,15 +112,26 @@ export const moreSerious = (a: WeatherAlert, b: WeatherAlert) => levelRank(a) - 
 /** The same warning, or a newer message of it; for a place a few miles on, too. */
 export const isSameWarning = (before: RealWarning, now: RealWarning) => before.alert.id === now.alert.id || !!now.alert.references?.includes(before.alert.id);
 
+/** Every warning that counts as real. The most serious first, wherever it is: a wind warning here mustn't hide a tornado at a saved place. Then the selected place's. */
+export const realOnes = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[]): RealWarning[] =>
+  asked
+    .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ alert, place, others: answer!.data.alerts })))
+    .sort((a, b) => moreSerious(b.alert, a.alert) || Number(b.place.selected) - Number(a.place.selected));
+
+/**
+ * What the practice's own bar says after a real warning's screen was closed. `told`: the id of the warning in the page's
+ * red bar, which knows only the selected place. That one isn't said a second time, as if there were two: then it's the
+ * most serious other one at a saved place, if there is any.
+ */
+export const barFor = (real: RealWarning, elsewhere: readonly RealWarning[], told: string | null): RealWarning | null =>
+  real.place.selected && real.alert.id === told ? (elsewhere.find((w) => w.alert.id !== told) ?? null) : real;
+
 export function checkReal(
   asked: readonly { place: CheckedPlace; answer: Answer | undefined }[],
   { now, maxAge, askingSince }: { now: Moment; maxAge: number; askingSince: Moment | null },
 ): RealCheck {
-  // The most serious first, wherever it is: a wind warning here mustn't hide a tornado at a saved place. Then the selected place's.
-  const real = asked
-    .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ kind: "real" as const, alert, place, others: answer!.data.alerts })))
-    .sort((a, b) => moreSerious(b.alert, a.alert) || Number(b.place.selected) - Number(a.place.selected))[0];
-  if (real) return real;
+  const real = realOnes(asked)[0];
+  if (real) return { kind: "real", ...real };
   if (asked.some(({ place, answer }) => place.selected && answer?.data.covered === false)) return { kind: "abroad" };
   const known = asked.length > 0 && asked.every(({ answer }) => isKnown(answer, now, maxAge));
   if (known) return { kind: "clear" };

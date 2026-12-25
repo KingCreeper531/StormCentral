@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useRealWarnings } from "@/hooks/use-real-warnings";
 import { useOnline } from "@/hooks/use-online";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { placeInSentence } from "@/lib/opening";
-import { cautions, GO_ON_MS, isSameWarning, moreSerious, placeKey, START_MS, type RealWarning } from "@/lib/real-warnings";
+import { barFor, cautions, GO_ON_MS, isSameWarning, moreSerious, placeKey, START_MS, type RealWarning } from "@/lib/real-warnings";
 import { useAppStore } from "@/store/app-store";
 import { Practice } from "../practice/practice";
 import { usePlaceName } from "../shell/place-header";
@@ -20,12 +20,25 @@ interface Real extends RealWarning {
   nth: number;
 }
 
+/** The id of the warning the page's red bar shows (shell/red-bar), as it is on the page: its code comes late, or not at all. */
+const toldByPage = () => document.querySelector("[data-red-bar]")?.getAttribute("data-red-bar") || null;
+const onPage = (look: () => void) => {
+  const seen = new MutationObserver(look);
+  seen.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-red-bar"] });
+  return () => seen.disconnect();
+};
+
+function Bar({ real, elsewhere, onShown }: { real: RealWarning; elsewhere: readonly RealWarning[]; onShown: () => void }) {
+  const said = barFor(real, elsewhere, useSyncExternalStore(onPage, toldByPage, () => null));
+  return said && <RealBar real={said} onShown={onShown} />;
+}
+
 /**
  * Stands between the practice warning and the real ones, and is the only code that knows both. It tells the practice in
  * one word whether real warnings are known to be none; as soon as there is one, the practice isn't drawn any more and the
  * real one is. Opened by a tap in the alert settings, and gone when the page is left.
  *
- * `bar`: the real warning's screen was closed. While it's in effect the page goes on saying so, here.
+ * `bar`: the real warning's screen was closed. While it's in effect the page goes on saying so: here, or in its own red bar.
  */
 export default function PracticeHost({ bar, onBar, onClose }: { bar: boolean; onBar: () => void; /** `back`: to the page it was opened on. */ onClose: (back: boolean) => void }) {
   const [running, setRunning] = useState(false);
@@ -64,7 +77,7 @@ export default function PracticeHost({ bar, onBar, onClose }: { bar: boolean; on
 
   if (real) {
     const left = () => onClose(false);
-    if (bar) return real.over ? null : <RealBar real={real} onShown={left} />;
+    if (bar) return real.over ? null : <Bar real={real} elsewhere={more.elsewhere} onShown={left} />;
     const close = () => {
       if (real.over) return onClose(true);
       setReal({ ...real, stopped: false });

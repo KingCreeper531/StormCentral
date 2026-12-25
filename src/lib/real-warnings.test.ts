@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alertCategory, HAZARD_COLORS } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { cautions, checkReal, countsAsReal, heard, isSameWarning, moreSerious, placeKey, standing, standsBeside, uncheckedPlaces, wholePlaces, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+import { barFor, cautions, checkReal, countsAsReal, heard, isSameWarning, moreSerious, placeKey, realOnes, standing, standsBeside, uncheckedPlaces, wholePlaces, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
 import { slabLevel } from "./warning-advice";
 
 const alert = (event: string, over: Partial<WeatherAlert> = {}): WeatherAlert => ({
@@ -33,6 +33,25 @@ describe("which real warning is shown", () => {
     for (const a of [undefined, answer([], at(T - GO_ON_MS)), answer([], at(T), { covered: false })]) expect(whole(a)).toEqual([]);
     expect(moreSerious(wind, tornado)).toBeLessThan(0);
     expect(moreSerious(tornado, tornado)).toBe(0);
+  });
+});
+
+describe("what stays on the page after a real warning's screen was closed", () => {
+  const tornado = alert("Tornado Warning", { id: "here", rank: 100 });
+  const another = alert("Tornado Warning", { id: "there", rank: 100 });
+  const said = (list: [CheckedPlace, WeatherAlert[]][], told: string | null) => {
+    const ones = realOnes(list.map(([place, alerts]) => ({ place, answer: answer(alerts) })));
+    const bar = barFor(ones[0]!, ones.filter((w) => !w.place.selected), told);
+    return bar && [bar.alert.id, bar.place.name];
+  };
+  it("only a saved place is warned: it's said here, the page's red bar doesn't know it", () => expect(said([[home, []], [mom, [another]]], null)).toEqual(["there", mom.name]));
+  it("the selected place's isn't said twice", () => {
+    expect(said([[home, [tornado]], [mom, []]], "here")).toBeNull();
+    expect(said([[home, [tornado]], [mom, [tornado]]], "here")).toBeNull();
+  });
+  it("both are warned: the saved place's stays", () => expect(said([[home, [tornado]], [mom, [another]]], "here")).toEqual(["there", mom.name]));
+  it("the selected place's is said when the page's bar hasn't got it", () => {
+    for (const told of [null, "true", "older"]) expect(said([[home, [tornado]], [mom, []]], told)).toEqual(["here", home.name]);
   });
 });
 

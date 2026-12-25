@@ -67,7 +67,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
       {red && (
         <div
           ref={box}
-          data-red-bar
+          data-red-bar={red.alert.id}
           // With very large text it would keep a third of a phone for itself: then it goes along with the page.
           className={cn(BAR, "on-warn")}
         >
