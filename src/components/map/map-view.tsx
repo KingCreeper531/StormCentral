@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 import { PluginLayers } from "./layers/plugin-layers";
-import { endStill, layStill, stillOf } from "./map-still";
+import { dropStill, endStill, layStill, stillOf } from "./map-still";
 import { loadOwnMap } from "./own-map-code";
 
 export { SLOTS };
@@ -446,6 +446,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     if (!map || !follow) return;
     if (followed.current.lat === center.lat && followed.current.lon === center.lon) return;
     followed.current = { lat: center.lat, lon: center.lon };
+    dropStill(map);
     const to = { center: [center.lon, center.lat] as [number, number], zoom: Math.max(map.getZoom(), zoomRef.current) };
     const c = map.getCenter();
     // Straight there: flying across the country takes seconds, and loads radar for everywhere on the way.
