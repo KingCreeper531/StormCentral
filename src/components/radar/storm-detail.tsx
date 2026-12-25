@@ -199,6 +199,7 @@ export function StormCellDetail({
   onClose,
   hideTitle = false,
   className,
+  more,
 }: {
   cell: StormCell;
   /** It was opened as a rotation, and the newest scan no longer shows one. */
@@ -210,6 +211,8 @@ export function StormCellDetail({
   cells?: readonly StormCell[];
   /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
   warned: Warned;
+  /** What else can be done with this storm (seeing it in 3D), under its numbers. */
+  more?: React.ReactNode;
   /** The official warnings at the storm's own place (lib/storm-course `atStorm`): whether it may calm about the rotation. */
   at: AtStorm;
   onSelect?: (c: StormCell) => void;
@@ -272,6 +275,7 @@ export function StormCellDetail({
         <Fact label={t("VIL")}>{c.vil != null ? `${Math.round(c.vil)} kg/m²` : "—"}</Fact>
         <Fact label={t("Hail chance")}>{c.hailProb != null ? `${c.hailProb}%` : "—"}</Fact>
       </dl>
+      {more}
       <p className="label">{t("Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.")}</p>
     </div>
   );

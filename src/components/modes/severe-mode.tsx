@@ -14,6 +14,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
@@ -171,6 +172,13 @@ export function SevereMode() {
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
   const hasFloat = floating && !!active;
+  // A phone's sheet makes room for the storm in 3D.
+  const on3d = useStorm3d((s) => s.cell?.id);
+  const [had3d, setHad3d] = useState(on3d);
+  if (had3d !== on3d) {
+    setHad3d(on3d);
+    if (on3d && !desktop) setDetent("peek");
+  }
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
   const over = !desktop && !!sheet && pageH > 0 ? slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek - pageH : 0;

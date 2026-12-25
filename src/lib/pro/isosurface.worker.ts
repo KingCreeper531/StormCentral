@@ -7,6 +7,7 @@
 import { buildSurfaces, surfaceBuffers, type SurfaceMessage, type SurfaceReply } from "./isosurface";
 import { unfoldVolume } from "./nexrad/dealias";
 import type { Sweep } from "./nexrad/sweep";
+import { stormScan } from "./volume-over-map";
 import { volumePoints } from "./volume-points";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -30,7 +31,10 @@ self.onmessage = (e: MessageEvent<SurfaceMessage>) => {
     return;
   }
   try {
-    if ("points" in make) {
+    if ("storm" in make) {
+      const made = stormScan(ref, make.storm);
+      self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, made ? [made.positions, made.colors, made.sizes, made.values].map((a) => a.buffer as ArrayBuffer) : []);
+    } else if ("points" in make) {
       const made = volumePoints(ref, make.points);
       self.postMessage({ id: m.id, ok: true, made } satisfies SurfaceReply, [made.positions, made.colors, made.sizes, made.values].map((a) => a.buffer as ArrayBuffer));
     } else {

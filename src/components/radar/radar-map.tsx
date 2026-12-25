@@ -75,8 +75,16 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
+import type { LatLon } from "@/lib/geo";
 import type { RadarData } from "./use-radar-data";
+import { useStorm3d } from "@/store/storm-3d-store";
 
+const storm3d = () => import("./storm-3d").then((m) => m.Storm3dOnMap);
+/** A storm in 3D, once somebody asked for it: nobody else loads its code. */
+function Storm3d({ loc }: { loc: LatLon }) {
+  const cell = useStorm3d((s) => s.cell);
+  return cell && <LayerPart load={storm3d} props={{ cell, place: loc }} />;
+}
 const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
@@ -344,6 +352,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onSelect={(u) => onSelect("chaser", u)} />
       )}
       {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
+      {!broadcasting && !calm && !archived && <Storm3d loc={loc} />}
       {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}

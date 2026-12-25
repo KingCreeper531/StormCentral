@@ -13,6 +13,7 @@
  * The math is in Stormy (../stormy/kernels/surfaces.stormy). Pure; runs in
  * isosurface.worker.ts.
  */
+import type { StormScan } from "./volume-over-map";
 import type { LatLon } from "../geo";
 import { surfaces } from "../stormy/kernels/surfaces";
 import type { Held } from "../stormy/runtime";
@@ -310,7 +311,7 @@ export interface SurfaceJob {
   ref: string;
   vel: string | null;
   /** What to make of them: the shells, or every gate as a point. */
-  make: { surfaces: SurfaceRequest } | { points: VolumeOptions };
+  make: { surfaces: SurfaceRequest } | { points: VolumeOptions } | { storm: VolumeOptions };
 }
 
 export interface SurfaceMessage {
@@ -320,4 +321,4 @@ export interface SurfaceMessage {
   job: SurfaceJob;
 }
 
-export type SurfaceReply = KeepingReply<SurfaceSet | VolumePoints>;
+export type SurfaceReply = KeepingReply<SurfaceSet | VolumePoints | StormScan | null>;

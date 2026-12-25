@@ -25,11 +25,13 @@ import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
+import { useStorm3d } from "@/store/storm-3d-store";
 
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 /** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
 export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
+const storm3dCard = () => import("./storm-3d").then((m) => m.Storm3dCard);
 const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
@@ -173,6 +175,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
 export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place, or a storm on its way: a phone's map has to show both, so the notes on it are short. */ led?: boolean; onPickDate: () => void; className?: string }) {
   const t = useT();
   const { layers, timeZone, waves, model } = d;
+  const on3d = useStorm3d((s) => !!s.cell);
   return (
     <div
       {...MAP_OVERLAY}
@@ -194,6 +197,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           <GroundNote data={d} brief />
         </div>
       )}
+      {on3d && !d.archived && <LayerPart load={storm3dCard} props={{ now: d.now, timeZone, calm }} says={{ loading: t("Loading"), failed: t("The 3D storm couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       <LoopNotes data={d} legends={legends} led={led} />
       {!calm && layers.showWaves && <LayerPart load={waveLegend} props={{ grid: waves.data, hour: d.waveHour, onHour: d.setWaveHour, pending: waves.isLoading, error: waves.error, timeZone }} says={{ loading: t("Loading"), failed: t("The wave forecast couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}

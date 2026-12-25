@@ -1,0 +1,22 @@
+"use client";
+
+import { Box } from "lucide-react";
+import type { StormCell } from "@/lib/feeds/storm-cells";
+import { useT } from "@/lib/i18n/use-t";
+import { radarSite } from "@/lib/radar/site-utils";
+import { closeStorm3d, showStorm3d, useStorm3d } from "@/store/storm-3d-store";
+import { Button } from "../ui/button";
+
+/** The way to a storm in 3D. What it opens loads only then. */
+export function SeeIn3d({ cell }: { cell: StormCell }) {
+  const t = useT();
+  const on = useStorm3d((s) => s.cell?.id === cell.id);
+  const site = radarSite(cell.radar);
+  if (!site) return null;
+  return (
+    <Button className="w-full" onClick={() => (on ? closeStorm3d() : showStorm3d({ id: cell.id, lat: cell.lat, lon: cell.lon, icao: site.icao }))}>
+      <Box className="size-4" aria-hidden />
+      {t(on ? "Close the 3D storm" : "See it in 3D over the map")}
+    </Button>
+  );
+}

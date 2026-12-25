@@ -16,6 +16,7 @@ import { AdvisoryDetail, AirportDetail } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
 import { PlaceDetail } from "./place-detail";
 import type { SelectionDetailProps } from "./radar-selection";
+import { SeeIn3d } from "./see-in-3d";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
 import { TropicalDetail } from "./tropical-detail";
 import { WebcamDetail } from "./webcam-detail";
@@ -64,7 +65,7 @@ export function SelectionBody({
       return <StormReportDetail report={a.report} {...common} />;
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.warnings, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.warnings, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} more={!d.archived && <SeeIn3d cell={a.cell} />} {...common} />;
     }
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
