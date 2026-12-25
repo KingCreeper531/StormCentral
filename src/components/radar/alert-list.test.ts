@@ -12,6 +12,8 @@ const more = { selectedId: null, onSelect: () => {}, now: Date.parse("2026-07-04
 it("Radar's list and squares call an emergency an emergency, once, with what else is known beside it", () => {
   const list = renderToString(createElement(AlertList, { items: [{ alert: a, distanceKm: 0, inside: true }], ...more } as never));
   const squares = renderToString(createElement(WarningSquares, { items: [a], reportsFor: () => ({ tornadoes: 0, reports: [] }), ...more } as never));
+  const pds = renderToString(createElement(AlertList, { items: [{ alert: { ...a, event: "Tornado Warning", tags: ["PDS"] }, distanceKm: 0, inside: true }], ...more } as never));
+  expect(pds).toContain(">Particularly dangerous situation<");
   for (const html of [list, squares]) {
     expect(html).toContain(">Flash Flood Emergency<");
     expect(html).not.toMatch(/>Flash flood emergency<|Flash Flood Warning/);

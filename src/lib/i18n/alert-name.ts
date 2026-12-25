@@ -22,7 +22,7 @@ export const tagsBeside = (a: Named): string[] => a.tags.filter((tag) => tag !==
  */
 export function nameInFull(a: Named, t: Translator): string {
   const name = alertName(t.lang, a);
-  return a.tags.includes("PDS") && !a.tags.some((tag) => / EMERGENCY$/.test(tag)) ? `${name}: ${t("particularly dangerous situation")}` : name;
+  return a.tags.includes("PDS") && calledEvent(a) === a.event ? `${name}: ${t("particularly dangerous situation")}` : name;
 }
 
 /** The name where nothing else is said of it: one of Canada's with its color, which counts there more than its name. "Red: Rainfall Warning". */

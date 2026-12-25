@@ -26,7 +26,7 @@ export function HazardSwatch({ color, className }: { color: string; className?: 
 
 /**
  * NWS impact tag as a small outlined chip. NWS sends tags in capitals
- * ("TORNADO EMERGENCY"); they are shown in sentence case, except acronyms.
+ * ("TORNADO EMERGENCY"); they are shown in sentence case, and "PDS", which hardly anybody knows, in full.
  * Life-threatening emergencies get an icon rather than relying on caps.
  * Pass the English label (`tagLabel(tag)`): it is translated here.
  */
@@ -35,9 +35,9 @@ export function AlertTag({ children }: { children: React.ReactNode }) {
   const raw = typeof children === "string" ? children : null;
   const emergency = !!raw && /EMERGENCY/i.test(raw);
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-line px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-ink-2">
+    <span className="inline-flex min-w-0 items-center gap-1 rounded-[4px] border border-line px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-ink-2">
       {emergency && <CircleAlert className="size-3 text-nogo" aria-hidden />}
-      {raw ? (raw === "PDS" ? raw : sentenceCase(t(raw))) : children}
+      {raw === "PDS" ? t("Particularly dangerous situation.").slice(0, -1) : raw ? sentenceCase(t(raw)) : children}
     </span>
   );
 }
