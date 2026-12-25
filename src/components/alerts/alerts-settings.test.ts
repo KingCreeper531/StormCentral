@@ -37,8 +37,8 @@ it("says what Android's last check found, or only when it ran", () => {
 });
 
 it("says that notifications need a place while there's only the example, never that its warnings come", () => {
-  const shown = (source: "default" | "search") => {
-    Object.assign(useAppStore.getInitialState(), { hydrated: true, location: { ...useAppStore.getInitialState().location, source } });
+  const shown = (source: "default" | "search", exampleWatched = false) => {
+    Object.assign(useAppStore.getInitialState(), { hydrated: true, exampleWatched, location: { ...useAppStore.getInitialState().location, source } });
     Object.assign(useAlertsStore.getInitialState(), { hydrated: true, places: [], rules: [{ id: "r", placeId: CURRENT_PLACE_ID, metric: "gust", op: "above", value: 20, hours: 24, enabled: true }], settings: { ...DEFAULT_ALERT_SETTINGS, enabled: true } });
     return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertsSettings)));
   };
@@ -49,7 +49,14 @@ it("says that notifications need a place while there's only the example, never t
   expect(example).toContain("Waiting for a place to watch");
   expect(example).not.toContain("start at Norman");
   expect(example).not.toContain("Selected location (Norman");
+  // For whom they go on: for which place, and the same way to choose.
+  const before = shown("default", true);
+  expect(before).toContain("Notifications are on for Norman, OK.");
+  expect(before).toContain("Is this your place? Say where you are.</button>");
+  expect(before).toContain("I live in Norman");
+  expect(before).not.toContain("Waiting for a place to watch");
   const own = shown("search");
+  expect(own).not.toContain("Notifications are on for");
   expect(own).not.toContain("Notifications need a place.");
   expect(own).toContain("start at Norman, OK");
 });

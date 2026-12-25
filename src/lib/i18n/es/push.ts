@@ -2,6 +2,7 @@
 export const PUSH: Readonly<Record<string, string>> = {
   // ─── Notifications ─────────────────────────────────────────────────────────
   "{event} near one of your places": "{event} cerca de uno de tus lugares",
+  "New weather alert near {place}": "Nueva alerta del tiempo cerca de {place}",
   "New weather alert near one of your places": "Nueva alerta del tiempo cerca de uno de tus lugares",
   "Open Storm Central to see whether it's for you.": "Abre Storm Central para ver si es para ti.",
   "less than a mile": "menos de una milla",

@@ -19,16 +19,21 @@ interface Watching {
 
 /**
  * The place the app starts with is somebody's own after all: they saved it, and never had to look for it. Neither
- * closing the question nor switching notifications on says where somebody lives.
+ * closing the question nor having notifications on says where somebody lives.
  */
 export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon">, { places }: Pick<Watching, "places">) =>
   isExample(l) && places.some((p) => Math.abs(p.lat - l.lat) < 0.01 && Math.abs(p.lon - l.lon) < 0.01);
 
-/** For whoever comes back from before there was a question: they were never told that it's an example, and had its warnings sent. */
-export const wasTheirs = (l: Pick<AppLocation, "source" | "lat" | "lon">, w: Watching) => isTheirsAfterAll(l, w) || (isExample(l) && w.settings.enabled && w.settings.watchCurrent);
+/**
+ * Whether somebody had the example's warnings sent when a version that says it's an example first read their settings:
+ * for them they go on (`exampleWatched`, store/app-store). Most live elsewhere, but an update mustn't take warnings away
+ * from anybody. `rules`: custom alerts can be for it too.
+ */
+export const wasWatched = (l: Pick<AppLocation, "source">, { settings, rules }: Pick<Watching, "settings"> & { rules: readonly { placeId: string; enabled: boolean }[] }) =>
+  isExample(l) && settings.enabled && (settings.watchCurrent || rules.some((r) => r.enabled && r.placeId === "current"));
 
-/** They want to be told of the place they selected, and there's none but the example, whose warnings aren't sent to anybody. */
-export const watchesNowhere = (l: Pick<AppLocation, "source">, { places, settings }: Watching) => isExample(l) && settings.watchCurrent && !places.length;
+/** They want to be told of the place they selected, and there's none but the example, whose warnings aren't sent to them. */
+export const watchesNowhere = (l: Pick<AppLocation, "source">, { places, settings }: Watching, exampleWatched: boolean) => isExample(l) && !exampleWatched && settings.watchCurrent && !places.length;
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 

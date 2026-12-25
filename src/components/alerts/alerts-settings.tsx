@@ -33,7 +33,7 @@ import { SignInNote } from "../ui/sign-in-note";
 import { Told } from "../ui/told";
 import { trueTime } from "@/lib/feeds/true-time";
 import { LiveHere } from "../shell/live-here";
-import { NeedsPlace, useWatchesNowhere } from "../shell/needs-place";
+import { NeedsPlace, useExampleWatched, useWatchesNowhere } from "../shell/needs-place";
 import { usePlaceName } from "../shell/place-header";
 import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
@@ -51,12 +51,13 @@ const PracticeHost = dynamic(() => import("./practice-host"), { ssr: false });
 
 type Permission = NotificationPermission | "unsupported" | "unknown";
 
-/** The places the settings on screen are about: the selected location as the checks know it (not the example's), and the saved ones. */
+/** The places the settings on screen are about: the selected location as the checks know it (the example's only for whom its warnings go on), and the saved ones. */
 function useWatching() {
   const settings = useAlertsStore((s) => s.settings);
   const saved = useAlertsStore((s) => s.places);
   const { lat, lon, source } = useAppStore((s) => s.location);
-  const example = isExample({ source });
+  const watched = useExampleWatched();
+  const example = isExample({ source }) && !watched;
   const name = usePlaceName();
   const all = { settings, places: example ? saved : [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
   return { here: { name, lat, lon }, example, saved, watched: watchedPlaces(all), home: homePlace(all) };
@@ -160,6 +161,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   const addPlace = useAlertsStore((s) => s.addPlace);
   const { here, example, watched, saved } = useWatching();
   const nowhere = useWatchesNowhere();
+  const exampleWatched = useExampleWatched();
   // A custom alert brings its own place.
   const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled && !(example && r.placeId === CURRENT_PLACE_ID)));
   const nativeChecks = useNativeStatus();
@@ -211,7 +213,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
     <Section title={t("Notifications")} subtitle={t("NWS warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
         <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} waiting={refused ?? nothing} />
-        {nowhere && (
+        {(nowhere || (exampleWatched && settings.enabled && settings.watchCurrent)) && (
           <div className="py-2.5" role="status">
             <NeedsPlace className="text-sm" />
             <LiveHere className="mt-1.5 text-left" />
@@ -276,10 +278,10 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           fast={nativeChecks.status.push?.state === "ready"}
           settings={settings}
           places={saved.map((p) => p.name)}
-          here={example ? null : here.name}
+          here={example || exampleWatched ? null : here.name}
           onNotify={() => setEnabled(true)}
           onSettings={setSettings}
-          onSave={() => (example ? useAppStore.getState().setPaletteOpen(true) : addPlace(useAppStore.getState().location))}
+          onSave={() => (example || exampleWatched ? useAppStore.getState().setPaletteOpen(true) : addPlace(useAppStore.getState().location))}
           refresh={nativeChecks.read}
         />
       )}
@@ -619,7 +621,8 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
   const removeRule = useAlertsStore((s) => s.removeRule);
   const units = useAppStore((s) => s.units);
   const location = useAppStore((s) => s.location);
-  const example = isExample(location);
+  const exampleWatched = useExampleWatched();
+  const example = isExample(location) && !exampleWatched;
   const t = useT();
 
   const [metric, setMetric] = useState<RuleMetric>("bite");

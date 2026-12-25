@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askForPlace, isTheirsAfterAll, linkedPlace, roomForQuestion, wasTheirs, watchesNowhere } from "./first-visit";
+import { askForPlace, isTheirsAfterAll, linkedPlace, roomForQuestion, wasWatched, watchesNowhere } from "./first-visit";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 
@@ -32,18 +32,21 @@ describe("the starting place of somebody who does live there", () => {
     for (const places of [[], elsewhere]) expect(isTheirsAfterAll(start, { places })).toBe(false);
     expect(isTheirsAfterAll({ ...start, source: "url" }, { places: near })).toBe(false);
   });
-  it("was theirs who had its warnings sent before there was a question", () => {
-    expect(wasTheirs(start, { places: [], settings: on })).toBe(true);
-    expect(wasTheirs(start, { places: near, settings: off })).toBe(true);
-    expect(wasTheirs(start, { places: elsewhere, settings: off })).toBe(false);
-    expect(wasTheirs(start, { places: elsewhere, settings: { enabled: true, watchCurrent: false } })).toBe(false);
-    expect(wasTheirs({ ...start, source: "url" }, { places: [], settings: on })).toBe(false);
+  it("had its warnings sent when notifications were on for it, or a custom alert was", () => {
+    const rule = { placeId: "current", enabled: true };
+    const saved = { enabled: true, watchCurrent: false };
+    expect(wasWatched(start, { settings: on, rules: [] })).toBe(true);
+    expect(wasWatched(start, { settings: saved, rules: [rule] })).toBe(true);
+    expect(wasWatched(start, { settings: saved, rules: [{ ...rule, enabled: false }, { ...rule, placeId: "a" }] })).toBe(false);
+    expect(wasWatched(start, { settings: off, rules: [rule] })).toBe(false);
+    expect(wasWatched({ source: "search" }, { settings: on, rules: [] })).toBe(false);
   });
-  it("is nowhere to send warnings for until a place is chosen or saved", () => {
-    expect(watchesNowhere(start, { places: [], settings: on })).toBe(true);
-    expect(watchesNowhere(start, { places: elsewhere, settings: on })).toBe(false);
-    expect(watchesNowhere(start, { places: [], settings: { enabled: true, watchCurrent: false } })).toBe(false);
-    expect(watchesNowhere({ source: "search" }, { places: [], settings: on })).toBe(false);
+  it("is nowhere to send warnings for until a place is chosen or saved, but for whom they go on", () => {
+    expect(watchesNowhere(start, { places: [], settings: on }, false)).toBe(true);
+    expect(watchesNowhere(start, { places: [], settings: on }, true)).toBe(false);
+    expect(watchesNowhere(start, { places: elsewhere, settings: on }, false)).toBe(false);
+    expect(watchesNowhere(start, { places: [], settings: { enabled: true, watchCurrent: false } }, false)).toBe(false);
+    expect(watchesNowhere({ source: "search" }, { places: [], settings: on }, false)).toBe(false);
   });
 });
 
