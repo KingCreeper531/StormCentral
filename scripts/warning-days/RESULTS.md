@@ -230,7 +230,9 @@ the way today's bulletins say it (the old ones don't), before (`taken-back`) and
 doesn't read. No first flood was silent, no first outline, no major flooding of a river that hadn't rung as major within
 the hour. Every warning is still shown, and no other kind rings less. With the rule broken on purpose the check finds it.
 
-With the old bulletins as they were sent, a gauge's warning says no level that the app can read, and then it rings: Harvey 910
-to 870. Today 122 of 123 gauge warnings can be read.
+A dam or a levee that fails, and a flood the bulletin itself calls catastrophic or life-threatening, always rings.
+
+With the old bulletins as they were sent, there is no line that the app can read the level or the cause from, and then it
+rings: nothing changes before 2020 (Harvey 910 and 910). Today 122 of 123 gauge warnings can be read.
 
 Not looked at: browsers and Android on these days (tests only), a real phone.
