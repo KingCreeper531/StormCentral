@@ -43,13 +43,15 @@ export const AIR = {
   sign: "#0b1220",
 } as const;
 
-type Tagged = Pick<WeatherAlert, "event" | "tags">;
+type Tagged = Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "source">>;
 
 /** An emergency, or a warning the NWS calls a particularly dangerous situation. */
 export const isEmergency = (a: Pick<WeatherAlert, "tags">) => a.tags.some((t) => /EMERGENCY/.test(t) || t === "PDS");
 
 /** Which of the four an alert is; null for any other kind (a watch, a winter storm warning). */
 export function airKind(a: Tagged): AirKind | null {
+  // Canada's have the color it gave them, which their name on air says too.
+  if (a.source === "eccc") return null;
   if (isEmergency(a) && !/watch/i.test(a.event)) return "emg";
   switch (a.event) {
     case "Tornado Warning":

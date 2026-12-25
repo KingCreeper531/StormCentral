@@ -2,29 +2,13 @@
  * What FEMA's flood map says about each spot of a square of ground, as one number a spot. The server works it out once
  * a square (lib/server/flood-zones.ts), and the browser draws it in every look and at every zoom (draw.ts).
  */
-export const ZONE = {
-  /** FEMA has mapped it, and it isn't one of the others. */
-  other: 0,
-  /** A Special Flood Hazard Area: the zones that start with A and V. */
-  high: 1,
-  /** Zone X with a levee in its description. */
-  levee: 2,
-  /** Zone D, and anything else that isn't an answer. */
-  unknown: 3,
-  /** No digital map. */
-  none: 4,
-} as const;
-export type Zone = (typeof ZONE)[keyof typeof ZONE];
+import { ZONE } from "./shown";
+
 const ZONES = 5;
 
 /** The squares: web map tiles of one zoom, so one saved copy serves every zoom. About 5 m a spot in the US, finer than FEMA's own accuracy. */
 export const MASK_ZOOM = 13;
 export const MASK_SIZE = 1024;
-/** Flood zones show from here. FEMA's server has none farther out either. */
-export const FLOOD_MIN_ZOOM = 13;
-
-/** How the patterns are colored: for the dark map, the light ones, or photographs of the ground. */
-export type Look = "dark" | "light" | "photo";
 
 export interface Mask {
   zones: Uint8Array;

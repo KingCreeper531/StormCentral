@@ -18,8 +18,7 @@ them on a schedule and uploads them; without YouTube credentials a run only rend
 | `history` | a historic storm on its anniversary, on the radar that saw it | dates in the catalog |
 
 The exact rules are in each kind's file. The times are in
-`.github/workflows/youtube-shorts.yml` and `youtube-breaking.yml`, which run on schedule only
-where the repository variable `SHORTS_ENABLED` is `true`.
+`.github/workflows/youtube-shorts.yml` and `youtube-breaking.yml`.
 
 ## How it's put together
 

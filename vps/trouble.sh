@@ -4,7 +4,7 @@
 #   memory   less than a tenth of it is left
 #   disk     a disk the app uses is over 90 % full
 #   build    the newest version wouldn't build, didn't come up or can't get through; the one before goes on running
-# and, only where our own forecast is installed (vps/setup.sh; forecast-server/README.md says what is normal):
+# and, only where our own forecast is installed (vps/setup.sh; a run in use is normally at most about 6 hours old):
 #   forecast        it's installed
 #   forecast-old    its data is over 9 hours old, or it doesn't answer
 #   forecast-load   its last load failed

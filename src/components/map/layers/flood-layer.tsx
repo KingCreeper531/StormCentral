@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FLOOD_MIN_ZOOM } from "@/lib/flood-zones/mask";
-import { emptyView, getFloodView, setFloodView } from "@/lib/flood-zones/view";
+import { emptyView, FLOOD_MIN_ZOOM, getFloodView, setFloodView } from "@/lib/flood-zones/shown";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
 /** Loading the code again after the connection failed. */

@@ -223,6 +223,16 @@ describe("quietHeading", () => {
     expect(title(() => 10)).toBe("Rain until 11:30 PM");
     expect(title(() => 100, {}, 3)).toBe("Heavy rain until 11:30 PM");
   });
+  it("says one end for one rain, in both headings", () => {
+    // Surely wet until 4 PM and dry after it: "over by 4 PM" above "until at least 4 PM" is two answers.
+    const f = { hourly: { precip: (h: number) => (h <= 16 ? 1 : 0), precipProb: (h: number) => (h <= 16 ? 95 : 0), code: (h: number) => (h <= 16 ? 63 : 1) }, quarters: [MIDNIGHT + 9 * HOUR, [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8]] as [number, number[]] };
+    const title = (over = {}) => plain(rainHeading(forecast({ now: MIDNIGHT + 9.1 * HOUR, ...f }), say(9.1, over))!.title);
+    expect(q(9.1, f)).toMatch(/^Rain now, over by 4 PM\./);
+    expect(title()).toBe("Rain until 4 PM");
+    expect(title({ t: es })).toBe("Lluvia hasta las 4 p. m.");
+    // While nobody may say that it's dry, the heading names no end, and this one is a least.
+    expect(title({ noDry: true })).toBe("Rain until at least 4 PM");
+  });
   it("says it's raining, and when it's dry again", () => {
     expect(q(9.5, { hourly: wetHours(9, 11) })).toBe("Rain now, over by 11 AM. 72° by 3 PM.");
     expect(q(9.5, { hourly: { precip: () => 1, precipProb: () => 90, code: () => 63 } })).toBe("Rain now. 72° by 3 PM.");
@@ -809,7 +819,10 @@ describe("a few hundred odd forecasts", () => {
           if (ends && !heavy) expect(spans.find((x) => x.from >= when(ends, (y) => y > now))?.p ?? 0, `${where}: ${rain.title}`).toBeLessThan(50);
           // The night the clocks go back, one reading can be two moments: one of them must fit.
           // Hours after the figures: each of them surely wet.
-          const on = /until at least (.+)$/.exec(rain.title)?.[1];
+          const on = /until (?:at least )?(.+)$/.exec(rain.title)?.[1];
+          // One rain has one end: never "over by 4 PM" above "until at least 4 PM".
+          const overBy = / now, over by (.+?)\.(?: |$)/.exec(quiet ?? "")?.[1];
+          if (overBy) expect(rain.title, `${where}: ${quiet}`).not.toBe(`${rain.title.split(" until ")[0]} until at least ${overBy}`);
           const last = /through the night$/.test(rain.title) ? Q[upTo - 1]!.to + 60_000 : on && !said.length ? when(on, (y) => y > Q[0]!.to) : null;
           if (last != null) {
             count("rain goes on");

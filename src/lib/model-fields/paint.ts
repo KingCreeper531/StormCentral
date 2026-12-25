@@ -4,7 +4,8 @@
  * while someone drags the hour, so what a whole row or column shares is worked
  * out once, and a pixel looks for its colour from the last one's.
  */
-import { bilinear, type GridPlan } from "./grid";
+import { type GridPlan } from "./grid";
+import { bilinear } from "./sample";
 import type { ColorStop } from "./scales";
 
 /** Along one side: the place of each pixel's centre on the grid, the points before and after it, and how far it is between them. */

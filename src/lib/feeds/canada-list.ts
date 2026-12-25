@@ -97,7 +97,8 @@ function careful(f: unknown, asOf: string): EcccFeature | null {
       published: zoned(p.publication_datetime) ?? "",
       validity_datetime: zoned(p.validity_datetime),
       event_end_datetime: end,
-      expiration_datetime: zoned(p.expiration_datetime) ?? end,
+      // An end that is there and can't be read: when the entry runs out isn't it.
+      expiration_datetime: !end && p.event_end_datetime ? undefined : (zoned(p.expiration_datetime) ?? end),
       risk_colour_en: words.risk_colour_en ?? { rouge: "red", orange: "orange", jaune: "yellow" }[words.risk_colour_fr?.toLowerCase() ?? ""],
       status_en: words.status_en ?? (/^termin/i.test(words.status_fr ?? "") ? "ended" : undefined),
     },
@@ -123,6 +124,10 @@ export function readCanadaList(raw: Raw, last: { count: number; at: number }, no
   };
 }
 
+let heard: ((list: CanadaList) => void) | undefined;
+/** Who hears of each new list: our server's record of storm warnings (server/canada-storms-file.ts). */
+export const onCanadaList = (tell: (list: CanadaList) => void) => void (heard = tell);
+
 let latest: { list: CanadaList; at: number } | null = null;
 
 /** Canada's list, a minute old at most, or a failure: the map has a rule of its own for what stands in then. */
@@ -138,6 +143,7 @@ export const canadaList = (): Promise<CanadaList> =>
       // A doubted one isn't what the next is measured by.
       if (!list.partial) before = { count: raw.features!.length, at: now };
       latest = { list, at: Date.now() };
+      heard?.(list);
       return list;
     },
     { staleMs: 0 },

@@ -29,8 +29,6 @@ pictures don't pile up in it. A picture that can't be fetched or drawn is left o
 the story still goes out. The app's `/api/news` (`src/lib/feeds/news.ts`) reads it from
 `raw.githubusercontent.com`, so a run never touches `main` or starts a deploy.
 
-The workflow needs the `ANTHROPIC_API_KEY` repository secret.
-
 ## Try it locally
 
 From the repository's root:

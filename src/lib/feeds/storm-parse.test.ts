@@ -520,6 +520,15 @@ describe("parseNexradAttr", () => {
     for (const c of found) expect(haversineKm(radar, c) / c.rangeKm!, c.id).toBeCloseTo(1, 1);
   });
 
+  it("doesn't take hail that was too far off to look for, for none", () => {
+    // A row as IEM gave it on December 25, 2026, and the same nearer to the radar.
+    const row = (range: number, more = {}) => ({ type: "Feature", id: 28, properties: { nexrad: "BOX", storm_id: "M9", azimuth: 90, range, tvs: "NONE", meso: "NONE", posh: 0, poh: 0, max_size: 0.0, vil: 6, max_dbz: 44, max_dbz_height: 16.3, top: 18.8, drct: 220, sknt: 70, valid: "2026-12-25T06:41:53Z", ...more }, geometry: { type: "Point", coordinates: [-68.25731646177108, 41.956] } });
+    const hail = (f: object) => parseNexradAttr({ features: [f] }).map((c) => [c.hailProb, c.severeHailProb, c.maxHailIn, c.maxDbz, c.vil])[0];
+    expect(hail(row(238))).toEqual([null, null, null, 44, 6]);
+    expect(hail(row(230))).toEqual([0, 0, 0, 44, 6]);
+    // Should a radar ever tell of some, it's told.
+    expect(hail(row(238, { poh: 40 }))).toEqual([40, 0, 0, 44, 6]);
+  });
   it("returns nothing for junk", () => {
     expect(parseNexradAttr(undefined)).toEqual([]);
     expect(parseNexradAttr({ features: [null, 1, { properties: null }] })).toEqual([]);

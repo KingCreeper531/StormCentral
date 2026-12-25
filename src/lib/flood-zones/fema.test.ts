@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { askFema, countUrl, coverageUrl, readZones, zonesUrl, type Pixels } from "./fema";
-import { MASK_SIZE, ZONE } from "./mask";
+import { MASK_SIZE } from "./mask";
+import { ZONE } from "./shown";
 
 const TILE = { z: 13, x: 2046, y: 3381 };
 type Rgba = readonly [number, number, number, number];

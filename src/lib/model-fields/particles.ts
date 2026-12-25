@@ -5,7 +5,7 @@
  * since that is all drawing needs. Flat typed arrays, no per-frame garbage.
  * Pure apart from the projection the caller supplies.
  */
-import type { WindSampler } from "./grid";
+import type { WindSampler } from "./sample";
 
 /** Points kept per trail (the newest included). */
 export const TRAIL = 16;
