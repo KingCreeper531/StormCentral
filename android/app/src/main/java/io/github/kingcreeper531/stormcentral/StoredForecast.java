@@ -458,6 +458,7 @@ final class StoredForecast {
         int ahead = -1;
         int slight = 0;
         int ice = -1;
+        boolean known = true;
         JSONArray hours = f.optJSONArray("hours");
         for (int i = 0; hours != null && i < hours.length(); i++) {
             JSONObject h = hours.optJSONObject(i);
@@ -466,6 +467,7 @@ final class StoredForecast {
             if (at <= now) rest = number(h, "rest");
             double p = number(h, "pop");
             int code = h.optInt("code", -1);
+            known &= code >= 0;
             // An hour or two of ice at under 10% don't name the day (slightIce in lib/day-chance.ts).
             if (isIce(code) && p < 10) {
                 slight++;
@@ -481,7 +483,7 @@ final class StoredForecast {
             t.pop = (int) Math.round(rest);
             if (slight > 2) ahead = Math.max(ahead, ice);
             // Rain that's over goes with its chance (lib/day-chance.ts, withDayChances).
-            if (t.pop < t.some && t.code >= WET_CODE && ahead >= 0) t.code = ahead;
+            if (t.pop < t.some && t.code >= WET_CODE && ahead >= 0 && known) t.code = ahead;
         }
         return t;
     }
