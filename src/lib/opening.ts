@@ -333,7 +333,7 @@ export interface StormWords {
   from: "warning" | "arriving" | "passing";
   /** "Rain and hail about 7:48 PM". */
   title: string;
-  /** "In 13 min, 7 mi west now. Our estimate from radar." */
+  /** "7 mi west now, arrives in 13 min. Our estimate from radar." */
   detail: string;
   /** "Follow official warnings." Belongs next to every estimate. */
   note: string;
@@ -369,7 +369,7 @@ export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): S
       : t("Strong storm about {time}", { time });
   const n = minutesTo(s.arrivesAt, now);
   const where = whereNow(s, place, say);
-  const detail = n >= 1 ? t("In {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
+  const detail = n >= 1 ? t("{distance} {side} now, arrives in {n} min. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
   return { from: "arriving", title, detail, note: t("Follow official warnings."), at: s.arrivesAt, storm: s };
 }
 
@@ -381,7 +381,7 @@ export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): Sto
   const title = t("Rotating storm passes {distance} {side} about {time}", { distance: closest, side: atSide(t(compassWord(s.sideDeg)), t), time });
   const n = minutesTo(s.passesAt, now);
   const where = whereNow(s, place, say);
-  const detail = n >= 1 ? t("Closest in {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
+  const detail = n >= 1 ? t("{distance} {side} now, closest in {n} min. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
   return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, passes: true, storm: s };
 }
 
@@ -416,10 +416,12 @@ export interface TrackingRow {
   at: number;
   minutes: number;
   time: string;
+  /** It turns, and leads the page for its rain or hail: it has that name here too. One storm, one name. */
+  asRain?: boolean;
 }
 
 /** Every storm still to come, soonest first: the ones that arrive and the rotating ones that pass. */
-export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking, turning: readonly (IncomingStorm | PassingStorm)[] = []): TrackingRow[] {
+export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking, turning: readonly (IncomingStorm | PassingStorm)[] = [], lead?: Pick<Opening, "kind" | "storm">): TrackingRow[] {
   const { t, units, now, timeZone } = say;
   const fmt = formatters(units);
   const row = (storm: IncomingStorm | PassingStorm, from: TrackingRow["from"], at: number, title: string, detail: string[]): TrackingRow => ({
@@ -436,11 +438,12 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
   return [
     ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter(stillComing(now)).map((s) => {
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
-      const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
+      const asRain = isRotating(s) && lead?.kind === "storm" && lead.storm?.storm?.id === s.id && !isRotating(lead.storm.storm);
+      const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
       if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
-      return row(s, "arriving", s.arrivesAt, title, detail);
+      return { ...row(s, "arriving", s.arrivesAt, title, detail), asRain };
     }),
     ...[...(passing ?? []), ...turning.filter((s): s is PassingStorm => "passesAt" in s)].filter(stillPassing(now)).map((s) => {
       const side = atSide(t(compassWord(s.sideDeg)), t);

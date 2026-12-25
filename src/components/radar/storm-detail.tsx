@@ -258,7 +258,7 @@ export function StormCellDetail({
       {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
       {level >= 3 && (
         <p className="text-sm leading-[1.375rem] text-ink">
-          {!tvs && `${t("The radar sees this storm turning. That doesn't mean a tornado.")} `}
+          {!tvs && `${t("The radar sees this storm spinning. That doesn't mean a tornado.")} `}
           {t("When a tornado warning covers your place, take cover at once.")}
         </p>
       )}
