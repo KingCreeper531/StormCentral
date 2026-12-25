@@ -65,13 +65,3 @@ it("asks for the window's width in rem everywhere, as the classes do", () => {
     .flatMap((f) => (readFileSync(path.join(src, f), "utf8").match(/\((?:min|max)-width: ?(?:640|76[78]|102[34]|1279|1280)(?:\.\d+)?px\)(?! 640px)/g) ?? []).map((c) => `${f}: ${c}`));
   expect(inPixels).toEqual([]);
 });
-
-it("asks for the window's width in rem everywhere, as the classes do", () => {
-  // `md:` is 48rem. Where the scripts and the frame's sizes said 768 px, a tablet or a laptop with twice the text size got
-  // neither the rail (hidden below 48rem) nor the tab bar (0 px high from 768 px): no menu at all.
-  const src = path.resolve(root, "..");
-  const inPixels = (readdirSync(src, { recursive: true }) as string[])
-    .filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f))
-    .flatMap((f) => (readFileSync(path.join(src, f), "utf8").match(/\((?:min|max)-width: ?(?:640|76[78]|102[34]|1279|1280)(?:\.\d+)?px\)(?! 640px)/g) ?? []).map((c) => `${f}: ${c}`));
-  expect(inPixels).toEqual([]);
-});

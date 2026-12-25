@@ -1,11 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/lib/i18n/all";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
 import { translator } from "@/lib/i18n/core";
 import { UNIT_PRESETS } from "@/lib/weather/units";
+import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { AlertRow } from "./alert-rows";
 import { NearWarning, warningBeside } from "./near-warning";
 
@@ -23,10 +24,26 @@ describe("a warning whose outline ends just beside the place", () => {
   let near: WeatherAlert;
   beforeEach(() => void (near = warning("near", 0.06)));
 
-  it("is named with where it is and that the place isn't in it, in both languages", () => {
-    expect(text(model([near]))).toContain("until 2:45 AM EST 3.1 mi east of Willimantic, which isn't in it");
-    expect(text(model([near], {}, "es"))).toContain("A 3.1 mi al este de Willimantic, que queda fuera");
-    expect(text(model([warning("edge", 0.004)]))).toContain("Right beside Willimantic, which isn't in it");
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is named with where its edge is from the point we check: part of a searched town may be in it", () => {
+    expect(text(model([near]))).toContain("until 2:45 AM EST Its edge is 3.1 mi east of the point we check for Willimantic. If you're out that way, check the map");
+    expect(text(model([near], {}, "es"))).toContain("Su borde está a 3.1 mi al este del punto que revisamos para Willimantic.");
+    expect(text(model([near]))).not.toContain("isn't in it");
+  });
+
+  it("is measured from the person when the phone's own position is used", () => {
+    // What a page drawn on the server reads.
+    vi.spyOn(useAppStore, "getInitialState").mockReturnValue({ ...useAppStore.getState(), location: { ...DEFAULT_LOCATION, source: "gps" } });
+    expect(text(model([near]))).toMatch(/Its edge is 3\.1 mi east of you\b/);
+    expect(text(model([near], {}, "es"))).toMatch(/Su borde está a 3\.1 mi al este de ti\b/);
+  });
+
+  it("has the true distance beside a long edge too", () => {
+    const [w, s, e, n] = [PLACE.lon + 0.03, PLACE.lat - 0.52, PLACE.lon + 1, PLACE.lat + 0.55];
+    const found = warningBeside(model([warning("long", 0, { geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } })]))!;
+    expect(found.km).toBeCloseTo(2.49, 1);
+    expect(found.edge.lat).toBeCloseTo(PLACE.lat, 5);
   });
 
   it("neither looks like one to act on nor is read out by itself", () => {
@@ -48,9 +65,15 @@ describe("a warning whose outline ends just beside the place", () => {
 
   it("is left out where one as bad is on, or it's named already, or nothing is known, or the place is an example", () => {
     const own = warning("own", -0.1);
-    for (const opening of [{ alerts: [own] }, { storm: { alert: near } }, { kind: "unknown" }, { example: "Norman" }]) expect(warningBeside(model([near, own], opening))).toBeNull();
+    for (const opening of [{ alerts: [own] }, { storm: { alert: near } }, { kind: "unknown" }, { stale: true }, { notice: { about: "beside" } }, { example: "Norman" }]) expect(warningBeside(model([near, own], opening))).toBeNull();
     // A tornado warning beside a flood is worth a line.
     const tornado = warning("t", 0.06, { event: "Tornado Warning", rank: 90 });
     expect(warningBeside(model([near, own, tornado], { alerts: [own] }))?.alert.id).toBe("t");
+  });
+
+  it("is never of the kind that is on here, however much worse: it would read as if the place's own weren't for it", () => {
+    const own = warning("own", -0.1, { event: "Tornado Warning", rank: 90 });
+    const seen = warning("seen", 0.06, { event: "Tornado Warning", rank: 90, tags: ["OBSERVED"] });
+    expect(warningBeside(model([seen, own], { alerts: [own] }))).toBeNull();
   });
 });

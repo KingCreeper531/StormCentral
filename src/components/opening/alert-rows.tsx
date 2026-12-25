@@ -113,7 +113,7 @@ export function OtherAlerts({
   const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
   const rest = rows.slice(shown);
   // Under a red warning every line counts, in the low bar there's only one, and one to act on says enough by its color.
-  const meaning = (r: Row) => (inline || o.warning?.level === "red" || (o.warning && r.level) ? null : alertMeaning(r.alert, say.now, t));
+  const meaning = (r: Row) => (inline || r.level || o.warning?.level === "red" ? null : alertMeaning(r.alert, say.now, t));
   // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
   // Of a tornado what matters most stands there without the press.
   const cover = (r: Row) => {

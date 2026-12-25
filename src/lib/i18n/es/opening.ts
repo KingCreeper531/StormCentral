@@ -155,8 +155,8 @@ export const OPENING: Record<string, string> = {
   "Open weather.gov": "Abrir weather.gov",
   "The forecast below is still up to date.": "El pronóstico de abajo sigue al día.",
   // On the map and in narrow lists. {side} is "al oeste".
-  "{distance} {side} of {place}, which isn't in it": "A {distance} {side} de {place}, que queda fuera",
-  "Right beside {place}, which isn't in it": "Justo al lado de {place}, que queda fuera",
+  "Its edge is {distance} {side} of you": "Su borde está a {distance} {side} de ti",
+  "Its edge is {distance} {side} of the point we check for {place}. If you're out that way, check the map": "Su borde está a {distance} {side} del punto que revisamos para {place}. Si estás por ese lado, mira el mapa",
   "{distance} {side} of {place}": "a {distance} {side} de {place}",
   "{distance} {side}": "a {distance} {side}",
   "Rain, hail": "Lluvia, granizo",

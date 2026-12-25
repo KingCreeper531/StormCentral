@@ -49,7 +49,7 @@ export function OpeningLead({
   const short = useShortScreen();
   const as = size === "auto" ? (short ? "bar" : "full") : size;
   const o = m.opening;
-  const { Part: Near } = usePart(loadNear, useQuiet() && as === "full" && m.around.length > 0);
+  const { Part: Near } = usePart(loadNear, useQuiet());
   const press = as === "bar" ? { onPress, pressLabel } : {};
   return (
     <>

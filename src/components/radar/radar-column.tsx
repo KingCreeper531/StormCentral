@@ -41,7 +41,7 @@ export interface RadarColumnProps {
 }
 
 /** The warning that leads, in one line: what to do comes first here too. */
-export const lineOf = (w: WarningWords, say: Speaking) => ({ ...alertRow(w.alert, say), name: w.action, until: [w.name, w.until].filter(Boolean).join(" ") });
+export const lineOf = (w: WarningWords, say: Speaking) => ({ ...alertRow(w.alert, say), name: w.action, until: `${w.name} ${w.until ?? ""}` });
 
 /**
  * Desktop: the page's left column in the frame's colour. The place, what leads, the storms on their way and the tabs,
