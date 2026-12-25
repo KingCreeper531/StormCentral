@@ -115,6 +115,13 @@ export function wordOf(answer: Answer | null, failed: number, now: number, abroa
   return answer.unread ? "partly" : "none";
 }
 
+/** The slabs, the other warnings with a heading of their own (a major flood is no "also"), and the rest. */
+export function groups(alerts: WeatherAlert[]) {
+  const rows = alerts.filter((a) => !slabLevel(a));
+  const isWarning = (a: WeatherAlert) => alertCategory(a.event) === "warning";
+  return { slabs: alerts.filter((a) => slabLevel(a)), warnings: rows.filter(isWarning), others: rows.filter((a) => !isWarning(a)) };
+}
+
 /** Only good to know the town by its nearest city: the warnings of another place would be worse than none. */
 export const ROUGH_M = 5_000;
 

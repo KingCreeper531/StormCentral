@@ -7,7 +7,7 @@ import { eventName } from "../lib/i18n/nws-events";
 import { US_STATES } from "../lib/us-states";
 import { actionFor, BOTH_ADVICE, bothDangers, creditLine, inEnglish, isFlashFlooding, shortInstruction, slabLevel, stepsFor, warningKind } from "../lib/warning-advice";
 import { untilIn } from "../lib/weather/view";
-import { AGAIN_MS, ask, countiesUrl, COUNTY, EVERY_MS, isDue, isSpot, NotCovered, radarPicture, ROUGH_M, untilOf, wordOf, type Answer, type Where } from "./ask";
+import { AGAIN_MS, ask, countiesUrl, COUNTY, EVERY_MS, groups, isDue, isSpot, NotCovered, radarPicture, ROUGH_M, untilOf, wordOf, type Answer, type Where } from "./ask";
 
 declare const __SPANISH__: Record<string, string>;
 addWords("es", __SPANISH__);
@@ -104,12 +104,8 @@ function show() {
   const word = wordOf(answer, failed, Date.now(), abroad);
   const alerts = answer ? answer.alerts : [];
   const flooding = isFlashFlooding(alerts);
-  const slabs = alerts.filter((a) => slabLevel(a));
   // (Those that ended since stay until the next list, as in the app: hidden too soon is worse.)
-  const rest = alerts.filter((a) => !slabLevel(a));
-  // Without a slab the warnings among them lead: nine flood warnings are no "also".
-  const leading = slabs.length ? [] : rest.filter((a) => alertCategory(a.event) === "warning");
-  const others = rest.filter((a) => !leading.includes(a));
+  const { slabs, warnings, others } = groups(alerts);
   const name = placeName();
   const cannot = t("The warnings can't be checked right now");
   const top: Child[] = [];
@@ -125,7 +121,7 @@ function show() {
   if (now !== drawn) {
     drawn = now;
     const both = !!bothDangers(alerts);
-    put("alerts", ...slabs.map((a) => slab(a, slabLevel(a)!, flooding, both)), leading.length > 0 && el("h2", {}, t("Warnings in effect: {n}", { n: leading.length })), ...leading.map(row), others.length > 0 && el("h2", { class: "also" }, t("Also out")), ...others.map(row));
+    put("alerts", ...slabs.map((a) => slab(a, slabLevel(a)!, flooding, both)), warnings.length > 0 && el("h2", { class: slabs[0] ? "also" : "" }, t(slabs[0] ? "More warnings in effect: {n}" : "Warnings in effect: {n}", { n: warnings.length })), ...warnings.map(row), others.length > 0 && el("h2", { class: "also" }, t("Also out")), ...others.map(row));
   }
   put(
     "more",

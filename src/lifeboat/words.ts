@@ -30,6 +30,7 @@ export const LIFEBOAT: Record<string, string> = {
   "A new one can come any minute. While this page is open, it asks every minute, but it makes no sound.": "Puede llegar uno nuevo en cualquier momento. Mientras esta página esté abierta, consulta cada minuto, pero no suena.",
   "A warning may be for a part of the county only. Its text says which.": "Un aviso puede ser solo para una parte del condado. Su texto dice cuál.",
   "Warnings in effect: {n}": "Avisos vigentes: {n}",
+  "More warnings in effect: {n}": "Más avisos vigentes: {n}",
   "Also out": "También vigente",
   "The official text": "El texto oficial",
   "Radar from NOAA": "Radar de la NOAA",
