@@ -181,6 +181,8 @@ The join's count comes before all of this.
 
 The last row shows nothing either way.
 
+*2026-12-25 02:12 UTC:* the shared table lacks the storms that only idea 6 scores (found by tornado-together), so these counts were made without them. On the 40 days run from the raw files that is 8,803 of 79,288 rows, and none of them reaches either level (76 are at 0.05 or more). The marks above don't change by it.
+
 `ONE-PAGE.md` says all this for a forecaster, `record.py` writes every mark and every tornado with what became of it. tornado-volume makes no count on the 280 days (decided by the parent session); its idea is finished.
 
 ### How late the storm lists really are (2026-12-25 02:01 UTC)
