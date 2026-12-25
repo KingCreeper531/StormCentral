@@ -10,6 +10,7 @@ import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
+import type { NowcastMap } from "@/hooks/use-nowcast";
 import type { FramedMap } from "@/lib/map-framer";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
@@ -110,6 +111,8 @@ export function SevereMode() {
   const tall = useMediaQuery(TALL_QUERY);
   const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
+  /** What there is before the map is ready: its zoom buttons work from the first moment on, and it says what's in view. */
+  const [early, setEarly] = useState<(Zooms & NowcastMap) | null>(null);
   // A rotation tapped on Daily's map: this page opens with its details.
   const cellAsked = useAppStore((s) => s.cellAsked);
   const [asked] = useState(cellAsked);
@@ -130,7 +133,7 @@ export function SevereMode() {
   const tools = useRadarTools();
 
   const barMore = useAppStore((s) => s.radar.barMore);
-  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
+  const data = useRadarData({ map, early, chasersOpen: picked === "chasers", later: desktop || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening();
   const mapped = radar.showTracks;
@@ -201,10 +204,8 @@ export function SevereMode() {
   const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning, desktop ? 0 : slabH);
   const { touched, opens } = frame;
   const given = useRef(back?.map);
-  /** What there is before the map is ready: its zoom buttons work from the first moment on. */
-  const [early, setEarly] = useState<Zooms | null>(null);
   const onMapMade = useCallback(
-    (map: FramedMap & Zooms, goesOn: boolean) => {
+    (map: FramedMap & Zooms & NowcastMap, goesOn: boolean) => {
       setEarly(map);
       opens(map, goesOn);
       const view = given.current;

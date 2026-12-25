@@ -8,6 +8,7 @@ import { useStreetKinds } from "@/hooks/use-street-kinds";
 import { dressStyle, type DressedStyle } from "@/lib/map/dress";
 import { FlatCamera } from "@/lib/map/flat-camera";
 import { loadStyle } from "@/lib/map/load-style";
+import type { NowcastMap } from "@/hooks/use-nowcast";
 import type { FramedMap } from "@/lib/map-framer";
 import { clampPadding, type Padding } from "@/lib/map/padding";
 import { basemapUrl, groundOf, isDarkBasemap, resolveBasemap } from "@/lib/map/style";
@@ -33,7 +34,7 @@ const PICTURE_FIRST_MS = 900;
 interface Props extends Omit<RadarMapProps, "before" | "onNoMap" | "onMap" | "padding"> {
   padding: Padding;
   /** Something to look at is made, and nothing of it has been drawn: the time to say where it opens. First the camera before the map, then the map (`goesOn`: where that one stood). */
-  onMap: (map: FramedMap & Zooms, goesOn: boolean) => void;
+  onMap: (map: FramedMap & Zooms & NowcastMap, goesOn: boolean) => void;
   /** The map shows a view of use-warning-frame's, which has its own padding; `reframe` fits that view again. */
   framed: boolean;
   reframe: () => void;
@@ -86,8 +87,9 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   useLayoutEffect(() => {
     if (!early) return;
     if (framed) {
-      if (worthMoving(early.getPadding(), padding)) refit.current();
-      return;
+      // The rules for that view hear of the new edges after this, and mostly do it themselves (./use-radar-camera waits as well).
+      const id = requestAnimationFrame(() => worthMoving(early.getPadding(), padding) && refit.current());
+      return () => cancelAnimationFrame(id);
     }
     const { clientWidth, clientHeight } = early.getContainer();
     early.jumpTo({ padding: clampPadding(padding, clientWidth, clientHeight) });

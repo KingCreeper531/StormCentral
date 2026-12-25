@@ -59,7 +59,8 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
     return () => void map.off("moveend", update);
   }, [map]);
 
-  const at = view && view.map === map ? view : null;
+  // One that takes another's place shows the same at first (the camera before the map, radar/map-stage).
+  const at = map ? view : null;
   const areas = at ? at.areas : over ? (areaAt(over.place, REACH_KM) ?? "") : "conus";
   const inView = useMemo(() => (areas ? (areas.split(",") as MosaicAreaId[]) : NONE), [areas]);
   const [current, setCurrent] = useState<MosaicAreaId | null>(null);

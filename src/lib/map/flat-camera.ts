@@ -49,6 +49,17 @@ export class FlatCamera {
   /** Where all of it stands: what the map opens with. */
   state = (): FlatCameraState => this.at;
 
+  /** What's in view, whatever covers it. */
+  getBounds = () => {
+    const { clientWidth, clientHeight } = this.box;
+    const m = middle(this);
+    const at = (x: number, y: number) => moved(this, { x, y }, m).center;
+    // Not across the date line and back: like the map's own, one side may lie past 180.
+    const span = (x: number) => this.at.center[0] + ((x - m.x) * 360) / (512 * 2 ** this.at.zoom);
+    const [north, south] = [at(m.x, 0)[1], at(m.x, clientHeight)[1]];
+    return { getWest: () => span(0), getEast: () => span(clientWidth), getNorth: () => north, getSouth: () => south };
+  };
+
   project = (at: { lng: number; lat: number } | [number, number]): { x: number; y: number } => {
     const [lng, lat] = Array.isArray(at) ? at : [at.lng, at.lat];
     const scale = 512 * 2 ** this.at.zoom;
