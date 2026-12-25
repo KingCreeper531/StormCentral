@@ -5,7 +5,9 @@
  * IEM reports as available rather than by a hard-coded list.
  */
 
-export type ProductFamily = "reflectivity" | "velocity" | "srv" | "cc" | "zdr" | "hc";
+import { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix } from "./choices";
+
+export { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix };
 
 export interface LegendStop {
   value: number;
@@ -23,17 +25,6 @@ export interface FamilyDef {
   /** Pixel-exact resampling keeps gate boundaries crisp (velocity couplets!). */
   crisp: boolean;
 }
-
-export const TILTS = [
-  { prefix: "N0", angle: 0.5 },
-  { prefix: "NA", angle: 0.9 },
-  { prefix: "N1", angle: 1.5 },
-  { prefix: "NB", angle: 1.8 },
-  { prefix: "N2", angle: 2.4 },
-  { prefix: "N3", angle: 3.4 },
-] as const;
-
-export type TiltPrefix = (typeof TILTS)[number]["prefix"];
 
 export const FAMILIES: Record<ProductFamily, FamilyDef> = {
   reflectivity: {
@@ -156,8 +147,6 @@ export const FAMILIES: Record<ProductFamily, FamilyDef> = {
     ],
   },
 };
-
-export const FAMILY_ORDER: ProductFamily[] = ["reflectivity", "velocity", "srv", "cc", "zdr", "hc"];
 
 export interface ResolvedTilt {
   prefix: TiltPrefix;
