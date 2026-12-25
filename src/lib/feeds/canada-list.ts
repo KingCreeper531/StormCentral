@@ -119,6 +119,10 @@ export function readCanadaList(raw: Raw, last: { count: number; at: number }, no
   };
 }
 
+let heard: ((list: CanadaList) => void) | undefined;
+/** Who hears of each new list: our server's record of storm warnings (server/canada-storms-file.ts). */
+export const onCanadaList = (tell: (list: CanadaList) => void) => void (heard = tell);
+
 let latest: { list: CanadaList; at: number } | null = null;
 
 /** Canada's list, a minute old at most, or a failure: the map has a rule of its own for what stands in then. */
@@ -134,6 +138,7 @@ export const canadaList = (): Promise<CanadaList> =>
       // A doubted one isn't what the next is measured by.
       if (!list.partial) before = { count: raw.features!.length, at: now };
       latest = { list, at: Date.now() };
+      heard?.(list);
       return list;
     },
     { staleMs: 0 },

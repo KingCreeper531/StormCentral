@@ -184,7 +184,7 @@ const knownNames = () => (names ??= new Map([...Object.keys(HAZARD_COLORS), "Adm
 
 /**
  * A warning or an emergency by a name nobody here knows ("Dam Break Emergency"): shown as one to act on (`slabLevel` in
- * warning-advice.ts), never as a quiet row. Too red is the better mistake.
+ * warning-advice.ts), never as a quiet row. Too red is the better mistake. On Android `AlertReader.unknownDanger`.
  */
 export const isUnknownDanger = (event: string): boolean => /warning|emergency/i.test(event) && !PRACTICE.test(event) && !knownNames().has(squashed(event));
 
@@ -403,8 +403,8 @@ const zonesOf = (codes: readonly string[], event: string) =>
 /**
  * A message of the weather service with every field as the rest of the app expects it. What is missing, empty or of
  * another kind comes from whatever else in the message says the same: a warning is shown with what's left. Null only when
- * nothing says what it is. The page, the push and the hazard map all read through this. What it has to answer is in
- * alerting/reader-checks.json.
+ * nothing says what it is. The page, the push and the hazard map all read through this. On Android `AlertReader`; both
+ * are held to the same answers by alerting/reader-checks.json: change them together.
  */
 export function readable(f: unknown): RawAlertFeature | null {
   const raw = fields(f);

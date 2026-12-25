@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import checks from "./alerting/reader-checks.json";
-import { asAlert, isUnknownDanger, lacksOutline, messageId, normalizeAlerts, readable, readAlerts } from "./alerts";
+import { asAlert, baseRank, HAZARD_COLORS, isUnknownDanger, lacksOutline, messageId, normalizeAlerts, readable, readAlerts } from "./alerts";
 import { nearAlerts } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 import { parseStormPolygons } from "./feeds/hazards";
@@ -126,6 +127,14 @@ describe("where it is", () => {
   it("only calls it lacking for storms' warnings, which always have one", () => {
     expect(["Winter Storm Warning", "Special Weather Statement", "Flood Watch"].map((event) => lacksOutline({ event, geometry: null }))).toEqual([false, false, false]);
   });
+});
+
+it("goes by the same names and codes on Android, the most serious first", () => {
+  const java = readFileSync("android/app/src/main/java/io/github/kingcreeper531/stormcentral/AlertReader.java", "utf8");
+  const names = [...java.slice(java.indexOf("NAMES = {"), java.indexOf("};")).matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+  expect([...names].sort()).toEqual([...Object.keys(HAZARD_COLORS), "Administrative Message", "Test"].sort());
+  expect(names.map(baseRank)).toEqual(names.map(baseRank).sort((a, b) => b - a));
+  expect(readFileSync("src/lib/alerts.ts", "utf8")).toContain(/CODES = (".*")/.exec(java)![1]);
 });
 
 it("knows a message by the same id wherever that stands", () => {

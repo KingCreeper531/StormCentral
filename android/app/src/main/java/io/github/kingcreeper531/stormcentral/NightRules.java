@@ -41,6 +41,8 @@ final class NightRules {
 
     /** The outline of a warning (GeoJSON), noted with its properties where they're read. One that goes by zones has none. */
     static final String AREA = "storm-central:area";
+    /** It came without that: it's for the place's county, and nobody knows more. */
+    private static final String BARE = "storm-central:bare";
 
     /** The place that's selected in the app, among the settings' places (CURRENT_PLACE_ID in src/lib/alerting/types.ts). */
     private static final String SELECTED = "current";
@@ -73,6 +75,17 @@ final class NightRules {
         }
     }
 
+    /**
+     * Gives a warning that rings and came without its outline, which it always has, a small square around the place it's
+     * listed for, so that it rings there, and says why ({@link #BARE}). Nothing for any other.
+     */
+    static void placeAt(JSONObject props, double lat, double lon) throws JSONException {
+        if (kind(props).isEmpty()) return;
+        JSONArray ring = new JSONArray();
+        for (int[] at : new int[][] {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}}) ring.put(new JSONArray().put(lon + at[0] * 0.01).put(lat + at[1] * 0.01));
+        props.put(AREA, new JSONObject().put("type", "Polygon").put("coordinates", new JSONArray().put(ring))).put(BARE, true);
+    }
+
     /** By the NWS's tag for it, or announced in its text or headline: this warning's own emergency, not one it only mentions. */
     private static boolean emergency(JSONObject props, String tag, Pattern announced) {
         if (WarningRules.is(props, tag, "CATASTROPHIC")) return true;
@@ -83,6 +96,8 @@ final class NightRules {
 
     /** What to do about a warning it rings for: "tornado", "wind" or "flood". "" for one it doesn't ring for. */
     static String kind(JSONObject props) {
+        // Not for Canada's yet: ARCHITECTURE.md says what that waits for.
+        if (CanadaText.is(props)) return "";
         String event = WarningRules.str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return "";
         if ("Tornado Warning".equals(event) || emergency(props, "tornadoDamageThreat", TORNADO_EMERGENCY)) return "tornado";
@@ -238,6 +253,7 @@ final class NightRules {
                 .put("sent", WarningRules.str(props, "sent"))
                 .put("until", WarningRules.endText(props))
                 .put("at", at);
+        if (props.optBoolean(BARE)) item.put("bare", true);
         return ends == IsoTime.NONE ? item : item.put("ends", ends - now + at);
     }
 
@@ -385,7 +401,9 @@ final class NightRules {
                 if (!place.equals(item.optString("place"))) continue;
                 if (part == null) part = new Part(item.optString("name"));
                 part.warnings.add(named(item.optString("called"), es));
-                String detail = (until(item, at, es, h24) + " " + item.optString("says")).trim();
+                String bare = !item.optBoolean("bare") ? "" : es ? "Para tu condado; no se indica la zona exacta." : "For your county; the exact area isn't given.";
+                String detail = (until(item, at, es, h24) + " " + bare).trim();
+                detail = (detail + " " + item.optString("says")).trim();
                 part.details.add(detail);
                 kinds.add(item.optString("kind"));
                 flood |= item.optBoolean("flood");
