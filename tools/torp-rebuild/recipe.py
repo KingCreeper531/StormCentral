@@ -227,14 +227,15 @@ def xy(w, a, g):
 
 
 def objects(w, thr=SHEAR, least=LEAST, merge=MERGE, far=FAR):
-    """The strongest first; a weaker one within `merge` metres of a stronger one belongs to that one."""
+    """The strongest first; a weaker one within `merge` metres of a stronger one belongs to that one. merge=None: the paper's text, twice the beam spacing where that is less than 9 km."""
     found = sorted(_objects(w["shear"], w["mask"], least, thr), key=lambda o: -o[2]) if np.isfinite(w["shear"]).any() else []
     out, at = [], []
     for o in found:
         if R0 + o[1] * DR > far:
             continue
         x, y = xy(w, o[0], o[1])
-        if all((x - p) ** 2 + (y - q) ** 2 > merge**2 for p, q in at):
+        m = min(MERGE, 2 * (R0 + o[1] * DR) * 2 * np.pi / w["naz"]) if merge is None else merge
+        if all((x - p) ** 2 + (y - q) ** 2 > m**2 for p, q in at):
             out.append(o)
             at.append((x, y))
     return out
@@ -268,26 +269,30 @@ def _around(na, a, g):
 
 
 @njit(cache=True)
-def _slopes(x, A, G, need):
+def _slopes(x, A, G, need, wide, deep):
     """Azimuthal slope with the wide kernel, range slope with the deep one, and the length of both together."""
     out = np.full((3, len(A)), np.nan)
     for i in range(len(A)):
         if x[A[i], G[i]] != x[A[i], G[i]]:
             continue
-        s = slope(x, A[i], G[i], 2500.0, 750.0, need)[0]
-        d = slope(x, A[i], G[i], 750.0, 1500.0, need)[1]
+        s = slope(x, A[i], G[i], wide, 750.0, need)[0]
+        d = slope(x, A[i], G[i], 750.0, deep, need)[1]
         out[0, i], out[1, i], out[2, i] = s, d, np.sqrt(s * s + d * d)
     return out
 
 
-def predictors(w, a, g):
+def predictors(w, a, g, wide=2500.0, deep=1500.0, masked=False):
+    """wide, deep: the kernels of the fields other than velocity. masked: only gates inside the reflectivity mask."""
     A, G = _around(w["naz"], a, g)
+    if masked:
+        k = w["mask"][A, G]
+        A, G = A[k], G[k]
     out = []
     for f in GRADIENTS:
         v = w[f][A, G]
         if f == "VEL":
             v = np.abs(v)
-        for q in (v, *_slopes(w[f], A, G, w["need"])):
+        for q in (v, *_slopes(w[f], A, G, w["need"], *((2500.0, 1500.0) if f == "VEL" else (wide, deep)))):
             q = q[np.isfinite(q)]
             out += list(np.percentile(q, (0, 25, 50, 75, 100))) if len(q) else [np.nan] * 5
     out.append(float((R0 + g * DR) // 20000))

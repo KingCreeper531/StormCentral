@@ -25,6 +25,17 @@ def west(lat, lon):
     return lon < np.select([lat >= 45, lat >= 41], [-104.05, -111.05], -109.05)
 
 
+def once(d):
+    """The same place found twice in a scan: a report's point that is an automatic object too, or two reports at one peak. One row stays, a surveyed tornado first; `auto` says whether the automatic way found it."""
+    d["rank"] = np.select([(d.src == "report") & (d.rkind == 0), d.src == "report"], [0.0, 2.0], 1.0)
+    d.loc[(d.src == "auto") & (d.y == 1), "rank"] = 0.5
+    d.loc[d.y < 0, "rank"] = 3
+    place = d.key + "/" + d.scan.astype(str) + "/" + d.lat.round(4).astype(str) + "/" + d.lon.round(4).astype(str)
+    d["auto"] = place.isin(set(place[d.src == "auto"]))
+    d = d.assign(place=place).sort_values(["rank", "surveyed"], ascending=[True, False], kind="stable").drop_duplicates("place").sort_index().drop(columns=["place", "rank"])
+    return d
+
+
 def table(folder, run, jobs, years, out):
     a, b = years.split("-")[0], years.split("-")[-1]
     rep = reports(folder, range(int(a), int(b) + 1))
@@ -39,13 +50,7 @@ def table(folder, run, jobs, years, out):
     # A day runs from 12 to 12 UTC.
     d["day"] = pd.to_datetime(d.t0 - 43200, unit="s").dt.strftime("%Y-%m-%d")
     d["ef"] = d.kind.map(rep.set_index("id").ef).where(d.src == "report", -9).fillna(-1).astype(int)
-    # The same place found twice: a report's point that is an automatic object too, or two reports at one peak. The report's row stays, the automatic one goes.
-    d["rank"] = np.select([(d.src == "report") & (d.rkind == 0), d.src == "report"], [0.0, 2.0], 1.0)
-    d.loc[(d.src == "auto") & (d.y == 1), "rank"] = 0.5
-    d.loc[d.y < 0, "rank"] = 3
-    place = d.key + "/" + d.scan.astype(str) + "/" + d.lat.round(4).astype(str) + "/" + d.lon.round(4).astype(str)
-    d["auto"] = place.isin(set(place[d.src == "auto"]))
-    d = d.assign(place=place).sort_values(["rank", "surveyed"], ascending=[True, False], kind="stable").drop_duplicates("place").sort_index().drop(columns=["place", "rank"])
+    d = once(d)
     d = d[d[TABLE2].notna().mean(axis=1) >= 0.75].reset_index(drop=True)
     d.to_parquet(out)
     print(len(log), "volumes,", int(log.dual.sum()), "dual,", log.why.notna().sum(), "failed;", len(d), "objects", d.groupby(["src", "rkind", "y"]).size().to_dict())
