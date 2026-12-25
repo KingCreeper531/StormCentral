@@ -87,3 +87,21 @@ the one before. A fault is:
 - one is told as an emergency, or as more dangerous than a statement is.
 
 Counted, not called a fault: how many sounds a place gets for one storm, as each new statement about it is news.
+
+## How often a phone rings on a bad day (written before the first run)
+
+The usual settings, looked at every minute, so that nothing is missed between two looks. Five storm days (April 27, 2011;
+May 20, 2013; August 26 to 29, 2017; December 10, 2021; September 26 and 27, 2024) at the middle of every nth warning,
+356 places; December 21 to 23, 2022 at 150 zones; and the winter weeks of 2021 and 2022 at 240 zones each. A day is the
+place's own. Every notification with a sound counts as a ring.
+
+For somebody who heard the ones before, a ring says something new when, at that moment and that place:
+- **first**: nothing of its danger was on. Dangers: tornado, thunderstorm wind and hail, flash flood, river or areal flood, hurricane wind, storm surge, snow and ice, snow squall, cold, wind, sea;
+- **worse**: its danger was on, and this one is more dangerous (dangerLevel), or it says more hail or wind than the one on, or it's the first for a tornado.
+
+It says little when its danger was already on there, told, and this one is no worse:
+- **longer**: it ends later than the one on. By how many minutes is written down;
+- **nothing**: it doesn't even end later.
+
+And one more, that says something but may be heard as the same: **again**: the same danger, begun within an hour after the
+last one ended.

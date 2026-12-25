@@ -157,3 +157,56 @@ Greenville-Spartanburg SC". The weather service's own headline, which the page h
 Left as it is until the wording is decided.
 
 Not looked at: a real phone or browser asleep, statements for a place that moves, Spanish.
+
+## How often a phone rings on a bad day
+
+Usual settings, looked at every minute, with the code of `taken-back` (1bc83684). 3,266 rings. The places stand in the middle of
+warnings on the worst days there were, so this is much more than most people ever hear.
+
+| days | places | rings | a place's day with a ring: middle | worst one in ten | most |
+|---|---|---|---|---|---|
+| April 27, 2011 | 157 | 906 | 3 | 11 | 22 |
+| May 20, 2013 | 48 | 90 | 1 | 5 | 6 |
+| August 26 to 29, 2017 (Harvey) | 40 | 910 | 5 | 13 | 38 |
+| December 10, 2021 | 56 | 144 | 2 | 4 | 6 |
+| September 26 and 27, 2024 (Helene) | 55 | 261 | 3 | 5 | 9 |
+| December 21 to 24, 2022 | 240 | 244 | 1 | 2 | 2 |
+| February 11 to 18, 2021 | 240 | 414 | 1 | 2 | 4 |
+| January 27 to February 4, 2022 | 240 | 297 | 1 | 1 | 2 |
+
+What each ring said to somebody who had heard the ones before (FAULTS.md has what the words mean):
+
+| kind | rings | first | worse | again within an hour | only longer | nothing new |
+|---|---|---|---|---|---|---|
+| Flood Warning | 638 | 126 | 1 | 19 | 272 | 220 |
+| Flash Flood Warning | 602 | 246 | 86 | 51 | 209 | 10 |
+| Tornado Warning | 547 | 283 | 68 | 67 | 116 | 13 |
+| Winter Storm Warning | 446 | 439 | 0 | 0 | 6 | 1 |
+| Severe Thunderstorm Warning | 423 | 299 | 9 | 38 | 71 | 6 |
+| Wind Chill Warning | 210 | 202 | 0 | 1 | 6 | 1 |
+| Hard Freeze Warning | 124 | 107 | 0 | 0 | 13 | 4 |
+| all others | 275 | 185 | 38 | 21 | 30 | 1 |
+
+(One more ring stood for several warnings at once: 3,266 with it.)
+
+**One kind rings often and says little: the Flood Warning, 492 of 638.** Each river gauge has a warning of its own, and
+many are for the whole county. In Houston on August 27, 2017 one place got 30 of them, one after the other, through the
+night, each only "Flood Warning: Home" with another creek.
+
+**A rule that would help, not built:** a Flood Warning makes no sound while another Flood Warning that was told is on at the
+place. It's still shown, silently. It rings all the same when it's worse (moderate, major), when it's the first with an
+outline around the place, and when none is on any more. Flash flood warnings, tornado warnings and everything else stay
+as they are.
+
+- It would keep 441 rings silent. Harvey: 910 to 547, at night 504 to 239, the worst one in ten 13 to 8, the most 38 to 13. April 2011: 906 to 850. The winter weeks: none.
+- What is lost: the sound for another river, and for a later end. The new one ended 3 minutes later in the middle; one in ten more than 4½ hours later.
+
+No rule for the others: a new tornado or flash flood warning in place of one that's on often comes in its last minutes (85 of
+116, 138 of 209), and says that it goes on for half an hour or three hours more. That's worth a sound. A thunderstorm
+warning's is the same (55 of 71). In winter a place's day has one ring.
+
+Along the way: a winter storm warning in Ohio (OHZ011) was put back in force on December 24, 2022, after a blizzard warning
+had replaced it. With `taken-back` that's told again; with the code before, it was told to nobody.
+
+Not counted: watches and advisories (they don't ring with the usual settings), warnings for the coast, heat and fire, a phone
+that moves or has several places, and looks further apart than a minute. A place's zone is today's; in 2011 a few were different.
