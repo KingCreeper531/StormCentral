@@ -210,3 +210,6 @@ Since 00:49 UTC idea 6 is path 1's only candidate, decided by the main session. 
 - **`blend` stays path 2's chance,** as fixed. That session's own test of the pictures against the trees alone wasn't passed (+2.7 of 100, 90% [-0.1 to 4.6]), and it leaves the choice to this one. Changing now would be a second choice, so `trees` is not counted here.
 - The 21 reserve days that version 2 still held are out. None of them was in any count here (checked: neither the 59, the 12 nor the 79 days).
 
+
+## Pause (2026-12-25, 05:02 UTC)
+On the main session's word, nothing runs here until it writes again, after December 28. The join (ideas 2 and 3) is **not counted**, and no result of it has been seen on any day. When it goes on: take path 2's version 4 from tornado-tables, all days that both lists of days share then, path 1 as `newer-days-both.parquet#second6`, and count once by the rules above. Path 1 freezes its version 1 only after that date; the measured delays of the storm lists are in `../tornado-live/TRY.md`.
