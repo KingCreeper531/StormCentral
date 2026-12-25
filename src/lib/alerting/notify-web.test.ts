@@ -172,3 +172,71 @@ describe("replaceWebNotification", () => {
     expect(showWindow).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("a service worker that's late", () => {
+  type Shown = { title: string; body: string; tag: string; data: { at: number }; close: () => void };
+  /** `slow`: how long it takes for each. */
+  function late(page: boolean, slow: { registration?: number; show?: number; list?: number }) {
+    vi.useFakeTimers();
+    vi.resetModules();
+    const screen: Shown[] = [];
+    let asked = 0;
+    const after = (ms = 0) => (ms === Infinity ? new Promise<void>(() => {}) : ms ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+    const reg = {
+      showNotification: async (title: string, o: NotificationOptions) => {
+        asked++;
+        await after(slow.show);
+        const note: Shown = { title, body: o.body!, tag: o.tag!, data: o.data as Shown["data"], close: () => void (screen.includes(note) && screen.splice(screen.indexOf(note), 1)) };
+        screen.push(note);
+      },
+      getNotifications: async () => (await after(slow.list), [...screen]),
+    };
+    const made = browser("granted", page);
+    vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => (await after(slow.registration), reg) } });
+    const own = () => made.filter((m) => !m.closed).length;
+    return { screen, own, asked: () => asked, load: () => import("./notify-web") };
+  }
+  const within = async <T>(ms: number, p: Promise<T>) => (await vi.advanceTimersByTimeAsync(ms), p);
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([["the notification", { show: 5000 }], ["its registration", { registration: 90_000 }], ["the notification, for ever", { show: Infinity }], ["everything, for ever", { registration: Infinity }]])("with %s: the page shows its own, once, and it goes when the warning is over", async (_, slow) => {
+    const d = late(true, slow);
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    expect(await within(4000, show(n))).toBe(true);
+    expect(d.own()).toBe(1);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect([d.own(), d.screen.length]).toEqual([1, 0]);
+    expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(true);
+    // What was still on its way doesn't bring it back.
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect([d.own(), d.screen.length]).toEqual([0, 0]);
+  });
+
+  it("takes down both, should there be one of each", async () => {
+    const slow = { show: Infinity };
+    const d = late(true, slow);
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    await within(4000, show(n));
+    d.screen.push({ title: n.title, body: n.body, tag: "stormcentral-7", data: { at: Date.now() }, close: () => void d.screen.pop() });
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(await replace(7, null, Date.now() + 1)).toBe(true);
+    expect([d.own(), d.screen.length]).toEqual([0, 0]);
+  });
+
+  it("waits longer where only it can show one, and asks it once", async () => {
+    const d = late(false, { show: 9000 });
+    const { showWebNotification: show } = await d.load();
+    expect(await within(9000, show(n))).toBe(true);
+    expect([d.asked(), d.screen.length]).toEqual([1, 1]);
+  });
+
+  it("says that it doesn't know what's still up, and doesn't wait again for every one", async () => {
+    const d = late(true, { list: Infinity });
+    const { replaceWebNotification: replace } = await d.load();
+    expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(false);
+    expect(await within(1, replace(8, null, Date.now() + 1))).toBe(false);
+  });
+});

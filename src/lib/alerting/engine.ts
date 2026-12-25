@@ -296,7 +296,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     // Every one there may be: another place told of worse at the same spot can have left it.
     for (const l of LEVELS) {
       try {
-        await io.replace!(hashId(idOf({ event, level: l }, spot)), null, null);
+        if ((await io.replace!(hashId(idOf({ event, level: l }, spot)), null, null)) === false) cleared = false;
       } catch (err) {
         cleared = false;
         io.log?.(`notification not taken down: ${String(err)}`);

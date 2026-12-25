@@ -22,6 +22,7 @@ function device() {
   const kv = new Map<string, string>();
   const screen = new Map<number, string>();
   let sounds: string[] = [];
+  let unsure = false;
   let now = NOW;
   let listed: (p: { lat: number; lon: number }) => WeatherAlert[] = () => [];
   const io = {
@@ -31,10 +32,12 @@ function device() {
     kvGet: (k: string) => kv.get(k) ?? null,
     kvSet: (k: string, v: string) => void kv.set(k, v),
     notify: (n) => void (screen.set(n.id, `${n.title}, ${n.body}`), sounds.push(n.title)),
-    replace: (id, n) => void (screen.has(id) && (n ? screen.set(id, `${n.title}, ${n.body}`) : screen.delete(id))),
+    replace: (id, n) => !unsure && void (screen.has(id) && (n ? screen.set(id, `${n.title}, ${n.body}`) : screen.delete(id))),
   } as Partial<EngineIO> as EngineIO;
   return {
     kv,
+    /** Nobody can say what's still showing: a service worker that doesn't answer. */
+    unsure: (is: boolean) => void (unsure = is),
     lists: (at: typeof listed) => void (listed = at),
     /** A check, some minutes after the last one: what made a sound, and what's on the screen then. */
     async check(places: Place[], minutes = 2) {
@@ -160,6 +163,16 @@ describe("whose a notification is", () => {
     const rung = `Flash Flood Warning: ${name}`;
     expect(await d.check(again)).toEqual({ sounds: [rung], screen: [`${rung}, 11:30 PM`] });
     expect(await d.check(again)).toEqual({ sounds: [], screen: [`${rung}, 11:30 PM`] });
+  });
+
+  it("one left behind by a place that's gone is tried again while nobody can say whether it's still up", async () => {
+    const d = device();
+    d.lists(oklahoma("NEW", "2026-05-20T21:45:00Z"));
+    await d.check([home(35.2226)]);
+    d.unsure(true);
+    expect((await d.check([boston], 60)).screen).toHaveLength(1);
+    d.unsure(false);
+    expect((await d.check([boston])).screen).toEqual([]);
   });
 
   it("a warning that left a place and covers it again is told again, and one missing from a single list isn't", async () => {
