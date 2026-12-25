@@ -95,6 +95,18 @@ describe("GET /api/storm-eta", () => {
     expect(askedCanada).not.toHaveBeenCalled();
   });
 
+  it("marks an ordinary storm for the notifications, but not in a warning, nor while that isn't known", async () => {
+    cells = [{ ...arriving, tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 55 }];
+    const only = async () => ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms[0]!.onlyRain;
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    expect(await only()).toBe(true);
+    const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => [HOME.lon + x!, HOME.lat + y!]);
+    warnings = async () => ({ alerts: [{ event: "Severe Thunderstorm Warning", geometry: { type: "Polygon", coordinates: [ring] }, source: "nws", ends: null, expires: "2023-04-20T01:00:00Z" }], updated: SCAN });
+    expect(await only()).toBeUndefined();
+    warnings = () => Promise.reject(new Error("down"));
+    expect(await only()).toBeUndefined();
+  });
+
   it("marks a storm that turns but is told for its rain or hail, for the notifications", async () => {
     warnings = async () => ({ alerts: [], updated: SCAN });
     cells = [{ ...arriving, tvs: null, maxDbz: 52, topKft: 20 }];

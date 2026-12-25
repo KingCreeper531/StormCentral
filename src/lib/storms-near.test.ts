@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
+import type { WeatherAlert } from "./api/types";
 import { destination } from "./geo";
 import "./i18n/all";
 import { translator } from "./i18n/core";
 import { incomingStorms } from "./storm-eta";
-import { stormsNear, stormsNearWords } from "./storms-near";
+import type { Warned } from "./storm-course";
+import { cellOnlyRain, stormsNear, stormsNearWords } from "./storms-near";
 
 const HOME = { lat: 41.52, lon: -72.08 };
 const NOW = Date.parse("2026-12-25T06:30:00Z");
@@ -12,7 +14,8 @@ let n = 0;
 /** A strong storm so many km off on that side, moving from there, `ago` minutes after its scan. */
 const storm = (side: number, km: number, fromDeg: number | null, speedKt = 30, more: Partial<StormCell> = {}, ago = 4) =>
   ({ id: `R${++n}-A`, radar: `R${n}`, stormId: "A", ...destination(HOME, side, km), time: new Date(NOW - ago * 60_000).toISOString(), motion: fromDeg == null ? null : { fromDeg, speedKt }, tvs: null, meso: null, maxHailIn: 1, severeHailProb: 60, hailProb: 90, maxDbz: 60, ...more }) as StormCell;
-const is = (...cells: StormCell[]) => stormsNear(cells, HOME, NOW);
+const soft = (warnings: WeatherAlert[] = [], warned: Warned = null) => cellOnlyRain(HOME, warnings, NOW, warned);
+const is = (...cells: StormCell[]) => stormsNear(cells, HOME, NOW, soft());
 const AWAY = () => storm(45, 100, 225);
 
 describe("whether any storm comes", () => {
@@ -35,6 +38,20 @@ describe("whether any storm comes", () => {
     expect(is(one, twin, AWAY())).toEqual({ is: "comes", n: 1, eta: first });
     expect(is(one, storm(300, 30, 300))).toMatchObject({ is: "comes", n: 2 });
     expect(is(storm(0, 2, null), one)).toEqual({ is: "over" });
+  });
+  it("gives an ordinary storm no minutes from 16 on, unless an official warning holds at it", () => {
+    const rain = storm(225, 30, 225, 60, { maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 55 });
+    const far = { ...rain, ...destination(HOME, 225, 60) };
+    expect(is(rain)).not.toHaveProperty("vague");
+    expect(is(far)).toMatchObject({ is: "comes", n: 1, vague: true });
+    expect(stormsNearWords(is(far), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour.");
+    const [w, e] = [far.lon - 0.5, far.lon + 0.5];
+    const warning = { event: "Severe Thunderstorm Warning", source: "nws", ends: null, expires: new Date(NOW + 30 * 60_000).toISOString(), geometry: { type: "Polygon", coordinates: [[[w, far.lat - 0.5], [e, far.lat - 0.5], [e, far.lat + 0.5], [w, far.lat + 0.5], [w, far.lat - 0.5]]] } } as unknown as WeatherAlert;
+    expect(stormsNear([far], HOME, NOW, soft([warning]))).not.toHaveProperty("vague");
+    // Nor while the warnings aren't known, or beside Canada, whose list isn't asked here.
+    expect(stormsNear([far], HOME, NOW, soft([], "unknown"))).not.toHaveProperty("vague");
+    const toronto = { lat: 43.65, lon: -79.38 };
+    expect(cellOnlyRain(toronto, [], NOW, null)({ ...far, ...destination(toronto, 225, 60) })).toBe(false);
   });
   it("counts an ordinary storm on its way here, as the list has a row for it", () => {
     const plain = { maxHailIn: null, severeHailProb: 0, hailProb: 0, maxDbz: 47 };

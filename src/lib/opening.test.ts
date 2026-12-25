@@ -10,6 +10,7 @@ import {
   alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, officialNow, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrival, warningName, whatToDo,
   type OpeningInput, type Speaking,
 } from "./opening";
+import { onlyRainAt } from "./only-rain";
 import { incomingStorms, passingStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
@@ -806,6 +807,42 @@ describe("a storm that is here and has an arrival all the same", () => {
   it("says where hail can't be told", () => {
     const [row] = trackingRows([{ ...core[0]!, maxHailIn: null, hailUnseen: true }], undefined, NORMAN, say);
     expect(row!.detail).toContain("Too far from the radar to tell hail.");
+  });
+});
+
+describe("an ordinary storm, told for its rain alone (lib/only-rain)", () => {
+  const rain = (min: number) => ({ ...core[0]!, level: 0 as const, maxHailIn: null, tvs: null, meso: null, onlyRain: true as const, arrivesAt: NOW + min * MIN });
+  it("is near you with rain: with its minutes up to 15, then within the hour, without a clock time", () => {
+    const near = open({ storms: [rain(11)] }).storm!;
+    expect([near.title, near.detail].map(plain)).toEqual([expect.stringMatching(/^Storm with rain near you about 7:46 PM$/), expect.stringMatching(/ now, near you in about 11 min\. Our estimate from radar\.$/)]);
+    expect(plain(open({ storms: [rain(15)] }).storm!.title)).toContain("about 7:50 PM");
+    const far = open({ storms: [rain(16)] }).storm!;
+    expect(far.title).toBe("Storm with rain near you within the hour");
+    expect(plain(`${far.title} ${far.detail}`)).not.toMatch(/\d+ min|:\d\d/);
+    const [row] = trackingRows([rain(47)], undefined, NORMAN, say);
+    expect(row).toMatchObject({ title: "Storm with rain", vague: true, time: "Within the hour" });
+    expect(plain(open({ storms: [rain(47)] }, { ...say, t: es }).storm!.title)).toBe("Tormenta con lluvia cerca de ti en menos de una hora");
+  });
+  it("others keep their words and times", () => {
+    for (const o of [{ maxHailIn: 1 }, { level: 3 as const, meso: 8 }, {}]) {
+      const s = { ...rain(40), onlyRain: undefined, ...o };
+      expect(plain(open({ storms: [s] }).storm!.title), JSON.stringify(o)).toMatch(/about 8:15 PM$/);
+      expect(trackingRows([s], undefined, NORMAN, say)[0]).not.toHaveProperty("vague");
+    }
+  });
+  it("is one without hail, rotation or a warning, at it or for the place", () => {
+    const s = rain(30);
+    const is = (o: object, warnings: WeatherAlert[] = [], known = true, told?: true) => onlyRainAt(NORMAN, warnings, NOW, () => known)({ ...s, onlyRain: told, ...o });
+    expect(is({})).toBe(true);
+    for (const o of [{ maxHailIn: 0.5 }, { level: 2 }, { level: 3 }, { tvs: "TVS" }, { turns: true }, { hailUnseen: true, maxDbz: 60 }]) expect(is(o), JSON.stringify(o)).toBe(false);
+    expect(is({ hailUnseen: true, maxDbz: 52 })).toBe(true);
+    expect(is({}, [alert("Severe Thunderstorm Warning")])).toBe(false);
+    expect(is({}, [alert("Flood Warning")])).toBe(true);
+    expect(is({}, [alert("Severe Thunderstorm Warning", { geometry: ELSEWHERE })])).toBe(true);
+    // While the lists aren't known, only if our server, which asked for them, said so; and not in a warning that is.
+    expect(is({}, [], false)).toBe(false);
+    expect(is({}, [], false, true)).toBe(true);
+    expect(is({}, [alert("Severe Thunderstorm Warning")], false, true)).toBe(false);
   });
 });
 

@@ -48,6 +48,8 @@ export interface IncomingStorm {
   hailUnseen?: true;
   /** By one of its entries it's over the place or right beside it already (`stormOver`): when the radar saw it, epoch ms. A slow one has an arrival all the same, of its middle. */
   over?: number;
+  /** It's told for its rain alone (lib/only-rain): the page says so by the warnings it has, the server for the notifications. */
+  onlyRain?: true;
   /** From the server, for the notifications: it turns, but not so that it may lead as a rotating storm (`turning` has it too). */
   turns?: true;
 }

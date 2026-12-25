@@ -16,6 +16,7 @@ import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import { dangerWith } from "../feeds/hail-unseen";
+import { isVague } from "../only-rain";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { dayFalls, maybeWet, noticeWords } from "../weather/day-rain";
@@ -351,7 +352,7 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
       : (s.maxHailIn ?? 0) >= 1 || s.level === 2
         ? tr(cfg, "Hailstorm heading for {place}", vars)
         : tr(cfg, "Strong storm heading for {place}", vars);
-  const parts = [tr(cfg, "Arriving around {time} (in about {n} min).", when(s)).replace(/\.\.$/, ".")];
+  const parts = [isVague(s, s.etaMin) ? tr(cfg, "Near you within the hour.") : tr(cfg, "Arriving around {time} (in about {n} min).", when(s)).replace(/\.\.$/, ".")];
   const hail = (x: IncomingStorm) => {
     if (x.hailUnseen) return void parts.push(tr(cfg, "The radar is too far away to tell hail."));
     if (!x.maxHailIn || x.maxHailIn < 0.5) return;
@@ -371,7 +372,9 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
       ? "A rotating storm gets here first, around {time} (in about {n} min)."
       : (maxHailIn ?? 0) >= 1 || level === 2
         ? "A hailstorm gets here first, around {time} (in about {n} min)."
-        : "A strong storm gets here first, around {time} (in about {n} min).";
+        : isVague(first, first.etaMin)
+          ? "A strong storm comes first, within the hour."
+          : "A strong storm gets here first, around {time} (in about {n} min).";
     parts.push(tr(cfg, line, when(first)));
     hail(first);
     if (first.turns) parts.push(tr(cfg, "The radar sees it spinning."));

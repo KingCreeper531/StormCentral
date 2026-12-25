@@ -29,6 +29,7 @@ import { holdDraft, lookAt, tidyDraft } from "@/store/layer-draft";
 import { PANE_COUNT, useProStore, type Layout, type ProState } from "@/store/pro-store";
 import { AlertDetail } from "../radar/alert-detail";
 import { ArchivePicker } from "../radar/archive-picker";
+import { cellOnlyRain } from "@/lib/storms-near";
 import { useAtStorm, usePlaceWarned } from "./use-place-warned";
 import { StormCellDetail } from "../radar/storm-detail";
 import { AlertKindsPicker } from "../radar/alert-kinds";
@@ -564,7 +565,7 @@ export function ProfessionalWorkspace({
           onClearPoints={clearToaPoints}
         />
       );
-    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} warned={placeWarned.warned} at={atCell} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
+    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} soft={cellOnlyRain(home, mapped.drawn, now, placeWarned.warned)(activeCell)} warned={placeWarned.warned} at={atCell} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (

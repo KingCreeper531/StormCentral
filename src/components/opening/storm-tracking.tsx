@@ -27,6 +27,7 @@ function Eta({ line: l, compact }: { line: TrackLine; compact: boolean }) {
   const t = useT();
   const [clock, zone] = splitZone(l.time);
   const soon = l.minutes < 1;
+  if (l.vague) return <span className={cn("block font-bold text-est", compact ? "text-[1.0625rem] leading-[1.5625rem]" : "w-[6.625rem] text-[1.125rem] leading-[1.375rem]")}>{t("Within the hour")}</span>;
   return (
     <span className={cn("block", !compact && "min-w-[6.625rem]")}>
       <time
@@ -99,16 +100,17 @@ function Minutes({ line: l, brief }: { line: TrackLine; brief: boolean }) {
   return (
     <li className="relative flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 first:border-t-0 first:pt-0 min-[380px]:gap-x-3 max-[17rem]:block">
       {/* With very large text the words run on after the minutes: a column of their own would be a word wide. */}
-      <span className="min-w-[3.375rem] font-bold min-[380px]:min-w-[4.25rem] min-[380px]:text-right whitespace-nowrap text-est tabular">
-        <span aria-hidden>
+      <span className={cn("min-w-[3.375rem] font-bold min-[380px]:min-w-[4.25rem] text-est tabular", l.vague ? "text-[1.0625rem] leading-[1.75rem]" : "whitespace-nowrap min-[380px]:text-right")}>
+        {l.vague && t("Within the hour")}
+        <span aria-hidden hidden={l.vague}>
           <span className={cn("leading-[1.75rem] tracking-[-0.03em]", soon ? "text-[1.25rem]" : "text-[1.5rem] min-[380px]:text-[1.625rem]")}>{soon ? t("Now") : l.minutes}</span>
           {!soon && <span className="text-sm"> {t("min")}</span>}
         </span>
-        <span className="sr-only">{soon ? t("Now") : t.plural(l.minutes, "in {n} minute", "in {n} minutes")}</span>
+        {!l.vague && <span className="sr-only">{soon ? t("Now") : t.plural(l.minutes, "in {n} minute", "in {n} minutes")}</span>}
       </span>{" "}
       <span className="min-w-min grow basis-32">
         <Head line={l} className="block text-[0.9375rem] leading-[1.25rem] font-bold text-ink min-[380px]:text-base max-[17rem]:inline" />
-        <span className={cn("block text-[0.84375rem] leading-[1.125rem] break-words text-ink-2", brief && "sr-only")}>{l.plain.rest}</span>
+        <span className={cn("block text-[0.84375rem] leading-[1.125rem] break-words text-ink-2", (brief || l.vague) && "sr-only")}>{l.vague ? l.detail : l.plain.rest}</span>
       </span>
     </li>
   );

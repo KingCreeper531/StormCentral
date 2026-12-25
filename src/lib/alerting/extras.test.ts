@@ -357,6 +357,15 @@ describe("storms heading your way", () => {
     expect(await body({ level: 1, meso: null, maxHailIn: 0, turns: true })).toMatch(/ A strong storm gets here first, around [^(]*\(in about 10 min\)\. The radar sees it spinning\.$/);
   });
 
+  it("gives a storm with only rain its minutes up to 15, then within the hour", async () => {
+    const body = async (...storms: Parameters<typeof storm>[0][]) => (await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), io({ fetchIncomingStorms: async () => storms.map((x) => storm(x)) }).io))[0]!.body;
+    const rain = { id: "r", level: 0 as const, maxHailIn: null, meso: null, onlyRain: true as const };
+    expect(await body({ ...rain, etaMin: 15 })).toMatch(/^Arriving around .*\(in about 15 min\)\./);
+    expect(await body({ ...rain, etaMin: 16 })).toMatch(/^Near you within the hour\. Moving/);
+    expect(await body({ ...rain, onlyRain: undefined, etaMin: 40 })).toMatch(/^Arriving around/);
+    expect(await body({ ...rain, etaMin: 30 }, { id: "c", level: 4, tvs: "TVS", etaMin: 35 })).toMatch(/^Arriving around .* A strong storm comes first, within the hour\.$/);
+  });
+
   it("knows a told storm by the name another radar gives it", async () => {
     let storms = [storm({ id: "TLX-A0", also: ["INX-K2"], level: 2 })];
     const { io: x } = io({ fetchIncomingStorms: async () => storms });

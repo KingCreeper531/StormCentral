@@ -11,6 +11,7 @@ import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
 import { FRESH_MS, dueLine, isAnswered, isRecent, isWarned, lostDueLine, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
+import { onlyRainAt } from "@/lib/only-rain";
 import { ownTracks } from "@/lib/own-tracks";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
@@ -183,7 +184,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   // Its words change once the code that names rivers is here.
   const rivers = useRivers(here);
   const say = useMemo<Speaking & { clock: number; rivers: unknown }>(() => ({ t, units, now, timeZone, clock, rivers }), [t, units, now, timeZone, clock, rivers]);
-  const { storms: arriving, passing, turning, over, overAt = NO_SPOTS, near, lost, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
+  const usList = listed(national, trueTime(knownAt(national)), now);
+  const canadasList = listed(canadaList, trueTime(canadaList.dataUpdatedAt), now);
+  const { storms: arriving, passing, turning, over, overAt = NO_SPOTS, near, lost, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, usList, canadasList);
 
   const unknown = usePlaceUnknown(local, answered, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
@@ -232,15 +235,18 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const came = useCame(place, now);
   const danger = !!overhead || wasOver > 0 || !!near || !!lost || justHere || (status !== "off" && !recent && came > 0);
   // One that is over the place has no arrival any more, wherever its middle is; by an old answer it has no place here at all.
-  const storms = useMemo(
-    () =>
-      arriving?.flatMap((s): IncomingStorm[] => {
-        if (!s.over) return [s];
-        const here = overheadNow({ tracksAt, failing, over: s.over }, now) === "surely";
-        return here ? [{ ...s, ...(turning?.some((x) => x.id === s.id) && { turns: true }) }] : [];
-      }),
-    [arriving, turning, tracksAt, failing, now],
-  );
+  const usKnown = usList.known && country.whole;
+  const canadaKnown = canadasList.known && !canadaList.data?.unsure;
+  const storms = useMemo(() => {
+    const onlyRain = onlyRainAt(place, [...here, ...elsewhere], now, (at) => usKnown && (canadaKnown || !(ownTracks.nearCanada?.(at) ?? warnedByCanada(at, null))));
+    const spins = (s: IncomingStorm) => !!turning?.some((x) => x.id === s.id);
+    return arriving?.flatMap((told): IncomingStorm[] => {
+      const s = { ...told, onlyRain: undefined };
+      if (!s.over) return [onlyRain(told) && !spins(s) ? { ...s, onlyRain: true } : s];
+      const overhead = overheadNow({ tracksAt, failing, over: s.over }, now) === "surely";
+      return overhead ? [{ ...s, ...(spins(s) && { turns: true }) }] : [];
+    });
+  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown]);
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
   const opening = useMemo(
     () =>

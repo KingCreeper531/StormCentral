@@ -62,7 +62,6 @@ import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { warningFeatures } from "../map/layers/warnings-style";
 import { WavesLayer } from "../map/layers/waves-layer";
-import { WebcamsLayer } from "../map/layers/webcams-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapView } from "../map/map-view";
 import { OpeningPicture } from "../map/opening-picture";
@@ -102,6 +101,7 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
   return Part ? <Part {...props} loop={loop} /> : null;
 }
 
+const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
 const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
@@ -360,7 +360,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {posts && (
         <ReportsLayer posts={posts} now={now} official={reports} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} rotations={rotations} />
       )}
-      {layers.showCams && <WebcamsLayer cams={d.camList} selectedId={picked("cam")} onSelect={(id) => onSelect("cam", id)} />}
+      <LayerPart load={webcams} on={layers.showCams} props={{ cams: d.camList, selectedId: picked("cam"), onSelect: (id: string) => onSelect("cam", id) }} />
       {layers.showBuoys && <BuoysLayer buoys={d.buoyList} selectedId={picked("buoy")} onSelect={(id) => onSelect("buoy", id)} />}
       {layers.showAviation && (
         <AviationLayer

@@ -4,10 +4,13 @@
  */
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellSeverity } from "./feeds/cell-track";
-import { cellDanger } from "./feeds/hail-unseen";
+import { cellDanger, hailUnseen } from "./feeds/hail-unseen";
+import { nearCanada } from "./abroad";
 import { haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
+import { MINUTES_HOLD, rainKind, unwarned } from "./only-rain";
 import { oneEach } from "./one-each";
+import { placeNow } from "./rotation-rule";
 import { surelyMisses } from "./opening-tracks";
 import { stormCourse, type Warned } from "./storm-course";
 import { isNotableCell } from "./storm-eta";
@@ -17,25 +20,37 @@ const HOUR_KM = 160;
 /** Nor a slow one (under 10 knots) from farther than this. */
 const SLOW_HOUR_KM = 40;
 
+const cellRainKind = (c: StormCell): boolean => rainKind({ level: cellSeverity(c), maxHailIn: c.maxHailIn, maxDbz: c.maxDbz, tvs: c.tvs, ...(hailUnseen(c) && { hailUnseen: true }) });
+
+/** Whether a radar's entry is told for its rain alone (lib/only-rain): never while the warnings aren't known, for the place or for the storm. Canada's list isn't asked here. */
+export function cellOnlyRain(place: LatLon, warnings: Parameters<typeof unwarned>[0], now: number, warned: Warned): (c: StormCell) => boolean {
+  const free = unwarned(warnings, now, (at) => warned === null && !nearCanada(at));
+  const here = free(place);
+  return (c) => here && cellRainKind(c) && free(placeNow(c, now));
+}
+
 export type StormsNear =
   | { is: "over" | "later" | "close" | "near" | "none" }
   /** `n` storms arrive within the hour, the first in so many minutes. */
-  | { is: "comes"; n: number; eta: number }
+  | { is: "comes"; n: number; eta: number; /** The first one's minutes don't hold (lib/only-rain). */ vague?: true }
   /** Nobody can say of `n` near enough. */
   | { is: "unsure"; n: number };
 
-export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number): StormsNear {
+export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number, onlyRain: (c: StormCell) => boolean = () => false): StormsNear {
   // Every storm the list has a row for (lib/storm-list), also an ordinary one on its way here, and the strong ones it leaves out.
   const counts = (c: StormCell) => isNotableCell(c) || cellSeverity(c) >= 1 || cellDanger(c) >= 2 || cellEta(c, at, { now }) != null;
   const storms = oneEach(cells.filter((c) => Math.abs(c.lat - at.lat) < 3 && counts(c)), now);
-  const etas: number[] = [];
+  const etas: { eta: number; vague: boolean }[] = [];
   let [over, later, close, near] = [false, false, false, false];
   let unsure = 0;
   for (const group of storms) {
     const seen = group.map((c) => ({ course: stormCourse(c, at, now), eta: cellEta(c, at, { now }), km: haversineKm(c, at) })).filter((x) => x.course);
     const some = (is: (x: (typeof seen)[number]) => boolean) => seen.some(is);
     if (some((x) => x.course!.kind === "over")) over = true;
-    else if (some((x) => x.eta != null)) etas.push(Math.min(...seen.map((x) => x.eta ?? Infinity)));
+    else if (some((x) => x.eta != null)) {
+      const eta = Math.min(...seen.map((x) => x.eta ?? Infinity));
+      etas.push({ eta, vague: Math.round(eta) > MINUTES_HOLD && group.every(onlyRain) });
+    }
     else if (some((x) => (x.course!.kind === "unknown" || x.course!.kind === "old") && x.km <= HOUR_KM) || some((x) => x.course!.kind === "slow" && x.km <= SLOW_HOUR_KM)) unsure++;
     else if (some((x) => x.course!.kind === "toward-late")) later = true;
     else if (some((x) => x.course!.kind === "closest")) close = true;
@@ -43,7 +58,10 @@ export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number)
     else if (some((x) => x.course!.kind === "near")) near = true;
   }
   if (over) return { is: "over" };
-  if (etas.length) return { is: "comes", n: etas.length, eta: Math.max(1, Math.round(Math.min(...etas))) };
+  if (etas.length) {
+    const first = etas.reduce((a, b) => (b.eta < a.eta ? b : a));
+    return { is: "comes", n: etas.length, eta: Math.max(1, Math.round(first.eta)), ...(first.vague && { vague: true }) };
+  }
   if (unsure) return { is: "unsure", n: unsure };
   return { is: later ? "later" : close ? "close" : near ? "near" : "none" };
 }
@@ -59,6 +77,7 @@ export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, wh
     case "over":
       return { line: t("A storm is over you or right beside you now."), note: null };
     case "comes":
+      if (s.vague) return { line: s.n === 1 ? t("A storm is coming toward you, near you within the hour.") : t("{n} storms are coming toward you, the first within the hour.", { n: s.n }), note: t("Our estimate. Follow official warnings.") };
       return { line: s.n === 1 ? t("A storm is coming toward you, in about {n} min.", { n: s.eta }) : t("{n} storms are coming toward you, the first in about {m} min.", { n: s.n, m: s.eta }), note: t("Our estimate. Follow official warnings.") };
     case "unsure":
       return { line: s.n === 1 ? t("Of one storm near enough to reach you it isn't known where it goes.") : t("Of {n} storms near enough to reach you it isn't known where they go.", { n: s.n }), note: null };

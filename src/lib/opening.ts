@@ -17,6 +17,7 @@ import { withRiver } from "./flood-part";
 import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
+import { isVague } from "./only-rain";
 import { isOfficialWarning, NEAR_KM, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
@@ -386,14 +387,19 @@ export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): S
       here: true,
     };
   const time = aboutTime(s.arrivesAt, say);
+  const n = minutesTo(s.arrivesAt, now);
+  const vague = isVague(s, n);
   const title = isRotating(s)
     ? t("Rotating storm about {time}", { time })
     : (s.maxHailIn ?? 0) >= HAIL_IN
       ? t("Rain and hail about {time}", { time })
-      : t("Strong storm about {time}", { time });
-  const n = minutesTo(s.arrivesAt, now);
+      : vague
+        ? t("Storm with rain near you within the hour")
+        : s.onlyRain
+          ? t("Storm with rain near you about {time}", { time })
+          : t("Strong storm about {time}", { time });
   const where = whereNow(s, place, say);
-  const detail = n >= 1 ? t("{distance} {side} now, arrives in {n} min. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
+  const detail = vague ? t("{distance} {side} now. Our estimate from radar.", where) : s.onlyRain && n >= 1 ? t("{distance} {side} now, near you in about {n} min. Our estimate from radar.", { n, ...where }) : n >= 1 ? t("{distance} {side} now, arrives in {n} min. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
   return { from: "arriving", title, detail, note: t("Follow official warnings."), at: s.arrivesAt, storm: s };
 }
 
@@ -442,6 +448,8 @@ export interface TrackingRow {
   time: string;
   /** It turns, and leads the page for its rain or hail: it has that name here too. One storm, one name. */
   asRain?: boolean;
+  /** Its minutes don't hold (lib/only-rain): `time` is "Within the hour", and no minutes are said. */
+  vague?: true;
 }
 
 /** Every storm still to come, soonest first: the ones that arrive and the rotating ones that pass. */
@@ -463,12 +471,13 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
     ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter((s) => !s.over).filter(stillComing(now)).map((s) => {
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
       const asRain = isRotating(s) && lead?.kind === "storm" && lead.storm?.storm?.id === s.id && !isRotating(lead.storm.storm);
-      const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
+      const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : s.onlyRain ? t("Storm with rain") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
       if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
       if (s.hailUnseen) detail.push(t("Too far from the radar to tell hail."));
-      return { ...row(s, "arriving", s.arrivesAt, title, detail), asRain };
+      const line = row(s, "arriving", s.arrivesAt, title, detail);
+      return { ...line, asRain, ...(isVague(s, line.minutes) && { vague: true as const, time: t("Within the hour") }) };
     }),
     ...[...(passing ?? []), ...turning.filter((s): s is PassingStorm => "passesAt" in s)].filter(stillPassing(now)).map((s) => {
       const side = atSide(t(compassWord(s.sideDeg)), t);

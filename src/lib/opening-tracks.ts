@@ -46,7 +46,7 @@ export const surelyMisses = (closestKm: number, minutes: number) => closestKm > 
  * where the radar shows rotation, and no tornado is there for that; and a storm only "passes by" when its track can be trusted to miss.
  */
 function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, calm: boolean, covered: boolean): TrackLine["plain"] {
-  const about = t("About {time}.", { time: withArticle(row.time, t) });
+  const about = row.vague ? t("Within the hour.") : t("About {time}.", { time: withArticle(row.time, t) });
   // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
   const turns = row.storm.level >= 3;
   const risk = !turns ? null : calm ? t("The radar sees it spinning. Most storms like it don't make a tornado.") : t("The radar sees it spinning.");
@@ -56,7 +56,7 @@ function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: str
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
     return say(sure ? t("Rotating storm passes by") : t("Rotating storm may pass close by"), sure ? t("{distance} {side}.", vars) : t("About {distance} {side}.", vars), risk);
   }
-  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, row.asRain ? null : risk);
+  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here")   : "onlyRain" in row.storm && row.storm.onlyRain ? t("Storm with rain near you") : t("Heavy rain here"), about, row.asRain ? null : risk);
 }
 
 /** Lists and maps show this many storms before "2 more". */

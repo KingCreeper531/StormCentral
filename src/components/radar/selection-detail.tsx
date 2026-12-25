@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
 import { atStorm, warnedAt } from "@/lib/storm-course";
 import { cn } from "@/lib/utils";
+import { cellOnlyRain } from "@/lib/storms-near";
 import { whereToLook } from "@/lib/where-to-look";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
@@ -71,12 +72,13 @@ export function SelectionBody({
       return <StormReportDetail report={a.report} {...common} />;
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
+      const warned = warnedAt(d.alerts.ranked, d.archived || known);
       // Not in the archive: that sky is gone. All storms, drawn or not: one may be overhead whose radar has stopped sending.
       const look = whereToLook(a.cell, { cells: d.allCells, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
       return (
         <>
           <LoopStands />
-          <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />
+          <StormCellDetail look={look} soft={cellOnlyRain(loc, d.alerts.holding, now, warned)(a.cell)} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warned} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />
         </>
       );
     }

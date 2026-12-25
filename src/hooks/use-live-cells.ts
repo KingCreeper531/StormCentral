@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { nearCanada } from "@/lib/abroad";
 import { CELL_OLD_MS } from "@/lib/feeds/cell-track";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { trueTime } from "@/lib/feeds/true-time";
@@ -14,6 +15,8 @@ const NONE: StormCell[] = [];
 
 // The storm tracking then has them too, and needs no answer from the server (hooks/use-opening).
 ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), ...overhead(cells, p, now), lost: lostStorm(cells, p, now) });
+
+ownTracks.nearCanada = nearCanada;
 
 /** Those seen lately enough; the same list while that's all of them. */
 const drawable = (cells: StormCell[], now: number) => {

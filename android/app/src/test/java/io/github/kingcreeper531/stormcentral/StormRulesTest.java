@@ -61,6 +61,13 @@ public class StormRulesTest {
     }
 
     @Test
+    public void onlyAStormToldForItsRainLosesItsMinutes() throws JSONException {
+        assertEquals(false, StormRules.vague(new JSONObject("{\"onlyRain\":true,\"etaMin\":15}")));
+        assertEquals(true, StormRules.vague(new JSONObject("{\"onlyRain\":true,\"etaMin\":16}")));
+        assertEquals(false, StormRules.vague(new JSONObject("{\"etaMin\":40}")));
+    }
+
+    @Test
     public void aPlaceJustSavedIsNotToldAgain() throws JSONException {
         assertEquals("TLX-A0", tell("current", 35.22, NOW, RAIN));
         // 200 m off, by the storm's other name, and with My location gone on.

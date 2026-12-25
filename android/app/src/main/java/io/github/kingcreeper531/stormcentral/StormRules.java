@@ -29,6 +29,11 @@ final class StormRules {
         return level < 2 && s.optBoolean("hailUnseen") && !s.isNull("maxDbz") && s.optDouble("maxDbz", 0) >= LIKE_HAIL_DBZ ? 2 : level;
     }
 
+    /** Its minutes don't hold: a storm told for its rain alone (the server says which), more than 15 minutes off (isVague in lib/only-rain.ts). */
+    static boolean vague(JSONObject s) {
+        return s.optBoolean("onlyRain") && s.optInt("etaMin", 0) > 15;
+    }
+
     /** When a storm or lightning was announced: [time, how dangerous it looked, where], or only the time from versions before that was kept. */
     static long seenAt(JSONObject seen, String key) {
         JSONArray v = seen.optJSONArray(key);

@@ -69,7 +69,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
       {near && cyclones}
       {(layers.showCells || layers.showTvs) && (
         <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isPending} query={d.cells} what={CELLS}>
-          <StormCellList warned={warnedAt(d.alerts.ranked, !(d.alerts.warningsFailed || d.alerts.warningsLoading))} waits={!d.none.cells && <Waits query={d.cells} what={CELLS} />} cells={d.cellList} known={d.allCells} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
+          <StormCellList warned={warnedAt(d.alerts.ranked, !(d.alerts.warningsFailed || d.alerts.warningsLoading))} waits={!d.none.cells && <Waits query={d.cells} what={CELLS} />} cells={d.cellList} known={d.allCells} warnings={d.alerts.holding} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {!near && cyclones}
