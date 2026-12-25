@@ -328,7 +328,7 @@ Asked by the main session, only to know what a second opinion would have to brin
 | Neither finds: path 1 | 1,041 | **513** | 409 | 92 | 27 |
 | Neither finds: path 2 | 1,041 | 330 | 564 | 123 | 24 |
 
-"Above" means that a mark there had begun elsewhere or too early, or that its place moved on too far.
+"Above": the chance was high enough there, and still no mark was right about that tornado. Why wasn't looked at; an earlier mark that still held, or a time or place just outside, are likely reasons.
 
 **What stands out**
 - **They aren't two kinds of tornadoes.** EF2, hour, line or group, speed: hardly any difference between those only one finds. Three do stand out: those only path 1 finds have longer paths (5 km and more: 57 against 42 of 100), those only path 2 finds are farther from the radar (beyond 80 km: 48 against 36), and path 1 does it a little more in the winter half.
@@ -338,7 +338,7 @@ Asked by the main session, only to know what a second opinion would have to brin
 
 **What a better second opinion would have to bring**
 1. Something about storms that path 1 throws out at once: at half of the tornadoes neither finds it had said nothing at all (first chance under 0.004), at 3 of 10 of those that only path 2 finds as well. A second opinion that only looks at path 1's surest storms can't help there.
-2. For the wrong marks: something the radar's rotation doesn't show, because both paths and the forecasters agree on a third of them.
+2. For the wrong marks: something the radar's rotation doesn't show, because both paths and the forecasters agree on about a quarter of path 1's (39 of 100 shared, 65 of 100 of those under a warning).
 3. Better sight beyond 80 km from the radar, where path 1 makes more of its wrong marks and finds less.
 
 With so many rows a few of these differences are chance; none was fixed beforehand as a test.
