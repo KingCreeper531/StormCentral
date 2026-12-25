@@ -17,7 +17,7 @@ import { canadaLangOf, canadaPage, canadaVersion, type CanadaFrench } from "@/li
 import type { PlaceZone } from "@/lib/clock";
 import { floodMeaning, useRivers, withRiver } from "@/lib/flood-part";
 import { deviceLangs } from "@/lib/i18n/lang";
-import { eventName } from "@/lib/i18n/nws-events";
+import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
 import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/lib/geo";
@@ -193,7 +193,7 @@ export function AlertDetail({
   const over = endsAt(a) < today;
   const past = over ? keyOfAlert(a) : null;
   const rivers = useRivers([a]);
-  const event = withRiver(eventName(t.lang, a.event), a, t);
+  const event = withRiver(alertName(t.lang, a), a, t);
   const flood = floodMeaning(a, now, t);
   // What is happening stands right under the times, in the agency's words, unless the river's own line says it.
   const happening = useMemo(() => whatOf(text, a.event, a.source, a.tags), [text, a.event, a.source, a.tags]);
@@ -213,7 +213,7 @@ export function AlertDetail({
   const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
-  const tags = a.hazards.tornado ? a.tags.filter((tag) => tag !== "OBSERVED") : a.tags;
+  const tags = tagsBeside(a).filter((tag) => !a.hazards.tornado || tag !== "OBSERVED");
   const between = tags.length > 0 || hasFacts || !!reports;
   const language = english ? <CanadasLanguage why={english} at={loc} /> : !french && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>;
   const issued = (

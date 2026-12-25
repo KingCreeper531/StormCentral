@@ -11,7 +11,6 @@ import { keepPreviousData, useQueries, useQuery, useQueryClient, type QueryClien
 import { getJson, HttpError } from "@/lib/api/http";
 import { inTime } from "@/lib/in-time";
 import { PollAs, usePageMode } from "./poll-as";
-import { useIn48 } from "./use-in48";
 import { urlLocation } from "./use-url-sync";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirQuality, type GridVariable } from "@/lib/api/open-meteo";
@@ -26,7 +25,6 @@ import { haversineKm, type BBox, type LatLon } from "@/lib/geo";
 import { cleanLocation, DEFAULT_LOCATION, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollFor, type Feed, type ModeId } from "@/modes/registry";
 import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
-import type { ForecastRecord } from "@/lib/forecast-record";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
@@ -294,7 +292,7 @@ export function useNationalAlerts(force = false) {
   });
 }
 
-const US_HAZARDS = ["nws", "spc", "wpc"] as const;
+export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
 const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
@@ -350,12 +348,6 @@ export function useHazards(enabled: boolean, us = true) {
   });
 }
 
-/** The same for the US products alone: another country's service being down says nothing about warnings here. */
-export function usOnly(h: ReturnType<typeof joinHazards>): ReturnType<typeof joinHazards> {
-  const us = (s: string) => (US_HAZARDS as readonly string[]).includes(s);
-  return { ...h, data: h.data && { ...h.data, failed: h.data.failed.filter(us) }, sources: h.sources.slice(0, US_HAZARDS.length) };
-}
-
 /** The newest weather stories (refreshed every 10 minutes while the page is open). */
 export function useNews() {
   return useQuery({
@@ -402,22 +394,6 @@ export function useStormCells(enabled: boolean) {
     enabled: enabled && polling,
     refetchInterval,
     placeholderData: keepPreviousData,
-  });
-}
-
-/** How close the forecast was near the place, and in the whole country (record/). In the 48 states only: elsewhere nobody has counted. */
-export function useForecastRecord() {
-  const loc = useAppStore((s) => s.location);
-  const hydrated = useAppStore((s) => s.hydrated);
-  const inside = useIn48(loc);
-  return useQuery({
-    queryKey: qk.forecastRecord(loc),
-    queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
-    enabled: hydrated && inside !== false,
-    // It changes once a day.
-    staleTime: 3 * 3_600_000,
-    gcTime: 24 * 3_600_000,
-    retry: 1,
   });
 }
 

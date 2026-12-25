@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForecastRecord } from "@/hooks/queries";
+import { useForecastRecord } from "@/hooks/use-forecast-record";
 import { useIn48 } from "@/hooks/use-in48";
 import { useFormat } from "@/hooks/use-format";
 import { CHANGES, ENOUGH, sumLeads, whoWasCloser, type ForecastRecord, type Lead, type Measure } from "@/lib/forecast-record";

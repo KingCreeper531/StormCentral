@@ -139,7 +139,7 @@ describe("looking back at an old storm", () => {
 
   it("shows its warnings, whatever the page knows of today's time", async () => {
     vi.stubGlobal("window", {});
-    const { hasEnded, inEffectAt } = await import("../alerts");
+    const [{ hasEnded }, { inEffectAt }] = [await import("../alerts"), await import("../map-hazards")];
     const page = () => [hasEnded(moore, THEN), hasEnded(over, THEN), inEffectAt([moore, over], THEN, Date.now()).length];
     // Nobody has told it the time and no list has come; then a list from ten minutes ago (the Windows app never gets
     // further); then our server's word.

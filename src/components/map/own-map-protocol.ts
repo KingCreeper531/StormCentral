@@ -155,10 +155,13 @@ export async function ownMapThere(signal: AbortSignal): Promise<boolean> {
   );
 }
 
+/** Neither its tiles nor ours have come so far, on any of the page's maps. */
+export const ownMapGone = () => !someCame && failures >= 4;
+
 /** Names CARTO on this map once one of its tiles is on a map. `none` runs when neither its tiles nor ours come. */
 export function watchOwnMap(map: MlMap, none: () => void): () => void {
   const look = () => {
-    if (!someCame && failures >= 4) return none();
+    if (ownMapGone()) return none();
     const source = map.getSource(MAP_SOURCE);
     if (!cartoUsed || !source) return;
     source.attribution = `${OSM_CREDIT} ${CARTO_CREDIT}`;

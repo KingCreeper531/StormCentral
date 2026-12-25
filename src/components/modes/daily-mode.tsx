@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useAirQuality, useForecast } from "@/hooks/queries";
+import { useForecast } from "@/hooks/queries";
+import { useAirQuality } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";

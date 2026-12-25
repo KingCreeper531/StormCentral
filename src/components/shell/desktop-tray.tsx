@@ -9,7 +9,7 @@ import { isExample } from "@/lib/first-visit";
 import { clockFromIso, clockOf, endBy, untilBy } from "@/lib/alerting/format";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
-import { eventName } from "@/lib/i18n/nws-events";
+import { nameAlone } from "@/lib/i18n/name-alone";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge, type TrayStatus } from "@/lib/native/desktop";
 import { convertTemp, type TempUnit } from "@/lib/weather/units";
@@ -136,7 +136,7 @@ export function DesktopTray() {
     // As the notifications say it (alerting/engine, alerting/canada-words).
     const clock = (iso: string) => ((warning?.alert.source ?? "nws") === "nws" ? clockOf(location) : clockFromIso(iso));
     const lead = warning
-      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilBy(clock(warning.alert.onset!), Date.parse(warning.alert.onset!), now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: eventName(t.lang, warning.alert.event) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: endBy(clock(warning.alert.ends ?? warning.alert.expires), Date.parse(warning.alert.ends ?? warning.alert.expires), now, t.lang, h24) })}\n`
+      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: nameAlone(warning.alert, t), start: untilBy(clock(warning.alert.onset!), Date.parse(warning.alert.onset!), now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: nameAlone(warning.alert, t) }) : t("{event} until {time}", { event: nameAlone(warning.alert, t), time: endBy(clock(warning.alert.ends ?? warning.alert.expires), Date.parse(warning.alert.ends ?? warning.alert.expires), now, t.lang, h24) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);
