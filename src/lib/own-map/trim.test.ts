@@ -125,13 +125,22 @@ describe("houses and house numbers", () => {
     for (const no of ["LicenseRef-Proprietary", "CC-BY-4.0", "ODbL-1.0", undefined]) expect(isFree(JSON.stringify([{ license: "CC0-1.0" }, { license: no }]))).toBe(false);
     for (const no of ["[]", "", undefined, "{"]) expect(isFree(no)).toBe(false);
   });
-  it("puts both in one tile, with nothing else written there", () => {
+  it("puts each in a tile of its own, with nothing else written there", () => {
     const buildings = writeTile([{ name: "building", extent: 4096, features: [feature(3, { height: 5, sources: "x" }), feature(3, { is_underground: true })] }, { name: "building_part", extent: 4096, features: [feature(3, {})] }]);
     const addresses = writeTile([{ name: "address", extent: 4096, features: [feature(1, { number: "12 1/2", street: "Oak", sources: PUBLIC }), feature(1, { number: "14", sources: JSON.stringify([{ license: "LicenseRef-Proprietary" }]) }), feature(1, { sources: PUBLIC })] }]);
-    const { tile, ...count } = trimHouses(buildings, addresses);
+    const { tile, numberTile, ...count } = trimHouses(buildings, addresses);
     expect(count).toEqual({ houses: 1, numbers: 1, left: 1 });
-    expect(readTile(tile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["buildings", [{}]], ["housenumber", [{ n: "12 1/2" }]]]);
-    expect(trimHouses(null, null).tile).toHaveLength(0);
+    expect(readTile(tile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["buildings", [{ h: 5 }, { kind: "building_part" }]]]);
+    expect(readTile(numberTile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["housenumber", [{ n: "12 1/2" }]]]);
+    const none = trimHouses(null, null);
+    expect([none.tile.length, none.numberTile.length]).toEqual([0, 0]);
+  });
+  it("says how high a house is where that's known, and guesses nothing", () => {
+    const of = (name: string, ...props: Props[]) => readTile(trimHouses(writeTile([{ name, extent: 4096, features: props.map((p) => feature(3, p)) }]), null).tile)[0]!.features.map((f) => f.props);
+    expect(of("building", { height: 7.3 }, { height: 442.1 }, { num_floors: 2 }, { num_floors: 40 }, {}, { height: 0 }, { height: -3 }, { height: 9999 }, { height: 0.2 })).toEqual([{ h: 7.5 }, { h: 442 }, { h: 6.5 }, { h: 132 }, {}, {}, {}, {}, { h: 1 }]);
+    expect(of("building", { height: 30, has_parts: true })).toEqual([{ h: 30, p: 1 }]);
+    // A part may begin above the ground, but not above its own top.
+    expect(of("building_part", { height: 60, min_height: 20 }, { num_floors: 10, min_floor: 3 }, { height: 10, min_height: 12 }, { min_height: 5 })).toEqual([{ h: 60, m: 20 }, { h: 33, m: 10 }, { h: 10 }, {}].map((p) => ({ ...p, kind: "building_part" })));
   });
 });
 

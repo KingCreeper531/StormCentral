@@ -73,6 +73,12 @@ export class Source {
     });
   }
 
+  /** Which tiles of zoom `z` there are inside one farther out: runs of numbers that share a tile, by where it lies. */
+  async there(z: number, parent: readonly [number, number, number]): Promise<{ from: number; to: number; offset: number; length: number }[]> {
+    const [from, to] = idsUnder(z, parent);
+    return (await this.entries(from, to)).map((e) => ({ from: Math.max(e.id, from), to: Math.min(e.id + e.run, to), offset: e.offset, length: e.length }));
+  }
+
   async tile(id: number): Promise<Uint8Array | null> {
     let list = this.root;
     for (;;) {

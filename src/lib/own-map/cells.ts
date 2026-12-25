@@ -5,18 +5,28 @@
  *   notice.txt                       whose data it is, and its license
  *   2026-12/t/{z}/{x}/{y}.bin        a tile by itself: the world to zoom 8, the US to zoom 10
  *   2026-12/m/{x}-{y}.bin            the streets, zoom 11 to 15, of one square of zoom 10 (about 30 km wide)
- *   2026-12/h/{x}-{y}.bin            its houses and house numbers, zoom 14
+ *   2026-12/h/{x}-{y}.bin            its houses, zoom 14, and their numbers in tiles of their own (numbersId)
  *
  * The m and h files are PMTiles. All end in .bin, because Cloudflare keeps files with that ending by itself.
  * A month's files never change. Small squares because the list of what is inside comes with the first bytes of a file:
  * one short request for a neighbourhood, where one file for a whole region needs two or three.
  */
+import { tileId, tileOf } from "./pmtiles";
 
 export const WORLD_ZOOM = 8;
 /** The last zoom of tiles by themselves, and the size of the squares closer in. */
 export const CELL_ZOOM = 10;
 export const STREET_ZOOMS = [11, 12, 13, 14, 15] as const;
 export const HOUSE_ZOOM = 14;
+/**
+ * Where the numbers of a tile of houses are in the same file: under the first of the four closer tiles in it, which no
+ * file of houses has. An app that doesn't know that never asks for them. Files from before 2027-02 have the numbers in
+ * the houses' own tile.
+ */
+export const numbersId = (houses: number): number => {
+  const [z, x, y] = tileOf(houses);
+  return tileId(z + 1, x * 2, y * 2);
+};
 
 /** The squares are listed by the zoom 6 square they are in: 16 by 16 of them, a bit for each. */
 const GROUP_ZOOM = 6;
@@ -38,8 +48,26 @@ export interface Current {
   skip?: string;
 }
 
+/**
+ * The world outside the US (world.json, asked for only by who looks there): zoom 9 to 12 in a file for each square of
+ * zoom 8, and closer in the same files as in the US, but only for squares of zoom 10 with houses. The rest, desert and
+ * open sea, isn't there.
+ */
+export const FAR_ZOOM = 8;
+export const FAR_ZOOMS = [9, 10, 11, 12] as const;
+export const NEAR_ZOOMS = [13, 14, 15] as const;
+export interface WorldNote {
+  version: 1;
+  /** The folder in use: world-2026-12. */
+  folder: string;
+  /** Squares of zoom 8. */
+  far: Cover;
+  /** Squares of zoom 10, each with streets and houses. */
+  near: Cover;
+}
+
 export const tilePath = (month: string, z: number, x: number, y: number) => `${month}/t/${z}/${x}/${y}.bin`;
-export const cellPath = (month: string, what: "m" | "h", [x, y]: Cell) => `${month}/${what}/${x}-${y}.bin`;
+export const cellPath = (month: string, what: "m" | "h" | "f", [x, y]: Cell) => `${month}/${what}/${x}-${y}.bin`;
 
 export function coverOf(cells: Iterable<Cell>): Cover {
   const bits = new Map<string, number[]>();
@@ -81,4 +109,13 @@ export function readCurrent(raw: unknown): Current | null {
   const c = raw as Partial<Current> | null;
   if (!c || c.version !== 1 || typeof c.month !== "string" || !MONTH.test(c.month) || !isCover(c.cover) || !isCover(c.houses)) return null;
   return { version: 1, month: c.month, cover: c.cover, houses: c.houses, ...(typeof c.skip === "string" && MONTH.test(c.skip) && { skip: c.skip }) };
+}
+
+export const WORLD_FOLDER = /^world-\d{4}-\d{2}$/;
+
+/** world.json as it should be, or null. */
+export function readWorld(raw: unknown): WorldNote | null {
+  const w = raw as Partial<WorldNote> | null;
+  if (!w || w.version !== 1 || typeof w.folder !== "string" || !WORLD_FOLDER.test(w.folder) || !isCover(w.far) || !isCover(w.near)) return null;
+  return { version: 1, folder: w.folder, far: w.far, near: w.near };
 }

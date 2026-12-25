@@ -174,6 +174,11 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         )}
       </div>
 
+      <div className="-mt-2">
+        <Toggle label={t("3D buildings")} checked={style.buildings3d} onChange={(buildings3d) => set({ buildings3d })} />
+        <p className="label">{t("On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated.")}</p>
+      </div>
+
       <Heading>{t("Borders")}</Heading>
       <div className="-mt-2">
         <Toggle label={t("Countries")} checked={style.countries.show} onChange={(show) => line("countries")({ show })} />

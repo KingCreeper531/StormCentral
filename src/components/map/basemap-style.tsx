@@ -1,6 +1,7 @@
 "use client";
 
 import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
 import {
   basemapOps,
@@ -14,12 +15,16 @@ import {
   placeNamesOfOurOwn,
   skyFor,
   START_PITCH,
+  tilts,
   type MapStyle,
 } from "@/lib/map/style";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { elevationSource } from "./elevation-protocol";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
+
+// Its code comes with the switch.
+const Buildings3dLayer = dynamic(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer), { ssr: false });
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
@@ -51,7 +56,7 @@ function removeSource(map: MlMap, id: string) {
  * Applies the map style (lib/map/style.ts) to the map it's mounted in: the
  * basemap's borders, roads, labels and colours, terrain shading
  * (lib/map/shading.ts), county lines when zoomed out and, where `allow3d`,
- * 3D terrain with tilting. `restyle` has the last word on how the basemap
+ * 3D terrain and buildings with tilting. `restyle` has the last word on how the basemap
  * looks (broadcast mode).
  */
 export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?: (style: MapStyle, dark: boolean) => MapStyle }) {
@@ -166,25 +171,12 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     map.keyboard.disableRotation();
     map.touchZoomRotate.disableRotation();
   }, [map]);
-  // 3D terrain: the map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while it's on. The page
-  // has the button that lays it flat again (hooks/use-map-tilt).
+  // The ground first, so that a map that begins to tilt has its mountains.
   const terrain = allow3d && style.terrain3d;
-  const begun = useRef<MlMap | null>(null);
   useEffect(() => {
-    // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
-    const fresh = begun.current !== map;
-    begun.current = map;
     if (!mapAlive(map) || !terrain) return;
-    const tiltable = map.getMaxPitch() > 0;
     map.addSource(DEM_3D, elevationSource());
     map.setTerrain({ source: DEM_3D, exaggeration: latest.current.exaggeration });
-    map.setMaxPitch(MAX_PITCH);
-    map.dragRotate.enable();
-    map.touchPitch.enable();
-    map.keyboard.enableRotation();
-    map.touchZoomRotate.enableRotation();
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (map.getPitch() < 5 && !(fresh && tiltable)) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
     // In 3D, MapLibre keeps the ground as pictures. It paints them anew when a value is set but not while the value
     // fades, so they would stay as they were when the fade began: another radar scan, or the old colors.
     const fading = () => {
@@ -196,27 +188,58 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
       if (!mapAlive(map)) return;
       map.setTerrain(null);
       removeSource(map, DEM_3D);
+    };
+  }, [map, terrain]);
+  // The map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while something stands on it. The page
+  // has the button that lays it flat again (hooks/use-map-tilt).
+  const tilting = allow3d && tilts(style);
+  const begun = useRef<MlMap | null>(null);
+  /** The map that is on its way back to flat. */
+  const flattening = useRef<MlMap | null>(null);
+  useEffect(() => {
+    // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
+    const fresh = begun.current !== map;
+    begun.current = map;
+    if (!mapAlive(map) || !tilting) return;
+    const tiltable = map.getMaxPitch() > 0;
+    map.setMaxPitch(MAX_PITCH);
+    map.dragRotate.enable();
+    map.touchPitch.enable();
+    map.keyboard.enableRotation();
+    map.touchZoomRotate.enableRotation();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Switched on again before it was flat: up again too.
+    const again = flattening.current === map;
+    flattening.current = null;
+    if ((map.getPitch() < 5 && !(fresh && tiltable)) || again) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    return () => {
+      if (!mapAlive(map)) return;
       map.dragRotate.disable();
       map.touchPitch.disable();
       map.keyboard.disableRotation();
       map.touchZoomRotate.disableRotation();
       // Back to flat and north up; tilting stays locked once it's there.
+      flattening.current = map;
       map.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 600 });
-      map.once("moveend", () => {
-        if (!mapAlive(map) || map.getTerrain()) return;
+      const flat = () => {
+        if (flattening.current === map) flattening.current = null;
+        if (!mapAlive(map) || map.dragRotate.isEnabled()) return;
         // Another move can cut this one short: then the rest at once, as nothing else would turn a flat map back.
         if (map.getBearing()) map.setBearing(0);
         map.setMaxPitch(0);
-      });
+      };
+      // Without a movement it's there already, and nothing would say so.
+      if (map.isMoving()) map.once("moveend", flat);
+      else flat();
     };
-  }, [map, terrain]);
+  }, [map, tilting]);
   useEffect(() => {
-    if (mapAlive(map) && terrain) map.setSky(skyFor(dark) as SkySpecification);
-  }, [map, terrain, dark]);
+    if (mapAlive(map) && tilting) map.setSky(skyFor(dark) as SkySpecification);
+  }, [map, tilting, dark]);
   const exaggeration = style.exaggeration;
   useEffect(() => {
     if (mapAlive(map) && map.getTerrain()) map.setTerrain({ source: DEM_3D, exaggeration });
   }, [map, exaggeration]);
 
-  return null;
+  return allow3d && style.buildings3d ? <Buildings3dLayer terrain={terrain} /> : null;
 }

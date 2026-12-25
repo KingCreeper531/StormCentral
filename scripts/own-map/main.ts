@@ -10,6 +10,9 @@
  *
  *     --near                              the world only around the US: for a trial
  *   --use 2026-11                         go back to a month that is still there (the old one stays two days)
+ *   --world plan | 3/10 | finish | clean  the world outside the US (./world, .github/workflows/own-map-world.yml): what there
+ *                                         is to do, the share of machine 3 (counted from 0) of 10, the check at the end
+ *     --folder world-2027-01              where; --area 8,54.5,15.3,57.8 plans only that, and a trial isn't put in use
  * It writes to R2 with OWN_MAP_ACCOUNT, OWN_MAP_BUCKET, OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET, everything into the
  * bucket's folder "map". For a trial OWN_MAP_API_TOKEN does instead of the last two (slow, one state at most).
  * It ends with an error, which is what GitHub sends mail about, only when a month still isn't there after PATIENCE_DAYS.
@@ -21,6 +24,7 @@ import { again, ask, Refused } from "./net";
 import { Packers } from "./pack";
 import { Source } from "./source";
 import { usSquares } from "./squares";
+import { areaOf, buildShare, cleanWorld, finishWorld, planWorld } from "./world";
 import { apiStore, folderStore, inFolder, r2Store, type Store } from "./store";
 import { readCurrent, type Cell } from "../../src/lib/own-map/cells";
 import { isMainThread } from "node:worker_threads";
@@ -76,11 +80,32 @@ export const isTimeToTell = (days: number) => days >= PATIENCE_DAYS && Math.floo
  */
 export const monthOfRun = (now: number, byHand: boolean, waiting: boolean): string => (byHand && !waiting ? new Date(now).toISOString().slice(0, 7) : monthFor(now));
 
+/**
+ * Why a month can't be built, or null. One far ahead would be in use from then on, and every run until then would find
+ * nothing to do and say so in green.
+ */
+export function notAMonth(month: string, now: number): string | null {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return `Not a month: ${month}`;
+  const d = new Date(now);
+  const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 7);
+  return month > next ? `${month} is too far ahead: ${next} is the last that can be built now` : null;
+}
+
 /** Whether a month was begun, and is neither in use nor turned down nor older than the one in use. */
 export async function isWaiting(store: Pick<Store, "get">, month: string): Promise<boolean> {
   const current = readCurrent(await readJson(store, "current.json"));
   if (current && (current.month >= month || (current.skip ?? "") >= month)) return false;
   return !!(await readJson<Progress>(store, `${month}/build.json`));
+}
+
+/** A month that was begun by hand ahead of its time and isn't finished: the daily runs go on with it when there is nothing else to do. */
+export async function monthAhead(now: number, store: Pick<Store, "get">): Promise<string | null> {
+  const d = new Date(now);
+  for (const n of [0, 1]) {
+    const month = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)).toISOString().slice(0, 7);
+    if (month > monthFor(now) && (await isWaiting(store, month))) return month;
+  }
+  return null;
 }
 
 const at = (z: number, lat: number, lon: number) => {
@@ -111,7 +136,7 @@ function storeFor(out: string | undefined): Store | null {
 }
 
 async function main(): Promise<number> {
-  const { values } = parseArgs({ options: { out: { type: "string" }, states: { type: "string" }, cells: { type: "string" }, month: { type: "string" }, "no-world": { type: "boolean" }, near: { type: "boolean" }, accept: { type: "boolean" }, use: { type: "string" } } });
+  const { values } = parseArgs({ options: { out: { type: "string" }, states: { type: "string" }, cells: { type: "string" }, month: { type: "string" }, "no-world": { type: "boolean" }, near: { type: "boolean" }, accept: { type: "boolean" }, use: { type: "string" }, world: { type: "string" }, folder: { type: "string" }, area: { type: "string" }, trial: { type: "boolean" } } });
   const store = storeFor(values.out);
   const log = (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
   if (!store) {
@@ -119,8 +144,11 @@ async function main(): Promise<number> {
     return 0;
   }
   const now = Date.now();
-  const month = values.month ?? monthOfRun(now, !!process.env.OWN_MAP_BY_HAND, await isWaiting(store, monthFor(now)));
-  if (!/^\d{4}-\d{2}$/.test(month)) throw new Error(`Not a month: ${month}`);
+  if (values.world) return world(values.world, values.folder ?? `world-${new Date(now).toISOString().slice(0, 7)}`, store, log, values.area, values.trial);
+  const waiting = await isWaiting(store, monthFor(now));
+  const month = values.month ?? ((!waiting && (await monthAhead(now, store))) || monthOfRun(now, !!process.env.OWN_MAP_BY_HAND, waiting));
+  const wrong = notAMonth(month, now);
+  if (wrong) throw new Error(wrong);
   if (values.use) {
     await goBack(values.use, { store, log, now: Date.now });
     return 0;
@@ -158,6 +186,28 @@ async function main(): Promise<number> {
   }
   console.error(`::error::${month} isn't finished after ${Math.floor(days)} days: ${progress?.trouble ?? String(trouble)}`);
   return 1;
+}
+
+/** One job of the world's build. */
+async function world(what: string, folder: string, store: Store, log: (line: string) => void, area?: string, trial?: boolean): Promise<number> {
+  const open = (url: string) => Source.open(url);
+  if (what === "clean") {
+    await cleanWorld({ store, log, now: Date.now });
+    return 0;
+  }
+  if (what === "plan") {
+    await planWorld(folder, await newest(Date.now()), usSquares(), { store, open, log }, area ? areaOf(area) : undefined);
+    return 0;
+  }
+  if (what === "finish") return (await finishWorld(folder, { store, log, now: Date.now }, trial)) ? 0 : 1;
+  const [i, n] = what.split("/").map(Number) as [number, number];
+  if (!(n > 0 && i >= 0 && i < n)) throw new Error(`Not a share: ${what}`);
+  const packers = new Packers(availableParallelism(), new URL(import.meta.url));
+  try {
+    return (await buildShare(folder, i, n, Date.now() + HOURS * 3_600_000, { store, packers, open, log, now: Date.now })) ? 0 : 1;
+  } finally {
+    await packers.close();
+  }
 }
 
 // Not in a worker (./pack), nor when a test reads monthFor from here.

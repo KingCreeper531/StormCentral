@@ -1,6 +1,6 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useSyncExternalStore } from "react";
-import { START_PITCH } from "@/lib/map/style";
+import { START_PITCH, tilts } from "@/lib/map/style";
 import { useMapStyleStore } from "@/store/map-style-store";
 
 export interface MapTilt {
@@ -13,9 +13,9 @@ export interface MapTilt {
   toggle: () => void;
 }
 
-/** How the map is tilted and turned while 3D terrain is on, and the way there and back. Null while it's off: the map is flat then. */
+/** How the map is tilted and turned while 3D terrain or buildings are on, and the way there and back. Null while it's off: the map is flat then. */
 export function useMapTilt(map: MlMap | null): MapTilt | null {
-  const on = useMapStyleStore((s) => s.style.terrain3d);
+  const on = useMapStyleStore((s) => tilts(s.style));
   const subscribe = useCallback(
     (changed: () => void) => {
       if (!map || !on) return () => {};

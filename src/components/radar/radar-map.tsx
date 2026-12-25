@@ -17,6 +17,7 @@ import { cellSeverity } from "@/lib/feeds/cell-path";
 import type { Insets } from "@/lib/map-labels";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
+import { tilts } from "@/lib/map/style";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/kinds";
@@ -309,7 +310,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   );
   // What others are watching changes by itself as little as possible, the archive has its times to wait for, and the
   // satellite map has no land to draw: they open as they are. A map in 3D is tilted, and the picture is flat.
-  const flat = !useMapStyleStore((s) => s.style.terrain3d);
+  const flat = !useMapStyleStore((s) => tilts(s.style));
   const standsIn = flat && !broadcasting && !archived && !radar.satelliteMap;
   const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} marks={marks} rotations={rotations} />, [d, marks, rotations]);
   const town = useMemo(() => (broadcasting || !placeLabel(loc.name) ? null : { name: loc.name, lat: loc.lat, lon: loc.lon }), [broadcasting, loc.name, loc.lat, loc.lon]);

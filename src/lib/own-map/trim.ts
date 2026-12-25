@@ -120,18 +120,40 @@ export function isFree(sources: unknown): boolean {
   }
 }
 
+/** A floor's height where only their number is known, m. */
+const FLOOR_M = 3.3;
+/** Whole meters, half ones for houses; none where it isn't known or can't be. */
+const meters = (v: number) => (v > 0 && v < 1000 ? (v < 10 ? Math.max(1, Math.round(v * 2) / 2) : Math.round(v)) : 0);
+/** `h`, how high it reaches, and `m`, where it begins when that isn't the ground. What isn't known isn't guessed here: the style does. */
+function heights(p: Props): Props {
+  const h = meters(Number(p.height ?? 0) || Number(p.num_floors ?? 0) * FLOOR_M);
+  const m = meters(Number(p.min_height ?? 0) || Number(p.min_floor ?? 0) * FLOOR_M);
+  return { ...(h && { h }), ...(h && m && m < h && { m }) };
+}
+
 /**
- * Overture's houses and addresses of one tile, in one: outlines without anything else, and house numbers, each only if
- * its license is public domain. `left` counts the numbers that aren't.
+ * A square's houses with what is known of their heights, and its house numbers, in a tile each. One that is mapped in parts is there
+ * twice: whole for the flat map (`p`: it has parts), and its parts, which only the map in 3D draws. The style before that
+ * leaves them out by their `kind`, as it does CARTO's. A number is only taken if its license is public domain; `left`
+ * counts those that aren't.
  */
-export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null): { tile: Uint8Array; houses: number; numbers: number; left: number } {
+export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null): { tile: Uint8Array; numberTile: Uint8Array; houses: number; numbers: number; left: number } {
   const houses: Layer = { name: "buildings", extent: 4096, features: [] };
   const numbers: Layer = { name: "housenumber", extent: 4096, features: [] };
   let left = 0;
-  for (const l of buildings ? readTile(buildings, (n) => n === "building") : []) {
+  const parts: Feature[] = [];
+  const yes = (v: unknown) => String(v).toLowerCase() === "true";
+  for (const l of buildings ? readTile(buildings, (n) => n === "building" || n === "building_part") : []) {
     houses.extent = l.extent;
-    for (const f of l.features) if (f.type === 3 && String(f.props.is_underground).toLowerCase() !== "true") houses.features.push({ type: 3, shape: f.shape, props: {} });
+    for (const f of l.features) {
+      if (f.type !== 3 || yes(f.props.is_underground)) continue;
+      const props = heights(f.props);
+      if (l.name === "building") houses.features.push({ type: 3, shape: f.shape, props: { ...props, ...(yes(f.props.has_parts) && { p: 1 }) } });
+      else parts.push({ type: 3, shape: f.shape, props: { ...props, kind: "building_part" } });
+    }
   }
+  const count = houses.features.length;
+  houses.features.push(...parts);
   for (const l of addresses ? readTile(addresses) : []) {
     numbers.extent = l.extent;
     for (const f of l.features) {
@@ -140,5 +162,5 @@ export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array |
       else left++;
     }
   }
-  return { tile: writeTile([houses, numbers]), houses: houses.features.length, numbers: numbers.features.length, left };
+  return { tile: writeTile([houses]), numberTile: writeTile([numbers]), houses: count, numbers: numbers.features.length, left };
 }
