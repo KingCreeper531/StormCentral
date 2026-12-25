@@ -25,7 +25,11 @@ main() {
 REPO=https://github.com/KingCreeper531/StormCentral.git
 BRANCH=${STORMCENTRAL_BRANCH:-main}
 BASE=/opt/stormcentral
-SRC=$BASE/StormCentral
+# What root runs lies here, never under $BASE: that belongs to the web app's user, and whoever got into the app could put
+# something else in its place, or a program beside it where Node and npm look for one (they search all the folders above).
+SRC=/usr/local/lib/stormcentral-code
+# Where it was until December 2026.
+OLD_SRC=$BASE/StormCentral
 CONF=/etc/stormcentral
 SETTINGS=$CONF/setup.env
 SVC_USER=stormcentral
@@ -467,6 +471,11 @@ if [ -n "$DOMAIN" ]; then
   [ -z "$there" ] && warn "$DOMAIN doesn't resolve yet. Add an A record for it pointing to $here; HTTPS starts working once it does."
   # What was added there by hand (.env.example has more settings) stays.
   tuning=$(grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' "$SRC/pro-server/.env" 2>/dev/null) || tuning=""
+  # From the old place only what the settings are for: the app's user can write there.
+  if [ ! -e "$SRC/pro-server/.env" ] && [ -f "$OLD_SRC/pro-server/.env" ]; then
+    names=$(grep -oE '\$\{[A-Z_]+' "$SRC/pro-server/docker-compose.yml" | tr -d '${' | grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)$' | sort -u | paste -sd '|')
+    tuning=$(grep -E "^($names)=" "$OLD_SRC/pro-server/.env") || tuning=""
+  fi
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
     # then serves plain HTTP on a local port only.
@@ -480,6 +489,8 @@ if [ -n "$DOMAIN" ]; then
 else
   warn "No domain: skipping the Pro data server."
 fi
+# (A Pro data server that isn't asked for any more may still run, with a file from there.)
+if [ -n "$DOMAIN" ] || [ ! -e "$OLD_SRC/pro-server/.env" ]; then rm -rf "$OLD_SRC"; fi
 
 # ── Web app ─────────────────────────────────────────────────────────────────
 if [ -n "$APP_DOMAIN" ]; then
@@ -670,8 +681,8 @@ EOF
   # days, so before this is opened to everybody the number has to be far above what a few strangers can fill.
   grep -q '^PUSH_MAX_PHONES=' "$APP_ENV" || echo "PUSH_MAX_PHONES=50" >>"$APP_ENV"
 
-  mkdir -p "$BASE/app"
-  chown "$SVC_USER:" "$BASE/app"
+  # The user's own from the start: root never writes there (app-deploy.sh says why).
+  runuser -u "$SVC_USER" -- mkdir -p "$BASE/app"
   install -m 755 "$SRC/vps/app-deploy.sh" /usr/local/bin/stormcentral-app-deploy
   cat >/etc/systemd/system/stormcentral-app.service <<EOF
 [Unit]
@@ -867,9 +878,9 @@ EOF
   # Whether it's really there: it's installed last, and what goes wrong with it stops nothing else.
   NEXT_HOUR_FAULT=""
   if [ "$NEXT_HOUR" = yes ]; then
-    if [ ! -f "$BASE/app/next-hour/current/country.py" ]; then
-      NEXT_HOUR_FAULT="it isn't installed (a line above says why)"
     # (Not as root: that folder belongs to the user the web app runs as.)
+    if ! runuser -u "$SVC_USER" -- test -f "$BASE/app/next-hour/current/country.py"; then
+      NEXT_HOUR_FAULT="it isn't installed (a line above says why)"
     elif ! runuser -u "$SVC_USER" -- "$BASE/app/next-hour/current/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial' 2>/dev/null; then
       NEXT_HOUR_FAULT="its Python doesn't start"
     fi
@@ -902,8 +913,8 @@ if [ -n "$FC_FOR" ]; then
   # A user of its own, which can read none of the app's settings.
   id "$FC_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$FC_DATA" --shell /usr/sbin/nologin "$FC_USER"
   mkdir -p "$FC"
-  npm install --prefix "$FC" --no-audit --no-fund --silent @photostructure/tz-lookup@11.8.0
-  (cd "$SRC" && NODE_PATH=$FC/node_modules npx --yes esbuild@0.28.2 forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/serve.mjs" --log-level=warning)
+  npm install --prefix "$FC" --no-audit --no-fund --silent @photostructure/tz-lookup@11.8.0 esbuild@0.28.2
+  (cd "$SRC" && NODE_PATH=$FC/node_modules "$FC/node_modules/.bin/esbuild" forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/serve.mjs" --log-level=warning)
   forecast_unit() { # forecast_unit NAME "Description" "arguments" < what else goes under [Service]
     {
       cat <<EOF
@@ -1109,7 +1120,7 @@ EOF
 fi
 if [ -n "$APP_DOMAIN" ]; then
   cat <<EOF
-Web app:  running $(cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
+Web app:  running $(runuser -u "$SVC_USER" -- cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
 EOF
@@ -1128,7 +1139,7 @@ EOF
     if [ "$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)" -lt 900 ]; then
       warn "Little memory is free right now. The chance of rain in the next hour leaves out a run whenever it's under 900 MB."
     fi
-    if [ "$(df --output=avail -BM "$BASE" | tail -n 1 | tr -dc 0-9)" -lt 2000 ]; then warn "Less than 2 GB of disk is free: the next version of the chance of rain in the next hour may not fit."; fi
+    if [ "$(df --output=avail -BM /opt | tail -n 1 | tr -dc 0-9)" -lt 2000 ]; then warn "Less than 2 GB of disk is free: the next version of the chance of rain in the next hour may not fit."; fi
     cat <<EOF
 Chance of rain in the next hour (an experiment):  every 10 minutes, in /var/lib/stormcentral/next-hour; "nextHour" at https://$APP_DOMAIN/api/health says how new it is.
   Logs:     journalctl -u stormcentral-next-hour
