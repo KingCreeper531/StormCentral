@@ -768,3 +768,24 @@ describe("a tornado warning for those who aren't in a building", () => {
     expect(words(alert("Extreme Wind Warning")).outside).toBeNull();
   });
 });
+
+describe("with a warning to act on nearby, as for a county or a large town whose other end may be in it", () => {
+  const beyond = (km: number) => {
+    const south = NORMAN.lat + km / 111.2;
+    return alert("Tornado Warning", { geometry: { type: "Polygon", coordinates: [[[NORMAN.lon - 0.2, south], [NORMAN.lon + 0.2, south], [NORMAN.lon + 0.2, south + 0.2], [NORMAN.lon - 0.2, south + 0.2], [NORMAN.lon - 0.2, south]]] } });
+  };
+  const title = (o: Partial<OpeningInput>, s?: Speaking) => open(o, s).noWarnings?.title;
+
+  it('"no warnings" is said of the one point we check', () => {
+    expect(title({ national: [beyond(7)] })).toBe("No warnings at the point we check for Norman");
+    expect(title({ national: [beyond(7)], place: { ...NORMAN, name: "My location" } })).toBe("No warnings at the point we check for your place");
+    expect(title({ national: [beyond(20)] })).toBe("No warnings for Norman");
+    expect(title({ national: [{ ...beyond(7), event: "Flood Watch" }] })).toBe("No warnings for Norman");
+    // Its list is too old for the rest of the page, but the line about it still stands.
+    expect(title({ country: { at: NOW - 14 * 60_000, whole: true, all: [beyond(7)] } })).toBe("No warnings at the point we check for Norman");
+  });
+
+  it("beside a storm that leads too", () => {
+    expect(officialNow(open({ national: [beyond(7)], storms: core }), NORMAN, say)).toEqual({ now: "An official warning can come any minute.", more: "Follow official warnings." });
+  });
+});

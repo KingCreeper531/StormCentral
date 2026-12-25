@@ -154,7 +154,10 @@ public class NightRulesTest {
         assertEquals(3, NightRules.level(tagged(tornado("NEW", ends), "tornadoDamageThreat", "CATASTROPHIC"), 35.5, -97.5), 0);
     }
 
-    /** As at San Antonio on July 4, 2025: told at 9 PM as considerable, and at 11 PM the words are all there is. The declared one still rings after that. */
+    /**
+     * Told at 9 PM as considerable, and at 11 PM the words are all there is: those of the Austin/San Antonio office for the
+     * Kerrville area, July 4, 2025; the times are made up. The declared one still rings after that.
+     */
     @Test
     public void ringsForAnEmergencyThatComesAsAnUpdateByItsWordsOnly() throws Exception {
         String ends = "2026-05-19T03:00:00-05:00";

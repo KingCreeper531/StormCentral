@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { flowing } from "@/lib/alert-flowing";
 import { firstWords, withoutCodes } from "@/lib/alert-text";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
@@ -159,7 +160,12 @@ export function AlertDetail({
   // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
   const { french, english } = useCanadasFrench(a);
   const text = french?.text ?? a.description;
-  const words = useMemo(() => (a.source === "spotter" ? text : (expanded ? withoutCodes : firstWords)(text)), [a.source, text, expanded]);
+  const words = useMemo(() => {
+    if (a.source === "spotter") return text;
+    const some = (expanded ? withoutCodes : firstWords)(text);
+    // Canada breaks no line in the middle of a sentence: each of its lines is meant.
+    return a.source === "eccc" ? some : flowing(some);
+  }, [a.source, text, expanded]);
   /** So that a screen reader says it as French. */
   const lang = french ? "fr" : undefined;
   const textId = useId();
@@ -298,7 +304,7 @@ export function AlertDetail({
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
               {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
-              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
+              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
             </div>
           )}
         </div>
