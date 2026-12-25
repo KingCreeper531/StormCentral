@@ -59,13 +59,14 @@ const showing = new Map<number, { note: Notification; since: number }>();
 const WORKER_MS = 4000;
 /** And where the page can't: then only the worker is left. */
 const ONLY_WORKER_MS = 30_000;
-/** Until when it isn't waited for again: it has just left one waiting. A warning has up to four notifications to look for. */
+/** For a minute after it has left one waiting: a warning has up to four notifications to look for. One that is well answers within a few. */
+const SOON_MS = 250;
 let lateUntil = 0;
-function inTime<T, L>(answer: Promise<T>, late: L, ms = Date.now() < lateUntil ? 0 : WORKER_MS): Promise<T | L> {
+function inTime<T, L>(answer: Promise<T>, late: L, ms = Date.now() < lateUntil ? SOON_MS : WORKER_MS): Promise<T | L> {
   let timer: ReturnType<typeof setTimeout>;
   const over = new Promise<L>((r) => {
     timer = setTimeout(() => {
-      lateUntil = Date.now() + 60_000;
+      if (ms > SOON_MS) lateUntil = Date.now() + 60_000;
       r(late);
     }, ms);
   });
@@ -83,7 +84,8 @@ export async function showWebNotification(n: AppNotification, silent = false): P
   if (n.kind === "warning" && !silent) sayTold();
   const options: NotificationOptions = {
     body: n.body,
-    tag: tagOf(n.id),
+    // Not the worker's: by the standard a late one of its own would take this one's place, and is closed then.
+    tag: `${tagOf(n.id)}-page`,
     ...(silent && { silent }),
     // Browsers don't show an SVG here. The badge is the white mark in Android's status bar.
     icon: "/icon-192.png",
@@ -141,7 +143,8 @@ export async function replaceWebNotification(id: number, n: AppNotification | nu
   const up = [...(mine ? [mine] : []), ...(theirs ?? []).map((note) => ({ note, since: about(note).at ?? (note as { timestamp?: number }).timestamp ?? 0 }))];
   if (!n) {
     for (const { note, since } of up) if (since < listAt) note.close();
-    return up.every(({ since }) => since < listAt);
+    // While the worker doesn't answer, it may still have one.
+    return !!theirs && up.every(({ since }) => since < listAt);
   }
   // The same tag: it takes the place of the one before.
   if (up.some(({ note, since }) => !(since >= listAt) && (note.title !== n.title || note.body !== n.body))) await showWebNotification({ ...n, id }, true);

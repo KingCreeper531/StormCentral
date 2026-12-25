@@ -81,7 +81,7 @@ describe("replaceWebNotification", () => {
     await replaceWebNotification(7, n, NaN);
     expect(made).toHaveLength(1);
     await replaceWebNotification(7, later, NaN);
-    expect(made[1]).toMatchObject({ title: n.title, body: later.body, options: { tag: "stormcentral-7", silent: true } });
+    expect(made[1]).toMatchObject({ title: n.title, body: later.body, options: { tag: "stormcentral-7-page", silent: true } });
     // The browser closes the one whose place it took; that isn't the end of the new one.
     made[0]!.close();
     await replaceWebNotification(7, null, Date.now() + 1);
@@ -209,20 +209,37 @@ describe("a service worker that's late", () => {
     expect(d.own()).toBe(1);
     await vi.advanceTimersByTimeAsync(6000);
     expect([d.own(), d.screen.length]).toEqual([1, 0]);
-    expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(true);
+    // Taken down at once, and tried again while the worker says nothing: it may have one.
+    expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(!("registration" in slow));
+    expect(d.own()).toBe(0);
     // What was still on its way doesn't bring it back.
     await vi.advanceTimersByTimeAsync(120_000);
     expect([d.own(), d.screen.length]).toEqual([0, 0]);
   });
 
   it("takes down both, should there be one of each", async () => {
-    const slow = { show: Infinity };
-    const d = late(true, slow);
+    const d = late(true, { show: Infinity });
     const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
     await within(4000, show(n));
     d.screen.push({ title: n.title, body: n.body, tag: "stormcentral-7", data: { at: Date.now() }, close: () => void d.screen.pop() });
     await vi.advanceTimersByTimeAsync(61_000);
     expect(await replace(7, null, Date.now() + 1)).toBe(true);
+    expect([d.own(), d.screen.length]).toEqual([0, 0]);
+  });
+
+  it("leaves none behind that it showed before it fell silent", async () => {
+    const slow: { registration?: number } = { registration: 20 };
+    const d = late(true, slow);
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    await within(20, show(n));
+    expect([d.own(), d.screen.length]).toEqual([0, 1]);
+    slow.registration = Infinity;
+    await within(4000, show({ ...n, body: "Until 5:15 PM." }, true));
+    expect([d.own(), d.screen.length]).toEqual([1, 1]);
+    // It's over, first while the worker is silent, then once it's well: also within the minute after.
+    expect(await within(250, replace(7, null, Date.now() + 1))).toBe(false);
+    slow.registration = 20;
+    expect(await within(250, replace(7, null, Date.now() + 1))).toBe(true);
     expect([d.own(), d.screen.length]).toEqual([0, 0]);
   });
 
@@ -237,6 +254,6 @@ describe("a service worker that's late", () => {
     const d = late(true, { list: Infinity });
     const { replaceWebNotification: replace } = await d.load();
     expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(false);
-    expect(await within(1, replace(8, null, Date.now() + 1))).toBe(false);
+    expect(await within(250, replace(8, null, Date.now() + 1))).toBe(false);
   });
 });
