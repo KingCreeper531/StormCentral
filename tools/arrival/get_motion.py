@@ -33,7 +33,9 @@ for m in json.load(open(f"{w}/drawn.json"))["moments"]:
         begin = sec(p["polygon_begin"])
         at = min((begin - begin % 86400 + k * 86400 + int(g[1][:2]) * 3600 + int(g[1][2:]) * 60 for k in (-1, 0, 1)), key=lambda x: abs(x - begin))
         iso = dt.datetime.fromtimestamp(at, UTC).strftime("%Y-%m-%dT%H:%M:00Z")
-        ends = max(sec(p["expire_utc"]), sec(p["polygon_end"])) if p["polygon_end"] and p["status"] != "CON" else sec(p["expire_utc"])
+        # The end the message itself gives, as the live list has it: later changes weren't known yet.
+        v = re.search(rf"\.{p['phenomena']}\.W\.{p['eventid']:04d}\.\d{{6}}T\d{{4}}Z-(\d{{6}}T\d{{4}})Z", part[0])
+        ends = int(dt.datetime.strptime(v[1], "%y%m%dT%H%M").replace(tzinfo=UTC).timestamp())
         out.append({"day": m["day"], "t": m["t"], "set": m["set"], "id": f"{p['wfo']}-{p['phenomena']}-{p['eventid']}", "event": p["ps"], "at": at, "ends": ends, "motion": f"{iso}...storm...{g[2]}DEG...{g[3]}KT...{' '.join(g[4].split())}", "geometry": f["geometry"]})
 json.dump(out, open(f"{w}/motion.json", "w"))
 print(len(out), "with a motion line,", none, "without")
