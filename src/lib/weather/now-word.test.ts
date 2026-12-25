@@ -83,3 +83,18 @@ it("an airport's thunder counts as far as it's heard, its freezing rain where it
   expect(Math.round(at(far).thunder!.km / 1.609)).toBe(20);
   expect([at(near, "FZRA", 1.5).code, at(far, "FZRA", 1.5).code, at(far, "FZRA", 0.5).code]).toEqual([66, 61, 66]);
 });
+it("names what comes within these hours, if it isn't what falls now", () => {
+  /** Rain or snow now, at 3:06 PM, and from the second hour on (5 PM) something else. */
+  const title = (code: number, then: number, temp: number, reports: AirportNow[] = []) => {
+    const f = forecast(code, 0.3, temp);
+    const n = Array.from({ length: 12 }, (_, i) => f.hourly.time[0]! + (i + 1) * 900);
+    const turning = { ...f, minutely15: { time: n, precip: n.map(() => 0.3) }, hourly: { ...f.hourly, code: f.hourly.code.map((_, i) => (i <= 2 ? code : then)) } };
+    return rainHeading(withNowWord(turning, NOW, nowWord(reports, BOSTON, NOW, temp)), EN)?.title.replace(/\s/g, " ");
+  };
+  expect(title(61, 66, 1)).toBe("Freezing rain from 1 AM EST");
+  expect(title(71, 66, -1)).toBe("Freezing rain from 1 AM EST");
+  expect(title(71, 61, 1)).toMatch(/rain or snow until/i);
+  // The airport's word still stands for hours that don't change.
+  expect(title(61, 61, 1, [airport("SN")])).toMatch(/^Snow/);
+  expect(title(66, 61, 1)).toMatch(/^Freezing rain until/);
+});

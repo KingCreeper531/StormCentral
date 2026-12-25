@@ -543,22 +543,28 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const [from, to] = [q[a]!.from, q[b]!.to];
   // What falls now has the heading's own word: "Light snow now." isn't followed by "Light rain until 9 PM".
   const word = a === 0 ? wordNow(f, now, hours(f, now, now + 1) ?? []) : null;
-  const falls = word == null || isStormCode(word) ? fallingAt(f, from, to) : FALLS[describeCode(word).scene]!;
+  const first = word == null || isStormCode(word) ? null : FALLS[describeCode(word).scene]!;
+  // Only as long as the hours stay with what they have now. Ice to come is named with its time, rain and snow in turn together.
+  const spell = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.to > now && h.from < to);
+  const kinds = spell.map((h) => fallingAt(f, h.from, h.to));
+  const ice = first != null && first !== "freezing" && kinds[0] !== "freezing" ? spell[kinds.indexOf("freezing")] : undefined;
+  const turns = first != null && first !== "freezing" && kinds.some((k) => k !== kinds[0]);
+  const falls = first == null ? fallingAt(f, from, to) : ice ? "freezing" : turns ? "mix" : first;
   const force = intensityOf(q[peak]!.mm);
-  const own = word != null && !isStormCode(word) && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
+  const own = first != null && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
   const what = t(own ? describeCode(word!).label : FORCE[falls][force]);
   const time = (ms: number) => atHour(tz, ms, t);
   // A pause of a quarter or two isn't an end either. The heavy part's end is its own.
   const toEnd = b === q.length - 1 || (!isHeavy && goesOn(f, to));
   let title: string;
   // More than an hour of dry figures after it: then the hours don't know better.
-  const on = a === 0 && toEnd && !isHeavy && q.length - b <= 5 && hourNow(f, now) >= 0 ? onUntil(f, to, falls) : to;
+  const on = a === 0 && toEnd && !ice && !isHeavy && q.length - b <= 5 && hourNow(f, now) >= 0 ? onUntil(f, to, falls) : to;
   // These figures see three hours, or one: the hours after them say how long it really rains, not how hard.
-  if (on > to) {
+  if (ice) title = t("{what} from {time}", { what: t(FORCE.freezing[force === "heavy" ? force : "moderate"]), time: time(ice.from) });
+  else if (on > to) {
     const { night, end: morning } = period(f, now);
-    title = night && on >= morning ? t("{what} now, and on through the night", { what: word != null && !isStormCode(word) ? t(describeCode(word).label) : t(FORCE[falls].moderate) }) : t("{what} until at least {time}", { what: t(FORCE[falls].moderate), time: time(on) });
-  }
-  else if (a === 0) title = toEnd ? t("{what} until at least {time}", { what, time: time(to) }) : t("{what} until {time}", { what, time: time(to) });
+    title = night && on >= morning ? t("{what} now, and on through the night", { what: first != null && !turns ? t(describeCode(word!).label) : t(FORCE[falls].moderate) }) : t("{what} until at least {time}", { what: t(FORCE[falls].moderate), time: time(on) });
+  } else if (a === 0) title = toEnd ? t("{what} until at least {time}", { what, time: time(to) }) : t("{what} until {time}", { what, time: time(to) });
   else title = toEnd ? t("{what} from {time}", { what, time: time(from) }) : `${what} ${hourSpan(tz, from, to, t)}`;
 
   const firstWet = wet.indexOf(true);
