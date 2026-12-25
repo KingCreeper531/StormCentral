@@ -70,7 +70,7 @@ export function isOver(a: Pick<WeatherAlert, "event" | "headline">): boolean {
 const NOT_FOR_PLACES = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);
 
 const LEVEL_ORDER = { red: 2, orange: 1 } as const;
-const levelRank = (a: WeatherAlert) => {
+export const levelRank = (a: WeatherAlert) => {
   const level = slabLevel(a);
   if (level && isTornadoNow(a)) return 3;
   return level ? LEVEL_ORDER[level] : 0;
