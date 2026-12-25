@@ -7,7 +7,7 @@ import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import type { RadarFrame } from "@/lib/radar/frames";
-import type { NowcastGap } from "@/lib/radar/nowcast-view";
+import { OLD_MIN, type NowcastGap } from "@/lib/radar/nowcast-view";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { frameAt, frameNow, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
 import { timeAgo } from "@/lib/time";
@@ -302,7 +302,9 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
   // Without an estimate its hour stays on the bar, empty: that says why, and "Now" isn't the end. While it's being
   // worked out it's there too: the scans and the model's frames would move aside for it otherwise.
   const hour = !!gap || loop.estimateComing;
-  const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
+  const scannedAt = frames.findLast((f) => !f.forecast && !f.nowcast)?.time;
+  const from = scannedAt != null && now - scannedAt > OLD_MIN * 60_000 ? now : null;
+  const bar = useMemo(() => layoutBar(frames, { hour, now: from }), [frames, hour, from]);
   const frame = frames[index];
   const own = useOwnMap();
   const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;

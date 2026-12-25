@@ -153,3 +153,24 @@ it("takes an estimate of rain away with its scan's age: its times are over", asy
   expect(loop.frames.some((f) => f.nowcast)).toBe(false);
   expect(loop.gap).toBe("failed");
 });
+
+it("after two hours asleep the model's hours start from now, by their own clock, not behind the old scan", async () => {
+  const model = () => loop.frames.filter((f) => f.forecast && !f.nowcast);
+  world.estimate = { ...world.estimate, coming: false, gap: "dry" };
+  await status(() => true);
+  world.now = NOW + 2 * MIN;
+  await draw();
+  expect(model()[0]!.time).toBe(Date.parse("2026-12-23T18:30:00Z"));
+  // Woken at 20:08, the last scan is still the one from 18:08.
+  world.now = NOW + 120 * MIN;
+  await draw();
+  const [first, last] = [model()[0]!, model().at(-1)!];
+  expect([first.time, last.time]).toEqual([Date.parse("2026-12-23T20:30:00Z"), Date.parse("2026-12-24T02:00:00Z")]);
+  // The newest run there is by now, two and a half hours in.
+  expect(first.tileUrl).toContain("F0150-202612231800");
+  // The same frames a minute later: nothing is loaded anew.
+  const before = loop.drawn.frames;
+  world.now += MIN;
+  await draw();
+  expect(loop.drawn.frames).toBe(before);
+});

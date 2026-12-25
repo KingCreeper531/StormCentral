@@ -239,9 +239,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const ahead = useMemo(() => (past ? [] : extrapolated.filter((f) => f.time > lastLive)), [past, extrapolated, lastLive]);
   // The model forecast picks up where future radar ends, or will end.
   const lastAhead = ahead.at(-1)?.time ?? (estimateComing ? lastLive + NOWCAST_LEADS.at(-1)! * 60_000 : lastLive);
+  // While the scans are old, the model's hours go by the clock: the newest run there is, from now on. By the quarter of an hour, or there'd be new frames every minute.
+  const nowish = past ? Math.floor(now / 900_000) * 900_000 : 0;
   const future = useMemo(
-    () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
-    [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead],
+    () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(nowish || lastAhead, nowish || lastLive, futureHours) : []),
+    [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead, nowish],
   );
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 

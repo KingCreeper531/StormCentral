@@ -42,6 +42,11 @@ describe("layoutBar", () => {
     const model = layoutBar([...scans(6), { time: T0 + 30 * MIN, forecast: true }, { time: T0 + 60 * MIN, forecast: true }], { hour: true });
     expect(model.hour!.to).toBeLessThan(T0 + 30 * MIN);
     expect(xOf(model, T0 + 45 * MIN)!).toBeGreaterThan(model.hour!.x1);
+    // Two hours asleep: the next hour is the one from now, and the model's hours come after it.
+    const now = T0 + 125 * MIN;
+    const late = layoutBar([...scans(6), { time: T0 + 150 * MIN, forecast: true }, { time: T0 + 180 * MIN, forecast: true }], { hour: true, now });
+    expect(late.hour).toMatchObject({ from: now, to: T0 + 150 * MIN - 1 });
+    expect(xOf(late, now)).toBeCloseTo(late.hour!.x0);
     // Its frames are there already: no second hour.
     expect(layoutBar([...scans(6), ...nowcast], { hour: true }).hour).toBeNull();
   });

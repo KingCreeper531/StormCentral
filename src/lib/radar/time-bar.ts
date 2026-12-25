@@ -58,9 +58,10 @@ const usualStep = (times: number[], fallback: number) => median(times.slice(1).m
 
 /**
  * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because the bar
- * says there why there's no estimate. The model's frames may begin inside it.
+ * says there why there's no estimate. The model's frames may begin inside it. `now`: when the scans are old, or that hour
+ * would be one that's over.
  */
-export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?: boolean } = {}): TimeBar {
+export function layoutBar(frames: readonly BarFrame[], { hour = false, now }: { hour?: boolean; now?: number | null } = {}): TimeBar {
   const of = (kind: BarPartKind) => (f: BarFrame) => (f.nowcast ? "estimate" : f.forecast ? "model" : "scans") === kind;
   const index = frames.map((f, i) => ({ f, i }));
   const scans = index.filter(({ f }) => of("scans")(f));
@@ -90,7 +91,8 @@ export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?
       const each = w / g.list.length;
       g.list.forEach(({ f, i }, k) => out.cells.push({ i, kind: g.kind, x0: x + k * each, x1: x + (k + 1) * each, from: k ? times[k - 1]! : start, to: f.time }));
     } else {
-      out.hour = { x0: x, x1: x + w, from: newest, to: model.length ? Math.min(newest + HOUR_MS, Math.max(newest + 1, model[0]!.f.time - 1)) : newest + HOUR_MS };
+      const from = now != null && now > newest ? now : newest;
+      out.hour = { x0: x, x1: x + w, from, to: model.length ? Math.min(from + HOUR_MS, Math.max(from + 1, model[0]!.f.time - 1)) : from + HOUR_MS };
     }
     x += w + GAP;
   }
