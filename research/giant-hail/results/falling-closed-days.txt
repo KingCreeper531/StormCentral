@@ -1,0 +1,13 @@
+a. MESH of 2 inches or more 45 to 35 minutes before: 16% of the giant, 8% of the small storms; no value 12%
+   the pair with all           0.90 (0.58 to 1.39), p 0.63, 157 sets, 88 spells
+   without those               0.70 (0.30 to 1.64), p 0.41, 126 sets, 76 spells
+   without those and unknown   0.90 (0.52 to 1.58), p 0.72, 102 sets, 68 spells
+b. Minutes from the cell's arrival to the report (positive: the report is later). Middle value (a quarter below, a quarter above)
+   giant: first MESH of 1.5 in within 5 km: 8.1 (5.1 to 12.2), 117 of 160 storms
+   giant: first MESH of 1.5 in within 8 km: 11.2 (7.8 to 14.7), 145 of 160 storms
+   giant: first MESH of 1.0 in within 5 km: 8.1 (5.1 to 12.8), 126 of 160 storms
+   giant: cell nearest to the place: 4.8 (2.4 to 7.5), 156 storms
+   small: first MESH of 1.5 in within 5 km: 8.4 (4.5 to 12.1), 125 of 245 storms
+   small: first MESH of 1.5 in within 8 km: 11.9 (7.8 to 16.2), 162 of 245 storms
+   small: first MESH of 1.0 in within 5 km: 7.8 (4.5 to 12.1), 177 of 245 storms
+   small: cell nearest to the place: 3.6 (0.3 to 7.0), 240 storms

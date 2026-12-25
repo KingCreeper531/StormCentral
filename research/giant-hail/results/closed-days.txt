@@ -1,0 +1,63 @@
+
+Medians, and the share that couldn't be measured
+  cell_km    giant     79.64  small     72.23   missing   0%   0%
+  people     giant   6899.50  small   9275.00   missing   0%   0%
+  age        giant     60.27  small     58.78   missing   0%   0%
+  sun        giant     33.30  small     34.83   missing   0%   0%
+  mesh       giant      1.66  small      1.15   missing   0%   0%
+  std        giant     33.99  small     27.25   missing   1%   1%
+  wide       giant      4.53  small      3.99   missing   1%   1%
+  rot        giant     12.96  small     11.87   missing   1%   1%
+  mincc      giant     -0.97  small     -0.97   missing   1%   1%
+  right      giant      3.24  small      3.29   missing   2%   2%
+  wide40     giant      3.52  small      3.18   missing   1%   1%
+  rot_early  giant     12.33  small     11.25   missing   2%   1%
+  lowcc      giant      0.37  small      0.00   missing   1%   1%
+  off        giant      5.75  small      5.62   missing   2%   2%
+  volumes    giant      6.00  small      6.00   missing   0%   0%
+  bias       giant      0.13  small      0.09   missing   1%   1%
+  cape       giant   1960.00  small   1690.00   missing   0%   0%
+  shear      giant     21.35  small     20.28   missing   0%   0%
+  srh3       giant    149.50  small    147.00   missing   0%   0%
+  error of mesh: 0.13, 0.24 of the difference between storms of one set
+  error of std: 2.74, 0.26 of the difference between storms of one set
+
+MAIN NUMBER          0.90, redrawn range 0.52 to 1.44   (calculated: 0.90 (0.58 to 1.39), p 0.63, 157 sets, 88 spells)
+fake: larger report  1.05, redrawn [0.8  1.37], 288 sets, 124 spells
+real / that fake     0.85, redrawn [0.46 1.41]
+real / fake doubled  0.81, redrawn [0.38 1.57]   (the fake sees about half of what strength does; decides nothing)
+MESH alone, real and fake: 2.68 (2.09 to 3.44), p 9.2e-15, 160 sets, 90 spells | 1.42 (1.22 to 1.66), p 6.7e-06, 295 sets, 127 spells
+fake: just watched   0.91 (0.72 to 1.16), p 0.45, 351 sets, 142 spells
+tools' error out     0.83 (0.54 to 1.28), p 0.4, 157 sets, 88 spells
+without 2024-03-14   0.86 (0.54 to 1.35), p 0.5, 151 sets, 87 spells
+with the air         0.87 (0.55 to 1.38), p 0.56, 157 sets, 88 spells (CAPE, shear, helicity)
+42 to 25 min only    0.83 (0.58 to 1.18), p 0.29, 153 sets, 88 spells
+   yes at least 100 sets and 50 spells
+   yes not measured: 1% of the giant, 1% of the small
+   yes tools' error small enough
+   NO  range above 1
+   NO  1.25 or more
+   NO  beats 'larger report'
+   yes just watched shows nothing
+   NO  1.25 or more without the tools' error
+   NO  1.25 or more without the biggest day
+   NO  1.25 or more with the air
+RESULT: UNDECIDED
+With the fake also free of earlier hail: 0.97 (0.68 to 1.36), p 0.84, 158 sets, 88 spells; real / fake redrawn [0.49 1.71]: the same verdict
+Earlier than 25 minutes may be said: NO, only the last 25 to 10 minutes
+
+Beside it, decides nothing
+  fake: just stronger  1.19, redrawn [0.92 1.55], 334 sets; real / fake 0.75 [0.41 1.28]
+  larger report, open and closed days 1.11 (0.91 to 1.34), p 0.3, 513 sets, 230 spells
+  rot                0.81 (0.57 to 1.14), p 0.23, 157 sets, 88 spells
+  mincc              1.05 (0.71 to 1.55), p 0.82, 157 sets, 88 spells
+  wide               1.34 (0.95 to 1.90), p 0.096, 157 sets, 88 spells
+  right              0.76 (0.57 to 1.03), p 0.075, 153 sets, 85 spells
+  with earlier hail  1.31 (0.98 to 1.74), p 0.068, 456 sets, 138 spells
+  150 km and 1 hour  0.42 (0.08 to 2.09), p 0.29, 62 sets, 42 spells
+  days nobody used   0.53 (0.21 to 1.35), p 0.18, 47 sets, 37 spells
+  without 2026       0.91 (0.57 to 1.46), p 0.7, 135 sets, 76 spells
+  2.5 in or more     1.10 (0.62 to 1.94), p 0.75, 81 sets, 55 spells
+  2 places or more   1.28 (0.74 to 2.21), p 0.38, 83 sets, 52 spells
+  45 to 90 km        0.86 (0.42 to 1.75), p 0.68, 62 sets, 46 spells
+  without the tools  1.92 (1.45 to 2.56), p 6.6e-06, 157 sets, 88 spells
