@@ -330,3 +330,8 @@ Written 2026-12-25 07:14 UTC.
 - The 121 days still on this path's own list (for round 15's count) are paused until the gate is passed.
 - Version 4's models are learned again and kept this time (`MODELS` in `learn.py` and `net.py`). `score.py` gives new days their chances; before it scores one it has to give version 4's own chances again on 20 days. The tables of the 188 days are made without the truth (`places.py` with an empty work folder).
 - **To settle before the gate is counted:** 37 of its 252 days are also among path 1's 280 counting days. The keeper decides whether they stay in.
+
+**Two changes to round 15's gate, on the keeper's advice, 2026-12-25 07:29 UTC, before any value of the column was put beside a tornado:**
+- **Pairs have nearly the same chance:** steps of 0.1 in the logit, no longer 0.3. The chance itself, run through the same pairs, wins 50.7 of 100 [99%: 48.7 to 52.3], 51.0 on the same day, so 50 is nearly the zero. (With steps of 0.3 it was 50.4 here, because every tornado counts once.) The five conditions stay as they were, and the chance's own result is shown beside them.
+- **Near the marks:** the same pairs are also counted for chances of 0.11 or more. That is half the level at 4 marks a day (about 0.225 on these days); 407 tornadoes on 100 days, against 1,154 in all. If the column wins under 52 of 100 there, a pass is hardly worth the 205 days, and the keeper is told before any of them is used.
+- **Settled:** all 252 days stay in. The 37 that are also among path 1's counting days were used up before.

@@ -12,7 +12,8 @@ import glob, os, sys
 import numpy as np
 import pandas as pd
 
-LEAST, WIDTH, KM = 0.01, 0.3, (60, 120)
+LEAST, WIDTH, KM = 0.01, 0.1, (60, 120)
+MARKS = float(os.environ.get("MARKS", 0.11))  # half the level at 4 marks a day
 DRAWS = int(os.environ.get("DRAWS", 10000))
 
 
@@ -71,6 +72,11 @@ if __name__ == "__main__":
     q = places(tables, days)
     big = q[q.y].groupby("day").w.sum().sort_values(ascending=False).index[:3]
     print(len(days), "days,", int(q.y.sum()), "rows with a tornado ahead,", int((~q.y).sum()), "without; three biggest days", *big)
+    print("the chance itself, in the same pairs (50: the steps are narrow enough):")
+    say(q, "blend", "  all pairs", n=1000)
+    say(q, "blend", "  pairs of the same day", True, n=1000)
+    high = q.blend >= MARKS
+    say(q[high], "blend", f"  chance of {MARKS} or more", n=1000)
     if folder == "try":
         r = np.random.default_rng(1)
         for more in (0, 0.1, 0.2, 0.3, 0.5):
@@ -94,6 +100,8 @@ if __name__ == "__main__":
     c, _ = say(q, name, "pairs of the same day", True)
     ok = {"55 or more": a >= 55, "99% range above 50": low > 50, "53 or more without the biggest days": b >= 53, "52 or more on the same day": c >= 52, "a number for 70 of 100": seen[0] >= 70}
     print("PASSED" if all(ok.values()) else "NOT PASSED", ok)
+    d, _ = say(q[q.blend >= MARKS], name, f"near the marks: chance of {MARKS} or more")
+    print("    under 52 there: the keeper is told before any of the 205 days is used" if d < 52 else "    52 or more there")
     print("\nShown, deciding nothing:")
     say(q[~q.y | (q.minutes_to_it >= 10)], name, "10 minutes or more ahead")
     for k, t in enumerate(("radar under 60 km", "60 to 120 km", "farther")):
