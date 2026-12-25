@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -141,6 +141,30 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     writeFileSync(path.join(app, "failed"), "abc");
     expect(note(300_000, 91)).toEqual(["memory", "disk", "build"]);
     rmSync(path.join(app, "failed"));
+    // An update that never got as far as to note that. `is`: how systemd says the service is.
+    // (With a real systemd, and an update that hangs: .github/workflows/server-test.yml.)
+    const update = (is: string) => {
+      writeFileSync(path.join(dir, "bin/systemctl"), `#!/bin/bash\ncase "$1" in is-failed) echo ${is} ;; esac\n`, { mode: 0o755 });
+      return note(2_000_000, 90);
+    };
+    const since = (minutes: number) => utimesSync(path.join(out, "update-fails"), Date.now() / 1000 - minutes * 60, Date.now() / 1000 - minutes * 60);
+    expect(update("inactive")).toEqual([]);
+    // GitHub that's away for a while is told when it lasts; the next try alone doesn't end it.
+    expect(update("failed")).toEqual([]);
+    since(29);
+    expect(update("failed")).toEqual([]);
+    since(31);
+    expect([update("failed"), update("activating"), update("deactivating"), update("failed")]).toEqual([["build"], ["build"], ["build"], ["build"]]);
+    expect([update("inactive"), update("failed")]).toEqual([[], []]);
+    // One that was cut off for its time is noted by its service itself, as an old one, and the next is under way at once.
+    const setup = readFileSync(script("setup.sh"), "utf8");
+    const after = /^ExecStopPost=-\/bin\/sh -c '(if \[ "\$SERVICE_RESULT".*)'$/m.exec(setup)![1]!.replace("/var/lib/stormcentral/trouble", out);
+    const ended = (result: string) => (rmSync(path.join(out, "update-fails"), { force: true }), spawnSync("sh", ["-c", after], { env: { ...process.env, SERVICE_RESULT: result } }));
+    ended("exit-code");
+    expect(update("activating")).toEqual([]);
+    ended("timeout");
+    expect([update("activating"), update("activating"), update("inactive"), update("activating")]).toEqual([["build"], ["build"], [], []]);
+    rmSync(path.join(dir, "bin/systemctl"));
     // Our own forecast, once it's installed.
     const says = (status: object) => (writeFileSync(path.join(dir, "forecast"), JSON.stringify(status)), note(2_000_000, 90));
     expect(says({ ageHours: 12, trouble: "x" })).toEqual([]);
