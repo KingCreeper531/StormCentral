@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Reading } from "@/components/radar/radar-reading";
 import { useDoubt } from "@/components/daily/stage";
+import { lookAtClock } from "@/lib/device-clock";
+import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
 import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
@@ -21,8 +23,13 @@ const HERE = useAppStore.getState().location;
 const AWAY = { ...HERE, lat: HERE.lat + 1 };
 const NO_STORM = { place: HERE, say: { now: NOW }, tracks: [], unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
 
-beforeEach(() => void vi.useFakeTimers({ now: NOW }));
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  setClock(0, true);
+});
 afterEach(() => {
+  setClock(0, true);
+  setSurelyPast(null);
   vi.useRealTimers();
   vi.unstubAllGlobals();
   for (const place of [HERE, AWAY]) {
@@ -103,8 +110,12 @@ it("a look without an answer doesn't say that the storm has turned away, nor doe
   await again.close();
 });
 
-/** Daily with the storm tracking's own answers: until when nothing dry is said with this one, made then, or null. */
-function dailyAsked() {
+/** Daily with the storm tracking's own answers: until when nothing dry is said with this one, made then, or null. `wrong`: how many minutes the device's clock is fast, which nobody has said yet. */
+function dailyAsked(wrong = 0) {
+  vi.setSystemTime(NOW + wrong * MIN);
+  // Not the test's own jump in time.
+  lookAtClock();
+  setClock(0, !wrong);
   const page = barePage();
   Object.assign(document, { visibilityState: "visible" });
   const client = new QueryClient();
@@ -117,7 +128,7 @@ function dailyAsked() {
     return null;
   };
   const at = async (minutes: number, { storms, made, estimate = true }: { storms?: number[]; made?: number; estimate?: boolean } = {}) => {
-    await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + minutes * MIN - Date.now())));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + (minutes + wrong) * MIN - Date.now())));
     await act(async () => {
       client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: "" });
       if (storms) client.setQueryData(["stormEta", Math.round(lat * 100) / 100, Math.round(lon * 100) / 100], { storms: storms.map((x) => ({ id: "a", arrivesAt: NOW + x * MIN, level: 2, lat, lon: lon - 0.3, headingDeg: 90, speedKt: 30, tvs: null })), updated: new Date(NOW + (made ?? minutes) * MIN).toISOString() });
@@ -150,6 +161,18 @@ it("customizing the page, which leaves the tracking out, doesn't say that the st
   expect(await at(5, { estimate: false })).toEqual(["off", 76]);
   expect(await at(25, { estimate: false })).toEqual(["off", 76]);
   expect(await at(77, { estimate: false })).toEqual(["off", null]);
+  await close();
+  useAppStore.setState({ location: HERE });
+});
+
+it.each([90, 300])("a clock %i minutes slow that nobody has put right yet doesn't take a storm that has arrived for one that has turned away", async (slow) => {
+  useAppStore.setState({ location: { ...HERE, source: "search" } });
+  const { at, close } = dailyAsked(-slow);
+  await at(0, { storms: [16, 50] });
+  expect(await at(20, { storms: [] })).toEqual(["ready", 76]);
+  setClock(slow * MIN, true);
+  expect(await at(30, { storms: [] })).toEqual(["ready", 76]);
+  expect(await at(77, { storms: [] })).toEqual(["ready", null]);
   await close();
   useAppStore.setState({ location: HERE });
 });
@@ -227,13 +250,14 @@ describe("on the device", () => {
     return await import("./use-overhead");
   };
   /** Daily's look with these storms, and until when nothing dry is said there after it. */
-  const look = async (page: Page, minutes: number, storms: number[] = [], { place = HERE, known = true } = {}) => {
-    vi.setSystemTime(NOW + minutes * MIN);
-    page.lookAtStorms(place, storms.map((at) => NOW + at * MIN), NOW + minutes * MIN, known);
-    let until = 0;
+  const look = async (page: Page, minutes: number, storms: number[] = [], { place = HERE, known = true, wrong = 0 } = {}) => {
+    vi.setSystemTime(NOW + (minutes + wrong) * MIN);
+    const now = trueNow();
     const root = createRoot(barePage());
     vi.stubGlobal("localStorage", storage);
-    const Says = () => ((until = page.useOverhead(place, NOW + minutes * MIN)), null);
+    page.lookAtStorms(place, storms.map((at) => NOW + at * MIN), now, known);
+    let until = 0;
+    const Says = () => ((until = page.useOverhead(place, now)), null);
     await act(async () => root.render(createElement(Says)));
     await act(async () => root.unmount());
     return until ? (until - NOW) / MIN : null;
@@ -259,6 +283,37 @@ describe("on the device", () => {
     expect(await look(page, 5, [], { known: false })).toBe(102);
     expect(await look(page, 6)).toBeNull();
     expect(await look(await start(), 7, [], { known: false })).toBeNull();
+  });
+
+  it("a clock that is fast forgets nothing until somebody has told the time, however often the page is loaded", async () => {
+    await look(await start(), 0, [16]);
+    const wrong = 90;
+    setClock(0, false);
+    for (const minutes of [20, 21]) {
+      const page = await start();
+      await look(page, minutes, [], { known: false, wrong });
+      page.setOverhead(HERE, 0);
+    }
+    const page = await start();
+    await look(page, 22, [], { known: false, wrong });
+    setClock(-wrong * MIN, true);
+    expect(await look(page, 23, [], { wrong })).toBe(76);
+    expect(await look(page, 77, [], { wrong })).toBeNull();
+    expect(kept.get(KEY)).toBe("[]");
+  });
+
+  it("what was noted by a clock a day fast doesn't keep the page from saying dry", async () => {
+    const page = await start();
+    setClock(0, false);
+    vi.setSystemTime(NOW + 1440 * MIN);
+    page.setOverhead(HERE, trueNow() + 15 * MIN);
+    expect(await look(page, 1440)).toBe(1455);
+    setClock(-1440 * MIN, true);
+    expect(await look(page, 1, [], { wrong: 1440 })).toBeNull();
+    // Set right by hand, where only the weather service's list tells the time.
+    setClock(0, false);
+    setSurelyPast(-3 * MIN);
+    expect(await look(page, 2)).toBeNull();
   });
 
   it("two tabs at two places don't take each other's storms away", async () => {

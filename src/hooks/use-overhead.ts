@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { trueNow } from "@/lib/feeds/true-time";
+import { clockIsSure, isPast, surelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
 import { saveHere } from "@/lib/make-room";
 
@@ -24,6 +24,11 @@ const same = (a: LatLon, b: LatLon) => Math.abs(a.lat - b.lat) < 0.1 && Math.abs
 const HOUR_MS = 3_600_000;
 /** The page looks every minute, and a storm stays in the list for one after its time. */
 const SOON_MS = 2 * 60_000;
+/** Nothing counts longer than this: a time further off was noted while the device's clock was wrong. */
+const AT_MOST_MS = 3 * HOUR_MS;
+
+/** Nothing is let go of by a clock that nobody has told the right time yet: fast, it would forget a storm that is here. */
+const gone = (at: number) => (clockIsSure() ? at <= trueNow() : isPast(at, trueNow()));
 
 /** On the device too: phones load an app anew that was put away, and another tab may be at another place. */
 const KEY = "stormcentral:overhead";
@@ -44,8 +49,8 @@ function change(place: LatLon, to: (was: Seen) => Partial<Seen>) {
   const all = kept();
   const was = all.find((s) => same(s.place, place)) ?? { place: { lat: place.lat, lon: place.lon }, until: 0, times: [] };
   const seen = [{ ...was, ...to(was) }, ...all.filter((s) => s !== was)]
-    .map((s) => ({ ...s, times: s.times.filter((at) => at + HOUR_MS > trueNow()) }))
-    .filter((s) => s.times.length || s.until > trueNow())
+    .map((s) => ({ ...s, times: s.times.filter((at) => !gone(at + HOUR_MS)) }))
+    .filter((s) => s.times.length || (s.until && !gone(s.until)))
     .slice(0, PLACES);
   useStore.setState({ seen });
   try {
@@ -58,12 +63,13 @@ function change(place: LatLon, to: (was: Seen) => Partial<Seen>) {
 }
 
 /** Radar read that something falls here, until then; 0: nothing does any more, and what was to have arrived by now is forgotten. */
-export const setOverhead = (place: LatLon, until: number) => change(place, ({ times }) => ({ until, times: until ? times : times.filter((at) => at > trueNow()) }));
+export const setOverhead = (place: LatLon, until: number) => change(place, ({ times }) => ({ until, times: until ? times : times.filter((at) => !gone(at)) }));
 
 /**
  * Daily's look at the times storms arrive here: one that is due counts for an hour. On a phone that was asleep, or with
  * Radar open, it's gone from the list by the next look, and has arrived too. `known`: the list could be had, so one that
- * isn't in it any more has turned away.
+ * isn't in it any more has turned away. `now`: at least when that list was made, or a slow clock takes one that has
+ * arrived for one that has turned away.
  */
 export const lookAtStorms = (place: LatLon, coming: readonly number[], now: number, known: boolean) =>
   change(place, ({ times }) => ({ times: [...new Set([...coming, ...times.filter((at) => !known || at - now < SOON_MS)])] }));
@@ -76,5 +82,8 @@ export const lookAtStorms = (place: LatLon, coming: readonly number[], now: numb
 export const useOverhead = (place: LatLon, now: number) =>
   useStore(({ seen }) => {
     const { until = 0, times = [] } = seen.find((s) => same(s.place, place)) ?? {};
-    return Math.max(0, ...[until, ...times.map((at) => at + HOUR_MS)].filter((end) => end > now));
+    // By a slow clock nothing is far off: the time is at least what the weather service's list says, and unknown without it.
+    const surely = surelyPast();
+    const atMost = clockIsSure() || surely !== null ? Math.max(now, Date.now() + (surely ?? -Infinity)) + AT_MOST_MS : Infinity;
+    return Math.max(0, ...[until, ...times.map((at) => at + HOUR_MS)].filter((end) => end > now && end < atMost));
   });
