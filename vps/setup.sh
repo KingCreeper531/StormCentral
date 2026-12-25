@@ -24,7 +24,11 @@ main() {
 REPO=https://github.com/KingCreeper531/StormCentral.git
 BRANCH=${STORMCENTRAL_BRANCH:-main}
 BASE=/opt/stormcentral
-SRC=$BASE/StormCentral
+# What root runs lies here, never under $BASE: that belongs to the web app's user, and whoever got into the app could put
+# something else in its place, or a program beside it where Node and npm look for one (they search all the folders above).
+SRC=/usr/local/lib/stormcentral-code
+# Where it was until December 2026.
+OLD_SRC=$BASE/StormCentral
 CONF=/etc/stormcentral
 SETTINGS=$CONF/setup.env
 SVC_USER=stormcentral
@@ -442,15 +446,7 @@ ufw --force enable >/dev/null
 
 # ── The code ────────────────────────────────────────────────────────────────
 id "$SVC_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir "$BASE" --shell /usr/sbin/nologin "$SVC_USER"
-# The web app's user may put things there (npm's cache, a database file), but not move or replace what is root's: root runs
-# scripts from $SRC. (The 1 in front: as in /tmp, only the owner of a thing can do that.)
-chown root:"$SVC_USER" "$BASE"
-chmod 1775 "$BASE"
-if [ -L "$SRC" ] || { [ -e "$SRC" ] && [ "$(stat -c %u "$SRC")" != 0 ]; }; then
-  warn "$SRC isn't root's. It's put aside as $SRC.aside and loaded anew."
-  rm -rf "$SRC.aside"
-  mv -T "$SRC" "$SRC.aside"
-fi
+chmod 755 "$BASE"
 say "Getting Storm Central ($BRANCH)"
 if [ -d "$SRC/.git" ]; then
   git -C "$SRC" fetch -q --depth 1 origin "$BRANCH"
@@ -468,6 +464,11 @@ if [ -n "$DOMAIN" ]; then
   [ -z "$there" ] && warn "$DOMAIN doesn't resolve yet. Add an A record for it pointing to $here; HTTPS starts working once it does."
   # What was added there by hand (.env.example has more settings) stays.
   tuning=$(grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' "$SRC/pro-server/.env" 2>/dev/null) || tuning=""
+  # From the old place only what the settings are for: the app's user can write there.
+  if [ ! -e "$SRC/pro-server/.env" ] && [ -f "$OLD_SRC/pro-server/.env" ]; then
+    names=$(grep -oE '\$\{[A-Z_]+' "$SRC/pro-server/docker-compose.yml" | tr -d '${' | grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)$' | sort -u | paste -sd '|')
+    tuning=$(grep -E "^($names)=" "$OLD_SRC/pro-server/.env") || tuning=""
+  fi
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
     # then serves plain HTTP on a local port only.
@@ -481,6 +482,8 @@ if [ -n "$DOMAIN" ]; then
 else
   warn "No domain: skipping the Pro data server."
 fi
+# (A Pro data server that isn't asked for any more may still run, with a file from there.)
+if [ -n "$DOMAIN" ] || [ ! -e "$OLD_SRC/pro-server/.env" ]; then rm -rf "$OLD_SRC"; fi
 
 # ── Web app ─────────────────────────────────────────────────────────────────
 if [ -n "$APP_DOMAIN" ]; then
@@ -834,8 +837,8 @@ if [ -n "$FC_FOR" ]; then
   # A user of its own, which can read none of the app's settings.
   id "$FC_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$FC_DATA" --shell /usr/sbin/nologin "$FC_USER"
   mkdir -p "$FC"
-  npm install --prefix "$FC" --no-audit --no-fund --silent @photostructure/tz-lookup@11.8.0
-  (cd "$SRC" && NODE_PATH=$FC/node_modules npx --yes esbuild@0.28.2 forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/serve.mjs" --log-level=warning)
+  npm install --prefix "$FC" --no-audit --no-fund --silent @photostructure/tz-lookup@11.8.0 esbuild@0.28.2
+  (cd "$SRC" && NODE_PATH=$FC/node_modules "$FC/node_modules/.bin/esbuild" forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/serve.mjs" --log-level=warning)
   forecast_unit() { # forecast_unit NAME "Description" "arguments" < what else goes under [Service]
     {
       cat <<EOF

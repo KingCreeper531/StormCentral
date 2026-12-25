@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -18,26 +18,42 @@ beforeEach(() => void (dir = mkdtempSync(path.join(tmpdir(), "setup-safe-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () => {
-  it("runs nothing of root's from a place that the web app's user could have changed", () => {
-    // Its folder is as /tmp: that user may put things there, and not move or replace root's.
-    expect(setup).toMatch(/^chown root:"\$SVC_USER" "\$BASE"\nchmod 1775 "\$BASE"$/m);
-    // What lies in the place of our code and isn't root's is put aside, a link too, and what that points to stays as it is.
-    const part = between('if [ -L "$SRC" ]', 'say "Getting');
-    const src = path.join(dir, "StormCentral");
-    mkdirSync(path.join(dir, "elsewhere"));
-    writeFileSync(path.join(dir, "elsewhere/file"), "");
-    symlinkSync(path.join(dir, "elsewhere"), src);
-    const run = () => bash(`warn() { echo "!! $*"; }\nstat() { echo "$OWNER"; }\n${part}`, { SRC: src, OWNER: "0" });
-    expect(run()).toMatchObject({ status: 0, stdout: expect.stringContaining("isn't root's") as string });
-    expect([existsSync(src), readdirSync(path.join(dir, "elsewhere"))]).toEqual([false, ["file"]]);
-    // Root's own stays, and so does nothing at all.
-    expect(run()).toMatchObject({ status: 0, stdout: "" });
-    mkdirSync(src);
-    expect(run()).toMatchObject({ status: 0, stdout: "" });
-    expect(existsSync(src)).toBe(true);
-    // The app's folder is that user's: root makes nothing there and gives nothing there away.
-    expect(setup).not.toMatch(/chown[^\n]*"\$BASE\/app/);
-    expect(setup).toContain('runuser -u "$SVC_USER" -- mkdir -p "$BASE/app"');
+  it("starts nothing as root whose path, or where it's looked for, goes through a folder the web app's user can write to", () => {
+    // All of $BASE is that user's: neither the code that root runs nor the programs beside it lie there.
+    const place = (name: string) => new RegExp(`^${name}=(\\S+)$`, "m").exec(setup)![1]!;
+    for (const name of ["SRC", "FC"]) expect(place(name), name).toMatch(/^\/usr\/local\/lib\/stormcentral-[a-z]+$/);
+    // What root does with $BASE itself: only these, which follow no link and run nothing.
+    const harmless = [
+      /^(# |BASE=|OLD_SRC=)/,
+      /^(User|WorkingDirectory|ConditionPathExists|EnvironmentFile|ExecStart)=/, // (all with User=)
+      /^for f in .*"\$BASE"\/\{stream,/, // taken away with rm -rf
+      /^rm -rf /,
+      /useradd .*--home-dir "\$BASE"/,
+      /^chmod 755 "\$BASE"$/,
+      /runuser -u "\$SVC_USER" -- [^&;|]*"\$BASE\/app/,
+    ];
+    const lines = setup.split("\n").map((l) => l.trim());
+    expect(lines.filter((l) => /\$\{?BASE\b/.test(l) && !harmless.some((h) => h.test(l)))).toEqual([]);
+    expect(lines.filter((l) => l.includes("$OLD_SRC") && !l.startsWith("#") && !/^(if|tuning=\$\(grep) /.test(l))).toEqual([]);
+    // npx looks for a program in every folder above the one it's in.
+    expect(lines.filter((l) => /\bnpx\b/.test(l) && !l.startsWith("#"))).toEqual([]);
+    expect(setup).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
+  });
+
+  it("takes the Pro data server's settings along from the old place, and nothing that Docker itself goes by", () => {
+    const [src, old] = [path.join(dir, "code"), path.join(dir, "old")];
+    for (const d of [src, old]) mkdirSync(path.join(d, "pro-server"), { recursive: true });
+    writeFileSync(path.join(src, "pro-server/docker-compose.yml"), readFileSync(path.resolve(import.meta.dirname, "../pro-server/docker-compose.yml")));
+    writeFileSync(path.join(old, "pro-server/.env"), "DOMAIN=old.test\nPRO_HTTP=1\nGOES_WIDTH=2000\nCOMPOSE_FILE=/tmp/mine.yml\nKEEP_FRAMES=6\n");
+    const part = `${between("  # What was added there by hand", "  systemctl enable --now docker")}\nfi\n${between("# (A Pro data server that isn't", "# ── Web app")}`;
+    const run = (domain = "pro.test") => bash(`if true; then\n${part}`, { SRC: src, OLD_SRC: old, DOMAIN: domain, APP_DOMAIN: "", PRO_LOCAL_PORT: "8081" });
+    const env = () => readFileSync(path.join(src, "pro-server/.env"), "utf8");
+    expect(run()).toMatchObject({ status: 0, stderr: "" });
+    expect([env(), existsSync(old)]).toEqual(["DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\n", false]);
+    // From then on its own, with whatever was added.
+    writeFileSync(path.join(src, "pro-server/.env"), `${env()}LIGHTNING=0\n`);
+    expect(run()).toMatchObject({ status: 0, stderr: "" });
+    expect(env()).toBe("DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\nLIGHTNING=0\n");
   });
 
   it("takes both of Cloudflare's lists or those of the last time, never half: visitors would be turned away", () => {
@@ -103,7 +119,7 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     const part = between("  # What was added there by hand", "  systemctl enable --now docker");
     mkdirSync(path.join(dir, "pro-server"));
     const file = path.join(dir, "pro-server/.env");
-    const run = (app: string) => (expect(bash(part, { SRC: dir, DOMAIN: "pro.test", APP_DOMAIN: app, PRO_LOCAL_PORT: "8081" }).status).toBe(0), readFileSync(file, "utf8"));
+    const run = (app: string) => (expect(bash(part, { SRC: dir, OLD_SRC: path.join(dir, "none"), DOMAIN: "pro.test", APP_DOMAIN: app, PRO_LOCAL_PORT: "8081" }).status).toBe(0), readFileSync(file, "utf8"));
     expect(run("")).toBe("DOMAIN=pro.test\n");
     writeFileSync(file, "DOMAIN=old.test\n# Less memory\nGOES_WIDTH=2000\n");
     expect(run("")).toBe("DOMAIN=pro.test\n# Less memory\nGOES_WIDTH=2000\n");

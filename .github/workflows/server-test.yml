@@ -78,6 +78,8 @@ jobs:
           printf '[Service]\nNice=10\n' | sudo tee $units/ollama.service.d/stormcentral.conf > /dev/null
           echo YT_STREAM_KEY=ci-dummy-key | sudo tee /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env > /dev/null
           printf 'YT_STREAM_KEY=ci-dummy-key\nAI=yes\n' | sudo tee -a /etc/stormcentral/setup.env > /dev/null
+          # Root's code lay among the app user's files.
+          sudo mkdir -p /opt/stormcentral/StormCentral/vps
           sudo -u stormcentral mkdir /tmp/org.chromium.Chromium.old123 /tmp/playwright-artifacts-old123
           sudo systemctl daemon-reload
           sudo systemctl enable --now stormcentral-stream stormcentral-stream-vertical stormcentral-stream-restart.timer ollama
@@ -93,7 +95,7 @@ jobs:
           grep -q 'The live stream is gone from this server' /tmp/again.txt
           grep -q '^Now running' /tmp/again.txt
           test -z "$(systemctl list-unit-files --no-legend 'stormcentral-stream*'; systemctl list-units --all --no-legend 'stormcentral-stream*')"
-          for f in /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env /opt/stormcentral/stream /opt/stormcentral/browsers \
+          for f in /opt/stormcentral/StormCentral /etc/stormcentral/stream.env /etc/stormcentral/stream-vertical.env /opt/stormcentral/stream /opt/stormcentral/browsers \
             /tmp/org.chromium.Chromium.old123 /tmp/playwright-artifacts-old123 $units/ollama.service.d; do sudo test ! -e "$f"; done
           test "$(systemctl is-enabled ollama) $(systemctl is-active ollama)" = "disabled inactive"
           sudo grep -x APP_DOMAIN=app.test /etc/stormcentral/setup.env
@@ -217,8 +219,10 @@ jobs:
           as rm $app/mosaic.mjs.new $app/places && as mv $app/places.away $app/places
           sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
           curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | grep -q '"ok":true'
-          # Nor can it put something else in the place of the code that the setup runs as root.
-          if as mv /opt/stormcentral/StormCentral /opt/stormcentral/mine; then echo "::error::The app's user can replace root's code"; exit 1; fi
+          # Nor can it put anything beside the code that the setup runs as root, in it or in a folder above it.
+          for d in $(find /usr/local/lib/stormcentral-code -type d -not -path '*/.git/*') /usr/local/lib /usr/local /usr /; do
+            if as test -w "$d"; then echo "::error::The app's user can write to $d"; exit 1; fi
+          done
       - name: Our own radar map stays off after the command that the setup prints for that
         run: |
           # Off for good, not until the next look for updates. (With the lock taken, that look ends at once, as when there's nothing new.)
