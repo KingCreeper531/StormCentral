@@ -119,12 +119,15 @@ export const realOnes = (asked: readonly { place: CheckedPlace; answer: Answer |
     .sort((a, b) => moreSerious(b.alert, a.alert) || Number(b.place.selected) - Number(a.place.selected));
 
 /**
- * What the practice's own bar says after a real warning's screen was closed. `told`: the id of the warning in the page's
- * red bar, which knows only the selected place. That one isn't said a second time, as if there were two: then it's the
- * most serious other one at a saved place, if there is any.
+ * What the page goes on saying after a real warning's screen was closed: the most serious one here and the most serious
+ * one at a saved place, the one from the screen (`real`) first. `told`: the id of the warning in the page's own red bar,
+ * which knows only the selected place, and only red ones. That one isn't said a second time, as if there were two.
  */
-export const barFor = (real: RealWarning, elsewhere: readonly RealWarning[], told: string | null): RealWarning | null =>
-  real.place.selected && real.alert.id === told ? (elsewhere.find((w) => w.alert.id !== told) ?? null) : real;
+export function barsFor(real: RealWarning, counted: readonly RealWarning[], told: string | null): RealWarning[] {
+  const at = (selected: boolean) => (real.place.selected === selected ? real : counted.find((w) => w.place.selected === selected && w.alert.id !== real.alert.id));
+  const other = at(!real.place.selected);
+  return [real, ...(other ? [other] : [])].filter((w) => w.alert.id !== told);
+}
 
 export function checkReal(
   asked: readonly { place: CheckedPlace; answer: Answer | undefined }[],

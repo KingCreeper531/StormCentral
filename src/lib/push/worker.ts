@@ -8,6 +8,7 @@ import { addWords } from "../i18n/core";
 import { LIB } from "../i18n/es/lib";
 import { NOTIFY } from "../i18n/es/notify";
 import { PUSH } from "../i18n/es/push";
+import { sayTold } from "../warning-told";
 import { register, registrationOf } from "./registration";
 import { closeOld, showingIn, showNote } from "./show";
 import { inTurn, pushStore, type PushState } from "./store";
@@ -77,6 +78,8 @@ async function renew(subscription: PushSubscription | null, always = false) {
 }
 
 self.addEventListener("push", (event) => {
+  // Every one ends in a notification, and an open page may take seconds to ask.
+  sayTold();
   let json: string | undefined;
   try {
     json = event.data?.text();

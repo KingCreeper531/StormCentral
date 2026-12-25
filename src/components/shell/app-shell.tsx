@@ -132,7 +132,7 @@ function useAsksPlace(): boolean {
 export function AppShell() {
   // First: a layer's link is behind the #, which the next one doesn't keep.
   useLayerLink();
-  useUrlSync();
+  useUrlSync(LINKED);
   useMapStyleLink();
   useSettingsSync();
   useBootBroadcast();

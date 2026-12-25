@@ -5,11 +5,12 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
-import { trackingRows, type Speaking } from "@/lib/opening";
-import { stormMarks, trackLines } from "@/lib/opening-tracks";
-import { incomingStorms } from "@/lib/storm-eta";
+import { openingState, trackingRows, type Speaking } from "@/lib/opening";
+import { saidByLead, stormMarks, trackLines } from "@/lib/opening-tracks";
+import { incomingStorms, turningStorms } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_RADAR, useAppStore } from "@/store/app-store";
+import { StormLead } from "./notes";
 import { StormTracking } from "./storm-tracking";
 
 /** No official warning at any storm. */
@@ -51,6 +52,45 @@ describe("storm tracking next to a map", () => {
       expect(page(tvs)).toContain("Follow official warnings.");
       expect(page(tvs, {}, "es")).toContain("Rotación detectada por el radar.");
       expect(page(tvs, {}, "es").match(/[^.>]*tornado[^.<]*/gi)!.map((x) => x.trim())).toEqual(["La mayoría de las tormentas así no producen un tornado", "Si un aviso de tornado cubre tu lugar, refúgiate de inmediato"]);
+    }
+  });
+});
+
+describe("a storm that turns but leads the page only for its rain or hail", () => {
+  const cell = (id: string, km: number, more: Partial<StormCell>) =>
+    ({ id: `GLD-${id}`, radar: "GLD", stormId: id, time: "2019-05-17T22:36:00Z", tvs: null, meso: 8, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 52, topKft: 20, motion: { fromDeg: 225, speedKt: 40 }, ...destination(PLACE, 225, km), ...more }) as unknown as StormCell;
+  const draw = (cells: StormCell[], warned = NONE) => {
+    const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
+    const [storms, turning] = [incomingStorms(cells, PLACE, NOW, warned), turningStorms(cells, PLACE, NOW, warned)];
+    const opening = openingState({ place: PLACE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
+    const tracks = trackLines(trackingRows(storms, [], PLACE, say, turning, opening), PLACE, say);
+    const model = { opening, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, trackStatus: "ready", place: PLACE, say } as unknown as Parameters<typeof StormLead>[0]["model"];
+    const text = (html: string) => html.replace(/<!-- -->/g, "").replaceAll("&#x27;", "'").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    return { opening, tracks, lead: (size: "full" | "bar") => text(renderToString(createElement(StormLead, { model, size }))), list: text(renderToString(createElement(StormTracking, { model }))) };
+  };
+  const TURNS = "The radar sees it spinning.", CALM = "Most storms like it don't make a tornado.", ACT = "If a tornado warning covers you, take cover at once.";
+
+  it("loses nothing its own line told: the heading's text has it, in the phone's bar over the radar too", () => {
+    for (const more of [{}, { maxDbz: 54 }, { maxHailIn: 1, severeHailProb: 40, maxDbz: 48 }, { tvs: "TVS" as const, maxHailIn: 1, severeHailProb: 40, maxDbz: 48 }]) {
+      const { opening, tracks, lead, list } = draw([cell("N1", 30, more)]);
+      expect([opening.kind, saidByLead(opening, tracks), list]).toEqual(["storm", true, ""]);
+      expect(opening.storm!.title).not.toContain("Rotating");
+      for (const size of ["full", "bar"] as const) expect(lead(size)).toContain(`${TURNS} ${CALM}`);
+      expect(lead("full")).toContain(ACT);
+    }
+  });
+  it("says it once, over the list, when others are on their way", () => {
+    const { lead, list } = draw([cell("N1", 30, {}), cell("N2", 45, { meso: null, maxDbz: 60 })]);
+    expect(lead("bar")).toContain(TURNS);
+    expect(list).not.toContain(TURNS);
+    expect(list).toContain(ACT);
+    expect(list).not.toContain("Rotating storm");
+  });
+  it("is spoken of without the calm half where nobody knows of the warnings", () => {
+    const { lead } = draw([cell("N1", 30, {})], { inside: () => false, clear: () => false });
+    for (const size of ["full", "bar"] as const) {
+      expect(lead(size)).toContain(TURNS);
+      expect(lead(size)).not.toContain(CALM);
     }
   });
 });

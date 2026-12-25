@@ -15,6 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
+import { useExampleTitle } from "../shell/place-header";
 import { HANDLE, Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
 import { HazardSwatch, type RankedAlert } from "./alert-list";
 import { useLoop } from "./loop-context";
@@ -91,7 +92,6 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     [peekRef],
   );
   const showDetail = detail && !tabsInFront;
-  const storms = stormsLead(d, opening, detail);
   const peek = (
     <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
@@ -128,8 +128,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       peekHeight={(peekH || PEEK_LINE) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
-      // With the storm times the sheet rests 7 px under the time bar's slider, which keeps its whole height.
-      handleReach={detent === "peek" && storms && !barCovered ? 6 : undefined}
+      // At rest the time bar ends close above: its slider keeps its whole height, and the word "Now" can be pressed.
+      handleReach={detent === "peek" && !barCovered ? 6 : undefined}
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
@@ -157,12 +157,13 @@ const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
   const fmt = useFormat();
-  const { ranked, warningsFailed, national } = d.alerts;
+  const { ranked, warningsFailed, warningsOld, national } = d.alerts;
+  const example = useExampleTitle();
   const where = (r: RankedAlert) => {
     // The peek has one line: of one that hasn't begun, when it does.
     const begins = startsAt(r.alert, d.now);
     const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
-    return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
+    return r.inside ? (example ? t("Over {place}, {when}", { place: d.placeName, when }) : t("Over your location, {when}", { when })) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
@@ -190,11 +191,12 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
+  else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
   else if ((notice?.about === "uncovered" || notice?.about === "partial") && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
-  else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
+  else if (!national.data || warningsOld || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
   // Nor from an archive that stands in for the NWS's list.
   else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };

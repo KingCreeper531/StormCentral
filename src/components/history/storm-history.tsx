@@ -1,5 +1,6 @@
 "use client";
 
+import { searchState } from "@/lib/none";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
 import Link from "@/components/ui/link";
@@ -12,7 +13,7 @@ import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
-import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/storm-parse";
+import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
@@ -209,8 +210,9 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
       lon: r.lon,
     })),
   ];
-  const searching = term.length >= 2 && (places.isLoading || (addressQuery && addresses.isLoading));
-  const found = !editing || term.length < 2 || searching ? null : choices.length ? t.plural(choices.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
+  const state = searchState([places, ...(addressQuery ? [{ ...addresses, data: addresses.data?.matches }] : [])]);
+  const [searching, lost] = [term.length >= 2 && state === "waits", state === "failed"];
+  const found = !editing || term.length < 2 || searching ? null : choices.length ? t.plural(choices.length, "{n} place found", "{n} places found") : lost ? t("The search didn't work just now. Check your connection and try again.") : t("No places match “{term}”.", { term });
   const validDate = /^\d{4}-\d\d-\d\d$/.test(date) && date >= FIRST_DATE && !!max && date <= max;
 
   const submit = (e: React.FormEvent) => {
@@ -233,10 +235,10 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                 type="button"
                 aria-labelledby="history-place-label history-place"
                 onClick={() => setEditing(true)}
-                className="flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong pointer-coarse:h-11"
+                className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong max-[17rem]:flex-wrap max-[17rem]:py-2 pointer-coarse:min-h-11"
               >
                 <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{place.label}</span>
+                <span className="min-w-0 flex-1 truncate max-[17rem]:flex-auto max-[17rem]:whitespace-normal">{place.label}</span>
                 <span className="shrink-0 note">{t("Change")}</span>
               </button>
             ) : (
@@ -273,7 +275,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                 )}
                 {!searching && choices.length === 0 && (
                   <li className="px-3 py-2 note">
-                    {t("No places match “{term}”.", { term })} {addressQuery ? null : t("For a street address, start with the house number.")}
+                    {found} {addressQuery || lost ? null : t("For a street address, start with the house number.")}
                   </li>
                 )}
                 {choices.map((c) => (

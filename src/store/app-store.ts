@@ -23,7 +23,7 @@ import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
-import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
+import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/fields";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 export interface AppLocation extends LatLon {
@@ -435,7 +435,7 @@ export const useAppStore = create<AppState>()(
       skipHydration: true,
       partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
-      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings }),
+      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings, placeAsked: saved.placeAsked ?? choseTheirPlace(saved.location) }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {

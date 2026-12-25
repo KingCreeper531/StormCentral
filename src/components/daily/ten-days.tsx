@@ -52,7 +52,7 @@ export function TenDays({ f, now, stern, warned, className }: { f: Forecast; now
 
   return (
     <div className={cn("@container", className)}>
-      <ul {...warm} onKeyDown={(e) => e.key === "Escape" && setOpen(null)} className="grid grid-cols-[minmax(max-content,3.5rem)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
+      <ul {...warm} onKeyDown={(e) => e.key === "Escape" && setOpen(null)} className="grid grid-cols-[minmax(max-content,3.5rem)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] @max-[10rem]:grid-cols-[max-content_auto_max-content_max-content_0_max-content] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
         {days.map((i, k) => {
           const lo = f.daily.tMin[i] ?? null;
           const hi = f.daily.tMax[i] ?? null;
@@ -62,7 +62,7 @@ export function TenDays({ f, now, stern, warned, className }: { f: Forecast; now
             <li
               key={i}
               className={cn(
-                "group col-span-full grid min-w-0 grid-cols-subgrid border-t border-line text-[0.96875rem] first:border-t-0",
+                "group col-span-full grid min-w-0 grid-cols-subgrid border-t border-line text-[0.96875rem] @max-[10rem]:text-[0.875rem] first:border-t-0",
                 "@[38rem]:col-span-1 @[38rem]:flex @[38rem]:border-l @[38rem]:text-[0.90625rem] @[38rem]:nth-[-n+5]:border-t-0 @[38rem]:nth-[5n+1]:border-l-0",
                 "@[79rem]:border-t-0 @[79rem]:nth-6:border-l",
               )}
@@ -78,9 +78,9 @@ export function TenDays({ f, now, stern, warned, className }: { f: Forecast; now
                   TAP,
                 )}
               >
-                <span className="whitespace-nowrap text-[0.96875rem] font-semibold text-ink @[38rem]:order-1 @[38rem]:text-[0.9375rem]">{k === 0 ? t("Today") : dayFmt.format(middayOf(f.daily.time[i]!))}</span>
+                <span className="whitespace-nowrap font-semibold text-ink @[38rem]:order-1 @[38rem]:text-[0.9375rem]">{k === 0 ? t("Today") : dayFmt.format(middayOf(f.daily.time[i]!))}</span>
                 <SkyIcon name={iconName(f.daily.code[i], true)} stern={stern} size={40} animated={false} label={t(skyName(f.daily.code[i]))} className="-ml-0.5 w-[min(2.25rem,10.5cqi)] shrink-0 max-w-none @[38rem]:order-3 @[38rem]:w-[2.25rem] @[38rem]:-mr-1 @[38rem]:ml-auto" />
-                <span className="text-[0.84375rem] font-semibold text-(--rain-text) tabular @[38rem]:order-2 @[38rem]:text-[0.8125rem]">
+                <span className="text-[0.84375rem] font-semibold text-(--rain-text) tabular @max-[10rem]:text-[0.75rem] @[38rem]:order-2 @[38rem]:text-[0.8125rem]">
                   {pop >= SOME_CHANCE ? (
                     <>
                       {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>

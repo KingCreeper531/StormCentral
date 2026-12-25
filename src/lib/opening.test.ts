@@ -296,7 +296,7 @@ describe("storms in words", () => {
   it("says when it arrives, where it is, and that it's our estimate", () => {
     const w = arrivingWords(core[0]!, NORMAN, say);
     expect(plain(w.title)).toBe("Rain and hail about 7:48 PM");
-    expect(plain(w.detail)).toBe("In 13 min, 7 mi west now. Our estimate from radar.");
+    expect(plain(w.detail)).toBe("7 mi west now, arrives in 13 min. Our estimate from radar.");
     expect(w.note).toBe("Follow official warnings.");
     expect(plain(arrivingWords(rotating[0]!, NORMAN, say).title)).toMatch(/^Rotating storm about 8:/);
     expect(plain(arrivingWords(strong[0]!, NORMAN, say).title)).toMatch(/^Strong storm about 7:/);
@@ -304,21 +304,21 @@ describe("storms in words", () => {
   it("counts on from the answer, not from when it was made", () => {
     const later = arrivingWords(core[0]!, NORMAN, { ...say, now: NOW + 5 * MIN });
     expect(plain(later.title)).toBe("Rain and hail about 7:48 PM");
-    expect(plain(later.detail)).toMatch(/^In 8 min, 4\.\d mi west now\./);
+    expect(plain(later.detail)).toMatch(/^4\.\d mi west now, arrives in 8 min\./);
     expect(arrivingWords(core[0]!, NORMAN, { ...say, now: core[0]!.arrivesAt }).detail).toBe("Arriving now. Our estimate from radar.");
   });
   it("works in Spanish, km and on a 24-hour clock", () => {
     setTimePrefs({ clock: "24" });
     const w = arrivingWords(core[0]!, NORMAN, { ...metric, t: es });
-    expect(w.title).toBe("Lluvia y granizo cerca de las 19:48");
-    expect(plain(w.detail)).toBe("En 13 min, ahora a 11 km al oeste. Estimación nuestra según el radar.");
+    expect(w.title).toBe("Lluvia y granizo a eso de las 19:48");
+    expect(plain(w.detail)).toBe("Está a 11 km al oeste y llega en 13 min. Estimación nuestra según el radar.");
   });
   it("tells how close a passing storm comes and on which side", () => {
     const w = passingWords(passing[0]!, NORMAN, say);
     // Its time isn't when a storm gets here: the sentence about the radar leaves it alone.
     expect(w.passes).toBe(true);
     expect(plain(w.title)).toMatch(/^Rotating storm passes 7 mi south about 7:5\d PM$/);
-    expect(plain(w.detail)).toMatch(/^Closest in \d+ min, 12 mi southwest now\. Our estimate from radar\.$/);
+    expect(plain(w.detail)).toMatch(/^12 mi southwest now, closest in \d+ min\. Our estimate from radar\.$/);
     expect(passingWords(passing[0]!, NORMAN, { ...say, now: passing[0]!.passesAt }).detail).toBe("Closest now. Our estimate from radar.");
   });
   it("lists every storm to come, soonest first, and lets go of the ones that came", () => {
@@ -357,8 +357,8 @@ describe("storms in words", () => {
     const spoken = { ...say, t: es };
     const rows = trackingRows(core, passing, NORMAN, spoken);
     const all = [arrivingWords(core[0]!, NORMAN, spoken), passingWords(passing[0]!, NORMAN, spoken), ...rows].map((x) => plain(`${x.title}. ${x.detail}`)).join(" ");
-    expect(all).toContain("pasa a 7 mi al sur cerca de las 7:5");
-    expect(all).toContain("ahora a 12 mi al suroeste");
+    expect(all).toContain("pasa a 7 mi al sur a eso de las 7:5");
+    expect(all).toContain("Está a 12 mi al suroeste");
     expect(all).toContain("La rotación pasa al sur de aquí");
     expect(all).not.toMatch(/hacia/);
   });
@@ -401,7 +401,7 @@ describe("openingState", () => {
   });
 
   it("says of a warning from before the device slept when it was checked, while that's asked for again", () => {
-    const before = { checkedAt: NOW - 3 * MIN, slept: true };
+    const before = { checkedAt: NOW - 3 * MIN, old: true };
     const o = open({ local: [tornado], ...before });
     expect(o.kind).toBe("red");
     expect(plain(o.stale)).toBe("Last checked 7:32 PM, 3 min ago. There may be a newer warning we can't see.");
@@ -486,10 +486,10 @@ describe("openingState", () => {
     const around = (west: number, east: number) => ({ type: "Polygon" as const, coordinates: [[[west, 35], [east, 35], [east, 35.4], [west, 35.4], [west, 35]]] });
     const coming = alert("Tornado Warning", { geometry: around(-97.9, -97.5), motion });
     const o = open({ national: [coming], storms: core });
-    expect(plain(o.storm!.detail)).toBe("In 13 min, 7 mi west now. Our estimate from radar.");
+    expect(plain(o.storm!.detail)).toBe("7 mi west now, arrives in 13 min. Our estimate from radar.");
     expect(o.storm!.at).toBe(trackingRows(core, undefined, NORMAN, say)[0]!.at);
     // Going by, as the list says then.
-    expect(plain(open({ national: [{ ...coming, geometry: around(-98, -97.5) }], passing }).storm!.detail)).toMatch(/^Closest in \d+ min, 12 mi southwest now\./);
+    expect(plain(open({ national: [{ ...coming, geometry: around(-98, -97.5) }], passing }).storm!.detail)).toMatch(/^12 mi southwest now, closest in \d+ min\./);
     // Another storm's time isn't this one's.
     expect(open({ national: [{ ...coming, geometry: ELSEWHERE }], storms: core }).storm!.detail).toMatch(/^Arrival in about \d+ min\. Our estimate from the storm's motion/);
   });
@@ -669,5 +669,46 @@ describe("a tornado warning and a flash flood warning at once", () => {
     expect(lead([tor("OBSERVED"), flood()], s).both).toEqual({ text: "Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.", short: "Piso más bajo que siga seco, lejos de ventanas." });
     expect(plain(whatToDo(tor(), [flood()], s).both!.line)).toMatch(/^También vigente: Aviso de inundación repentina hasta las 8:00 p\. m\.$/);
     expect(whatToDo(tor(), [flood()], s).steps.map((x) => x.title + x.text).join(" ")).not.toMatch(/\b(the|floor|water|shelter)\b/);
+  });
+});
+
+describe("the example: a place nobody chose", () => {
+  const watch = alert("Tornado Watch");
+  it("says nothing of warnings on a quiet day, whatever is known of them", () => {
+    for (const o of [open({ example: true }), open({ example: true, unknown: true }), open({ example: true, partial: true })])
+      expect(o).toMatchObject({ kind: "quiet", noWarnings: null, notice: null, stale: null, warning: null, example: "Norman, OK" });
+    expect(open({ example: true, checkedAt: 0 })).toMatchObject({ kind: "checking", notice: null, calm: false });
+    expect(open({ example: true }).calm).toBe(true);
+    expect(open({ example: true, unknown: true }).calm).toBe(false);
+  });
+  it("never leads with its warning: a plain row that says where", () => {
+    const o = open({ example: true, local: [tornado, watch] });
+    expect(o).toMatchObject({ kind: "quiet", calm: false, warning: null, storm: null });
+    expect(o.rows.map((r) => [r.name, r.level])).toEqual([["Norman, OK: Tornado Warning", null], ["Norman, OK: Tornado Watch", null]]);
+  });
+  it("isn't calm with a storm on its way or going by, which isn't shown", () => {
+    for (const near of [{ storms: core }, { passing }, { turning: passing }]) expect(open({ example: true, ...near })).toMatchObject({ kind: "quiet", calm: false, storm: null });
+    expect(open({ example: true, storms: core }).unled).toEqual(open({ storms: core }).storm);
+    expect(open({ storms: core }).unled).toBeNull();
+  });
+  it("is the reader's own as soon as they choose it", () => {
+    expect(open({ local: [tornado] })).toMatchObject({ kind: "red", example: null });
+    expect(open().noWarnings?.title).toBe("No warnings for Norman");
+  });
+});
+
+describe("a tornado warning for those who aren't in a building", () => {
+  const words = (a: WeatherAlert, local = [a], s = say) => open({ local }, s).warning!;
+  it("says where to go from a mobile home or outdoors, beside the agency's words for buildings", () => {
+    expect(words(tornado).outside).toBe("In a mobile home or outdoors: go to the closest sturdy building.");
+    expect(words(tornado, [tornado], { ...say, t: es }).outside).toMatch(/^En una casa móvil o al aire libre: /);
+  });
+  it("sends nobody to a low spot when it floods too", () => {
+    expect(words(tornado, [tornado, alert("Flash Flood Warning")]).outside).toMatch(/that isn't in a low spot\.$/);
+  });
+  it("isn't said twice, nor for other warnings", () => {
+    expect(words(alert("Tornado Warning", { instruction: "If you are in a mobile home or outdoors, move to the closest substantial shelter now." })).outside).toBeNull();
+    expect(words(alert("Severe Thunderstorm Warning")).outside).toBeNull();
+    expect(words(alert("Extreme Wind Warning")).outside).toBeNull();
   });
 });

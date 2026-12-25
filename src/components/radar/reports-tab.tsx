@@ -5,7 +5,7 @@ import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { CATEGORIES } from "@/lib/community";
-import { placeName as stormPlace } from "@/lib/feeds/storm-parse";
+import { placeName as stormPlace } from "@/lib/feeds/report-words";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS, officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
@@ -17,6 +17,7 @@ import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
+import { useWhyNoAnswer } from "./waits";
 
 /** How many the list shows; the newest are what matters while a storm is on. */
 const SHOWN = 40;
@@ -64,20 +65,23 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
   const { layers, nearby, archived } = d;
   const official = layers.showStormReports;
   const spotters = layers.showReports && COMMUNITY_ENABLED;
-  const waiting = (official && d.lsr.isLoading) || (spotters && d.nearPosts.isLoading);
-  const failed = (official && !!d.lsr.error) || (spotters && !!d.nearPosts.error);
+  const waiting = (official && !d.none.lsr) || (spotters && !d.none.posts);
+  const [whyOfficial, whyPosts] = [useWhyNoAnswer(d.lsr), useWhyNoAnswer(d.nearPosts)];
+  const noOfficial = official && (d.none.lsr ? d.lsr.error : whyOfficial);
+  const noPosts = spotters && (d.none.posts ? d.nearPosts.error : whyPosts);
+  const failed = !!noOfficial || !!noPosts;
   const pick = (r: NearbyReport) => (r.kind === "lsr" ? onFocus("lsr", r.id, r.report.lon, r.report.lat) : onFocus("post", r.id, r.post.lon, r.post.lat));
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
   return (
     <div className="pt-1">
-      {official && !!d.lsr.error && (
+      {!!noOfficial && (
         <div className="px-4 pt-2 pb-1 md:px-6">
-          <ErrorNote error={d.lsr.error} what="the NWS storm reports" />
+          <ErrorNote error={noOfficial} what="the NWS storm reports" />
         </div>
       )}
-      {spotters && !!d.nearPosts.error && (
+      {!!noPosts && (
         <div className="px-4 pt-2 pb-1 md:px-6">
-          <ErrorNote error={d.nearPosts.error} what="the spotter posts" />
+          <ErrorNote error={noPosts} what="the spotter posts" />
         </div>
       )}
       {nearby.length > 0 ? (
@@ -86,7 +90,7 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
             <Row key={`${r.kind}-${r.id}`} item={r} now={d.now} timeZone={d.timeZone} selected={selection?.kind === r.kind && selection.id === r.id} onSelect={pick} />
           ))}
         </ul>
-      ) : waiting ? (
+      ) : waiting && !failed ? (
         <div role="status" className="space-y-3 px-4 py-3 md:px-6">
           <span className="sr-only">{t("Loading reports")}</span>
           {[0, 1, 2].map((i) => (

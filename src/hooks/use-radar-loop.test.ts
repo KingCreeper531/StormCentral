@@ -10,18 +10,20 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null, without: [] as string[] } }));
+const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
 vi.mock("./queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
-  let times: object | null = null;
-  return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times ??= { data: { times: world.times }, isError: false, isSuccess: true, errorUpdateCount: 0, refetch: () => {} }) };
+  // The same object until something about it changes, as React Query has it.
+  const times: Record<string, object> = {};
+  const asked = () => ({ data: { times: world.times }, isError: world.renewal === "failed", isSuccess: world.renewal === "ok", errorUpdateCount: world.renewal === "failed" ? 1 : 0, refetch: () => {} });
+  return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times[world.renewal] ??= asked()) };
 });
 vi.mock("./use-nowcast", () => ({ useNowcast: () => world.estimate, viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
 vi.mock("./use-mosaic-areas", () => {
   const [areas, beside] = [{ area: "conus", seen: true, others: [], abroad: [], lower48: true, canada: false }, { beside: [], missing: [] }];
   return { useMosaicAreas: () => areas, useBeside: () => beside };
 });
-vi.mock("./use-now", () => ({ useNow: () => 0 }));
+vi.mock("./use-now", () => ({ useNow: () => world.now }));
 vi.mock("./use-online", () => ({ useOnline: () => true }));
 vi.mock("@/lib/radar/noaa", async (real) => ({ ...(await real<object>()), noaaTilesUsable: async () => true }));
 
@@ -47,8 +49,9 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
+  Object.assign(world, { now: 0, renewal: "ok" });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
-  world.estimate = { ...world.estimate, frames: [], coming: true };
+  world.estimate = { ...world.estimate, frames: [], coming: true, gap: null };
   const el = barePage();
   const { createRoot } = await import("react-dom/client");
   root = createRoot(el);
@@ -114,4 +117,39 @@ it("shows the newest scan when it's paused on an estimate that is taken away", a
   await draw();
   expect(at().time).toBe(NOW);
   expect(at().forecast).toBeFalsy();
+});
+
+it("keeps the scans it knows of when their list can't be renewed, until the newest is 15 minutes old: NOAA still has the pictures", async () => {
+  Object.assign(world, { now: NOW + 14 * MIN, renewal: "failed" });
+  await draw();
+  expect(loop.source).toBe("noaa");
+  expect(loop.drawn.frames.filter((f) => !f.forecast).at(-1)!.time).toBe(NOW);
+  world.now = NOW + 16 * MIN;
+  await draw();
+  expect(loop.source).toBe("iem");
+});
+
+it("calls the next hour dry only by a recent scan, not by one from before the device slept", async () => {
+  const says = async (gap: string, minutes: number) => {
+    world.now = NOW + minutes * MIN;
+    world.estimate = { ...world.estimate, frames: [], coming: false, gap };
+    await draw();
+    return loop.gap;
+  };
+  await status(() => true);
+  expect([await says("dry", 19), await says("few", 19)]).toEqual(["dry", "few"]);
+  expect([await says("dry", 180), await says("few", 180), await says("none", 180)]).toEqual(["failed", "failed", "none"]);
+});
+
+it("takes an estimate of rain away with its scan's age: its times are over", async () => {
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  world.now = NOW + 19 * MIN;
+  await draw();
+  await status(() => true);
+  expect(loop.frames.some((f) => f.nowcast)).toBe(true);
+  expect(loop.gap).toBeNull();
+  world.now = NOW + 21 * MIN;
+  await draw();
+  expect(loop.frames.some((f) => f.nowcast)).toBe(false);
+  expect(loop.gap).toBe("failed");
 });

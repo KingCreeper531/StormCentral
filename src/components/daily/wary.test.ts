@@ -9,6 +9,7 @@ import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { setClock } from "@/lib/feeds/true-time";
+import type { IncomingStorm } from "@/lib/storm-eta";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { Doubt } from "./doubt";
 import { QuietFacts, QuietHero } from "./now";
@@ -19,6 +20,10 @@ import { doubt, wary } from "./stage";
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
 vi.mock("./sky-icon", () => ({ SkyIcon: ({ name }: { name: string }) => `icon ${name}` }));
+
+// The place the store starts with stands for one the reader chose, unless a test says otherwise.
+const place = vi.hoisted(() => ({ example: false }));
+vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example }));
 
 const NOW = Date.parse("2026-12-24T20:00:00Z");
 const TORONTO = { ...DEFAULT_LOCATION, name: "Toronto", lat: 43.65, lon: -79.38 };
@@ -34,15 +39,16 @@ afterEach(() => {
 });
 
 /** What the page makes of these answers about the place's warnings. */
-function model(answer?: object, { at = DEFAULT_LOCATION, canada }: { at?: typeof DEFAULT_LOCATION; canada?: WeatherAlert[] } = {}): OpeningModel {
+function model(answer?: object, { at = DEFAULT_LOCATION, canada, storms }: { at?: typeof DEFAULT_LOCATION; canada?: WeatherAlert[]; storms?: Partial<IncomingStorm>[] } = {}): OpeningModel {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   setClock(0, true);
   useAppStore.getInitialState().location = at;
   const client = new QueryClient();
   if (answer) client.setQueryData(qk.localAlerts(at), { updated: new Date(NOW).toISOString(), ...answer });
   if (canada) client.setQueryData(["hazards", "eccc"], { alerts: canada, failed: [], updated: new Date(NOW).toISOString() });
+  if (storms) client.setQueryData(["stormEta", Math.round(at.lat * 100) / 100, Math.round(at.lon * 100) / 100], { storms, updated: new Date(NOW).toISOString() });
   let m: OpeningModel | undefined;
-  const Page = () => ((m = useOpening({ estimate: false })), null);
+  const Page = () => ((m = useOpening({ estimate: !!storms })), null);
   renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
   return m!;
 }
@@ -56,6 +62,18 @@ it("says how hard it rains only when the place's warnings are known, and none is
 it("no answer yet, or one with the storm warnings only, isn't no warning", () => {
   expect(wary(model())).toBe(true);
   expect(wary(model({ alerts: [], partial: true }))).toBe(true);
+});
+
+it("at the example's place its warnings count the same, though none leads", () => {
+  place.example = true;
+  const warned = model({ alerts: [alert("Tornado Warning")] });
+  expect(warned.opening.warning).toBeNull();
+  expect([doubt(warned), wary(warned)]).toEqual([Date.parse("2026-12-25T06:00:00Z"), true]);
+  const quiet = model({ alerts: [] });
+  expect([doubt(quiet), wary(quiet)]).toEqual([null, false]);
+  expect(wary(model())).toBe(true);
+  expect(wary(model({ alerts: [], partial: true }))).toBe(true);
+  place.example = false;
 });
 
 it("in Canada its own weather service's list counts", () => {
@@ -150,6 +168,24 @@ describe("a danger on the page that doesn't lead it", () => {
       expect(page(quiet())).toContain("icon clear-day");
       expect(page(model({ alerts: [alert("Special Weather Statement", { headline: "Patchy dense fog tonight" })] }))).toMatch(DRY[lang]);
     }
+  });
+
+  it("is one at the example's place too, where the storm isn't shown", () => {
+    const storm = { id: "a", arrivesAt: NOW + 12 * 60_000, level: 2, lat: 35.2, lon: -97.7, headingDeg: 90, speedKt: 40, maxHailIn: 1, tvs: null } as const;
+    for (const example of [false, true]) {
+      place.example = example;
+      const m = model({ alerts: [] }, { storms: [storm] });
+      expect([m.opening.kind, m.tracks.length, m.marks.length], String(example)).toEqual(example ? ["quiet", 0, 0] : ["storm", 1, 1]);
+      expect([doubt(m), wary(m), m.tone], String(example)).toEqual([NOW + 72 * 60_000, true, "frame"]);
+      for (const lang of ["en", "es"] as const) {
+        shown.lang = lang;
+        expect(page(m), `${example}, ${lang}`).not.toMatch(DRY[lang]);
+        expect(page(m)).not.toContain("icon clear-day");
+      }
+      shown.lang = "en";
+      expect(page(model({ alerts: [] }, { storms: [] }))).toMatch(DRY.en);
+    }
+    place.example = false;
   });
 
   it("a statement counts by what it speaks of: a small chance of rain is said beside fog, not beside rain, ice or a storm", () => {
