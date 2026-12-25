@@ -1,9 +1,13 @@
 import type { Translator } from "../i18n/core";
 import { precipKind } from "../weather/rain-outlook";
+import { oneStop } from "../weather/say-time";
 import { stepOf, type NextHourKind, type Told } from "./next-hour";
 
 /** What it can't do, beside everything it says. */
 export const NEXT_HOUR_LIMITS = "It rarely sees new storms coming. This is not a warning.";
+
+/** Spanish joins "de" and "el": "antes del vie", when the time comes with its day. */
+export const joined = (s: string) => s.replace(/\bde el (?=\p{L})/gu, "del ");
 
 /** Whether it may be snow, by the rule of "Radar in words". Until the temperature is known: in the cold half of the year. */
 export function maySnow(tempC: number | null | undefined, now: number): boolean {
@@ -20,7 +24,8 @@ const WHAT = { rain: ["rain", "rain or snow"], storms: ["a heavy shower or storm
  * nearby. `cold`: it may be snow (weather/rain-outlook). A small chance is given as a number, never as "unlikely": storms
  * come there too.
  */
-export function toldWords(told: Told, how: { kind: NextHourKind; cold: boolean; place: string; until: string; scan: string; t: Translator }): string {
+export const toldWords = (told: Told, how: Parameters<typeof toldPlain>[1]): string => oneStop(joined(toldPlain(told, how)));
+function toldPlain(told: Told, how: { kind: NextHourKind; cold: boolean; place: string; until: string; scan: string; t: Translator }): string {
   const { kind, cold, place, until, scan, t } = how;
   const small = kind === "rain" && told.state === "chance" && told.tenths < 5;
   const p = { place, time: until, what: t((small ? MORE : WHAT[kind])[cold ? 1 : 0]) };

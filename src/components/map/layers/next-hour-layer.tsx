@@ -59,9 +59,11 @@ function coveredOn(map: MlMap): BBox[] {
     return [{ west: a.lng, north: a.lat, east: b.lng, south: b.lat }];
   };
   // A warning's or watch's bar at the edge isn't marked as lying over the map, but the camera keeps clear of it.
+  // (Where it doesn't move for it, the page still knows how tall it is: modes/severe-mode.)
   const { top = 0, bottom = 0, left = 0, right = 0 } = map.getPadding();
+  const slab = parseFloat(getComputedStyle(container).getPropertyValue("--slab-h")) || 0;
   return [
-    ...box(0, 0, base.width, top),
+    ...box(0, 0, base.width, Math.max(top, slab)),
     ...box(0, base.height - bottom, base.width, base.height),
     ...box(0, 0, left, base.height),
     ...box(base.width - right, 0, base.width, base.height),
@@ -124,13 +126,15 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outli
     };
     const first = requestAnimationFrame(look);
     const watch = new ResizeObserver(look);
-    // The bar comes with its warning, and the camera moves for it.
+    // The bar comes with its warning, and the camera may or may not move for it.
     map.on("moveend", look);
+    map.on("idle", look);
     for (const el of document.querySelectorAll("[data-map-overlay]")) watch.observe(el);
     return () => {
       cancelAnimationFrame(first);
       watch.disconnect();
       map.off("moveend", look);
+      map.off("idle", look);
     };
   }, [map, shown, drawn, cells]);
   const room = useMemo((): WordRoom => ({ sizes: Object.fromEntries(Object.entries(words).map(([k, word]) => [k, sizeOf(word)])), covered, warnings, outlines }), [words, covered, warnings, outlines]);

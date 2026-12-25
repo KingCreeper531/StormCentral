@@ -54,6 +54,8 @@ describe("what it says of a place", () => {
     expect(say(chance(2), "en", "storms")).toBe("Norman: a heavy shower or storm by 5:02 PM, about 2 in 10.");
     expect(say(chance(0), "en", "storms")).toBe("Norman: a heavy shower or storm by 5:02 PM, less than 1 in 10.");
     expect(say(chance(4), "en", "rain", true)).toBe("Norman: maybe rain or snow, more than drizzle or flurries, by 5:02 PM, about 4 in 10.");
+    expect(toldWords(chance(5), { kind: "rain", cold: false, place: "Meriden", until: "el vie a las 12:06 a. m.", scan: "", t: translator("es") })).toBe("Meriden: lluvia probable antes del vie a las 12:06 a. m., unas 5 de cada 10.");
+    expect(toldWords({ state: "there" }, { kind: "rain", cold: false, place: "Meriden", until: "", scan: "las 11:15 p.m.", t: translator("es") })).toBe("Meriden: lluvia ya a las 11:15 p.m.");
     // Faint echo may be over the place now: that isn't what the small chance is about.
     expect([say(chance(0), "en"), say(chance(0), "es")]).toEqual(["Norman: rain, more than drizzle, by 5:02 PM, less than 1 in 10.", "Norman: lluvia, más que llovizna, antes de las 5:02 p. m., menos de 1 de cada 10."]);
   });
@@ -195,8 +197,11 @@ describe("on the map", () => {
     const around255 = edgesFor(square(1, 255, new Uint8Array(GRID.cols * GRID.rows).fill(9)), "rain", box);
     expect(around255.features.filter((f) => f.properties.kind === "dry" && f.geometry.type === "Polygon")).toEqual([]);
   });
-  it("nothing in a box the map doesn't reach, and more is drawn than is in view", () => {
-    expect(edgesFor(square(1, 9), "rain", { west: -170, east: -160, south: 60, north: 65 }).features).toEqual([]);
+  it("what it doesn't reach is hatched too, and more is drawn than is in view", () => {
+    const hatched = (at: typeof view, lat: number, lon: number) => edgesFor(square(1, 9), "rain", around(at)).features.some((f) => f.properties.kind === "unknown" && f.geometry.type === "Polygon" && geometryContains(f.geometry, { lat, lon }));
+    const [alaska, north, east] = [{ west: -170, east: -160, south: 60, north: 65 }, { west: -121, east: -116, south: 53, north: 57 }, { west: -63, east: -57, south: 44, north: 49 }];
+    expect([hatched(alaska, 62, -165), hatched(north, 56, -118), hatched(north, 54, -118), hatched(east, 47, -58), hatched(east, 47, -62)]).toEqual([true, true, false, true, false]);
+    expect([alaska, north, east, view].map((v) => keyFor(square(1, 9), "rain", v).blind)).toEqual([true, true, true, false]);
     expect(reaches(box, view)).toBe(true);
     expect(reaches(box, { ...view, west: -104 })).toBe(false);
   });

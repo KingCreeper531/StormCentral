@@ -144,6 +144,22 @@ export function around({ west, south, east, north }: BBox, room = ROOM): BBox {
 }
 export const reaches = (drawn: BBox, view: BBox) => drawn.west <= view.west && drawn.east >= view.east && drawn.south <= view.south && drawn.north >= view.north;
 
+/** What the forecast covers. */
+const REACH: BBox = { west: GRID.west, north: GRID.north, east: GRID.west + GRID.cols * GRID.cell, south: GRID.north - GRID.rows * GRID.cell };
+/** The parts of a box beyond it, hatched like the ones without radar: left bare they'd pass for dry. */
+function beyond(box: BBox): Feature<Polygon, { kind: EdgeKind }>[] {
+  const [south, north] = [Math.max(box.south, REACH.south), Math.min(box.north, REACH.north)];
+  const parts: BBox[] = [
+    { ...box, south: Math.max(box.south, REACH.north) },
+    { ...box, north: Math.min(box.north, REACH.south) },
+    { south, north, west: box.west, east: Math.min(box.east, REACH.west) },
+    { south, north, west: Math.max(box.west, REACH.east), east: box.east },
+  ];
+  return parts
+    .filter((p) => p.east > p.west && p.north > p.south)
+    .map(({ west, south, east, north }) => ({ type: "Feature", properties: { kind: "unknown" }, geometry: { type: "Polygon", coordinates: [[[west, north], [east, north], [east, south], [west, south], [west, north]]] } }));
+}
+
 /** Words need this much ground around their middle, and are this far apart, as parts of what's on screen. */
 const WORD_ROOM = 0.07;
 const WORDS_APART = 0.3;
@@ -303,7 +319,7 @@ export function keyFor(cells: Uint8Array, kind: NextHourKind, view: BBox): { les
   const { x0, y0, every, w, h, unknown } = areas;
   let blind = 0;
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (unknown[i] && inside(view, GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell)) blind++;
-  return { less: turned(areas, kind, around(view)), blind: blind > 4 };
+  return { less: turned(areas, kind, around(view)), blind: blind > 4 || beyond(view).length > 0 };
 }
 const inside = (b: BBox, lon: number, lat: number) => lon > b.west && lon < b.east && lat > b.south && lat < b.north;
 
@@ -332,7 +348,7 @@ const BESIDE_PX = 12;
 export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width = 400, avoid: readonly LatLon[] = [], words: WordRoom = NO_ROOM_TAKEN): Edges {
   const areas = areasFor(cells, kind, box, width);
   const { x0, y0, every, w, h, unknown, across, inside } = areas;
-  if (w < 2 || h < 2) return NO_EDGES;
+  if (w < 2 || h < 2) return { type: "FeatureCollection", features: beyond(box) };
   const place = ([x, y]: [number, number]): Position => [GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell];
   const at = (lon: number, lat: number): [number, number] => [((lon - GRID.west) / GRID.cell - x0) / every - 0.5, ((GRID.north - lat) / GRID.cell - y0) / every - 0.5];
   const [mx, my] = [((box.east - box.west) * ROOM) / (1 + 2 * ROOM), ((box.north - box.south) * ROOM) / (1 + 2 * ROOM)];
@@ -472,6 +488,6 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
   return {
     type: "FeatureCollection",
-    features: [...said, ...lone, ...(nearlyAll ? [...boxes("dry", dry), ...line("dry", edges)] : [...line("likely", edges.flatMap(pieces)), ...line("very", very)]), ...boxes("unknown", (i) => !!unknown[i])],
+    features: [...said, ...lone, ...(nearlyAll ? [...boxes("dry", dry), ...line("dry", edges)] : [...line("likely", edges.flatMap(pieces)), ...line("very", very)]), ...boxes("unknown", (i) => !!unknown[i]), ...beyond(box)],
   };
 }

@@ -5,7 +5,7 @@ import { useForecast } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { keyFor, tooWideForStorms } from "@/lib/next-hour/edges";
 import { HOUR_MS, toldAt, type NextHourKind } from "@/lib/next-hour/next-hour";
-import { HOW_OFTEN, maySnow, NEXT_HOUR_LIMITS, toldWords } from "@/lib/next-hour/words";
+import { HOW_OFTEN, joined, maySnow, NEXT_HOUR_LIMITS, toldWords } from "@/lib/next-hour/words";
 import { untilIn } from "@/lib/weather/view";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
@@ -145,7 +145,7 @@ function NextHourLegend({ data: d }: { data: RadarData }) {
   return (
     <div className="overlay w-64 px-2.5 py-2">
       <p className="text-xs font-medium text-ink">
-        {said.until ? (d.radar.nextHourKind === "rain" ? t(said.cold ? "Chance of rain or snow on the radar by {time}" : "Chance of rain on the radar by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)")}
+        {joined(said.until ? (d.radar.nextHourKind === "rain" ? t(said.cold ? "Chance of rain or snow on the radar by {time}" : "Chance of rain on the radar by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)"))}
       </p>
       <p className="mt-1 text-xs text-ink">{said.text}</p>
       {said.until && <Lines state={said.lines} blind={said.blind} past={said.past} storms={d.radar.nextHourKind === "storms"} className="mt-1.5 text-[0.6875rem] text-ink-2" />}
