@@ -14,10 +14,11 @@ import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { RecordLine } from "../record/record-line";
 import { Button } from "../ui/button";
-import { PartFailed } from "../ui/part-failed";
+import { ErrorNote } from "../ui/misc";
 import { ForecastNotice } from "./forecast-notice";
 import { rich } from "./rich";
 
+/** Few people ever open it: its code comes then. */
 const loadKeyForm = () => import("./google-key-form").then((m) => m.GoogleKeyForm);
 
 /**
@@ -38,7 +39,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const loading = useForecast().isPlaceholderData;
   const checking = loading && source === "google" && hasKey && f.source !== "google";
   const showKey = source === "google" && (!hasKey || keyOpen);
-  const { Part: KeyForm, failed, gone, retry } = useDialogPart(loadKeyForm, showKey);
+  const { Part: KeyForm, failed: noForm } = useDialogPart(loadKeyForm, showKey);
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
   const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : f.source === "nws" ? "NWS" : f.source === "eccc" ? "Environment Canada" : f.mixed ? t("NOAA via Open-Meteo") : "Open-Meteo";
   const chosen = forecastSource(source);
@@ -83,7 +84,8 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
       </div>
       {/* Only the mix is counted, not the other sources in the list. */}
       {f.mixed && <RecordLine />}
-      {showKey && (KeyForm ? <KeyForm onDone={() => setKeyOpen(false)} /> : failed && <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("Your Google Weather API key") })} gone={gone} onRetry={retry} />)}
+      {showKey && KeyForm && <KeyForm onDone={() => setKeyOpen(false)} />}
+      {showKey && noForm && <ErrorNote error={new TypeError("offline")} what="the form" />}
       {checking && !showKey && (
         <p role="status" className="mb-2 note text-ink">
           {t("Checking your key")}

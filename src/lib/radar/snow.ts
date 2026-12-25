@@ -15,15 +15,13 @@
  * (`/legend?f=json`), read at run time: it always matches what's drawn.
  */
 
-import type { SnowMap, SnowThreshold } from "./choices";
-
-export { isSnowMap, isSnowThreshold, SNOW_MAPS, SNOW_THRESHOLDS, type SnowMap, type SnowThreshold } from "./choices";
+import { isSnowMap, isSnowThreshold, SNOW_MAPS, SNOW_THRESHOLDS, type SnowDay, type SnowMap, type SnowThreshold } from "../setting-values";
 
 const SERVICES = "https://mapservices.weather.noaa.gov";
 export const WPC_WINTER = `${SERVICES}/vector/rest/services/precip/wpc_prob_winter_precip/MapServer`;
 export const NOHRSC_SNOW = `${SERVICES}/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer`;
 
-export type SnowDay = Exclude<SnowMap, "off" | "depth">;
+export { isSnowMap, isSnowThreshold, SNOW_MAPS, SNOW_THRESHOLDS, type SnowDay, type SnowMap, type SnowThreshold };
 
 /**
  * WPC's layers: a group per day (0, 5, 10), then within it ≥4", ≥8", ≥12"

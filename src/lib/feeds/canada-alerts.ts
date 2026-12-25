@@ -25,7 +25,7 @@ export function inZone(iso: string, zone: string): string {
 
 function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLang): WeatherAlert | null {
   const [sent, end] = [Date.parse(p.publication_datetime ?? ""), Date.parse(p.event_end_datetime || p.expiration_datetime || "")];
-  if (!id || !p.alert_name_en || !Number.isFinite(sent) || !Number.isFinite(end)) return null;
+  if (!id || !p.alert_name_en || !Number.isFinite(sent)) return null;
   const zone = canadaZone(at, p.province);
   const time = (t: number) => inZone(new Date(t).toISOString(), zone);
   const event = kindOf(p.alert_name_en);
@@ -43,8 +43,9 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     sent: time(sent),
     effective: time(sent),
     ...(begins > sent && { onset: time(begins) }),
-    expires: time(end),
-    ends: time(end),
+    // Without an end it goes on: "" is no time, and nothing says that it's over.
+    expires: Number.isFinite(end) ? time(end) : "",
+    ends: Number.isFinite(end) ? time(end) : null,
     areaDesc: capital(pick(p.feature_name_en, p.feature_name_fr)),
     sender: "Environment and Climate Change Canada",
     description: "",
@@ -86,6 +87,6 @@ export const canadaAlertsFeed: Feed<AlertsResponse> = {
     if (lang !== "en" && lang !== "fr") throw badParams("lang must be en or fr");
     if (!warnedByCanada(p, null)) throw new HttpError("Environment Canada doesn't warn there", 400);
     const list = await canadaListOrLast();
-    return { alerts: alertsAt(list, p, lang, trueNow()), updated: list.asOf, listChanged: list.asOf, ...(list.partial && { partial: true }) };
+    return { alerts: alertsAt(list, p, lang, trueNow()), updated: list.asOf, listChanged: list.asOf, ...((list.partial || list.unread > 0) && { partial: true }) };
   },
 };

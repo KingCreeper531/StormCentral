@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/chasers";
+import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/setting-values";
 import { CHASER } from "./late";
 import { arrived } from "./late-store";
 import { followOtherTabs, sharedSettings } from "./shared-storage";

@@ -266,6 +266,86 @@
           </details>
         </article>
 
+        <article class="find" id="first-lightning" aria-labelledby="first-lightning-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 60 days kept closed until the end</span></p>
+            <h3 id="first-lightning-t">Our lightning AI saw 43 of 100 places coming that lightning was about to reach. It missed the other 57</h3>
+            <p>
+              Where will lightning hit the ground within 6 miles in the next half hour, at places that had none in the half hour before? We counted
+              places, about 6 miles apart, at one moment. One storm can reach many of them. NOAA's lightning chance saw 19 of 100 such places coming. It's
+              made for a storm, not for a place. The same chance, simply moved along with the storm, saw 32. Our AI saw 43.
+            </p>
+            <p>
+              So about half of the gain needs no AI at all: the storm moves on, and the chance has to move with it.
+            </p>
+            <p>
+              Most of these places already had lightning within 16 miles. Where there was none yet, our AI saw only 19 of 100 coming. So most of the strikes that
+              come as a surprise are still missed.
+            </p>
+            <p>
+              NOAA has something newer, too: LightningCast, made with the University of Wisconsin. For the next hour we couldn't show a
+              difference between it and ours. For the next half hour, ours saw more: 44 of 100 against 37. But that half-hour question is ours. LightningCast was made for the next hour.
+            </p>
+            <p class="find-note">
+              When you hear thunder, go inside, whatever any number says. A low chance never means you're safe: our AI missed more than half.
+            </p>
+            <p class="find-known">
+              LightningCast isn't ours. NOAA describes it <a href="https://www.nesdis.noaa.gov/news/predicting-lightning-it-strikes-noaas-lightningcast">here</a>.
+              It needs only pictures from one weather satellite. Ours also needs radar, NOAA's lightning chance and the lightning seen so far.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Places that lightning reached within half an hour: how many were seen coming</figcaption>
+            <p class="bars-of" id="fl-60">On 60 new days</p>
+            <ul class="bars whole" aria-labelledby="fl-60">
+              <li><span>NOAA's chance for each storm</span> <b>19 of 100</b><i style="--w: 19.1%"></i></li>
+              <li><span>The same, moved along with the storm</span> <b>32 of 100</b><i style="--w: 31.8%"></i></li>
+              <li class="hit"><span>Our AI</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
+            </ul>
+            <p class="bars-of" id="fl-50">Against LightningCast, on 50 of these days</p>
+            <ul class="bars whole" aria-labelledby="fl-50">
+              <li><span>LightningCast</span> <b>37 of 100</b><i style="--w: 36.8%"></i></li>
+              <li class="hit"><span>Our AI</span> <b>44 of 100</b><i style="--w: 43.9%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: first lightning</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The AI learned from 93 days between August 2022 and November 2025: the lightning so far, radar high up in the clouds, cloud tops seen from a
+                satellite, NOAA's lightning chance, and where the storm is heading. The rules were written down before the 60 test days were opened, and they
+                were counted once. We looked every two hours at more than 81,000 places in the lower 48 states. Only files that had really arrived by then were used. Lightning is
+                what the ground network recorded.
+              </dd>
+              <dt>A fair comparison</dt>
+              <dd>
+                Naming everywhere would catch everything. So everyone may name only as many places as have a NOAA chance of 50% or more nearby, about 4 of every 1,000.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The 99% ranges: 17 to 21 for NOAA's chance, 27 to 35 for the moved one, 39 to 47 for our AI. The AI was ahead of the moved chance by 11.5 (9.2 to
+                13.7). Its chances mostly came true: where it said 25%, lightning came in 24 of 100, at 55% in 51, and at 75% in 72. Between 35% and 85% it says 2 to 4 points too much. On the 50 days with LightningCast, 22 of 100 places had no
+                lightning within 16 miles yet, as a satellite sees it. Of those, our AI saw 19 of 100 coming (14.5 to 24.5), LightningCast 12 (9 to 15), and the
+                moved chance 10 (7 to 12).
+              </dd>
+              <dt>LightningCast, more exactly</dt>
+              <dd>
+                It answers another question: any lightning a satellite sees within an hour. On that one, naming as many places as it does at 50%, it saw 66 of
+                100 and ours 67. The difference, 1.6, can be chance (-0.8 to 4.1). For lightning hitting the ground within an hour it was 27 each (0.8 apart, -2.3 to 3.9). For the ground within half an hour, ours was
+                ahead by 7 (3 to 11). We wrote the rules for this comparison after ours had been counted on these days, but before LightningCast was. We ran its published model ourselves on old
+                satellite pictures and took only days from 2023 on, because it had been made with earlier ones.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It has never run live. That comes next: on 31 days from April to June 2027, picked by a fixed rule beforehand, it's to run beside the real data
+                without anybody seeing it. That has to show whether these numbers hold when files come late, and how often there's no number at all. In this test, at 3 of 100 moments there was no number, because radar or lightning data were missing. Places outside the lower 48 states
+                weren't tested. The ground network misses some strikes. The AI isn't in the app.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="tornado-place" aria-labelledby="tornado-place-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on tornadoes of October 2020 to December 2022</span></p>
@@ -762,6 +842,57 @@
               <dd>
                 Reported sizes are people comparing with coins and balls, and the biggest stone is often not found. In the 12 earlier hours, 63 of the 280
                 reports were 2 inches or more, and those are the ones a fixed guess gets wrong.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="melting-snow" aria-labelledby="melting-snow-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 200 new storms</span></p>
+            <h3 id="melting-snow-t">We tried to take melting snow off our radar map, and it weakened storms too</h3>
+            <p>
+              Snow that is just melting shines on radar, so moderate rain can look like a storm. We taught our test map to turn that shine down. It
+              came closer to the rain gauges, and on storms we already knew it took away no more strong echo than we allow. On 200 new storms it was over
+              three times as much. So we took the change out.
+            </p>
+            <p class="find-note">A real storm that looks too weak is worse than rain that looks too strong. Our test map isn't in the app.</p>
+            <p class="find-known">
+              Long known: the weather service calls the shine
+              <a href="https://forecast.weather.gov/glossary.php?word=bright+band">the bright band</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Strong storm echo that was lost, in percent</figcaption>
+            <ul class="bars">
+              <li><span>Our limit</span> <b>0.5</b><i style="--w: 28.1%"></i></li>
+              <li><span>226 storms we knew</span> <b>0.5</b><i style="--w: 25.8%"></i></li>
+              <li class="hit"><span>200 new storms</span> <b>1.8</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: melting snow</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared one radar scan before and after, within 12 km (7 miles) of a storm report. Strong echo means 45 dBZ and more. The limits were
+                written down first. The 226 known storms were near tornado reports, and we used them to improve the change. The 200 new ones were drawn by
+                chance from hail and wind reports of 2026, and we looked at them only once, at the end.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Of the 200 new storms 6 became more than 3 dB weaker at their strongest, which is half the signal. We allowed 2. Of the 226 known ones it was 3,
+                and 12 with an earlier version. A second change, against wind farms, was on in the same test: it took 0.2 of the 1.8 percent and made none
+                of the storms that much weaker. On days we knew, we took 243 rain gauges where the map without the change showed
+                fairly strong rain in that layer: 6.1 mm an hour, with the change 4.1, and the gauges measured 3.4. Picking them by that map makes it look
+                a bit too high. The change also missed another limit there, just barely: 8.08% of its strong echo was too strong next to NOAA's base map,
+                and we allowed 8.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                A report says that a storm was near, not that its strongest echo was real. Some of what was lost may have been melting snow. We didn't check
+                that, and the limits were set without it. Without the change, our test map still
+                shows too much rain in that layer.
               </dd>
             </dl>
           </details>

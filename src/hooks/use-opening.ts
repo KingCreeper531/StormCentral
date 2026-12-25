@@ -14,7 +14,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, stormPosition, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
-import { slabLevel } from "@/lib/warning-advice";
+import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
@@ -148,7 +148,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
   // In Canada its weather service's list answers, on every page. Elsewhere it's only what Radar's map has of it.
   const uncovered = local.data?.covered === false;
-  const partial = local.data?.partial;
+  const { partial, unread } = local.data ?? {};
   const othersAt = othersTold && trueTime(othersTold);
   const inCanada = uncovered && warnedByCanada(loc, timeZone);
   const mexico = uncovered && isMexicanZone(timeZone);
@@ -176,8 +176,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const canada = useMemo(() => {
     if (!inCanada) return undefined;
     const { data, dataUpdatedAt } = canadaList;
-    // Kept from before, late or left out: it can't say there's none.
-    if (!data || data.failed.length || now - trueTime(dataUpdatedAt) > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
+    // Kept from before, late or left out, or with one that can't be read: it can't say there's none.
+    if (!data || data.failed.length || data.unsure || now - trueTime(dataUpdatedAt) > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
     // At the edge of a warned area, whose outline is rounded off: not for us to say.
     return data.alerts.some((a) => a.geometry && distanceToGeometryKm(a.geometry, place) < EDGE_KM) ? "unknown" : "none";
   }, [inCanada, canadaList, now, place]);
@@ -189,10 +189,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, mexico, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, unread, othersAt, canada, canadaAt, mexico, storms, passing, turning, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, mexico, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, unread, othersAt, checkedAt, old, canada, canadaAt, mexico, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
@@ -200,7 +200,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const calmly = isAnswered(opening) && !aboutStorm && opening.storm?.from !== "warning";
   const lines = useMemo(() => {
     const { clear } = stormWarned(elsewhere, now, true);
-    return trackLines(trackingRows(storms ?? [], passing, place, say, turning, opening), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
+    return trackLines(trackingRows(storms ?? [], passing, place, say, turning, opening), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)), opening.alerts.some(toCover));
   }, [storms, passing, turning, opening, place, say, calmly, elsewhere, now]);
   const tracks = example ? NO_STORMS : lines;
   const { unled } = opening;

@@ -5,9 +5,7 @@
  * IEM reports as available rather than by a hard-coded list.
  */
 
-import { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix } from "./choices";
-
-export { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix };
+import { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix } from "../setting-values";
 
 export interface LegendStop {
   value: number;
@@ -25,6 +23,8 @@ export interface FamilyDef {
   /** Pixel-exact resampling keeps gate boundaries crisp (velocity couplets!). */
   crisp: boolean;
 }
+
+export { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix };
 
 export const FAMILIES: Record<ProductFamily, FamilyDef> = {
   reflectivity: {

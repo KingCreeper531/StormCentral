@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
-import { DEFAULT_RING_STEP, FAMILY_ORDER, isRingStep, isSnowMap, isSnowThreshold, SPEEDS, TILTS, type ProductFamily, type RingStep, type SnowMap, type SnowThreshold, type Speed, type TiltPrefix } from "@/lib/radar/choices";
+import { DEFAULT_RING_STEP, FAMILY_ORDER, isRingStep, isSnowMap, isSnowThreshold, SPEEDS, TILTS, type ProductFamily, type RingStep, type SnowMap, type SnowThreshold, type Speed, type TiltPrefix } from "@/lib/setting-values";
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/daily-layout";
 import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref } from "@/lib/clock";

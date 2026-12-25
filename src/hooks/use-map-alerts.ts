@@ -52,6 +52,9 @@ export function useMapAlerts(shown?: boolean) {
   const liveNow = useNow(60_000);
   const now = archiveAt ?? liveNow;
   const warnings = useMemo(() => inEffectAt(national.data?.alerts ?? NONE, archiveAt, liveNow), [national.data, archiveAt, liveNow]);
+  // Storms' warnings without an outline, which only a list can show; and whether one came that nobody can read.
+  const noOutline = useMemo(() => inEffect((archiveAt == null && live.data?.noOutline) || NONE, liveNow), [live.data, archiveAt, liveNow]);
+  const lacking = noOutline.length > 0 || (archiveAt == null && !!live.data?.unread);
   const warningsFailed = archiveAt != null ? archived.isError && !archived.data : alertsUnknown(live, liveNow);
   // Of these an empty list says nothing about now: made too long ago, or before the device slept. A new one is on its way.
   const liveOld = useListOld(live, liveNow);
@@ -86,5 +89,5 @@ export function useMapAlerts(shown?: boolean) {
   const words = useQuery({ ...spotterWordsQuery(true), enabled: spotters.length > 0 }).data ?? plain;
   const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
-  return { national, warnings, warningsFailed, warningsOld, hazards, hazardsFailed, spotter, all };
+  return { national, warnings, noOutline, lacking, warningsFailed, warningsOld, hazards, hazardsFailed, spotter, all };
 }

@@ -5,7 +5,7 @@
 import type { RadarFrame } from "./frames";
 import { pictureCovers } from "./nowcast-view";
 
-export { SPEEDS, type Speed } from "./choices";
+export { SPEEDS, type Speed } from "../setting-values";
 
 export const BASE_FRAME_MS = 450;
 /** A loop that waits for its next frame looks this often whether it's in. */

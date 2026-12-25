@@ -25,7 +25,7 @@ export interface AirWarnings {
   /** The NWS's own list is old, which can't say that either. */
   old: boolean;
   /** What the place's own list says besides. */
-  local: { other: string | null; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; /** Whether the NWS warns there. */ covered: Nearby["covered"] };
+  local: { other: string | null; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; /** Whether the NWS warns there. */ covered: Nearby["covered"]; /** Something is out for it that nobody can read: it never says that there are none. */ unread: boolean; /** Its own that came without an outline, by id. */ bare: ReadonlySet<string> };
 }
 
 /**
@@ -42,11 +42,12 @@ export function useAirWarnings(): AirWarnings {
   const live = useNationalAlerts(archiveAt == null);
   const local = useLocalAlerts();
   const archived = archiveAt != null;
-  const national = archived ? old.data : live.data;
+  // Those without an outline can't be on the map, and are said all the same.
+  const national = useMemo(() => (archived ? old.data : live.data?.noOutline ? { ...live.data, alerts: [...live.data.alerts, ...live.data.noOutline] } : live.data), [archived, old.data, live.data]);
   const own = archived ? undefined : local.data;
   const warnings = useMemo(() => broadcastWarnings(withOwnList(national, own), now), [national, own, now]);
   const standsIn = !archived && !!live.data?.from;
-  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock) || (standsIn && !warnings.length);
+  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock) || ((standsIn || (!archived && !!live.data?.unread)) && !warnings.length);
   // Too old to say that there are none, and a new one is on its way. What it has stays on the picture for as long as it's in effect.
   const [liveOld, localOld] = [useListOld(live, clock), useListOld(local, clock)];
   const past = !archived && liveOld;
@@ -56,5 +57,6 @@ export function useAirWarnings(): AirWarnings {
   const in48 = useIn48(useAppStore((s) => s.location));
   const covered = local.data ? local.data.covered !== false : in48 || (local.isError ? "failed" : "loading");
   const { other, none } = useMemo(() => placeAlerts(own?.alerts ?? [], now), [own, now]);
-  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial, covered } };
+  const bare = useMemo(() => new Set((own?.alerts ?? []).filter((a) => !a.geometry).map((a) => a.id)), [own]);
+  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial && !own?.unread, covered, unread: !!own?.unread, bare } };
 }
