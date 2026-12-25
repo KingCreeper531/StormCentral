@@ -467,37 +467,45 @@ const TRACKS_DUE_MS = 5 * MIN;
 
 /** `over` is about the moment of its answer: later than this a fast storm is miles away. */
 const OVER_MS = 3 * MIN;
+/** And where the radar saw the storm longer ago than this, it's moved on by its track alone: it may have turned or died. */
+const SEEN_MS = 10 * MIN;
 /** This long after its time a storm may well still be overhead: its rain and hail go on behind its middle. Our choice, not a counted number, so the words stay careful. */
 export const STAYS_MS = 30 * MIN;
 
 /**
- * Why a storm warning leads and the tracking has no time for its storm, from the last answer: `tracksAt` (0 for never)
- * and whether asking again fails. A storm that is here has no arrival any more: `over`, one is overhead by that answer;
- * `came`, when one was due here that has left the tracking since (0 for none): nobody saw it arrive, it may have turned;
- * `byWarning`: `warningArrivalLine`.
+ * What a page under a storm warning says of the storm when the tracking has no arrival for it, from the last answer:
+ * `tracksAt` (0 for never) and whether asking again fails. All of it is decided here. `warned`: minutes until the warned
+ * storm is here, by the warning (`warningArrival`): that is what the warning is about, so nothing else ever takes its
+ * place, only a sentence beside it. `over`: when the radar saw a storm that is overhead by that answer. `came`: when one
+ * was due here that has left the tracking since (0 for none): nobody saw it arrive, it may have turned.
  */
-export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, byWarning }: { tracksAt: number; failing: boolean; over?: boolean; came?: number; byWarning?: string | null }): string {
+export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, warned }: { tracksAt: number; failing: boolean; over?: number; came?: number; warned?: number | null }): string {
   const { t, now } = say;
   const late = failing || now - tracksAt > TRACKS_DUE_MS;
-  if (over && !failing && now - tracksAt <= OVER_MS) return t("A storm is over you or right beside you now.");
-  if (byWarning) return byWarning;
+  const here = !over || failing || now - tracksAt > OVER_MS ? null : now - over <= SEEN_MS ? "surely" : "maybe";
+  if (warned != null) {
+    if (warned >= 1) return [warningArrivalLine(warned, say), here && (here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now."))].filter(Boolean).join(" ");
+    if (here !== "surely") return warningArrivalLine(warned, say);
+  }
+  if (here) return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
   if (came && now - came <= STAYS_MS) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
   if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
   return late ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
 }
 
 /**
- * In place of that, when the warning itself says where its storm is going and that's here: the radar's map draws that
- * path, with clock times, right beside the list. Null when it doesn't come here, or the warning ends before.
+ * In how many minutes a warning's storm is here, when the warning itself says where it's going: the radar's map draws
+ * that path, with clock times, right beside the list. Null when it doesn't come here, or the warning ends before.
  */
-export function warningArrivalLine(a: Pick<WeatherAlert, "event" | "motion" | "ends" | "expires">, place: LatLon, say: Speaking): string | null {
-  const { t, now } = say;
+export function warningArrival(a: Pick<WeatherAlert, "event" | "motion" | "ends" | "expires">, place: LatLon, now: number): number | null {
   if (!a.motion || !PATH_EVENTS.has(a.event) || a.motion.speedKt < MIN_PATH_KT) return null;
   const eta = stormEta(a.motion, place, 12, now);
   const until = Date.parse(a.ends ?? a.expires);
-  if (eta == null || eta > PATH_MINUTES || now + eta * MIN > until) return null;
-  return eta < 1 ? t("The storm is arriving now, by its motion in the warning.") : t("The storm arrives about {time}, by its motion in the warning.", { time: aboutTime(now + eta * MIN, say) });
+  return eta == null || eta > PATH_MINUTES || now + eta * MIN > until ? null : eta;
 }
+
+const warningArrivalLine = (eta: number, say: Speaking) =>
+  eta < 1 ? say.t("The storm is arriving now, by its motion in the warning.") : say.t("The storm arrives about {time}, by its motion in the warning.", { time: aboutTime(say.now + eta * MIN, say) });
 
 /** The answer is minutes old between refreshes: drop what should be here (or gone by) already. */
 const stillComing = (now: number) => (s: IncomingStorm) => s.arrivesAt > now - MIN;

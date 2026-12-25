@@ -107,6 +107,9 @@ export const OPENING: Record<string, string> = {
   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",
   "No arrival time right now. Storm tracking couldn't be updated.": "Sin hora de llegada por ahora. No se pudo actualizar el seguimiento de tormentas.",
   "A storm is over you or right beside you now.": "Hay una tormenta sobre ti o justo a tu lado ahora.",
+  "A storm may be over you now.": "Puede que ahora haya una tormenta sobre ti.",
+  "Another storm is over you now.": "Otra tormenta está ahora sobre ti.",
+  "Another storm may be over you now.": "Puede que ahora haya otra tormenta sobre ti.",
   "A storm was due here about {time}. It may be over you now.": "Una tormenta debía llegar a eso de {time}. Puede que ahora esté sobre ti.",
   "No arrival time right now. The radar track is not clear enough.": "Sin hora de llegada por ahora. La trayectoria en el radar no es lo bastante clara.",
 

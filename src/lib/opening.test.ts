@@ -7,7 +7,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import {
-  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, officialNow, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrivalLine, warningName, whatToDo,
+  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, officialNow, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrival, warningName, whatToDo,
   type OpeningInput, type Speaking,
 } from "./opening";
 import { incomingStorms, passingStorms } from "./storm-eta";
@@ -341,31 +341,44 @@ describe("storms in words", () => {
     expect(why(0, true)).toBe("Storm tracking couldn't be loaded.");
   });
   it("says that a storm is here, not that its track is unclear, while one is", () => {
-    const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>) => plain(noArrivalLine(say, { tracksAt: NOW - MIN, failing: false, ...o }));
+    const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>, s = say) => plain(noArrivalLine(s, { tracksAt: NOW - MIN, failing: false, ...o }));
     const OVER = "A storm is over you or right beside you now.";
-    expect(line({ over: true, byWarning: "The storm is arriving now." })).toBe(OVER);
+    const [seen, long] = [NOW - 9 * MIN, NOW - 11 * MIN];
+    expect(line({ over: seen, warned: 0.4 })).toBe(OVER);
+    expect(line({ over: seen, warned: null })).toBe(OVER);
+    // Moved on by its track alone for longer, it may have turned or died.
+    expect(line({ over: long })).toBe("A storm may be over you now.");
+    expect(line({ over: long, warned: 0.4 })).toBe("The storm is arriving now, by its motion in the warning.");
     // By an old answer nobody knows that any more: at 60 knots it's 9 km further after five minutes.
-    expect(line({ over: true, tracksAt: NOW - 4 * MIN })).toContain("not clear enough");
-    expect(line({ over: true, failing: true })).toContain("couldn't be updated");
-    expect(line({ over: true, tracksAt: NOW - 14 * MIN })).toContain("couldn't be updated");
+    expect(line({ over: seen, tracksAt: NOW - 4 * MIN })).toContain("not clear enough");
+    expect(line({ over: seen, failing: true })).toContain("couldn't be updated");
+    expect(line({ over: seen, tracksAt: NOW - 14 * MIN })).toContain("couldn't be updated");
     expect(line({ came: NOW - 12 * MIN })).toBe("A storm was due here about 7:23 PM. It may be over you now.");
     expect(line({ came: NOW - 12 * MIN, failing: true })).toContain("was due here about");
-    expect(line({ came: NOW - 12 * MIN, byWarning: "The storm is arriving now." })).toBe("The storm is arriving now.");
+    expect(line({ came: NOW - 12 * MIN, warned: 0.4 })).toBe("The storm is arriving now, by its motion in the warning.");
     expect(line({ came: NOW - 31 * MIN })).toContain("not clear enough");
-    expect(plain(noArrivalLine({ ...say, t: es }, { tracksAt: NOW, failing: false, came: NOW - 12 * MIN }))).toMatch(/^Una tormenta debía llegar a eso de las 7:23 p\.\s?m\. Puede que ahora esté sobre ti\.$/);
+    expect(line({ came: NOW - 12 * MIN }, { ...say, t: es })).toMatch(/^Una tormenta debía llegar a eso de las 7:23 p\.\s?m\. Puede que ahora esté sobre ti\.$/);
+  });
+  it("never lets another storm overhead take the warned storm's time away", () => {
+    const warned = /^The storm arrives about 7:57 PM, by its motion in the warning\./;
+    const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>, s = say) => plain(noArrivalLine(s, { tracksAt: NOW - MIN, failing: false, warned: 22, ...o }));
+    for (const over of [undefined, NOW - MIN, NOW - 11 * MIN])
+      for (const came of [undefined, NOW - 12 * MIN])
+        for (const failing of [false, true])
+          for (const tracksAt of [0, NOW - MIN, NOW - 14 * MIN]) expect(line({ over, came, failing, tracksAt }), JSON.stringify({ over, came, failing, tracksAt })).toMatch(warned);
+    expect(line({ over: NOW - MIN })).toBe("The storm arrives about 7:57 PM, by its motion in the warning. Another storm is over you now.");
+    expect(line({ over: NOW - 11 * MIN })).toBe("The storm arrives about 7:57 PM, by its motion in the warning. Another storm may be over you now.");
+    expect(line({ over: NOW - MIN }, { ...say, t: es })).toMatch(/según su movimiento en el aviso\. Otra tormenta está ahora sobre ti\.$/);
   });
   it("has the warning's own time for its storm when the radar has none", () => {
     // 20 km west, moving east at 40 km/h: half an hour.
     const from = { lon: NORMAN.lon - 0.22, lat: NORMAN.lat };
     const a = (o: object = {}) => ({ event: "Tornado Warning", ends: null, expires: new Date(NOW + 45 * MIN).toISOString(), motion: { time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 21.6, positions: [[from.lon, from.lat]] }, ...o }) as unknown as WeatherAlert;
-    const said = warningArrivalLine(a(), NORMAN, say);
-    expect(plain(said!)).toMatch(/^The storm arrives about \d+:\d\d [AP]M, by its motion in the warning\.$/);
-    expect(plain(warningArrivalLine(a(), NORMAN, { ...say, t: es })!)).toMatch(/^La tormenta llega cerca de las? .*, según su movimiento en el aviso\.$/);
+    const said = (o?: object) => warningArrival(a(o), NORMAN, NOW);
+    expect(said()).toBeGreaterThan(20);
+    expect(said()).toBeLessThan(35);
     // It goes elsewhere, the warning ends before, or it isn't a storm's.
-    expect(warningArrivalLine(a({ motion: { ...a().motion, headingDeg: 270 } }), NORMAN, say)).toBeNull();
-    expect(warningArrivalLine(a({ expires: new Date(NOW + 20 * MIN).toISOString() }), NORMAN, say)).toBeNull();
-    expect(warningArrivalLine(a({ event: "Flash Flood Warning" }), NORMAN, say)).toBeNull();
-    expect(warningArrivalLine(a({ motion: null }), NORMAN, say)).toBeNull();
+    for (const o of [{ motion: { ...a().motion, headingDeg: 270 } }, { expires: new Date(NOW + 20 * MIN).toISOString() }, { event: "Flash Flood Warning" }, { motion: null }]) expect(said(o)).toBeNull();
   });
   it("says in Spanish on which side a storm is, not where it's going", () => {
     const spoken = { ...say, t: es };
