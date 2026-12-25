@@ -14,6 +14,7 @@
  "storm-lightning/gain.py": "55b98354f2e48f51baa1426dcc1f4b49186ba94555b9ed687edcda5209aecdec",
  "storm-lightning/gate.py": "0b25bea32f383b8e6a56b83b48140033c888fbaf9452e23247dcac300ff2b78d",
  "storm-lightning/grids_at.py": "1cb13db80b26263ebed2e5589e6c56315dedd72d59c0e79e8c7392e19b820e26",
+ "storm-lightning/judge.py": "9587684e3e44f68eb2fa7d5e029e9f0b0cde032514d55c8ec72cf3f1ef8b976e",
  "storm-lightning/learn-days.txt": "ff10daba616ebae412abe88238906d9f60e04fe7ec95cf7bc0b08047e7341524",
  "storm-lightning/learn.py": "5c86dfb99163c3cecc6018d456e85e2390757a6b4bc26ddc82fc077e74a4e16f",
  "storm-lightning/look.py": "04636761a97004b69402910e3fc8f5f60cbcc7e51226851ef0f2ee315db59743",

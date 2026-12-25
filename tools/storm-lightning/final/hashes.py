@@ -11,10 +11,10 @@ OWN = ["learned-from.txt", "model.txt", "curves.json", "level.json", "freeze.py"
 
 def files():
     sys.path.insert(0, os.path.join(HERE, ".."))
-    import learn, look, judge, gain, satellite  # noqa: E401, F401  what they load is what counts
+    import learn, look, gain, satellite  # noqa: E401, F401  what they load is what counts
     used = {os.path.realpath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)}
     used = {os.path.relpath(f, TOOLS) for f in used if f.startswith(TOOLS + "/")}
-    return sorted(used - {"storm-lightning/final/hashes.py"} | {f"storm-lightning/final/{f}" for f in OWN} | {f"storm-lightning/{f}" for f in ("check-days.txt", "learn-days.txt")})
+    return sorted(used - {"storm-lightning/final/hashes.py"} | {f"storm-lightning/final/{f}" for f in OWN} | {f"storm-lightning/{f}" for f in ("check-days.txt", "learn-days.txt", "judge.py")})
 
 
 sha = lambda f: hashlib.sha256(open(f"{TOOLS}/{f}", "rb").read()).hexdigest()
