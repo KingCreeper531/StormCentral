@@ -234,15 +234,15 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   }, [site, areas.seen, areas.area]);
   const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
-  const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
+  // After sleep the newest scan is hours old until the next is here: what was coming then, or that nothing was, says nothing of the next hour.
+  const past = now - lastLive > OLD_MIN * 60_000;
+  const ahead = useMemo(() => (past ? [] : extrapolated.filter((f) => f.time > lastLive)), [past, extrapolated, lastLive]);
   // The model forecast picks up where future radar ends, or will end.
   const lastAhead = ahead.at(-1)?.time ?? (estimateComing ? lastLive + NOWCAST_LEADS.at(-1)! * 60_000 : lastLive);
   const future = useMemo(
     () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
     [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead],
   );
-  // After sleep the newest scan is hours old until the next is here: that nothing fell then says nothing of the next hour.
-  const past = now - lastLive > OLD_MIN * 60_000;
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
   const [playing, setPlaying] = useState(autoplay);
@@ -377,7 +377,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
-    gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few") ? "failed" : gap) : null,
+    gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few" || extrapolated.length) ? "failed" : gap) : null,
     without,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,

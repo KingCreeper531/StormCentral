@@ -140,3 +140,16 @@ it("calls the next hour dry only by a recent scan, not by one from before the de
   expect([await says("dry", 19), await says("few", 19)]).toEqual(["dry", "few"]);
   expect([await says("dry", 180), await says("few", 180), await says("none", 180)]).toEqual(["failed", "failed", "none"]);
 });
+
+it("takes an estimate of rain away with its scan's age: its times are over", async () => {
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  world.now = NOW + 19 * MIN;
+  await draw();
+  await status(() => true);
+  expect(loop.frames.some((f) => f.nowcast)).toBe(true);
+  expect(loop.gap).toBeNull();
+  world.now = NOW + 21 * MIN;
+  await draw();
+  expect(loop.frames.some((f) => f.nowcast)).toBe(false);
+  expect(loop.gap).toBe("failed");
+});
