@@ -98,11 +98,11 @@ const unlock = async () => {
 };
 /** Has Android run the app's own check, as it does every 15 minutes. */
 async function check() {
-  const jobs = [...sh("dumpsys jobscheduler").matchAll(new RegExp(`JOB #u0a\\d+/(\\d+): \\S+ ${PKG.replaceAll(".", "\\.")}/`, "g"))].map((m) => m[1]);
+  const jobs = [...sh("dumpsys jobscheduler").matchAll(/JOB (?:\S+:)?#?u0a\d+\/(\d+)[^\n]*/g)].filter((m) => m[0].includes(PKG)).map((m) => m[1]);
   console.log("jobs", jobs.join());
   for (const id of new Set(jobs)) {
     try {
-      console.log(sh(`cmd jobscheduler run -f ${PKG} ${id}`));
+      console.log(sh(`cmd jobscheduler run -f -n androidx.work.systemjobscheduler ${PKG} ${id}`));
     } catch (e) {
       console.log(String(e).slice(0, 200));
     }
@@ -115,6 +115,29 @@ const steps = {
     open();
     await wait(40);
     await shot("first-page", "The app as somebody sees it who has just installed it.");
+  },
+  async "turning notifications on"() {
+    await page(`location.href = "${SITE}/settings#alerts"`);
+    await wait(15);
+    // The switch itself, as a finger presses it: Android only asks what somebody has asked for.
+    const there = await page(`(async () => {
+      const s = [...document.querySelectorAll("[role=switch]")].find((x) => x.closest("label")?.textContent.trim() === "Notify me");
+      s?.scrollIntoView({ block: "center" });
+      await new Promise((r) => setTimeout(r, 800));
+      s?.click();
+      return location.href + " " + (s ? s.outerHTML.slice(0, 200) : "no switch: " + document.body.innerText.slice(0, 600));
+    })()`);
+    console.log("switch", there);
+    await wait(6);
+    await shot("asks", "Notifications switched on in the settings: Android has to ask whether the app may.");
+    const allow = await find((x) => /permission_allow_button/.test(x.id) || x.text === "Allow", "asks", 3);
+    say(allow ? "Android asked." : "**Android did not ask.**");
+    if (allow) tap(allow);
+    else sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
+    await wait(4);
+    await shot("asked", "The settings after the answer.");
+  },
+  async "Daily"() {
     console.log("page", await page("location.href + ' ' + document.title + ' ' + navigator.userAgent"));
     open(`${SITE}/?${NORMAN}`);
     await wait(20);
@@ -141,8 +164,10 @@ const steps = {
   },
   async "widgets in English"() {
     await set("tornado");
-    await page("location.reload()").catch(() => open(`${SITE}/?${NORMAN}`));
-    await wait(25);
+    open(`${SITE}/?${NORMAN}`);
+    await wait(10);
+    await page("location.reload()");
+    await wait(30);
     await shot("daily-tornado", "Daily under the tornado warning.");
     home();
     await wait(3);
@@ -171,14 +196,19 @@ async function warn(kind, lang) {
   await set("");
   open(`${SITE}/?${NORMAN}`);
   await wait(15);
-  sh("cmd notification cancel_all 2>/dev/null; service call notification 1 >/dev/null 2>&1; true");
   home();
+  sh("cmd statusbar expand-notifications");
+  await wait(2);
+  const clear = nodes().find(named(/^Clear all$/));
+  if (clear) tap(clear);
+  await wait(2);
+  sh("cmd statusbar collapse");
   await lock();
   await set(kind);
   await check();
   await wait(12);
   let seen = shown();
-  if (!seen.some((l) => /tornado|flood|inundaci/i.test(l))) {
+  if (!seen.some((l) => (kind === "tornado" ? /tornado/i : /flood|inundaci/i).test(l))) {
     console.log("not by the schedule, so by opening the app");
     await unlock();
     open(`${SITE}/?${NORMAN}`);

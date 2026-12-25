@@ -15,7 +15,14 @@ const [KEYS, SITE, SERVER = "http://127.0.0.1:3000", PORT = "8899"] = [process.e
 const NWS = "api.weather.gov";
 
 let on = [];
-const at = (min) => new Date(Math.floor(Date.now() / 60_000 + min) * 60_000).toISOString().replace(".000Z", "+00:00");
+/** As the service writes them, by the place's own clock: "2026-12-25T08:57:00-06:00". Notifications go by the offset written there. */
+const at = (min) => {
+  const t = Math.floor(Date.now() / 60_000 + min) * 60_000;
+  const [, sign, h] = /GMT([+-])(\d\d)/.exec(new Date(t).toLocaleString("en-US", { timeZone: "America/Chicago", timeZoneName: "longOffset" }));
+  return new Date(t + (sign === "-" ? -1 : 1) * Number(h) * 3_600_000).toISOString().replace(".000Z", `${sign}${h}:00`);
+};
+const day = (iso) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric" });
+const said = (iso) => `${day(iso)} at ${clock(iso).replace(" ", "")}`;
 const box = (d) => ({ type: "Polygon", coordinates: [[[-97.44 - d, 35.22 - d], [-97.44 + d, 35.22 - d], [-97.44 + d, 35.22 + d], [-97.44 - d, 35.22 + d], [-97.44 - d, 35.22 - d]]] });
 const clock = (iso) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
@@ -43,13 +50,13 @@ const ALERTS = {
 function feature(kind) {
   const { geometry, code, area, parameters, ...p } = ALERTS[kind]();
   const id = `urn:oid:2.49.0.1.840.0.0000000000000000000000000000000000000000.${kind === "tornado" ? 1 : 2}.1`;
-  const stamp = (iso) => iso.replace(/[-:]/g, "").slice(2, 13) + "Z";
+  const stamp = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").slice(2, 13) + "Z";
   return {
     id: `https://${NWS}/alerts/${id}`, type: "Feature", geometry,
     properties: {
       "@id": `https://${NWS}/alerts/${id}`, "@type": "wx:Alert", id, areaDesc: area, geocode: { SAME: ["040027"], UGC: ["OKC027"] }, affectedZones: [`https://${NWS}/zones/county/OKC027`], references: [],
       effective: p.sent, onset: p.sent, expires: p.ends, status: "Actual", messageType: "Alert", category: "Met", sender: "w-nws.webmaster@noaa.gov", senderName: "NWS Norman OK", response: "Shelter",
-      headline: `${p.event} issued by NWS Norman OK`, ...p, parameters: { VTEC: [`/O.NEW.KOUN.${code}.0001.${stamp(p.sent)}-${stamp(p.ends)}/`], ...parameters },
+      headline: `${p.event} issued ${said(p.sent)} until ${said(p.ends)} by NWS Norman OK`, ...p, parameters: { VTEC: [`/O.NEW.KOUN.${code}.0001.${stamp(p.sent)}-${stamp(p.ends)}/`], ...parameters },
     },
   };
 }
@@ -74,10 +81,10 @@ function answer(req, res) {
   console.log(new Date().toISOString().slice(11, 19), host, req.method, req.url.slice(0, 160));
   if (host === SITE) return pass(SERVER, req, res, SITE);
   // One alert by its own address, and a place's list and the country's: the same few either way.
-  if (/^\/alerts(\/active)?(\/count)?(\?|$)/.test(req.url)) return res.writeHead(200, { "content-type": "application/geo+json", date: new Date().toUTCString() }).end(list());
+  if (/^\/alerts(\/active)?(\/count)?(\?|$)/.test(req.url)) return res.writeHead(200, { "content-type": "application/geo+json", "access-control-allow-origin": "*", date: new Date().toUTCString() }).end(list());
   if (req.url.startsWith("/alerts/urn")) {
     const one = on.map(feature).find((f) => req.url.includes(f.properties.id));
-    return res.writeHead(one ? 200 : 404, { "content-type": "application/geo+json" }).end(JSON.stringify(one ?? {}));
+    return res.writeHead(one ? 200 : 404, { "content-type": "application/geo+json", "access-control-allow-origin": "*" }).end(JSON.stringify(one ?? {}));
   }
   return pass(`https://${NWS}`, req, res);
 }
