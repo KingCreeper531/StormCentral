@@ -18,3 +18,34 @@ It runs with stand-in models (random numbers in a network of the real shape), so
 **Changed again (01:26 UTC, a few minutes into part two):** path 1 counts its days once more with lists as late as they really are, and needs the delays one by one. Part two was started again and also writes, for each list, its delay and how much of that is at most our own waiting between two requests. Sorted by size, without radar or time of day.
 
 **Changed a last time (02:01 UTC):** the keeper needs to know how much of the delay is Iowa State's own. So beside each list now stands the upload time of the radar's own file with the storm table (NCR) of the same scan, again as seconds after the listed minute and without radar or time. What the half hour before had measured is kept as part two, this is part three. The end stays 05:00 UTC.
+
+## What came out (2026-12-25, written after the end at 05:01 UTC)
+It ran in three parts (2.4, 0.5 and 3.0 hours), stopped by itself, and nothing of it is left in memory. **One night only, with a small number of radars, so other days can differ.**
+
+| Trouble would be | Seen | |
+|---|---|---|
+| more than 1 in 10 storm lists later than 7.5 minutes | **26, 27 and 23 of 100** (parts one, two, three) | **trouble** |
+| looks later than the tests assume in more than 1 of 10 | none of 144; in the middle 25 to 29 seconds earlier | fine |
+| a gap of over 5 minutes between calculations | longest **300.4 seconds** in part one, 160 and 280 after | **just over, once** |
+| memory above 1.5 GB | loop at most 641 MB, decoder 377 MB | fine |
+| errors in more than 1 of 50 scans | none in 145 scans; one was asked for too early | fine |
+
+The gap goes with a late ProbSevere file: such a file came at most 291 seconds after the time in its name (middle 110), was read here within 20 seconds, and a calculation took at most 9.
+
+**The storm lists,** seconds after the listed minute (part three, 1,645 lists; all delays of parts two and three one by one in `try-lists.csv`):
+
+| | Middle | 90 of 100 within | 99 of 100 within | Largest |
+|---|---|---|---|---|
+| Read here | 384 | 507 | 578 | 703 |
+| The radar's own file uploaded | 327 | 426 | 488 | 586 |
+| Difference, list by list | 58 | 107 | 118 | 121 |
+
+| Later than so many minutes, of 100 | 7.5 | 8 | 9 | 10 | 12 | 15 |
+|---|---|---|---|---|---|---|
+| Read here, part three | 23 | 15 | 3 | 0.3 | 0 | 0 |
+| Read here, part two (288 lists) | 27 | 11 | 3 | 0.4 | 0 | 0 |
+| The radar's own file, part three | 5 | 1.5 | 0.3 | 0 | 0 | 0 |
+
+- **The difference is our own waiting.** The lists were asked for every 2 minutes, and the difference is spread evenly between 0 and 2 minutes, as waiting alone would make it. So Iowa State itself adds next to nothing, at most some seconds.
+- What follows: asking more often should bring most of the lateness down to the radars' own (5 of 100 later than 7.5 minutes). Not tried. Reading the radars' own files instead would hardly be faster.
+- Part one kept only the middle, the 90% mark and the largest: 395, 475 and **1,427 seconds**. So a list can come 24 minutes late; how many did can't be said for that part.

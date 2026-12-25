@@ -14,6 +14,7 @@ One process follows the weather as it comes. After every ProbSevere file it writ
 | `same.py` | Check: the moving window against path 1's whole-day tables |
 | `compare.py` | Check: a replay against path 1's published rows |
 | `again.py` | Check: a start in the middle of the day against a run that went on |
+| `try_live.py`, `TRY.md`, `try-lists.csv` | One try on the live stores: program, plan with result, the delays of the storm lists |
 | `test_live.py` | Tests of the book, of the lock on the days, and of the live feed on made-up stores |
 
 The learned files aren't in here. `config.json` names them with their SHA-256; the loop stops if one differs.
@@ -114,6 +115,9 @@ So the lock alone isn't the proof. If someone lifted it, the chain, the outside 
 ## The storm list without Iowa State (tried 2026-12-25, not built)
 The radars put the same table into their own files (Level III, `NCR`). On 2025-04-02, 19 to 23 UTC, four radars: 184 scans, 4,876 storms in each source, with the same place, rotation rank and TVS every time (`own_table.py`; hail, VIL, height and motion not compared). It would save Iowa State's own delay and one place that can be down, and cost up to 145 small file lists a round. It waits until after the freeze, and then needs the three replays again.
 
+## Tried once on the live stores (2026-12-24 to 25, six hours, `TRY.md`)
+With stand-in models, and only times, sizes and errors kept. No errors in 145 scans, at most 641 + 377 MB, looks never later than the tests assume. **But about a quarter of the storm lists were read later than the 7.5 minutes the tests assume,** 15 of 100 later than 8 minutes and 0.3 later than 10. That is our asking only every 2 minutes, not Iowa State: the radars' own files would have been later than 7.5 minutes in 5 of 100. The longest gap between two calculations was 300 seconds, because a ProbSevere file came late.
+
 ## Not known yet
-- How late Iowa State's storm lists come in real life. Tests assume 7.5 minutes; live, a list counts from when it was read.
-- The live stores haven't been tried on real weather, because every day they hold is closed.
+- How it goes on a big storm day on the live stores, and on other days than this one.
+- How much asking for the lists more often helps, and what it costs. The version that is frozen must be tested with the delays it will really have.
