@@ -96,3 +96,10 @@ The gate once more on the scans read here: 15,966, of which 57 couldn't be used 
 
 ## Help for `tornado-ahead`
 Its gate scans are read here without knowing the outcome, and scored with its networks when they are learned. Only the scores go back (branch `tornado-scans-scores`); that session alone counts.
+
+### The scores, and a control that points the wrong way (2026-12-25, 00:50 UTC, before anything was counted)
+- **Scored:** the ten networks of `tornado-ahead` (a5f690d6) on 4,951 moments. `scores.parquet` is on `tornado-scans-scores` (1451b68c), SHA-256 `9b608bdc…c9bf`. No outcome of its gate was looked at here.
+- **Found from its `control.json` and the learning days alone:** its control is lowest at a first chance of about 0.10, so for 67 of 100 of the gate's rows it says "more likely" the lower the first chance is. In life 1.7 of 100 rows with a first chance of 0.02 to 0.03 have a tornado to come, and 10.5 of those above 0.4.
+- **The reason is the draw of the learning moments:** 5,100 of 10,387 ordinary storm half hours with a first chance of 0.05 and more (49 of 100), but 1,800 of 22,819 below (8 of 100), without a weight that makes up for it. (Counted at the list's place; that session counts at `at_tornado`.)
+- **Why it matters:** its network has to beat the control. One that points the wrong way may be too easy to beat.
+- **Asked for:** nothing is counted until it is settled with the keeper. Suggested: the control learned once more with weights for the draw, and the network has to beat both.
