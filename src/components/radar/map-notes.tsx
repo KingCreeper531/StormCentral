@@ -26,6 +26,9 @@ import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 
+/** With very large text it would cover the little map there is. */
+const NOTE = "overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2 max-[15rem]:px-[10px] max-[15rem]:text-[min(0.75rem,16px)] max-[15rem]:leading-[1.25]";
+
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 /** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
@@ -106,7 +109,7 @@ function CoverageNote({ data: d }: { data: RadarData }) {
                   : null;
   return (
     text && (
-      <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+      <p role="status" className={NOTE}>
         <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
         <span>{text}</span>
       </p>
@@ -135,18 +138,18 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
         </p>
       )}
       {loop.offline && loop.liveCount > 0 && (
-        <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+        <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
           <span>{t("No connection, last radar from {time}. Elsewhere the map may stay empty.", { time: untilIn(timeZone, loop.frames[loop.liveCount - 1]!.time, d.now, t) }).replace("..", ".")}</span>
         </p>
       )}
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
-        <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+        <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
           <span>{loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
         </p>
       ) : loop.error ? (
-        <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+        <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-nogo" aria-hidden />
           <span>
             {rich(t("Radar index unavailable for {product}. Try another product or site."), {

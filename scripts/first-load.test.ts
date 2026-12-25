@@ -93,7 +93,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /places\/(credits|answer|squares|load|format|gaps)/,
     /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
-    /radar\/storms-tab/,
+    /radar\/(storms-tab|tropical-list)/,
     /signs-(layer|style)/,
     /lib\/pro\/scales/,
     /radar\/tropical-list/,
