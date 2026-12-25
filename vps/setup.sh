@@ -465,10 +465,19 @@ if [ -n "$DOMAIN" ]; then
   # What was added there by hand (.env.example has more settings) stays.
   tuning=$(grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' "$SRC/pro-server/.env" 2>/dev/null) || tuning=""
   # From the old place only root's own file, no link, and only what the settings are for: the app's user can write there.
-  before=$OLD_SRC/pro-server/.env
-  if [ ! -e "$SRC/pro-server/.env" ] && [ -f "$before" ] && [ ! -L "$before" ] && [ "$(stat -c %u "$before")" = 0 ]; then
+  # It's opened once, and what was opened is looked at and read, whatever lies in its place by then.
+  before=$OLD_SRC/pro-server/.env left=""
+  if [ ! -e "$SRC/pro-server/.env" ] && [ -e "$before" ]; then
     names=$(grep -oE '\$\{[A-Z_]+' "$SRC/pro-server/docker-compose.yml" | tr -d '${' | grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)$' | sort -u | paste -sd '|')
-    tuning=$(grep -E "^($names)=" "$before") || tuning=""
+    # shellcheck disable=SC2016 # expanded by the inner bash
+    if old=$(timeout 5 bash -c '[ -f "$1" ] && [ ! -L "$1" ] && exec <"$1" && [ "$(stat -Lc "%u %F" /dev/stdin)" = "0 regular file" ] && cat' bash "$before" 2>/dev/null); then
+      # A value is one word: with anything more, Docker might not take the file at all.
+      tuning=$(grep -E "^($names)=[A-Za-z0-9_.,:-]*[[:space:]]*$" <<<"$old") || tuning=""
+      left=$(grep -vE '^[[:space:]]*(#|$)|^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' <<<"$old" | grep -vxF -- "$tuning" | cut -d= -f1 | tr -cd 'A-Za-z0-9_\n' | paste -sd ' ') || left=""
+    else
+      left="all of it"
+    fi
+    [ -z "$left" ] || warn "Of the Pro data server's settings in $before, this wasn't taken along: $left. That file stays until this setup runs again; what you still need goes into $SRC/pro-server/.env."
   fi
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
@@ -484,7 +493,7 @@ else
   warn "No domain: skipping the Pro data server."
 fi
 # (A Pro data server that isn't asked for any more may still run, with a file from there.)
-if [ -n "$DOMAIN" ] || [ ! -e "$OLD_SRC/pro-server/.env" ]; then rm -rf "$OLD_SRC"; fi
+if { [ -n "$DOMAIN" ] && [ -z "$left" ]; } || [ ! -e "$OLD_SRC/pro-server/.env" ]; then rm -rf "$OLD_SRC"; fi
 
 # ── Web app ─────────────────────────────────────────────────────────────────
 if [ -n "$APP_DOMAIN" ]; then
@@ -696,7 +705,7 @@ StateDirectory=stormcentral-push
 StateDirectoryMode=0700
 # Which version it is comes from a file in the version's own folder. It's read here, as the app's user: systemd would read
 # it as root, and a link there would hand the app what only root may see.
-ExecStart=/bin/sh -c 'set -a; if [ -f .deploy.env ]; then . ./.deploy.env; fi; exec $(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000'
+ExecStart=/bin/sh -c 'set -a; if [ -f .deploy.env ] && [ -r .deploy.env ]; then . ./.deploy.env; fi; exec $(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000'
 Restart=always
 RestartSec=3
 # Nobody is answered while the old version stops. In a rush, 5 seconds is enough for every answer under way (10,365 of
@@ -715,6 +724,8 @@ Description=Update the Storm Central web app from main
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-app-deploy
+# One takes 3 to 10 minutes. Whatever it hangs on, the next one gets its turn.
+TimeoutStartSec=3600
 # Building comes last: after the app itself (100, and 0 for memory) and our own radar map. It may use what they leave over.
 CPUWeight=10
 IOWeight=10
@@ -802,7 +813,9 @@ EOF
     say "Turning our own radar map off"
     systemctl disable --now stormcentral-mosaic >/dev/null 2>&1 || true
     # Without its files the app is as if it had never been there.
-    rm -rf "$RADAR_UNIT" "$BASE/app/mosaic.mjs" /var/lib/stormcentral/mosaic
+    rm -rf "$RADAR_UNIT" /var/lib/stormcentral/mosaic
+    # (As its user: "app" could be a link of theirs.)
+    runuser -u "$SVC_USER" -- rm -f "$BASE/app/mosaic.mjs" || true
   fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
@@ -1048,7 +1061,7 @@ EOF
 fi
 if [ -n "$APP_DOMAIN" ]; then
   cat <<EOF
-Web app:  running $(runuser -u "$SVC_USER" -- cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
+Web app:  running $(timeout 5 runuser -u "$SVC_USER" -- head -c 7 "$BASE/app/deployed" 2>/dev/null | tr -cd 0-9a-f) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
 EOF

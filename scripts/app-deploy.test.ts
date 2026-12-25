@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
@@ -379,6 +379,30 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     // Nor does the shell itself.
     const lines = readFileSync(path.join(dir, "deploy.sh"), "utf8").split("\n");
     expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l))).toEqual([]);
+  });
+
+  it("isn't held up by what the app's user puts into its folder: names like options, and pipes", () => {
+    // As an option, "-V" makes grep say its version, and all is well; as a name, it's a set nobody has.
+    mkdirSync(path.join(app, "places/-V"));
+    daysAgo("-V", 4, "places");
+    commit("odd names");
+    expect(deploy().status).toBe(0);
+    expect(existsSync(path.join(app, "places/-V"))).toBe(false);
+    // Nobody ever writes into these.
+    const pipes = ["deployed", "failed"].map((f) => path.join(app, f));
+    for (const pipe of pipes) {
+      rmSync(pipe, { force: true });
+      spawnSync("mkfifo", [pipe]);
+    }
+    const { status, stdout } = spawnSync("bash", [path.join(dir, "deploy.sh")], { env, encoding: "utf8", timeout: 20_000, killSignal: "SIGKILL" });
+    expect([status, stdout]).toEqual([0, `Now running ${running()}.\n`]);
+    expect(readFileSync(pipes[0]!, "utf8")).toBe(`${running()}\n`);
+    // A link isn't followed, whatever it points to.
+    writeFileSync(path.join(dir, "elsewhere"), `${running()}\n`);
+    rmSync(pipes[0]!);
+    symlinkSync(path.join(dir, "elsewhere"), pipes[0]!);
+    expect(deploy().stdout).toContain("Now running");
+    expect(lstatSync(pipes[0]!).isSymbolicLink()).toBe(false);
   });
 
   it("waits for another update when somebody asked for one, and then does its own", () => {

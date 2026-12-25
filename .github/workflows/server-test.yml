@@ -224,7 +224,11 @@ jobs:
           test "$before" = "$(sudo find /srv/root -printf '%p %u %s\n' | sort)"
           grep -qx untouched /srv/root/program && grep -qx untouched /srv/root/file
           as rm $app/mosaic.mjs.new $app/places && as mv $app/places.away $app/places
-          sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
+          # A folder whose name is an option for grep (it searched the whole server), and pipes that nobody writes into.
+          as mkdir "$app/places/-reanything" && as touch -d '4 days ago' "$app/places/-reanything"
+          as rm -f $app/deployed $app/failed && as mkfifo $app/deployed $app/failed
+          sudo STORMCENTRAL_BRANCH="$BRANCH" timeout 120 /usr/local/bin/stormcentral-app-deploy
+          sudo test ! -e "$app/places/-reanything" && test -f $app/deployed
           curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | grep -q '"ok":true'
           # Nor can it put anything beside the code that the setup runs as root, in it or in a folder above it.
           for d in $(find /usr/local/lib/stormcentral-code -type d -not -path '*/.git/*') /usr/local/lib /usr/local /usr /; do

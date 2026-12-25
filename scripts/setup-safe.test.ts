@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -27,7 +27,6 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
       /^(# |BASE=|OLD_SRC=)/,
       /^(User|WorkingDirectory|ConditionPathExists|ExecStart)=/, // (all with User=; not EnvironmentFile, which systemd reads as root)
       /^for f in .*"\$BASE"\/\{stream,/, // taken away with rm -rf
-      /^rm -rf /,
       /useradd .*--home-dir "\$BASE"/,
       /^chmod 755 "\$BASE"$/,
       /runuser -u "\$SVC_USER" -- [^&;|]*"\$BASE\/app/,
@@ -38,32 +37,73 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     // npx looks for a program in every folder above the one it's in.
     expect(lines.filter((l) => /\bnpx\b/.test(l) && !l.startsWith("#"))).toEqual([]);
     expect(setup).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
+    // A name that user gave a folder can look like an option ("-r…" made grep search the whole server).
+    for (const script of ["setup.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
+      const text = readFileSync(path.resolve(import.meta.dirname, "../vps", script), "utf8").split("\n").filter((l) => !/^\s*#/.test(l));
+      expect(text.filter((l) => /\bbasename (?!-- )/.test(l) || /\bgrep (-[a-zA-Z]+ )*"\$[({a-z]/.test(l)), script).toEqual([]);
+    }
   });
 
-  it("takes the Pro data server's settings along from the old place, and nothing that Docker itself goes by", () => {
-    const [src, old] = [path.join(dir, "code"), path.join(dir, "old")];
-    for (const d of [src, old]) mkdirSync(path.join(d, "pro-server"), { recursive: true });
-    writeFileSync(path.join(src, "pro-server/docker-compose.yml"), readFileSync(path.resolve(import.meta.dirname, "../pro-server/docker-compose.yml")));
-    writeFileSync(path.join(old, "pro-server/.env"), "DOMAIN=old.test\nPRO_HTTP=1\nGOES_WIDTH=2000\nCOMPOSE_FILE=/tmp/mine.yml\nKEEP_FRAMES=6\n");
+  describe("the Pro data server's settings in the old place, where the app's user can write", () => {
     const part = `${between("  # What was added there by hand", "  systemctl enable --now docker")}\nfi\n${between("# (A Pro data server that isn't", "# ── Web app")}`;
-    const run = (domain = "pro.test", owner = "0") => bash(`stat() { echo ${owner}; }\nif true; then\n${part}`, { SRC: src, OLD_SRC: old, DOMAIN: domain, APP_DOMAIN: "", PRO_LOCAL_PORT: "8081" });
-    const env = () => readFileSync(path.join(src, "pro-server/.env"), "utf8");
-    // Not from a file that isn't root's, nor through a link.
-    const saved = path.join(old, "pro-server/.env");
-    const forget = () => (cpSync(path.join(dir, "kept"), old, { recursive: true, verbatimSymlinks: true, force: true }), rmSync(path.join(src, "pro-server/.env")));
-    cpSync(old, path.join(dir, "kept"), { recursive: true });
-    expect([run("pro.test", "998").status, env()]).toEqual([0, "DOMAIN=pro.test\n"]);
-    forget();
-    renameSync(saved, path.join(dir, "elsewhere"));
-    symlinkSync(path.join(dir, "elsewhere"), saved);
-    expect([run().status, env()]).toEqual([0, "DOMAIN=pro.test\n"]);
-    forget();
-    expect(run()).toMatchObject({ status: 0, stderr: "" });
-    expect([env(), existsSync(old)]).toEqual(["DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\n", false]);
-    // From then on its own, with whatever was added.
-    writeFileSync(path.join(src, "pro-server/.env"), `${env()}LIGHTNING=0\n`);
-    expect(run()).toMatchObject({ status: 0, stderr: "" });
-    expect(env()).toBe("DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\nLIGHTNING=0\n");
+    const at = (...p: string[]) => path.join(dir, ...p);
+    const env = () => readFileSync(at("code/pro-server/.env"), "utf8");
+    /** `stat` is a stand-in: these files belong to whoever runs the test. `meanwhile`: what happens while the opened file is looked at. */
+    const run = ({ owner = "0 regular file", meanwhile = "" } = {}) => {
+      mkdirSync(at("bin"), { recursive: true });
+      writeFileSync(at("bin/stat"), `#!/bin/bash\n${meanwhile}\necho "${owner}"\n`, { mode: 0o755 });
+      return bash(`warn() { echo "!! $*"; }\nif true; then\n${part}`, { SRC: at("code"), OLD_SRC: at("old"), DOMAIN: "pro.test", APP_DOMAIN: "", PRO_LOCAL_PORT: "8081", PATH: `${at("bin")}:${process.env.PATH}` });
+    };
+    const HONEST = "DOMAIN=old.test\n# Less memory\nPRO_HTTP=1\nGOES_WIDTH=2000\nPRODUCTS=mrms-mesh,mrms-vil\n";
+    const saved = (text: string) => writeFileSync(at("old/pro-server/.env"), text);
+    beforeEach(() => {
+      for (const d of ["code", "old"]) mkdirSync(at(d, "pro-server"), { recursive: true });
+      writeFileSync(at("code/pro-server/docker-compose.yml"), readFileSync(path.resolve(import.meta.dirname, "../pro-server/docker-compose.yml")));
+    });
+
+    it("come along once, and the old place goes", () => {
+      saved(HONEST);
+      expect(run()).toMatchObject({ status: 0, stdout: "", stderr: "" });
+      expect([env(), existsSync(at("old"))]).toEqual(["DOMAIN=pro.test\nGOES_WIDTH=2000\nPRODUCTS=mrms-mesh,mrms-vil\n", false]);
+      // From then on its own, with whatever was added.
+      writeFileSync(at("code/pro-server/.env"), `${env()}LIGHTNING=0\n`);
+      expect(run()).toMatchObject({ status: 0, stdout: "", stderr: "" });
+      expect(env()).toBe("DOMAIN=pro.test\nGOES_WIDTH=2000\nPRODUCTS=mrms-mesh,mrms-vil\nLIGHTNING=0\n");
+    });
+
+    it("stay behind when Docker itself goes by them or couldn't read them, and it says which", () => {
+      saved(`${HONEST}COMPOSE_FILE=/tmp/mine.yml\nLOG_LEVEL="\nKEEP_FRAMES=6 $(id)\n`);
+      const { status, stdout } = run();
+      expect([status, env()]).toEqual([0, "DOMAIN=pro.test\nGOES_WIDTH=2000\nPRODUCTS=mrms-mesh,mrms-vil\n"]);
+      expect(stdout).toContain("this wasn't taken along: COMPOSE_FILE LOG_LEVEL KEEP_FRAMES.");
+      // Until the next run, for whoever still needs them.
+      expect(existsSync(at("old/pro-server/.env"))).toBe(true);
+      expect(run()).toMatchObject({ status: 0, stdout: "" });
+      expect(existsSync(at("old"))).toBe(false);
+    });
+
+    it("aren't read from a file that isn't root's, through a link, or from a pipe", () => {
+      const refused = (how: Parameters<typeof run>[0] = {}) => {
+        const { status, stdout } = run(how);
+        expect([status, env()]).toEqual([0, "DOMAIN=pro.test\n"]);
+        expect(stdout).toContain("this wasn't taken along: all of it.");
+        rmSync(at("code/pro-server/.env"));
+        rmSync(at("old/pro-server/.env"));
+      };
+      saved(HONEST);
+      refused({ owner: "998 regular file" });
+      writeFileSync(at("elsewhere"), HONEST);
+      symlinkSync(at("elsewhere"), at("old/pro-server/.env"));
+      refused();
+      spawnSync("mkfifo", [at("old/pro-server/.env")]);
+      refused();
+    });
+
+    it("are those of the file that was looked at, though another comes in its place just then", () => {
+      saved(HONEST);
+      expect(run({ meanwhile: `rm -f ${at("old/pro-server/.env")}; echo GOES_WIDTH=1 >${at("old/pro-server/.env")}` }).status).toBe(0);
+      expect(env()).toContain("GOES_WIDTH=2000\n");
+    });
   });
 
   it("starts the app with its version from the version's own folder, and without one too", () => {
@@ -73,6 +113,10 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     expect(run()).toBe("none start -H 127.0.0.1 -p 3000\n");
     writeFileSync(path.join(dir, ".deploy.env"), "DEPLOYMENT_VERSION=0a1b2c\n");
     expect(run()).toBe("0a1b2c start -H 127.0.0.1 -p 3000\n");
+    // One that can't be read, from a run by hand, doesn't keep the app from starting. (Root can read it all the same.)
+    chmodSync(path.join(dir, ".deploy.env"), 0);
+    expect(run()).toMatch(process.getuid!() === 0 ? /^0a1b2c start/ : /^none start/);
+    expect(start).toContain("[ -r .deploy.env ]");
   });
 
   it("takes both of Cloudflare's lists or those of the last time, never half: visitors would be turned away", () => {

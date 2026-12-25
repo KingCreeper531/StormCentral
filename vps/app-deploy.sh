@@ -43,9 +43,13 @@ fi
 # Everything under $APP belongs to the user the web app runs as. Whoever got into the app could put a link there, and root
 # would write, or give away, what it points to. So these run as that user from here on, whoever calls them, and nothing
 # in this script writes there in any other way (tested in scripts/app-deploy.test.ts).
-for tool in cat cp find ln mkdir mv rm touch; do
+for tool in cat cp du find ln mkdir mv rm touch; do
   eval "$tool() { runuser -u \"\$SVC_USER\" -- $tool \"\$@\"; }"
 done
+# The commit noted in a file there, or nothing. Root reads it: these are asked every five minutes, and each command run as
+# that user is a line in the server's log. So only a plain file, never a link, a pipe would be waited for (5 seconds, should
+# one come in its place just then), and nothing but what a commit's name has, so it can be shown and compared.
+noted() { if [ -f "$1" ] && [ ! -L "$1" ]; then timeout 5 head -c 100 -- "$1" 2>/dev/null | head -n 1 | tr -cd 'a-z0-9 ' || true; fi; }
 # write FILE "Its one line": put in its place whole, also over one that isn't the user's.
 write() { runuser -u "$SVC_USER" -- sh -c 'printf "%s\n" "$2" >"$1.new" && mv -Tf "$1.new" "$1"' sh "$1" "$2"; }
 if [ ! -d "$APP/releases" ] || [ ! -d "$KEPT" ] || [ ! -d "$PLACES" ]; then mkdir -p "$APP/releases" "$KEPT" "$PLACES"; fi
@@ -57,12 +61,11 @@ if [ -z "$sha" ]; then
   # Somebody who asked for it is told that nothing was done.
   if [ "$force" = --force ]; then exit 1; else exit 0; fi
 fi
-# (Only compared, never shown. Not as that user: it's asked every five minutes, and each time would be in the server's log.)
-[ "$force" != --force ] && [ "$sha" = "$(command cat "$APP/deployed" 2>/dev/null)" ] && exit 0
+[ "$force" != --force ] && [ "$sha" = "$(noted "$APP/deployed")" ] && exit 0
 # A commit that wouldn't build gets one more try after an hour: in a storm, a build may only have run out of memory.
 again=""
 if [ "$force" != --force ]; then
-  case "$(command cat "$APP/failed" 2>/dev/null || true)" in
+  case "$(noted "$APP/failed")" in
     "$sha") if [ -z "$(command find "$APP/failed" -mmin +60)" ]; then exit 0; fi; again=" again" ;;
     "$sha again") exit 0 ;;
   esac
@@ -128,7 +131,7 @@ if [ ! -f "$rel/.built" ]; then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
     write "$APP/failed" "$sha$again"
-    echo "Build of $sha failed; still running $(cat "$APP/deployed" 2>/dev/null || echo nothing)."
+    echo "Build of $sha failed; still running $(noted "$APP/deployed" | grep . || echo nothing)."
     exit 1
   fi
   write "$rel/.deploy.env" "DEPLOYMENT_VERSION=$sha"
@@ -145,14 +148,14 @@ places_of() { runuser -u "$SVC_USER" -- git -C "$APP/releases/$1" rev-parse -q -
 # Each version's own files, taken before any other version's are linked in beside them (below). Versions built before
 # this script did that are taken in the first time it runs.
 for r in "$APP"/releases/*/; do
-  r=${r%/} own=$KEPT/$(basename "$r")
+  r=${r%/} own=$KEPT/$(basename -- "$r")
   if [ -f "$r/.built" ] && [ ! -f "$r/.kept" ]; then
-    mkdir -p "$own" && cp -al --update=none "$r/.next/static/." "$own/" && touch "$own" "$r/.kept" || echo "Couldn't keep the files of $(basename "$r")."
+    mkdir -p "$own" && cp -al --update=none "$r/.next/static/." "$own/" && touch "$own" "$r/.kept" || echo "Couldn't keep the files of $(basename -- "$r")."
   fi
-  own=$(places_of "$(basename "$r")")
+  own=$(places_of "$(basename -- "$r")")
   if [ -f "$r/.built" ] && [ -n "$own" ] && [ ! -d "$PLACES/$own" ]; then
     rm -rf "$PLACES/.new"
-    cp -al "$r/public/places" "$PLACES/.new" && touch "$PLACES/.new" && mv -T "$PLACES/.new" "$PLACES/$own" || echo "Couldn't keep the places of $(basename "$r")."
+    cp -al "$r/public/places" "$PLACES/.new" && touch "$PLACES/.new" && mv -T "$PLACES/.new" "$PLACES/$own" || echo "Couldn't keep the places of $(basename -- "$r")."
   fi
 done
 # Three days from now for the version that ran until now: the one running, and the one deployed last if somebody went
@@ -162,22 +165,23 @@ in_use() {
   if [ -n "$1" ] && [ -d "$KEPT/$1" ]; then touch "$KEPT/$1"; fi
   if [ -n "$1" ] && places=$(places_of "$1") && [ -d "$PLACES/${places:-none}" ]; then touch "$PLACES/$places"; fi
 }
-in_use "$(basename "$prev")"
-in_use "$(cat "$APP/deployed" 2>/dev/null || true)"
+in_use "$(basename -- "$prev")"
+in_use "$(noted "$APP/deployed")"
 in_use "$sha"
 find "$KEPT" -mindepth 1 -maxdepth 1 -mmin +4320 | while read -r own; do
-  if [ ! -d "$APP/releases/$(basename "$own")" ]; then rm -rf "$own"; fi
+  if [ ! -d "$APP/releases/$(basename -- "$own")" ]; then rm -rf "$own"; fi
 done
-here=$(for r in "$APP"/releases/*/; do places_of "$(basename "$r")"; done)
+here=$(for r in "$APP"/releases/*/; do places_of "$(basename -- "$r")"; done)
 find "$PLACES" -mindepth 1 -maxdepth 1 -mmin +4320 | while read -r own; do
-  if ! grep -qxF "$(basename "$own")" <<<"$here"; then rm -rf "$own"; fi
+  # (--: that user names these folders, and a name can look like an option.)
+  if ! grep -qxF -- "$(basename -- "$own")" <<<"$here"; then rm -rf "$own"; fi
 done
 # Gives a version its own files and every kept one, before it starts (Next.js lists them then).
 link_static() {
   local dir=$1/.next/static k
   [ -f "$1/.kept" ] || return
   rm -rf "$dir.new"
-  cp -al "$KEPT/$(basename "$1")" "$dir.new" || return
+  cp -al "$KEPT/$(basename -- "$1")" "$dir.new" || return
   for k in "$KEPT"/*/; do cp -al --update=none "$k." "$dir.new/" || return; done
   rm -rf "$dir" && mv -T "$dir.new" "$dir"
 }
@@ -189,7 +193,7 @@ link_places() {
     if [ -d "$k" ]; then cp -al --update=none "$k." "$1/public/places/" || return; fi
   done
 }
-with_kept_files() { link_static "$1" && link_places "$1" || echo "Couldn't link the files of other versions into $(basename "$1"); going on without them."; }
+with_kept_files() { link_static "$1" && link_places "$1" || echo "Couldn't link the files of other versions into $(basename -- "$1"); going on without them."; }
 
 with_kept_files "$rel"
 ln -sfn "$rel" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"
