@@ -75,3 +75,22 @@ Plan, written 2026-12-25, 09:56 UTC before it is calculated. The third table bes
 1. **The join loses the early ones on purpose of its form:** it waits until both agree. Whoever wants minutes and not only right marks has to let one path speak alone when it is sure. That is another aim, and it would have to be written down as the aim first.
 2. **The large loss is the same as in the other two tables:** storms that both see and both find ordinary. Joining the two can't mend that, because they fall short on the same storms.
 3. **For a third voice:** it is worth most at the 549 and at the 270 where path 1 is silent.
+
+## Which of the two big gaps is left after joining? (asked by the main session, from the same table)
+Both, and nearly whole. "Known in time": a place in the half hour before touchdown from which a mark would have been right.
+
+| Of 1,743 tornadoes, at 2.7 marks a day | path 1 | path 2 | the join |
+|---|---|---|---|
+| found before touchdown | 276 | 328 | 329 |
+| **known in time, found late:** "sooner sure" | 221 | 178 | **210** |
+| **known in time, rated too low, never found** | 628 | 849 | **905** |
+| rated high enough, no right mark | 53 | 51 | 51 |
+| no place in time, never found | 534 | 331 | 247 |
+| no place in time, found late | 31 | 6 | 1 |
+
+- **"Rated too low" is by far the larger gap, and joining makes it larger, not smaller:** 905, 52 of 100. The join knows of more storms (path 1 alone has no place for 534, the join for 247), but almost all it gains there it rates too low.
+- **Of those path 1 rated too low (628) the join finds 51,** 31 of them in time; of path 2's 849 it finds 113, 53 in time.
+- **"Sooner sure" stays as well:** of path 1's 252 late ones the join has 61 in time, of path 2's 184 it has 50, but it makes others late. In the middle those storms were known 26 minutes before touchdown, and the highest chance by then was 0.64 of the level.
+- Of the strong ones (242 of EF2 and more) 72 are late and 70 too low: there the two gaps are the same size.
+
+The groups differ a little from the other two tables (other levels, other rules for a place), so compare within this table.
