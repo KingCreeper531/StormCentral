@@ -275,3 +275,70 @@ Asked by the main session, only to know what a second opinion would have to brin
 - **For each:** EF2 and stronger, length of the path; distance to the nearest radar; hour by the sun; winter half of the year; a tornado warning in force at the place and time; the listed storm there (within 15 km, the last 10 minutes): its rotation rank, its speed; and by the nearest radar's list, whether other storms of 45 dBZ or more stand within 75 km: alone (none or one), in a row (five or more, their spread at least 2.5 times longer than wide), or in a group. That is a rough measure of a line. Wrong marks also: a tornado within 25 km and an hour.
 - **How close the other path was:** its highest chance within 10 km in the half hour before, against its own level.
 - 90% ranges over blocks of 5 days for the difference between "only path 1" and "only path 2". With so many rows some will stand out by chance.
+
+## Where the two paths differ on the used days (2026-12-25, 07:28 UTC; `where.py`)
+232 days, 2.7 marks a day each; 1 is idea 6, 2 is `blend`. Nothing is chosen by it.
+
+**Tornadoes**
+
+| Of 100 | only 1 | only 2 | both | neither | only 1 minus only 2 |
+|---|---|---|---|---|---|
+| number | 190 | 174 | 338 | 1041 | |
+| EF2 and stronger | 18 | 16 | 37 | 5 | +2 [-6 to +9] |
+| path of 5 km and longer | 57 | 42 | 69 | 35 | +15 [+5 to +26] |
+| on the ground 10 minutes and longer | 33 | 27 | 54 | 15 | +6 [-1 to +14] |
+| nearest radar beyond 80 km | 36 | 48 | 45 | 49 | -12 [-22 to -1] |
+| beyond 120 km | 8 | 17 | 9 | 20 | -9 [-17 to -1] |
+| 7 pm to 7 am by the sun | 44 | 46 | 46 | 42 | -2 [-14 to +9] |
+| 4 to 9 pm | 42 | 45 | 53 | 36 | -3 [-17 to +9] |
+| October to March | 26 | 16 | 25 | 15 | +11 [-0 to +22] |
+| warning in force there | 69 | 76 | 84 | 43 | -7 [-18 to +2] |
+| listed storm within 15 km | 100 | 99 | 100 | 96 | +1 [+0 to +3] |
+| of those: rotation rank 5 and more | 89 | 95 | 99 | 65 | -6 [-11 to -1] |
+| of those: 40 knots and faster | 25 | 28 | 31 | 27 | -3 [-13 to +6] |
+| of those: alone | 3 | 8 | 4 | 4 | -5 [-10 to +0] |
+| of those: in a row | 36 | 35 | 36 | 39 | +0 [-8 to +8] |
+| of those: in a group | 61 | 56 | 60 | 57 | +5 [-4 to +13] |
+
+**Wrong marks**
+
+| Of 100 | only 1 | only 2 | both (of 1) | both (of 2) | only 1 minus only 2 |
+|---|---|---|---|---|---|
+| number | 411 | 469 | 261 | 265 | |
+| tornado within 25 km and an hour | 23 | 24 | 36 | 36 | -1 [-5 to +4] |
+| nearest radar beyond 80 km | 56 | 44 | 47 | 46 | +12 [+4 to +18] |
+| beyond 120 km | 15 | 18 | 12 | 11 | -3 [-10 to +3] |
+| 7 pm to 7 am by the sun | 46 | 45 | 49 | 49 | +1 [-8 to +9] |
+| 4 to 9 pm | 39 | 52 | 47 | 49 | -13 [-21 to -6] |
+| October to March | 33 | 20 | 21 | 22 | +13 [+4 to +23] |
+| warning in force there | 38 | 45 | 65 | 69 | -7 [-13 to -0] |
+| listed storm within 15 km | 100 | 100 | 100 | 100 | +0 [+0 to +1] |
+| of those: rotation rank 5 and more | 94 | 94 | 99 | 99 | +0 [-3 to +3] |
+| of those: 40 knots and faster | 35 | 29 | 29 | 28 | +5 [-1 to +12] |
+| of those: alone | 4 | 10 | 6 | 7 | -5 [-11 to -2] |
+| of those: in a row | 30 | 35 | 33 | 30 | -5 [-11 to +1] |
+| of those: in a group | 65 | 55 | 61 | 63 | +11 [+5 to +17] |
+
+**How close the other path was,** its highest chance there in the half hour before, against its own level:
+
+| | Number | Said nothing | Under half | Half to just under | Above |
+|---|---|---|---|---|---|
+| Tornado only path 1 finds: path 2 | 190 | 14 | 101 | 50 | 25 |
+| Tornado only path 2 finds: path 1 | 174 | **55** | 56 | 41 | 22 |
+| Neither finds: path 1 | 1,041 | **513** | 409 | 92 | 27 |
+| Neither finds: path 2 | 1,041 | 330 | 564 | 123 | 24 |
+
+"Above" means that a mark there had begun elsewhere or too early, or that its place moved on too far.
+
+**What stands out**
+- **They aren't two kinds of tornadoes.** EF2, hour, line or group, speed: hardly any difference between those only one finds. Three do stand out: those only path 1 finds have longer paths (5 km and more: 57 against 42 of 100), those only path 2 finds are farther from the radar (beyond 80 km: 48 against 36), and path 1 does it a little more in the winter half.
+- **Wrong marks** that only path 1 makes are more often beyond 80 km (56 against 44), in the winter half and in a group. Those only path 2 makes come more often between 4 and 9 pm (52 against 39).
+- **Both paths' wrong marks look alike, and 39 of 100 are the same.** Of those, about two thirds stood under a tornado warning, and 36 of 100 had a tornado within 25 km and an hour. The forecasters were taken in by the same storms.
+- **6 of 10 tornadoes are found by neither,** 1,041 of 1,743. They are weak and short (5 of 100 EF2 and stronger, a third with a path of 5 km), 57 of 100 had no warning, and half are beyond 80 km. 96 of 100 did have a listed storm within 15 km, but only 65 of 100 of those had a rotation rank of 5 or more.
+
+**What a better second opinion would have to bring**
+1. Something about storms that path 1 throws out at once: at half of the tornadoes neither finds it had said nothing at all (first chance under 0.004), at 3 of 10 of those that only path 2 finds as well. A second opinion that only looks at path 1's surest storms can't help there.
+2. For the wrong marks: something the radar's rotation doesn't show, because both paths and the forecasters agree on a third of them.
+3. Better sight beyond 80 km from the radar, where path 1 makes more of its wrong marks and finds less.
+
+With so many rows a few of these differences are chance; none was fixed beforehand as a test.
