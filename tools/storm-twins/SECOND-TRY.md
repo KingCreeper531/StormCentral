@@ -1,6 +1,8 @@
 # A second try: what it would look like
 
-Not started. This is a proposal, and every number marked "estimate" is one.
+**Its first step was tried on 2026-12-25 and failed at gate 1: `FIRST-STEP-RESULT.md`. The rest wasn't started.**
+
+This is the proposal, and every number marked "estimate" is one.
 
 **The question stays:** two storms rotate equally; what was different before the one that made a tornado?
 
