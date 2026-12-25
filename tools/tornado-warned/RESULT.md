@@ -38,7 +38,7 @@ Of 100 pairs at the same line and distance, the place with a tornado to come has
 
 Against the line +2.9 [-3.8 to 10.2]; against A -5.2 [-10.2 to 1.5]; against growth -1.3 [-6.8 to 5.4]. Five of seven conditions missed. Its middle value is a coin.
 
-**It isn't that the network broke on newer days** (looked at afterwards): in the same rows it still tells warned from unwarned places at the same line, 58.6 [54.0 to 62.4]. So it brought over what forecasters see, and at the same chance of the two paths that says nothing more about which place gets a tornado.
+**It isn't that the network broke on newer days** (looked at afterwards): in the same rows it still tells warned from unwarned places at the same line, 58.6 [54.0 to 62.4]. So it brought over part of what makes a warning likely; whether that is what forecasters see isn't shown. At the same chance of the two paths it says nothing more that shows about which place gets a tornado. The keeper counted `counted.parquet` again with code of its own: the same numbers.
 
 **What this says.** What this small network learned from warnings adds nothing that shows, above all not among the warned. **What it doesn't say:** that forecasters know nothing more (a warning itself goes with 1.6 to 2.6 times as many tornadoes at the same chance, path 2), nor that scans hold nothing more. A true number up to about 55 could still hide in the range. And above a chance of 0.4 it was hardly taught: 36 no moments.
 
