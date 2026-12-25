@@ -159,4 +159,57 @@ describe("what a day is called", () => {
     const g = withDayChances({ ...f, hourly: { ...f.hourly, code: f.hourly.code.map((_, i) => at(i)), precipProb: f.hourly.precipProb.map((_, i) => (at(i) > 50 ? 90 : 2)) }, daily: { ...f.daily, code: [3, 95] } } as Forecast, null, NOW);
     expect(dayDetail(g, 1, say()).title.replace(/[\u00a0\u202f]/g, " ").replace(" EST", "")).toBe("Saturday, December 26: Rain, then snow from 2 PM, thunderstorms possible");
   });
+  const F: HourOf = [73, 90, 0.2, 0.2];
+  const HEAVY: HourOf = [75, 90, 2.5, 3];
+  const times = (n: number, h: HourOf) => Array<HourOf>(n).fill(h);
+  const codeOfDay = (hours: HourOf[], daily: number, now = NOW) => withDayChances(forecast(hours, { daily }), null, now).daily.code[0];
+  it("heavy snow has its own hour, not the light snow's before it", () => {
+    const day = [...times(9, RAIN), ...times(9, F), ...times(5, HEAVY)];
+    expect(title(day)).toBe("Today: Rain, then snow from 9 AM, heavy from 6 PM");
+    expect(title(day, {}, MIDNIGHT + 10.5 * H)).toBe("Today: Snow, heavy from 6 PM");
+    expect(title(day, {}, MIDNIGHT + 18.5 * H)).toBe("Today: Heavy snow");
+    expect(title(day, {}, NOW, "es")).toMatch(/^Hoy: Lluvia, luego nieve desde las 9 a\. ?m\., fuerte desde las 6 p\. ?m\.$/);
+    expect(title([...times(4, RAIN), ...times(3, F), ...times(2, RAIN), [66, 90, 1], ...times(4, F), ...times(4, HEAVY)])).toBe("Today: Rain and snow, freezing rain from 9 AM, heavy snow from 2 PM");
+  });
+  it("ice or thunder in the hours that are known leads, though one hour isn't", () => {
+    const f = forecast([...times(5, RAIN), ...times(6, [66, 90, 1]), ...times(6, RAIN)], { daily: 63 });
+    const hole = { ...f, hourly: { ...f.hourly, code: f.hourly.code.map((c, i) => (i === 23 ? null : c)) } };
+    const g = withDayChances(hole, null, NOW);
+    expect(g.daily.code[0]).toBe(66);
+    expect(briefingText(g, cfg, NOW)).toMatch(/^Rain, freezing rain from 5\s?AM\./);
+    // Without any the day keeps its own name.
+    const plain = forecast(times(12, RAIN), { daily: 73 });
+    expect(withDayChances({ ...plain, hourly: { ...plain.hourly, code: plain.hourly.code.map((c, i) => (i === 23 ? null : c)) } }, null, NOW).daily.code[0]).toBe(73);
+  });
+  it("today's own thunder that no hour of the day has stays; from an hour that's over it doesn't", () => {
+    expect(codeOfDay(times(8, RAIN), 95)).toBe(95);
+    expect(title([...times(4, RAIN), ...times(5, [73, 90, 1, 1])], { daily: 95 })).toBe("Today: Rain, then snow from 4 AM, thunderstorms possible");
+    expect(codeOfDay([[95, 90, 3], ...times(8, RAIN)], 95)).toBe(63);
+  });
+  it("ice names the day from 20% on, and is in its words from 10%", () => {
+    const rain = times(14, [63, 92, 1]);
+    expect([3, 15, 20].map((p) => codeOfDay([RAIN, [56, p, 0.1], ...rain], 63))).toEqual([63, 63, 56]);
+    expect([3, 15].map((p) => title([RAIN, RAIN, [56, p, 0.1], ...rain]))).toEqual(["Today: Rain", "Today: Rain, freezing rain from 2 AM"]);
+    // Nothing but ice, however unlikely, isn't called rain.
+    expect(codeOfDay([[3, 2], [3, 2], ...times(8, [66, 15, 0.2])], 66)).toBe(66);
+  });
+  it("several unlikely hours of snow count together, a single one doesn't", () => {
+    const wet: HourOf = [61, 45, 0.7];
+    const turns = Array.from({ length: 14 }, (_, i): HourOf => (i % 2 ? wet : [73, 40, 0.4, 0.3]));
+    expect(title([wet, wet, ...turns])).toBe("Today: Rain and snow");
+    expect(title([...times(8, RAIN), [73, 48, 1.5, 1.5]])).toBe("Today: Rain, then snow from 8 AM");
+    expect(title([...times(8, RAIN), [73, 48, 0.4, 0.4]])).toBe("Today: Rain");
+  });
+  it("ice that's over leaves the sky's name, in a forecast hours old", () => {
+    const f = withDayChances({ ...forecast([...times(5, [3, 2]), [56, 60, 0.1], ...times(6, RAIN)], { daily: 63 }), us: false, lat: 50, lon: 8 }, null, MIDNIGHT + 4.5 * H);
+    expect(f.daily.code[0]).toBe(56);
+    expect(withDayChances(f, null, MIDNIGHT + 9 * H).daily.code[0]).toBe(63);
+    expect(withDayChances(withDayChances(f, null, MIDNIGHT + 9 * H), null, MIDNIGHT + 14 * H).daily.code[0]).toBe(3);
+    expect(withDayChances(f, null, MIDNIGHT + 14 * H).daily.code[0]).toBe(3);
+  });
+  it("an hour of rain mixed with snow doesn't name a day of rain, and long freezing drizzle leads before a little heavy snow", () => {
+    expect(codeOfDay([...times(10, [65, 95, 5]), [68, 30, 1]], 68)).toBe(65);
+    expect(codeOfDay([RAIN, RAIN, ...times(5, [68, 90, 1])], 68)).toBe(68);
+    expect(codeOfDay([[3, 2], ...times(14, [56, 95, 0.2]), ...times(3, [75, 22, 2, 2])], 75)).toBe(56);
+  });
 });

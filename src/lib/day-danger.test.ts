@@ -13,8 +13,8 @@ import { UNIT_PRESETS } from "./weather/units";
 
 const cfg = (lang: "en" | "es") => ({ units: { temp: "F", wind: "mph" }, lang }) as unknown as WatchConfig;
 const days = madeUpDays(600, 20261225);
-/** The hours the day still has, by their codes in the finished forecast. */
-const left = ({ f, now, k }: MadeUp) => f.hourly.code.filter((_, i) => f.hourly.time[i]! > f.daily.time[k]! && f.hourly.time[i]! <= f.daily.time[k + 1]! && f.hourly.time[i]! * 1000 > now) as number[];
+/** The hours the day still has, by their codes in the finished forecast; without ice under 10%, and under 20% where an hour is unknown. */
+const left = ({ f, now, k, hole }: MadeUp) => f.hourly.code.filter((c, i) => c != null && (!isIce(c) || (f.hourly.precipProb[i] ?? 100) >= (hole ? 20 : 10)) && f.hourly.time[i]! > f.daily.time[k]! && f.hourly.time[i]! <= f.daily.time[k + 1]! && f.hourly.time[i]! * 1000 > now) as number[];
 
 describe("600 made-up days with everything in them", () => {
   it("no ice, thunder or heavy snow to come is missing from the day's words, on the page or in the briefing", () => {
@@ -26,7 +26,7 @@ describe("600 made-up days with everything in them", () => {
         const where = `day ${n} (${d.source}): ${codes.join(" ")}`;
         if (codes.some(isIce)) expect(words, where).toMatch(/freezing/i);
         if (codes.some(isStorm)) expect(words, where).toMatch(/thunder/i);
-        if (codes.some(isHeavySnow)) expect(words, where).toMatch(/heavy snow/i);
+        if (codes.some(isHeavySnow) && !d.hole) expect(words, where).toMatch(/heavy snow|snow[^,]*, heavy from/i);
       }
       if (codes.some(isIce)) expect(lines[0]).toMatch(/freezing rain|^Little|^High/);
       told.ice += +codes.some(isIce);
@@ -38,7 +38,7 @@ describe("600 made-up days with everything in them", () => {
 
   /** The same file is read by DayNamesTest.java: the code, the words and the chance's kind, from the hours and from what's stored. */
   it("is what Android's own words are tested with", async () => {
-    const some = days.filter((d) => d.k === 0 && d.source === "us").slice(0, 40);
+    const some = days.filter((d) => d.k === 0 && d.source === "us").slice(0, Number(process.env.JAVA_DAYS ?? 40));
     const of = some.map(({ f, now }) => {
       const at = f.hourly.time.flatMap((t, i) => (t * 1000 > now && t <= f.daily.time[1]! ? [i] : []));
       const s = storedForecast(f, f, now);
@@ -48,7 +48,7 @@ describe("600 made-up days with everything in them", () => {
       return JSON.stringify({
         now: Math.round(now), later: Math.round(later), code: f.daily.code[0], what: kind, en: words(now, "en"), es: words(now, "es"), then: words(later, "en"), entonces: words(later, "es"),
         // From when (seconds after midnight), code, chance, mm, cm.
-        hours: at.map((i) => [f.hourly.time[i]! - MIDNIGHT - 3600, f.hourly.code[i], f.hourly.precipProb[i], f.hourly.precip[i], f.hourly.snowfall[i]]),
+        hours: at.map((i) => [f.hourly.time[i]! - MIDNIGHT - 3600, f.hourly.code[i] ?? -1, f.hourly.precipProb[i], f.hourly.precip[i], f.hourly.snowfall[i]]),
         stored: { utcOffsetSeconds: s.utcOffsetSeconds, days: s.days.slice(0, 1), hours: s.hours.filter((h) => Date.parse(h.time) <= later) },
       });
     });

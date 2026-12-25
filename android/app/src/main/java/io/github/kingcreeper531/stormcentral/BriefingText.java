@@ -53,42 +53,77 @@ final class BriefingText {
         return s.toString().trim().replace(". m..", ". m.");
     }
 
-    /** "Rain, then snow from 9 AM", or the day's own {@code name}: dayWords in lib/weather/day-rain.ts, word for word. */
+    /** One thing that falls, and the clock hour it begins at. */
+    private static final class Part {
+        final String kind;
+        final int hour;
+        final boolean heavy;
+
+        Part(String kind, int hour, boolean heavy) {
+            this.kind = kind;
+            this.hour = hour;
+            this.heavy = heavy;
+        }
+
+        boolean danger() {
+            return heavy || "ice".equals(kind) || "storm".equals(kind);
+        }
+    }
+
+    /** "Rain, then snow from 9 AM, heavy from 6 PM", or the day's own {@code name}: dayWords in lib/weather/day-rain.ts, word for word. */
     private static String course(StoredForecast.Today t, String name, boolean es, boolean h24) {
         int n = t.runs.length;
         // What's over isn't told any more: the day has the sky's code then.
         if (t.code < 51 || n == 0) return name;
         List<String> kinds = new ArrayList<>();
         for (String kind : t.runs) if (!kinds.contains(kind)) kinds.add(kind);
-        boolean more = t.code >= 95 && !kinds.contains("storm");
-        if (n < 2 && !t.runHeavy[0] && (!more || "rain".equals(t.runs[0]))) return name;
-        String text = title(name(t, 0, es));
+        String own = t.code >= 95 ? "storm" : "freezing rain".equals(StoredForecast.falls(t.code, 0)) ? "ice" : "rain";
+        boolean more = !"rain".equals(own) && !kinds.contains(own);
+        if (n < 2 && t.runHeavy[0] < 0 && (!more || "rain".equals(t.runs[0]))) return name;
+        String text;
         if (n <= 3 && kinds.size() == n) {
-            for (int i = 1; i < n; i++) text = from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, t, i, es, h24);
-        } else {
-            // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin.
-            List<Integer> plain = new ArrayList<>();
-            List<Integer> danger = new ArrayList<>();
+            text = heavier(title(name(t.runs[0], t.runHeavy[0] == t.runHours[0], es)), t, 0, es, h24);
             for (int i = 1; i < n; i++) {
+                Part p = new Part(t.runs[i], t.runHours[i], t.runHeavy[i] == t.runHours[i]);
+                text = heavier(from(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"), text, p, es, h24), t, i, es, h24);
+            }
+        } else {
+            // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin, light snow before it by itself.
+            List<Part> parts = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                boolean later = t.runHeavy[i] >= 0 && t.runHeavy[i] != t.runHours[i];
+                if (later) parts.add(new Part(t.runs[i], t.runHours[i], false));
+                parts.add(new Part(t.runs[i], later ? t.runHeavy[i] : t.runHours[i], t.runHeavy[i] >= 0));
+            }
+            List<Part> plain = new ArrayList<>();
+            List<Part> danger = new ArrayList<>();
+            for (int i = 1; i < parts.size(); i++) {
+                Part p = parts.get(i);
                 boolean told = false;
-                for (int j = 0; j < i; j++) told |= t.runs[j].equals(t.runs[i]) && (t.runHeavy[j] || !t.runHeavy[i]);
-                if (!told) (t.runHeavy[i] || "ice".equals(t.runs[i]) || "storm".equals(t.runs[i]) ? danger : plain).add(i);
+                for (Part q : parts.subList(0, i)) told |= q.kind.equals(p.kind) && (q.heavy || !p.heavy);
+                if (!told) (p.danger() ? danger : plain).add(p);
             }
+            text = title(name(parts.get(0).kind, parts.get(0).heavy, es));
             for (int k = 0; k < plain.size(); k++) {
-                text = Lang.fill(k < plain.size() - 1 ? "{first}, {then}" : Lang.pick(es, "{first} and {then}", "{first} y {then}"), "first", text, "then", name(t, plain.get(k), es));
+                text = Lang.fill(k < plain.size() - 1 ? "{first}, {then}" : Lang.pick(es, "{first} and {then}", "{first} y {then}"), "first", text, "then", name(plain.get(k).kind, false, es));
             }
-            for (int i : danger) text = from(Lang.pick(es, "{first}, {then} from {time}", "{first}, {then} desde {time}"), text, t, i, es, h24);
+            for (Part p : danger) text = from(Lang.pick(es, "{first}, {then} from {time}", "{first}, {then} desde {time}"), text, p, es, h24);
         }
-        return more ? Lang.fill(Lang.pick(es, "{first}, {then} possible", "{first}, con posibilidad de {then}"), "first", text, "then", es ? "tormentas eléctricas" : "thunderstorms") : text;
+        return more ? Lang.fill(Lang.pick(es, "{first}, {then} possible", "{first}, con posibilidad de {then}"), "first", text, "then", name(own, false, es)) : text;
     }
 
-    private static String from(String words, String first, StoredForecast.Today t, int i, boolean es, boolean h24) {
-        return Lang.fill(words, "first", first, "then", name(t, i, es), "time", fromHour(t.runHours[i], es, h24));
+    private static String heavier(String text, StoredForecast.Today t, int i, boolean es, boolean h24) {
+        if (t.runHeavy[i] < 0 || t.runHeavy[i] == t.runHours[i]) return text;
+        return Lang.fill(Lang.pick(es, "{first}, heavy from {time}", "{first}, fuerte desde {time}"), "first", text, "time", fromHour(t.runHeavy[i], es, h24));
     }
 
-    private static String name(StoredForecast.Today t, int i, boolean es) {
-        switch (t.runs[i]) {
-            case "snow": return t.runHeavy[i] ? (es ? "nieve fuerte" : "heavy snow") : es ? "nieve" : "snow";
+    private static String from(String words, String first, Part p, boolean es, boolean h24) {
+        return Lang.fill(words, "first", first, "then", name(p.kind, p.heavy, es), "time", fromHour(p.hour, es, h24));
+    }
+
+    private static String name(String kind, boolean heavy, boolean es) {
+        switch (kind) {
+            case "snow": return heavy ? (es ? "nieve fuerte" : "heavy snow") : es ? "nieve" : "snow";
             case "ice": return es ? "lluvia helada" : "freezing rain";
             case "storm": return es ? "tormentas eléctricas" : "thunderstorms";
             default: return es ? "lluvia" : "rain";
