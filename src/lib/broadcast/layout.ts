@@ -170,6 +170,22 @@ function runLine(pen: Pen, runs: readonly Run[], s: Style, bold: number, gap: nu
   return w;
 }
 
+/** The runs on as many lines as they need, broken between words. */
+function wrapRuns(pen: Pen, runs: readonly Run[], s: Style, bold: number, gap: number, max: number): Run[][] {
+  const lines: Run[][] = [[]];
+  for (const word of runs.flatMap((r) => r.text.split(" ").map((text) => ({ text, bold: r.bold })))) {
+    const line = lines.at(-1)!;
+    const last = line.at(-1);
+    const next = last?.bold === word.bold ? [...line.slice(0, -1), { text: `${last.text} ${word.text}`, bold: word.bold }] : [...line, word];
+    if (line.length && runLine(pen, next, s, bold, gap, "", "") > max) lines.push([word]);
+    else lines[lines.length - 1] = next;
+  }
+  return lines;
+}
+
+/** Two sentences on one line. */
+const joined = (a: readonly Run[], b: readonly Run[]): Run[] => [...a.map((r, i) => (i === a.length - 1 ? { ...r, text: `${r.text}.` } : r)), ...b];
+
 // ── The warning's box ───────────────────────────────────────────────────────
 
 const MARGIN = 96;
@@ -435,19 +451,24 @@ function placeCell(pen: Pen, m: AirModel, st: StripStyle): Cell {
   };
 }
 
-/** The place in a box over the strip, where the strip has no room for it. */
-function placeBox(measure: Measure, m: AirModel): { pen: Pen; w: number; h: number } {
+/** The place in a box over the strip, where the strip has no room for it. `room`: how wide it can be. */
+function placeBox(measure: Measure, m: AirModel, room: number): { pen: Pen; w: number; h: number } {
   const pen = new Pen(measure);
-  const { title, status, alarm } = m.place!;
+  const { title, status, across, alarm } = m.place!;
   const name = pen.fit(title, 1100, 56, 36, { weight: 760, em: -0.02 }).style;
   const text = pen.cut(title, 1100, name);
   const line: Style = { size: 36, weight: 560, spacing: -0.3 };
-  const w = Math.ceil(MARGIN + Math.max(pen.width(text, name), runLine(pen, status, line, 720, 9, "", "")) + 48);
-  const h = 18 + (title ? 64 : 0) + 44 + 16;
+  const long = (r: readonly Run[]) => runLine(pen, r, line, 720, 9, "", "");
+  const most = room - MARGIN - 48;
+  const both = across ? joined(status, across) : status;
+  // What's across the border on a line of its own where one isn't enough.
+  const lines = across && long(both) > most ? [status, ...wrapRuns(pen, across, line, 720, 9, most)] : [both];
+  const w = Math.ceil(MARGIN + Math.max(pen.width(text, name), ...lines.map(long)) + 48);
+  const h = 18 + (title ? 64 : 0) + 44 * lines.length + 16;
   pen.rect(0, 0, w, h, AIR.navy);
   pen.rect(0, h - 2, w, 2, AIR.line);
   pen.text(text, MARGIN, 18, 64, name, "#ffffff");
-  runLine(pen, status, line, 720, 9, alarm ? "#ffffff" : AIR.soft, "#ffffff", { x: MARGIN, top: title ? 82 : 18, line: 44 });
+  for (const [n, r] of lines.entries()) runLine(pen, r, line, 720, 9, alarm ? "#ffffff" : AIR.soft, "#ffffff", { x: MARGIN, top: (title ? 82 : 18) + 44 * n, line: 44 });
   pen.part("place", 0, 0, w, h);
   return { pen, w, h };
 }
@@ -755,7 +776,7 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   const taken: Rect[] = [];
 
   // The strip along the bottom. The radar has a card of its own where the ticker needs the room.
-  const compose = (st: StripStyle, card: boolean, place = true): Cell[] => [
+  const compose = (st: StripStyle, card: boolean, place = !m.place?.across): Cell[] => [
     ...(m.station ? [plate(st)] : []),
     ...(m.place && place ? [placeCell(pen, m, st)] : []),
     ...(m.ticker ? [middleCell(pen, m, st)] : m.counts ? [countsCell(pen, m, st)] : []),
@@ -776,8 +797,8 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
     if (card) cells = compose(st, card);
     else [st, cells] = [tight, closer];
   }
-  // Still too much: the place gets a box of its own over the strip.
-  const lifted = !!m.place && stripWidth(cells, st, MARGIN, MARGIN) > W;
+  // Still too much, or more to say than the place's own: the place gets a box of its own over the strip.
+  const lifted = !!m.place && (!!m.place.across || stripWidth(cells, st, MARGIN, MARGIN) > W);
   if (lifted) cells = compose(st, card, false);
   const over = stripWidth(cells, st, MARGIN, MARGIN) - W;
   if (over > 0) for (const c of cells) if (c.grows) c.w = Math.max(300, c.w - over);
@@ -796,6 +817,8 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   let hang = 0;
   /** Where the map's credit stands over a box as wide as the picture. */
   let creditFoot = stripY;
+  const small: Style = { size: 21, weight: 540 };
+  const room = W - widest(pen, pen.wrap(m.credit, 900, small, 3), small) - 48;
   if (m.lead) {
     const b = slab(measure, m.lead, card ? Math.min(BESIDE, W - CARD_W) : null, side === "top" ? 28 : 0);
     const y = side === "top" ? 0 : stripY - b.h;
@@ -812,11 +835,12 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   } else {
     let y = stripY;
     if (lifted) {
-      const b = placeBox(measure, m);
+      const b = placeBox(measure, m, cardBox ? cardBox.x : W);
       y -= b.h;
       pen.add(b.pen, 0, y);
       taken.push({ x: 0, y, w: b.w, h: b.h });
       boxW = b.w;
+      if (b.w > room) creditFoot = y;
     }
     if (m.own) {
       const b = ownBox(measure, m.own, W);
@@ -827,6 +851,7 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
       else {
         y = at - (b.gap ? 16 : 0);
         boxW = Math.max(boxW, b.x + b.w);
+        if (creditFoot < stripY && b.x + b.w > room) creditFoot = at;
       }
     }
     if (m.sign) {
@@ -838,10 +863,8 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
   }
 
   // The map's credit, in the first corner on the right that nothing covers.
-  const small: Style = { size: 21, weight: 540 };
-  const room = W - widest(pen, pen.wrap(m.credit, 900, small, 3), small) - 48;
   const foot = cardBox ? cardBox.y : stripW > room ? stripY : H - 4;
-  const top = m.lead && side === "bottom" && boxW > room ? creditFoot - 10 : foot - 10;
+  const top = m.lead ? (side === "bottom" && boxW > room ? creditFoot : foot) - 10 : Math.min(creditFoot, foot) - 10;
   credit(pen, m, { right: W - 24 }, top, 900, small);
   return { W, H, shapes: pen.shapes, parts: pen.parts, taken, free: { x: 72, y: hang + 56, w: W - 144, h: Math.max(0, boxTop - hang - 56 - 12) } };
 }
@@ -1006,7 +1029,7 @@ function tall(m: AirModel, W: number, H: number, measure: Measure, clear = 0): A
     y += own.h;
   }
   if (!m.lead && m.place) {
-    const { title, status, alarm } = m.place;
+    const { title, status, across, alarm } = m.place;
     const top = y;
     const body = new Pen(measure);
     y += bare ? start : 16;
@@ -1022,7 +1045,15 @@ function tall(m: AirModel, W: number, H: number, measure: Measure, clear = 0): A
     let size = 46;
     while (size > 32 && runLine(pen, status, { size, weight: 600 }, 760, size * 0.25, "", "") > inner) size--;
     runLine(body, status, { size, weight: 600 }, 760, size * 0.25, alarm ? "#ffffff" : AIR.soft, "#ffffff", { x: TALL_PAD, top: y, line: 55 });
-    y += 55 + 24;
+    y += 55;
+    if (across) {
+      const s = { size: 40, weight: 600 };
+      for (const r of wrapRuns(pen, across, s, 760, 10, inner)) {
+        runLine(body, r, s, 760, 10, AIR.soft, "#ffffff", { x: TALL_PAD, top: y, line: 50 });
+        y += 50;
+      }
+    }
+    y += 24;
     pen.rect(0, top, W, y - top, AIR.navy);
     pen.add(body, 0, 0);
     pen.part("place", 0, top, W, y - top);
