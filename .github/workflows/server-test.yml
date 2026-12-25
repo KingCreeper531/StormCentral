@@ -108,6 +108,10 @@ jobs:
       - name: Node and Caddy were brought up to date, and without their sources everything else still goes through
         run: |
           set -o pipefail
+          # The installer has just started the timer again. Its first run puts the main it had built back in place, and
+          # restarts the app while this looks at it.
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          curl -sf --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:3000/api/health
           ls -l --time-style=long-iso "$(command -v node)" "$(command -v caddy)"
           grep -E '(Node|Caddy) .*[0-9]' /tmp/first.txt
           grep -x 'Node 22\.[0-9.]*, Caddy 2\.[0-9.]*: up to date\.' /tmp/again.txt

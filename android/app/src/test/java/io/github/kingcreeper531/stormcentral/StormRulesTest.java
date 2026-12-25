@@ -25,11 +25,11 @@ public class StormRulesTest {
     /** What is told of these, and named beside it: "TLX-C1 TLX-A0"; null for nothing. All of it counts as told then. */
     private String tell(long now, String... list) throws JSONException {
         JSONArray storms = storms(list);
-        JSONObject s = AlertsWorker.stormToAnnounce(storms, seen, "home", now);
+        JSONObject s = StormRules.toAnnounce(storms, seen, "home", now);
         if (s == null) return null;
-        JSONObject first = AlertsWorker.stormToldFirst(storms, s, seen, "home", now);
-        AlertsWorker.stormTell(seen, "home", s, now);
-        if (first != null) AlertsWorker.stormTell(seen, "home", first, now);
+        JSONObject first = StormRules.toldFirst(storms, s, seen, "home", now);
+        StormRules.tell(seen, "home", s, now);
+        if (first != null) StormRules.tell(seen, "home", first, now);
         return s.optString("id", "") + (first == null ? "" : " " + first.optString("id", ""));
     }
 

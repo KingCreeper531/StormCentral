@@ -98,8 +98,6 @@ public final class AlertsWorker extends Worker {
     private static final long BRIEFING_WINDOW_MS = 3 * HOUR;
     /** One rain-soon notification per spell (lib/alerting/extras.ts RAIN_COOLDOWN_MS). */
     private static final long RAIN_COOLDOWN_MS = 90 * 60_000L;
-    /** The same storm isn't announced twice for a place within this long. */
-    private static final long STORM_REPEAT_MS = 90 * 60_000L;
     /** Below this many mm in 15 minutes it's dry (lib/weather/rain-outlook.ts WET_MM). */
     private static final double WET_MM = 0.1;
 
@@ -195,25 +193,6 @@ public final class AlertsWorker extends Worker {
             out.add(new Place(p.optString("id", "p" + i), p.optString("name", "Your location"), p.optDouble("lat"), p.optDouble("lon"), p.optBoolean("example")));
         }
         return out;
-    }
-
-    private static String unit(JSONObject cfg, String what, String missing) {
-        JSONObject units = cfg.optJSONObject("units");
-        return units == null ? missing : units.optString(what, missing);
-    }
-
-    private static boolean fahrenheit(JSONObject cfg) {
-        return !"C".equals(unit(cfg, "temp", "F"));
-    }
-
-    /** Miles, not kilometres. Settings saved by an older version go by the temperature. */
-    private static boolean miles(JSONObject cfg) {
-        return "mi".equals(unit(cfg, "distance", fahrenheit(cfg) ? "mi" : "km"));
-    }
-
-    /** Hail in inches, not millimetres (the rain unit). */
-    private static boolean inches(JSONObject cfg) {
-        return "in".equals(unit(cfg, "precip", fahrenheit(cfg) ? "in" : "mm"));
     }
 
     /**
@@ -516,7 +495,7 @@ public final class AlertsWorker extends Worker {
         if (nearest == null) return false;
         last.put(p.id, now);
         writeJson(ctx, LIGHTNING_AT, last);
-        boolean mi = miles(cfg);
+        boolean mi = Units.miles(cfg);
         boolean es = Lang.spanish(cfg);
         double d = mi ? nearest / 1.609 : nearest;
         String unit = mi ? "mi" : "km";
@@ -573,7 +552,7 @@ public final class AlertsWorker extends Worker {
         if (mutedArr != null) for (int i = 0; i < mutedArr.length(); i++) muted.add(mutedArr.optString(i).toLowerCase(Locale.US));
 
         JSONObject seen = readJson(ctx, SEEN_REPORTS);
-        boolean mi = miles(cfg);
+        boolean mi = Units.miles(cfg);
         int sent = 0;
         for (Place p : places) {
             String url = base + "/api/posts?sort=nearby&lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon) + "&radiusKm=" + Math.round(radiusKm);
@@ -673,7 +652,7 @@ public final class AlertsWorker extends Worker {
         // What the app says about today; a forecast of our own only when it has stored none lately.
         JSONObject stored = WeatherWidgetData.storedForecast(ctx, place.lat, place.lon, now);
         StoredForecast.Today day = stored != null ? StoredForecast.briefing(stored, now) : fetchToday(place, prefs.getString("forecastModel", ""));
-        String body = briefingText(cfg, day, WeatherWidgetData.use24Hour(ctx), warned);
+        String body = BriefingText.of(cfg, day, WeatherWidgetData.use24Hour(ctx), warned);
         prefs.edit().putString(BRIEFING_DAY, today).apply();
         return Notifier.show(ctx, id("briefing:" + today), Notifier.BRIEFING,
                 Lang.fill(Lang.pick(Lang.spanish(cfg), "Today in {place}", "Hoy en {place}"), "place", place.name), body);
@@ -702,45 +681,6 @@ public final class AlertsWorker extends Worker {
         return t;
     }
 
-    /** {@code warned}: a red or orange warning or a storm watch is in effect there, and nothing here promises dry weather (briefingText in extras.ts). */
-    static String briefingText(JSONObject cfg, StoredForecast.Today t, boolean h24, boolean warned) {
-        boolean f = fahrenheit(cfg);
-        boolean es = Lang.spanish(cfg);
-        String wind = unit(cfg, "wind", "mph");
-
-        StringBuilder s = new StringBuilder();
-        int pop = t.pop;
-        String what = !es ? t.what : "snow".equals(t.what) ? "nieve" : "freezing rain".equals(t.what) ? "lluvia helada" : "rain or snow".equals(t.what) ? "lluvia o nieve" : "lluvia";
-        boolean unsaid = warned && pop >= 0 && pop < t.some;
-        if (t.code >= 0 && !unsaid) s.append(es ? WeatherWidgetData.describeEs(t.code) : WeatherWidgetData.describe(t.code)).append(". ");
-        double hi = t.hiC;
-        double lo = t.loC;
-        if (!Double.isNaN(hi) && !Double.isNaN(lo)) {
-            s.append(Lang.fill(Lang.pick(es, "High {hi}, low {lo}.", "Máxima de {hi}, mínima de {lo}."), "hi", temp(hi, f), "lo", temp(lo, f))).append(" ");
-        } else if (!Double.isNaN(hi)) {
-            s.append(Lang.fill(Lang.pick(es, "High {hi}.", "Máxima de {hi}."), "hi", temp(hi, f))).append(" ");
-        }
-
-        if (pop < 0) {
-            s.append(Lang.pick(es, "No data on the chance of rain.", "Sin datos sobre la probabilidad de lluvia.")).append(" ");
-        } else if (pop >= t.some) {
-            String peak = t.rainHour < 0 ? null : hourText(t.rainHour, es, h24);
-            s.append(peak != null && pop >= 40
-                    ? Lang.fill(Lang.pick(es, "{pop}% chance of {what}, most likely around {time}.", "{pop}% de probabilidad de {what}, sobre todo cerca de las {time}."), "pop", pop, "what", what, "time", peak)
-                    : Lang.fill(Lang.pick(es, "{pop}% chance of {what}.", "{pop}% de probabilidad de {what}."), "pop", pop, "what", what)).append(" ");
-        } else if (!unsaid) {
-            // Under 5 % "none" is fair, as on the page (NO_CHANCE in lib/day-chance.ts).
-            s.append(Lang.fill(pop < 5 && !t.wet ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
-        }
-        double gust = t.gustKmh;
-        if (!Double.isNaN(gust) && gust >= 40) s.append(Lang.fill(Lang.pick(es, "Gusts to {wind}.", "Ráfagas de hasta {wind}."), "wind", windText(gust, wind))).append(" ");
-        double uv = t.uv;
-        if (!Double.isNaN(uv) && uv >= 6) {
-            s.append(Lang.fill(uv >= 8 ? Lang.pick(es, "UV {uv} (very high).", "UV {uv} (muy alto).") : Lang.pick(es, "UV {uv} (high).", "UV {uv} (alto)."), "uv", Math.round(uv))).append(" ");
-        }
-        return s.toString().trim();
-    }
-
     /** The place's clock hour with the highest rain chance still ahead today, or -1. */
     private static int peakRainHour(JSONObject f) {
         JSONObject h = f.optJSONObject("hourly");
@@ -762,25 +702,6 @@ public final class AlertsWorker extends Worker {
         }
         if (best < 0) return -1;
         return StoredForecast.clockHour((time.optLong(best) - 3600) * 1000, f.optInt("utc_offset_seconds", 0));
-    }
-
-    /** "3 PM" ("3 p. m.", or "15:00"). */
-    private static String hourText(int hour, boolean es, boolean h24) {
-        if (h24) return String.format(Locale.US, "%02d:00", hour);
-        return (hour % 12 == 0 ? 12 : hour % 12) + " " + Lang.ampm(es, hour < 12);
-    }
-
-    private static String temp(double c, boolean f) {
-        return f ? Math.round(c * 9 / 5 + 32) + "°" : Math.round(c) + "°";
-    }
-
-    private static String windText(double kmh, String unit) {
-        switch (unit) {
-            case "kmh": return Math.round(kmh) + " km/h";
-            case "ms": return Math.round(kmh / 3.6) + " m/s";
-            case "kn": return Math.round(kmh / 1.852) + " kn";
-            default: return Math.round(kmh / 1.609) + " mph";
-        }
     }
 
     // ---- Rain starting soon -------------------------------------------------
@@ -859,83 +780,18 @@ public final class AlertsWorker extends Worker {
     private static final String[] COMPASS_EN = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
     private static final String[] COMPASS_ES = {"el norte", "el noreste", "el este", "el sureste", "el sur", "el suroeste", "el oeste", "el noroeste"};
 
-    private static final int TORNADO_SIGNATURE = 10;
-
-    /** How dangerous the radar makes a storm look (stormDanger in lib/alerting/extras.ts). */
-    private static int stormDanger(JSONObject s) {
-        return str(s, "tvs").isEmpty() ? s.optInt("level", 0) : TORNADO_SIGNATURE;
-    }
-
-    /** When a storm was announced: [time, how dangerous it looked], or only the time from versions before that was kept. */
-    private static long stormSeenAt(JSONObject seen, String key) {
-        JSONArray v = seen.optJSONArray(key);
-        return v != null ? v.optLong(0, 0) : seen.optLong(key, 0);
-    }
-
-    /** A storm's name, and those other radars give it: which one stands for it can change from look to look. */
-    private static List<String> stormNames(JSONObject s) {
-        List<String> names = new ArrayList<>();
-        names.add(str(s, "id"));
-        JSONArray also = s.optJSONArray("also");
-        for (int i = 0; also != null && i < also.length(); i++) names.add(also.optString(i));
-        return names;
-    }
-
-    /** How dangerous a storm looked when it was announced, -1 when it wasn't. */
-    private static int stormTold(JSONObject seen, String placeId, JSONObject s, long now) {
-        int told = -1;
-        for (String name : stormNames(s)) {
-            String key = placeId + ":" + name;
-            if (now - stormSeenAt(seen, key) >= STORM_REPEAT_MS) continue;
-            JSONArray v = seen.optJSONArray(key);
-            told = Math.max(told, v != null ? v.optInt(1, 0) : stormDanger(s));
-        }
-        return told;
-    }
-
-    static void stormTell(JSONObject seen, String placeId, JSONObject s, long now) throws JSONException {
-        for (String name : stormNames(s)) seen.put(placeId + ":" + name, new JSONArray().put(now).put(stormDanger(s)));
-    }
-
-    /**
-     * The storm to tell a place about: of the soonest and those more dangerous than what was announced, the most
-     * dangerous, of equal ones the first to come (stormToAnnounce in lib/alerting/extras.ts).
-     */
-    static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
-        int most = -1;
-        for (int i = 0; storms != null && i < storms.length(); i++) {
-            JSONObject s = storms.optJSONObject(i);
-            if (s != null) most = Math.max(most, stormTold(seen, placeId, s, now));
-        }
-        JSONObject worst = null;
-        for (int i = 0; storms != null && i < storms.length(); i++) {
-            JSONObject s = storms.optJSONObject(i);
-            if (s == null) continue;
-            int told = stormTold(seen, placeId, s, now);
-            boolean news = told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most;
-            if (news && (worst == null || stormDanger(s) > stormDanger(worst))) worst = s;
-        }
-        return worst;
-    }
-
-    /** The soonest storm, when it isn't the one that is told and wasn't told yet: it's named beside it. Null else. */
-    static JSONObject stormToldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, long now) {
-        JSONObject s = storms.optJSONObject(0);
-        return s != null && s != told && stormTold(seen, placeId, s, now) < 0 ? s : null;
-    }
-
     private static void appendHail(StringBuilder body, double in, JSONObject cfg, boolean es) {
         if (in < 0.5) return;
-        String size = inches(cfg) ? String.valueOf(Math.round(in * 100) / 100.0).replaceAll("\\.0$", "") + " in" : Math.round(in * 25.4) + " mm";
+        String size = Units.inches(cfg) ? String.valueOf(Math.round(in * 100) / 100.0).replaceAll("\\.0$", "") + " in" : Math.round(in * 25.4) + " mm";
         body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
     }
 
-    /** For each place, a strong storm due within the hour (from our server; see stormToAnnounce), announced once. */
+    /** For each place, a strong storm due within the hour (from our server; see StormRules), announced once. */
     private static int checkStorms(Context ctx, JSONObject cfg, String server, List<Place> places, long now) throws Exception {
         JSONObject seen = readJson(ctx, STORMS_SEEN);
         boolean es = Lang.spanish(cfg);
         boolean h24 = WeatherWidgetData.use24Hour(ctx);
-        String windUnit = unit(cfg, "wind", "mph");
+        String windUnit = Units.of(cfg, "wind", "mph");
         int sent = 0;
         for (Place p : places) {
             JSONArray storms;
@@ -945,12 +801,12 @@ public final class AlertsWorker extends Worker {
                 // This place's request failed; the others' storms, and what's been told, still count.
                 continue;
             }
-            JSONObject s = stormToAnnounce(storms, seen, p.id, now);
+            JSONObject s = StormRules.toAnnounce(storms, seen, p.id, now);
             if (s == null) continue;
             // The soonest may be here before the next check: one notification names both.
-            JSONObject first = stormToldFirst(storms, s, seen, p.id, now);
-            stormTell(seen, p.id, s, now);
-            if (first != null) stormTell(seen, p.id, first, now);
+            JSONObject first = StormRules.toldFirst(storms, s, seen, p.id, now);
+            StormRules.tell(seen, p.id, s, now);
+            if (first != null) StormRules.tell(seen, p.id, first, now);
 
             boolean tvs = !str(s, "tvs").isEmpty();
             int level = s.optInt("level", 0);
@@ -980,7 +836,7 @@ public final class AlertsWorker extends Worker {
             if (kt >= 3) {
                 int i = (int) (Math.round(((s.optDouble("headingDeg", 0) % 360 + 360) % 360) / 45) % 8);
                 body.append(" ").append(Lang.fill(Lang.pick(es, "Moving {dir} at {speed}.", "Se mueve hacia {dir} a {speed}."),
-                        "dir", es ? COMPASS_ES[i] : COMPASS_EN[i], "speed", windText(kt * 1.852, windUnit)));
+                        "dir", es ? COMPASS_ES[i] : COMPASS_EN[i], "speed", Units.wind(kt * 1.852, windUnit)));
             }
             if (s.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
             if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente atento a un aviso de tornado y listo para refugiarte."));
@@ -1002,7 +858,7 @@ public final class AlertsWorker extends Worker {
         List<String> stale = new ArrayList<>();
         while (it.hasNext()) {
             String k = it.next();
-            if (now - stormSeenAt(seen, k) > 6 * HOUR) stale.add(k);
+            if (now - StormRules.seenAt(seen, k) > 6 * HOUR) stale.add(k);
         }
         for (String k : stale) seen.remove(k);
         writeJson(ctx, STORMS_SEEN, seen);
