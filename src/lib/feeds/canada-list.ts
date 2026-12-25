@@ -158,5 +158,8 @@ export const canadaListOrLast = (): Promise<CanadaList> =>
     throw err;
   });
 
+/** The last list that came, whatever its age. */
+export const canadaListHeld = (): CanadaList | null => latest?.list ?? null;
+
 /** Whether a region's area holds a place, by Canada's own line (the map's is simplified). */
 export const holds = (f: EcccFeature, contains: (g: PolygonalGeometry | null) => boolean): boolean => contains(f.geometry as PolygonalGeometry | null);

@@ -854,6 +854,7 @@ export const RADAR: Record<string, string> = {
   "No radar reaches here.": "Aquí no llega ningún radar.",
   "The radar here can't be told in words.": "Lo que muestra el radar de aquí no se puede contar con palabras.",
   "Environment Canada's text is in English here.": "El texto de Environment Canada está aquí en inglés.",
+  "The French text of this version can't be had right now. This is the English one.": "El texto en francés de esta versión no se puede obtener ahora. Este es el inglés.",
   "In French on {site}": "En francés en {site}",
   "The radar picture couldn't be loaded.": "No se pudo cargar la imagen del radar.",
   "The newest radar picture is from {time}. It doesn't tell what's here now.": "La imagen más reciente del radar es de {time}. No dice qué hay aquí ahora.",
