@@ -37,7 +37,7 @@ def cut(run, n):
 
 
 def days26():
-    """2026, all closed: the same rule, from Iowa State's reports, because the yearly file isn't out."""
+    """2026, all closed: the same rule, from Iowa State's reports and NOAA's Storm Events (to August; the yearly file isn't out)."""
     from storms import reports
 
     r = reports()
@@ -61,7 +61,9 @@ def runs_of(n):
 if __name__ == "__main__":
     if sys.argv[1:] == ["2026"]:
         new = runs_of(days26())
-        open(f"{HERE}/closed-2026-spells.txt", "w").write("\n".join(" ".join(s) for s in new) + "\n")
+        txt = "\n".join(" ".join(s) for s in new) + "\n"
+        open(f"{HERE}/closed-2026-spells.txt", "w").write(txt)
+        json.dump(dict(spells=len(new), days=sum(map(len, new)), sha256=hashlib.sha256(txt.encode()).hexdigest()), open(f"{HERE}/split-2026.json", "w"), indent=1)
         print("2026:", len(new), "spells", sum(map(len, new)), "days")
         sys.exit()
     spells = runs_of(days())

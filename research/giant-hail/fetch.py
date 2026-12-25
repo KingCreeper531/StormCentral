@@ -16,7 +16,7 @@ import pandas as pd
 
 import level2 as L
 from air import get
-from where import HERE, WORK
+from where import HERE, WORK, check
 
 URL = "https://unidata-nexrad-level2.s3.amazonaws.com"
 HALF = 24
@@ -97,6 +97,7 @@ def jobs(src, part):
 
 if __name__ == "__main__":
     src, OUT = sys.argv[1], sys.argv[2]
+    check("closed" if "closed" in src else "open")
     os.makedirs(OUT, exist_ok=True)
     js = jobs(src, "closed" if "closed" in src else "open")
     n = size = 0

@@ -17,7 +17,7 @@ import pandas as pd
 import level2 as L
 import look as K
 from fetch import jobs, place
-from where import HERE, WORK
+from where import HERE, WORK, check
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 NEAR = 10  # km around the storm's cell
@@ -160,6 +160,7 @@ def ready(part):
 
 if __name__ == "__main__":
     part, n = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 4
+    check(part)
     js = ready(part)
     with Pool(n) as p:
         o = pd.DataFrame(list(p.imap_unordered(storm, js, chunksize=4)))

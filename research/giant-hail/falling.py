@@ -14,7 +14,7 @@ import analyze as A
 import clogit as C
 import final
 from storms import en
-from where import WORK
+from where import WORK, check
 
 
 def early(w):
@@ -43,6 +43,7 @@ def late(s, w, mesh, km):
 
 if __name__ == "__main__":
     part = sys.argv[1]
+    check(part)
     t, d = final.load(part)
     S = d["real"]
     w = pd.read_parquet(f"{WORK}/way-{part}.parquet")

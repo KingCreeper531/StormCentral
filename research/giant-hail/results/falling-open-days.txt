@@ -1,13 +1,13 @@
-a. MESH of 2 inches or more 45 to 35 minutes before: 24% of the giant, 13% of the small storms; no value 9%
-   the pair with all           1.76 (1.25 to 2.47), p 0.0011, 188 sets, 83 spells
-   without those               1.69 (1.11 to 2.57), p 0.014, 140 sets, 72 spells
-   without those and unknown   1.47 (0.93 to 2.30), p 0.096, 115 sets, 60 spells
+a. MESH of 2 inches or more 45 to 35 minutes before: 15% of the giant, 7% of the small storms; no value 10%
+   the pair with all           2.29 (1.41 to 3.74), p 0.00086, 121 sets, 65 spells
+   without those               2.38 (1.41 to 4.02), p 0.0011, 102 sets, 60 spells
+   without those and unknown   2.05 (1.09 to 3.87), p 0.026, 81 sets, 48 spells
 b. Minutes from the cell's arrival to the report (positive: the report is later). Middle value (a quarter below, a quarter above)
-   giant: first MESH of 1.5 in within 5 km: 7.6 (4.5 to 11.6), 129 of 189 storms
-   giant: first MESH of 1.5 in within 8 km: 10.2 (7.0 to 14.2), 164 of 189 storms
-   giant: first MESH of 1.0 in within 5 km: 7.2 (4.4 to 11.8), 143 of 189 storms
-   giant: cell nearest to the place: 3.6 (1.3 to 7.4), 187 storms
-   small: first MESH of 1.5 in within 5 km: 6.6 (3.4 to 10.8), 148 of 296 storms
-   small: first MESH of 1.5 in within 8 km: 10.3 (6.5 to 13.6), 186 of 296 storms
-   small: first MESH of 1.0 in within 5 km: 6.9 (4.0 to 10.9), 213 of 296 storms
-   small: cell nearest to the place: 3.6 (0.8 to 6.6), 294 storms
+   giant: first MESH of 1.5 in within 5 km: 7.7 (4.5 to 12.0), 86 of 121 storms
+   giant: first MESH of 1.5 in within 8 km: 10.0 (6.9 to 13.7), 105 of 121 storms
+   giant: first MESH of 1.0 in within 5 km: 7.3 (4.4 to 12.5), 92 of 121 storms
+   giant: cell nearest to the place: 3.5 (1.1 to 7.1), 120 storms
+   small: first MESH of 1.5 in within 5 km: 6.5 (3.0 to 10.4), 89 of 171 storms
+   small: first MESH of 1.5 in within 8 km: 9.8 (6.2 to 13.6), 107 of 171 storms
+   small: first MESH of 1.0 in within 5 km: 6.9 (3.8 to 10.8), 130 of 171 storms
+   small: cell nearest to the place: 3.4 (0.2 to 6.5), 170 storms

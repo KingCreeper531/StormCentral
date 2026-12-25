@@ -1,16 +1,17 @@
-in 100 rounds: p below 0.05 and 1.25 or more | and beats 'just stronger' | a clear no
-closed days as drawn, true 1.0: 2 | 1 | 34
-closed days as drawn, true 1.25: 31 | 16 | 3
-closed days as drawn, true 1.35: 48 | 30 | 1
-closed days as drawn, true 1.5: 71 | 55 | 0
-closed days as drawn, true 1.76: 92 | 81 | 0
-with 2026, true 1.0: 2 | 1 | 38
-with 2026, true 1.25: 35 | 23 | 4
-with 2026, true 1.35: 54 | 35 | 2
-with 2026, true 1.5: 76 | 59 | 0
-with 2026, true 1.76: 94 | 85 | 0
-with 2026 and 2027, true 1.0: 3 | 2 | 41
-with 2026 and 2027, true 1.25: 40 | 22 | 3
-with 2026 and 2027, true 1.35: 64 | 43 | 0
-with 2026 and 2027, true 1.5: 86 | 68 | 0
-with 2026 and 2027, true 1.76: 97 | 92 | 0
+300 rounds, 148 sets, 275 fake sets
+link of the tools to strength, own effect | MESH alone: real, fake | pair beside tools: real, fake | in 100 rounds: range and 1.25 | beats the fake | beats it doubled | a clear no
+0.9, 0.0 | 2.69 1.72 | 1.30 1.16 | 35 | 9 | 3 | 3
+0.9, 0.2 | 2.66 1.72 | 1.61 1.16 | 81 | 33 | 11 | 0
+0.9, 0.35 | 2.61 1.72 | 1.90 1.16 | 97 | 68 | 21 | 0
+0.9, 0.5 | 2.53 1.72 | 2.24 1.16 | 99 | 91 | 42 | 0
+0.9, 0.8 | 2.38 1.72 | 3.23 1.16 | 100 | 99 | 87 | 0
+0.8, 0.0 | 2.50 1.72 | 1.42 1.23 | 66 | 13 | 2 | 1
+0.8, 0.2 | 2.47 1.72 | 1.72 1.23 | 94 | 42 | 9 | 0
+0.8, 0.35 | 2.45 1.72 | 1.97 1.23 | 100 | 71 | 15 | 0
+0.8, 0.5 | 2.40 1.72 | 2.30 1.23 | 100 | 90 | 32 | 0
+0.8, 0.8 | 2.26 1.72 | 3.12 1.23 | 100 | 99 | 77 | 0
+0.7, 0.0 | 2.35 1.74 | 1.51 1.31 | 80 | 15 | 1 | 0
+0.7, 0.2 | 2.34 1.74 | 1.77 1.31 | 98 | 42 | 4 | 0
+0.7, 0.35 | 2.33 1.74 | 2.01 1.31 | 100 | 68 | 9 | 0
+0.7, 0.5 | 2.29 1.74 | 2.29 1.31 | 100 | 87 | 19 | 0
+0.7, 0.8 | 2.21 1.74 | 2.94 1.31 | 100 | 99 | 61 | 0

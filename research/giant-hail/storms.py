@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from cells import spells
-from where import HERE, RAW, WORK
+from where import HERE, RAW, WORK, check
 
 NEXRAD = set(json.load(open(f"{HERE}/radars.json")))  # airport radars are in the list too, but have no dual polarization
 GIANT, SMALL, GRAY = 2.0, (1.0, 1.5), 1.6
@@ -34,6 +34,12 @@ def reports():
         q = pd.read_csv(f, low_memory=False, on_bad_lines="skip", dtype=str)
         q = q[q.TYPECODE == "H"]
         L.append(pd.DataFrame(dict(t=(pd.to_datetime(q.VALID, format="%Y%m%d%H%M") - pd.Timestamp(0)).dt.total_seconds(), lat=q.LAT.astype(float), lon=q.LON.astype(float), mag=pd.to_numeric(q.MAG, errors="coerce"), src="lsr")))
+    for f in glob.glob(f"{RAW}/spc/StormEvents_2026.csv.gz"):  # NOAA's own records, from which the yearly file is made; to August so far
+        q = pd.read_csv(f, low_memory=False)
+        q = q[q.EVENT_TYPE == "Hail"]
+        zone = q.CZ_TIMEZONE.str.extract(r"(-?\d+)$")[0].astype(float)
+        t = pd.to_datetime(q.BEGIN_DATE_TIME, format="%d-%b-%y %H:%M:%S") - pd.to_timedelta(zone, unit="h")
+        L.append(pd.DataFrame(dict(t=(t - pd.Timestamp(0)).dt.total_seconds(), lat=q.BEGIN_LAT, lon=q.BEGIN_LON, mag=q.MAGNITUDE, src="events")))
     r = pd.concat([a, *L]).dropna()
     return r[(r.lon < -60) & (r.lat > 20) & (r.mag > 0) & (r.mag < 10)].sort_values("t").reset_index(drop=True)
 
@@ -195,6 +201,7 @@ def people(o):
 
 if __name__ == "__main__":
     part = sys.argv[1]
+    check(part)
     sp = spells(part)
     days = [d for s in sp for d in s]
     r = reports()

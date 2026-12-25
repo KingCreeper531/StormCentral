@@ -42,6 +42,9 @@ def spline(x, knots):
     return S / S.std(0)
 
 
+UNIT = {}  # signs with a fixed mean and SD, instead of those of the small storms at hand
+
+
 def ready(d, sign, terms, curve=()):
     """Complete rows in sets that still have both sides. The sign comes first, in SD of the quiet storms."""
     d = d.dropna(subset=[sign, *terms, *curve])
@@ -49,7 +52,8 @@ def ready(d, sign, terms, curve=()):
     d = d[d.set.isin(ok.index[(ok["sum"] == 1) & (ok["size"] > 1)])].sort_values(["set", "tor"], ascending=[True, False])
     z = lambda v: (v - v.mean()) / v.std()
     q = d.loc[~d.tor, sign]
-    X = [((d[sign] - q.mean()) / q.std()).to_numpy()[:, None]] + [z(d[c]).to_numpy()[:, None] for c in terms]
+    mid, sd = UNIT.get(sign, (q.mean(), q.std()))
+    X = [((d[sign] - mid) / sd).to_numpy()[:, None]] + [z(d[c]).to_numpy()[:, None] for c in terms]
     X += [spline(d[c].to_numpy(float), np.quantile(d[c], [0.05, 0.35, 0.65, 0.95])) for c in curve]
     return d, np.concatenate(X, 1), d.tor.to_numpy(bool), pd.factorize(d.set, sort=True)[0]
 

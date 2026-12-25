@@ -11,7 +11,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from where import WORK
+from where import WORK, check
 
 KM, HOURS, MOST = 300, 3, 6
 FAKE = ("mesh_t", "people")
@@ -19,6 +19,23 @@ FAKE = ("mesh_t", "people")
 
 def fit(o):
     return o[(o.why == "") & (o.people >= 300) & ((o.places >= 2) | (o.people >= 2000)) & (o.sun > -6) & (o.age >= 30)]
+
+
+def fresh(o, part):
+    """Without storms, giant or small, that had any hail report within 12 km of their followed way from 120 to 10 minutes before T."""
+    from storms import en, reports
+
+    r, w = reports(), pd.read_parquet(f"{WORK}/way-{part}.parquet")
+    T, LA, LO = (r[k].to_numpy() for k in ("t", "lat", "lon"))
+    g, keep = dict(list(w[w.name.isin(o.name)].groupby("name"))), []
+    for q in o.itertuples():
+        a, b = np.searchsorted(T, [q.t - 7200, q.t - 600])
+        p = g[q.name].sort_values("t")
+        k = np.arange(a, b)
+        k = k[T[k] >= p.t.iloc[0] - 300]
+        dx, dy = en(LA[k], LO[k], np.interp(T[k], p.t, p.lat), np.interp(T[k], p.t, p.lon))
+        keep.append(not (np.hypot(dx, dy) <= 12).any() and q.first >= q.t - 600)
+    return o[np.array(keep)]
 
 
 def near(b, r):
@@ -56,12 +73,14 @@ def fakes(o, by):
 
 if __name__ == "__main__":
     part = sys.argv[1]
+    check(part)
     o = pd.read_parquet(f"{WORK}/storms-{part}.parquet")
     s = real(fit(o))
     s.to_parquet(f"{WORK}/sets-{part}.parquet")
     f = [fakes(fit(o), by) for by in FAKE]
-    e = fit(o[o["first"] >= o.t - 600])  # the same without storms with earlier hail (final.py)
-    need = (s, *f, real(e), *(fakes(e, by) for by in FAKE))
+    e = fresh(fit(o), part)  # the same without storms with earlier hail (final.py)
+    need = (s, *f, real(e), *(fakes(e, by) for by in (*FAKE, "size")))
+    e[["name"]].to_parquet(f"{WORK}/fresh-{part}.parquet")
     q = o[o.name.isin([n for g in need for n in g.name])].reset_index(drop=True)
     q.to_parquet(f"{WORK}/used-{part}.parquet")
     print(f"giant storms {s.tor.sum()}, small {s[~s.tor].name.nunique()}, all storms to measure {len(q)}, per set {(~s.tor).sum() / s.tor.sum():.1f}, days {s.day.nunique()}, spells {s.spell.nunique()}")

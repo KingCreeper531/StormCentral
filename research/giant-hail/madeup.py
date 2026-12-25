@@ -1,4 +1,5 @@
 """
+(For the first rules. The final rules use power.py: here the tools were measured too well.)
 The calculation on made-up signs, put on the real sets (sizes, days and spells only; no radar number is read).
 
   python madeup.py [rounds]

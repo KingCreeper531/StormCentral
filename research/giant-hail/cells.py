@@ -13,7 +13,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.csv as csv
 
-from where import HERE, RAW, WORK
+from where import HERE, RAW, WORK, check
 
 NAMES = ["time", "lon", "lat", "radar", "id", "nm", "azimuth", "sevprob", "prob", "mesh"]
 
@@ -49,6 +49,7 @@ def year(a):
 
 
 if __name__ == "__main__":
+    check(sys.argv[1])
     os.makedirs(f"{WORK}/cells", exist_ok=True)
     days = [d for d in spells(sys.argv[1], True) if not os.path.exists(f"{WORK}/cells/{d}.parquet")]
     ys = {}
