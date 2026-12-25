@@ -25,7 +25,7 @@ import {
   type ReadingJob,
   type ReadingResponse,
 } from "./nowcast-view";
-import { fromMap, sheetOf, type Worth } from "./from-map";
+import { fromMap, piecesFor, sheetOf, type Piece, type Worth } from "./from-map";
 import { readingGrid, readPicture } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { scaleOf } from "./picture-colors";
@@ -83,8 +83,8 @@ interface Scan {
   holed: boolean;
 }
 
-/** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. */
-async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal: AbortSignal, keep = false): Promise<Scan | null> {
+/** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. `view`: what the map shows, whose tiles are here. */
+async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal: AbortSignal, keep = false, view?: NowcastJob["view"]): Promise<Scan | null> {
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
@@ -116,11 +116,12 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   const mctx = mosaic.getContext("2d");
   if (!mctx) return null;
   mctx.imageSmoothingEnabled = false;
-  const tile = (t: (typeof cover.tiles)[number]) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal, keep);
-  let bmps = await Promise.all(cover.tiles.map(tile));
+  const pieces: Piece[] = wms && view ? piecesFor(g, view, z, src.tileSize) : cover.tiles.map(({ px, py, ...tile }) => ({ x: px, y: py, width: src.tileSize, height: src.tileSize, tile }));
+  const load = (p: Piece) => bitmap("box" in p ? wmsUrl(src.template, p.box) : (wms ? wmsTileUrl : tileUrl)(src.template, p.tile), signal, keep);
+  let bmps = await Promise.all(pieces.map(load));
   if (!bmps.every(Boolean)) {
     await pause(AGAIN_MS, signal);
-    bmps = await Promise.all(bmps.map((bmp, i) => bmp ?? tile(cover.tiles[i]!)));
+    bmps = await Promise.all(bmps.map((bmp, i) => bmp ?? load(pieces[i]!)));
     // NOAA has every tile, a dry one as well: a hole is a failure, and storms in it would be gone for the next hour.
     if (wms && !bmps.every(Boolean)) {
       for (const bmp of bmps) bmp?.close();
@@ -130,16 +131,16 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   let drawn = 0;
   bmps.forEach((bmp, i) => {
     if (!bmp) return;
-    const t = cover.tiles[i]!;
-    mctx.drawImage(bmp, t.px, t.py, src.tileSize, src.tileSize);
+    const p = pieces[i]!;
+    mctx.drawImage(bmp, p.x, p.y, p.width, p.height);
     bmp.close();
     drawn++;
   });
   // Most of the view missing: better no future at all.
-  if (drawn < cover.tiles.length * 0.75) return null;
+  if (drawn < pieces.length * 0.75) return null;
   ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
   const got = scan();
-  if (drawn === cover.tiles.length) return got;
+  if (drawn === pieces.length) return got;
   // IEM has an empty tile where its radars don't reach. One that doesn't come is a failure, and could be full of rain.
   const px = new Uint32Array(got.picture.data.buffer, got.picture.data.byteOffset, g.width * g.height);
   const [kx, ky] = [g.width / cover.width, g.height / cover.height];
@@ -187,7 +188,7 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
     missed ||= !scan || scan.holed;
     return scan;
   };
-  const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
+  const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal, false, job.view);
   // The motion comes from the wider pictures as long as those are fine enough: a town's worth of rain says little about it.
   const byWide = !!wide && kmPerPixel(wide) <= FINE_KM;
   const [newest, around, before] = await Promise.all([near(layer.newer), wider(layer.newer), byWide ? wider(layer.older) : null]);

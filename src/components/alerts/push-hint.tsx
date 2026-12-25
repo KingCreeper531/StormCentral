@@ -4,6 +4,7 @@ import { BellRing, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocalAlerts } from "@/hooks/queries";
 import { useThisDevice } from "@/hooks/use-this-device";
+import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertMatchesLevel } from "@/lib/alerting/engine";
 import { isApple } from "@/lib/push/device";
@@ -25,7 +26,7 @@ export default function PushHint() {
   const t = useT();
   const device = useThisDevice();
   const saved = useAlertsStore((s) => s.hydrated && s.places.length > 0);
-  const chosen = useAppStore((s) => s.hydrated && s.placeAsked);
+  const chosen = useAppStore((s) => s.hydrated && s.placeAsked && !isExample(s.location));
   const kind = device === "add" ? "steps" : device === "can" && isApple() ? "button" : null;
   const ready = kind === "steps" ? saved : kind === "button" && (saved || chosen);
   const [due, setDue] = useState(false);

@@ -137,8 +137,7 @@ describe("a danger on the page that doesn't lead it", () => {
       minutely15: { time: Array.from({ length: 12 }, (_, i) => NOW / 1000 + (i + 1) * 900), precip: Array(12).fill(0) },
     } as unknown as Forecast;
   };
-  const page = (m: OpeningModel) => {
-    const f = forecast();
+  const page = (m: OpeningModel, f = forecast()) => {
     const parts = [createElement(QuietHero, { key: 1, f, now: NOW }), createElement(QuietFacts, { key: 2, f, now: NOW, air: undefined, airFailed: false }), createElement(RainSection, { key: 3, f, now: NOW })];
     return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt(m) }, parts))).replace(/<!-- -->/g, "");
   };
@@ -186,6 +185,20 @@ describe("a danger on the page that doesn't lead it", () => {
       expect(page(model({ alerts: [] }, { storms: [] }))).toMatch(DRY.en);
     }
     place.example = false;
+  });
+
+  it("nor does Environment Canada's forecast promise dry weather then, which has a chance and no amounts", () => {
+    const canada = (chance: number) => {
+      const f = forecast();
+      const none = f.hourly.time.map(() => null);
+      return { ...f, source: "eccc", current: { ...f.current, feelsLike: null }, hourly: { ...f.hourly, precip: none }, daily: { ...f.daily, precipSum: f.daily.time.map(() => null), precipProbMax: f.daily.time.map(() => chance) }, minutely15: { time: [], precip: [] } } as unknown as Forecast;
+    };
+    shown.lang = "en";
+    const storm = near(quiet());
+    expect(page(storm, canada(10))).not.toMatch(/10%|No data<|<h1[^>]*>Clear|Precipitation today/);
+    expect(page(storm, canada(10))).toMatch(/>Clear/);
+    expect(page(storm, canada(70))).toContain("70%");
+    expect(page(quiet(), canada(10))).toContain("10%");
   });
 
   it("a statement counts by what it speaks of: a small chance of rain is said beside fog, not beside rain, ice or a storm", () => {

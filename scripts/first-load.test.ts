@@ -47,6 +47,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /place-results/,
     /report-form/,
     /store\/(map-style|broadcast)-store/,
+    /lib\/(chasers|radar\/products)\.ts/,
   ],
   settings: [
     ...NOWHERE_AT_FIRST,
@@ -54,6 +55,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /addons-panel/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
+    /lib\/radar\/products\.ts/,
   ],
   daily: [
     ...NOWHERE_AT_FIRST,
@@ -69,6 +71,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/alert-detail/,
     /signs-(layer|style)/,
     /store\/(map-style|broadcast)-store/,
+    /lib\/(chasers|radar\/products)\.ts/,
   ],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
@@ -92,6 +95,8 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/alert-detail/,
     /radar\/(storms-tab|tropical-list)/,
     /signs-(layer|style)/,
+    /lib\/pro\/scales/,
+    /radar\/tropical-list/,
   ],
 };
 

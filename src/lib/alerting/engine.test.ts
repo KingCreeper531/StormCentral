@@ -183,6 +183,29 @@ interface Story {
   checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]>; adds?: Record<string, Record<string, string>> }[];
 }
 
+describe("warnings for the example's place (Android says the same: WarningRulesTest.java)", () => {
+  const example = [{ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44, example: true as const }];
+  const ends = { expires: "2026-05-20T16:45:00-05:00", headline: "For Cleveland County" };
+  const says = async (alerts: WeatherAlert[], lang: "en" | "es" = "en") => (await checkWarnings({ ...cfg(), settings: { ...cfg().settings, watchCurrent: true }, places: example, lang }, fakeIO({ "35.22": alerts }).io)).sent.map((n) => `${n.title} | ${n.body}`);
+  it("name it first, say what to do to whoever is there, and ask", async () => {
+    expect(await says([alert("t", "Tornado Warning", ends)])).toEqual(["Norman, OK: Tornado Warning | Until 4:45 PM. If you're there: take cover now. For Cleveland County. Is this your place? Say where you are."]);
+    expect(await says([alert("t", "Tornado Warning", ends)], "es")).toEqual(["Norman, OK: Aviso de tornado | Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás."]);
+    expect(await says([alert("f", "Flash Flood Warning", ends)])).toEqual([expect.stringContaining(" If you're there: move to higher ground now. ")]);
+    expect(await says([alert("w", "High Wind Warning", ends)])).toEqual(["Norman, OK: High Wind Warning | Until 4:45 PM. For Cleveland County. Is this your place? Say where you are."]);
+  });
+  it("say only what goes for both when there are two dangers", async () => {
+    for (const text of await says([alert("t", "Tornado Warning", ends), alert("f", "Flash Flood Warning", ends)])) {
+      expect(text).toContain(" also in effect. ");
+      expect(text).not.toContain("If you're there");
+    }
+  });
+  it("aren't for one of \"your places\", however many there are", async () => {
+    const texts = await says(Array.from({ length: 7 }, (_, i) => alert(`t${i}`, "Tornado Warning", ends)));
+    expect(texts.at(-1)).toMatch(/^2 more warnings \| /);
+    expect(texts.join()).not.toContain("your places");
+  });
+});
+
 describe("which warnings are news (Android runs the same list: WarningRulesTest.java)", () => {
   const places = [
     { id: "home", name: "Home", lat: 40.1, lon: -96.1 },
@@ -290,6 +313,18 @@ describe("notifications that are still showing", () => {
     expect(await check([at("1")])).toEqual(["Tornado Warning: Norman, OK | Until 4:45 PM."]);
     expect(await check([at("2", { ends: "2026-05-20T17:15:00-05:00" })])).toEqual(["Tornado Warning: Norman, OK | Until 5:15 PM."]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("take on another name for the same kind of alert without telling anew, as after an update of the app that words it differently", async () => {
+    const { io, sent } = phone([]);
+    const names = new Map<number, string[]>();
+    io.replace = (id, n) => void (n && names.set(id, [...(names.get(id) ?? []), n.title]));
+    io.fetchAlerts = async () => [at("1")];
+    const place = { ...cfg(), places: cfg().places.slice(0, 1) };
+    await checkWarnings(place, io);
+    await checkWarnings({ ...place, lang: "es" }, io);
+    expect(sent.map((n) => n.title)).toEqual(["Tornado Warning: Norman, OK"]);
+    expect(names.get(sent[0]!.id)).toEqual(["Tornado Warning: Norman, OK", "Aviso de tornado: Norman, OK"]);
   });
 
   it("go away when the warning is over or has left the place, but not because it couldn't be asked about", async () => {

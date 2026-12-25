@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
-import { FAMILIES, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/products";
+import { FAMILY_IDS, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/tilts";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { isSnowMap, isSnowThreshold, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
@@ -147,6 +147,8 @@ export interface AppState {
   location: AppLocation;
   /** They answered where they live, or closed the question (lib/first-visit): it never comes back. */
   placeAsked: boolean;
+  /** Notifications were on for the example's place before it was called one: they go on until a place is chosen or they're switched off (lib/first-visit `wasWatched`). */
+  exampleWatched: boolean;
   units: UnitPrefs;
   /** Light, dark, or follow the system. */
   theme: ThemePref;
@@ -302,7 +304,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     ...r,
     source: oneOf(r.source, ["mosaic", "site"], d.source),
     site: typeof r.site === "string" ? r.site : null,
-    family: oneOf(r.family, Object.keys(FAMILIES) as ProductFamily[], d.family),
+    family: oneOf(r.family, FAMILY_IDS, d.family),
     tilt: oneOf(r.tilt, TILTS.map((t) => t.prefix), d.tilt),
     frames: inRange(r.frames, 1, 100) ? r.frames : d.frames,
     speed: oneOf(r.speed, SPEEDS, d.speed),
@@ -370,6 +372,7 @@ export const useAppStore = create<AppState>()(
       previousMode: null,
       location: DEFAULT_LOCATION,
       placeAsked: false,
+      exampleWatched: false,
       units: { ...UNIT_PRESETS.imperial },
       theme: "system",
       radar: DEFAULT_RADAR,
@@ -406,7 +409,7 @@ export const useAppStore = create<AppState>()(
         if (cur !== mode) set({ mode, previousMode: cur, ...(MODES_WITH_ARCHIVE.has(mode) ? {} : { archiveAt: null }) });
         if (get().proAsked !== (to !== mode)) set({ proAsked: to !== mode });
       },
-      setLocation: (location) => set(choseTheirPlace(location) ? { location, placeAsked: true } : { location }),
+      setLocation: (location) => set(choseTheirPlace(location) ? { location, placeAsked: true, exampleWatched: false } : { location }),
       setPlaceAsked: () => set({ placeAsked: true }),
       setUnits: (u) =>
         set((s) => ({ units: typeof u === "string" ? { ...UNIT_PRESETS[u] } : { ...s.units, ...u } })),
@@ -433,9 +436,9 @@ export const useAppStore = create<AppState>()(
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
-      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, exampleWatched: s.exampleWatched, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
-      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings, placeAsked: saved.placeAsked ?? choseTheirPlace(saved.location) }),
+      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings, placeAsked: saved.placeAsked ?? choseTheirPlace(saved.location), exampleWatched: saved.exampleWatched ?? false }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
@@ -444,6 +447,7 @@ export const useAppStore = create<AppState>()(
           mode: isModeId(p.mode) ? p.mode : current.mode,
           // Someone who had chosen a place before there was a question has answered it.
           placeAsked: p.placeAsked === true || choseTheirPlace(cleanLocation(p.location) ?? undefined),
+          exampleWatched: p.exampleWatched === true,
           radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
           location: cleanLocation(p.location) ?? current.location,
           drone: {
