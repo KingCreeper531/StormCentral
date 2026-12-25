@@ -1,0 +1,52 @@
+# A network that learns from raw scans what makes a forecaster warn
+
+Written 2026-12-25 09:50 UTC, before anything was loaded or counted. The parent session asked for it, path 2 had the idea (the blind look at 48 storms, `tools/tornado-eyes/RESULT.md`), the keeper set the days and the gate (09:39 UTC). It is this session's **try 10 of 10**. An experiment: it runs nowhere and never touches an official warning.
+
+**Question.** There are many more tornado warnings than tornadoes. Does a small network that learns from them what a forecaster sees also tell which places get a tornado, at the same chance of the paths we have?
+
+**Warnings are something it learns from, never an input.** Live and in every test only scans go in. The known risk: it learns the forecasters' mistakes as well.
+
+## Days
+- **Learn:** the 663 days of 2020-10-14 to 2022-12-31 (`older-days.txt`). None is closed or a compare day. If they are too few: days before 2020-10-14, after telling the keeper.
+- **Gate:** the 232 days of the join (2023 to 2025, `tornado-together/counted/days.txt`). Nothing is learned from 2023 on.
+- **Never:** the 307 days of VERSION-2.md, exam, compare and closed days, 2026.
+- The warnings come as half-year files that hold other days too; those are dropped while loading.
+
+## What it learns
+- **Places:** the storms of path 1's table on the learning days with a first chance of 0.02 or more, at `at_tornado`'s place.
+- **Yes:** ten minutes after the moment a tornado warning covers the place (moved on with the storm). So part of the yes moments lie before the warning is out. From each storm and warning up to three: one drawn from those before it was issued, two from those while it was in effect, 5 minutes or more apart.
+- **No:** no tornado warning within 10 km of the place from now to 30 minutes later, nor in the 30 minutes before. Every storm and half hour gives one at random.
+- **As many no as yes in every range of path 1's chance** (0.02, 0.05, 0.1, 0.2, 0.4), as far as there are enough, and the same weight for both sides in each range. So path 1's chance tells it nothing and it has to find what forecasters see beyond that.
+- Tornadoes are not used while learning.
+
+## What it sees
+- Four looks: the volumes that begin nearest to 0, 8, 16 and 24 minutes before the newest one that was there in time, each within 4 minutes. **Always the volume's first low cut and its first cut one tilt higher, never the extra low scans.** Moments without all four are left out, on both sides and in the gate alike.
+- Each look: 40 × 40 km around the moved place, half-kilometre points, the storm's motion up. Two tilts with reflectivity, velocity without the storm's motion, spectrum width, correlation, and the change of velocity across the beam (highest of the point). The network gets 36 km; the rest is room to move and turn while learning.
+- Beside it only the beam's direction in the picture and the distance to the radar.
+- **Not given, because forecasters steer the radar:** times between scans, scan pattern, number of rays, fold speed, elevation angles, how many extra scans there were, whether a look is missing.
+- **Control:** a small model that gets only those left-out numbers (and distance). How well it guesses the warning on days it hasn't learned from says how big that trap is.
+
+## The network
+As in `tornado-ahead/learn.py`: four steps of two 3 × 3 convolutions, the highest value of each, one small layer. Five networks, each without one fold of the learning days (3 days clear); the pass with the lowest loss on the left-out fold is kept, at most 15 passes. Their mean is the score. One design, no second one if it fails.
+
+## Step 1: the cost, on 40 days drawn by lot from the 663 (seed 20261225)
+Time and size of loading and cutting; how many examples all days would give; speed of learning. **If all of it together takes more than about two days here, it stops and says so.**
+
+## Step 2: the gate, on the 232 days
+- **Rows:** the join's `line` (`counted/line.parquet`), which holds both paths. **From half the marks' level on**: 0.2, where that file begins. All chances only beside it.
+- **Yes:** a tornado begins 3 to 30 minutes later (common judge). On the ground, over or nearer: left out. **No:** the rest.
+- **Pairs** of a yes and a no with nearly the same `line` (steps of 0.1 in the logit) and the same range of distance to the radar (60, 120 km). Every tornado weighs the same. Ranges: 10,000 draws of blocks of 5 days.
+- **Held against, in the very same pairs:** the line itself (should be 50) and network A of `tornado-ahead/nets2`.
+- **Passed** if all hold:
+  1. better than A: the 99% range of the difference lies above zero;
+  2. also above zero (middle value) without the three days with the most tornadoes;
+  3. its own number has a 99% range above 50;
+  4. **the unwarned places alone** (no warning in effect at the place at that moment, tornado or not): above 50 in the middle. If it only wins among the warned, it knows what a warned storm looks like, and there the forecaster already is.
+- **Shown beside it, deciding nothing:** the warned places alone; tornadoes 10 minutes or more ahead; the distances; pairs of the same day; the control in the same pairs; how well it guesses warnings on left-out days, before and after they were issued.
+- What the gate can see is worked out with made-up scores before any real score is looked at. The keeper reads the plan again before the count.
+
+## Step 3, only if the gate opens
+No count on marks now. It would go as one column into a version 3, which gets days of its own from the keeper.
+
+## What a no would not say
+That scans hold nothing more: only that this small network with these days doesn't find it.
