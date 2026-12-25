@@ -29,13 +29,29 @@ Given by the keeper of the days for highs and lows alone, all days, the 104 airp
 Afterwards these days are used up for ranges. `width.py test` prints the answer; nothing is changed after it.
 
 0. **Are the days right?** What came, moved by a day either way, has to fit worse on day 8 (`width.py days`). If not, the mistake is found first, and told.
-1. **It fits:** 75 to 85 of 100 inside, days 8 to 10 together, for each of the 5 regions and each of the 4 seasons, high and low: 18 numbers. One may miss. The 120 single ones are only shown.
+1. **It fits:** 75 to 85 of 100 inside, days 8 to 10 together, for each of the 5 regions and each of the 4 seasons, high and low: 18 numbers. **Up to three may miss** (see below). The 120 single ones are only shown.
 2. **It's better:** the score of a day is the width plus 10 times what the real value lies outside; lower is better (the usual score for a range of 80%). By region has to have the lower mean on the same
    rows, with the whole 95% range of the difference below 0, against **both** one widths. Ranges from blocks of 10 days, drawn 2,000 times, seed 20261225.
 3. Both hold: ranges by region. Else: **the one width stays**, which held already.
 
+## Would a good range pass this test at all?
+A step added by the keeper of the days before 2026 was asked for. Each opened year was treated as if it were the test: widths from the other four, days of January to November, the full verdict. First written
+down: if with one miss allowed at least 4 of 5 years hold, the rule stays; else the smallest number of misses with which 4 of 5 hold, but 3 at most; not even then: 2026 stays closed.
+
+| Year | of 18 numbers missed | which | score minus one width | minus the old width |
+|---|---|---|---|---|
+| 2021 | 0 | | -0.48 (-0.67 to -0.32) | -0.30 (-0.43 to -0.16) |
+| 2022 | 3 | too narrow: lows on the plains 74.9, winter highs 74.1, winter lows 73.5 | -0.49 (-0.64 to -0.33) | -0.30 (-0.48 to -0.11) |
+| 2023 | 0 | | -0.38 (-0.50 to -0.26) | -0.32 (-0.46 to -0.17) |
+| 2024 | 7 | too wide, 85.2 to 88.5: highs in the east and on the plains, in spring and winter; lows on the coast, on the plains and in winter | -0.36 (-0.52 to -0.21) | -0.36 (-0.52 to -0.20) |
+| 2025 | 0 | | -0.44 (-0.55 to -0.32) | -0.40 (-0.51 to -0.28) |
+
+With one or two misses allowed 3 of 5 years hold, with three 4 of 5. So **three may miss**; the bars and the score stay. That the ranges by region are better held in all five. A year can simply be easier or harder to
+forecast than the others: about one test in five would say no to a good range.
+
 ## Known beforehand
 - Winter is January and February only, and stands on few days. The first days of January are missing on days 8 to 10, as their forecasts were made in December.
+- "West" stands on 8 airports, the other regions on 22 to 26. For towns high above the next airport, or right at a border between regions, nothing is shown.
 - A range missed because it's too wide is told as that.
 - Airports, not towns; one forecast, not every app's. Places near a border between regions get a jump in width; how large the jump is wasn't asked.
 - The Blend changes over the years; 2026 is the one the app shows.
