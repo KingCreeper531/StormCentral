@@ -199,7 +199,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const nationalOld = useListOld(national, now);
   const nationalAt = national.data ? trueTime(knownAt(national)) : 0;
   // Not from the archive that stands in for it, which may lack one; nor with a warning in it that nobody can read, or whose place it doesn't say.
-  const country = useMemo(() => ({ at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
+  const country = useMemo(() => ({ all: national.data?.alerts, at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
   const opening = useMemo(
     () =>

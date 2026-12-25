@@ -12,7 +12,7 @@ import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, calledEvent, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
-import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
+import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
 import { isOfficialWarning, noneOut, type NoneOut } from "./none-out";
@@ -42,6 +42,8 @@ const MIN = 60_000;
 /** "No warnings" may come from an answer at most this old (`alertsUnknown` in lib/alerts gives up on a failing feed after as long). */
 export const FRESH_MS = 10 * MIN;
 /** Whether a list of warnings from then is too old for that. */
+/** Ten miles: from here a warning's edge is told of (components/opening/near-warning). */
+export const NEAR_KM = 16;
 export const isOldList = (at: number, now: number): boolean => now - at > FRESH_MS;
 /** Names longer than this are "your area" inside sentences. */
 const LONG_NAME = 18;
@@ -530,7 +532,7 @@ export interface OpeningInput {
    * The whole country's list, for `noneOut`: when it was last known to be right (epoch ms, 0 for never), and whether it can
    * tell that there's no warning beside the place. Left out where nobody loads it.
    */
-  country?: { at: number; whole: boolean };
+  country?: { at: number; whole: boolean; /** All of it, also when it's too old for `national`. */ all?: readonly WeatherAlert[] };
   /** `alertsUnknown(localAlerts, now)`. */
   unknown: boolean;
   /** False when `local` isn't the place's own word, or a newer answer took back a warning of it: only asking again can say there are none. */
@@ -609,6 +611,8 @@ export interface Opening {
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet or not since one ended, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
   notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
+  /** A warning to act on is out nearby: for a county or a large town "none" is said of the one point we check. */
+  near?: boolean;
   /** Only from a recent answer that was empty, on a quiet day; under a storm only where `official` says the same. */
   noWarnings: { title: string; detail: string } | null;
   /** Under a storm that leads: what can be said of official warnings here (lib/none-out). `officialNow` words it. */
@@ -637,6 +641,8 @@ function besideLine(near: readonly WeatherAlert[], name: string | null, t: Trans
   return name ? t("{event} right beside {place}", { event, place: name }) : t("{event} right beside your area", { event });
 }
 
+const atOurPoint = (name: string | null, t: Translator) => (name ? t("No warnings at the point we check for {place}", { place: name }) : t("No warnings at the point we check"));
+
 /** "The Tornado Warning for Norman ran until 7:45 PM." and "We couldn't check for a new one since 7:40 PM." */
 function ranLines({ alert, until, at }: Extract<NoneOut, { is: "ran" }>, name: string | null, { t, now, timeZone }: Speaking): [string, string] {
   const event = warningName(alert, t);
@@ -651,7 +657,7 @@ function ranLines({ alert, until, at }: Extract<NoneOut, { is: "ran" }>, name: s
  * Beside a storm that leads: what is known of official warnings for the place, for "Follow official warnings" reads as if
  * one were out. What may be said decides `noneOut` alone. `detail`: whose word it is, where there's room.
  */
-export function officialNow({ official, noWarnings, alerts }: Pick<Opening, "official" | "noWarnings" | "alerts">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
+export function officialNow({ official, noWarnings, alerts, near }: Pick<Opening, "official" | "noWarnings" | "alerts" | "near">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
   if (!official) return null;
   const { t, now } = say;
   const name = placeInSentence(place.name);
@@ -668,8 +674,10 @@ export function officialNow({ official, noWarnings, alerts }: Pick<Opening, "off
       return { now: ran, more: `${since} ${follow}` };
     }
     case "none":
+      if (near) return { now: `${can} ${atOurPoint(name, t)}.`, more: "" };
       return { now: `${can} ${others ? (name ? t("No warning is out for {place} right now.", { place: name }) : t("No warning is out for your area right now.")) : name ? t("None is out for {place} right now.", { place: name }) : t("None is out for your area right now.")}`, more: "", detail: `${noWarnings?.detail ?? checkedLine(official.at, say)}.` };
     case "was": {
+      if (near) return { now: can, more: follow };
       const n = Math.floor((now - official.at) / MIN);
       return { now: `${can} ${others ? (name ? t("No warning was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("No warning was out for your area at the last check, {n} min ago.", { n })) : name ? t("None was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("None was out for your area at the last check, {n} min ago.", { n })}`, more: "" };
     }
@@ -682,7 +690,7 @@ export function officialNow({ official, noWarnings, alerts }: Pick<Opening, "off
 export const actsHere = (o: Pick<Opening, "warning" | "example" | "alerts">): boolean => !!o.warning || (o.example != null && o.alerts.some(slabLevel));
 
 /** "Last checked 7:21 PM, 14 min ago." */
-function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string | null {
+export function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string | null {
   if (!(checkedAt > 0)) return null;
   const time = issuedIn(timeZone, checkedAt, now, t);
   const min = Math.max(0, Math.round((now - checkedAt) / MIN));
@@ -782,6 +790,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     now,
     (a) => !NOT_FOR_PLACES.has(a.source) && !isTest(a) && !isOver(a),
   );
+  const near = inEffect([...(input.country?.all ?? input.national ?? [])], now).some((a) => a.geometry && slabLevel(a) && !isTest(a) && !isOver(a) && distanceToGeometryKm(a.geometry, place) <= NEAR_KM);
   const none = out.is === "none" || out.is === "was" || (out.is === "unknown" && out.own);
   // Its own warning has ended, and nobody has asked since: that isn't an answer either.
   const ended = fresh && covered && !input.partial && !input.unread && !none && out.is !== "beside" && !alerts.some(isOfficialWarning);
@@ -859,11 +868,12 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     storm,
     notice,
     official: kind === "storm" ? out : null,
+    near,
     noWarnings:
       check === "quiet" && !alerts.length && !example && none && !(kind === "storm" && out.is === "unknown")
         ? input.lookingBack
-          ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
-          : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
+          ? { title: near ? atOurPoint(name, t) : name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
+          : { title: near ? atOurPoint(name, t) : name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
     stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : theirsLeads ? `${theirChecked} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
