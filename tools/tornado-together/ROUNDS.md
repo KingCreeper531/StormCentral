@@ -197,3 +197,10 @@ The keeper's bar for new counts is 99.5% since 22:11 UTC. The rule for ideas 2 a
 - **The reserve:** the 140 open days beside the exam are kept for the joined version with everything that passed, and for a second one with the leads as well, once each, at 99.5%. They are the open days within 2 days of an exam day, and none of path 1's 420 newer days is among them (checked). So a count on the shared days can't touch them.
 - **A known weakness:** `second` comes from a step that has learned from the days now being judged. With two chances in a line that hardly matters. If the join passes, it is counted once more with path 1's own inputs in place of `second`, learned anew in each fold.
 
+## Path 1 in the join is now its candidate, idea 6 (2026-12-25, 02:10 UTC, before any result)
+Since 00:49 UTC idea 6 is path 1's only candidate, decided by the main session. The keeper asked for this change before the count, and no result of the join has been looked at on any day.
+- **Path 1:** `second6` instead of `second`, for the line and for the trees (`newer-days.parquet#second6`), at the judge's place. **The base** is the better of idea 6 and path 2 alone.
+- `second` is not counted as well. It is the same count with the version that is really sent, not a new try.
+- **Everything else stays** as written on 2026-12-24 at 22:13 and 22:14 UTC: days, path 2's version, the 99% bar with 99.5% beside it, the three kinds of right marks, the reserve.
+- If the join passes, the second count with path 1's own inputs, learned anew in each fold, takes idea 6's inputs.
+
