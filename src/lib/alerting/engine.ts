@@ -222,7 +222,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
   };
   const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
-  takeOverTold(cfg, told, spots);
+  takeOverTold(cfg, told, spots, now);
   const watched = watchedPlaces(cfg);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
@@ -254,13 +254,17 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
       if (out || (gone && !goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN))) continue;
       if (isAnothers(spots, event, place, watched)) continue;
       const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
+      let done = true;
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
           await io.replace(hashId(idOf({ event, level: l }, spot)), l === level ? latest : null, place);
         } catch (err) {
+          done = false;
           io.log?.(`notification not replaced: ${String(err)}`);
         }
       }
+      // Should it cover the place again, that's news.
+      if (!a && done) untell(told, spots, event, spot, place.id, gone ? undefined : { watched, now });
     }
   }
   for (const { event, id, spot } of io.replace ? leftBehind(told, spots, watched, now) : []) {
@@ -274,7 +278,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
         io.log?.(`notification not taken down: ${String(err)}`);
       }
     }
-    if (down) untell(told, spots, event, id);
+    if (down) untell(told, spots, event, spot, id);
   }
   forget(told, now, spots, missing);
   save();
