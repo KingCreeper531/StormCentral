@@ -9,12 +9,14 @@
 import type { Forecast } from "../api/open-meteo";
 import type { WeatherAlert } from "../api/types";
 import type { ActivityItem, PostDto } from "../community";
+import { NO_CHANCE, someChance } from "../day-chance";
 import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
+import { dayFalls, maybeWet } from "../weather/day-rain";
 import { fallsIn } from "../weather/hour-row";
 import { isStormWatch, slabLevel } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
@@ -197,7 +199,8 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   for (let k = 0; k < d.time.length; k++) if (d.time[k]! * 1000 <= now) i = k;
   const parts: string[] = [];
   const pop = d.precipProbMax[i];
-  const unsaid = warned && pop != null && pop < 20;
+  const some = someChance(f);
+  const unsaid = warned && pop != null && pop < some;
   const code = d.code[i];
   if (code != null && !unsaid) parts.push(`${tr(cfg, describeCode(code).label)}.`);
   const hi = d.tMax[i];
@@ -206,8 +209,9 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   if (hi != null && lo != null) parts.push(tr(cfg, "High {hi}, low {lo}.", { hi: t(hi), lo: t(lo) }));
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
+  const what = tr(cfg, dayFalls(f, i).kind);
   if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
-  else if (pop >= 20) {
+  else if (pop >= some) {
     // The likeliest hour still ahead today.
     const end = (d.time[i + 1] ?? d.time[i]! + 86_400) * 1000;
     let best = -1;
@@ -223,11 +227,12 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
     parts.push(
       // The Weather Service gives one chance for a block of hours: its first hour is no likelier than the rest.
       pop >= 40 && best > 0 && f.source !== "nws"
-        ? tr(cfg, "{pop}% chance of rain, most likely around {time}.", { pop, time: clock(cfg, best, off) })
-        : tr(cfg, "{pop}% chance of rain.", { pop }),
+        ? tr(cfg, "{pop}% chance of {what}, most likely around {time}.", { pop, what, time: clock(cfg, best, off) })
+        : tr(cfg, "{pop}% chance of {what}.", { pop, what }),
     );
   } else if (!unsaid) {
-    parts.push(tr(cfg, "Little chance of rain."));
+    // The same line as on the page (`NO_CHANCE`).
+    parts.push(tr(cfg, pop < NO_CHANCE && !maybeWet(f, i, now) ? "No {what} expected." : "Little chance of {what}.", { what }));
   }
   const gust = d.gustMax[i];
   if (gust != null && gust >= 11) parts.push(tr(cfg, "Gusts to {wind}.", { wind: formatWind(gust, cfg.units.wind) }));

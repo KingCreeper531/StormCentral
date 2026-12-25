@@ -9,7 +9,7 @@
  * person's clock settings (lib/clock), like every other time in the app.
  */
 import type { AirQuality, Forecast } from "../api/open-meteo";
-import { chanceIn, NO_CHANCE, SOME_CHANCE, worksOutDays } from "../day-chance";
+import { chanceIn, NO_CHANCE, someChance, SOME_CHANCE, worksOutDays } from "../day-chance";
 import type { Translator } from "../i18n/core";
 import { usAqiCategory } from "../science/air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
@@ -142,7 +142,7 @@ function hourOf(f: Forecast, i: number): Hour {
   let state: Hour["state"];
   if (falls) state = chance == null || chance >= LIKELY ? "wet" : "maybe";
   else if (!finite(mm)) state = "unknown";
-  else state = (chance ?? 0) >= SOME_CHANCE || cm > 0 || WET_SCENES.has(sceneOf(code[i]) ?? "") ? "maybe" : "dry";
+  else state = (chance ?? 0) >= someChance(f) || cm > 0 || WET_SCENES.has(sceneOf(code[i]) ?? "") ? "maybe" : "dry";
   return { i, from: start, to: start + HOUR, state, falls, chance };
 }
 
@@ -198,7 +198,7 @@ function wetNow(f: Forecast, now: number, list: readonly Hour[]): boolean | null
 
 /** Whether every hour is dry, and every 15 minutes of them the forecast has. */
 const allDry = (f: Forecast, now: number, list: readonly Hour[] | null, end: number): boolean =>
-  !!list?.length && list.every((h) => h.state === "dry") && !wetQuarter(f, now, end) && (chanceFrom(f, now, list) ?? 0) < SOME_CHANCE;
+  !!list?.length && list.every((h) => h.state === "dry") && !wetQuarter(f, now, end) && (chanceFrom(f, now, list) ?? 0) < someChance(f);
 
 /**
  * The chance of anything from this time to the end of these hours. Up to midnight it's the figure the day has
@@ -401,7 +401,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
       first = startsAbout(f, say, rain, list) ?? t("{what} from about {time}.", { what: t(TITLE[rain.kind]), time: atHour(f.timezone, rain.at, t) });
     } else if (timed || list.every((h) => h.state !== "unknown")) {
       const chance = chanceFrom(f, now, list) ?? 0;
-      if (chance >= SOME_CHANCE) first = chanceSentence(chance, t(NOUN[kindOf(f, riskyOf(list))]), night, morning, t);
+      if (chance >= someChance(f)) first = chanceSentence(chance, t(NOUN[kindOf(f, riskyOf(list))]), night, morning, t);
       else if (!say.noDry) first = littleSentence(f, say, night, morning, end, list);
     }
   }
@@ -439,7 +439,7 @@ function dryAgain(f: Forecast, now: number, list: readonly Hour[], end: number):
   // A later wet hour whose quarters are all dry: the figures disagree.
   if (k > 0 && over <= list[k - 1]!.from) return null;
   // Many small chances after it can add up to a real one: then not before most of them have passed.
-  for (const h of list) if (h.to > over && (chanceIn(f, list.filter((x) => x.from >= over).map((x) => x.i)) ?? 0) >= SOME_CHANCE) over = h.to;
+  for (const h of list) if (h.to > over && (chanceIn(f, list.filter((x) => x.from >= over).map((x) => x.i)) ?? 0) >= someChance(f)) over = h.to;
   return over > now && over < end && !wetQuarter(f, over, end) ? over : null;
 }
 
@@ -488,8 +488,8 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
     const list = hours(f, now, end) ?? [];
     const chance = Math.max(chanceFrom(f, now, list) ?? 0, ...list.map((h) => h.chance ?? 0));
     const thunder = list.some((h) => isStorm(f, h));
-    const vars = { ...until, p: Math.round(chance), what: t(NOUN[chance < NO_CHANCE || (thunder && chance < SOME_CHANCE) ? "rain" : kindOf(f, riskyOf(list))]) };
-    const title = chance < NO_CHANCE && !thunder ? t("Dry until at least {time}", until) : chance < SOME_CHANCE ? t("Little chance of {what} until {time}", vars) : t("{p}% chance of {what} until {time}", vars);
+    const vars = { ...until, p: Math.round(chance), what: t(NOUN[chance < NO_CHANCE || (thunder && chance < someChance(f)) ? "rain" : kindOf(f, riskyOf(list))]) };
+    const title = chance < NO_CHANCE && !thunder ? t("Dry until at least {time}", until) : chance < someChance(f) ? t("Little chance of {what} until {time}", vars) : t("{p}% chance of {what} until {time}", vars);
     return { title, starts: null, over: null, overSentence: null };
   }
 
@@ -517,7 +517,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const stop = q[lastWet]!.to;
   // "Over" speaks for what comes after too: the rest of these figures, and the hours up to three later.
   const after = hours(f, stop, stop + 3 * HOUR);
-  const isOver = !say.noDry && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < SOME_CHANCE));
+  const isOver = !say.noDry && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < someChance(f)));
   const when = { time: time(stop) };
   const falling = fallingAt(f, q[firstWet]!.from, stop);
   return {
@@ -661,6 +661,11 @@ function dayName(f: Forecast, i: number, today: number, t: Translator): string {
   return t.lang === "es" ? `el ${name}` : name;
 }
 
+/** "No rain in the next 4 days" reaches no further: of longer spells 4 to 9 in 100 had some after all. */
+const FLAT_DAYS = 4;
+/** Fewer days aren't worth a sentence of their own. */
+const LEAST_DAYS = 3;
+
 /** The next rain or snow: later today, a day ahead, or none in sight. Null while it falls, or when a day before it is unknown. */
 export function nextRain(f: Forecast, say: Say): NextRain | null {
   const { t, units, now } = say;
@@ -684,7 +689,7 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
     }
     const chance = chanceFrom(f, now, rest) ?? 0;
     if (!timed && rest.some((h) => h.state === "unknown")) return null;
-    if (chance >= SOME_CHANCE) {
+    if (chance >= someChance(f)) {
       const title = t("{p}% chance of {what} later today", { p: Math.round(chance), what: t(NOUN[kindOf(f, riskyOf(rest))]) });
       return { title, detail: null, line: title };
     }
@@ -712,12 +717,14 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
           ? t("No rain or snow for the rest of today.")
           : t("No rain for the rest of today.");
 
-  let trace = !none;
-  let known = 0;
+  // Of all days together, today's rest first: small chances add up. How far that stays without a trace, and little.
+  let clean = none;
+  let dry = 1 - (chanceFrom(f, now, rest) ?? 0) / 100;
+  let [flatDays, littleDays] = [0, 0];
   for (let i = today + 1; i < d.time.length; i++) {
     const from = d.time[i]! * 1000;
     const inDay = f.hourly.time.map((_, k) => hourOf(f, k)).filter((h) => h.from >= from && h.to <= (d.time[i + 1] ?? d.time[i]! + 86_400) * 1000);
-    const hourly = inDay.filter((h) => h.state === "wet" || (h.state === "maybe" && (h.chance ?? 0) >= SOME_CHANCE));
+    const hourly = inDay.filter((h) => h.state === "wet" || (h.state === "maybe" && (h.chance ?? 0) >= someChance(f)));
     const mm = d.precipSum[i];
     const daily = d.precipProbMax[i];
     // Worked out from all its hours, the day's figure stands: the last or first of them can carry the next day's rain, or the last one's.
@@ -725,25 +732,30 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
     const chances = [daily, ...(whole ? [] : hourly.map((h) => h.chance))].filter(finite);
     const chance = chances.length ? Math.round(Math.max(...chances)) : null;
     // By the chance where there is one: an amount beside "2%" is one model's.
-    const falls = hourly.some((h) => h.state === "wet") || (chance == null ? finite(mm) && mm >= WET_MM : chance >= SOME_CHANCE) || ["storm", "hail", "freezing"].includes(sceneOf(d.code[i]) ?? "");
+    const falls = hourly.some((h) => h.state === "wet") || (chance == null ? finite(mm) && mm >= WET_MM : chance >= someChance(f)) || ["storm", "hail", "freezing"].includes(sceneOf(d.code[i]) ?? "");
     if (!falls) {
       if (chance == null && !finite(mm)) break; // Nothing known from this day on.
-      known++;
-      if ((chance ?? 0) >= NO_CHANCE || inDay.some((h) => (h.chance ?? 0) >= NO_CHANCE) || (mm ?? 0) >= WET_MM || WET_SCENES.has(sceneOf(d.code[i]) ?? "") || inDay.some((h) => h.state === "maybe")) trace = true;
+      const trace = (chance ?? 0) >= NO_CHANCE || inDay.some((h) => (h.chance ?? 0) >= NO_CHANCE) || (mm ?? 0) >= WET_MM || WET_SCENES.has(sceneOf(d.code[i]) ?? "") || inDay.some((h) => h.state === "maybe");
+      if (trace) clean = false;
+      dry *= 1 - (chance ?? 0) / 100;
+      const n = i - today;
+      if (clean && n <= FLAT_DAYS && 100 * (1 - dry) < NO_CHANCE) flatDays = n;
+      if (100 * (1 - dry) < someChance(f)) littleDays = n;
       continue;
     }
     const kind = dayKind(f, i, hourly);
     const day = dayName(f, i, today, t);
     const what = t(NOUN[kind]);
     const amount = finite(mm) && mm >= RAINY_DAY_MM && kind !== "snow" && kind !== "mix" ? formatters(units).precip(mm) : null;
-    const chanceText = chance != null && chance >= SOME_CHANCE ? t("{p}% chance", { p: chance }) : null;
+    const chanceText = chance != null && chance >= someChance(f) ? t("{p}% chance", { p: chance }) : null;
     // Elsewhere a day's chance is its largest hour's, which runs low.
     const title = chance == null || chance >= (worksOutDays(f) ? LIKELY : 40) ? t("Next {what} {day}", { what, day }) : t("Next chance of {what} {day}", { what, day });
-    const next = chance == null || chance < SOME_CHANCE ? title : kind === "rain" && !snowy ? t("Next chance {day}, {p}%", { day, p: chance }) : t("Next chance of {what} {day}, {p}%", { what, day, p: chance });
+    const next = chance == null || chance < someChance(f) ? title : kind === "rain" && !snowy ? t("Next chance {day}, {p}%", { day, p: chance }) : t("Next chance of {what} {day}, {p}%", { what, day, p: chance });
     return { title, detail: chanceText && amount ? `${chanceText}, ${amount}` : (chanceText ?? amount), line: `${dryToday} ${next}` };
   }
-  const n = known;
-  if (n < 3) return null;
+  const trace = flatDays < LEAST_DAYS;
+  const n = trace ? littleDays : flatDays;
+  if (n < LEAST_DAYS) return null;
   const freezing = d.tMin.slice(today + 1, today + 1 + n).some((c) => (c ?? 99) <= 2) || snowy;
   const title = trace ? t("Little chance of {what} in the next {n} days", { what: t(NOUN[freezing ? "mix" : "rain"]), n }) : freezing ? t("No rain or snow in the next {n} days", { n }) : t("No rain in the next {n} days", { n });
   return { title, detail: null, line: title };

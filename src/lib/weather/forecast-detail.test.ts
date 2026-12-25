@@ -154,14 +154,14 @@ describe("beside the 15-minute figures", () => {
   it("names what may be heavy when the hour's chance is small", () => {
     const now = (START + 15 * H + 1200) * 1000;
     for (const source of [undefined, "ecmwf"]) {
-      const s = { pop: 10, mm: 0, code: 2, c: 27, source };
-      expect(with15([0, 2.5, 2.5, 0], s)).toMatch(/^3 PM: Partly cloudy \| 10% chance of rain from 3 to 4 PM\. \| If it rains, it may be heavy\. \| 81°/);
+      const s = { pop: 9, mm: 0, code: 2, c: 27, source };
+      expect(with15([0, 2.5, 2.5, 0], s)).toMatch(/^3 PM: Partly cloudy \| 9% chance of rain from 3 to 4 PM\. \| If it rains, it may be heavy\. \| 81°/);
       expect(with15([0, 2.5, 2.5, 0], { ...s, pop: 3 })).toContain("| Little chance of rain. | If it rains, it may be heavy. |");
       expect(with15([0, 2.5, 2.5, 0], s, now)).toMatch(/^Now: Partly cloudy \| Rain now\. \| It may be heavy\. \|/);
-      expect(with15([0, 0, 2.5, 2.5], s, now)).toMatch(/10% chance .* \| If it rains, it may be heavy\./);
+      expect(with15([0, 0, 2.5, 2.5], s, now)).toMatch(/9% chance .* \| If it rains, it may be heavy\./);
       expect(with15([0, 2.5, 2.5, 0], s, now, { warned: true })).not.toMatch(/heavy|Rain now|chance/);
     }
-    expect(with15([0, 2.5, 2.5, 0], { pop: 10, mm: 0, code: 3, c: -5, cm: 0.1 })).toContain("10% chance of snow from 3 to 4 PM. | If it snows, it may be heavy.");
+    expect(with15([0, 2.5, 2.5, 0], { pop: 9, mm: 0, code: 3, c: -5, cm: 0.1 })).toContain("9% chance of snow from 3 to 4 PM. | If it snows, it may be heavy.");
   });
   it("counts them in today's amount too", () => {
     const f = { ...forecast({ pop: 30, mm: 0 }), minutely15: { time: [1, 2, 3, 4].map((k) => START + 13 * H + k * 900), precip: [5, 5, 5, 5] } } as Forecast;

@@ -53,7 +53,7 @@ function forecast(): Forecast {
     utcOffsetSeconds: -5 * 3600,
     fetchedAt: 0,
     current: {} as Forecast["current"],
-    hourly: { time: hours, precipProb: hours.map((_, i) => (i === 15 ? 80 : 10)) } as unknown as Forecast["hourly"],
+    hourly: { time: hours, precipProb: hours.map((_, i) => (i === 15 ? 80 : 10)), precip: hours.map(() => 0), snowfall: hours.map(() => 0) } as unknown as Forecast["hourly"],
     daily: { time: [day0, day0 + 86_400], tMax: [26, 20], tMin: [15, 10], code: [95, 3], precipProbMax: [80, 0], gustMax: [16, 5], uvMax: [7, 3] } as unknown as Forecast["daily"],
     minutely15: null,
   };
@@ -176,6 +176,20 @@ describe("morning briefing", () => {
     expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 2 PM. Gusts to 36 mph. UV 7 (high).");
   });
 
+  it("says none, little or a figure where the page does, and snow for snow", () => {
+    const said = (pop: number, code = 1, c = 26, o: Partial<Forecast> = {}) => {
+      const f = { ...forecast(), ...o };
+      return /low \S+ (.*?\.)(?= Gusts| Ráfagas)/.exec(briefingText({ ...f, daily: { ...f.daily, precipProbMax: [pop, 0], code: [code, 3], tMax: [c, c] } }, cfg(), NOW))?.[1];
+    };
+    expect([4, 5, 19, 20].map((p) => said(p))).toEqual(["No rain expected.", "Little chance of rain.", "Little chance of rain.", "20% chance of rain."]);
+    expect([said(43, 73, -1), said(12, 3, -1), said(2, 3, 1), said(30, 66, 1)]).toEqual(["43% chance of snow, most likely around 2 PM.", "Little chance of snow.", "No rain or snow expected.", "30% chance of freezing rain."]);
+    // Thunder in the name: not "none". Elsewhere a figure from 10% on.
+    expect([said(2, 95), said(12, 61, 26, { lat: 48.9, lon: 2.4 })]).toEqual(["Little chance of rain.", "12% chance of rain."]);
+    const es = forecast();
+    es.daily.code = [73, 3];
+    expect(briefingText(es, cfg({}, { lang: "es" }), NOW)).toContain("80% de probabilidad de nieve, sobre todo cerca de las 2 p. m.");
+  });
+
   it("names no likeliest hour in the Weather Service's blocks of hours", () => {
     expect(briefingText({ ...forecast(), source: "nws" }, cfg(), NOW)).toContain("80% chance of rain. Gusts");
   });
@@ -187,7 +201,7 @@ describe("morning briefing", () => {
     f.hourly.precipProb = f.hourly.time.map((_, i) => (i <= 6 ? 95 : 2));
     f.hourly.code = f.hourly.time.map((_, i) => (i <= 6 ? 65 : 3));
     f.daily.code = [65, 3];
-    expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. Little chance of rain\./);
+    expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. No rain expected\./);
   });
 
   it("promises no dry day under a red or orange warning, or a storm watch", async () => {

@@ -140,10 +140,12 @@ describe("a day's chance of rain", () => {
       const x = withDayChances({ ...f, hourly: { ...f.hourly, code: day(code), cloud: day(90) }, daily: { ...f.daily, precipProbMax: [chance], code: [code] } });
       return [x.daily.code[0], x.hourly.code[15]];
     };
-    expect([at(19, 51), at(2, 95), at(19, 99), at(19, 66), at(20, 51), at(1, 71, 35.2), at(1, 95, 35.2)]).toEqual([[3, 3], [95, 95], [99, 99], [66, 66], [51, 51], [3, 3], [95, 95]]);
+    expect([at(9, 51), at(2, 95), at(9, 99), at(9, 66), at(10, 51), at(1, 71, 35.2), at(1, 95, 35.2)]).toEqual([[3, 3], [95, 95], [99, 99], [66, 66], [51, 51], [3, 3], [95, 95]]);
     // Today's, only while it's still to come: a storm at 9 AM, asked at 8 AM and at noon.
-    const f = forecast(day(10), { lat: 48.9, lon: 2.4 });
-    const storm = { ...f, hourly: { ...f.hourly, code: [2, ...day(2)].map((c, i) => (i === 9 ? 95 : c)) }, daily: { ...f.daily, precipProbMax: [10], code: [95] } };
+    const f = forecast(day(9), { lat: 48.9, lon: 2.4 });
+    const storm = { ...f, hourly: { ...f.hourly, code: [2, ...day(2)].map((c, i) => (i === 9 ? 95 : c)) }, daily: { ...f.daily, precipProbMax: [9], code: [95] } };
+    // An hour in the US from 20% on, elsewhere from 10.
+    expect([at(19, 51, 35.2)[1], at(20, 51, 35.2)[1]]).toEqual([3, 51]);
     expect([8, 12].map((h) => withDayChances(storm, null, (midnight + h * H) * 1000).daily.code[0])).toEqual([95, 2]);
   });
 
