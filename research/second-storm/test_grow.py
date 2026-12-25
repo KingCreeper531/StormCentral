@@ -20,6 +20,9 @@ run = lambda *s, r=none: G.day(("x", pd.concat(s), B, r)).set_index(["storm", "c
 o = run(storm("A", 0, [1.0] * 10 + [1.5, 1.0]))
 assert abs(o.g15_30[0, 2] - 6 / 11) < 1e-6 and abs(o.g15_15[0, 2] - 3 / 11) < 1e-6 and o.n[0, 2] == 11, o.T
 assert o.g20_30[0, 2] == 0 and abs(o.g15_60[0, 2] - 10 / 11) < 1e-6
+assert o.n_new[0, 2] == 10 and o.g_new[0, 2] == 6  # the one after the 1.5 isn't new
+o = run(storm("A", 0, [1.5, 1.0, 1.0]), storm("B", 0, [1.0, 1.0, 1.5], y=60))
+assert o.n_new[0, 2] == 0 and o.n_new[1, 2] == 2 and o.g_new[1, 2] == 2, o.T
 # A new number after 5 minutes, on course: joined, not by its own number.
 o = run(storm("A", 0, [0.75] * 4), storm("B", 20, [1.75] * 3, x0=18.0))
 assert o.own15_30[0, 1] == 0 and o.g15_30[0, 1] == 1 and o.g20_30[0, 1] == 0

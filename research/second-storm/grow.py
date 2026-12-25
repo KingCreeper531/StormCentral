@@ -98,18 +98,23 @@ def day(a):
         gap = np.where(ok, s.t - s.t[np.maximum(e, 0)], 0)
         w = ok & (gap >= 720) & (gap <= 1200)
         up[w] = (s.size[w] > s.size[e[w]]).astype(int)
+    # Never 1.5 inches before, under this number?
+    big = np.cumsum(s.size >= 1.49)
+    before = big - (big[s.a] - (s.size[s.a] >= 1.49))[s.k]
     keep = (s.size <= 1.01) & (s.size > 0) & (s.t >= begin) & (s.t < begin + 86400)
     if not keep.any():
         return pd.DataFrame()
     la, lo = np.clip(((s.la - 24) / 0.05).round().astype(int), 0, PEOPLE.shape[0] - 1), np.clip(((s.lo + 126) / 0.05).round().astype(int), 0, PEOPLE.shape[1] - 1)
-    q = pd.DataFrame(dict(storm=s.k, c=np.searchsorted(CLASS, s.size), n=1, lat=s.la, lon=s.lo, t=s.t, **f, rep=rep, many=PEOPLE[la, lo] >= 10_000, up=up))[keep]
+    q = pd.DataFrame(dict(storm=s.k, c=np.searchsorted(CLASS, s.size), n=1, lat=s.la, lon=s.lo, t=s.t, **f, rep=rep, many=PEOPLE[la, lo] >= 10_000, up=up, before=before))[keep]
     q["rep_many"] = q.rep & q.many
     for v, name in ((1, "up"), (0, "flat")):
         q[f"n_{name}"] = q.up == v
         q[f"g_{name}"] = q.g15_30 & (q.up == v)
+    q["n_new"] = q.before == 0
+    q["g_new"] = q.g15_30 & (q.before == 0)
     for g in list(GOALS):
         q[f"fake_{g}"] = q[g].mean()
-    how = {k: "mean" for k in [*GOALS, "lat", "lon", "t"]} | {k: "sum" for k in ("n", "many", "rep_many", "n_up", "g_up", "n_flat", "g_flat")} | {"fake_g15_30": "first"}
+    how = {k: "mean" for k in [*GOALS, "lat", "lon", "t"]} | {k: "sum" for k in ("n", "many", "rep_many", "n_up", "g_up", "n_flat", "g_flat", "n_new", "g_new")} | {"fake_g15_30": "first"}
     return q.groupby(["storm", "c"]).agg(how).reset_index().assign(day=d)
 
 

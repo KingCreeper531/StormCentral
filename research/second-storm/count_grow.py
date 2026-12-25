@@ -36,7 +36,7 @@ def run(a):
     top = q.groupby("day").g15_30.sum().idxmax()
     print("\n  1.00 now, 1.5 in 30 minutes")
     line(f"without {top}", q[q.day != top], W, cols[:1])
-    for k, name in (("up", "bigger than 15 min before"), ("flat", "not bigger")):
+    for k, name in (("up", "bigger than 15 min before"), ("flat", "not bigger"), ("new", "never 1.5 before")):
         z = q[q[f"n_{k}"] > 0]
         line(name, z.assign(s=z[f"g_{k}"] / z[f"n_{k}"]), W, ["s"])
     line("too young to tell", q[(q.n_up == 0) & (q.n_flat == 0)], W, cols[:1])
