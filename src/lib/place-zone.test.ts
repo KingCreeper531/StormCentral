@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { zoneOfAlerts } from "./place-zone";
+import { aleutian, writtenElsewhere, zoneOfAlerts } from "./place-zone";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
 const zone = (sent: string, place = NORMAN, source?: "nws" | "eccc") => zoneOfAlerts([{ sent, source }], place);
@@ -23,6 +23,17 @@ describe("the zone in an alert's own times", () => {
     expect(zone("2026-07-22T21:45:00-06:00", { lat: 35.68, lon: -109.05 })).toBe("America/Denver");
     expect(zone("2026-07-22T21:45:00-04:00", { lat: 18.4, lon: -66.1 })).toBe("America/Puerto_Rico");
     expect(zone("2026-07-22T21:45:00-04:00", { lat: 25.8, lon: -80.2 })).toBe("America/New_York");
+  });
+
+  it("is the western Aleutians' own there, whose warnings are written by Anchorage's clock", () => {
+    const adak = { lat: 51.88, lon: -176.66 };
+    expect(zone("2026-12-22T21:45:00-09:00", adak)).toBe("America/Adak");
+    expect(zone("2026-07-22T21:45:00-08:00", { lat: 52.9, lon: 172.9 })).toBe("America/Adak");
+    // Dutch Harbor goes by Anchorage's.
+    expect(zone("2026-12-22T21:45:00-09:00", { lat: 53.89, lon: -166.54 })).toBe("America/Anchorage");
+    expect(writtenElsewhere([{ sent: "2026-12-22T21:45:00-09:00" }], "America/Adak")).toBe(false);
+    expect(aleutian("America/Anchorage", adak)).toBe("America/Adak");
+    expect(aleutian("America/Chicago", NORMAN)).toBe("America/Chicago");
   });
 
   it("isn't told in the hour when a zone that has gone back reads like the next one, which hasn't yet", () => {

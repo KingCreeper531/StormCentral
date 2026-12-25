@@ -4,8 +4,9 @@
  *
  * Only a warning is ever shown from it, never that there were none: that says nothing of now.
  */
-import type { AlertsResponse } from "./api/types";
-import { endOf } from "./alerting/told";
+import { alsoFor } from "./alerts";
+import { endOf, endsAt } from "./alerting/told";
+import type { AlertsResponse, WeatherAlert } from "./api/types";
 import { clockIsSure, clockOffset, setClock } from "./feeds/true-time";
 
 const KEY = "stormcentral:warnings";
@@ -35,12 +36,25 @@ export function keepWarnings(key: readonly unknown[], at: number, data: AlertsRe
  * Without a signal nobody tells the page the time, and until somebody has, no warning ever ends on it (`isPast`): a kept
  * one would say "Take cover now" for hours. So the clock goes by what was known of it when that was kept. Our server's
  * next answer puts it right.
+ *
+ * Somebody on the road is some way on by then: there the warnings count whose outline holds the new spot (`place`), not
+ * those for a whole county, which can't be told without a connection. `partial` says that others may be missing.
+ *
+ * One "until further notice" goes six hours after its message has run out, or after it was last listed: nobody was there to say that it's over.
  */
-export function readKeptWarnings(key: readonly unknown[], now: number): KeptWarnings | null {
+export function readKeptWarnings(key: readonly unknown[], place: { lat: number; lon: number }, now: number): KeptWarnings | null {
   try {
     const kept = JSON.parse(window.localStorage[KEY]) as KeptWarnings;
     // One from the future: the device's clock was put back since, so nobody knows how old it is.
-    if (kept.key !== `${key}` || kept.at > now || !kept.data.alerts.some((a) => endOf(a, now) > now + kept.clock)) return null;
+    if (kept.at > now) return null;
+    const lasts = (a: WeatherAlert) => endOf(a, kept.at) > now + kept.clock;
+    kept.data.alerts = kept.data.alerts.filter((a) => Number.isFinite(endsAt(a)) || lasts(a));
+    if (kept.key !== `${key}`) {
+      const [, , lat, lon] = kept.key.split(",").map(Number);
+      kept.data.alerts = kept.data.alerts.filter((a) => alsoFor(a, { lat: lat!, lon: lon! }, place));
+      kept.data.partial = true;
+    }
+    if (!kept.data.alerts.some(lasts)) return null;
     if (!clockIsSure()) setClock(kept.clock, true);
     return kept;
   } catch {

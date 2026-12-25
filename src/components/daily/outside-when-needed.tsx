@@ -2,8 +2,10 @@
 
 import { useContext } from "react";
 import { usePart } from "@/hooks/use-part";
+import { isIce } from "@/lib/day-chance";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { Doubt } from "./doubt";
+import type { RainTotalProps } from "./rain-total-line";
 import type { RiskProps } from "./risk-line";
 
 export interface OutsideProps {
@@ -20,7 +22,7 @@ const SOON_S = 24 * 3600;
 /** m/s, just under the 50 mph from which the wind is told of (lib/wind-today). */
 const GUST_MS = 22;
 
-const loadRisk = () => import("./risk-line").then((m) => m.RiskLine);
+const loadRisk = () => import("./outside-line").then((m) => m.RiskLine);
 /** How severe the thunderstorms could be that a sentence names, `at` (ms) when they begin. Not beside a warning or a watch, which say it themselves. */
 export function RiskLine({ f, at, ...rest }: Omit<RiskProps, "at" | "place"> & { f: Forecast; at: number | null | undefined }) {
   const quiet = useContext(Doubt) == null;
@@ -28,10 +30,17 @@ export function RiskLine({ f, at, ...rest }: Omit<RiskProps, "at" | "place"> & {
   return quiet && at != null && Part ? <Part place={f} at={at} {...rest} /> : null;
 }
 
-/** Danger from cold, heat or wind in the hours to come. Its code loads only for a place that is cold, warm or windy enough. */
+const loadTotal = () => import("./outside-line").then((m) => m.RainTotalLine);
+/** How hard and how much more it rains: its code comes with the rain. */
+export function RainTotalLine(props: RainTotalProps) {
+  const { Part } = usePart(loadTotal);
+  return Part ? <Part {...props} /> : null;
+}
+
+/** Danger from cold, heat or wind in the hours to come, and from ice that fell. Its code loads only for a place that has some. */
 export function OutsideLine(props: OutsideProps) {
   const { f, now } = props;
-  const wanted = f.hourly.temp.some((c, i) => ((c != null && (c < COLD_C || c > WARM_C)) || (f.mixed && (f.hourly.gust10?.[i] ?? 0) > GUST_MS)) && Math.abs(f.hourly.time[i]! - now / 1000) < SOON_S);
+  const wanted = f.hourly.temp.some((c, i) => (isIce(f.hourly.code?.[i] ?? 0) || (c != null && (c < COLD_C || c > WARM_C)) || (f.mixed && (f.hourly.gust10?.[i] ?? 0) > GUST_MS)) && Math.abs(f.hourly.time[i]! - now / 1000) < SOON_S);
   const { Part } = usePart(load, wanted);
   return wanted && Part ? <Part {...props} /> : null;
 }

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "./api/types";
 import { dangerAt } from "./danger-here";
-import { US_AQI_CATEGORIES } from "./science/air";
+import { AQI_ADVICE } from "./science/aqi-advice";
 import { underWarning } from "./science/scores";
 import { forecastIcons } from "./tell-files";
 
@@ -35,7 +35,7 @@ describe("an hour under a warning of danger", () => {
 });
 
 it("says of clean air that it's clean, not that it's a day to be outside: it knows nothing of the weather", () => {
-  for (const { advice } of US_AQI_CATEGORIES) expect(advice).not.toMatch(/great|enjoy|perfect/i);
+  for (const advice of AQI_ADVICE) expect(advice).not.toMatch(/great|enjoy|perfect/i);
 });
 
 it("has a file for every icon a forecast can show", () => {

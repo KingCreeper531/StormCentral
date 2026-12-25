@@ -274,6 +274,7 @@ const BASE_RANK: Record<string, number> = {
   "Flash Flood Warning": 70,
   "Severe Thunderstorm Warning": 65,
   "Hurricane Warning": 80,
+  "Typhoon Warning": 80, // the same storm at Guam, Saipan and west of 180°
   "Storm Surge Warning": 78,
   "Snow Squall Warning": 60,
   "Blizzard Warning": 58,
@@ -343,7 +344,7 @@ interface RawAlertFeature {
  * that of the event line too ("TO.W"), and by the older one of weather radios.
  */
 const CODES: Record<string, string> = Object.fromEntries(
-  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
+  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;TYW:Typhoon Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
     .split(";")
     .flatMap((x) => x.split(":")[0]!.split(",").map((code) => [code, x.split(":")[1]!])),
 );
@@ -539,12 +540,6 @@ export function impactTags(w: ImpactTags): { tags: string[]; bonus: number } {
 function zoneStates(areaDesc: string | undefined, codes: readonly string[] | undefined): string[] {
   if (!codes?.length || /, [A-Z]{2}(?:;|$)/.test(areaDesc ?? "")) return [];
   return [...new Set(codes.map((c) => c.slice(0, 2)))].filter((s) => s in US_STATES);
-}
-
-/** Where an alert is, for a small card: its first county or forecast zone, with the state, which zones come without. */
-export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">): string {
-  const area = a.areaDesc.split(";")[0]!.trim();
-  return a.states?.length ? [area, a.states.join("/")].filter(Boolean).join(", ") : area;
 }
 
 /** One message, read with care; throws when nothing says what it is. */
@@ -745,7 +740,7 @@ type LoadState = Parameters<typeof alertsUnknown>[0];
 /**
  * For React Query, in place of going over 100,000 corners at each answer: an alert that is still out stays the same
  * object, so the map sees what's new, and with nothing new the answer stays the one before. Packs bring them that way;
- * from anywhere else they're new objects each time, told apart by id (a new outline comes with a new one) and end.
+ * from anywhere else they're new objects each time, told apart by id and all they say.
  */
 export function sameHazards(before: unknown, next: unknown): HazardsResponse {
   const [old, now] = [before as HazardsResponse | undefined, next as HazardsResponse];
@@ -859,7 +854,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
  * Whether an alert given for `asked` is one for `place` as well. A drawn area holds it or doesn't. One for a whole
  * county or zone comes without, and the county line may run between the two: only on the same spot.
  */
-const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
+export const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
 export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged" | "othersAt"> {

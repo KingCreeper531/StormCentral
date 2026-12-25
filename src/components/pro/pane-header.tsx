@@ -102,7 +102,7 @@ function SrvMotionControl({ srv }: { srv: ResolvedSrvMotion | null }) {
       )}
       <p className="mt-1 text-[11px] text-ink-2">
         {srv
-          ? t("In use: from {dir}° at {speed} kt ({source}).", {
+          ? t("In use: from {dir}° at {speed}\u00a0kt ({source}).", {
               dir: String(Math.round((srv.towardDeg + 180) % 360) % 360).padStart(3, "0"),
               speed: Math.round(srv.speedKt),
               source: t(SOURCE_LABEL[srv.source]),

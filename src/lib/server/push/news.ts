@@ -3,6 +3,7 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
+import { headlineOf, isStatement } from "../../statement-headline";
 import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS, NAMED_ONLY } from "../../alerting/told";
@@ -18,7 +19,7 @@ export interface Message {
   a: WeatherAlert;
   /** What it says, on one line and in capitals. */
   text: string;
-  /** As on the phone: the NWS's sentence, else the places it names. */
+  /** As on the phone: the NWS's sentence, else the places it names. Of a Special Weather Statement what it's about. */
   headline: string;
   /** Its shape, or without one the zones and counties it is for: "forecast/SCZ027", "county/SCC063", "fire/SCZ027". */
   rings: Rings | null;
@@ -37,7 +38,7 @@ export function readMessage(raw: NwsMessage, now: number): Message {
   return {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
-    headline: (p.headline || p.areaDesc || "").replace(/\s+/g, " ").trim(),
+    headline: ((isStatement(a) ? headlineOf(a) : p.headline) || p.areaDesc || "").replace(/\s+/g, " ").trim(),
     rings: a.geometry && ringsOf(a.geometry),
     codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
     over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),

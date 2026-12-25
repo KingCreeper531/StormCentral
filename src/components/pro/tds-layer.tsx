@@ -154,7 +154,7 @@ export function TdsLayer({ frames, marks }: { frames: readonly RadarFrame[]; mar
         <dt className="font-sans text-ink-2">{t("Max PTDS")}</dt>
         <dd>{Math.round(m.maxPtds)} %</dd>
         <dt className="font-sans text-ink-2">{t("Area")}</dt>
-        <dd>{f.units.distance === "mi" ? `${(m.areaKm2 * 0.386102).toFixed(2)} mi²` : `${m.areaKm2.toFixed(2)} km²`}</dd>
+        <dd>{f.units.distance === "mi" ? `${(m.areaKm2 * 0.386102).toFixed(2)}\u00a0mi²` : `${m.areaKm2.toFixed(2)}\u00a0km²`}</dd>
         <dt className="font-sans text-ink-2">NROT</dt>
         <dd>{m.nrot.toFixed(1)}</dd>
         <dt className="font-sans text-ink-2">{t("Tilts")}</dt>
