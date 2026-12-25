@@ -24,7 +24,7 @@ export interface AirWarnings {
   /** The NWS's own list is old, which can't say that either. */
   old: boolean;
   /** What the place's own list says besides. */
-  local: { other: string | null; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; covered: boolean };
+  local: { other: string | null; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; covered: boolean; /** Something is out for it that nobody can read: it never says that there are none. */ unread: boolean; /** Its own that came without an outline, by id. */ bare: ReadonlySet<string> };
 }
 
 /**
@@ -53,5 +53,6 @@ export function useAirWarnings(): AirWarnings {
   const state: WarningsState = failed ? "failed" : national && !(past && !warnings.length) ? "ready" : "loading";
   const known = !archived && !!own && !past && !localOld && !alertsUnknown(local, clock);
   const { other, none } = useMemo(() => placeAlerts(own?.alerts ?? [], now), [own, now]);
-  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial && !own?.unread, covered: own?.covered !== false } };
+  const bare = useMemo(() => new Set((own?.alerts ?? []).filter((a) => !a.geometry).map((a) => a.id)), [own]);
+  return { now, clock, archived, warnings, state, standsIn, old: past, local: { other: known ? other : null, all: known && none && !own?.partial && !own?.unread, covered: own?.covered !== false, unread: !!own?.unread, bare } };
 }

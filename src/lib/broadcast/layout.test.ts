@@ -213,7 +213,8 @@ describe("what fits where", () => {
     const ring: [number, number][] = [[-100.87, 40.01], [-100.99, 40.08], [-100.76, 40.33], [-100.54, 40.2], [-100.87, 40.01]];
     const area = { type: "Polygon" as const, coordinates: [ring] };
     for (const t of [en, es]) {
-      const { free, taken } = draw({ t }, [W, H]);
+      // (Its own advice: that beside a flash flood warning for the same county is longer.)
+      const { free, taken } = draw({ t, warnings: warnings.filter((w) => w.event !== "Flash Flood Warning") }, [W, H]);
       const v = leadView({ area, free, width: W, height: H })!;
       const px = 512 * 2 ** v.zoom;
       const y = (lat: number) => (-mercatorY(lat) / (2 * Math.PI)) * px;
