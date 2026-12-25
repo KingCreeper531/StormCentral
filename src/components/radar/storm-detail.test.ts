@@ -233,6 +233,27 @@ describe("whether a storm comes to the place", () => {
   });
 });
 
+describe("another storm behind one that goes away", () => {
+  const LINE = "Another storm can follow within the next two hours.";
+  // 12 miles past the place on the way it goes: over it some 20 minutes before.
+  const gone = { ...near, id: "GLD-G1", tvs: null, ...destination(CULBERTSON, 45, 20) } as StormCell;
+  it("is told when it passed near with large hail", () => {
+    expect(detail(gone)).toMatch(/[Mm]oving away .*new ones form\. Another storm can follow within the next two hours\./);
+  });
+  it("isn't for one that never came near, passed long ago, or has small hail", () => {
+    expect(detail({ ...gone, ...destination(CULBERTSON, 80, 40) })).not.toContain(LINE);
+    expect(detail({ ...gone, ...destination(CULBERTSON, 45, 90) })).not.toContain(LINE);
+    for (const maxHailIn of [0.75, 0, null]) expect(detail({ ...gone, maxHailIn })).not.toContain(LINE);
+    expect(detail(near)).not.toContain(LINE);
+  });
+  it("leaves it to a storm that is on its way, to a warning, and to a new list", () => {
+    expect(detail(gone, { cells: [gone, near] })).not.toContain(LINE);
+    expect(detail(gone, { cells: [gone, { ...gone, id: "GLD-X", ...destination(CULBERTSON, 45, 60) } as StormCell] })).toContain(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(gone, { warned })).not.toContain(LINE);
+    expect(detail(gone, { now: Date.parse(near.time) + 60 * 60_000 })).not.toContain(LINE);
+  });
+});
+
 describe("where a tornado would be, seen from the triangle", () => {
   it("isn't at it, and to the right", () => {
     expect(detail(near)).toMatch(/If there is a tornado, it usually isn't at this mark but about 5 mi from it, most often to the right of the way the storm moves\. In a warning, the whole warned area counts\./);

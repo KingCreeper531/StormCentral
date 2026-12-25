@@ -128,3 +128,27 @@ const calms = (c: StormCourse) => c.kind === "toward-late" || c.kind === "near" 
 export const courseUnder = (c: StormCourse | null, warned: Warned) => (c && (warned === "here" || warned === "tornado" || (warned && calms(c))) ? null : c);
 
 export const COURSE_NOTE = "By its motion now, and for this storm only. Storms turn, and new ones form.";
+
+/** How long ago (minutes) a storm that goes away may have left the place, by its motion now: farther back that says little. */
+const LEFT_MIN = 30;
+export const ANOTHER_NOTE = "Another storm can follow within the next two hours.";
+/**
+ * Whether the card of a storm that goes away says that another can follow: it has large hail and came within 6 miles, by
+ * its motion now, and no other one on the list is on its way (that one's own card tells it). Counted on 967 days opened
+ * once: another storm with large hail came within two hours at 6 of 100 such places, and 7 of 10 of those had no hail on
+ * the list yet when the first had gone (branch question-second-storm). No number: it would sound like an all-clear.
+ */
+export function anotherCanFollow(c: Pick<StormCell, "id" | "lat" | "lon" | "time" | "motion" | "maxHailIn">, p: LatLon, now: number, cells: readonly StormCell[]): boolean {
+  const kind = stormCourse(c, p, now)?.kind;
+  if ((kind !== "near" && kind !== "away") || !c.motion || (c.maxHailIn ?? 0) < 1) return false;
+  const kmPerMin = (c.motion.speedKt * 1.852) / 60;
+  const km = haversineKm(c, p);
+  const off = ((bearingDeg(p, c) - cellHeading(c.motion)) * Math.PI) / 180;
+  const missKm = Math.abs(km * Math.sin(off));
+  if (km <= CORRIDOR_KM || missKm > CORRIDOR_KM || (km * Math.cos(off) - Math.sqrt(CORRIDOR_KM ** 2 - missKm ** 2)) / kmPerMin > LEFT_MIN) return false;
+  return !cells.some((x) => {
+    if (x.id === c.id) return false;
+    const other = stormCourse(x, p, now);
+    return other?.kind === "toward" || other?.kind === "toward-late" || other?.kind === "over" || other?.kind === "closest" || (other?.kind === "pass" && other.missKm <= CORRIDOR_KM);
+  });
+}

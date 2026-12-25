@@ -326,6 +326,7 @@ export const RADAR: Record<string, string> = {
   "Passes close by, about {distance} {side} of you": "Pasa próxima, a cerca de {distance} {side} de ti",
   "Passes about {distance} {side} of you": "Pasa a cerca de {distance} {side} de ti",
   "By its motion now, and for this storm only. Storms turn, and new ones form.": "Según su movimiento actual, y solo para esta tormenta. Las tormentas giran y se forman otras nuevas.",
+  "Another storm can follow within the next two hours.": "Puede venir otra tormenta en las próximas dos horas.",
   "Not known yet": "Aún no se sabe",
   // alert-detail.tsx
   "Your place is inside this warning": "Tu lugar está dentro de este aviso",

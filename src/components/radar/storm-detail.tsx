@@ -21,7 +21,7 @@ import { MINUTES_HOLD } from "@/lib/only-rain";
 import { placeInSentence, whole } from "@/lib/opening";
 import { placeNow, stormWarned } from "@/lib/rotation-rule";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
-import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
+import { ANOTHER_NOTE, anotherCanFollow, COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, NEAR_LIST_KM, type ListedCell, type StormOrder } from "@/lib/storm-list";
 import { cellOnlyRain, stormsNear, stormsNearWords } from "@/lib/storms-near";
 import { timeAgo } from "@/lib/time";
@@ -284,7 +284,7 @@ export function StormCellDetail({
       <div>
         {comes && <p className="mb-0.5 text-lg leading-6 font-semibold text-ink tabular">{comes.line}</p>}
         <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
-        {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
+        {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{[t(COURSE_NOTE), !warned && anotherCanFollow(c, location, now, cells) && t(ANOTHER_NOTE)].filter(Boolean).join(" ")}</p>}
         {look && <p className="mt-1 text-sm leading-[1.375rem] text-ink">{look}</p>}
       </div>
       {at === "warned" && <p className="text-sm leading-[1.375rem] font-semibold text-ink">{t("An official warning is in effect where this storm is.")}</p>}
