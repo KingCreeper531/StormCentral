@@ -19,7 +19,13 @@ A_DAY=4
 ask() { curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN$1"; }
 # The topic goes to curl through a pipe: every user here can read the command lines of all processes.
 send() { curl -sSf -m 10 -H "Title: Storm Central" -H "Priority: $1" -d "$2" -K <(printf 'url = "https://ntfy.sh/%s"\n' "$NTFY_TOPIC") >/dev/null; }
-get() { cat "$STATE/$1" 2>/dev/null || echo 0; }
+# (Left empty by a full disk or a power cut it counts as 0, as in failover.sh: a full disk is one of the troubles told.)
+get() {
+  local n
+  n=$(cat "$STATE/$1" 2>/dev/null)
+  [[ $n =~ ^[0-9]{1,12}$ ]] || n=0
+  echo "$((10#$n))"
+}
 
 # How many minutes in a row it has to be there first. (The weather service has been silent for five by then. A new forecast
 # server needs up to an hour for its first data, and a failed load is tried again after 15 minutes.)
@@ -95,8 +101,8 @@ if [ -n "$gone" ]; then
 fi
 if [ -n "$new" ]; then
   today=$(date -u -d "@$now" +%F)
-  read -r day sent <<<"$(get day)"
-  [ "$day" = "$today" ] || sent=0
+  read -r day sent <<<"$(cat "$STATE/day" 2>/dev/null)"
+  [ "$day" = "$today" ] && [[ $sent =~ ^[0-9]$ ]] || sent=0
   if [ "${sent:-0}" -lt "$A_DAY" ]; then
     text=$(for t in $new; do words "$t"; done)
     [ "$sent" -lt $((A_DAY - 1)) ] || text+=$'\n'"That's the last new trouble told today."

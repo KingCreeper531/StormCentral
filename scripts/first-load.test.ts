@@ -33,6 +33,8 @@ const NAMES = Object.keys(PAGES) as Page[];
 /** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
 const NOWHERE_AT_FIRST = [
   /lib\/snow-warning/,
+  /daily\/quiet-facts/,
+  /weather\/facts/,
   /shell\/(user-menu-panel|units-toggle)/,
   /weather\/dot-icons/,
   /addons\/featured/,
@@ -146,6 +148,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /signs-(layer|style)/,
     /lib\/pro\/scales/,
     /radar\/tropical-list/,
+    /layers\/tropical-layer/,
     /radar\/(outlook|snow)-legend/,
   ],
 };

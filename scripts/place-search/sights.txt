@@ -1,0 +1,118 @@
+# Well-known names the lists don't have, or have under an older name: stadiums and raceways that were renamed, theme parks,
+# ski areas, what everybody calls a university. Name | state | position | other names. Read by build-also.ts, which stops
+# when one is given twice.
+Acrisure Stadium|PA|40.4468,-80.0158|heinz field;steelers stadium
+American Family Field|WI|43.028,-87.9712|miller park;brewers stadium
+Animal Kingdom|FL|28.3597,-81.5913|disneys animal kingdom
+Assateague Island Campground|MD|38.2050,-75.1530|assateague campground;assateague state park campground
+AT&T Stadium|TX|32.7476,-97.0928|cowboys stadium;att stadium;dallas cowboys stadium
+Atlanta Motor Speedway|GA|33.3867,-84.3178|atlanta speedway
+Augusta National Golf Club|GA|33.503,-82.0197|augusta national;the masters
+Ball Arena|CO|39.7487,-105.0077|pepsi center
+Ben Hill Griffin Stadium|FL|29.65,-82.3486|the swamp;florida field
+Big Bear Mountain Resort|CA|34.2286,-116.8911|big bear mountain;big bear ski resort;snow summit
+Biltmore Estate|NC|35.5406,-82.5525|biltmore
+Blue Ridge Mountains|VA|37.5000,-79.6000|blue ridge
+Bourbon Street|LA|29.9585,-90.0654|
+Breckenridge Ski Resort|CO|39.4739,-106.0739|breckenridge ski area
+Bristol Motor Speedway|TN|36.5157,-82.257|bristol speedway
+Busch Gardens Williamsburg|VA|37.2358,-76.6461|
+Caesars Superdome|LA|29.9511,-90.0812|superdome;saints stadium
+Camp Lejeune|NC|34.5877,-77.3926|marine corps base camp lejeune
+Cedar Point Amusement Park|OH|41.4822,-82.6835|cedar point
+Charlotte Motor Speedway|NC|35.3517,-80.6829|charlotte speedway;lowes motor speedway
+Chesapeake Bay Bridge|MD|38.9930,-76.3780|bay bridge maryland
+Churchill Downs|KY|38.2034,-85.7705|kentucky derby
+Crypto.com Arena|CA|34.0430,-118.2673|crypto arena;staples center
+Darlington Raceway|SC|34.2953,-79.9053|
+Daytona International Speedway|FL|29.1852,-81.0705|daytona speedway
+Dollywood|TN|35.7942,-83.5355|
+Dover Motor Speedway|DE|39.1897,-75.5303|dover speedway;dover downs
+Empire State Building|NY|40.7484,-73.9857|
+Empower Field at Mile High|CO|39.7439,-105.0201|empower field at mile high;mile high stadium;broncos stadium
+Everbank Stadium|FL|30.3239,-81.6373|jaguars stadium;tiaa bank field
+Gateway Arch|MO|38.6247,-90.1849|st louis arch;the arch
+George Washington Bridge|NJ|40.8517,-73.9527|gwb;gw bridge
+Globe Life Field|TX|32.7473,-97.0842|rangers stadium
+Golden Gate Bridge|CA|37.8197,-122.4785|
+Graceland|TN|35.0477,-90.026|
+Great Smoky Mountains|TN|35.6118,-83.4895|smoky mountains;the smokies;smokies;great smokies
+Hagåtña|GU|13.4757,144.7489|agana
+Harriman State Park|NY|41.2430,-74.1000|
+Harvard University|MA|42.3770,-71.1167|harvard
+Highmark Stadium|NY|42.7738,-78.787|bills stadium;ralph wilson stadium
+Hollywood Bowl|CA|34.1122,-118.3391|
+Hollywood Studios|FL|28.3575,-81.5583|disneys hollywood studios
+Hoover Dam|NV|36.0161,-114.7380|boulder dam
+Horseshoe Bend|AZ|36.8790,-111.5100|horseshoe bend overlook
+Huntington Bank Field|OH|41.5061,-81.6995|browns stadium;cleveland browns stadium;firstenergy stadium
+Indianapolis Motor Speedway|IN|39.7948,-86.2350|indy 500;indy motor speedway;indianapolis speedway
+Jersey Shore|NJ|39.9440,-74.0730|new jersey shore;nj shore
+Jones Beach|NY|40.5960,-73.5020|jones beach state park
+Kennedy Space Center|FL|28.5729,-80.649|ksc;cape kennedy
+Kentucky Lake|KY|36.6500,-88.1200|
+Kings Dominion|VA|37.8399,-77.4452|
+Kings Island|OH|39.3447,-84.2686|
+Lake Lanier|GA|34.1604,-84.0735|lake sidney lanier
+Lake Superior|MI|47.0000,-87.4000|
+Las Vegas Motor Speedway|NV|36.2722,-115.0103|las vegas speedway
+Las Vegas Strip|NV|36.1147,-115.1728|vegas strip;the strip
+Legoland Florida|FL|27.9881,-81.6917|legoland
+Lincoln Tunnel|NJ|40.7630,-74.0100|
+LSU|LA|30.4133,-91.1800|louisiana state university
+Lucas Oil Stadium|IN|39.7601,-86.1639|colts stadium
+Lumen Field|WA|47.5952,-122.3316|centurylink field;seahawks stadium
+Madison Square Garden|NY|40.7505,-73.9934|msg
+Magic Kingdom|FL|28.4188,-81.5812|
+Mall of America|MN|44.8544,-93.2436|
+Martinsville Speedway|VA|36.634,-79.8517|
+Mayo Clinic|MN|44.0223,-92.4667|mayo clinic rochester
+Mercedes-Benz Stadium|GA|33.7554,-84.4008|falcons stadium
+MetLife Stadium|NJ|40.8135,-74.0745|giants stadium;jets stadium;met life stadium;meadowlands stadium
+Michigan Stadium|MI|42.2658,-83.7487|the big house
+MIT|MA|42.3601,-71.0942|massachusetts institute of technology
+Mount Hood|OR|45.3735,-121.6959|
+Mount Washington|NH|44.2706,-71.3033|
+Naval Station Norfolk|VA|36.9461,-76.3033|norfolk naval base;norfolk naval station;naval base norfolk
+Nissan Stadium|TN|36.1665,-86.7713|titans stadium
+Northwest Stadium|MD|38.9076,-76.8645|fedex field;commanders stadium;fedexfield
+NRG Stadium|TX|29.6847,-95.4107|texans stadium;reliant stadium
+Oklahoma Memorial Stadium|OK|35.2058,-97.4423|oklahoma memorial stadium;owen field;sooners stadium
+Oklahoma State University|OK|36.1217,-97.0686|
+Oracle Park|CA|37.7786,-122.3893|giants ballpark;at and t park
+Park City Mountain Resort|UT|40.6514,-111.5080|park city ski resort;park city mountain
+Paycor Stadium|OH|39.0955,-84.5161|paul brown stadium;bengals stadium
+Penn State University|PA|40.7982,-77.8599|penn state;psu;pennsylvania state university
+Percy Priest Lake|TN|36.0662,-86.5255|j percy priest lake;j percy priest reservoir
+Progressive Field|OH|41.4962,-81.6852|jacobs field;guardians stadium
+Rate Field|IL|41.83,-87.6339|guaranteed rate field;white sox stadium;comiskey park
+Red Rocks Amphitheatre|CO|39.6655,-105.2058|red rocks amphitheater;red rocks
+Richmond Raceway|VA|37.5925,-77.4194|
+Road America|WI|43.7978,-87.9894|
+Rose Bowl Stadium|CA|34.1613,-118.1676|rose bowl
+Rota|MP|14.1538,145.2027|
+Saint Thomas|VI|18.3419,-64.9332|
+Santa Monica Pier|CA|34.0083,-118.4987|
+SoFi Stadium|CA|33.9535,-118.3392|rams stadium;chargers stadium
+Space Needle|WA|47.6205,-122.3493|
+Sphere|NV|36.1209,-115.1618|the sphere;sphere las vegas;las vegas sphere
+Stanford University|CA|37.4275,-122.1697|stanford
+State Farm Stadium|AZ|33.5276,-112.2626|cardinals stadium;university of phoenix stadium
+T-Mobile Park|WA|47.5914,-122.3325|safeco field;mariners stadium
+Talladega Superspeedway|AL|33.5670,-86.0661|talladega speedway
+Target Field|MN|44.9817,-93.2776|twins stadium
+Texas A&M University|TX|30.6187,-96.3365|texas a and m;tamu;texas am
+The Alamo|TX|29.426,-98.4861|the alamo
+Truist Park|GA|33.8907,-84.4677|braves stadium;suntrust park
+Turkey Run State Park|IN|39.8900,-87.1950|
+UCLA|CA|34.0706,-118.4446|university of california los angeles
+University of North Carolina|NC|35.9049,-79.0469|unc;unc chapel hill;university of north carolina at chapel hill
+US Bank Stadium|MN|44.9736,-93.2575|vikings stadium
+USC|CA|34.0224,-118.2851|university of southern california
+USTA Billie Jean King National Tennis Center|NY|40.7498,-73.8470|us open tennis;arthur ashe stadium
+Vail Ski Resort|CO|39.6142,-106.3750|vail ski area;vail mountain
+Valley Forge|PA|40.1010,-75.4400|valley forge national historical park
+Watkins Glen International|NY|42.3367,-76.9250|watkins glen raceway;watkins glen speedway
+West Point|NY|41.3927,-73.9584|us military academy;united states military academy;west point military academy
+White Sands National Park|NM|32.7872,-106.3257|white sands
+World Trade Center|NY|40.7126,-74.0132|ground zero;one world trade center;freedom tower

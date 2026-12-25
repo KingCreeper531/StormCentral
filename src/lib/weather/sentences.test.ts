@@ -4,7 +4,8 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { chanceIn, someChance, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
-import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type Say } from "./sentences";
+import { airLine, sunLine, windLine } from "./facts";
+import { hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, thunderIn, tonightLow, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
 import { atHour } from "./say-time";
 import { hourSpan } from "./say-hours";
@@ -337,6 +338,8 @@ describe("quietHeading", () => {
       // Ice under 10% in every hour, which has no words of its own: the chance of them all, never an empty heading.
       expect(said([[8, 16, 66, 9]], true)).toMatch(/^\d\d% chance of freezing rain today\./);
       expect(said([[8, 16, 66, 9]])).toMatch(/^\d\d% chance of freezing rain today\./);
+      // Unlikely thunder that the 15-minute figures have already doesn't fall out beside likelier snow.
+      expect(said([[7, 9, 95, 15], [9, 15, 73, 40]], true)).toMatch(/hunderstorms/);
       expect(said([[8, 12, 95, 49]])).toMatch(/^8\d% chance of thunderstorms today\./);
       // Much of the chance is before the likely hour: no time for the rain, and still one for the ice.
       expect(said([[8, 9, 66, 35], [11, 14, 61, 45], [18, 19, 61, 60]])).toMatch(/^Freezing rain possible from 8 AM, 9\d% chance of rain today\. /);

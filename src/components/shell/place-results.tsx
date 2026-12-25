@@ -38,6 +38,11 @@ const geocode = (term: string, near: { lat: number; lon: number }) =>
 /** The same words with more typed, or some taken away. */
 export const goesOn = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
 
+/** Not a town by that name, nor one in Spanish. */
+const HERE = /^(?:near me|nearby|(?:my|current|my current) location|here|where am i|cerca de m[ií]|mi ubicaci[oó]n(?: actual)?|ubicaci[oó]n actual|aqu[ií])$/i;
+/** "I-80", "US 1", "Route 66": hundreds of miles, with as many kinds of weather. */
+const ROAD = /^(?:(?:i|us|sr|rt|rte|route|hwy|highway|interstate|state route|us (?:route|highway)|carretera|autopista)[ -]?\d{1,3}[a-z]?|.+ (?:turnpike|expressway|freeway|interstate|parkway|thruway))$/i;
+
 /** Save or unsave a place without choosing it (the row itself picks it). */
 function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: string; onToggle: () => void }) {
   const t = useT();
@@ -181,7 +186,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     const savedHits = saved.filter((p) => !needle || ` ${p.name.toLowerCase()}`.includes(` ${needle}`)).map<Item>((place) => ({ kind: "saved", place }));
     const results = (places.data ?? []).map<Item>((place) => ({ kind: "place", place }));
     // Only with nothing typed: first in the list, Enter would pick it instead of the place typed.
-    return needle ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits];
+    return needle && !HERE.test(needle) ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits, ...results];
   }, [places.data, term, saved]);
   const { rows: items, press } = useSteady(found, term);
   /** They answer what is typed. Else they're from the letters before: dimmed, never marked, and only a press takes one. */
@@ -259,7 +264,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const status = !term.trim()
+  const status = !term.trim() || HERE.test(term.trim())
     ? gps === "locating"
       ? t("Finding your location…")
       : gpsError
@@ -271,9 +276,11 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
         ? t("Searching…")
         : q.length >= 2 && (places.isError || (offline && (!places.data || places.isPlaceholderData)))
           ? t("The search didn't work just now. Check your connection and try again.")
-          : q.length >= 2 && !places.isPlaceholderData && places.data?.length === 0
-            ? t("No places match “{q}”.", { q })
-            : "";
+          : answered && ROAD.test(q)
+            ? t("A road runs through many places. Type a town on it.")
+            : q.length >= 2 && !places.isPlaceholderData && places.data?.length === 0
+              ? t("No places match “{q}”.", { q })
+              : "";
 
   return (
     <>
