@@ -68,10 +68,29 @@ describe("files that didn't come", () => {
   });
 
   it("wait for no more than about 20 seconds when one tells of a warning", async () => {
-    part();
-    part(true);
+    const [other, warning] = [part(), part(true)];
     await s(76);
     expect(questions).toEqual([5, 15, 35, 55, 75]);
+    // It's asked for itself each time: the small question may be all that's broken.
+    expect([other.asked, warning.asked]).toEqual([1, 6]);
+  });
+
+  it("come though the small question fails, when they tell of a warning", async () => {
+    const p = part(true);
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }));
+    await s(5);
+    server = true;
+    await s(10);
+    expect(p.there).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    // Nor is it held up by a small question that is never answered.
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    server = false;
+    const [, next] = [part(), part(true)];
+    await s(60);
+    server = true;
+    await s(20);
+    expect(next.there).toBe(true);
   });
 
   it("begin with the short waits at the next outage", async () => {
@@ -152,9 +171,9 @@ it("code that's wanted with every question is asked for with the other missing f
   expect(tries).toBe(2);
   server = true;
   await expect(get()).rejects.toThrow();
-  await s(5);
+  await s(10);
   await expect(get()).resolves.toBe("code");
-  expect([tries, questions]).toEqual([3, [5, 15]]);
+  expect([tries, questions]).toEqual([3, []]);
   // One that couldn't wait has brought it for all.
   server = false;
   await expect(get()).rejects.toThrow();

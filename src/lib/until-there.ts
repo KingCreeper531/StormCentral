@@ -1,10 +1,11 @@
 /**
  * Files of the app that didn't come, and when they're asked for again. While our server is away every open page misses
  * some, and thousands of pages asking for each of theirs every few seconds would fall on it just as it starts. So a page
- * waits longer each time, asks one small question for all of them, and gets the files once that is answered.
+ * waits longer each time, asks one small question for all of them, and gets the files once that is answered. Code that
+ * tells of a warning (`urgent`) doesn't wait for that answer: it's asked for itself, every 20 seconds or so.
  */
 const WAITS_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
-/** The longest wait while the code that tells of a warning is among them (`urgent`). */
+/** The longest wait while urgent code is among them. */
 const URGENT_MS = 20_000;
 /** Without a connection: seldom, in case the device is wrong about having none. */
 const OFFLINE_MS = 60_000;
@@ -27,7 +28,7 @@ const offline = () => globalThis.navigator?.onLine === false;
 const answers = async () => process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" || turn % ANYWAY === 0 || (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) }).then((r) => r.ok, () => false));
 
 function plan() {
-  if (timer || asking || !waiting.size) return;
+  if (timer || !waiting.size) return;
   if (Date.now() - last > ANEW_MS) turn = 0;
   last = Date.now();
   const longest = [...waiting.values()].includes(true) ? URGENT_MS : Infinity;
@@ -37,13 +38,17 @@ function plan() {
 
 async function look() {
   stop();
-  if (asking) return;
   turn++;
+  const urgent = [...waiting].filter(([, now]) => now).map(([ask]) => ask);
+  for (const ask of urgent) waiting.delete(ask);
+  for (const ask of urgent) ask();
+  // The next turn doesn't wait for the answer: a server can take a question and say nothing.
+  plan();
+  if (asking || ![...waiting.values()].includes(false)) return;
   asking = true;
   const there = await answers();
   asking = false;
   if (there) all();
-  else plan();
 }
 
 function all() {
@@ -124,7 +129,7 @@ export function held<T>(load: () => Promise<T>): (anyway?: boolean) => Promise<T
       missing = undefined;
       return code;
     } catch (err) {
-      if (!missing) askAgain(() => (missing = undefined));
+      if (!missing) askAgain(() => (missing = undefined), true);
       throw (missing = err ?? new Error("The file didn't come"));
     }
   };
