@@ -4,7 +4,9 @@ import type { AddLayerObject, FilterSpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { BUILDINGS_3D_ID, buildings3dBefore, buildings3dFilter, buildings3dFrom, buildings3dLayer, buildings3dPaint } from "@/lib/map/buildings-3d";
 import { frameBudget, type FrameLevel } from "@/lib/map/frame-budget";
+import { HOUSES_SOURCE } from "@/lib/own-map/style";
 import { mapAlive, useMapContext } from "../map-view";
+import { loadOwnMap } from "../own-map-code";
 
 const MAX_ZOOM = 24;
 
@@ -23,6 +25,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
     const layer = buildings3dLayer(baseLayers, look.current);
     if (!layer || map.getLayer(BUILDINGS_3D_ID) || !map.getSource(layer.source as string)) return;
     map.addLayer(layer as unknown as AddLayerObject, buildings3dBefore(map.getLayersOrder(), look.current.terrain));
+    if (layer.source === HOUSES_SOURCE) void loadOwnMap().then((m) => mapAlive(map) && m.housesAbroadChanged() && map.refreshTiles(HOUSES_SOURCE), () => {});
     return () => {
       if (mapAlive(map) && map.getLayer(BUILDINGS_3D_ID)) map.removeLayer(BUILDINGS_3D_ID);
     };

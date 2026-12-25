@@ -145,6 +145,18 @@ describe("tiles of our own map", () => {
     await tiles.get("map", 12, 2203, 1400);
     expect(notes()).toBe(2);
   });
+  it("leaves the world abroad to CARTO without asking for anything of ours, until ours is wanted there", async () => {
+    let wanted = false;
+    const { asked, setup } = world();
+    const tiles = new OwnTiles({ ...setup, abroad: () => wanted });
+    expect((await tiles.get("map", 12, 2200, 1400)).from).toBe("carto");
+    expect(asked).toEqual(["/current.json", "https://carto.example/12/2200/1400"]);
+    expect([tiles.tookCartosAbroad(), tiles.tookCartosAbroad()]).toEqual([true, false]);
+    wanted = true;
+    await tiles.get("map", 12, 2201, 1400);
+    expect(asked).toContain("/world.json");
+    expect(tiles.tookCartosAbroad()).toBe(false);
+  });
   it("uses CARTO's outside the US while we have no world of our own", async () => {
     const { asked, setup } = world();
     expect((await new OwnTiles(setup).get("map", 12, 2200, 1400)).from).toBe("carto");

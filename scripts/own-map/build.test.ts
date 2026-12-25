@@ -4,7 +4,7 @@ import { readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
 import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { build, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
-import { isTimeToTell, isWaiting, monthFor, monthOfRun, notAMonth } from "./main";
+import { isTimeToTell, isWaiting, monthAhead, monthFor, monthOfRun, notAMonth } from "./main";
 import { pack } from "./pack";
 import { squaresOf, usSquares } from "./squares";
 import { inFolder, r2Store, signed, type Store } from "./store";
@@ -381,5 +381,12 @@ describe("the month a run is told to build", () => {
   });
   it("is refused when it's further ahead or none at all: once in use, every run until then would do nothing", () => {
     for (const m of ["2027-02", "2072-01", "2027-13", "2027-00", "2027-1", "world-2027-01"]) expect(notAMonth(m, dec25), m).not.toBeNull();
+  });
+  it("is gone on with by the daily runs when it was begun ahead and isn't finished, also after the 1st", async () => {
+    const files: Record<string, unknown> = { "current.json": { version: 1, month: "2026-12", cover: {}, houses: {} }, "2027-01/build.json": { done: {} } };
+    const store = { get: async (p: string) => (files[p] ? new TextEncoder().encode(JSON.stringify(files[p])) : null) };
+    expect([await monthAhead(dec25, store), await monthAhead(Date.UTC(2027, 0, 5), store)]).toEqual(["2027-01", "2027-01"]);
+    files["current.json"] = { version: 1, month: "2027-01", cover: {}, houses: {} };
+    expect([await monthAhead(dec25, store), await monthAhead(Date.UTC(2027, 0, 20), store)]).toEqual([null, null]);
   });
 });
