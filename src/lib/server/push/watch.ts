@@ -16,6 +16,7 @@ import path from "node:path";
 import { HttpError } from "../../api/http";
 import { trueNow } from "../../feeds/true-time";
 import { JsonFile } from "./files";
+import { messageId, readable } from "../../alerts";
 import { eventOf } from "../../alerting/told";
 import { dangerRank } from "../../warning-advice";
 import { ownServer, pushFolder, pushKeys, pushMode, pushTest, pushWeb } from "./keys";
@@ -138,6 +139,9 @@ export const rankOf = (w: Pick<Waiting, "before" | "news">) => (w.before ? 0 : d
  */
 const topicOf = ({ event, m }: News | Change) => [event, ...(m.rings ? [] : [...m.codes].sort())].join(" ");
 
+/** As the message read from it has it. */
+const idOf = (f: NwsMessage) => messageId(f) ?? readable(f)?.properties.id ?? "";
+
 const say = (what: string, err?: unknown) => console.error(`[push] ${what}${err === undefined ? "" : `: ${err instanceof Error ? err.message : String(err)}`}`);
 
 export class Watcher {
@@ -238,15 +242,15 @@ export class Watcher {
       }
       const gap = at - this.saved.cursor > LATE_MS;
       if (gap || !this.lookingSince) this.lookingSince = at;
-      const news = recent.some((f) => !this.seen.has(f.properties.id)) ? this.newsIn(recent, this.seen) : [];
-      this.seen = new Set(recent.map((f) => f.properties.id));
+      const news = recent.some((f) => !this.seen.has(idOf(f))) ? this.newsIn(recent, this.seen) : [];
+      this.seen = new Set(recent.map(idOf));
       this.saved.cursor = at;
       this.answeredAt = this.now();
       this.failures = 0;
       await this.tell(news, gap);
 
       if (fullList) {
-        const only = fullList.filter((f) => !this.seen.has(f.properties.id));
+        const only = fullList.filter((f) => !this.seen.has(idOf(f)));
         const missed = this.newsIn([...recent, ...only]);
         // After a break the full list is where the rest comes from. What came out while this was looking should have been seen.
         const late = missed.filter((n) => Date.parse(n.m.a.sent) > this.lookingSince);
@@ -282,7 +286,7 @@ export class Watcher {
         return [readMessage(f, this.now())];
       } catch (err) {
         // One that makes no sense doesn't keep the others back.
-        say(`can't read ${f?.properties?.id}`, err);
+        say(`can't read ${messageId(f)}`, err);
         return [];
       }
     });

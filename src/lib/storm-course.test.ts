@@ -111,8 +111,8 @@ describe("the warning that holds for the place", () => {
   const alert = (event: string, more: Partial<WeatherAlert> = {}) => ({ event, tags: [], source: "nws", ...more }) as unknown as WeatherAlert;
   const at = (event: string, distanceKm = 0, more?: Partial<WeatherAlert>) => warnedAt([{ alert: alert(event, more), distanceKm }], true);
   it("knows them by what they are, not by one name", () => {
-    expect(at("Tornado Warning")).toBe("tornado");
-    expect(at("Extreme Wind Warning")).toBe("tornado");
+    expect(at("Tornado Warning")).toBe("here");
+    expect(at("Extreme Wind Warning")).toBe("here");
     expect(at("Severe Thunderstorm Warning", 0, { source: "eccc" })).toBe("storm");
     expect(at("Special Marine Warning")).toBe("storm");
     expect(at("Tornado Watch")).toBeNull();
@@ -130,11 +130,12 @@ describe("the warning that holds for the place", () => {
   });
   it("leaves out what calms, and all of it under a tornado warning", () => {
     const calm = ["near", "away", "toward-late"] as const;
-    for (const kind of calm) for (const warned of ["tornado", "storm", "unknown"] as const) expect(courseUnder({ kind }, warned)).toBeNull();
+    for (const kind of calm) for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(courseUnder({ kind }, warned)).toBeNull();
     for (const kind of calm) expect(courseUnder({ kind }, null)).toEqual({ kind });
     for (const kind of ["toward", "over", "closest", "slow", "old"] as const) {
       expect(courseUnder({ kind }, "storm")).toEqual({ kind });
       expect(courseUnder({ kind }, "tornado")).toBeNull();
+      expect(courseUnder({ kind }, "here")).toBeNull();
     }
   });
 });

@@ -148,6 +148,15 @@ describe("warnings", () => {
     expect(read(useAirWarnings, lists, -11.02)).toMatchObject({ state: "ready", standsIn: false, old: false });
   });
 
+  it("on air, a place that nobody has answered for isn't covered yet, unless it's in the 48 states", () => {
+    const was = store.location;
+    const only: Seed = [[qk.nationalAlerts, noAlerts]];
+    expect(read(useAirWarnings, only, 0).local.covered).toBe(true);
+    Object.assign(store, { location: { ...was, lat: 43.65, lon: -79.38 } });
+    expect(read(useAirWarnings, only, 0).local.covered).toBe("loading");
+    Object.assign(store, { location: was });
+  });
+
   it("on air, an old list with a warning far away says nothing calming of the place, and is still the weather service's, not an archive's", () => {
     onlineManager.setOnline(true);
     const far = { id: "w", event: "Tornado Warning", severity: "Extreme", sent: "2026-12-24T18:00:00Z", effective: "2026-12-24T18:00:00Z", expires: "2026-12-24T19:00:00Z", ends: "2026-12-24T19:00:00Z", areaDesc: "Miami-Dade, FL", description: "x", hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: { type: "Polygon", coordinates: [[[-81, 25], [-80, 25], [-80, 26], [-81, 25]]] } };
