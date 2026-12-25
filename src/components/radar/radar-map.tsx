@@ -90,9 +90,6 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
-/** The river an open flood warning names. */
-const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
-
 /** The way of warned storms: only where one is moving somewhere, which on most days is nowhere. */
 const stormPathLayer = () => import("../map/layers/storm-path-layer").then((m) => m.StormPathLayer);
 const hasPath = (alerts: readonly WeatherAlert[]) => alerts.some((a) => a.motion && PATH_EVENTS.has(a.event));
@@ -105,6 +102,9 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
   const { loop } = useLoop();
   return Part ? <Part {...props} loop={loop} /> : null;
 }
+
+/** The river an open flood warning names. */
+const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
