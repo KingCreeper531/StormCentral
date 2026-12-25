@@ -497,3 +497,6 @@ On the 420 days that chose nothing: 31.1, 30.7, 30.8 and 31.4 of 100 right, 26.9
 
 ### The freeze taken back (2026-12-25, 05:27 UTC)
 Commit 78cd3b3c froze the candidate too early: the parent session had corrected its word at 05:05 UTC (the join is counted first, about 07:00 UTC, then the freeze), and the message was read here only after the freeze. The exam was not opened and nothing was counted with it. `both-places/` is exactly as at abc8e29c again, `frozen.json` a draft. **78cd3b3c and its SHA-256 don't count.** Version 1 is frozen after the join's count, with the join if the count says so.
+
+### Version 1 stands (2026-12-25, 05:42 UTC)
+The parent session has decided (05:33 UTC): the freeze of 78cd3b3c stands. The very same `frozen.json` is back (SHA-256 `8557051497ab7ed2eb243f4b9f3fa6863e551d6444d0614406bf54b72d5fd472`), every file as in that commit. Version 1 is the fallback and the yardstick: if the join passes its count on the open days, version 2 goes to the exam and version 1 never does; if not, version 1 goes. The exam's one command, its form and a rehearsal on ten open days are in `exam/`.
