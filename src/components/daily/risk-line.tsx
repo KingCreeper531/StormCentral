@@ -6,22 +6,28 @@ import { useT } from "@/lib/i18n/use-t";
 import { outlookDay, riskAt } from "@/lib/storm-risk";
 import { cn } from "@/lib/utils";
 
+/** When its day is over (lib/feeds/outlook). */
+type Ends = { expires?: string | null } | undefined;
+
 export interface RiskProps {
   /** The place, and when the storms begin that are spoken of (ms). */
   place: { lat: number; lon: number };
   at: number;
-  now: number;
   /** Today's, on a line of its own under the heading; else a sentence that follows the one about a later day, on the same line without a `className`. */
   today: boolean;
   className?: string;
 }
 
 /** After a sentence about thunderstorms: that they could be severe, by the Storm Prediction Center's outlook for that hour. */
-export function RiskLine({ place, at, now, today, className }: RiskProps) {
+export function RiskLine({ place, at, today, className }: RiskProps) {
   const t = useT();
-  const day = outlookDay(at, now);
-  const { data } = useOutlook(day != null, "categorical", day ?? 1);
-  const risk = data?.day === day ? riskAt(data, place, at, today) : null;
+  const first = useOutlook(true, "categorical").data;
+  const day = outlookDay(at, Date.parse((first as Ends)?.expires ?? ""));
+  const later = useOutlook(day != null && day > 1, "categorical", day ?? 2).data;
+  // The second day's file can be older than the first's: then the third has that day.
+  const next = day === 2 && at >= Date.parse((later as Ends)?.expires ?? "");
+  const third = useOutlook(next, "categorical", 3).data;
+  const risk = [first, later, third].map((o) => riskAt(o, place, at, today)).find((r) => r) ?? null;
   if (!risk) return null;
   const said = `${t(risk.name)}, ${t("level {n} of 5", { n: risk.level })}`;
   if (!today)

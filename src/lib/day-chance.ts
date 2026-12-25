@@ -46,7 +46,7 @@ const SOME_ELSEWHERE = 10;
 /** Weather codes from here on are rain, snow or a storm (lib/weather/wmo). */
 const WET_CODE = 51;
 /** Freezing drizzle and rain: said whatever the chance. */
-const isIce = (code: number) => [56, 57, 66, 67].includes(code);
+export const isIce = (code: number) => [56, 57, 66, 67].includes(code);
 /**
  * Thunderstorms: named whatever the chance too. At 60 US airports in July 2025 and 2026 thunder came within an hour of 26 of
  * 101 hours that had such a code and a chance of rain under 20%; without the code of 9 in 100 on the same days.

@@ -99,7 +99,8 @@ export interface Forecast {
   utcOffsetSeconds: number;
   fetchedAt: number;
   /** Epoch seconds of the observation-time model snapshot. */
-  current: Record<CurrentKey, number | null> & { time: number };
+  /** `falls`: something falls now, whatever the 15 minutes have (lib/weather/now-word). */
+  current: Record<CurrentKey, number | null> & { time: number; falls?: boolean };
   hourly: Record<HourlyKey, Series> & { time: number[] };
   /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };

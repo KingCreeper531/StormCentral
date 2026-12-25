@@ -185,7 +185,7 @@ export function QuietHero({ f, now, className }: Props) {
       {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       {example && <NeedsPlacePart className="-mt-1.5 mb-3" />}
       {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
-      <RiskLine f={f} at={thunderIn(heading, f, say)} now={now} today className="mb-3" />
+      <RiskLine f={f} at={thunderIn(heading, f, say)} today className="mb-3" />
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
@@ -230,7 +230,7 @@ export function QuietWords({ f, now, className }: Props) {
       </div>
       {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       {example && <NeedsPlacePart className="mt-1.5" />}
-      <RiskLine f={f} at={thunderIn(heading, f, say)} now={now} today className="mt-2" />
+      <RiskLine f={f} at={thunderIn(heading, f, say)} today className="mt-2" />
     </div>
   );
 }
@@ -283,7 +283,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
             <p>
               <b className="block text-[0.9375rem] leading-5 font-semibold text-ink">{title}</b>
               {detail && <span className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2">{detail}</span>}
-              {Icon === Umbrella && <RiskLine f={f} at={rain?.thunder} now={now} today={false} className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2" />}
+              {Icon === Umbrella && <RiskLine f={f} at={rain?.thunder} today={false} className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2" />}
             </p>
           </li>
         ))}
@@ -306,7 +306,7 @@ export function RainLine({ f, now, className }: Props) {
       <p className={cut ? "text-ink-2" : "font-semibold text-ink"}>
         {cut > 0 && <b className="font-semibold text-ink">{text.slice(0, cut)}</b>}
         {text.slice(cut)}
-        <RiskLine f={f} at={next?.thunder} now={now} today={false} />
+        <RiskLine f={f} at={next?.thunder} today={false} />
       </p>
     </section>
   );

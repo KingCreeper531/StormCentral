@@ -4,12 +4,14 @@ import { SPC_CATEGORICAL } from "./feeds/parse";
 import { geometryContains, type LatLon } from "./geo";
 
 const DAY = 86_400_000;
-/** An outlook's day runs from 12 to 12 UTC. */
-const NOON = DAY / 2;
 
-/** Which day's outlook has this time (ms): 1, 2 or 3, or null after those. */
-export function outlookDay(at: number, now: number): 1 | 2 | 3 | null {
-  const day = Math.floor((at - NOON) / DAY) - Math.floor((now - NOON) / DAY) + 1;
+/**
+ * Which day's outlook has this time (ms): 1, 2 or 3, or null before and after those. Counted from when the first day's
+ * ends (they run from 12 to 12 UTC): about 6 hours before that the Storm Prediction Center already gives out the next one
+ * as day 1, and nothing is left for the hours until then.
+ */
+export function outlookDay(at: number, firstEnds: number): 1 | 2 | 3 | null {
+  const day = Math.floor((at - firstEnds) / DAY) + 2;
   return day === 1 || day === 2 || day === 3 ? day : null;
 }
 

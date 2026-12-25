@@ -9,12 +9,13 @@
  * person's clock settings (lib/clock), like every other time in the app.
  */
 import type { AirQuality, Forecast } from "../api/open-meteo";
-import { chanceIn, NO_CHANCE, someChance, SOME_CHANCE, worksOutDays } from "../day-chance";
+import { chanceIn, isStorm as isStormCode, NO_CHANCE, someChance, SOME_CHANCE, worksOutDays } from "../day-chance";
 import type { Translator } from "../i18n/core";
 import { usAqiCategory } from "../science/air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { atHour, hourSpan, oneStop } from "./say-time";
 import { convertTemp, formatters, type UnitPrefs } from "./units";
+import { worse } from "./now-word";
 import { dayFmtIn, measuredNow } from "./view";
 import { describeCode } from "./wmo";
 
@@ -181,12 +182,21 @@ function quarters(f: Forecast, now: number): { from: number; to: number; mm: num
     if (!finite(mm) || (out.length ? out.at(-1)!.to !== from : from > now)) break;
     out.push({ from, to, mm });
   }
+  // The page's word says that it falls (lib/weather/now-word): then so do these, as long as they have anything at all.
+  if (f.current.falls) for (let k = 0; k < out.length && (k === 0 || out[k]!.mm > 0) && out[k]!.mm < WET_MM; k++) out[k]!.mm = WET_MM;
   return out;
 }
 
 /** Whether any 15 minutes between these times are wet, also past an unknown one. */
 const wetQuarter = (f: Forecast, from: number, to: number): boolean =>
   !!f.minutely15?.time.some((x, i) => x * 1000 > from && x * 1000 - SLOT_MS < to && (f.minutely15!.precip[i] ?? 0) >= WET_MM);
+
+/** The code of what falls now, as the sky's word has it, and never milder than the hour's thunder or ice; null without a fresh one that's wet. */
+function wordNow(f: Forecast, now: number, here: readonly Hour[]): number | null {
+  const { code, time } = f.current;
+  const word = worse(code != null && code >= 51 && measuredNow(time, now) ? code : null, here[0] ? (f.hourly.code[here[0].i] ?? null) : null);
+  return word != null && word >= 51 ? word : null;
+}
 
 /** Whether something falls now; null when the figures don't settle it. */
 function wetNow(f: Forecast, now: number, list: readonly Hour[]): boolean | null {
@@ -388,9 +398,10 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   let first: string | null = null;
   const wet = wetNow(f, now, list);
   if (wet) {
-    const { code, time } = f.current;
+    const here = list.filter((h) => h.from <= now && now < h.to);
+    const word = wordNow(f, now, here);
     // The word the sky has beside it, "Light rain"; thunderstorms as in the other sentences.
-    const what = t(code != null && code >= 51 && code < 95 && measuredNow(time, now) ? describeCode(code).label : TITLE[kindOf(f, list.filter((h) => h.from <= now && now < h.to))]);
+    const what = t(word == null || isStormCode(word) ? TITLE[word == null ? kindOf(f, here) : "storm"] : describeCode(word).label);
     const over = say.noDry ? null : dryAgain(f, now, list, end);
     // One rain has one end: the 15-minute figures' own, where they have it (`rainHeading`).
     const stop = spellEnd(f, now);
@@ -417,6 +428,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
 /** When the thunderstorms begin that this heading speaks of (ms), now at the earliest; null when it doesn't. */
 export function thunderIn(heading: string | null, f: Forecast, { t, now }: Say): number | null {
   if (!heading?.toLowerCase().includes(t("thunderstorms"))) return null;
+  if (f.current.falls && isStormCode(f.current.code)) return now;
   const storm = hours(f, now, period(f, now).end)?.find((h) => isStorm(f, h));
   return storm ? Math.max(now, storm.from) : null;
 }
@@ -487,6 +499,8 @@ const FORCE: Record<Falling, Record<RainIntensity, string>> = {
   freezing: { light: "Freezing rain", moderate: "Freezing rain", heavy: "Heavy freezing rain" },
 };
 
+const FALLS: Partial<Record<string, Falling>> = { drizzle: "rain", rain: "rain", snow: "snow", freezing: "freezing" };
+
 /** What falls between two times; thunderstorms are rain here. */
 function fallingAt(f: Forecast, from: number, to: number): Falling {
   const list = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.from < to && h.to > from);
@@ -527,8 +541,12 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   while (same(a - 1)) a--;
   while (same(b + 1)) b++;
   const [from, to] = [q[a]!.from, q[b]!.to];
-  const falls = fallingAt(f, from, to);
-  const what = t(FORCE[falls][intensityOf(q[peak]!.mm)]);
+  // What falls now has the heading's own word: "Light snow now." isn't followed by "Light rain until 9 PM".
+  const word = a === 0 ? wordNow(f, now, hours(f, now, now + 1) ?? []) : null;
+  const falls = word == null || isStormCode(word) ? fallingAt(f, from, to) : FALLS[describeCode(word).scene]!;
+  const force = intensityOf(q[peak]!.mm);
+  const own = word != null && !isStormCode(word) && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
+  const what = t(own ? describeCode(word!).label : FORCE[falls][force]);
   const time = (ms: number) => atHour(tz, ms, t);
   // A pause of a quarter or two isn't an end either. The heavy part's end is its own.
   const toEnd = b === q.length - 1 || (!isHeavy && goesOn(f, to));
@@ -538,7 +556,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   // These figures see three hours, or one: the hours after them say how long it really rains, not how hard.
   if (on > to) {
     const { night, end: morning } = period(f, now);
-    title = night && on >= morning ? t("{what} now, and on through the night", { what: t(FORCE[falls].moderate) }) : t("{what} until at least {time}", { what: t(FORCE[falls].moderate), time: time(on) });
+    title = night && on >= morning ? t("{what} now, and on through the night", { what: word != null && !isStormCode(word) ? t(describeCode(word).label) : t(FORCE[falls].moderate) }) : t("{what} until at least {time}", { what: t(FORCE[falls].moderate), time: time(on) });
   }
   else if (a === 0) title = toEnd ? t("{what} until at least {time}", { what, time: time(to) }) : t("{what} until {time}", { what, time: time(to) });
   else title = toEnd ? t("{what} from {time}", { what, time: time(from) }) : `${what} ${hourSpan(tz, from, to, t)}`;
@@ -550,7 +568,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const after = hours(f, stop, stop + 3 * HOUR);
   const isOver = !say.noDry && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < someChance(f)));
   const when = { time: time(stop) };
-  const falling = fallingAt(f, q[firstWet]!.from, stop);
+  const falling = firstWet === 0 && a === 0 ? falls : fallingAt(f, q[firstWet]!.from, stop);
   return {
     title,
     starts: firstWet > 0 && firstWet < a ? t("Starts about {time}", { time: time(q[firstWet]!.from) }) : null,
