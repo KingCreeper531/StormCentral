@@ -51,6 +51,30 @@ it("a storm that has arrived counts for an hour after it left the tracking", asy
   await close();
 });
 
+it("one that arrived while the phone was asleep counts too, but not for another place", async () => {
+  const { at, close } = daily();
+  await at(0, [{ at: 16 }]);
+  await at(13, [{ at: 16 }]);
+  expect(await at(20, [], AWAY)).toBeNull();
+  await close();
+  const again = daily();
+  await again.at(0, [{ at: 16 }]);
+  await again.at(13, [{ at: 16 }]);
+  expect(await again.at(20, [])).toBe(76);
+  expect(await again.at(77, [])).toBeNull();
+  await again.close();
+});
+
+it("a rain reading doesn't shorten the hour; one that nothing falls ends it", async () => {
+  const { at, close } = daily();
+  await at(0, [{ at: 0 }]);
+  await act(async () => setOverhead(HERE, NOW + 20 * MIN));
+  expect(await at(5, [])).toBe(60);
+  await act(async () => setOverhead(HERE, 0));
+  expect(await at(6, [])).toBeNull();
+  await close();
+});
+
 it("one that turned away or only passed by doesn't", async () => {
   const { at, close } = daily();
   expect(await at(0, [{ at: 24 }])).toBe(84);
