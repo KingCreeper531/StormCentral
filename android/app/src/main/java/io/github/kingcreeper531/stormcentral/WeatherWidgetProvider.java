@@ -404,13 +404,14 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         boolean open = shown != WeatherWidgetData.NO_TIME;
         if (until == WeatherWidgetData.NO_TIME && !open) return event; // no end time given
         if ((open ? shown : until) <= nowMs) return null;
+        PlaceClock clock = PlaceClock.in(WeatherWidgetData.string(alert, "zone"));
         long from = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "from"));
         if (from != WeatherWidgetData.NO_TIME && from > nowMs) {
-            return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs));
+            return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs, clock));
         }
         if (open) return context.getString(R.string.widget_alert_open, event);
         return context.getString(R.string.widget_alert_until,
-                event, WeatherWidgetData.formatWhen(context, until, nowMs));
+                event, WeatherWidgetData.formatWhen(context, until, nowMs, clock));
     }
 
     /** Every view in widget_weather.xml: each gets the tap, so the whole widget opens the app. */

@@ -21,12 +21,12 @@ final class WarningText {
     private WarningText() {}
 
     /** {@code all}: everything listed for the place, to say it when it's under a tornado and a flash flood warning at once. */
-    static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24) {
-        return body(props, all, now, es, h24, false);
+    static String body(JSONObject props, List<JSONObject> all, long now, PlaceClock clock, boolean es, boolean h24) {
+        return body(props, all, now, clock, es, h24, false);
     }
 
-    /** {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
-    static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24, boolean example) {
+    /** {@code clock}: the place's; Canada's times are written by it already. {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
+    static String body(JSONObject props, List<JSONObject> all, long now, PlaceClock clock, boolean es, boolean h24, boolean example) {
         if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
         // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
         String river = Rivers.lead(props, now, es);
@@ -38,9 +38,9 @@ final class WarningText {
             String onset = WarningRules.str(props, "onset");
             long start = IsoTime.parse(onset);
             boolean ahead = start != IsoTime.NONE && start > now;
-            if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, zone(onset), es, h24));
+            if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, clock, es, h24));
             // A flood without an end: its message can expire before the water rises.
-            String end = end(ends, now, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
+            String end = end(ends, now, ahead ? start : now, clock, es, h24);
             boolean open = WarningRules.openEnded(props);
             if (!ahead && open) body.append(es ? "Hasta nuevo aviso" : "Until further notice");
             else if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
@@ -126,14 +126,12 @@ final class WarningText {
         tags.append(tags.length() > 0 ? ", " : "").append(tag);
     }
 
-    /** The zone a time of the NWS is written in, which is the place's own; the phone's for one without. */
-    static TimeZone zone(String iso) {
-        TimeZone zone = IsoTime.zone(iso);
-        return zone == null ? TimeZone.getDefault() : zone;
+    /** "4:05 PM" / "4:05 p. m." / "16:05", and whose it is where that isn't this phone's: "4:05 PM CST". */
+    static String clock(long ms, PlaceClock clock, boolean es, boolean h24) {
+        return clock(ms, clock.zone, es, h24) + clock.after(ms, es);
     }
 
-    /** "4:05 PM" / "4:05 p. m." / "16:05" */
-    static String clock(long ms, TimeZone zone, boolean es, boolean h24) {
+    private static String clock(long ms, TimeZone zone, boolean es, boolean h24) {
         Calendar c = Calendar.getInstance(zone, Locale.US);
         c.setTimeInMillis(ms);
         int h = c.get(Calendar.HOUR_OF_DAY);
@@ -142,11 +140,12 @@ final class WarningText {
     }
 
     /**
-     * When something ends, to go after "until": the clock, and the day too when that isn't today (untilFromIso in
+     * When something ends, to go after "until": the clock, and the day too when that isn't today (untilBy in
      * lib/alerting/format.ts). In Spanish with its article.
      */
-    static String until(long ms, long now, TimeZone zone, boolean es, boolean h24) {
-        String at = clock(ms, zone, es, h24);
+    static String until(long ms, long now, PlaceClock clock, boolean es, boolean h24) {
+        TimeZone zone = clock.zone;
+        String at = clock(ms, clock, es, h24);
         if (es) at = (at.startsWith("1:") || at.startsWith("01:") ? "la " : "las ") + at;
         if (day("yyyy-MM-dd", ms, zone, es).equals(day("yyyy-MM-dd", now, zone, es))) return at;
         String day = day(Math.abs(ms - now) < 6 * DAY ? "EEE" : es ? "d MMM" : "MMM d", ms, zone, es);
@@ -154,11 +153,16 @@ final class WarningText {
     }
 
     /**
-     * {@link #until} for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (endFromIso
+     * {@link #until} for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (endBy
      * in lib/alerting/format.ts). {@code from}: when it begins, if that's still ahead.
      */
-    static String end(long ms, long now, long from, TimeZone zone, boolean es, boolean h24) {
-        if (!clock(ms, zone, es, true).equals("00:00")) return until(ms, from, zone, es, h24);
+    static String end(long ms, long now, long from, PlaceClock clock, boolean es, boolean h24) {
+        TimeZone zone = clock.zone;
+        if (!clock(ms, zone, es, true).equals("00:00")) return until(ms, from, clock, es, h24);
+        return midnight(ms, now, from, zone, es) + clock.after(ms, es);
+    }
+
+    private static String midnight(long ms, long now, long from, TimeZone zone, boolean es) {
         long eve = ms - 1;
         String on = day("yyyy-MM-dd", eve, zone, es);
         if (on.equals(day("yyyy-MM-dd", now, zone, es))) return es ? "la medianoche de hoy" : "midnight tonight";

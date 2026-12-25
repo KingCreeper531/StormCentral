@@ -14,7 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TimeZone;
+import java.util.TreeMap;
 
 /**
  * When the alarm for tornado warnings rings, what for, and what it says ({@link NightAlarm} does the ringing).
@@ -235,6 +235,7 @@ final class NightRules {
                 .put("says", WarningText.says(props, es))
                 .put("sent", WarningRules.str(props, "sent"))
                 .put("until", WarningRules.endText(props))
+                .put("zone", place.has("lat") && place.has("lon") ? PlaceClock.zoneAt(place.optDouble("lat"), place.optDouble("lon")) : null)
                 .put("at", at);
         if (props.optBoolean(BARE)) item.put("bare", true);
         return ends == IsoTime.NONE ? item : item.put("ends", ends - now + at);
@@ -304,13 +305,21 @@ final class NightRules {
     }
 
     /** Whether both say the same to somebody. Not whether a list lacked one of them, which is no reason to ring anew. */
-    static boolean alike(JSONArray a, JSONArray b) throws JSONException {
+    static boolean alike(JSONArray a, JSONArray b) {
         return said(a).equals(said(b));
     }
 
-    private static String said(JSONArray items) throws JSONException {
-        JSONArray out = new JSONArray(items.toString());
-        for (JSONObject item : list(out)) item.remove(MISSING);
+    private static String said(JSONArray items) {
+        // By name: what was put in or taken out before mustn't matter for the order.
+        List<Map<String, String>> out = new ArrayList<>();
+        for (JSONObject item : list(items)) {
+            Map<String, String> says = new TreeMap<>();
+            for (Iterator<String> it = item.keys(); it.hasNext(); ) {
+                String key = it.next();
+                if (!key.equals(MISSING)) says.put(key, item.optString(key));
+            }
+            out.add(says);
+        }
         return out.toString();
     }
 
@@ -425,8 +434,7 @@ final class NightRules {
     private static String until(JSONObject item, long at, boolean es, boolean h24) {
         long ends = IsoTime.parse(item.optString("until"));
         if (ends == IsoTime.NONE) return "";
-        TimeZone zone = IsoTime.zone(item.optString("until"));
-        String time = WarningText.end(ends, at, at, zone == null ? TimeZone.getDefault() : zone, es, h24);
+        String time = WarningText.end(ends, at, at, PlaceClock.in(item.optString("zone")), es, h24);
         // Spanish clock times already end in a period.
         return (es ? "Hasta " : "Until ") + time + (time.endsWith(".") ? "" : ".");
     }

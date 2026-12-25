@@ -69,7 +69,7 @@ public class PushMessageTest {
             // The alarm rings for the same, by the same name.
             assertEquals(name, NightRules.kind(listed), NightRules.kind(m.warning));
             // The same words, by the place's clock and not the phone's.
-            for (boolean es : new boolean[] {false, true}) assertEquals(name, WarningText.body(listed, Collections.singletonList(listed), now, es, es), WarningText.body(m.warning, Collections.singletonList(m.warning), now, es, es));
+            for (boolean es : new boolean[] {false, true}) assertEquals(name, WarningText.body(listed, Collections.singletonList(listed), now, PlaceClock.written(WarningRules.endText(listed)), es, es), WarningText.body(m.warning, Collections.singletonList(m.warning), now, PlaceClock.written(WarningRules.endText(m.warning)), es, es));
             for (String words : new String[] {"PARTICULARLY DANGEROUS SITUATION", "UNTIL FURTHER NOTICE"}) {
                 assertEquals(name + ", " + words, WarningRules.text(listed).contains(words), WarningRules.text(m.warning).contains(words));
             }

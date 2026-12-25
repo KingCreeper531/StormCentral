@@ -36,7 +36,7 @@ import java.util.TimeZone;
  *   "unit": "F",
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
- *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },   (and "from" while it's still ahead,
+ *   "alert": { "event": "Tornado Warning", "zone": "America/Chicago", "until": "2026-10-07T20:12:00Z" },   (no "zone" where only the phone's clock is known; and "from" while it's still ahead,
  *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there)
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
@@ -753,37 +753,45 @@ final class WeatherWidgetData {
      * weekday in front when it is not today ("Thu 3:12 PM").
      */
     static String formatTime(Context context, long millis, long nowMs) {
-        String day = dayUnlessToday(context, millis, nowMs);
+        String day = dayUnlessToday(context, millis, nowMs, TimeZone.getDefault());
         return day == null ? clock(context, millis) : context.getString(R.string.widget_day_time, day, clock(context, millis));
     }
 
     /**
      * The same to go after "until" or "from". Spanish needs its articles there: "las 6:00 p. m.",
-     * "la 1:00 p. m.", "el mié a las 6:00 a. m.".
+     * "la 1:00 p. m.", "el mié a las 6:00 a. m.". By {@code clock}, as the notification says it.
      */
-    static String formatWhen(Context context, long millis, long nowMs) {
-        String time = clock(context, millis);
+    static String formatWhen(Context context, long millis, long nowMs, PlaceClock clock) {
+        String time = clock(context, millis, clock.zone) + clock.after(millis, "es".equals(locale(context).getLanguage()));
         boolean one = time.matches("0?1\\D.*");
         String at = context.getString(one ? R.string.widget_at_one : R.string.widget_at, time);
-        String day = dayUnlessToday(context, millis, nowMs);
+        String day = dayUnlessToday(context, millis, nowMs, clock.zone);
         return day == null ? at : context.getString(R.string.widget_day_at, day, at);
     }
 
     /** "3:12 PM" in the device's zone and the app's 12/24-hour setting. */
     private static String clock(Context context, long millis) {
-        return new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", locale(context)).format(new Date(millis));
+        return clock(context, millis, TimeZone.getDefault());
     }
 
-    /** The weekday in the device's zone ("Thu"), or null when it's today. */
-    private static String dayUnlessToday(Context context, long millis, long nowMs) {
-        Calendar then = Calendar.getInstance();
+    private static String clock(Context context, long millis, TimeZone zone) {
+        SimpleDateFormat format = new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", locale(context));
+        format.setTimeZone(zone);
+        return format.format(new Date(millis));
+    }
+
+    /** The weekday in {@code zone} ("Thu"), or null when it's today. */
+    private static String dayUnlessToday(Context context, long millis, long nowMs, TimeZone zone) {
+        Calendar then = Calendar.getInstance(zone);
         then.setTimeInMillis(millis);
-        Calendar today = Calendar.getInstance();
+        Calendar today = Calendar.getInstance(zone);
         today.setTimeInMillis(nowMs);
         if (then.get(Calendar.YEAR) == today.get(Calendar.YEAR)
                 && then.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) {
             return null;
         }
-        return new SimpleDateFormat("EEE", locale(context)).format(new Date(millis));
+        SimpleDateFormat format = new SimpleDateFormat("EEE", locale(context));
+        format.setTimeZone(zone);
+        return format.format(new Date(millis));
     }
 }

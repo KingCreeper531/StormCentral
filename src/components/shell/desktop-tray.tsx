@@ -6,7 +6,7 @@ import { begunFirst, openEnded, startsAt } from "@/lib/alert-when";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
 import { isExample } from "@/lib/first-visit";
-import { endFromIso, untilFromIso } from "@/lib/alerting/format";
+import { clockFromIso, clockOf, endBy, untilBy } from "@/lib/alerting/format";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -115,7 +115,8 @@ export function DesktopTray() {
   const forecast = useForecast();
   const alerts = useAlertsHere();
   const place = useAppStore((s) => s.location.name);
-  const example = useAppStore((s) => isExample(s.location));
+  const location = useAppStore((s) => s.location);
+  const example = isExample(location);
   const fmt = useFormat();
   const h24 = useAppStore((s) => s.clock === "24");
   const lastSent = useRef("");
@@ -132,8 +133,10 @@ export function DesktopTray() {
 
   const status = useMemo(() => {
     if (!hasData) return null;
+    // As the notifications say it (alerting/engine, alerting/canada-words).
+    const clock = (iso: string) => ((warning?.alert.source ?? "nws") === "nws" ? clockOf(location) : clockFromIso(iso));
     const lead = warning
-      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilFromIso(warning.alert.onset!, now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: eventName(t.lang, warning.alert.event) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: endFromIso(warning.alert.ends ?? warning.alert.expires, now, t.lang, h24) })}\n`
+      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: eventName(t.lang, warning.alert.event), start: untilBy(clock(warning.alert.onset!), Date.parse(warning.alert.onset!), now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: eventName(t.lang, warning.alert.event) }) : t("{event} until {time}", { event: eventName(t.lang, warning.alert.event), time: endBy(clock(warning.alert.ends ?? warning.alert.expires), Date.parse(warning.alert.ends ?? warning.alert.expires), now, t.lang, h24) })}\n`
       : "";
     const placeName = place === "My location" ? t(place) : place;
     const room = MAX_PLACE - Math.max(0, lead.length - 40);
@@ -147,7 +150,7 @@ export function DesktopTray() {
       label: iconLabel(tempC, fmt.units.temp),
       badge: warning?.badge ?? null,
     };
-  }, [hasData, place, tempC, code, fmt, warning, now, h24, t]);
+  }, [hasData, place, tempC, code, fmt, warning, now, h24, location, t]);
 
   useEffect(() => {
     const bridge = desktopBridge();

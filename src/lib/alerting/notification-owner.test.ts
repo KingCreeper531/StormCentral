@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import type { WeatherAlert } from "../api/types";
 import { checkWarnings, type EngineIO } from "./engine";
 import type { WatchConfig } from "./types";
 import { isAt } from "./watch";
+
+// A phone on the place's own time, as most are.
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
 
 /**
  * Whose a notification is when My location and the saved places come together, part, and are saved during a warning.
@@ -41,7 +44,7 @@ function device() {
       now += minutes * 60_000;
       sounds = [];
       await checkWarnings({ settings: { enabled: true, level: "warnings", watchCurrent: true }, places, rules: [], units: { temp: "F", wind: "mph" }, drone: { altitudeM: 120, profileId: "" } }, io);
-      return { sounds, screen: [...screen.values()].map((s) => s.replace(/Until (\S+ \S+) UTC\.\s?|Cleveland, OK/g, "$1").trim()).sort() };
+      return { sounds, screen: [...screen.values()].map((s) => s.replace(/Until (\S+ [AP]M)\.\s?|Cleveland, OK/g, "$1").trim()).sort() };
     },
   };
 }
@@ -66,9 +69,9 @@ describe("whose a notification is", () => {
     d.lists(() => [flood("NEW", "2026-05-20T21:45:00Z")]);
     await d.check([here(was)]);
     const both = [here(was), home(saved)];
-    expect(await d.check(both)).toEqual({ sounds: [], screen: ["Flash Flood Warning: Home, 9:45 PM"] });
+    expect(await d.check(both)).toEqual({ sounds: [], screen: ["Flash Flood Warning: Home, 4:45 PM"] });
     d.lists(() => [flood("EXT", "2026-05-20T23:30:00Z")]);
-    expect(await d.check(both)).toEqual({ sounds: [], screen: ["Flash Flood Warning: Home, 11:30 PM"] });
+    expect(await d.check(both)).toEqual({ sounds: [], screen: ["Flash Flood Warning: Home, 6:30 PM"] });
     d.lists(() => []);
     await d.check(both);
     expect((await d.check(both)).screen).toEqual([]);
@@ -93,9 +96,9 @@ describe("whose a notification is", () => {
     const d = device();
     const [away, saved] = [here(35.2276), home(35.2226)];
     d.lists(() => [flood("NEW", "2026-05-20T21:45:00Z")]);
-    expect((await d.check([away, saved])).screen).toEqual(["Flash Flood Warning: Home, 9:45 PM", "Flash Flood Warning: My location, 9:45 PM"]);
+    expect((await d.check([away, saved])).screen).toEqual(["Flash Flood Warning: Home, 4:45 PM", "Flash Flood Warning: My location, 4:45 PM"]);
     d.lists(() => [flood("EXT", "2026-05-20T23:30:00Z")]);
-    expect((await d.check([here(35.2226), saved])).screen).toEqual(["Flash Flood Warning: Home, 11:30 PM"]);
+    expect((await d.check([here(35.2226), saved])).screen).toEqual(["Flash Flood Warning: Home, 6:30 PM"]);
   });
 
   it("one of a place that is gone goes away at its end", async () => {
@@ -112,12 +115,12 @@ describe("whose a notification is", () => {
     const school = { id: "school", name: "School", lat: 35.2316, lon: -97.4392 };
     d.lists(() => [tornado()]);
     await d.check([home(35.2226), school]);
-    expect((await d.check([school])).screen).toEqual(["Tornado Warning: School, 9:45 PM"]);
+    expect((await d.check([school])).screen).toEqual(["Tornado Warning: School, 4:45 PM"]);
     const both = [home(35.2226), school];
     expect((await d.check(both)).sounds).toEqual(["Tornado Warning: Home"]);
     d.lists(({ lat }) => (lat > 35.23 ? [] : [tornado()]));
     await d.check(both);
-    expect(await d.check(both)).toEqual({ sounds: [], screen: ["Tornado Warning: Home, 9:45 PM"] });
+    expect(await d.check(both)).toEqual({ sounds: [], screen: ["Tornado Warning: Home, 4:45 PM"] });
   });
 
   it("a spot saved during a warning keeps its notification though another place near it was told too", async () => {
@@ -128,7 +131,7 @@ describe("whose a notification is", () => {
     d.lists(({ lat }) => (lat > 35.225 ? [] : [tornado()]));
     const saved = [norman, here(35.2226), home(35.2226)];
     await d.check(saved);
-    expect(await d.check(saved)).toEqual({ sounds: [], screen: ["Tornado Warning: Home, 9:45 PM"] });
+    expect(await d.check(saved)).toEqual({ sounds: [], screen: ["Tornado Warning: Home, 4:45 PM"] });
   });
 
   it("of two older notes for one spot the worse one is taken over: an emergency told here isn't told again", async () => {
@@ -139,7 +142,7 @@ describe("whose a notification is", () => {
     await d.check([here(35.2226)]);
     d.lists(() => [tornado(["TORNADO EMERGENCY"])]);
     expect((await d.check([here(35.2226)])).sounds).toEqual(["Tornado Emergency: My location"]);
-    expect(await d.check([here(35.2226), { ...home(35.2226), id: "again" }])).toEqual({ sounds: [], screen: ["Tornado Emergency: Home, 9:45 PM"] });
+    expect(await d.check([here(35.2226), { ...home(35.2226), id: "again" }])).toEqual({ sounds: [], screen: ["Tornado Emergency: Home, 4:45 PM"] });
   });
 
   // Extended, a flood warning goes on past the end that an older note of the same notification has.
@@ -158,8 +161,8 @@ describe("whose a notification is", () => {
     // Past the first end.
     expect((await d.check(without, 30)).screen).toEqual([]);
     const rung = `Flash Flood Warning: ${name}`;
-    expect(await d.check(again)).toEqual({ sounds: [rung], screen: [`${rung}, 11:30 PM`] });
-    expect(await d.check(again)).toEqual({ sounds: [], screen: [`${rung}, 11:30 PM`] });
+    expect(await d.check(again)).toEqual({ sounds: [rung], screen: [`${rung}, 6:30 PM`] });
+    expect(await d.check(again)).toEqual({ sounds: [], screen: [`${rung}, 6:30 PM`] });
   });
 
   it("a warning that left a place and covers it again is told again, and one missing from a single list isn't", async () => {
@@ -176,7 +179,7 @@ describe("whose a notification is", () => {
     await d.check(at);
     expect((await d.check(at)).screen).toEqual([]);
     d.lists(on);
-    expect(await d.check(at)).toEqual({ sounds: ["Tornado Warning: Home"], screen: ["Tornado Warning: Home, 9:45 PM"] });
+    expect(await d.check(at)).toEqual({ sounds: ["Tornado Warning: Home"], screen: ["Tornado Warning: Home, 4:45 PM"] });
   });
 
   it("two places have two when it gets worse, also after one took over the other's", async () => {

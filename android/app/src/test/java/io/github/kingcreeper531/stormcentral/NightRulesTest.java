@@ -7,15 +7,31 @@ import static org.junit.Assert.assertTrue;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.TimeZone;
 
 /** What the alarm for tornado warnings rings for, how long, and what it says. */
 public class NightRulesTest {
+
+    private final TimeZone machine = TimeZone.getDefault();
+
+    /** A phone on the place's own time, as most are. */
+    @Before
+    public void phoneThere() {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Chicago"));
+    }
+
+    @After
+    public void machineAgain() {
+        TimeZone.setDefault(machine);
+    }
 
     private static final long MINUTE = 60_000L;
     /** 2:15 AM in Oklahoma. */
