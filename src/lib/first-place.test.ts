@@ -31,6 +31,11 @@ describe("where a warning is, on a small card", () => {
     expect(at("hilo", "Kauai Southwest; Waianae Coast", ["HI"])).toBe("Hawaii");
     expect(at("sanJuan", "San Juan and Vicinity; Northeast", ["PR"])).toBe("Puerto Rico");
   });
+  it("names the part of an island that is called after the place", () => {
+    const parts = { areaDesc: "Northeast; San Juan and Vicinity; Mayaguez and Vicinity", states: ["PR"] };
+    expect(firstPlace(parts, { ...AT.sanJuan, name: "San Juan, PR" }, translator("en"))).toBe("San Juan and Vicinity, PR");
+    expect(firstPlace(parts, { ...AT.sanJuan, name: "Fajardo, PR" }, translator("en"))).toBe("Puerto Rico");
+  });
   it("is the first county or zone anywhere else, and the one there is", () => {
     expect(at("norman", "Johnston; Bryan", ["OK"])).toBe("Johnston, OK");
     expect(firstPlace({ areaDesc: "Okaloosa, FL; Santa Rosa, FL" }, AT.norman, translator("en"))).toBe("Okaloosa, FL");
