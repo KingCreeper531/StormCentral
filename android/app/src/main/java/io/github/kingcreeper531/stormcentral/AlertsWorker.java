@@ -682,7 +682,7 @@ public final class AlertsWorker extends Worker {
     /** Today from Open-Meteo, for when the app and its background script have stored nothing for the place lately. */
     private static StoredForecast.Today fetchToday(Place p, String model) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
-                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,wind_gusts_10m_max,uv_index_max"
+                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,wind_gusts_10m_max,uv_index_max"
                 + "&hourly=precipitation_probability&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
@@ -695,6 +695,10 @@ public final class AlertsWorker extends Worker {
         t.gustKmh = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
         t.uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
         t.rainHour = peakRainHour(res);
+        t.what = StoredForecast.falls(t.code, t.hiC);
+        // The largest hour's chance, which runs low: as for places elsewhere (someChance in lib/day-chance.ts).
+        t.some = 10;
+        t.wet = d.getJSONArray("precipitation_sum").optDouble(0, 0) >= 0.1 || t.code >= 95;
         return t;
     }
 
@@ -706,7 +710,8 @@ public final class AlertsWorker extends Worker {
 
         StringBuilder s = new StringBuilder();
         int pop = t.pop;
-        boolean unsaid = warned && pop >= 0 && pop < 20;
+        String what = !es ? t.what : "snow".equals(t.what) ? "nieve" : "freezing rain".equals(t.what) ? "lluvia helada" : "rain or snow".equals(t.what) ? "lluvia o nieve" : "lluvia";
+        boolean unsaid = warned && pop >= 0 && pop < t.some;
         if (t.code >= 0 && !unsaid) s.append(es ? WeatherWidgetData.describeEs(t.code) : WeatherWidgetData.describe(t.code)).append(". ");
         double hi = t.hiC;
         double lo = t.loC;
@@ -718,13 +723,14 @@ public final class AlertsWorker extends Worker {
 
         if (pop < 0) {
             s.append(Lang.pick(es, "No data on the chance of rain.", "Sin datos sobre la probabilidad de lluvia.")).append(" ");
-        } else if (pop >= 20) {
+        } else if (pop >= t.some) {
             String peak = t.rainHour < 0 ? null : hourText(t.rainHour, es, h24);
             s.append(peak != null && pop >= 40
-                    ? Lang.fill(Lang.pick(es, "{pop}% chance of rain, most likely around {time}.", "{pop}% de probabilidad de lluvia, sobre todo cerca de las {time}."), "pop", pop, "time", peak)
-                    : Lang.fill(Lang.pick(es, "{pop}% chance of rain.", "{pop}% de probabilidad de lluvia."), "pop", pop)).append(" ");
+                    ? Lang.fill(Lang.pick(es, "{pop}% chance of {what}, most likely around {time}.", "{pop}% de probabilidad de {what}, sobre todo cerca de las {time}."), "pop", pop, "what", what, "time", peak)
+                    : Lang.fill(Lang.pick(es, "{pop}% chance of {what}.", "{pop}% de probabilidad de {what}."), "pop", pop, "what", what)).append(" ");
         } else if (!unsaid) {
-            s.append(Lang.pick(es, "Little chance of rain.", "Poca probabilidad de lluvia.")).append(" ");
+            // Under 5 % "none" is fair, as on the page (NO_CHANCE in lib/day-chance.ts).
+            s.append(Lang.fill(pop < 5 && !t.wet ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
         }
         double gust = t.gustKmh;
         if (!Double.isNaN(gust) && gust >= 40) s.append(Lang.fill(Lang.pick(es, "Gusts to {wind}.", "Ráfagas de hasta {wind}."), "wind", windText(gust, wind))).append(" ");

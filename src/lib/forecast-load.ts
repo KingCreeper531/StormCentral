@@ -15,6 +15,8 @@ import { inTime } from "./in-time";
 const googleCode = inTime(() => import("./google-weather"));
 /** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
 const nwsCode = inTime(() => import("./nws-forecast"));
+/** That code with what reads the answer: asked for ahead, so an outage of ours too finds both here. */
+export const nwsReady = async () => void (await nwsCode())?.nwsGrid();
 /** These two come with the first forecast, not with the page. */
 const mixCode = inTime(() => import("./us-mix"));
 const valleyCode = inTime(() => import("./valley"));
@@ -129,7 +131,10 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   };
   // Roughly Canada: its own lines come with the rest, only when it's asked, and so may the outline that knows a border town.
   const near = lat > 41 && lon > -142 && lon < -52 && in48(lat, lon) !== true;
-  return firstAnswer([...askOpenMeteo(lat, lon, null), ...own, nws, ...(near ? [canada] : [])], signal);
+  const [first, again] = askOpenMeteo(lat, lon, null) as [Try<Forecast>, Try<Forecast>];
+  // A slow answer may be none: the code that reads the other forecast comes in meanwhile.
+  const slow = { ...again, run: (s: AbortSignal) => (void nwsReady(), again.run(s)) };
+  return firstAnswer([first, slow, ...own, nws, ...(near ? [canada] : [])], signal);
 }
 
 /** How long the page waits for the National Blend once the best match is there. */

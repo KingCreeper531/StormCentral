@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
-import { chanceIn, SOME_CHANCE } from "@/lib/day-chance";
+import { chanceIn, someChance } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
@@ -114,7 +114,8 @@ export function HoursChart({ f, now, look = "band", stern, warned, under, classN
   const y = (v: number) => (max - v) / span;
   const runs = look === "flat" ? [] : segments(idx.map((_, k) => k), temps, (k) => k * 100 + 50, (v) => y(v) * 1000);
   const top = Math.max(...idx.map((i) => f.hourly.precipProb[fallsIn(f, i)] ?? 0));
-  const least = top < SOME_CHANCE && (chanceIn(f, idx.map((i) => fallsIn(f, i))) ?? 0) >= SOME_CHANCE ? SMALL_CHANCE : SOME_CHANCE;
+  const some = someChance(f);
+  const least = top < some && (chanceIn(f, idx.map((i) => fallsIn(f, i))) ?? 0) >= some ? SMALL_CHANCE : some;
   const wet = top >= least;
   // What the percentages are, once for the row: a screen reader hears it with each.
   const snow = idx.some((i) => (f.hourly.precipProb[fallsIn(f, i)] ?? 0) >= least && /snow/i.test(skyName(f.hourly.code[fallsIn(f, i)])));

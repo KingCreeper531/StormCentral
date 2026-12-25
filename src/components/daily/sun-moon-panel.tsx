@@ -6,9 +6,9 @@ import { moonIllumination } from "@/lib/astro/moon";
 import { useT } from "@/lib/i18n/use-t";
 import { oneStop } from "@/lib/weather/say-time";
 import { fmtIn, todayIndex } from "@/lib/weather/view";
+import { daylight } from "@/lib/weather/daylight";
 import { MoonDisc } from "../ui/dials";
 import { Chapter, Fact, type PanelProps } from "./chapter";
-import { daylight } from "./daylight";
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
