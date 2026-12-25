@@ -577,6 +577,40 @@ describe("RadarLayerManager", () => {
     vi.useRealTimers();
   });
 
+  it("loads only the newest scan and our estimate where data is saved, one older scan when it's looked at, and the rest once that's over", () => {
+    vi.useFakeTimers();
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+    const corners: [[number, number], [number, number], [number, number], [number, number]] = [[0, 1], [1, 1], [1, 0], [0, 0]];
+    const frames = [...[0, 5, 10, 15].map(frame), { ...frame(25), forecast: true, image: { url: "blob:x", coordinates: corners } }, { ...frame(40), forecast: true }];
+    const loading = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").map((l) => l.id.slice(-2)).sort();
+    const wait = () => {
+      for (let i = 0; i < 20; i++) {
+        for (const m of loading()) map.loaded.add(`radar-src-${frame(Number(m)).id}`);
+        map.emit("sourcedata");
+        vi.advanceTimersByTime(1_000);
+      }
+    };
+    mgr.setNewestOnly(true);
+    mgr.sync(frames);
+    mgr.show(3);
+    wait();
+    expect(loading()).toEqual(["15", "25"]);
+    mgr.show(1);
+    wait();
+    expect(loading()).toEqual(["05", "15", "25"]);
+    // A new scan comes in although the loop stands on an older one.
+    mgr.sync([...frames.slice(0, 4), frame(20), ...frames.slice(4)]);
+    mgr.show(1);
+    wait();
+    expect(loading()).toEqual(["05", "15", "20", "25"]);
+    mgr.setNewestOnly(false);
+    wait();
+    expect(loading()).toHaveLength(7);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
   it("gives the frame on screen a head start", () => {
     vi.useFakeTimers({ now: 10_000 });
     const start = () => {

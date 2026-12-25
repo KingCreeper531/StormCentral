@@ -305,7 +305,7 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
   const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
   const own = useOwnMap();
-  const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
+  const loading = !loop.offline && !loop.newestOnly && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
   const cell = bar.cells.find((c) => c.i === index);
   const at = cell && (cell.x0 + cell.x1) / 2;
   const shown = frame && bareTime(frameOnScreen(frame, own).time, timeZone, t);

@@ -24,6 +24,7 @@ import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
 import { MAX_VIEW_POSTS } from "@/lib/community";
+import { dataSaver } from "@/lib/connection";
 import type { BBox, LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
@@ -170,6 +171,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const found = useSickNow((s) => s.radar);
   const sick = found && found.icao === product.site?.icao ? found : null;
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
+  const [saver] = useState(dataSaver);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
@@ -185,6 +187,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     archiveEnd: archiveAt,
     // Paused on air: viewers keep the scan the presenter talks about.
     stays: onAir,
+    saves: saver && !archived && !onAir,
   };
 
   // ── Warnings ──────────────────────────────────────────────────────────────

@@ -43,6 +43,8 @@ export interface RadarLoopOptions {
   archiveEnd?: number | null;
   /** Others are watching (on air): a loop that's paused doesn't go on to a newer scan by itself. */
   stays?: boolean;
+  /** Data is saved: the loop stands on the newest scan, and the older ones load once somebody presses Play. */
+  saves?: boolean;
 }
 
 export interface RadarLoop {
@@ -71,6 +73,8 @@ export interface RadarLoop {
   /** The radars on the map that the estimate leaves out: NOAA's other areas and other countries. */
   without: readonly string[];
   playing: boolean;
+  /** The older scans aren't loaded: data is saved, and nobody has pressed Play. */
+  newestOnly: boolean;
   ready: boolean[];
   buffered: number;
   crossfadeMs: number;
@@ -129,7 +133,7 @@ interface Place extends LoopPlace {
  * The clock only advances onto frames whose tiles are buffered, so the
  * viewer never sees a half-loaded frame.
  */
-export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, over, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false }: RadarLoopOptions): RadarLoop {
+export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, over, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false, saves = false }: RadarLoopOptions): RadarLoop {
   const archived = archiveEnd != null;
   const online = useOnline();
   const isMosaic = site === null;
@@ -245,7 +249,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   );
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
-  const [playing, setPlaying] = useState(autoplay);
+  const [playing, setPlaying] = useState(autoplay && !saves);
+  // Once asked for they stay: paused again, the loop is there to step through.
+  const [asked, setAsked] = useState(false);
+  if (playing && !asked) setAsked(true);
+  const newestOnly = saves && !asked;
   const [ready, setReady] = useState<boolean[]>([]);
   const [pictures, setPictures] = useState<boolean | null>(null);
 
@@ -380,6 +388,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few" || extrapolated.length) ? "failed" : gap) : null,
     without,
     playing: playing && !unavailable,
+    newestOnly,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,
     crossfadeMs: crossfadeFor(speed, crossfade),

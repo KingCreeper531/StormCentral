@@ -86,7 +86,7 @@ function LoopSatellite({ data }: { data: RadarData }) {
   const band = data.layers.satellite;
   // There's no imagery of the future: it holds the newest scan's image while forecast frames play.
   const sat = satelliteTimes(loop.drawn.frames, loop.drawn.index, data.now);
-  return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
+  return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
@@ -115,7 +115,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} />}
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} />}
       <BesideRadarLayers loop={painted} opacity={radar.opacity} />
       <RadarLayer
         frames={painted.drawn.frames}
@@ -124,6 +124,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         crisp={isCrisp(data)}
         crossfadeMs={loop.crossfadeMs}
         onStatus={onPictures}
+        newestOnly={loop.newestOnly}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
       {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}

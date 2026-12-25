@@ -198,6 +198,14 @@ export class RadarLayerManager {
     return this.frames;
   }
 
+  private newestOnly = false;
+  /** Data is saved: of the scans only the newest loads, and the one on screen. What our estimate has made here costs nothing and stays. */
+  setNewestOnly(on: boolean) {
+    if (on === this.newestOnly) return;
+    this.newestOnly = on;
+    this.scheduleStatus();
+  }
+
   private waitsUntil: number | null = null;
   /** Something more urgent is on its way: only the frame on screen loads meanwhile, and the one the loop starts with once that's in. */
   setWaiting(on: boolean) {
@@ -403,7 +411,9 @@ export class RadarLayerManager {
     const since = this.visibleId ? this.buffering.get(this.visibleId) : undefined;
     const shown = since !== undefined && isIn(this.visibleId!);
     const headStart = since === undefined || shown ? 0 : since + HEAD_START_MS - now;
-    const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id));
+    const newest = this.newestOnly ? this.frames.findLast((f) => !f.forecast) : undefined;
+    const wanted = (f: RadarFrame) => !this.newestOnly || !!f.image || f === newest || f.id === this.visibleId;
+    const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id) && wanted(f));
     // Two frames make a loop: until they're in, the second one has the line to itself.
     const starting = this.frames.filter((f) => this.settled(f)).length < 2;
     let wait = headStart;
