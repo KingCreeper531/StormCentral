@@ -1,6 +1,6 @@
 import type { Category } from "@/lib/community";
 import type { StormReportKind } from "@/lib/feeds/storm-reports";
-import { POST_GLYPH, REPORT_GLYPH } from "@/lib/map-reports";
+import { POST_GLYPH, REPORT_GLYPH } from "@/lib/report-glyphs";
 import { rem, Strokes, type MarkProps } from "./mark-icons";
 
 /** A report's tile: an outlined square for an official report, a filled disc for a spotter's post. */

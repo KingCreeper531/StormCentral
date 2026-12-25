@@ -3,7 +3,8 @@ import type { Geometry, Position } from "geojson";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeSquare, type SquareInput } from "./encode";
 import { checksum, squareName, VERSION } from "./format";
-import { aboutPeople, type Gap, insideArea, LIST_YEARS, type PlaceKind, placesIn, SHOWN_KINDS } from "./places";
+import { aboutPeople, type Gap, insideArea, LIST_YEARS, type PlaceKind, placesIn } from "./places";
+import { SHOWN_KINDS } from "./kinds";
 
 const list = vi.hoisted(() => ({ SQUARES: {} as Record<string, string>, COUNTED: [] as [number, number, number, number][] }));
 vi.mock("./squares", () => list);

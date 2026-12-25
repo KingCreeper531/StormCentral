@@ -6,7 +6,8 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { airFormat } from "@/lib/broadcast/layout";
 import { openPicture, pictureName, pictureSize, pictureUrl, type AirLink, type PictureNews, type PictureState } from "@/lib/broadcast/link";
 import { desktopBridge } from "@/lib/native/desktop";
-import { inAppWebView, isNativeApp } from "@/lib/platform";
+import { isNativeApp } from "@/lib/platform";
+import { inAppWebView } from "@/lib/native/app-shell-facts";
 import { useBroadcastStore } from "@/store/broadcast-store";
 
 /** The picture's window as the controls see it (lib/broadcast/link.ts). */

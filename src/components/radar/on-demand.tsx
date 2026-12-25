@@ -140,6 +140,7 @@ export function LoopExport({
   onClose,
   noteClass,
   overlay,
+  playsTo,
 }: {
   data: RadarData;
   map: MlMap | null;
@@ -149,6 +150,7 @@ export function LoopExport({
   noteClass?: string;
   /** Broadcast mode's graphics, over every frame. */
   overlay?: ExportLoopProps["overlay"];
+  playsTo?: ExportLoopProps["playsTo"];
 }) {
   const t = useT();
   const fmt = useFormat();
@@ -168,5 +170,5 @@ export function LoopExport({
     return notes.join("\n") || undefined;
   };
   if (failed) return <LoadFailed gone={gone} onRetry={retry} onClose={close} className={noteClass} />;
-  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} shows={(f) => frameSays(f, d.product, t)} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
+  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} playsTo={playsTo} speed={d.radar.speed} shows={(f) => frameSays(f, d.product, t)} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
 }

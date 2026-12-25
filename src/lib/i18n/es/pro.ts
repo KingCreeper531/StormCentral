@@ -63,7 +63,7 @@ export const PRO: Record<string, string> = {
   "Typed in": "Escrito a mano",
   "From (°)": "Desde (°)",
   "Speed (kt)": "Velocidad (kt)",
-  "In use: from {dir}° at {speed} kt ({source}).": "En uso: desde {dir}° a {speed} kt ({source}).",
+  "In use: from {dir}° at {speed}\u00a0kt ({source}).": "En uso: desde {dir}° a {speed}\u00a0kt ({source}).",
   "None yet: turn on storm cells, draw a storm vector, select a warning or type one in.":
     "Ninguno aún: activa las celdas de tormenta, traza un vector de tormenta, selecciona un aviso o escribe uno.",
   "No storm motion yet: pick one in this panel's settings": "Aún no hay movimiento de tormenta: elige uno en los ajustes de este panel",
@@ -209,7 +209,7 @@ export const PRO: Record<string, string> = {
   "Re-pick": "Volver a marcar",
   "Click the storm's core on any panel (drag me to storm).": "Haz clic en el núcleo de la tormenta en cualquier panel (arrástrame a la tormenta).",
   "Click the storm on a panel first.": "Primero haz clic en la tormenta en un panel.",
-  "Moving {dir} at {mph} mph": "Moviéndose hacia el {dir} a {mph} mph",
+  "Moving {dir} at {mph}\u00a0mph": "Moviéndose hacia el {dir} a {mph}\u00a0mph",
   "Step the loop a few frames and click the same core again to track it, or type the motion. Without it the polygon is drawn around a stationary storm.":
     "Avanza el bucle unos cuadros y vuelve a hacer clic en el mismo núcleo para seguirlo, o escribe el movimiento. Sin él, el polígono se dibuja alrededor de una tormenta estacionaria.",
   "Stationary storm.": "Tormenta estacionaria.",
@@ -260,8 +260,8 @@ export const PRO: Record<string, string> = {
   "The polygon is too big for a storm-based warning": "El polígono es demasiado grande para un aviso por tormenta",
   "Pick a duration from the list": "Elige una duración de la lista",
   "That damage threat isn't available for this product": "Esa amenaza de daños no está disponible para este producto",
-  "A severe thunderstorm warning needs 1 inch hail or 58 mph wind": "Un aviso de tormenta severa necesita granizo de 1 pulgada o viento de 58 mph",
-  "Severe hail or wind needs a severe thunderstorm warning": "El granizo o viento severo necesita un aviso de tormenta severa",
+  "A severe thunderstorm warning needs 1 inch hail or 58 mph wind": "Un aviso de tormenta eléctrica severa necesita granizo de 1 pulgada o viento de 58 mph",
+  "Severe hail or wind needs a severe thunderstorm warning": "El granizo o viento severo necesita un aviso de tormenta eléctrica severa",
 
   // ─── radar archive ─────────────────────────────────────────────────────────
   "The Level III archive starts in April 2020. Level II goes back to 1995.": "El archivo Level III empieza en abril de 2020. Level II llega hasta 1995.",
@@ -439,7 +439,7 @@ export const PRO: Record<string, string> = {
   "Rising and sinking air": "Aire que sube y baja",
   "Rising air": "Aire que sube",
   "Sinking air": "Aire que baja",
-  "roughly {from} to {to} m/s ({kt} to {kt2} kt) at {h}": "aproximadamente de {from} a {to} m/s ({kt} a {kt2} kt) a {h}",
+  "roughly {from} to {to}\u00a0m/s ({kt} to {kt2}\u00a0kt) at {h}": "aproximadamente de {from} a {to}\u00a0m/s ({kt} a {kt2}\u00a0kt) a {h}",
   "under 5 m/s": "menos de 5 m/s",
   "Can't be told here: this is rain or snow without a strong storm.": "Aquí no se puede saber: es lluvia o nieve sin una tormenta fuerte.",
   "Can't be told: {site} is over {km} away. The wind across is coarse too.": "No se puede saber: {site} está a más de {km}. El viento horizontal también es aproximado.",
@@ -456,7 +456,7 @@ export const PRO: Record<string, string> = {
   "Without the storm's motion": "Sin el movimiento de la tormenta",
   "Over the ground": "Sobre el suelo",
   "An arrow of {km} is {speed}.": "Una flecha de {km} equivale a {speed}.",
-  "{ms} m/s ({kt} kt)": "{ms} m/s ({kt} kt)",
+  "{ms}\u00a0m/s ({kt}\u00a0kt)": "{ms}\u00a0m/s ({kt}\u00a0kt)",
   "Rising and sinking air from": "Aire que sube y baja desde",
   sinking: "bajando",
   "turning, like a mesocyclone": "girando, como un mesociclón",

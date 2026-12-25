@@ -7,14 +7,17 @@ import { useEffect, useMemo, useState } from "react";
 import { HttpError } from "@/lib/api/http";
 import { fetchAirQuality, reverseGeocode, type AirQuality } from "@/lib/api/open-meteo";
 import type { BBox } from "@/lib/geo";
-import { bestOutdoorWindow, pm25ToAqi, pollenLevel, US_AQI_CATEGORIES, usAqiCategory, type PollenLevel, type PollenType } from "@/lib/science/air";
+import { AQI_ADVICE } from "@/lib/science/aqi-advice";
+import { US_AQI_CATEGORIES, usAqiCategory, type PollenLevel, type PollenType } from "@/lib/science/air";
+import { bestOutdoorWindow, pm25ToAqi, pollenLevel } from "@/lib/science/pollen";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
-import { useAirGrid, useAirQuality } from "@/hooks/queries";
+import { useAirQuality } from "@/hooks/queries";
+import { useAirGrid } from "@/hooks/later-queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
-import { nobodyWarns } from "@/lib/abroad";
+import { nobodyWarns } from "@/lib/abroad-words";
 import { isCanadianZone } from "@/lib/canada";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
@@ -25,7 +28,8 @@ import { UserMarker } from "../map/layers/user-marker";
 import { MapView } from "../map/map-view";
 import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { Meter } from "../ui/meter";
-import { Row, Skeleton } from "../ui/misc";
+import { Skeleton } from "../ui/misc";
+import { Row } from "../ui/figures";
 import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { IconButton } from "../ui/button";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
@@ -141,7 +145,7 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
               <span className="text-ink-2">{t(cat?.label ?? "US AQI")}</span>
             </p>
             <p className="note mt-0.5 tabular">
-              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)} µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)} µg/m³` : "—" })}
+              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)}\u00a0µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)}\u00a0µg/m³` : "—" })}
             </p>
           </>
         )}
@@ -243,7 +247,7 @@ function AirMode() {
               </div>
               {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
               {scale && cat && <p className="note mt-2">{scale}</p>}
-              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(cat.advice)}</p>}
+              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(AQI_ADVICE[cat.level])}</p>}
 
               {(view.best || view.peak) && (
                 <div className="mt-3 divide-y divide-line border-t border-line">

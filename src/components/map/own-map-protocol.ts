@@ -2,14 +2,13 @@ import { addProtocol, type Map as MlMap, type StyleSpecification, type VectorTil
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl } from "@/lib/map/style";
 import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
-import { OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
+import { MONTH_KEY, OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
 import { useMapStyleStore } from "@/store/map-style-store";
 
 export { ownStyle } from "@/lib/own-map/style";
 
 const SCHEME = "own-map";
-const NOTE = "stormcentral:own-map-month";
 const SHELF = "own-map-v1";
 /** Pieces kept on the device, a few KB each. */
 const SHELF_MAX = 1500;
@@ -128,14 +127,19 @@ export function startOwnMap() {
     base: OWN_MAP_URL,
     carto: cartoTiles,
     fetch: (url, init) => fetch(url, init),
+    early: (path) => {
+      const kept = window.__land?.[path];
+      delete window.__land?.[path];
+      return kept;
+    },
     shelf: shelf(),
     // Its houses have heights where CARTO's mostly don't. Without them CARTO's comes quicker abroad.
     abroad: () => useMapStyleStore.getState().style.buildings3d || ownMapAsked(),
     note: {
-      read: () => localStorage.getItem(NOTE),
+      read: () => localStorage.getItem(MONTH_KEY),
       write: (text) => {
         try {
-          localStorage.setItem(NOTE, text);
+          localStorage.setItem(MONTH_KEY, text);
         } catch {
           // Full or blocked: it's asked for again next time.
         }

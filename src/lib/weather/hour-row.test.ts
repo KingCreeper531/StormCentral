@@ -19,7 +19,8 @@ import { hourDetail } from "./forecast-detail";
 import { fallsIn } from "./hour-row";
 import { anglerModel, flyabilityAt } from "./hourly-scores";
 import { rainAhead, rainToCome } from "./rain-to-come";
-import { nextRain, quietHeading, windLine } from "./sentences";
+import { windLine } from "./facts";
+import { nextRain, quietHeading } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 
 vi.stubEnv("TZ", "America/Chicago");

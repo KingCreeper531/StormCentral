@@ -1,5 +1,5 @@
 import type { Forecast } from "../api/open-meteo";
-import { todayIndex } from "./view";
+import { todayIndex } from "./day-view";
 
 /** Rain (mm of water) the forecast has from `now` (ms) to `end` (epoch seconds). Each hourly amount is for the hour before its time. Null when an hour is missing. */
 function rainUntil(f: Forecast, now: number, end: number): number | null {

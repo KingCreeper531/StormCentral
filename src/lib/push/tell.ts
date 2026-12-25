@@ -15,13 +15,15 @@
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
 import { clockFromIso, hashId } from "../alerting/format";
-import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
+import { endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
+import { forget } from "../alerting/told-more";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
-import { spotOf, watchedPlaces } from "../alerting/watch";
+import { spotFor, takeOverTold, watchedPlaces } from "../alerting/watch";
 import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
+import { floodRang, isQuietFlood, noteRang } from "../alerting/quiet-floods";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
 import { zoneKey, zonesFor } from "./zones";
@@ -33,7 +35,7 @@ export interface NoteData {
   at: number;
   /** When what it says is out of date (ms). */
   ends?: number;
-  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "example">;
+  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "country" | "example">;
 }
 export interface Note {
   title: string;
@@ -110,7 +112,7 @@ function closeBy(m: Warn, places: SavedPlace[], cfg: PushConfig, t: Translator, 
       tornado ? t("Storms can change course: keep an eye on it, and be ready to take shelter.") : t("Storms can change course, so keep an eye on the radar."),
     ].join(" "),
     silent: !(tornado && first),
-    data: { tag: nearTag(m.event), at: m.at, ends: Date.parse(m.alert.ends ?? m.alert.expires), place: far.place },
+    data: { tag: nearTag(m.event), at: m.at, ends: endOf(m.alert, m.at), place: far.place },
   };
 }
 
@@ -120,6 +122,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const places = watchedPlaces(cfg);
   if (!places.length) return [unknown(t, now, m.alert)];
   const config = engineConfig(cfg);
+  takeOverTold(cfg, told, spots, now);
   const levelAt = (event: string, p: SavedPlace) => told.levels[`${event}@${p.id}`] ?? 0;
   const key = (p: SavedPlace) => `${m.event}@${p.id}`;
 
@@ -128,12 +131,11 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     // All that is known to be on there, for the advice when it's two dangers at once.
     const listed = Object.entries(heard).filter(([k, h]) => k.endsWith(`@${place.id}`) && !isOver(h.alert, now)).map(([, h]) => h.alert);
     // By where the place was when it was told: "My location" moves on. Not when that is another place's by now.
-    const here = spotOf(place);
-    const spot = isAnothers(spots, event, place.id, here) ? here : spotTold(spots, event, place.id, here);
+    const spot = spotFor(spots, event, place, places);
     const { title, body } = warningNotification({ a, event, level }, listed.includes(a) ? listed : [...listed, a], place, spot, now, config);
     const names = [...new Set([event, a.id, ...(a.references ?? [])])];
     const before = names.flatMap((name) => LEVELS.filter((l) => l <= level).map((l) => tagFor(name, l, spot)));
-    return { title, body, silent, stay: true, data: { tag: tagFor(event, level, spot), at: m.at, ends: Date.parse(a.ends ?? a.expires), place }, instead: [...before, nearTag(event)] };
+    return { title, body, silent, stay: true, data: { tag: tagFor(event, level, spot), at: m.at, ends: endOf(a, now), place }, instead: [...before, nearTag(event)] };
   };
 
   const zones = m.rings ? {} : await zonesFor(places, io.store, now).catch((): Record<string, string[]> => ({}));
@@ -154,7 +156,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     const on = before.filter((x) => !isOver(x.a, now));
     if (on.length) return on.map((x) => note(m.event, x.a, x.place, levelAt(m.event, x.place), true));
     const first = !heard[nearKey(m.event)];
-    heard[nearKey(m.event)] = { alert: m.alert, ends: Date.parse(m.alert.ends ?? m.alert.expires) };
+    heard[nearKey(m.event)] = { alert: m.alert, ends: endOf(m.alert, now) };
     return [closeBy(m, places, cfg, t, first)];
   }
 
@@ -179,14 +181,20 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const showing = await io.showing().catch(() => []);
   const loud: Note[] = [];
   const quiet: Note[] = [];
+  /** Once the list didn't come it isn't asked for again: a warning can't wait. */
+  let asks = true;
   for (const { place, a } of on) {
-    heard[key(place)] = { alert: a, ends: Date.parse(a.ends ?? a.expires) };
+    heard[key(place)] = { alert: a, ends: endOf(a, now) };
     const news = isWanted(a, cfg.settings) ? newsFor(told, [a], place.id, now)[0] : undefined;
     if (news) {
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
-      loud.push(note(m.event, a, place, news.level, false));
-      spots[key(place)] ??= spotOf(place);
+      // Without a sound only by the list: a browser isn't told of every end, and another flood warning may be over by now.
+      const listed = asks && a.event === "Flood Warning" && floodRang(told, place.id, now) ? ((await io.alertsAt(place, now).catch(() => null)) ?? (asks = false, null)) : null;
+      const quietly = isQuietFlood({ ...news, event: m.event }, !!m.rings, listed, told, now);
+      if (!quietly) for (const name of [m.event, news.event]) noteRang(told, { ...news, event: name }, now);
+      (quietly ? quiet : loud).push(note(m.event, a, place, news.level, quietly));
+      spots[key(place)] = spotFor(spots, m.event, place, places);
     } else quiet.push(note(m.event, a, place, levelAt(m.event, place), true));
     // The other one of a tornado and a flash flood warning says so too, if it's still there.
     for (const [k, h] of Object.entries(heard)) {
@@ -258,7 +266,7 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
       sure: right - m.at > LATE_MS ? right : m.at,
       notes: notes.length ? notes : [unknown(t, now, m.alert, cfg)],
       later: async () => {
-        forget(told, right, spots);
+        forget(told, right, spots, told.rang ?? {});
         for (const [event, h] of Object.entries(heard)) if (h.ends < right) delete heard[event];
         await io.store.set("told", told);
         await io.store.set("spots", spots);

@@ -8,7 +8,7 @@ import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow } from "@/lib/opening";
 import { cn } from "@/lib/utils";
-import { AlertRow, ownRow } from "./alert-rows";
+import { AlertRow, ownRow, surfaceOf } from "./alert-rows";
 import { OpeningLead } from "./opening";
 import { COVER, fitWords, PlainHeading, PrintedText } from "./parts";
 import type { Mapped } from "./rotation-key";
@@ -51,7 +51,7 @@ export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: M
   if (calm) {
     const [first] = others;
     return (
-      <section {...WARNING_LINE} className="on-frame relative flex min-h-[44px] items-center gap-[8px] px-[16px] py-[6px]">
+      <section {...WARNING_LINE} className={cn("relative flex min-h-[44px] items-center gap-[8px] px-[16px] py-[6px]", surfaceOf(first!.level))}>
         <button {...press} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125] break-words [--focus-offset:-3px]", COVER)}>
           <span className="font-[650]">{first!.name}</span> {first!.until} {others.length > 1 && <span className="font-[650]">{t.plural(others.length - 1, "and {n} more", "and {n} more")}</span>}
         </button>

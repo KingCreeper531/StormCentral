@@ -4,7 +4,7 @@ import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
 import type { PictureCorners } from "./nowcast-view";
-import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
+import { crossfadeFor, frameDelayMs, newestIsIn, nextIndexTo, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites, radarTown } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
@@ -185,6 +185,9 @@ describe("which scans a loop shows", () => {
 
 describe("playback", () => {
   it("advances to the next buffered frame and waits otherwise", () => {
+    // A loop that only goes up to now: three scans, two hours ahead.
+    expect([0, 2, 4].map((i) => nextIndexTo(3, i, [true, true, true, true, true], [], 3))).toEqual([1, 0, 0]);
+    expect(nextIndexTo(3, 4, [false, false, false, true, true], [], 3)).toBe(4);
     expect(nextPlayableIndex(0, [true, true, true])).toBe(1);
     expect(nextPlayableIndex(2, [true, true, true])).toBe(0);
     expect(nextPlayableIndex(0, [true, false, true])).toBe(2);

@@ -42,6 +42,20 @@ function world(how: { own?: (url: string) => Promise<Response> | undefined; cart
 const street = [15, 233 * 32, 403 * 32] as const;
 
 describe("tiles of our own map", () => {
+  it("takes a file that came before it was asked for, once, and asks for one that didn't", async () => {
+    const { asked, setup } = world();
+    const early = new Map<string, Promise<ArrayBuffer | null>>([[tilePath("2026-12", 5, 7, 12), Promise.resolve(Uint8Array.from(gzipSync(words("zoomed out"))).buffer)]]);
+    const own = new OwnTiles({ ...setup, early: (path) => (early.has(path) ? [early.get(path)!, early.delete(path)][0] as Promise<ArrayBuffer> : undefined) });
+    const get = async () => new TextDecoder().decode((await own.get("map", 5, 7, 12)).data);
+    expect(await get()).toBe(new TextDecoder().decode(words("zoomed out")));
+    expect(asked).toEqual(["/current.json"]);
+    await get();
+    expect(asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
+    const failed = world();
+    await new OwnTiles({ ...failed.setup, early: async () => null }).get("map", 5, 7, 12);
+    expect(failed.asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
+  });
+
   it("takes CARTO's for a web page in a tile's place, and doesn't keep it", async () => {
     let page = true;
     const { setup } = world({ own: (u) => (page && !u.endsWith("current.json") ? Promise.resolve(new Response("<!DOCTYPE html>".repeat(2000))) : undefined) });

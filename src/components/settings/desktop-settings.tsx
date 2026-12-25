@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Section } from "@/components/ui/section";
-import { Skeleton, Toggle } from "@/components/ui/misc";
+import { Skeleton } from "@/components/ui/misc";
+import { Toggle } from "@/components/ui/toggle";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge, type DesktopSettings as Settings } from "@/lib/native/desktop";
 

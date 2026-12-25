@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 const useSaid = create<{ said: ReadingSaid | null }>(() => ({ said: null }));
 export const setReading = (said: ReadingSaid | null) => useSaid.setState({ said });
 
-/** Whether nothing is said of what falls now: under a warning to act on, or with a storm near the example's place, where its time isn't shown. */
-const silent = (m: OpeningModel) => actsHere(m.opening) || m.unshown.length > 0;
+/** Whether nothing is said of what falls now: under a warning to act on, with a strong storm overhead ("light rain" or "nothing near" beside it would contradict that), with one lost from sight because its radar has gone silent, or with a storm near the example's place, where its time isn't shown. */
+const silent = (m: OpeningModel) => actsHere(m.opening) || m.overhead || m.lost || m.unshown.length > 0;
 
 const loadReading = () => import("./radar-reading").then((m) => m.Reading);
 /** Reads the picture for the lines below. Without its code there's no sentence, and nothing else is missing. */

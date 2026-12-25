@@ -36,7 +36,7 @@ The exact rules are in each kind's file. The times are in
 | `radar-archive.ts`, `radar-sim.js` | Real storms from NOAA's NEXRAD archive and labelled simulated ones, for the lessons |
 | `app-capture.ts` | Records Professional mode in the web app for the lessons that show it (`SHORTS_APP_URL` for another copy of the app) |
 | `lesson-draft.ts` | Drafts a lesson on the next topic in `lessons/topics.txt` (below) |
-| `youtube.ts`, `stats.ts`, `health.ts` | The upload, the statistics report and the daily health check |
+| `youtube.ts`, `stats.ts`, `health.ts`, `lifeboat-check.ts` | The upload, the statistics report and the daily health check, with its look at the page for when our server is down |
 | `cron-job-org.ts` | The schedule on an outside scheduler, since GitHub starts scheduled runs late |
 | `fixtures/breaking/` | Saved scenarios for tests and trial runs |
 | `vendor/` | Maps, fonts and libraries (see its [README](vendor/README.md)) |

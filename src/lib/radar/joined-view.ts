@@ -3,7 +3,8 @@
  * says. The rules are the ones at the top of joined.ts; joined-layer.ts draws by them, this reads by them (the value
  * under the pointer), so the two agree.
  */
-import { groundRange, polarOf, R_EARTH_KM, slantRange } from "../pro/nexrad/sweep";
+import { R_EARTH_KM, slantRange } from "../pro/nexrad/sweep";
+import { groundRange, polarOf } from "../pro/nexrad/sweep-read";
 import { destination, type BBox, type LatLon } from "../geo";
 import { HIDDEN, LOWEST_LEVEL, levelDbz, maxAge, OVERLAP_KM, pieceName, SEES_KM, type JoinedList, type Piece } from "./joined";
 import { getSite } from "./site-utils";

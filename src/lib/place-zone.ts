@@ -5,6 +5,12 @@
 import type { WeatherAlert } from "./api/types";
 import { haversineKm, type LatLon } from "./geo";
 
+/**
+ * The Aleutians west of 169.5° W keep Hawaii's time with daylight saving ("America/Adak"). The weather service says
+ * "America/Anchorage" there and writes its warnings by it, its office's own clock: an hour ahead of who lives there.
+ */
+export const aleutian = (zone: string | undefined, { lat, lon }: LatLon): string | undefined => (zone === "America/Anchorage" && lat < 56 && (lon < -169.5 || lon > 170) ? "America/Adak" : zone);
+
 /** Where the NWS warns, except the two below. */
 const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "Pacific/Guam", "Pacific/Pago_Pago"];
 
@@ -44,7 +50,7 @@ export function zoneOfAlerts(alerts: readonly Sent[], place: LatLon): string | u
     const here = first(place);
     if (here && reads(here, w.at) === w.clock) return here;
     const [zone, another] = ZONES.filter((z) => reads(z, w.at) === w.clock);
-    if (zone && !another) return zone;
+    if (zone && !another) return aleutian(zone, place);
   }
   return undefined;
 }
@@ -53,7 +59,7 @@ export function zoneOfAlerts(alerts: readonly Sent[], place: LatLon): string | u
 export const writtenElsewhere = (alerts: readonly Sent[], zone: string) =>
   alerts.some((a) => {
     const w = written(a);
-    return !!w && reads(zone, w.at) !== w.clock;
+    return !!w && reads(zone === "America/Adak" ? "America/Anchorage" : zone, w.at) !== w.clock;
   });
 
 const KEPT_KEY = "stormcentral:place-zone";

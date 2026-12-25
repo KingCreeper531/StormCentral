@@ -908,7 +908,11 @@ EOF
   # what's left of one would hold the lock, and no update would come any more. So it's a process group of its own (timeout
   # makes it one), which Ctrl-C doesn't reach by itself.
   UPDATED=yes
-  choom -n 800 -- timeout -k 30 "${UPDATE_LIMIT:-5400}" /usr/local/bin/stormcentral-app-deploy --force &
+  # With the limits it has when the timer starts it (stormcentral-app-deploy.service): or it would push the app's memory
+  # out to the swap file, and have as much of the processor as the app. Where systemd can't do that, it goes without.
+  limits=(systemd-run --scope --quiet --no-ask-password --slice=system.slice -p MemoryMax=2400M -p CPUWeight=10 -p IOWeight=10 -p OOMPolicy=continue)
+  "${limits[@]}" true >/dev/null 2>&1 || limits=()
+  "${limits[@]}" choom -n 800 -- timeout -k 30 "${UPDATE_LIMIT:-5400}" /usr/local/bin/stormcentral-app-deploy --force &
   run=$!
   trap 'kill "$run" 2>/dev/null; exit 130' INT TERM HUP
   wait "$run" || {

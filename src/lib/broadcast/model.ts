@@ -11,8 +11,8 @@ import type { Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
 import type { ProductFamily } from "../radar/products";
 import { fullPlaceName } from "../us-states";
-import { timePrefsVersion } from "../clock";
-import { fmtIn } from "../weather/view";
+import { deviceZone, timePrefsVersion } from "../clock";
+import { fmtIn, shortZone } from "../weather/view";
 import { airAdvice, type AirAdvice } from "./advice";
 import { BROADCAST_EVENTS, type BroadcastEvent } from "./warnings";
 import { AIR, airColors, airKind, inkOn, KINDS, readable, stationPlate, type KindColors, type Plate } from "./kinds";
@@ -67,7 +67,7 @@ export interface AirTick {
 
 export interface AirModel {
   dark: boolean;
-  sign: { kind: Exclude<AirSign, "live" | null>; word: string; detail: string } | null;
+  sign: { kind: Exclude<AirSign, "live" | null>; word: string; detail: string; /** What's on the map is still to come: that has to be read on a phone too. */ large?: boolean } | null;
   /** "LIVE", beside the station's tag line. */
   live: { word: string; /** Off for a moment: the loop is showing a forecast. */ on: boolean } | null;
   station: { name: string; tag: string; plate: Plate; /** Null: the app's own icon. */ logo: string | null } | null;
@@ -114,7 +114,7 @@ export function airClock(now: number, zone: string | undefined, t: Translator, y
   const zoned = format(zone, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }, t.locale).formatToParts(now);
   return {
     time: airTime(now, zone, t),
-    zone: zoned.find((p) => p.type === "timeZoneName")?.value ?? "",
+    zone: shortZone(zoned.find((p) => p.type === "timeZoneName")?.value ?? "", zone ?? deviceZone()),
     date: format(zone, { weekday: "short", month: "short", day: "numeric", ...(year && { year: "numeric" }) }, t.locale).format(now),
   };
 }
@@ -207,7 +207,7 @@ export interface AirInput {
   station: { name: string; tagline: string; accent: string; /** Its picture as a data: URL; without one the app's icon. */ logo?: string | null };
   parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
   look: BroadcastLook;
-  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean; /** Canada's radars are in it (NOAA's mosaic has them). */ canada?: boolean } | null;
+  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean; /** No radar reaches there. */ none?: boolean; /** Canada's radars are in it (NOAA's mosaic has them). */ canada?: boolean } | null;
   /** The warnings in effect (broadcastWarnings). */
   warnings: readonly WeatherAlert[];
   state: WarningsState;
@@ -239,8 +239,9 @@ export interface AirFrame {
 /** The clock says which time zone the picture's times are in. While it's off, one other time does: the radar's, or without one the warnings' (`before`: nobody said it yet). */
 const zoneBeside = (i: AirInput, before: boolean) => (i.parts.clock || !before ? "" : ` ${airClock(i.now, i.timeZone, i.t).zone}`.trimEnd());
 
+const frameTime = (f: AirFrame, i: AirInput) => `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
 const frameLabel = (f: AirFrame, i: AirInput) => {
-  const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
+  const time = frameTime(f, i);
   return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t(f.striped ? "Extrapolated {time}. Striped: unknown" : "Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
 };
 
@@ -320,13 +321,14 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
   const end = Date.parse(a.ends ?? a.expires);
   const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
   // Without an end that can be read there's only where it is.
-  const ends = Number.isFinite(end);
-  const time = ends ? airTime(end, timeZone, t) + beside : "";
-  const day = !ends || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
+  const open = openEnded(a);
+  const ends = open || Number.isFinite(end);
+  const time = ends && !open ? airTime(end, timeZone, t) + beside : "";
+  const day = !time || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
   const midnight = midnightOf(end, i.now, timeZone, t);
-  const when = midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const when = open ? t("until further notice").replace(/^(?:until|hasta) /, "") : midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES && a.source !== "eccc" ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {
@@ -485,12 +487,15 @@ export function airModel(i: AirInput): AirModel {
   const frame = i.radar?.frame ?? null;
   const words = { replay: t("REPLAY"), paused: t("PAUSED"), held: t("PICTURE HELD") };
   const kind = i.sign === "live" ? null : i.sign;
+  /** The loop was stopped on an hour that's still to come. */
+  const ahead = !!frame && frame.kind !== "radar" && (kind === "paused" || kind === "held");
   return {
     dark: i.dark,
     sign: kind && {
       kind,
-      word: words[kind],
-      detail: kind === "replay" ? airDate(frame?.time ?? i.now, i.timeZone, t) : kind === "paused" && frame ? frameLabel(frame, i).replace(/^./, (c) => c.toLowerCase()) : "",
+      ...(ahead && { large: true }),
+      word: ahead && kind === "paused" ? t("FORECAST") : words[kind],
+      detail: ahead ? `${kind === "held" ? `${t("forecast")} ` : ""}${frameTime(frame, i)}` : kind === "replay" ? airDate(frame?.time ?? i.now, i.timeZone, t) : kind === "paused" && frame ? frameLabel(frame, i).replace(/^./, (c) => c.toLowerCase()) : "",
     },
     live: i.sign === "live" ? { word: t("LIVE"), on: !frame || frame.kind === "radar" } : null,
     station: parts.bug ? { name: i.station.name || "Storm Central", tag: i.station.tagline === DEFAULT_TAGLINE ? t(DEFAULT_TAGLINE) : i.station.tagline, plate: stationPlate(i.station.accent, look.plate), logo: i.station.logo ?? null } : null,
@@ -510,7 +515,7 @@ export function airModel(i: AirInput): AirModel {
     // On its own only when there are no warnings to take turns with.
     message: message && !ticker && look.tickerQuiet ? message : null,
     radar: i.radar && {
-      label: frame ? frameLabel(frame, i) : i.radar.failed ? t("Radar unavailable") : t("Loading radar"),
+      label: frame ? frameLabel(frame, i) : i.radar.none ? t("No radar here") : i.radar.failed ? t("Radar unavailable") : t("Loading radar"),
       age: frame ? ageText(frame.time, i.now, t) : "",
       labels: i.radar.frames.map((f) => frameLabel(f, i)),
       ages: i.radar.frames.map((f) => ageText(f.time, i.now, t)),

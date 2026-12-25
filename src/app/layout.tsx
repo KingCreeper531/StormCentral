@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import localFont from "next/font/local";
+import { NOT_STARTED_SCRIPT } from "@/lib/not-started";
 import { OPENING_BOOT_SCRIPT } from "@/lib/opening-boot";
 import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "@/lib/platform";
 import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "@/lib/theme";
@@ -56,6 +57,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // The boot script sets data-theme before hydration, so the attribute differs from the server markup.
     <html lang="en" data-theme="dark" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
+        {/* Says so when the page's code doesn't come. First: it has to be there before one of those files fails. */}
+        {!IS_STATIC_BUNDLE && <script dangerouslySetInnerHTML={{ __html: NOT_STARTED_SCRIPT }} />}
         {/* Applies the saved light/dark choice before first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* The first paint shows the mode and the place that open, and the radar's data is asked for at once. */}

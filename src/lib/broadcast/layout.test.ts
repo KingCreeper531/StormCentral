@@ -40,6 +40,9 @@ const input = (p: Partial<AirInput> = {}): AirInput => ({
   ...p,
 });
 const FOUR_KINDS = [...warnings, ...Array.from({ length: 12 }, (_, i) => alert({ id: `e${i}`, event: "Extreme Wind Warning" }))];
+const HOURS = [{ time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, { time: Date.parse("2019-05-18T03:00:00Z"), kind: "forecast" }] as const;
+const LATER = { family: "reflectivity", tileUrl: null, frame: HOURS[1], frames: [...HOURS] } satisfies AirInput["radar"];
+const ALL = { bug: true, clock: true, counts: true, lower: true, ticker: true };
 const NONE = { bug: false, clock: false, counts: false, lower: false, ticker: false };
 const LONG_STATION = { name: "Southwest Nebraska Storm Watch Network 1", tagline: "Weather for the whole valley, day and night", accent: "#e5162b" };
 const quiet: Partial<AirInput> = { warnings: [], lead: null, sign: "live", nearby: { warnings: 0, other: null, all: true, covered: true } };
@@ -59,6 +62,8 @@ const CASES: Record<string, Partial<AirInput>> = {
   "a warning until midnight tonight": { lead: { ...severe, ends: "2019-05-18T05:00:00Z", expires: "2019-05-18T05:00:00Z" } },
   "a warning until midnight on another day, in Spanish": { t: es, lead: alert({ event: "Excessive Heat Warning", ends: "2019-05-23T05:00:00Z", color: "#c71585" }) },
   "paused, large ticker": { sign: "paused", look: cleanLook({ tickerLarge: true, tickerLabel: "WEATHER ALERTS NOW", tickerCodes: true }) },
+  "a forecast somebody picked": { sign: "paused", radar: LATER },
+  "a forecast that's held, in Spanish, with the clock off": { t: es, sign: "held", radar: LATER, parts: { ...ALL, clock: false } },
   "a ticker that runs": { look: cleanLook({ tickerMode: "scroll", tickerMessage: "drycreek.example | Stay safe" }) },
   "no warning picked": { lead: null },
   "no warning picked, long names, Spanish": { t: es, lead: null, station: LONG_STATION, place: "Rancho Santa Margarita y Las Flores, CA" },
@@ -239,6 +244,18 @@ describe("what fits where", () => {
       const sign = held.parts.find((p) => p.part === "sign")!.box;
       expect(live.taken.some((r) => r.x <= sign.x && r.x + r.w >= sign.x + sign.w && r.y <= sign.y && r.y + r.h >= sign.y + sign.h)).toBe(true);
     }
+  });
+
+  it("says FORECAST so large that it's read on a phone, wherever the picture is watched, and leaves the map where it is", () => {
+    for (const t of [en, es])
+      for (const side of ["bottom", "top"] as const)
+        for (const wh of [[1920, 1080], [1080, 1920]] as const) {
+          const l = draw({ t, sign: "paused", radar: LATER }, wh, side);
+          const s = words(l).find((x) => x.text === t("FORECAST"))!;
+          // A phone held upright is 360 pixels wide, and shows the whole picture's width.
+          expect((s.size * 360) / wh[0], `${wh} ${side}`).toBeGreaterThanOrEqual(14);
+          expect(l.free).toEqual(draw({ t, sign: "live", radar: { ...LATER, frame: HOURS[0] } }, wh, side).free);
+        }
   });
 
   it("moves the box to the top and frees the map under it", () => {

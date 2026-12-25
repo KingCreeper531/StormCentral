@@ -203,7 +203,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",
     NEXT_PUBLIC_GITHUB_REPO: process.env.GITHUB_REPOSITORY ?? "",
   },
-  // Our own place search reads its two files from the disk (lib/server/place-search).
+  // Our own place search reads its three files from the disk (lib/server/place-search).
   outputFileTracingIncludes: Object.fromEntries(["/api/places", "/api/places/names", "/api/posts"].map((r) => [r, ["src/lib/place-search/data/*"]])),
   // Vercel always talks to a remote (Turso) database through the web client
   // (lib/db/client), so the native SQLite driver, two Linux builds of ~10 MB

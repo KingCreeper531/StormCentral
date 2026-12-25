@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseForecast } from "./api/open-meteo";
 import { aboveItsHours, chanceIn, chanceOf, withDayChances } from "./day-chance";
+import { storedForecast } from "./stored-forecast";
 
 const H = 3600;
 const midnight = Date.parse("2026-06-10T05:00:00Z") / 1000; // in Chicago
@@ -156,5 +157,18 @@ describe("a day's chance of rain", () => {
     expect(withDayChances(forecast(day(33)), "ecmwf_ifs025").daily.precipProbMax).toEqual([33]);
     expect(withDayChances(forecast(Array<null>(24).fill(null))).daily.precipProbMax).toEqual([33]);
     expect(withDayChances(forecast(day(20)), "ncep_nbm_conus").daily.precipProbMax[0]).toBeGreaterThan(33);
+  });
+
+  it("is the same when the code for it came too late, and the app works the days out itself (alert-checks)", () => {
+    const wet = [...day(5), ...day(40), ...Array<number>(12).fill(70), ...Array<number>(12).fill(3)];
+    for (const at of [{}, { lat: 48.9, lon: 2.4 }])
+      for (const h of [9, 14, 20]) {
+        const raw = forecast(wet, at);
+        const now = (midnight + h * H) * 1000;
+        const late = withDayChances(raw, null, now);
+        const inTime = withDayChances(withDayChances(raw), null, now);
+        expect(late.daily, `${h}`).toEqual(inTime.daily);
+        expect(storedForecast(late, late, now)).toEqual(storedForecast(inTime, inTime, now));
+      }
   });
 });

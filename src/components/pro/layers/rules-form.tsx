@@ -175,7 +175,7 @@ function ColorPicker({ value, onChange }: { value: LayerColor | "none"; onChange
             title={t(COLOR_WORDS[c])}
             tabIndex={value === c ? 0 : -1}
             onClick={() => onChange(c)}
-            className={cn("grid size-[26px] place-items-center rounded-[5px] border-2 text-ink-2 pointer-coarse:size-11", value === c ? "border-ink" : "border-transparent hover:border-line-strong")}
+            className={cn("grid size-[26px] place-items-center rounded-[5px] border-2 text-ink-2 pointer-coarse:size-11", value === c ? "border-ink" : "border-transparent hover:border-line-strong forced-colors:border-[Canvas]")}
           >
             <Swatch color={c} className="size-[18px] pointer-coarse:size-7" />
           </button>

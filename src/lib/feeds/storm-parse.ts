@@ -12,7 +12,9 @@
  * failing the whole feed.
  */
 import type { LatLon } from "../geo";
-import { cellSeverity, MESO_RANK } from "./cell-track";
+import { MESO_RANK } from "./cell-track";
+import { cellSeverity } from "./cell-path";
+import { HAIL_RANGE_KM } from "./hail-unseen";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
 
@@ -355,13 +357,6 @@ function motionOf(drct: number | null, sknt: number | null): StormCell["motion"]
   if (drct === 0 && sknt === 0) return null;
   return { fromDeg: drct % 360, speedKt: sknt };
 }
-
-/**
- * The radars look for hail this far out (km) and no farther: past it their list has 0 for all three numbers, which would
- * read as "no hail". Of 2.3 million storms past it on days of 2022 to 2026 none had one above 0, though 4 of 10 were as
- * strong as 50 dBZ and more; up to it, half of them had.
- */
-export const HAIL_RANGE_KM = 230;
 
 export interface NexradAttrOptions {
   /** Drop cells whose scan is older than `maxAgeMin` before this time (ms). */

@@ -28,7 +28,9 @@ final class WarningText {
     /** {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
     static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24, boolean example) {
         if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
-        StringBuilder body = new StringBuilder(says(props, es));
+        // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
+        String river = Rivers.lead(props, now, es);
+        StringBuilder body = new StringBuilder((Rivers.says(props) ? river : says(props, es) + " " + river).trim());
         if (body.length() > 0) body.append(' ');
         long ends = WarningRules.endOf(props);
         if (ends != IsoTime.NONE) {
@@ -39,8 +41,10 @@ final class WarningText {
             if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, zone(onset), es, h24));
             // A flood without an end: its message can expire before the water rises.
             String end = end(ends, now, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
-            if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
-            else if (ends > start && !WarningRules.text(props).contains("UNTIL FURTHER NOTICE")) body.append(es ? " hasta " : " until ").append(end);
+            boolean open = WarningRules.openEnded(props);
+            if (!ahead && open) body.append(es ? "Hasta nuevo aviso" : "Until further notice");
+            else if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
+            else if (ends > start && !open) body.append(es ? " hasta " : " until ").append(end);
             // Spanish clock times already end in a period.
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
@@ -51,7 +55,7 @@ final class WarningText {
             else if (danger.equals("flood")) body.append(es ? "Si estás ahí: ve a un terreno más alto ahora. " : "If you're there: move to higher ground now. ");
         }
         body.append(also);
-        String detail = WarningRules.str(props, "headline");
+        String detail = river.isEmpty() ? WarningRules.str(props, "headline") : es ? "Nunca cruces una calle o carretera inundada, ni en auto ni a pie." : "Never drive or walk through water on a road.";
         detail = (detail.isEmpty() ? WarningRules.str(props, "areaDesc") : detail).replaceAll("\\s+", " ").trim();
         if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
         body.append(detail);
@@ -78,7 +82,7 @@ final class WarningText {
         }
         if (!other) return "";
         if (es) {
-            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundación repentina" : "tornado");
+            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundaciones repentinas" : "tornado");
             return "También vigente: " + name + ". " + (tornado ? "Piso más bajo que siga seco, lejos de ventanas. " : "Refúgiate en el piso más bajo que siga seco. ");
         }
         String name = (tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
@@ -105,7 +109,7 @@ final class WarningText {
         if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? "Situación particularmente peligrosa." : "Particularly dangerous situation.");
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
-            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundación repentina" : "Flash flood emergency");
+            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");
         } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
         if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");
