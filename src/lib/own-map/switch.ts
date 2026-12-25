@@ -25,6 +25,9 @@ function savedChoice(): string | null {
   }
 }
 
+/** Whether somebody asked for it in the address, now or earlier: then also where it isn't the usual one. */
+export const ownMapAsked = () => ownMapOn() && savedChoice() === "on";
+
 let on: boolean | undefined;
 /** The same answer for as long as the page is open. */
 export function ownMapOn(): boolean {

@@ -195,6 +195,10 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   // A road cut by a tile's edge gets its first name half of this from there. With MapLibre's own 250, many of a downtown's
   // main roads had none for lack of room; 140 names the most of them, closer together none are won and names get in each other's way.
   const often = { ...along, "symbol-spacing": 140 };
+  // Our own tiles only have a street's local name, and most who look can't read Arabic or Japanese: those come close in.
+  // CARTO's tiles, told by their sort_rank, are drawn as ever.
+  const street: Json = ["string", get("name"), ""];
+  const legible: Json = ["any", ["has", "sort_rank"], [">=", ["zoom"], 17], ["<", street, "\u0250"], all([">=", street, "\u1e00"], ["<", street, "\u1f00"])];
   const water = { "text-font": ITALIC };
   const wet = { "text-halo-color": c.waterHalo, "text-halo-width": 1 };
   const locality = (...detail: string[]) => all(is("kind", "locality"), is("kind_detail", ...detail));
@@ -204,10 +208,10 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const dot = { "icon-color": c.dot, "icon-halo-color": c.halo, "icon-halo-width": 1 };
   return [
     { id: "housenumber", type: "symbol", source: HOUSES_SOURCE, "source-layer": "housenumber", minzoom: 16.5, layout: { "text-field": get("n"), "text-font": MEDIUM, "text-size": zoom(16.5, 9, 19, 12), "text-padding": 3 }, paint: { "text-color": c.number, "text-halo-color": c.halo, "text-halo-width": 1 } },
-    text("roadname_minor", "roads", 15.5, undefined, all(["has", "name"], is("kind", "minor_road")), { ...along, "text-field": get("name"), "text-size": zoom(15.5, 9.5, 18, 12) }, c.roadName),
-    text("roadname_sec", "roads", 14, undefined, all(["has", "name"], is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
-    text("roadname_pri", "roads", 13, undefined, all(["has", "name"], is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
-    text("roadname_mot", "roads", 13, undefined, all(["has", "name"], is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
+    text("roadname_minor", "roads", 15.5, undefined, all(["has", "name"], legible, is("kind", "minor_road")), { ...along, "text-field": get("name"), "text-size": zoom(15.5, 9.5, 18, 12) }, c.roadName),
+    text("roadname_sec", "roads", 14, undefined, all(["has", "name"], legible, is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
+    text("roadname_pri", "roads", 13, undefined, all(["has", "name"], legible, is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
+    text("roadname_mot", "roads", 13, undefined, all(["has", "name"], legible, is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
     text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wet),
     text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),

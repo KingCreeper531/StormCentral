@@ -55,6 +55,8 @@ export interface Setup {
   now?: () => number;
   note?: Note;
   shelf?: Shelf;
+  /** Whether ours is wanted outside the US too: from far away it's slower than CARTO's. Left out: yes. */
+  abroad?: () => boolean;
 }
 
 interface Square {
@@ -102,6 +104,14 @@ export class OwnTiles {
   }
 
   /** Which month is in use. The one of the last visit does at once, and today's is fetched for after it. */
+  /** Whether a tile abroad was left to CARTO since this was last asked. */
+  private passedOver = false;
+  tookCartosAbroad(): boolean {
+    const did = this.passedOver;
+    this.passedOver = false;
+    return did;
+  }
+
   month(): Promise<Current | null> {
     if (this.current && this.now() - this.current.at < CURRENT_MS) return this.current.value;
     const fresh = this.askMonth();
@@ -258,6 +268,10 @@ export class OwnTiles {
 
   /** Outside the US. Null: neither there nor here, so it's CARTO's. */
   private async abroad(what: What, z: number, x: number, y: number, signal: AbortSignal): Promise<Tile | null> {
+    if (this.setup.abroad?.() === false) {
+      this.passedOver = true;
+      return null;
+    }
     if (!this.world || this.now() - this.world.at >= WORLD_MS) {
       const asked = { at: this.now(), value: this.askWorld() };
       this.world = asked;

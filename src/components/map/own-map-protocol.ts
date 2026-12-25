@@ -2,8 +2,9 @@ import { addProtocol, type Map as MlMap, type StyleSpecification } from "maplibr
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl } from "@/lib/map/style";
 import { MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
-import { OWN_MAP_URL } from "@/lib/own-map/switch";
+import { OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
+import { useMapStyleStore } from "@/store/map-style-store";
 
 export { ownStyle } from "@/lib/own-map/style";
 
@@ -128,6 +129,8 @@ export function startOwnMap() {
     carto: cartoTiles,
     fetch: (url, init) => fetch(url, init),
     shelf: shelf(),
+    // Its houses have heights where CARTO's mostly don't. Without them CARTO's comes quicker abroad.
+    abroad: () => useMapStyleStore.getState().style.buildings3d || ownMapAsked(),
     note: {
       read: () => localStorage.getItem(NOTE),
       write: (text) => {
@@ -141,6 +144,13 @@ export function startOwnMap() {
   });
   void tiles.month();
   addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
+}
+
+/** 3D buildings were switched on: true when houses abroad that are on the map already came from CARTO and ours are to be had now. */
+export function housesAbroadChanged(): boolean {
+  if (!tiles?.tookCartosAbroad()) return false;
+  for (const url of asked.keys()) if (url.startsWith(`${SCHEME}://houses/`)) asked.delete(url);
+  return true;
 }
 
 /** One tile of the whole world: true when there's a map to be had again. */
