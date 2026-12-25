@@ -1984,7 +1984,7 @@
    ]
   },
   {
-   "name": "a flash flood emergency named for another county, then its own, by the tag alone",
+   "name": "a flash flood emergency by its words only, then by the tag alone",
    "messages": {
     "new": {
      "id": "fn1",
@@ -2002,7 +2002,7 @@
       "VTEC": ["/O.NEW.KOUN.FF.W.0056.260520T2100Z-260520T2345Z/"]
      }
     },
-    "another county's": {
+    "by its words": {
      "id": "fn2",
      "references": [],
      "sent": "2026-05-20T21:10:00Z",
@@ -2018,7 +2018,7 @@
       "VTEC": ["/O.CON.KOUN.FF.W.0056.000000T0000Z-260520T2345Z/"]
      }
     },
-    "its own by the tag": {
+    "by the tag": {
      "id": "fn3",
      "references": [],
      "sent": "2026-05-20T21:20:00Z",
@@ -2069,11 +2069,11 @@
      }
     }
    },
-   "called": { "new": "Flash Flood Warning", "another county's": "Flash Flood Emergency", "its own by the tag": "Flash Flood Emergency" },
+   "called": { "new": "Flash Flood Warning", "by its words": "Flash Flood Emergency", "by the tag": "Flash Flood Emergency" },
    "checks": [
     { "at": "2026-05-20T21:01:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
-    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["another county's"] }, "tells": { "home": ["another county's"] } },
-    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["its own by the tag"] }, "tells": { "home": ["its own by the tag"] } },
+    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["by its words"] }, "tells": { "home": ["by its words"] } },
+    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["by the tag"] }, "tells": { "home": ["by the tag"] } },
     { "at": "2026-05-20T21:31:00Z", "places": { "home": ["named again"] }, "tells": {} },
     { "at": "2026-05-20T21:41:00Z", "places": { "home": ["tagged again"] }, "tells": {} }
    ]
@@ -2359,6 +2359,68 @@
     { "at": "2026-05-20T21:31:00Z", "places": { "home": ["might"] }, "tells": {} },
     { "at": "2026-05-20T21:41:00Z", "places": { "home": ["could"] }, "tells": {} },
     { "at": "2026-05-20T21:51:00Z", "places": { "home": ["would"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "a considerable flash flood warning told at 9 PM, and at 11 PM an emergency by its words only, as at San Antonio on July 4, 2025",
+   "messages": {
+    "considerable": {
+     "id": "sa1",
+     "references": [],
+     "sent": "2026-05-21T02:00:00Z",
+     "effective": "2026-05-21T02:00:00Z",
+     "expires": "2026-05-21T06:00:00Z",
+     "ends": "2026-05-21T06:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 21 at 1:00AM CDT",
+     "description": "Flash flooding is ongoing.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.FF.W.0060.260521T0200Z-260521T0600Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "by its words": {
+     "id": "sa2",
+     "references": [],
+     "sent": "2026-05-21T04:00:00Z",
+     "effective": "2026-05-21T04:00:00Z",
+     "expires": "2026-05-21T06:00:00Z",
+     "ends": "2026-05-21T06:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 21 at 1:00AM CDT",
+     "description": "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0060.000000T0000Z-260521T0600Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "again": {
+     "id": "sa3",
+     "references": [],
+     "sent": "2026-05-21T04:20:00Z",
+     "effective": "2026-05-21T04:20:00Z",
+     "expires": "2026-05-21T06:00:00Z",
+     "ends": "2026-05-21T06:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 21 at 1:00AM CDT",
+     "description": "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0060.000000T0000Z-260521T0600Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    }
+   },
+   "called": { "considerable": "Flash Flood Warning", "by its words": "Flash Flood Emergency" },
+   "checks": [
+    { "at": "2026-05-21T02:01:00Z", "places": { "home": ["considerable"] }, "tells": { "home": ["considerable"] } },
+    { "at": "2026-05-21T04:01:00Z", "places": { "home": ["by its words"] }, "tells": { "home": ["by its words"] } },
+    { "at": "2026-05-21T04:21:00Z", "places": { "home": ["again"] }, "tells": {} }
    ]
   }
  ]

@@ -197,6 +197,15 @@ describe("what a browser shows", () => {
     expect(d.screen()).toHaveLength(1);
   });
 
+  it("an emergency by its words only with a sound, as an update two hours later", async () => {
+    const d = device();
+    const flood = (action: string, minute: number, description: string) => d.from([warning(action, minute, 300, AROUND, "Flash Flood Warning", "FF.W.0066", { description, parameters: { flashFloodDamageThreat: ["CONSIDERABLE"] } })]);
+    expect(await d.push(flood("NEW", 0, "Flash flooding is ongoing.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Warning: Home/)]);
+    d.at(120);
+    expect(await d.push(flood("CON", 120, "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Emergency: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
   it("the real emergency with a sound after one that was only named, and once", async () => {
     const d = device();
     const flood = (action: string, minute: number, description: string, parameters = {}) => d.from([warning(action, minute, 300, AROUND, "Flash Flood Warning", "FF.W.0066", { description, parameters })]);

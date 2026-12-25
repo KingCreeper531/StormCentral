@@ -76,15 +76,15 @@ final class NightRules {
         props.put(AREA, new JSONObject().put("type", "Polygon").put("coordinates", new JSONArray().put(ring))).put(BARE, true);
     }
 
-    /** What to do about a warning it rings for: "tornado", "wind" or "flood". "" for one it doesn't ring for, like an emergency its text only names. */
+    /** What to do about a warning it rings for: "tornado", "wind" or "flood". "" for one it doesn't ring for. */
     static String kind(JSONObject props) {
         // Not for Canada's yet: ARCHITECTURE.md says what that waits for.
         if (CanadaText.is(props)) return "";
         String event = WarningRules.str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return "";
-        if ("Tornado Warning".equals(event) || WarningRules.tornadoDeclared(props)) return "tornado";
+        if ("Tornado Warning".equals(event) || WarningRules.tornadoEmergency(props)) return "tornado";
         if ("Extreme Wind Warning".equals(event)) return "wind";
-        return WarningRules.floodDeclared(props) ? "flood" : "";
+        return WarningRules.floodEmergency(props) ? "flood" : "";
     }
 
     /** The name it goes by, in English. */
@@ -93,7 +93,7 @@ final class NightRules {
             case "flood":
                 return "Flash Flood Emergency";
             case "tornado":
-                return WarningRules.tornadoDeclared(props) ? "Tornado Emergency" : "Tornado Warning";
+                return WarningRules.tornadoEmergency(props) ? "Tornado Emergency" : "Tornado Warning";
             default:
                 return WarningRules.str(props, "event");
         }
@@ -103,7 +103,8 @@ final class NightRules {
     static double level(JSONObject props, double lat, double lon) {
         String kind = kind(props);
         if (kind.isEmpty() || !inside(props.optJSONObject(AREA), lat, lon)) return NONE;
-        if (called(props).endsWith("Emergency")) return 3;
+        // One by its words only rings as well, and once more when it's declared.
+        if (called(props).endsWith("Emergency")) return WarningRules.declared(props, kind.equals("flood")) ? 3 : WarningRules.NAMED_ONLY;
         return WarningRules.dangerousSituation(props) ? 2 : WarningRules.is(props, "tornadoDetection", "OBSERVED") ? 1 : 0;
     }
 

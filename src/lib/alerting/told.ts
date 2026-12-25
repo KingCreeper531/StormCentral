@@ -47,8 +47,8 @@ export function floodLevel(a: Pick<WeatherAlert, "event" | "description">): 0 | 
 }
 
 /**
- * An emergency by its words only (`onlyNamed`), just below a declared one: when that comes, it's news again, with its
- * sound. So no wording, meant for another county or for later, can silence the real one.
+ * An emergency by its words only (`onlyNamed`): told as one, but just below a declared one. When that comes, it's news
+ * again, with its sound, so no wording that nobody has thought of can silence it.
  */
 export const NAMED_ONLY = 2.75;
 

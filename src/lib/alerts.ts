@@ -464,35 +464,41 @@ function hailTag(v: string | undefined): string | undefined {
 /** The wind tag as sent ("60 MPH", "34 knots"), unless it's zero. */
 const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined);
 
+/** Looked for first, in the text as sent: most have none of it, and the whole country's list is long. */
+const WORDS = /(?:torna[dg]o|flood|an|public)\s+(?:warning\s+)?emergenc|emergency\s+flooding/i;
+const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
+/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
+const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER IN THE) (?:FLASH )?$/;
+/** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
+const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\b/;
+/** A flash flood warning's own words for it, mostly where a dam fails. */
+const PLAIN_EMERGENCY = /\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\b/;
+/** How an office declares one, mostly with the tag. */
+const announced = (kind: string) => new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
+const ANNOUNCED = { tornado: announced("TORNADO"), flood: announced("FLASH FLOOD") };
+
 /**
- * Whether a text has a tornado or flash flood emergency. "declared": the NWS's tag says so, or the text or its headline
- * announces it: "...FLASH FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for", or in the middle of a
- * sentence, "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA." (Charleston, September 27, 2024, without the
- * tag). "named": only the words are there, "remains in effect for" another county, or a wording nobody has thought of.
- * Null: no word of it, or only of one that may still come ("may be issued"; one that "will remain" or "will continue" is there). WarningRules.java has the same for Android.
+ * Whether a warning is an emergency. "declared": the NWS's tag says so, or its text or headline announces it, "...FLASH
+ * FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for". "named": by its words all the same, for all of
+ * its area or a part, "remains in effect for areas along the Guadalupe River". Both are one, with the sound and the
+ * alarm at night. Only, a declared one is news again after one that was named (NAMED_ONLY in alerting/told.ts).
+ *
+ * Any mention counts but those that say it's over or not there yet: one too many is better than one too few. What it has
+ * to answer is in alerting/emergency-checks.json. WarningRules.java has the same for Android.
  */
 export type Emergency = "declared" | "named" | null;
-const EMERGENCIES = Object.fromEntries(
-  (["TORNADO", "FLASH FLOOD"] as const).map((kind) => [
-    kind,
-    {
-      // Looked for first, in the text as sent: most have none of it, and the whole country's list is long.
-      words: new RegExp(`${kind.replace(" ", "\\s+")}\\s+EMERGENCY`, "i"),
-      announced: new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`),
-      named: new RegExp(`${kind} EMERGENCY(?! (?:MAY|WILL(?! (?:REMAIN|CONTINUE|BE EXTENDED)\\b)|MIGHT|COULD|WOULD|TO FOLLOW)\\b)`),
-    },
-  ]),
-) as Record<"TORNADO" | "FLASH FLOOD", { words: RegExp; announced: RegExp; named: RegExp }>;
-/** The text is sent in lines of 69 letters, which can split any of the words looked for. */
-const inCapitals = (s = "") => s.toUpperCase().replace(/\s+/g, " ");
-
-export function emergencyIn(kind: "TORNADO" | "FLASH FLOOD", threat: string | undefined, description: string, headline?: string): Emergency {
-  const { words, announced, named } = EMERGENCIES[kind];
-  if (threat === "CATASTROPHIC") return "declared";
-  if (!words.test(description) && !words.test(headline ?? "")) return null;
-  const text = inCapitals(description);
-  if (announced.test(text) || announced.test(inCapitals(headline))) return "declared";
-  return named.test(text) ? "named" : null;
+export function emergencyIn(event: string, threat: { tornado?: string; flood?: string }, ...says: readonly (string | undefined)[]): { tornado: Emergency; flood: Emergency } {
+  const found: { tornado: Emergency; flood: Emergency } = { tornado: null, flood: null };
+  // The text is sent in lines of 69 letters: any of these can be split over two.
+  const texts = says.flatMap((words) => (words && WORDS.test(words) ? words.toUpperCase().replace(/\s+/g, " ") : []));
+  for (const s of texts) {
+    for (const m of s.matchAll(EMERGENCY)) {
+      if (!NOT_BEFORE.test(s.slice(0, m.index)) && !NOT_AFTER.test(s.slice(m.index + m[0].length))) found[m[1] === "FLOOD" ? "flood" : "tornado"] = "named";
+    }
+    if (/flood/i.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
+  }
+  for (const kind of ["tornado", "flood"] as const) if (threat[kind] === "CATASTROPHIC" || (found[kind] && texts.some((s) => ANNOUNCED[kind].test(s)))) found[kind] = "declared";
+  return found;
 }
 
 /** A warning's impact-based tags (damage threat, tornado detection), however they were sent. */
@@ -555,8 +561,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   const ffThreat = first(params, "flashFloodDamageThreat");
   const description = p.description ?? "";
   const nwsHeadline = first(params, "NWSheadline");
-  const tornado = emergencyIn("TORNADO", tornadoThreat, description, nwsHeadline);
-  const flood = emergencyIn("FLASH FLOOD", ffThreat, description, nwsHeadline);
+  const { tornado, flood } = emergencyIn(p.event, { tornado: tornadoThreat, flood: ffThreat }, description, nwsHeadline);
   const onlyNamed = [...(tornado === "named" ? ["TORNADO EMERGENCY"] : []), ...(flood === "named" ? ["FLASH FLOOD EMERGENCY"] : [])];
   const { tags, bonus } = impactTags({
     event: p.event,

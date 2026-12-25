@@ -26,9 +26,26 @@ public class WarningRulesTest {
     private static final long HOUR = 60 * MINUTE;
 
     private static JSONObject checks() throws IOException, JSONException {
+        return checks("warning-checks.json");
+    }
+
+    /** One of the files the page's own tests answer to as well. */
+    static JSONObject checks(String name) throws IOException, JSONException {
         File dir = new File("").getAbsoluteFile();
-        while (dir != null && !new File(dir, "src/lib/alerting/warning-checks.json").exists()) dir = dir.getParentFile();
-        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/warning-checks.json").toPath()), StandardCharsets.UTF_8));
+        while (dir != null && !new File(dir, "src/lib/alerting/" + name).exists()) dir = dir.getParentFile();
+        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/" + name).toPath()), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void readsFromTheWordsWhetherItsAnEmergency() throws Exception {
+        JSONArray texts = checks("emergency-checks.json").getJSONArray("texts");
+        for (int i = 0; i < texts.length(); i++) {
+            JSONObject t = texts.getJSONObject(i), parameters = new JSONObject();
+            if (t.has("NWSheadline")) parameters.put("NWSheadline", new JSONArray().put(t.getString("NWSheadline")));
+            JSONObject props = new JSONObject().put("event", t.getString("event")).put("description", t.optString("description")).put("parameters", parameters);
+            assertEquals(t.toString(), t.getString("is").equals("tornado"), WarningRules.tornadoEmergency(props));
+            assertEquals(t.toString(), t.getString("is").equals("flood"), WarningRules.floodEmergency(props));
+        }
     }
 
     /** The names of the messages told about at a place. As AlertsWorker does it: ask what's news, show it, note it. */
@@ -102,7 +119,7 @@ public class WarningRulesTest {
         for (String kind : new String[] {"TORNADO", "FLASH FLOOD"}) {
             String event = kind.equals("TORNADO") ? "Tornado Warning" : "Flash Flood Warning";
             String tag = kind.equals("TORNADO") ? "tornadoDamageThreat" : "flashFloodDamageThreat";
-            for (String says : new String[] {"A %s\nEMERGENCY may be issued.", "A %s emergency will be issued if breach is imminent.", "a %s emergency might come", "a %s emergency could be needed", "a %s emergency would follow", "may need a %s Emergency to\nfollow up", "Heavy rain."}) {
+            for (String says : new String[] {"A %s\nEMERGENCY may be issued.", "A %s emergency will be issued if breach is imminent.", "a %s emergency might be declared", "a %s emergency could be needed", "a %s emergency would follow", "may need a %s Emergency to\nfollow up", "Heavy rain."}) {
                 JSONObject props = new JSONObject().put("event", event).put("description", String.format(says, kind));
                 assertEquals(says, 0, WarningRules.dangerLevel(props), 0);
                 assertEquals(says, event, WarningText.event(props));
@@ -115,6 +132,8 @@ public class WarningRulesTest {
             for (String says : new String[] {"...%s EMERGENCY FOR ROSWELL...", "This is a %s\nEMERGENCY for Roswell", "At 605 PM EDT, %s EMERGENCY FOR SOUTH SHORE AREA."}) {
                 assertEquals(says, 3, WarningRules.dangerLevel(new JSONObject().put("event", event).put("description", says.replace("%s", kind))), 0);
             }
+            JSONObject over = new JSONObject().put("event", event).put("description", String.format("...%s EMERGENCY FOR HAYWOOD COUNTY HAS ENDED...", kind));
+            assertEquals(0, WarningRules.dangerLevel(over), 0);
             JSONObject headline = new JSONObject().put("event", event).put("description", "").put("parameters", new JSONObject().put("NWSheadline", new JSONArray().put(kind + " EMERGENCY FOR ROSWELL")));
             assertEquals(3, WarningRules.dangerLevel(headline), 0);
         }
