@@ -5,12 +5,12 @@ import { cells, DIRS, KMS, type Evidence } from "./likely";
 /**
  * NOAA's hourly short forecast (HRRR, 3 km) as a second opinion on weak echo: whether it rains around a place at the
  * minute the rain would reach the ground. It never draws anything, and it can't hide a stronger storm (rain.ts).
- * Its height of the 0 degree level tells where snow melts (melting.ts). Four fields of two hours are 7 MB, once an hour.
+ * Three rain fields of two hours are 2 MB, once an hour.
  */
 export const HRRR_BUCKET = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com";
 
-/** The fields, as the file's own index calls them: rain in kg/m2/s, echo in the column and 1 km up in dBZ, and in metres above the sea the highest place with 0 degrees: with freezing rain there are two, and snow melts under the upper one. */
-const FIELDS = { rain: "PRATE:surface", column: "REFC:entire atmosphere", low: "REFD:1000 m above ground", zero: "HGT:highest tropospheric freezing level" } as const;
+/** The three fields, as the file's own index calls them: rain in kg/m2/s, and echo in the column and 1 km up in dBZ. */
+const FIELDS = { rain: "PRATE:surface", column: "REFC:entire atmosphere", low: "REFD:1000 m above ground" } as const;
 type FieldName = keyof typeof FIELDS;
 
 /** A run is there after about an hour. */
@@ -41,12 +41,11 @@ const onGrid = (lat: number, lon: number) => {
 };
 const FIRST = onGrid(21.138123 * RAD, (237.280472 - 360) * RAD);
 
-/** The cell of a place given in radians, or -1 outside. `nearest`: the one at the edge for a place outside. */
-export function forecastCell(lat: number, lon: number, nearest = false): number {
+/** The cell of a place given in radians, or -1 outside. */
+export function forecastCell(lat: number, lon: number): number {
   const p = onGrid(lat, lon);
   const i = Math.round((p.x - FIRST.x) / STEP);
   const j = Math.round((p.y - FIRST.y) / STEP);
-  if (nearest) return Math.min(HEIGHT - 1, Math.max(0, j)) * WIDTH + Math.min(WIDTH - 1, Math.max(0, i));
   return i < 0 || j < 0 || i >= WIDTH || j >= HEIGHT ? -1 : j * WIDTH + i;
 }
 
@@ -88,9 +87,6 @@ export type Planes = Record<string, Uint8Array>;
 /** Millimetres an hour, dBZ and shares as one byte each. The trees only know these. */
 const byRate = (v: Float32Array) => Uint8Array.from(v, (x) => Math.min(254, Math.max(0, Math.round(20 * Math.log2(1 + 10 * Math.max(0, x))))));
 const byDbz = (v: Float32Array) => Uint8Array.from(v, (x) => Math.min(254, Math.max(0, Math.round((x + 10) * 3))));
-/** Steps of 25 m, and 255 where it isn't known. */
-const ZERO_STEP_KM = 0.025;
-const byHeight = (v: Float32Array) => Uint8Array.from(v, (m) => (m >= 0 && m < 20_000 ? Math.min(254, Math.round(m / 1000 / ZERO_STEP_KM)) : 255));
 const byShare = (v: Float32Array) => Uint8Array.from(v, (x) => Math.round(200 * x));
 
 /** `w`: how far between the first hour and the second. */
@@ -100,10 +96,6 @@ export function planesOf(first: (name: FieldName) => Float32Array, second: (name
     // One field after the other: each is 8 MB, several times over.
     const now = first(name);
     const either = second(name);
-    if (name === "zero") {
-      out.zero = byHeight(w < 0.5 ? now : either);
-      continue;
-    }
     const times = name === "rain" ? 3600 : 1;
     for (let i = 0; i < now.length; i++) {
       const [a, b] = [now[i]!, either[i]!];
@@ -131,15 +123,8 @@ export function askForecast(planes: Planes, lat: number, lon: number, ask: Uint8
       if (!ask[i]) continue;
       const d = (k + 0.5) / R_EARTH_KM;
       const la = Math.asin(sin1 * Math.cos(d) + cos1 * Math.sin(d) * cos);
-      const there = lon * RAD + Math.atan2(sin * Math.sin(d) * cos1, Math.cos(d) - sin1 * Math.sin(la));
-      const cell = forecastCell(la, there);
+      const cell = forecastCell(la, lon * RAD + Math.atan2(sin * Math.sin(d) * cos1, Math.cos(d) - sin1 * Math.sin(la)));
       if (cell >= 0) for (const n of names) into[n]![i] = planes[n]![cell]!;
-      // In km, for melting.ts; the trees don't ask for it. It changes little from place to place, so past the forecast's
-      // edge, over the sea off Florida and beyond, it's the last one inside.
-      if (planes.zero) {
-        const step = planes.zero[cell >= 0 ? cell : forecastCell(la, there, true)]!;
-        into.zero![i] = step === 255 ? NaN : step * ZERO_STEP_KM;
-      }
     }
   }
 }
@@ -173,7 +158,7 @@ export class Forecast {
     return b;
   }
 
-  /** The fields of one hour of a run, still packed, or null when they aren't there. */
+  /** The three fields of one hour of a run, still packed, or null when they aren't there. */
   private async hour(run: number, hour: number): Promise<Record<FieldName, Uint8Array> | null> {
     const d = new Date(run);
     const url = `${this.address}/hrrr.${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}/conus/hrrr.t${pad(d.getUTCHours())}z.wrfsfcf${pad(hour)}.grib2`;

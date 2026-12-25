@@ -173,29 +173,6 @@ function highest(v: Float32Array, size: string, out: Float32Array) {
   }
 }
 
-/** The strongest of a beam's mean echo within 4 km of each cell. */
-export function coreNear(mean: Float32Array): Float32Array {
-  const out = cells();
-  highest(mean, "4", out);
-  return out;
-}
-
-const AROUND_KM = 8;
-const seenAround = new Float32Array(9 * 9);
-/** Its middle value within 8 km of a cell, from at most 9 x 9 cells. Unlike the mean it isn't lower at an echo's edge. */
-export function middleAround(mean: Float32Array, i: number): number {
-  const a = Math.floor(i / KMS);
-  const k = i % KMS;
-  const wide = Math.max(1, Math.min(DIRS / 4, Math.round(AROUND_KM / (((k + 0.5) * Math.PI) / 180))));
-  const steps = Math.min(4, wide);
-  let n = 0;
-  for (let da = -steps; da <= steps; da++) {
-    const row = ((a + Math.round((da * wide) / steps) + DIRS) % DIRS) * KMS;
-    for (let dk = -AROUND_KM; dk <= AROUND_KM; dk += 2) if (k + dk >= 0 && k + dk < KMS) seenAround[n++] = mean[row + k + dk]!;
-  }
-  return seenAround.subarray(0, n).sort()[n >> 1]!;
-}
-
 /** Goes over every cell's gates (two radials, four gates) and tells their levels. */
 function gates(p: Level3Product, tell: (cell: number, level: number, middle: boolean) => void) {
   const at = azimuthIndex(p);

@@ -5,7 +5,6 @@ import { withoutFarms } from "./farms";
 import type { Planes } from "./forecast";
 import { CLASSES, levelOf, product, SCAN, TOPS, type Echo } from "./fixtures/level3";
 import { CELLS, echoOf, evidenceOf, KMS, likely, type Forest, type Look } from "./likely";
-import { goesOn, melts, withoutShine } from "./melting";
 import { cutJudged } from "./pack";
 import { judge, PER_KM, QUARTERS, type Model } from "./rain";
 import { evenOut } from "./smooth";
@@ -166,68 +165,6 @@ describe("a radar that shows the ground", () => {
     expect(at(judged(look(debris, debris, alike(0.6))).dbz, 90, 60)).toBe(55);
     // Nobody asked for the correlation, or it didn't come.
     expect(at(judged(look(hills, hills)).dbz, 90, 60)).toBe(48);
-  });
-});
-
-describe("the melting layer", () => {
-  it("is where the beam is a little under the 0 degree level, the drops look mixed and nothing is tall", () => {
-    expect(melts(-0.5, 0.94, 19)).toBe(1);
-    // Rain under it, snow over it, and nobody knows.
-    expect(melts(-2, 0.94, 19)).toBe(0);
-    expect(melts(1, 0.94, 19)).toBe(0);
-    expect(melts(NaN, 0.94, 19)).toBe(0);
-    // A tall storm is one at any height.
-    expect(melts(-0.5, 0.94, 36)).toBe(0);
-    expect(melts(-0.5, 0.94, 36, 45)).toBe(0);
-    // Not under high clouds with little snow above it.
-    expect(melts(-0.5, 0.94, 36, 23)).toBe(1);
-    expect(melts(-0.5, 0.94, 36, 32)).toBeCloseTo(0.5);
-    expect(melts(-0.5, 0.99, 24)).toBeCloseTo(0.35);
-    expect(melts(-0.5, 0.99, 15)).toBeCloseTo(0.85);
-  });
-  it("isn't a low storm, whose core stands out in the next beam as well", () => {
-    // Greenville-Spartanburg on December 10, 2026: a tornado under a top of 18,000 ft.
-    expect(goesOn(53, 24, 0.51)).toBe(1);
-    expect(goesOn(38, 24, 0.51)).toBe(1);
-    // Snow over the layer, even for miles; and the next beam in the layer too.
-    expect(goesOn(34, 30, 1)).toBe(0);
-    expect(goesOn(45, 41, -0.5)).toBe(0);
-    expect(goesOn(20, 3, 1)).toBe(0);
-    const zero: Planes = { ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(1.5 / 0.025) };
-    const low = { alike: { ...product(SCAN, () => 140), table: new Float32Array(256).fill(0.94) }, tops: product(TOPS, () => 20) };
-    const core = (dbz: number, around: number, size: number): Echo => (az, km) => levelOf(near(az, km, 90, 90, size) ? dbz : around);
-    const shown = (scan: Echo, above: Echo) => at(((j) => withoutShine(Float32Array.from(j.dbz), j))(judged(look(scan, above, low), table(), model(always, always), zero)), 90, 90);
-    expect(shown(core(52, 25, 4), core(45, 15, 4))).toBe(52);
-    expect(shown(core(52, 40, 4), core(26, 24, 4))).toBeLessThan(46);
-    // Hail and debris, whatever is above.
-    expect(shown(core(62, 40, 4), core(26, 24, 4))).toBe(62);
-  });
-  it("shines less, and nothing else changes", () => {
-    // The lowest beam is about 1 km up at 90 km: 0 degrees at 1.5 km, and 5 km up in the other forecast.
-    const zero = (km: number): Planes => ({ ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(km / 0.025) });
-    const top = (kft: number) => ({ alike: { ...product(SCAN, () => 140), table: new Float32Array(256).fill(0.94) }, tops: product(TOPS, () => kft + 2) });
-    const shine = (planes: Planes | null, kft: number, dbz: number) => {
-      const j = judged(look(() => levelOf(dbz), null, top(kft)), table(), model(always, always), planes);
-      return at(withoutShine(Float32Array.from(j.dbz), j), 90, 90);
-    };
-    expect(shine(zero(1.5), 19, 45)).toBeCloseTo(39, 0);
-    expect(shine(zero(1.5), 19, 30)).toBeCloseTo(27.9, 0);
-    expect(shine(zero(1.5), 19, 24)).toBe(24);
-    expect(shine(zero(1.5), 19, 10)).toBe(10);
-    expect(shine(zero(1.5), 45, 45)).toBe(45);
-    expect(shine(zero(5), 19, 45)).toBe(45);
-    expect(shine(zero(0), 19, 45)).toBe(45);
-    expect(shine(null, 19, 45)).toBe(45);
-    // High clouds: with a storm in the next beam it stays, with a little snow there it's the layer, and without that beam nobody knows.
-    const high = (above: Echo | null) => at(((j) => withoutShine(Float32Array.from(j.dbz), j))(judged(look(() => levelOf(45), above, top(33)), table(), model(always, always), zero(1.5))), 90, 90);
-    expect([high(() => levelOf(44)), high(null), high(() => 0)]).toEqual([45, 45, 45]);
-    expect(high(() => levelOf(22))).toBeCloseTo(39, 0);
-    // Past the forecast's edge, southwest of Cuba, the level is the one at the edge.
-    const far = { ...look(() => levelOf(45), null, top(19)) };
-    const j = judged({ ...far, scan: { ...far.scan, lat: 19, lon: -85 } }, table(), model(always, always), zero(1.5));
-    expect(at(withoutShine(Float32Array.from(j.dbz), j), 90, 90)).toBeCloseTo(39, 0);
-    // Nobody knows: 255.
-    expect(shine({ ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(255) }, 19, 45)).toBe(45);
   });
 });
 
