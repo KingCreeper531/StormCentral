@@ -93,13 +93,35 @@ public class AlertReaderTest {
             f.put("geometry", outline.equals("null") ? JSONObject.NULL : new JSONObject(outline));
             JSONObject props = AlertReader.read(f);
             assertFalse(outline, props.has(NightRules.AREA));
-            props.put(NightRules.AREA, NightRules.around(props, LAT, LON));
+            NightRules.placeAt(props, LAT, LON);
             assertTrue(outline, NightRules.level(props, LAT, LON) >= 0);
             // Only there.
             assertTrue(outline, NightRules.level(props, 36, LON) < 0);
         }
         JSONObject winter = AlertReader.read(message(file, new JSONObject().put("event", "Winter Storm Warning")));
-        assertNull(NightRules.around(winter, LAT, LON));
+        winter.remove(NightRules.AREA);
+        NightRules.placeAt(winter, LAT, LON);
+        assertFalse(winter.has(NightRules.AREA));
+    }
+
+    /** The alarm's own words say why it rings there; with its outline they're as ever. */
+    @Test
+    public void saysWhyItRingsWithoutAnOutline() throws Exception {
+        JSONObject file = checks();
+        JSONObject home = new JSONObject().put("id", "home").put("name", "Norman").put("lat", LAT).put("lon", LON);
+        for (boolean bare : new boolean[] {true, false}) {
+            JSONObject f = message(file, new JSONObject());
+            if (bare) f.put("geometry", JSONObject.NULL);
+            JSONObject props = AlertReader.read(f);
+            if (bare) NightRules.placeAt(props, LAT, LON);
+            List<JSONObject> listed = Collections.singletonList(props);
+            for (boolean es : new boolean[] {false, true}) {
+                List<JSONObject> due = NightRules.due(new JSONObject(), WarningRules.newsFor(new JSONObject(), new JSONObject(), listed, "home", NOW), listed, new JSONObject(), "home", Collections.singletonList(home), false, es, NOW, 0);
+                assertEquals(1, due.size());
+                String says = NightRules.text(NightRules.parts(new JSONArray(due), 0, es, false));
+                assertEquals(says, bare, says.contains(es ? "Para tu condado; no se indica la zona exacta." : "For your county; the exact area isn't given."));
+            }
+        }
     }
 
     /** Real messages as they come are read as they are. */
