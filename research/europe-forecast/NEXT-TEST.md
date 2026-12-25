@@ -100,3 +100,34 @@ python research/europe-forecast/next-test/fetch_previous.py /work 2026-12-26 202
 | `research/europe-forecast/next-test/mix.ts` | `868e8d938508cd1fc4a8ad24de00e0cc9f886f75f9f76d0186d62a05cd12343d` |
 | `src/lib/eu-mix.ts` | `b7ad1185d371f2366d570dfa372f9d5529c6cbb88d3dda56b85342819ae5f2d7` |
 | `src/lib/us-mix.ts` | `0657d52238d5318d15c72bdda940e967836240e9963d08d252f792ba926d4a14` |
+
+## A third count, for information only
+
+Written on 25 December 2026, before the first day of the test. **It decides nothing.** Whether the mix goes on follows from the first two counts as they are written above. If they disagree, the mix stays off, whatever this one says.
+
+**Why:** the first count gives both sides the runs of 00 and 12 UTC. The live service, against which the second one reckons, had newer ones. This one gives both sides what is newest, as in the app, and so shows how much of a difference between the first two comes from fresher runs.
+
+**How** (`next-test/third_count.py`; the frozen program does the reckoning, with two things put in its place):
+
+- **Moments:** 06, 12 and 18 UTC on every day, instead of eight hours after the runs of 00 and 12 UTC.
+- **Where a value comes from:** for each model and each hour, the newest run that has that hour and was there at that moment. A run was there from the time Open-Meteo's own note about it (`created_at` in its `meta.json`) says. Runs up to 40 hours old are looked at, so hours already over come from the newest run that began before them, for best match and for the three models alike.
+- **Best match** is put together from these by the same switching between models as in the first count.
+- **From AWS only.** No call to Open-Meteo.
+- Everything else is the first count's: places, days, leads, what is measured, what counts as missing, error, range. "Now" is the moment itself.
+
+```
+python research/europe-forecast/next-test/third_count.py /work fetch 2026-12-26 2027-01-22
+MIX_JS=/work/mix.mjs python research/europe-forecast/next-test/third_count.py /work score 2026-12-26 2027-01-22
+```
+
+It is run once, after the first two have been judged. It checks by SHA-256 that `next_test.py` beside it is the frozen one.
+
+**What it can't show:** the live service may take in a run some minutes earlier or later than its note says, and may join runs differently.
+
+**What I expect, before counting:**
+
+- The mix is better, but by less than in the first count, because best match's short-range models start every three hours and the mix's three every three to six.
+- Most of the difference shows today and tomorrow: highs for tomorrow 3 to 10 % better, days 3 to 5 about 8 to 16 %.
+- Lows for tomorrow 5 to 12 % better, days 3 to 5 about 8 to 15 %.
+- If the gain is about as large as in the first count, fresher runs aren't the reason for the poorer first look against the live service (`APP-VERSION.md`), and the rebuilt best match has to be looked at again.
+- If it is close to nothing on days 2 to 5, the first count flatters the mix, and it shouldn't be used to argue for switching it on.
