@@ -9,13 +9,14 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { daylight } from "@/lib/weather/daylight";
 import { isLittle } from "@/lib/weather/rain-to-come";
 import { oneStop } from "@/lib/weather/say-time";
-import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
+import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, thunderIn, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
-import { PAD } from "../opening/parts";
+import { PAD, wordFits } from "../opening/parts";
 import { LiveHere } from "../shell/live-here";
 import { NeedsPlacePart } from "../shell/needs-place-part";
 import { useExampleTitle } from "../shell/place-header";
@@ -23,9 +24,8 @@ import { Doubt } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
-import { OutsideLine } from "./outside-when-needed";
+import { OutsideLine, RiskLine } from "./outside-when-needed";
 import { useSnow, useSnowText } from "./snow-text";
-import { daylight } from "./sun-moon-panel";
 
 interface Props {
   f: Forecast;
@@ -136,6 +136,9 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
 /** The font size at which this many digits fit beside the icon: "54°" as large as pictured, "-12°" a little smaller. The icon takes `icon` rem, with large text at most `cqi` percent of the width. */
 const fit = (text: string, rem: number, icon: number, cqi: number) => `min(${rem}rem, calc((100cqi - min(${icon}rem, ${cqi}cqi)) / ${(text.replace("°", "").length * 0.585 + 0.4).toFixed(2)} / var(--wide, 1)))`;
 
+/** The size at which the heading's longest word fills the line, with large text on a small phone; a time with its zone is one word. In an `@container`. */
+const longest = (text: string) => ({ "--word": wordFits(text.replace(/[\u00a0\u202f]/g, "_")) }) as React.CSSProperties;
+
 /** Each sentence starts on a line of its own when it fits on one. */
 const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.) /).map((x, i) => (
   <span key={i} className="inline-block pr-[0.25em]">
@@ -174,12 +177,15 @@ export function QuietHero({ f, now, className }: Props) {
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
         {c.feelsLike == null ? (heading || say.noDry) && sky : heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
-      {(example || heading || !say.noDry) && <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
-        {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
-      </h1>}
+      {(example || heading || !say.noDry) && <div className="@container">
+        <h1 className="mt-0.5 mb-3 text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>
+          {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
+        </h1>
+      </div>}
       {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       {example && <NeedsPlacePart className="-mt-1.5 mb-3" />}
       {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
+      <RiskLine f={f} at={thunderIn(heading, f, say)} now={now} today className="mb-3" />
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
@@ -217,11 +223,14 @@ export function QuietWords({ f, now, className }: Props) {
   if (!heading && !example) return null;
   return (
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
-      <h1 className="text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
-        {example ?? <Sentences>{heading!}</Sentences>}
-      </h1>
+      <div className="@container">
+        <h1 className="text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading!)}>
+          {example ?? <Sentences>{heading!}</Sentences>}
+        </h1>
+      </div>
       {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       {example && <NeedsPlacePart className="mt-1.5" />}
+      <RiskLine f={f} at={thunderIn(heading, f, say)} now={now} today className="mt-2" />
     </div>
   );
 }
@@ -274,6 +283,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
             <p>
               <b className="block text-[0.9375rem] leading-5 font-semibold text-ink">{title}</b>
               {detail && <span className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2">{detail}</span>}
+              {Icon === Umbrella && <RiskLine f={f} at={rain?.thunder} now={now} today={false} className="block text-[0.84375rem] leading-[1.0625rem] text-ink-2" />}
             </p>
           </li>
         ))}
@@ -287,7 +297,8 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
 export function RainLine({ f, now, className }: Props) {
   const t = useT();
   const say = useSay(now);
-  const text = nextRain(f, say)?.line ?? rainHeading(f, say)?.title ?? t("No data on rain for the next 3 hours");
+  const next = nextRain(f, say);
+  const text = next?.line ?? rainHeading(f, say)?.title ?? t("No data on rain for the next 3 hours");
   const cut = text.indexOf(". ") + 1;
   return (
     <section aria-label={t("Rain in the next 3 hours")} className={cn("flex min-h-11 items-center gap-2.5 text-[0.90625rem] leading-5", className)}>
@@ -295,6 +306,7 @@ export function RainLine({ f, now, className }: Props) {
       <p className={cut ? "text-ink-2" : "font-semibold text-ink"}>
         {cut > 0 && <b className="font-semibold text-ink">{text.slice(0, cut)}</b>}
         {text.slice(cut)}
+        <RiskLine f={f} at={next?.thunder} now={now} today={false} />
       </p>
     </section>
   );

@@ -10,7 +10,7 @@
  * chance of rain. Runs in the Android background runner too.
  */
 import type { Forecast } from "./api/forecast-shape";
-import { withDayChances } from "./day-chance";
+import { isStorm, withDayChances } from "./day-chance";
 
 type Series = (number | null)[];
 
@@ -331,13 +331,13 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
   // The wind higher up is the best match's alone: never less than what blows at the ground.
   for (const key of ["wind80", "wind120", "wind180"] as const) hourly[key] = h[key].map((v, i) => (has[i] && isNum(v) && isNum(hourly.wind10[i]) ? Math.max(v, hourly.wind10[i]!) : v));
 
-  // Icons go with the chance: nothing falls at 10%, and at 70% it isn't just the sky.
+  // Icons go with the chance: nothing falls at 10%, and at 70% it isn't just the sky. Thunder keeps its own (`isStorm`).
   hourly.code = hourly.code.map((code, i) => {
     const chance = has[i] ? hourly.precipProb[i] : null;
     if (!isNum(chance)) return code;
     if (rainy[i] && isWet(h.code[i] ?? null)) return h.code[i]!;
     if (isIce(h.code[i]) && chance >= SLIGHT) return h.code[i]!;
-    if (isWet(code) && chance < SLIGHT) return skyOf(h.cloud[i] ?? null);
+    if (isWet(code) && !isStorm(code) && chance < SLIGHT) return skyOf(h.cloud[i] ?? null);
     if (!isWet(code) && chance >= SURE) return wetCode(hourly.precip[i] ?? null, hourly.snowfall[i] ?? null, hourly.temp[i] ?? null);
     return code;
   });
@@ -382,8 +382,10 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
     const wet = codes.filter(isWet);
     const dry = codes.filter((x) => !isWet(x));
     const ice = codes.filter(isIce);
+    const storms = codes.filter(isStorm);
     if (!isNum(chance)) f.daily.code[k] = own;
     else if (ice.length && chance >= SLIGHT) f.daily.code[k] = Math.max(...ice);
+    else if (storms.length && chance < SLIGHT) f.daily.code[k] = Math.max(...storms);
     else if (chance < SLIGHT) f.daily.code[k] = isWet(own) ? (dry.length ? Math.max(...dry) : 3) : own;
     else if (chance >= SURE && !isWet(own)) {
       const most = falls.reduce((a, b) => ((hourly.precipProb[b] ?? 0) > (hourly.precipProb[a] ?? 0) ? b : a), falls[0]!);
