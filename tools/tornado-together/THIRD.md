@@ -44,3 +44,9 @@ Shown beside it, deciding nothing: how many places have no answer from the voice
 | made from the tornado list itself (it cheats, to see that a real gain is noticed) | +153 | +97 to +215 | a lead |
 
 The voice comes as a parquet file with `row` and `chance`, for the rows in `counted/places-for-a-third-voice.parquet`. If a voice has learned on some of the 232 days, those days and 3 days on both sides are left out for both lines.
+
+## If a voice wins the line's place
+
+Written 2026-12-25, 11:36 UTC, before a chance of any real voice was seen, so that nobody has to decide it afterwards. The 307 days then need a list of places for the voice, made the same way as the one for the 232 days: **every row where the frozen line of today (`version-2-line.json`) or one of the two paths has a chance of 0.02 or more.** Nothing else is added or left out. It is made only once the reserve is released, and by the same program for all 307 days.
+
+**What is looked at until version 2 is counted:** no warnings, reports or radar of 2023 to 2025 outside the 232 days, for no purpose, work on the app included. An example of a past storm comes from before 2023.
