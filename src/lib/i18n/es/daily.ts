@@ -49,7 +49,7 @@ export const DAILY: Record<string, string> = {
   "High today {high}, low {low}": "Máxima hoy {high}, mínima {low}",
   "Forecast in words": "Pronóstico en palabras",
   "NWS Pago Pago, written {time}": "NWS Pago Pago, escrito {time}",
-  "It's more than a day old: a newer one hasn't come.": "Tiene más de un día: no ha llegado uno más nuevo.",
+  "It was meant until {time}, and a newer one hasn't come.": "Valía hasta {time} y no ha llegado uno más nuevo.",
   "Low {temp}": "Mínima {temp}",
   "High {temp}": "Máxima {temp}",
   "Wind {speed} {dir}, gusts {gust}": "Viento {speed} {dir}, ráfagas {gust}",
