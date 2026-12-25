@@ -220,7 +220,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
   const abroad = !archived && local.data?.covered === false;
   const nobody = abroad && !warnedByCanada(loc, warningZone);
-  const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS;
+  const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.data.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
   const asked = archived || (!nobody && allAsked(reach, canadaKnown));
   // For "all": Canada's storms (and what it warns of in red) with the US's, where Canada is in reach.
   const canada = useMemo(() => (reach.canada && !archived ? { storms: canadaWarnings(canadian, liveNow), known: canadaKnown } : null), [reach.canada, archived, canadian, liveNow, canadaKnown]);

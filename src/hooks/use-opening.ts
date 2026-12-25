@@ -180,14 +180,17 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     ];
   }, [around, here, latest, place, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, own, now, unknown]);
 
+  // While our server can't load it, its answers keep coming with what we had.
+  const theirList = inCanada ? canadaList : hazards;
+  const theirAt = trueTime(theirList.data?.kept?.[inCanada ? "eccc" : "dwd"] ?? theirList.dataUpdatedAt);
   const canada = useMemo(() => {
     if (!inCanada) return undefined;
-    const { data, dataUpdatedAt } = canadaList;
     // Kept from before, late or left out, or with one that can't be read: it can't say there's none.
-    if (!data || data.failed.length || data.unsure || now - trueTime(dataUpdatedAt) > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
+    const { data } = canadaList;
+    if (!data || data.failed.length || data.unsure || now - theirAt > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
     // At the edge of a warned area, whose outline is rounded off: not for us to say.
     return data.alerts.some((a) => a.geometry && distanceToGeometryKm(a.geometry, place) < EDGE_KM) ? "unknown" : "none";
-  }, [inCanada, canadaList, now, place]);
+  }, [inCanada, canadaList, theirAt, now, place]);
 
   const checkedAt = trueTime(knownAt(local));
   const old = useListOld(local, now);
@@ -195,10 +198,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const nationalAt = national.data ? trueTime(knownAt(national)) : 0;
   // Not from the archive that stands in for it, which may lack one; nor with a warning in it that nobody can read, or whose place it doesn't say.
   const country = useMemo(() => ({ at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from && !national.data?.unread && !national.data?.noOutline?.length }), [nationalAt, nationalOld, national.data]);
-  // While our server can't load it, its answers keep coming with what we had.
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
-  const theirList = inCanada ? canadaList : hazards;
-  const theirAt = trueTime(theirList.data?.kept?.[inCanada ? "eccc" : "dwd"] ?? theirList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(

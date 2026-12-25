@@ -94,3 +94,14 @@ it("says beside an alert of Canada's that another may be missing, when its list 
   expect(await list([tornado], true, 12)).toMatchObject({ kind: "red", stale: expect.stringMatching(/12 min ago/) as string, notice: null });
   expect(await list([], true)).toMatchObject({ noWarnings: null, notice: { title: "Check Environment Canada", detail: expect.stringMatching(/^We can't tell you/) as string } });
 });
+
+it("doesn't say 'none, checked just now' of a list that our server read some minutes ago", async () => {
+  const none = async (readMin: number, min: number) => {
+    client.setQueryData(qk.localAlerts(TORONTO), { alerts: [], updated: "", covered: false });
+    client.setQueryData(["hazards", "eccc"], { alerts: [], updated: "", failed: [], kept: { eccc: NOW - readMin * MIN } }, { updatedAt: NOW - min * MIN });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Page))));
+    return seen.model!.opening.notice;
+  };
+  expect(await none(8, 0)).toMatchObject({ title: "Environment Canada lists no warnings for Toronto", detail: expect.stringMatching(/checked 8 min ago/) as string });
+  expect((await none(11, 2))!.title).toBe("Check Environment Canada");
+});

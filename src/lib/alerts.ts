@@ -648,18 +648,21 @@ const KEEP_MS = 15 * 60_000;
 /** One without an end that can be read (it's empty then) stays this long at most, and Germany's. */
 const KEEP_GRAVE_MS = 60 * 60_000;
 /**
- * One of Canada's or Germany's to take cover for: a tornado, or the worst color they have. Not of the US: the country's
- * own list says when those are over, and has rules of its own for when it can't be had.
+ * Whether one from a list this old still stands while its service can't be reached. Longer than the rest: Canada's and
+ * Germany's to take cover for, a tornado or the worst color they have. Not the US's: the country's own list says when
+ * those are over, and has rules of its own for when it can't be had.
  */
-const isGrave = (a: WeatherAlert) => (a.source === "eccc" || a.source === "dwd") && a.category === "warning" && (a.severity === "Extreme" || a.event === "Tornado Warning");
-/** Whether one from a list this old still stands while its service can't be reached. */
-const staysKept = (a: WeatherAlert, age: number) => age < KEEP_MS || (isGrave(a) && (age < KEEP_GRAVE_MS || (a.source !== "dwd" && !!(a.ends || a.expires))));
+const staysKept = (a: WeatherAlert, age: number) => {
+  const canada = a.source === "eccc";
+  const grave = (canada || a.source === "dwd") && a.category === "warning" && (a.severity === "Extreme" || a.event === "Tornado Warning");
+  return age < (!grave ? KEEP_MS : canada && (a.ends || a.expires) ? Infinity : KEEP_GRAVE_MS);
+};
 
 /**
  * An answer with a source missing would wipe that source's watches and
  * advisories off the map: keep the ones from the last answer (`before`, loaded
- * at `loadedAt`) that haven't ended, for a while, and those to take cover for until their own end (`staysKept`): with no word from
- * there, that such a warning is gone is the worse mistake. `kept` says how old they are. When the answer says which
+ * at `loadedAt`) that haven't ended, for a while, and those to take cover for longer (`staysKept`): with no word from there,
+ * that such a warning is gone is the worse mistake. `kept` says how old they are. When the answer says which
  * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
  * When a list of the server's is old itself (`read`), it counts as kept since then.
  */
@@ -687,7 +690,7 @@ export function keepFailedSources(next: HazardsResponse, before: HazardsResponse
     failed: lacking && !lacking.size ? next.failed.filter((s) => s !== "nws") : next.failed,
     kept,
     // What it may have lacked it still lacks.
-    ...(before.unsure && { unsure: true as const }),
+    unsure: before.unsure,
     ...(missing && { missing }),
   };
 }
@@ -710,7 +713,7 @@ export function sameHazards(before: unknown, next: unknown): HazardsResponse {
       return b && (a === b || JSON.stringify(a) === JSON.stringify(b)) ? b : a;
     });
   }
-  const said = ({ failed, missing, asOf, kept, part, unsure }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part, unsure]);
+  const said = ({ failed, missing, kept, part, unsure }: HazardsResponse) => JSON.stringify([failed, missing, kept, part, unsure]);
   if (alerts.length !== old.alerts.length || !alerts.every((a, i) => a === old.alerts[i])) return { ...now, alerts };
   // The same alerts in a later answer: which one it was counts for telling an older one (newestHazards).
   return said(old) === said(now) && old.made?.run === now.made?.run && old.made?.n === now.made?.n ? old : { ...now, alerts: old.alerts };
