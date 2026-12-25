@@ -127,7 +127,7 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
   if (!both || (kind !== "tornado" && kind !== "flashFlood")) return "";
   const event =
     kind === "tornado"
-      ? both.flood.tags.includes("FLASH FLOOD EMERGENCY") ? "Flash Flood Emergency" : "Flash Flood Warning"
+      ? both.flood.tags.includes("FLASH FLOOD EMERGENCY") ? "Flash Flood Emergency" : warningKind(both.flood) === "surge" ? "Storm Surge Warning" : "Flash Flood Warning"
       : both.tornado.tags.includes("TORNADO EMERGENCY") ? "Tornado Emergency" : "Tornado Warning";
   return `${translate(lang, "{event} also in effect.", { event: eventName(lang, event) })} ${translate(lang, kind === "tornado" ? BOTH_ADVICE.tornadoShort : BOTH_ADVICE.floodShort)}`;
 }

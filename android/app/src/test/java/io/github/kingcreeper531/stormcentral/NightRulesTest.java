@@ -492,6 +492,10 @@ public class NightRulesTest {
         // A flash flood warning comes, whether or not the person wants to be told about those.
         night.check(NOW + 2 * MINUTE, NOW + 2 * MINUTE, tornado("CON", ends), flood("NEW", ends));
         assertFalse(night.text(NOW).contains(basement));
+        // Nor where the sea comes in.
+        Night coast = new Night();
+        coast.check(NOW, NOW, tornado("NEW", ends), new JSONObject().put("event", "Storm Surge Warning").put("sent", "2026-05-19T01:00:00-05:00").put("expires", ends));
+        assertTrue(coast.text(NOW).contains("lowest floor that stays dry"));
         assertEquals(1, night.rang);
         // Only an older list knows of one.
         night = new Night();

@@ -448,6 +448,11 @@ public class WarningRulesTest {
         assertTrue(WarningText.body(tornado, both, now, false, false).contains("Flash Flood Emergency also in effect. "));
         flood.put("event", "Flash Flood Watch");
         assertFalse(WarningText.body(tornado, both, now, false, false).contains("also in effect"));
+        // The sea coming in is water too. The surge's own notification has its own advice: to leave.
+        flood.put("event", "Storm Surge Warning").remove("parameters");
+        assertTrue(WarningText.body(tornado, both, now, false, false).contains("Storm Surge Warning also in effect. Lowest floor that stays dry, away from windows."));
+        assertTrue(WarningText.body(tornado, both, now, true, false).contains("También vigente: Aviso de marejada ciclónica. Piso más bajo que siga seco, lejos de ventanas."));
+        assertFalse(WarningText.body(flood, both, now, false, false).contains("also in effect"));
     }
 
     /** What became of the warnings told about, for the notifications that are still showing. */

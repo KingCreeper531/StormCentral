@@ -75,17 +75,21 @@ final class WarningText {
         boolean other = false;
         boolean emergency = false;
         boolean tornado = danger.equals("tornado");
+        boolean surge = false;
         for (JSONObject o : all) {
+            surge |= tornado && on(o, now) && WarningRules.surge(o);
             if (!on(o, now) || !WarningRules.danger(o).equals(tornado ? "flood" : "tornado")) continue;
             other = true;
             emergency |= tornado ? WarningRules.floodEmergency(o) : WarningRules.tornadoEmergency(o);
         }
-        if (!other) return "";
+        if (!other && !surge) return "";
+        // The flash flood warning is named first where there are both.
+        surge &= !other;
         if (es) {
-            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundaciones repentinas" : "tornado");
+            String name = (emergency ? "Emergencia de " : "Aviso de ") + (surge ? "marejada ciclónica" : tornado ? "inundaciones repentinas" : "tornado");
             return "También vigente: " + name + ". " + (tornado ? "Piso más bajo que siga seco, lejos de ventanas. " : "Refúgiate en el piso más bajo que siga seco. ");
         }
-        String name = (tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
+        String name = (surge ? "Storm Surge " : tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
         return name + " also in effect. " + (tornado ? "Lowest floor that stays dry, away from windows. " : "Shelter on the lowest floor that stays dry. ");
     }
 

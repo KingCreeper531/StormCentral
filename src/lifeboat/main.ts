@@ -5,7 +5,7 @@ import type { WeatherAlert } from "../lib/api/types";
 import { trueNow } from "../lib/feeds/true-time";
 import { addWords, translator } from "../lib/i18n/core";
 import { US_STATES } from "../lib/us-states";
-import { actionFor, BOTH_ADVICE, bothDangers, creditLine, inEnglish, isFlashFlooding, shortInstruction, slabLevel, stepsFor, warningKind } from "../lib/warning-advice";
+import { actionFor, BOTH_ADVICE, bothDangers, creditLine, inEnglish, isFlooding, shortInstruction, slabLevel, stepsFor, warningKind } from "../lib/warning-advice";
 import { untilIn } from "../lib/weather/view";
 import { AGAIN_MS, ask, countiesUrl, COUNTY, EVERY_MS, floodMeans, groups, isDue, isSpot, nameOf, NotCovered, radarPicture, ROUGH_M, untilOf, wordOf, type Answer, type Where } from "./ask";
 
@@ -104,7 +104,7 @@ const note = (kind: string, title: string, ...lines: string[]) => el("div", { cl
 function show() {
   const word = wordOf(answer, failed, Date.now(), abroad);
   const alerts = answer ? answer.alerts : [];
-  const flooding = isFlashFlooding(alerts);
+  const flooding = isFlooding(alerts);
   // (Those that ended since stay until the next list, as in the app: hidden too soon is worse.)
   const { slabs, warnings, others } = groups(alerts);
   const name = placeName();
