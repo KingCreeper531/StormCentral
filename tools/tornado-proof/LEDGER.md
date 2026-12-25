@@ -51,6 +51,7 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 ## Code read for leaks
 | When (UTC) | Branch and commit | Result |
 |---|---|---|
+| 2026-12-25 01:57 | tornado-ai-2, abc8e29c: the hand-over of idea 6 (`tools/tornado-ai/both-places`, not frozen), run here from the raw files | **Passed.** On its three free days all 11,924 rows are the same as the builder's. On the 40 days drawn by lot (341 tornadoes), each day by its own fold's model, at the strong level 0.25: 121 right of 334 marks, in the counted table 121 of 324; at the weaker one 140 of 451 and 142 of 448. 97 of 100 scores within 0.03. So the numbers counted for idea 6 are those of the program that is handed over. The code is net-line's, read and checked before, but for the second reading place and the trees; those were read, no leak found. 46 minutes for 40 days on 4 cores |
 | 2026-12-24 22:57 | tornado-so-far, 61f2aaae | No leak found: files count from their real upload, reports from the time their product was sent, rules were pushed before their results. The no is sound; more than about 15 extra right marks from debris are unlikely. Its regression lacked `n_wide` and `n_chip` (8 right marks), which is why the comparison without debris counts more |
 | 2026-12-24 22:45 | tornado-ai-2, bb141730: the hand-over of net-line (`tools/tornado-ai/net-line`, prepared, not frozen), run here from the raw files | **Nothing found.** On its three free days all 11,541 rows are the same, score and place, as the builder's. For 60 scans the last ray and the upload times, read with a reader of my own, are the same to the second. None of 10,346 rows uses a look before it could have been there. One more small look ahead like `eligible`: a radar counts as working when its next volume comes within 20 minutes (`scan.py`, `day_jobs`); harmless for the same reason |
 | 2026-12-24 22:15 | tornado-when, 4daee2e5 | No leak found: the shift is learned in folds, 3 days clear, and both versions rank by the same chance. Rule and bar were pushed a minute before the count. Its base came out as in my own count (286) |
@@ -161,7 +162,7 @@ Asked by the parent session. The 280 newer days, 1,080 tornadoes; explains only.
 
 ### What goes to the exam (2026-12-25 00:52 UTC)
 **Decided by the parent session: idea 6, as the only model, for both levels,** under conditions written down before the freeze:
-1. My run from the raw files passes first.
+1. My run from the raw files passes first. *Done, 2026-12-25 01:57 UTC: passed.*
 2. The level by the rule in GAIN.md, once, on the open days; not moved after the freeze.
 3. The record says that it was the best of twelve and that 367 to 343 right marks isn't a proven gain. The block judges it against ProbTor and the fixed limits, not against net-line.
 4. The newest open months stand as a group of their own beside the result. The block's 104 days of 2026 all have ProbSevere's version 3.
@@ -180,4 +181,3 @@ The join's count comes before all of this.
 The last row shows nothing either way.
 
 `ONE-PAGE.md` says all this for a forecaster, `record.py` writes every mark and every tornado with what became of it. tornado-volume makes no count on the 280 days (decided by the parent session); its idea is finished.
-
