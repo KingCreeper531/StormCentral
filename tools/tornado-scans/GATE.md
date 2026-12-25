@@ -110,3 +110,9 @@ Its gate scans are read here without knowing the outcome, and scored with its ne
 - **That doesn't contradict the no above.** Here the published network's inner layer was asked, learned from on 128 days. There a network of its own learned from the pictures of 663 days, around the place where the tornado usually is, and only for tornadoes still to come. The gate here said that the knowledge isn't in that inner layer; it couldn't say that it isn't in the scans.
 - It says nothing yet about marks. That is the second step of that session.
 - **Half of the 280 days read for its second step (2026-12-25, 02:25 to 03:02 UTC),** with the keeper's yes and the parent session's go: 7,452 scans of 84 days, 2 not usable, scored blind (`scores-280b.parquet`). No outcome was looked at. This isn't the one count named above; that stays unused.
+
+## How it ended (2026-12-25, 03:05 UTC)
+- **`tornado-ahead`'s rehearsal didn't pass** (its `SECOND.md`, d16e776b): with its network's score 196 right marks at 2.7 a day on the 140 days, idea 6 alone 199 (99.5% range of the difference -14 to 6). The 280 days stayed shut; `scores-280b.parquet` is marked "never used". I read the count and its code: no mistake found.
+- **Why its gate passed all the same:** its network tells storms apart where path 1 gives less than 0.15, and marks begin at 0.42. Doubling a small chance doesn't make a mark.
+- **So for this session:** two of ten tries, both no. The one count on the 280 days was never used. No further reading of the scans is planned here.
+- **For whoever goes on:** a gate that asks for pairs with the same chance should also ask at the chances where marks begin.
