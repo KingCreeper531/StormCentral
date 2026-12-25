@@ -43,6 +43,9 @@ jobs:
           sudo mkdir -p /etc/stormcentral
           printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
           echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
+      - name: Ubuntu's daily updates have just been
+        # The machine's image is weeks old, so they'd start as soon as setup.sh switches their timers on, beside everything below.
+        run: sudo mkdir -p /var/lib/systemd/timers && sudo touch /var/lib/systemd/timers/stamp-apt-daily.timer /var/lib/systemd/timers/stamp-apt-daily-upgrade.timer
       - name: Install the web app with vps/setup.sh
         # The runner's own Node goes first: a new server has none.
         run: |
@@ -122,9 +125,12 @@ jobs:
           curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
       - name: Settings that Caddy doesn't take leave the app and Caddy as they are
         run: |
-          # Ubuntu's own updates can hold the installer up for minutes, and by then the timer would have built main and
-          # restarted the app: that's not what is looked at here.
-          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          # Nothing else may restart the app meanwhile: not our timer with a new main, and not Ubuntu's updates, after which
+          # needrestart does it. (These also keep the installer waiting for minutes.)
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service apt-daily.timer apt-daily-upgrade.timer
+          for _ in $(seq 180); do
+            case "$(systemctl is-active apt-daily.service apt-daily-upgrade.service)" in *activating*) sleep 5 ;; *) break ;; esac
+          done
           before=$(sudo md5sum /etc/caddy/Caddyfile)
           pid=$(systemctl show -p MainPID --value stormcentral-app)
           refused() { # refused "What it says" (what is wrong is in setup.env)
