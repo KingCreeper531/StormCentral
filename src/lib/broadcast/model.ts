@@ -11,8 +11,8 @@ import type { Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
 import type { ProductFamily } from "../radar/products";
 import { fullPlaceName } from "../us-states";
-import { timePrefsVersion } from "../clock";
-import { fmtIn } from "../weather/view";
+import { deviceZone, timePrefsVersion } from "../clock";
+import { fmtIn, shortZone } from "../weather/view";
 import { airAdvice, type AirAdvice } from "./advice";
 import { BROADCAST_EVENTS, type BroadcastEvent } from "./warnings";
 import { AIR, airColors, airKind, inkOn, KINDS, readable, stationPlate, type KindColors, type Plate } from "./kinds";
@@ -114,7 +114,7 @@ export function airClock(now: number, zone: string | undefined, t: Translator, y
   const zoned = format(zone, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }, t.locale).formatToParts(now);
   return {
     time: airTime(now, zone, t),
-    zone: zoned.find((p) => p.type === "timeZoneName")?.value ?? "",
+    zone: shortZone(zoned.find((p) => p.type === "timeZoneName")?.value ?? "", zone ?? deviceZone()),
     date: format(zone, { weekday: "short", month: "short", day: "numeric", ...(year && { year: "numeric" }) }, t.locale).format(now),
   };
 }
@@ -207,7 +207,7 @@ export interface AirInput {
   station: { name: string; tagline: string; accent: string; /** Its picture as a data: URL; without one the app's icon. */ logo?: string | null };
   parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
   look: BroadcastLook;
-  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean; /** Canada's radars are in it (NOAA's mosaic has them). */ canada?: boolean } | null;
+  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean; /** No radar reaches there. */ none?: boolean; /** Canada's radars are in it (NOAA's mosaic has them). */ canada?: boolean } | null;
   /** The warnings in effect (broadcastWarnings). */
   warnings: readonly WeatherAlert[];
   state: WarningsState;
@@ -515,7 +515,7 @@ export function airModel(i: AirInput): AirModel {
     // On its own only when there are no warnings to take turns with.
     message: message && !ticker && look.tickerQuiet ? message : null,
     radar: i.radar && {
-      label: frame ? frameLabel(frame, i) : i.radar.failed ? t("Radar unavailable") : t("Loading radar"),
+      label: frame ? frameLabel(frame, i) : i.radar.none ? t("No radar here") : i.radar.failed ? t("Radar unavailable") : t("Loading radar"),
       age: frame ? ageText(frame.time, i.now, t) : "",
       labels: i.radar.frames.map((f) => frameLabel(f, i)),
       ages: i.radar.frames.map((f) => ageText(f.time, i.now, t)),

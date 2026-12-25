@@ -5,7 +5,7 @@ import { translator } from "../i18n";
 import "../i18n/all";
 import { KINDS } from "./kinds";
 import { cleanLook, DEFAULT_LOOK } from "./look";
-import { ageText, airModel, leftText, quietWords, runs, type AirInput } from "./model";
+import { ageText, airClock, airModel, leftText, quietWords, runs, type AirInput } from "./model";
 
 const en = translator("en");
 const es = translator("es");
@@ -234,6 +234,7 @@ describe("what the picture says", () => {
     const ahead = airModel(input({ radar: { ...radar, frame: { time: Date.parse("2019-05-17T23:30:00Z"), kind: "forecast" } } }));
     expect([ahead.live, ahead.radar!.label, ahead.radar!.age]).toEqual([{ word: "LIVE", on: false }, "Forecast 6:30 PM", "In 50 min"]);
     expect(airModel(input({ radar: { ...radar, frame: null } })).radar!.label).toBe("Loading radar");
+    expect(airModel(input({ radar: { ...radar, frame: null, failed: true, none: true } })).radar!.label).toBe("No radar here");
     expect(airModel(input({ radar: { ...radar, frame: null, failed: true } })).radar!.label).toBe("Radar unavailable");
     expect(airModel(input({ radar: null })).radar).toBeNull();
     expect(words(airModel(quiet({ scene: true, place: "Wide view", nearby: { warnings: 0, other: null, all: false, covered: true } })).place!.status)).toBe("No U.S. storm warnings in view");
@@ -338,4 +339,9 @@ it("a hurricane warning has no end on the air, in the lead or the ticker", () =>
     expect(ticks[0]!.texts.at(-1)).toBe(end);
     expect(texts(ticks).join()).not.toMatch(/6:00/);
   }
+});
+
+it("names the zones of Guam, Saipan and Samoa as people there do", () => {
+  const zone = (z: string) => airClock(NOW, z, en).zone;
+  expect(["Pacific/Guam", "Pacific/Saipan", "Pacific/Pago_Pago", "America/Puerto_Rico"].map(zone)).toEqual(["ChST", "ChST", "SST", "AST"]);
 });

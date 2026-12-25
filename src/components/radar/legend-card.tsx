@@ -120,7 +120,7 @@ const SWITCH: readonly { family: ProductFamily; name: string; what: string }[] =
  */
 export const ProductSwitch = memo(function ProductSwitch({ product, archived, onChange, className }: { product: RadarData["product"]; archived: boolean; onChange: RadarData["setRadar"]; className?: string }) {
   const t = useT();
-  const { family, isSite, productSite, available } = product;
+  const { family, isSite, productSite, farOff, unseen, available } = product;
   const has = familiesAvailable(available);
   const items = family === "hc" ? [...SWITCH, { family: "hc" as const, name: "Type", what: "What it is" }] : SWITCH;
   return (
@@ -130,10 +130,10 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
         const srv = x.family === "velocity" && family === "srv";
         const on = x.family === family || srv;
         const moves = !isSite && x.family !== "reflectivity";
-        const can = x.family === "reflectivity" || (!archived && has.includes(x.family));
+        const can = x.family === "reflectivity" || (!archived && !(farOff && x.family === "velocity") && has.includes(x.family));
         const site = t("{site} radar alone", { site: productSite.icao });
         // This page's radar pictures come ready-made, in reflectivity and velocity; Professional mode opens the radars' own files.
-        const why = can ? null : archived ? t("Not in the archive") : x.family === "velocity" ? t("Not from {site}", { site: productSite.icao }) : t("In Pro mode");
+        const why = can ? null : archived ? t("Not in the archive") : x.family === "velocity" && farOff ? t(unseen ? "No radar here" : "Not here") : x.family === "velocity" ? t("Not from {site}", { site: productSite.icao }) : t("In Pro mode");
         return (
           <button
             key={x.family}
@@ -303,7 +303,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
             </p>
           )}
           {!data.archived && !familiesAvailable(product.available).includes("cc") && <p className="mt-0.5">{t("Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.")}</p>}
-          {!product.isSite && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
+          {!product.isSite && !product.farOff && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
         </div>
         <ul className="space-y-2 border-t border-line pt-3">
           <Sign mark={<span className="h-3 w-6 rounded-[2px] border-2 border-ink" />}>{t("Solid outline: an official warning")}</Sign>

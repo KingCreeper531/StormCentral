@@ -25,6 +25,7 @@ export const OPENING: Record<string, string> = {
   "flooding along the shore": "inundación en la costa",
   flooding: "inundación",
   "very strong wind on the water": "viento muy fuerte en el agua",
+  "a typhoon": "un tifón",
   "a hurricane": "un huracán",
   "a tropical storm": "una tormenta tropical",
   "a sudden burst of heavy snow": "una nevada repentina e intensa",
