@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
+import vm from "node:vm";
+import { transformSync } from "esbuild";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import checks from "../src/lib/alerting/reader-checks.json";
 import { readAlerts, type RawAlertFeature } from "../src/lib/alerts";
@@ -66,6 +68,17 @@ describe("the lifeboat page", () => {
     }
     // First of all: before the code that needs it.
     expect(readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/main.ts"), "utf8").match(/^import .*$/m)![0]).toBe('import "./old-phones";');
+  });
+
+  it("brings along the rest of what phones before 2019 lack", () => {
+    expect(made.html).not.toMatch(/\bglobalThis\b/);
+    const code = transformSync(readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/old-phones.ts"), "utf8"), { loader: "ts", format: "iife", target: "es2018" }).code;
+    const use = `JSON.stringify([Object.fromEntries([["a", 1], ["b", [2]]]), [[1], [2, [3]], 4].flat(), [1, 2].flatMap((n, i) => (n > 1 ? [n, [i]] : []))])`;
+    const old = vm.createContext({});
+    vm.runInContext("delete Object.fromEntries; delete Array.prototype.flat; delete Array.prototype.flatMap;", old);
+    expect(() => vm.runInContext(use, old)).toThrow();
+    vm.runInContext(code, old);
+    expect(vm.runInContext(use, old)).toBe(vm.runInNewContext(use));
   });
 
   it("has Spanish for all it says", () => {
