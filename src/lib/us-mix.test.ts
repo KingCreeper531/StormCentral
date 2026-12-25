@@ -135,6 +135,13 @@ describe("the National Blend mixed into the best match", () => {
     expect(m.daily.precipSum[0]).toBe(4);
     expect(m.daily.code.slice(0, 2)).toEqual([63, 2]);
     agrees(m);
+    // Its thunder stays in them, for the day too.
+    const storm = mixUs(base, forecast({ chance: (h) => (h === 11 || h === 12 ? 70 : 0), code: (h) => (h === 11 || h === 12 ? 95 : 2), dayCode: 95 }));
+    expect([storm.hourly.code[11], storm.hourly.code[12], storm.daily.code[0]]).toEqual([95, 95, 95]);
+    // Ten hours of rain at 18% and one of snow: a day of rain.
+    const small = mixUs(forecast(), forecast({ chance: (h) => (h > 26 && h < 38 ? 18 : 0), mm: () => 0.2, code: (h) => (h > 26 && h < 37 ? 61 : h === 37 ? 73 : 2), dayCode: 73 }));
+    expect(small.daily.precipProbMax[1]).toBeGreaterThanOrEqual(20);
+    expect([small.hourly.code[30], small.daily.code[1]]).toEqual([1, 61]);
     // Where the Blend sees hardly a chance it's right far more often: dry, and no rain icon.
     const dry = mixUs(base, forecast({ chance: () => 10, code: () => 2, dayCode: 2 }));
     expect([dry.hourly.precip[11], dry.hourly.code[11]]).toEqual([0, 2]);
