@@ -31,18 +31,33 @@ The learned files aren't in here. `config.json` names them with their SHA-256; t
 
 The smallest version is path 1 alone, the two lowest tilts, one process. ProbTor is written beside each storm, but counts from NOAA's archive.
 
+## Does it say what path 1 says? (2026-12-25, 00:10 UTC)
+Whole days replayed as if live with path 1's own learned files (tornado-tables, `storms/models/`), against the rows its whole-day script (`../tornado-ai/net-line/marks.py`) made with the same files:
+
+| Day | Rows of path 1 inside the day | Live | Final chance the same to 0.001 | Largest difference |
+|---|---|---|---|---|
+| 2023-03-31, the biggest of its 140 days | 10,346 | 10,346 | 99.6 of 100 | 0.225 |
+| 2023-07-08, a middle one | 1,151 | 1,151 | 100 | 0.000 |
+| 2023-01-26, a quiet one | 0 | 0 | | |
+
+- The biggest day was replayed in two parts, from 12 to 21 and from 21 to 12 UTC. 40 rows differ, 12 of them in the first hour of the second part. The other 28 aren't explained.
+- The first replay was worse (84 of 100 on the biggest day): the loop chose some radars by where a storm would be by now, not by where it was at the scan, and it used scans that had begun long before the storm was worth a look. It now follows path 1's rule, with what was known by then. On the middle day 136 of 137 scans are the same; the last one lies at the day's edge.
+- Hours without a rotating storm stopped the first version. Fixed, with a test.
+- Path 1's file has 44 rows more, all of them outside the 24 hours.
+- The older shared table (`net`) differs from both for about a third of the looks. Path 1 says that it picked its scans with other tables; not checked here.
+
 ## What it takes
-Measured on replays with stand-in models (the network's real shape with random numbers, so the time and the memory count, the marks don't), one process with one thread of arithmetic, on this machine:
+Whole days, one process with one thread of arithmetic, on this machine:
 
-| | 2025-04-02, 20:30 to 23 UTC, the biggest of the 420 days | 2023-12-23, 19:30 to 3 UTC, a quiet day |
-|---|---|---|
-| Scans looked at, storms in them | 328, 852 | 191, 339 |
-| Broken scans | 0 | 0 |
-| Seconds for each ProbSevere file (one every 2 minutes), fetching included | 8.5, at most 17.3 | 1.5, at most 7.7 |
-| Peak memory, loop and decoder | 654 + 494 MB | 562 + 341 MB |
-| Over the line | 1.95 GB in 2.5 hours | 1.17 GB in 7.5 hours |
+| | 2023-03-31, the biggest | 2023-07-08, a middle one | 2023-01-26, a quiet one |
+|---|---|---|---|
+| Scans looked at, storms in them (first replay) | 1,161, 2,920 | 148, 221 | 0 |
+| Broken scans | 0 | 0 | 0 |
+| Seconds for each ProbSevere file (one every 2 minutes), fetching included | 3.6, at most 17.1 | 0.9, at most 6.6 | 0.1, at most 0.6 |
+| Peak memory, loop and decoder | 760 + 508 MB | 717 + 369 MB | 373 + 36 MB |
+| Over the line, without the storm lists and the lists of files | 7.3 GB | 1.35 GB | 0.01 GB |
 
-So one core is enough, and about 1.2 GB of memory at the very most. The lists of files that a live run asks for aren't in there. The first 5.6 MB of every scan are read; stopping when both tilts are there would save part of that.
+So one core is enough, and about 1.3 GB of memory. 2025-04-02 is bigger than all of these: 2 GB in its 2.5 busiest hours.
 
 **The window against the whole-day tables** (`same.py`): the same rows on all three days. 2023-12-23: no difference. 2023-01-22: 4 of 1,557 rows differ in one column. 2025-04-02: up to 60 of about 4,000 in a few columns; that check pairs some storms twice, so part of it may not be real.
 
@@ -73,6 +88,5 @@ So the lock alone isn't the proof. If someone lifted it, the chain, the outside 
 3. Is the server's key refused when it tries to change the lock?
 
 ## Not known yet
-- Whether a replay gives path 1's own chances: that needs its learned files (`compare.py`).
 - How late Iowa State's storm lists come in real life. Tests assume 7.5 minutes; live, a list counts from when it was read.
 - The live stores haven't been tried on real weather, because every day they hold is closed.
