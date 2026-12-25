@@ -1,0 +1,16 @@
+135 gauges, 129 counted
+minor 107 gauges
+  missed, over 30 m away             by area 9.8 [7 to 15]; mean of gauges 12.0 [8 to 16]; middle 4.9; over 25: 16 of 100 gauges (105)
+  missed, any distance               by area 21.8 [16 to 29]; mean of gauges 29.5 [24 to 36]; middle 23.9; over 25: 48 of 100 gauges (105)
+  too much, over 30 m away           by area 50.6 [26 to 71]; mean of gauges 24.9 [19 to 31]; middle 17.2; over 25: 35 of 100 gauges (106)
+  too much, any distance             by area 64.0 [43 to 80]; mean of gauges 51.4 [45 to 57]; middle 51.9; over 25: 82 of 100 gauges (106)
+moderate 126 gauges
+  missed, over 30 m away             by area 9.2 [6 to 13]; mean of gauges 8.2 [6 to 11]; middle 3.2; over 25: 9 of 100 gauges (125)
+  missed, any distance               by area 16.2 [12 to 22]; mean of gauges 19.7 [15 to 25]; middle 13.0; over 25: 29 of 100 gauges (125)
+  too much, over 30 m away           by area 30.3 [15 to 49]; mean of gauges 18.6 [14 to 23]; middle 12.1; over 25: 26 of 100 gauges (125)
+  too much, any distance             by area 39.9 [26 to 57]; mean of gauges 34.5 [29 to 40]; middle 29.1; over 25: 58 of 100 gauges (125)
+major 129 gauges
+  missed, over 30 m away             by area 8.1 [5 to 13]; mean of gauges 6.8 [5 to 9]; middle 2.6; over 25: 5 of 100 gauges (128)
+  missed, any distance               by area 13.6 [10 to 19]; mean of gauges 15.5 [12 to 19]; middle 9.8; over 25: 22 of 100 gauges (128)
+  too much, over 30 m away           by area 23.0 [12 to 37]; mean of gauges 15.8 [12 to 20]; middle 9.5; over 25: 17 of 100 gauges (128)
+  too much, any distance             by area 30.2 [19 to 44]; mean of gauges 27.1 [22 to 32]; middle 21.0; over 25: 43 of 100 gauges (128)

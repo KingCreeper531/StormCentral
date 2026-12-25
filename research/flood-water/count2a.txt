@@ -1,0 +1,11 @@
+31 pairs of gauge and flood; {'counted': 16, 'higher than any outline': 12, 'no crest listed': 3}
+automatic, all 16 gauges, 12 floods
+  missed, over 30 m away         by area 34 [19 to 48]; mean of gauges 30 [13 to 48]; middle 23; over 25: 7 of 16
+  too much, over 30 m away       by area 5 [0 to 15]; mean of gauges 5 [1 to 11]; middle 1; over 25: 0 of 16
+automatic, without Harvey and Monroe 12 gauges, 10 floods
+  missed, over 30 m away         by area 24 [15 to 39]; mean of gauges 23 [8 to 41]; middle 18; over 25: 4 of 12
+  too much, over 30 m away       by area 10 [1 to 17]; mean of gauges 6 [1 to 13]; middle 1; over 25: 0 of 12
+and without the two whose stretch ends inside the 3 miles (seen on the maps afterwards) 10 gauges, 8 floods
+  missed, over 30 m away         by area 24 [13 to 45]; mean of gauges 23 [5 to 45]; middle 18; over 25: 3 of 10
+  too much, over 30 m away       by area 7 [0 to 11]; mean of gauges 5 [0 to 12]; middle 1; over 25: 0 of 10
+where there is an engineers' picture: [('bmbp1', '2011_TropicalStormLee', 'missed 40 automatic, 36 engineers'), ('mlul1', '2016_Mar_LA_Flood', 'missed 86 automatic, 93 engineers')]
