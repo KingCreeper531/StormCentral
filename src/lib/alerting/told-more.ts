@@ -1,10 +1,11 @@
 /** What only the notification checks need of what was told (./told). */
 import { isPast } from "../feeds/true-time";
 import type { WeatherAlert } from "../api/types";
-import { KEEP_MS, type Told, dangerLevel, isOver, namesOf, above, type Spots, type Missing } from "./told";
+import { KEEP_MS, type Told, dangerLevel, HOLD_MS, isOver, namesOf, above, LISTED_TO_THE_END, type Spots, type Missing } from "./told";
 
-/** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
+/** Never with an end of their own (NEVER_ENDS). Missing before the last message has run out, one was taken back; after that the next bulletin is only late. */
+const TAKEN_BACK = /^\d+\.\w{4}\.(?:HU|TY|TR|SS)\.[WA]\./;
+const listedStill = (event: string, ends: number, now: number) => LISTED_TO_THE_END.test(event) || (TAKEN_BACK.test(event) && !isPast(ends - HOLD_MS, now));
 
 /**
  * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
@@ -20,17 +21,11 @@ export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: st
       const event = k.slice(0, -here.length);
       const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
       const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event)) return [];
+      if (!its.length && !isPast(told.ends[k]!, now) && !listedStill(event, told.ends[k]!, now)) return [];
       return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null, gone: !its.length && !isPast(told.ends[k]!, now) }];
     });
 }
 export const spotTold = (spots: Spots, event: string, place: string, here: string) => spots[`${event}@${place}`] ?? here;
-
-/** Whether the notification is another place's by now: the spot was saved, told about under the same id, and `place` has moved on (`here`). */
-export const isAnothers = (spots: Spots, event: string, place: string, here: string) => {
-  const spot = spotTold(spots, event, place, here);
-  return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
-};
 const GAP_MS = 60_000;
 
 /**

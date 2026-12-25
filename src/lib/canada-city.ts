@@ -188,11 +188,11 @@ export function parseCity(page: CityPage, place: CityPlace, fetchedAt: number): 
     rh: none(),
     dewPoint: none(),
     feelsLike: each((h) => numberOf(h.windChill) ?? numberOf(h.humidex)),
-    // Our hours hold the chance of the hour that ends then.
+    // Our hours hold the chance and the weather of the hour that ends then: ice at 80% isn't to stand beside the dry hour's 0%.
     precipProb: each((h) => numberOf(h.lop), 1),
     precip: none(),
     snowfall: none(),
-    code: each((h) => codeOf(h.iconCode?.value, h.condition?.en)),
+    code: each((h) => codeOf(h.iconCode?.value, h.condition?.en), 1),
     pressureMsl: none(),
     surfacePressure: none(),
     cloud: none(),
@@ -235,9 +235,10 @@ export function parseCity(page: CityPage, place: CityPlace, fetchedAt: number): 
     daily.tMax[d] = said?.high != null || d === 0 ? Math.max(...values([], [said?.high]), ...temps) : null;
     // A night can be warmer than the day after it: the day itself is the low then.
     daily.tMin[d] = said?.low != null || d === 0 ? Math.min(...values([], [said?.low, daily.tMax[d]]), ...temps) : null;
-    const codes = values(hourly.code);
+    const ended = time.flatMap((t, i) => (t > start && t <= next ? [i] : []));
+    const codes = ended.map((i) => hourly.code[i]).filter((v) => v != null);
     daily.code[d] = said?.code ?? (codes.length ? Math.max(...codes) : null);
-    const over = time.flatMap((t, i) => (t > start && t <= next ? [hourly.precipProb[i]] : [])).filter((v): v is number => v != null);
+    const over = ended.map((i) => hourly.precipProb[i]).filter((v) => v != null);
     daily.precipProbMax[d] = d === 0 && over.length ? Math.max(...over) : (said?.chance ?? null);
     const sun = sunCrossings(new Date(start * 1000), (next - start) / HOUR, lat, lon, HORIZON);
     const rise = sun.find((c) => c.rising)?.time.getTime();
@@ -276,7 +277,8 @@ export function parseCity(page: CityPage, place: CityPlace, fetchedAt: number): 
     windGust: wind ? windOf(wind.gust) : windOf(hour.wind?.gust),
   };
   put("temp", temp);
-  put("code", current.code);
+  // Its weather stands at its end.
+  if (at + 1 < time.length) hourly.code[at + 1] ??= current.code;
   put("rh", current.rh);
   put("dewPoint", fresh ? numberOf(seen?.dewpoint) : null);
   put("feelsLike", current.feelsLike);

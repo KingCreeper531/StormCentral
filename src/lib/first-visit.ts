@@ -3,6 +3,7 @@
  * place nobody chose (DEFAULT_LOCATION), so the first screen asks once, over
  * that weather (components/shell/place-question). Pure.
  */
+import { isSameSpot, type Spot } from "@/lib/same-spot";
 import type { AppLocation } from "@/store/app-store";
 
 /** They named the place themselves, now or on an earlier visit. */
@@ -13,7 +14,7 @@ export const isExample = (l: Pick<AppLocation, "source">) => l.source === "defau
 
 /** What somebody has switched on and saved, as far as it's about the place on screen (store/alerts-store). */
 export interface Watching {
-  places: readonly { lat: number; lon: number }[];
+  places: readonly Spot[];
   settings: { enabled: boolean; watchCurrent: boolean };
 }
 
@@ -21,8 +22,8 @@ export interface Watching {
  * The place the app starts with is somebody's own after all: they saved it, and never had to look for it. Neither
  * closing the question nor having notifications on says where somebody lives.
  */
-export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon">, { places }: Pick<Watching, "places">) =>
-  isExample(l) && places.some((p) => Math.abs(p.lat - l.lat) < 0.01 && Math.abs(p.lon - l.lon) < 0.01);
+export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon" | "country">, { places }: Pick<Watching, "places">) =>
+  isExample(l) && places.some((p) => isSameSpot(p, l));
 
 /**
  * Whether somebody had the example's warnings sent when a version that says it's an example first read their settings:

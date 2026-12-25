@@ -21,6 +21,7 @@ import { desktopBridge } from "@/lib/native/desktop";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
+import { isSameSpot } from "@/lib/same-spot";
 import { agoInText, timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS, type UnitPrefs } from "@/lib/weather/units";
@@ -45,6 +46,7 @@ import { NeedsPlace, useExampleWatched, useWatchesNowhere } from "../shell/needs
 import { usePlaceName } from "../shell/place-header";
 import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
+import { notifyMe } from "./notify-me";
 import { FastWarnings } from "./fast-warnings";
 import { NightAlarm } from "./night-alarm";
 
@@ -63,11 +65,11 @@ type Permission = NotificationPermission | "unsupported" | "unknown";
 function useWatching() {
   const settings = useAlertsStore((s) => s.settings);
   const saved = useAlertsStore((s) => s.places);
-  const { lat, lon, source } = useAppStore((s) => s.location);
+  const { lat, lon, country, source } = useAppStore((s) => s.location);
   const watched = useExampleWatched();
   const example = isExample({ source }) && !watched;
   const name = usePlaceName();
-  const all = { settings, places: example ? saved : [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
+  const all = { settings, places: example ? saved : [{ id: CURRENT_PLACE_ID, name, lat, lon, country }, ...saved] };
   return { here: { name, lat, lon }, example, saved, watched: watchedPlaces(all), home: homePlace(all) };
 }
 
@@ -244,7 +246,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
 
   // The switch always follows the tap; if permission is refused, the line under it says so.
   const setEnabled = (on: boolean) => {
-    setSettings({ enabled: on });
+    notifyMe(on);
     if (on && perm !== "granted") void request();
   };
   const test = async () => {
@@ -599,10 +601,10 @@ function PlacesPanel() {
   const results = useQuery({ queryKey: ["place-search", term, near], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
   const full = places.length >= MAX_PLACES;
   useOutlineHere(); // a border town is known once it's there
-  const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
+  const savedHere = places.some((p) => isSameSpot(p, location));
   // What the search found, else what was just done.
   const matches = term.length < 2 || !results.data ? null : results.data.length ? t.plural(results.data.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
-  const add = (e: React.MouseEvent, p: { name: string; lat: number; lon: number }) => {
+  const add = (e: React.MouseEvent, p: Omit<SavedPlace, "id">) => {
     const saved = addPlace(p);
     if (!saved) return;
     setDone(t("{name} is saved", { name: saved.name }));
@@ -622,7 +624,7 @@ function PlacesPanel() {
       title={t("Saved places")}
       subtitle={t("Up to {n} places", { n: MAX_PLACES })}
       action={
-        <Button size="sm" variant="ghost" onClick={(e) => add(e, { name: location.name, lat: location.lat, lon: location.lon })} disabled={full || savedHere}>
+        <Button size="sm" variant="ghost" onClick={(e) => add(e, { name: location.name, lat: location.lat, lon: location.lon, country: location.country })} disabled={full || savedHere}>
           <Plus className="size-4" aria-hidden />
           {savedHere ? t("Saved") : t("Save current")}
         </Button>
@@ -641,7 +643,7 @@ function PlacesPanel() {
               <button
                 type="button"
                 className="min-w-0 flex-1 truncate text-left text-sm text-ink hover:underline"
-                onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" })}
+                onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" })}
                 title={t("Show this place")}
               >
                 {p.name}
@@ -690,7 +692,7 @@ function PlacesPanel() {
                       type="button"
                       className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
                       onClick={(e) => {
-                        add(e, { name, lat: r.lat, lon: r.lon });
+                        add(e, { name, lat: r.lat, lon: r.lon, country: r.countryCode });
                         setQ("");
                       }}
                     >

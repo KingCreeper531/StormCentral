@@ -30,6 +30,7 @@ import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
+import { withDayChances } from "@/lib/day-chance";
 import { storedForecast } from "@/lib/stored-forecast";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
@@ -83,7 +84,7 @@ export function useWatchConfig(): WatchConfig | null {
     // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
     const example = isExample(location);
     const usesCurrent = (!example || exampleWatched) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
-    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(example && { example }) }, ...places] : places;
+    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(location.country && { country: location.country }), ...(example && { example }) }, ...places] : places;
     return {
       settings,
       // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
@@ -103,10 +104,14 @@ export function useWatchConfig(): WatchConfig | null {
   }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
+/** The forecast with its days as Daily has them now, also when it came without the code that works them out (lib/api/open-meteo). */
+const withDaysNow = <F extends Forecast>(f: F): F => withDayChances(f, null, trueNow());
+
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
   const now = trueNow();
-  const f = qc.getQueryData<Forecast>(qk.forecast(loc)) ?? null;
+  const loaded = qc.getQueryData<Forecast>(qk.forecast(loc));
+  const f = loaded ? withDaysNow(loaded) : null;
   const local = knownAlerts(qc, loc).here;
   const climate = qc.getQueryData<ClimateResponse>(qk.climate(loc)) ?? null;
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
@@ -118,7 +123,7 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
 function loadedForecast(qc: QueryClient, loc: AppLocation) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, f, trueNow()) : null;
+  return f ? storedForecast(loc, withDaysNow(f), trueNow()) : null;
 }
 
 /** Each place's list of warnings, and when it got here. */
@@ -144,7 +149,7 @@ export const pageIO: EngineIO = {
     return data.alerts;
   },
   // As the page loads it, so a briefing says the same high as the page.
-  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
+  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
   kvGet: (key) => {
     try {
@@ -162,7 +167,7 @@ export const pageIO: EngineIO = {
   },
   notify: (n) => showWebNotification(n),
   turn: (tell) => toldHere(pageIO, tell),
-  replace: (id, n, place) => replaceWebNotification(id, n, ownTime(listAt(place))),
+  replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime(listAt(place)) : Infinity),
   listAt,
 };
 

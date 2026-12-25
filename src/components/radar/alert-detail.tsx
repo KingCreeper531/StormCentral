@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { withoutCodes } from "@/lib/alert-text";
 import { firstWords } from "@/lib/alert-first-words";
+import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
@@ -148,7 +149,7 @@ export function AlertDetail({
   const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
   // A replay's warning is over by now, whatever its own moment says.
   const today = useNow();
-  const over = Date.parse(a.ends ?? a.expires) < today;
+  const over = endsAt(a) < today;
   const past = over ? keyOfAlert(a) : null;
   const event = eventName(t.lang, a.event);
   const gust = windMs(a.hazards.maxWind);

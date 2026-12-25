@@ -20,6 +20,7 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { getSite } from "@/lib/radar/site-utils";
+import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore, type AppLocation } from "@/store/app-store";
@@ -84,11 +85,11 @@ export function StormHistoryReport() {
       setDate(query.date);
     }
   }
-  useShowsPlace(isSame(place, location) ? null : place.label);
+  useShowsPlace(isSameSpot(place, location) ? null : place.label);
   // Another place's report doesn't stay under the new one's name. "Back" leads to it.
   const choose = (next: Choice) => {
     setPlace(next);
-    if (query && !isSame(next, query)) router.push(pathname, { scroll: false });
+    if (query && !isSameSpot(next, query)) router.push(pathname, { scroll: false });
   };
   // The search at the top selects a place for the whole app: then this page is about that one too. Not while the saved
   // settings come in, and moving along with My location doesn't take away what somebody looks up.
@@ -109,7 +110,7 @@ export function StormHistoryReport() {
     if (!at || at === document.body) box.current?.querySelector<HTMLElement>("[data-report]")?.focus({ preventScroll: true });
   }, [ready, query]);
   // Not for the moment either until the address has changed.
-  const shown = query && isSame(place, query) ? query : null;
+  const shown = query && isSameSpot(place, query) ? query : null;
   const told = !query ? null : history.isPending ? t("Loading…") : history.isError ? t("Couldn't load {what}.", { what: t("the storm history") }) : t("The report for {name} is ready.", { name: query.name });
   const openDay = (day: string) => {
     asked.current = true;
@@ -149,11 +150,10 @@ interface Choice {
   label: string;
   lat: number;
   lon: number;
+  country?: string;
 }
 
-const hereOf = (l: { name: string; lat: number; lon: number }): Choice => ({ key: "here", label: l.name, lat: l.lat, lon: l.lon });
-/** As near as the lists are asked for. */
-const isSame = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+const hereOf = (l: AppLocation): Choice => ({ key: "here", label: l.name, lat: l.lat, lon: l.lon, country: l.country });
 const choiceOf = (q: Query): Choice => ({ key: "q", label: q.name, lat: q.lat, lon: q.lon });
 
 function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice; setPlace: (p: Choice) => void; date: string; setDate: (d: string) => void; onSubmit: () => void }) {
@@ -209,6 +209,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
       label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ") + (r.beside ? ` (${t("near {place}", { place: r.beside })})` : ""),
       lat: r.lat,
       lon: r.lon,
+      country: r.countryCode,
     })),
   ];
   const state = searchState([places, ...(addressQuery ? [{ ...addresses, data: addresses.data?.matches }] : [])]);

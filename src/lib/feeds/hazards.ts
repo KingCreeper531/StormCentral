@@ -12,6 +12,7 @@
  * kept and only new ones loaded (see held-shapes.ts).
  */
 import { isPast, trueNow } from "./true-time";
+import { endsAt, NEVER_ENDS } from "../alerting/told";
 import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
@@ -184,10 +185,13 @@ type WwaFacts = Pick<WeatherAlert, "id" | "event" | "sent" | "effective" | "expi
 const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, url, geometry }: WwaFacts): WeatherAlert =>
   alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry });
 
+/** When it's over, by the map service's list: a warning until further notice has only the time its message runs out there. */
+const endOf = (p: WwaProps) => endsAt({ lean: true, event: p.prod_type ?? "", description: "", headline: null, ends: NEVER_ENDS.test(p.prod_type ?? "") ? null : p.ends?.trim() || null, expires: p.expiration ?? "" });
+
 export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), tolerance = 0.004): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const p = f.properties;
-    const end = Date.parse(p.ends || p.expiration || "");
+    const end = endOf(p);
     return p.cap_id && p.prod_type && !isPast(end, now);
   });
   return group(live, (p) => p.cap_id!, tolerance).flatMap(({ props: p, polys }) => {
@@ -203,7 +207,7 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
         onset: iso(p.onset),
         // Without an end it's taken to go on.
         expires: iso(p.expiration) ?? iso(p.ends) ?? "",
-        ends: iso(p.ends),
+        ends: NEVER_ENDS.test(p.prod_type!) ? null : iso(p.ends),
         sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
         url: p.url ?? null,
         geometry,
@@ -235,7 +239,7 @@ async function listWwa(): Promise<ListedAlert[]> {
           id: p.cap_id,
           zones: 1,
           rank: baseRank(p.prod_type),
-          end: Date.parse(p.ends?.trim() || p.expiration || "") || Infinity,
+          end: endOf(p) || Infinity,
           ...(STORM_EVENTS.includes(p.prod_type) && { issued: Date.parse(p.issuance ?? "") || Infinity }),
         });
     }

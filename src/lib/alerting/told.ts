@@ -47,15 +47,22 @@ export function floodLevel(a: Pick<WeatherAlert, "event" | "description">): 0 | 
 }
 
 /**
+ * An emergency by its words only (`onlyNamed`): told as one, but just below a declared one. When that comes, it's news
+ * again, with its sound, so no wording that nobody has thought of can silence it.
+ */
+export const NAMED_ONLY = 2.75;
+
+/**
  * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable or
- * major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more: that's told
+ * major flooding, 3 tornado or flash flood emergency (NAMED_ONLY by its words only). A thunderstorm that may bring a tornado is a half more: that's told
  * about too when it's added later, whatever its wind and hail. Canada's: 1 orange, 2 red.
  */
 export function dangerLevel(a: WeatherAlert): number {
   // Canada says it by color. Only for its notifications: `said`.
   if (a.said) return a.severity === "Extreme" ? 2 : a.severity === "Severe" ? 1 : 0;
   const has = (tag: string) => a.tags.includes(tag);
-  if (has("TORNADO EMERGENCY") || has("FLASH FLOOD EMERGENCY")) return 3;
+  const emergencies = ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].filter(has);
+  if (emergencies.length) return emergencies.every((tag) => a.onlyNamed?.includes(tag)) ? NAMED_ONLY : 3;
   // A thunderstorm has "destructive" above "considerable", still to be told about.
   const thunderstorm = /thunderstorm/i.test(a.event);
   const level = has("PDS") || has("DESTRUCTIVE") || (has("CONSIDERABLE") && !thunderstorm) ? 2 : has("CONSIDERABLE") || has("OBSERVED") ? 1 : floodLevel(a);
@@ -63,16 +70,44 @@ export function dangerLevel(a: WeatherAlert): number {
 }
 
 /** The levels there are, as the notifications' ids have them. */
-export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, NAMED_ONLY, 3];
 
-/** When it ends, or stops being repeated; without a time that can be read, six hours from now. */
+/** Hurricane, tropical storm and storm surge warnings never have an end: they're taken back. */
+export const NEVER_ENDS = /^(?:Hurricane|Typhoon|Tropical Storm|Storm Surge) (?:Warning|Watch)$/i;
+/** An event line that says "no end". Those of storms always have one, so there it's a mistake, and the message's own time counts. */
+const NO_END = /^\/O\.[A-Z]{3}\.[A-Z]{4}\.(?!(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.)[A-Z]{2}\.[A-Z]\.\d{4}\.\d{6}T\d{4}Z-000000T0000Z\//;
+const OPEN_ENDED = /until\s+further\s+notice/i;
+
+/**
+ * Whether it goes on until further notice. Then `expires` is only when the message runs out: the next one comes a few
+ * hours later, and read as the warning's end it would sound like the all-clear. On Android `WarningRules.openEnded`.
+ */
+export function openEnded(a: Partial<Pick<WeatherAlert, "ends" | "headline" | "description" | "event" | "vtec" | "lean" | "source">>): boolean {
+  if (a.ends) return false;
+  if (OPEN_ENDED.test(a.headline ?? "") || OPEN_ENDED.test(a.description ?? "")) return true;
+  if ((a.source ?? "nws") !== "nws") return false;
+  // The hazard map's list has neither text nor event line. A flood there has no end only if it really has none.
+  return NEVER_ENDS.test(a.event ?? "") || NO_END.test(a.vtec ?? "") || (!!a.lean && /^Flood (?:Warning|Advisory)$/.test(a.event ?? ""));
+}
+
+/** When it's over, in epoch ms: never by itself (Infinity) until further notice; NaN without a time that can be read. */
+export const endsAt = (a: Parameters<typeof openEnded>[0] & Pick<WeatherAlert, "expires">): number => (openEnded(a) ? Infinity : Date.parse(a.ends ?? a.expires));
+
+/** One without an end counts as going on this long after its last message has run out: bulletins can be hours late (four and a half, for a river in Hurricane Ian). */
+export const HOLD_MS = 6 * 3_600_000;
+
+/**
+ * Until when it's remembered as going on: when it ends, or stops being repeated; until further notice, six hours after
+ * its message runs out, or after it was last listed; without a time that can be read, six hours from now.
+ */
 export function endOf(a: WeatherAlert, now: number): number {
   const end = Date.parse(a.ends ?? a.expires);
-  return Number.isFinite(end) ? end : now + 6 * 3_600_000;
+  if (!Number.isFinite(end)) return now + HOLD_MS;
+  return openEnded(a) ? Math.max(end, now) + HOLD_MS : end;
 }
 
 /** Whether it warns of nothing real, or no longer does. */
-export const isOver = (a: WeatherAlert, now: number) => isPast(endOf(a, now), now) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
+export const isOver = (a: WeatherAlert, now: number) => (!openEnded(a) && isPast(endOf(a, now), now)) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
 
 /**
  * What a message's event goes by: year and number ("2026.KTAE.FF.W.0062"), or the message's id where it has no number.
@@ -113,6 +148,9 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
   }
   return [...news.values()];
 }
+
+/** Listed until they end (tornado, thunderstorm, flash flood..., and all of Canada's). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+export const LISTED_TO_THE_END = /^(?:\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\.|eccc:)/;
 
 /** Notes that this was told. Its earlier end and danger give way to these. */
 export function remember(told: Told, { a, event, place, ends, level }: News) {

@@ -60,6 +60,10 @@ function alertOf(o: Packed): WeatherAlert {
     // Its number is one of the year it began in, which only an earlier message would show.
     if (Number(year) < new Date(sent * 1000).getUTCFullYear()) refs.push({ identifier: event, sent: `${year}-12-31T23:59:59Z` });
   }
+  // Declared, unless our server says that it's one by its words only.
+  const own = f & 3 & ~Number(o.m ?? 0);
+  if (own & 1) parameters.tornadoDamageThreat = ["CATASTROPHIC"];
+  if (own & 2) parameters.flashFloodDamageThreat = ["CATASTROPHIC"];
   const says = [
     f & 1 && "TORNADO EMERGENCY.",
     f & 2 && "FLASH FLOOD EMERGENCY.",
@@ -81,7 +85,8 @@ function alertOf(o: Packed): WeatherAlert {
       effective: iso(sent),
       ...(typeof o.o === "number" && { onset: iso(o.o, o.w ?? o.u) }),
       expires: ends ?? iso(sent),
-      ends,
+      // It goes on until further notice, and this is only when the message runs out.
+      ends: f & 8 ? null : ends,
       description: says.filter(Boolean).join(" "),
       references: refs,
       parameters,
