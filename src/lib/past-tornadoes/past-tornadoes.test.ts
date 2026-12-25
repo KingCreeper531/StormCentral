@@ -5,7 +5,7 @@ import { FEW, packLine, squaresNear, unpack, unpackLine, type Packed } from "./f
 import { KNOWN } from "./known";
 import { howNear, tornadoesNear } from "./load";
 import { fits, joinParts, matchAll, otherWidth, type Part, type Survey } from "./match";
-import { firstWarned, momentAt, ribbon, strongest, zoneOf } from "./view";
+import { beside, firstWarned, momentAt, ratingPlaces, ribbon, strongest, timeAnchor, wholeZoom, yearPlaces, zoneOf } from "./view";
 
 const MIN = 60_000;
 const T = Date.UTC(2024, 4, 21, 20);
@@ -128,5 +128,46 @@ describe("the files in public/tornadoes", () => {
     // Far out on the ocean: a real "none".
     expect(await tornadoesNear({ lat: 30, lon: -50 })).toEqual([]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("the names beside a path on the map", () => {
+  const along = (lat: number, lon: number, more = {}) => ({ path: [{ lat: 40, lon: -95 }, { lat: 40 + lat, lon: -95 + lon }], outlines: [], w: 400, d: [0, 60], ...more }) as unknown as Parameters<typeof beside>[0];
+  it("turn away from the line, whichever way the tornado went", () => {
+    const both = (x: Parameters<typeof beside>[0]) => [beside(x, 0.5, true).anchor, beside(x, 0.5, false).anchor];
+    expect(both(along(0, 0.2))).toEqual(["bottom", "top"]);
+    for (const way of [1, -1]) {
+      expect(both(along(0.1 * way, 0.1 * way)), "rising").toEqual(["bottom-right", "top-left"]);
+      expect(both(along(-0.1 * way, 0.1 * way)), "falling").toEqual(["bottom-left", "top-right"]);
+    }
+    expect(both(along(0.2, 0.001))).toEqual(["right", "left"]);
+  });
+  it("stand off its widest, above and below", () => {
+    const [up, down] = [true, false].map((u) => beside(along(0, 0.2), 0.5, u).at.lat - 40);
+    // Half of 400 yards; a degree is measured a little differently here.
+    expect(Math.abs(up! * 111_195 - 200 * 0.9144)).toBeLessThan(2);
+    expect(down).toBeCloseTo(-up!, 6);
+  });
+  it("stand off the survey's outlines where there are any", () => {
+    const ring = [[39.99, -95.1], [40.03, -95.1], [40.03, -94.7], [39.99, -94.7], [39.99, -95.1]].map(([lat, lon]) => ({ lat, lon }));
+    const x = along(0, 0.2, { outlines: [{ rating: 1, ring }] });
+    expect(beside(x, 0.5, true).at.lat).toBeCloseTo(40.03, 4);
+    expect(beside(x, 0.5, false).at.lat).toBeCloseTo(39.99, 4);
+  });
+  it("leave the time where there's room, and off the line", () => {
+    expect([0.1, 0.5, 0.9].map((a) => timeAnchor(along(0.1, 0.1), a, a))).toEqual(["top-left", "bottom-right", "bottom-right"]);
+    expect([0.1, 0.5, 0.9].map((a) => timeAnchor(along(-0.1, 0.1), a, a))).toEqual(["bottom-left", "bottom-left", "top-right"]);
+    expect([0.1, 0.5, 0.9].map((a) => timeAnchor(along(0, 0.1), a, a))).toEqual(["bottom-left", "bottom", "bottom-right"]);
+    for (const x of [along(0.2, 0.001), along(-0.2, 0.001)]) expect(timeAnchor(x, 0.5, 0.5)).toBe(beside(x, 0.5, true).anchor);
+  });
+  it("are one for each stretch, and only the strongest where the survey drew outlines", () => {
+    expect(ratingPlaces(along(0, 0.2, { s: "11.2" }))).toEqual([{ share: 0.25, rating: 1 }, { share: 0.875, rating: 2 }]);
+    expect(ratingPlaces(along(0, 0.2, { s: ".33.1", outlines: [{ rating: 3, ring: [] }] }))).toEqual([{ share: 0.4, rating: 3 }]);
+    expect(ratingPlaces(along(0, 0.2))).toEqual([]);
+  });
+  it("say the year twice on the whole path, and more often closer in", () => {
+    const x = along(0, 0.2);
+    const shown = (z: number) => yearPlaces(x).filter((y) => y.from <= z).length;
+    expect([0, 1.5, 2.5].map((n) => shown(wholeZoom(x) + n))).toEqual([2, 6, 14]);
   });
 });

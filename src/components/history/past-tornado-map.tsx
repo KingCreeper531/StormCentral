@@ -9,7 +9,7 @@ import type { LatLon } from "@/lib/geo";
 import { BLOCK_M, type PastTornado } from "@/lib/past-tornadoes/format";
 import { plane } from "@/lib/past-tornadoes/line";
 import { EF_DARK, EF_LIGHT, UNRATED } from "@/lib/past-tornadoes/colors";
-import { ribbon, zoneOf, type Moment } from "@/lib/past-tornadoes/view";
+import { beside, ratingPlaces, ribbon, timeAnchor, wholeZoom, yearPlaces, zoneOf, type Moment } from "@/lib/past-tornadoes/view";
 import { useGeoJsonLayers } from "../map/layers/use-geojson-source";
 import { MapView, SLOTS, useMapContext } from "../map/map-view";
 import { Button } from "../ui/button";
@@ -18,6 +18,11 @@ const at = (p: LatLon): [number, number] => [p.lon, p.lat];
 const none: FeatureCollection = { type: "FeatureCollection", features: [] };
 const collection = (features: FeatureCollection["features"]): FeatureCollection => ({ type: "FeatureCollection", features });
 const area = (ring: readonly LatLon[], properties: Record<string, unknown>): FeatureCollection["features"][number] => ({ type: "Feature", properties, geometry: { type: "Polygon", coordinates: [ring.map(at)] } });
+
+/** A label's distance from its point, in its own letters. */
+const OFF = ["match", ["get", "anchor"], "left", ["literal", [1, 0]], "right", ["literal", [-1, 0]], "top", ["literal", [0, 0.6]], "bottom", ["literal", [0, -0.6]], "top-left", ["literal", [0.4, 0.4]], "top-right", ["literal", [-0.4, 0.4]], "bottom-left", ["literal", [0.4, -0.4]], ["literal", [-0.4, -0.4]]] as unknown as [number, number];
+const ANCHOR = ["get", "anchor"] as unknown as "left";
+const point = (p: LatLon, properties: Record<string, unknown>): FeatureCollection["features"][number] => ({ type: "Feature", properties, geometry: { type: "Point", coordinates: at(p) } });
 
 function Layers({ x, moment, time, blocks }: { x: PastTornado; moment: Moment | null; time: string; blocks: boolean }) {
   const { dark } = useMapContext();
@@ -55,18 +60,20 @@ function Layers({ x, moment, time, blocks }: { x: PastTornado; moment: Moment | 
     return collection(pieces.map((p) => area(p.ring, { ef: p.rating, spot: !x.outlines.length })));
   }, [x, blocks]);
   const lined = x.outlines.length > 0;
+  // On the whole path the outlines are too narrow for names on their lines: there the strongest has one beside it.
+  const closer = useMemo(() => (x.path ? wholeZoom(x) + 2 : 0), [x]);
   useGeoJsonLayers(
     "past-found",
     found,
     (font) => [
       { id: "past-found", type: "fill", source: "past-found", paint: { "fill-color": color, "fill-opacity": ["case", ["<", ["get", "ef"], 0], 0.35, 0.72] } },
       { id: "past-found-edge", type: "line", source: "past-found", paint: lined || blocks ? { "line-color": paper, "line-width": 1.2 } : { "line-color": ["step", ["zoom"], color, 12.5, paper] as ExpressionSpecification, "line-width": ["step", ["zoom"], 5, 12.5, 1.2] as ExpressionSpecification } },
-      // On an outline its rating stands along the line, as on a map of heights; on a stretch or a block in its middle.
+      // On an outline its rating stands along the line, as on a map of heights; on a block in its middle; a stretch has it beside the path.
       ...([true, false] as const).map((spot) => ({
         id: spot ? "past-found-name" : "past-found-line-name",
         type: "symbol" as const,
         source: "past-found",
-        filter: ["all", [">=", ["get", "ef"], 0], ["==", ["get", "spot"], spot]] as unknown as FilterSpecification,
+        filter: ["all", [">=", ["get", "ef"], 0], ["==", ["get", "spot"], spot], ...(spot ? (blocks ? [] : [false]) : [[">=", ["zoom"], closer]])] as unknown as FilterSpecification,
         layout: { ...(!spot && { "symbol-placement": "line" as const, "symbol-spacing": 260 }), "text-field": ["concat", "EF", ["to-string", ["get", "ef"]]] as ExpressionSpecification, "text-font": font, "text-size": 13 },
         paint: words,
       })),
@@ -78,23 +85,46 @@ function Layers({ x, moment, time, blocks }: { x: PastTornado; moment: Moment | 
   useGeoJsonLayers(
     "past-path",
     path,
-    (font) => [
+    () => [
       { id: "past-path", type: "line", source: "past-path", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 2, "line-dasharray": [2, 2] } },
-      { id: "past-year", type: "symbol", source: "past-path", layout: { "symbol-placement": "line", "symbol-spacing": 300, "text-field": ["get", "year"], "text-font": font, "text-size": 14, "text-offset": [0, -1.1], "text-allow-overlap": true }, paint: words },
     ],
     SLOTS.warnings,
   );
 
-  // Over it, or beside it on the side with more room; and before the ratings' names.
+  // The year above the path and the ratings below it, never on the line. The strongest gets its place first, and one without room is left out.
+  const names = useMemo(() => {
+    if (!x.path) return none;
+    const years = yearPlaces(x).map(({ share, from }) => {
+      const b = beside(x, share, true);
+      return point(b.at, { name: String(year), anchor: b.anchor, order: 10 + from, from, to: 99 });
+    });
+    const ratings = blocks ? [] : ratingPlaces(x).map(({ share, rating }) => {
+      const b = beside(x, share, false);
+      return point(b.at, { name: `EF${rating}`, anchor: b.anchor, order: -rating, from: 0, to: x.outlines.length ? closer : 99 });
+    });
+    return collection([...ratings, ...years]);
+  }, [x, year, blocks, closer]);
+  useGeoJsonLayers(
+    "past-names",
+    names,
+    (font) => [
+      { id: "past-names", type: "symbol", source: "past-names", filter: ["all", ["<=", ["get", "from"], ["zoom"]], [">", ["get", "to"], ["zoom"]]] as unknown as FilterSpecification, layout: { "text-field": ["get", "name"], "text-font": font, "text-size": 14, "text-anchor": ANCHOR, "text-offset": OFF, "text-padding": 8, "symbol-sort-key": ["get", "order"] as unknown as number }, paint: words },
+    ],
+    SLOTS.warnings,
+  );
+
+  // Before all the other names.
   const across = moment ? (moment.at.lon - Math.min(...x.path!.map((p) => p.lon))) / Math.max(1e-6, Math.max(...x.path!.map((p) => p.lon)) - Math.min(...x.path!.map((p) => p.lon))) : 0;
-  const side = across < 0.3 ? "left" : across > 0.7 ? "right" : "bottom";
-  const here = useMemo(() => (moment ? collection([{ type: "Feature", properties: { time, side }, geometry: { type: "Point", coordinates: at(moment.at) } }]) : none), [moment, time, side]);
+  const anchor = moment ? timeAnchor(x, moment.share, across) : "bottom";
+  const here = useMemo(() => (moment ? collection([{ type: "Feature", properties: { time, anchor }, geometry: { type: "Point", coordinates: at(moment.at) } }]) : none), [moment, time, anchor]);
   useGeoJsonLayers(
     "past-here",
     here,
     (font) => [
       { id: "past-here", type: "circle", source: "past-here", paint: { "circle-radius": 8, "circle-color": paper, "circle-stroke-color": ink, "circle-stroke-width": 3 } },
-      { id: "past-here-time", type: "symbol", source: "past-here", layout: { "text-field": ["get", "time"], "text-font": font, "text-size": 15, "text-anchor": ["get", "side"] as unknown as "left", "text-offset": ["match", ["get", "side"], "right", ["literal", [-1, 0]], "left", ["literal", [1, 0]], ["literal", [0, -0.9]]] as unknown as [number, number], "text-allow-overlap": true }, paint: words },
+      // Nothing to see: it keeps the names off the marker.
+      { id: "past-here-room", type: "symbol", source: "past-here", layout: { "text-field": "O", "text-font": font, "text-size": 17, "text-allow-overlap": true }, paint: { "text-opacity": 0 } },
+      { id: "past-here-time", type: "symbol", source: "past-here", layout: { "text-field": ["get", "time"], "text-font": font, "text-size": 15, "text-anchor": ANCHOR, "text-offset": ["match", ["get", "anchor"], "left", ["literal", [1, 0]], "right", ["literal", [-1, 0]], "bottom", ["literal", [0, -0.9]], "top-left", ["literal", [0.6, 0.6]], "top-right", ["literal", [-0.6, 0.6]], "bottom-left", ["literal", [0.6, -0.6]], ["literal", [-0.6, -0.6]]] as unknown as [number, number], "text-allow-overlap": true }, paint: words },
     ],
     SLOTS.tracks,
   );
@@ -122,13 +152,16 @@ export default function PastTornadoMap({ x, moment, time, blocks, onBlocks }: { 
   const small = "sm" as const;
   return (
     <figure className="@container m-0">
-      <div className="relative h-[min(60vh,30rem)] min-h-52 overflow-hidden rounded-[var(--radius-panel)] border border-line bg-canvas">
+      <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-canvas">
+        {/* Above the map, not on it: there it would lie on a town's name. In one frame with it, so no picture of the map goes without. */}
+        <p className="on-frame px-3 py-1.5 font-[650]" style={{ fontSize: "min(0.875rem, 18px)", lineHeight: 1.25 }}>
+          {t("Past: {date}", { date })}
+        </p>
+        <div className="relative h-[min(60vh,30rem)] min-h-52">
         <MapView center={{ lat: (south + north) / 2, lon: (west + east) / 2 }} zoom={11} follow={false} onReady={ready} className="h-full">
           <Layers x={x} moment={moment} time={time} blocks={blocks} />
         </MapView>
-        <p className="on-frame pointer-events-none absolute top-2 left-2 max-w-[calc(100%-1rem)] rounded-[var(--radius-control)] px-2 py-1 font-[650]" style={{ fontSize: "min(0.875rem, 18px)", lineHeight: 1.25 }}>
-          {t("Past: {date}", { date })}
-        </p>
+        </div>
       </div>
       <div className="mt-2 flex flex-wrap gap-2 print:hidden">
         <Button size={small} disabled={!map} onClick={() => map && whole(map)}>{t("Whole path")}</Button>

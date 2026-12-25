@@ -10,6 +10,8 @@ export const zoneOf = ({ z, g }: Pick<PastTornado, "z" | "g">): string => (g ===
 export interface Moment {
   minute: number;
   at: LatLon;
+  /** How far along the path, 0 to 1. */
+  share: number;
   /** In the official report; else worked out evenly between these two moments. */
   known: boolean;
   between: [number, number];
@@ -26,7 +28,8 @@ export function momentAt(x: PastTornado, minute: number): Moment | null {
   const s = a[0] + ((b[0] - a[0]) * (m - a[1])) / Math.max(1, b[1] - a[1]);
   const geo = plane(x.path[0]!);
   const line = x.path.map(geo.to);
-  return { minute: m, at: geo.from(placeAt(line, lengths(line), s)), known: x.t.some((k) => k[1] === m), between: [a[1], b[1]], warned: x.k[m - x.d[0]] ?? null };
+  const along = lengths(line);
+  return { minute: m, at: geo.from(placeAt(line, along, s)), share: Math.min(1, s / Math.max(1, along.at(-1)!)), known: x.t.some((k) => k[1] === m), between: [a[1], b[1]], warned: x.k[m - x.d[0]] ?? null };
 }
 
 /** The first minute on its way at which its place was under a tornado warning, null when none was. */
@@ -72,4 +75,85 @@ export function ribbon(x: PastTornado): { rating: number; ring: LatLon[] }[] {
     const ring = [...side(half), ...side(-half).reverse()];
     return { rating, ring: [...ring, ring[0]!] };
   });
+}
+
+/** Where a label hangs on its point, as MapLibre names it: "bottom-right" is a text to the upper left. */
+export type Anchor = "left" | "right" | "top" | "bottom" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+/** The path in meters with the way it runs at a share of its length, looked at over a tenth of it: a small bend turns no label. */
+function runs(x: PastTornado, share: number): { geo: ReturnType<typeof plane>; p: [number, number]; dir: [number, number] } {
+  const geo = plane(x.path![0]!);
+  const line = x.path!.map(geo.to);
+  const along = lengths(line);
+  const long = along.at(-1)!;
+  const [a, b] = [placeAt(line, along, long * Math.max(0, share - 0.05)), placeAt(line, along, long * Math.min(1, share + 0.05))];
+  const l = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), 1e-6);
+  const p = placeAt(line, along, long * share);
+  // Always looked at from west to east.
+  const east = b[0] < a[0] ? -1 : 1;
+  return { geo, p: [p[0], p[1]], dir: [(east * (b[0] - a[0])) / l, (east * (b[1] - a[1])) / l] };
+}
+
+/** How far the survey's outlines reach from a point on the path, straight out to one side. Null without any there. */
+function edge(x: PastTornado, geo: ReturnType<typeof plane>, p: [number, number], out: [number, number]): number | null {
+  let far: number | null = null;
+  for (const { ring } of x.outlines) {
+    const r = ring.map(geo.to).map(([e, n]): [number, number] => [(e - p[0]) * out[0] + (n - p[1]) * out[1], (e - p[0]) * out[1] - (n - p[1]) * out[0]]);
+    // Each side of the ring that crosses the way out: [along it, across it].
+    for (let i = 1; i < r.length; i++) {
+      const [a, b] = [r[i - 1]!, r[i]!];
+      if (a[1] > 0 === b[1] > 0) continue;
+      const d = a[0] + ((b[0] - a[0]) * a[1]) / (a[1] - b[1]);
+      if (d > 0 && d > (far ?? 0)) far = d;
+    }
+  }
+  return far;
+}
+
+/** A label's place beside the path, off its widest or the survey's outlines: on the upper side or the lower one, with the corner that turns away from the line. */
+export function beside(x: PastTornado, share: number, upper: boolean): { at: LatLon; anchor: Anchor } {
+  const { geo, p, dir } = runs(x, share);
+  const out: [number, number] = upper ? [-dir[1], dir[0]] : [dir[1], -dir[0]];
+  const k = edge(x, geo, p, out) ?? Math.max(30, x.w * 0.9144) * 0.5;
+  const at = geo.from([p[0] + out[0] * k, p[1] + out[1] * k]);
+  const slope = dir[1];
+  if (Math.abs(slope) < 0.2) return { at, anchor: upper ? "bottom" : "top" };
+  if (Math.abs(slope) > 0.95) return { at, anchor: slope > 0 === upper ? "right" : "left" };
+  return { at, anchor: `${upper ? "bottom" : "top"}-${slope > 0 === upper ? "right" : "left"}` };
+}
+
+/** Where the time stands at the marker: off the line, and to the side with room for it. `across`: from west (0) to east (1) on the map. */
+export function timeAnchor(x: PastTornado, share: number, across: number): Anchor {
+  const slope = runs(x, share).dir[1];
+  // A steep path has room on both sides: the ratings are on the other one.
+  if (Math.abs(slope) > 0.95) return slope > 0 ? "right" : "left";
+  const flat = Math.abs(slope) < 0.2;
+  if (across < 0.3) return !flat && slope > 0 ? "top-left" : "bottom-left";
+  if (across > 0.7) return !flat && slope < 0 ? "top-right" : "bottom-right";
+  return flat ? "bottom" : slope > 0 ? "bottom-right" : "bottom-left";
+}
+
+/** The zoom at which the whole path is about 300 pixels long. */
+export function wholeZoom(x: PastTornado): number {
+  const lat = (x.path![0]!.lat * Math.PI) / 180;
+  const geo = plane(x.path![0]!);
+  return Math.log2((300 * 78_271.5 * Math.cos(lat)) / Math.max(100, lengths(x.path!.map(geo.to)).at(-1)!));
+}
+
+/** The year's places along the path, each with the zoom from which it's shown: two on the whole path, twice as many with every step closer. */
+export function yearPlaces(x: PastTornado): { share: number; from: number }[] {
+  const z = wholeZoom(x);
+  const out = [{ share: 0.2, from: 0 }, { share: 0.8, from: z }];
+  for (let n = 2; n <= 5; n++) for (let i = 1; i < 2 ** (n + 1); i += 2) out.push({ share: i / 2 ** (n + 1), from: z + n - 0.5 });
+  return out;
+}
+
+/** One label for each stretch between two ratings, at its middle; for a map of outlines only the strongest, until they're big enough for their own. */
+export function ratingPlaces(x: PastTornado): { share: number; rating: number }[] {
+  if (x.outlines.length) {
+    const top = strongest(x);
+    return top ? [{ share: (top.from + top.to) / 2, rating: top.rating }] : [];
+  }
+  const s = x.s ?? "";
+  return [...s.matchAll(/(\d)\1*/g)].map((m) => ({ share: (m.index + m[0].length / 2) / s.length, rating: Number(m[1]) }));
 }
