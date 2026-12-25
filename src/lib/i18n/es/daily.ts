@@ -311,7 +311,7 @@ export const DAILY: Record<string, string> = {
   "Snow amounts are hard to forecast: most of the time it ends up in this range.":
     "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
   "Thunder at {town}, {distance} {side}.": "Truenos en {town}, {distance} {side}.",
-  "The forecast has about {amount}.": "El pronóstico tiene unas {amount}.",
+  "The forecast has about {amount}.": "El pronóstico tiene alrededor de {amount}.",
   "Heavy at times.": "Fuerte por momentos.",
   "It may be heavy at times.": "Puede ser fuerte por momentos.",
   "Mostly light.": "Mayormente ligera.",
@@ -322,7 +322,7 @@ export const DAILY: Record<string, string> = {
   "The heaviest rain can be missing from the forecast. Go by the {event}.": "Al pronóstico le puede faltar la lluvia más fuerte. Guíate por: {event}.",
   // ─── icy-roads.ts ──────────────────────────────────────────────────────────
   "Roads may still be icy.": "Las calles pueden seguir con hielo.",
-  "Freezing rain fell until about {time}, and it's still near freezing.": "Cayó lluvia helada hasta cerca de {time}, y la temperatura sigue cerca del punto de congelación.",
+  "The forecast had freezing rain until about {time}, and it's still near freezing.": "El pronóstico tenía lluvia helada hasta cerca de {time}, y la temperatura sigue cerca del punto de congelación.",
   // ─── risk-line.tsx ─────────────────────────────────────────────────────────
   "They could be severe.": "Podrían ser severas.",
   // ─── outside-line.tsx ──────────────────────────────────────────────────────

@@ -5,8 +5,8 @@ import { isIce } from "../day-chance";
 const HOUR = 3_600_000;
 /** 34 °F. */
 const COLD_C = 1.2;
-/** So long after the ice it's looked back for. */
-const BACK = 12 * HOUR;
+/** So long after the ice it's looked back for: an evening's is there on the way to work. */
+const BACK = 24 * HOUR;
 /** From this chance (%) on an hour's ice is taken as fallen. */
 const FELL = 50;
 

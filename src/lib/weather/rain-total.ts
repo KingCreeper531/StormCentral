@@ -1,8 +1,9 @@
 /**
  * How hard it will rain and how much more, under the heading of the next hours. Said as it's known: the forecast's own
  * amount with "about", what it mostly stays under, and "light to moderate" where an hour's word would be wrong too often
- * (hour-word.ts). Nothing makes it small beside a flood alert or a storm, with thunder or ice in the hours themselves, or
- * before heavy rain right after them: there the amount goes unsaid too, but for an inch and more beside a flood alert.
+ * (hour-word.ts). Nothing makes it small beside a flood alert or a storm, with thunder or ice in the hours themselves or
+ * the six after them, or before heavy rain in those: there the amount goes unsaid too, but for an inch and more beside a
+ * flood alert that isn't a Flash Flood Warning (41 of 100 such rains brought more than forecast).
  *
  * "Usually no more than" is `dayLimit`, counted anew for the hours left (40 airports, 2024 and 2025, the Blend's own
  * amounts, the next 12 hours): below 68 °F 90 of 100 stayed under it, from there on 80, and with less than 0.1 in forecast
@@ -26,7 +27,7 @@ const HEAVY_15 = 2;
 const MUCH = 25;
 /** °C: 68 °F. */
 const WARM = 20;
-/** So many hours after the last one are looked at for heavy rain. */
+/** So many hours after the last one are looked at for heavy rain, thunder and ice. */
 const AFTER = 6;
 
 export interface RainTotal {
@@ -70,14 +71,15 @@ export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wa
   const next = list.at(-1)! + 1;
   const dry = precip.findIndex((x, i) => i >= next && (x ?? 0) < WET_MM);
   const after = precip.slice(next, Math.min(next + AFTER, dry < 0 ? Infinity : dry)) as number[];
-  const pours = after.some((x) => x >= MAY_BE_HEAVY);
+  // Also after a dry hour or two: whoever reads "mostly light" leaves the car where it is.
+  const pours = precip.slice(next, next + AFTER).some((x, i) => (x ?? 0) >= MAY_BE_HEAVY || harms(f, next + i));
   const careful = wary || flood != null;
   const harm = list.some((i) => harms(f, i));
   const warmest = Math.max(...list.map((i) => temp[i] ?? 99));
   const most = Math.max(...hours.map((h) => h.rate));
   const force = forceWords(most >= HEAVY || !hours.some((h) => h.heavy) ? most : MAY_BE_HEAVY, careful || harm || pours, warmest);
   // An amount only where it can't calm anybody wrongly: none with thunder or ice, before heavy rain, in a storm, or when the alerts aren't known.
-  const amount = harm || pours || (flood ? mm < MUCH : wary) ? null : rough(mm, units.precip, careful);
+  const amount = harm || pours || (flood ? mm < MUCH || /flash flood warning/i.test(flood) : wary) ? null : rough(mm, units.precip, careful);
   const by = atHour(f.timezone, end, t);
   const total = !amount ? null : f.mixed && !careful && warmest < WARM ? t("About {amount} more by {time}, usually no more than {most}.", { amount, time: by, most: under(dayLimit(mm, 0), units.precip) }) : t("About {amount} more by {time}.", { amount, time: by });
   const on = !after.length || !total ? null : t("It goes on after that.");
