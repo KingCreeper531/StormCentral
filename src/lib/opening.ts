@@ -500,7 +500,7 @@ export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, wa
   if (came && now - came <= STAYS_MS) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
   // The warning covers the place, and that nobody has a time doesn't mean that it won't come: half of the towns in warned
   // areas that no path named were reached (lib/storm-path). So that comes first, then why there's no time.
-  const why = !tracksAt ? t("There's no time: storm tracking couldn't be loaded.") : late ? t("There's no time: storm tracking couldn't be updated.") : t("The radar track isn't clear enough for a time.");
+  const why = !tracksAt ? t("No time can be told: storm tracking couldn't be loaded.") : late ? t("No time can be told: storm tracking couldn't be updated.") : t("The radar track isn't clear enough for a time.");
   return `${anyMinute(null, t)} ${why}`;
 }
 

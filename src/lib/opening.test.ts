@@ -337,9 +337,9 @@ describe("storms in words", () => {
     const why = (tracksAt: number, failing = false, t = en) => /^(?:It can be here any minute|Puede llegar en cualquier momento)\. (.*)$/.exec(noArrivalLine({ ...say, t }, { tracksAt, failing }))?.[1];
     expect(why(NOW - MIN)).toBe("The radar track isn't clear enough for a time.");
     // Offline, or not refreshed for a while: the time of the last answer went by, the radar has nothing to do with it.
-    expect(why(NOW - MIN, true)).toBe("There's no time: storm tracking couldn't be updated.");
-    expect(why(NOW - 14 * MIN)).toBe("There's no time: storm tracking couldn't be updated.");
-    expect(why(0, true)).toBe("There's no time: storm tracking couldn't be loaded.");
+    expect(why(NOW - MIN, true)).toBe("No time can be told: storm tracking couldn't be updated.");
+    expect(why(NOW - 14 * MIN)).toBe("No time can be told: storm tracking couldn't be updated.");
+    expect(why(0, true)).toBe("No time can be told: storm tracking couldn't be loaded.");
     expect(why(NOW - MIN, false, es)).toBe("La trayectoria en el radar no es lo bastante clara para dar una hora.");
   });
   it("says that a storm is here, not that its track is unclear, while one is", () => {
