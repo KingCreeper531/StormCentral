@@ -158,6 +158,20 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
 const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
   !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
 
+/**
+ * The storm times in as few words as they go: when the next one is here, or closest where none comes. In the colour of
+ * our estimates; that it's one, and what to follow instead, stands in the open sheet and is told to screen readers here.
+ */
+function firstStorm({ tracks }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
+  const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from).sort((a, b) => a.at - b.at)[0];
+  const l = soonest("arriving") ?? soonest("passing");
+  if (!l) return { title: t("Storm tracking") };
+  const n = l.minutes;
+  const title = l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
+  // The number stays with its unit.
+  return { title: title.replace(/ (?=min$)/, "\u00a0"), sub: t("Our estimate. Follow official warnings."), estimate: true };
+}
+
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
   const fmt = useFormat();
@@ -172,7 +186,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
   const top = ranked[0];
-  // Under a warning, or a storm that leads the page, even one storm time or a second line would leave no map. The open sheet has them.
+  // Under a warning, or a storm that leads the page, more than one line would leave no map. The open sheet has the rest.
   const large = useMediaQuery(LARGE_TEXT);
   const low = useMediaQuery("(max-height: 24rem)");
   const storms = stormsLead(d, opening, detail);
@@ -190,8 +204,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   }
   // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
   const { notice } = opening.opening;
-  let line: { color?: string; title: string; sub?: string; press: () => void };
-  if (named) line = { title: t("Storm tracking"), press: () => onOpen("alerts") };
+  let line: { color?: string; title: string; sub?: string; estimate?: boolean; press: () => void };
+  if (named) line = { ...firstStorm(opening, t), press: () => onOpen("alerts") };
   else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
@@ -212,7 +226,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
         {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
         {/* With large text the count goes under these lines, so their words stay whole. */}
         <span className="min-w-0 flex-1 basis-[6.5rem]">
-          <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">{line.title}</span>
+          <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
           {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
         </span>
         {!detail && !named && ranked.length > 1 && <span className={cn("shrink-0 text-xs text-ink-2 tabular", brief && "sr-only")}>{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}

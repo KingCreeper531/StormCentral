@@ -26,7 +26,7 @@ const atRest = (opening: OpeningModel, more: Partial<PhoneSheetProps> = {}) =>
     createElement(PhoneSheet, { data, opening, mapped: true, items: [], tab: "alerts", selection: null, detail: null, tabsInFront: false, detent: "peek", barCovered: false, actions: {}, onTab() {}, onBack() {}, onDetent() {}, onOpen() {}, onLayout() {}, ...more } as unknown as PhoneSheetProps),
   ).split("data-sheet-body")[0]!;
 /** What's seen of it. */
-const seen = (html: string) => html.replace(/<span class="[^"]*sr-only[^"]*">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ");
+const seen = (html: string) => html.replace(/<span class="[^"]*sr-only[^"]*">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ").replace(/\u00a0/g, " ");
 
 beforeEach(() => void (holds = []));
 
@@ -52,4 +52,18 @@ it("with large text has its second line only where there's room, and for a scree
   expect(atRest(quiet)).toContain("Radar shows nothing");
   holds = [LARGE];
   expect(seen(atRest({ ...quiet, opening: { ...quiet.opening, kind: "storm" } } as unknown as OpeningModel))).not.toContain("Radar shows nothing");
+});
+
+it("with large text and a warning keeps the next storm's time in sight, and says of one that passes that it's close by", () => {
+  holds = [LARGE];
+  const storm = (id: string, from: "arriving" | "passing", minutes: number) => ({ id, from, minutes, at: minutes * 60_000, storm: { id }, plain: { head: "", rest: "" } });
+  const line = (...tracks: object[]) => atRest({ ...warned, trackNote: null, tracks } as unknown as OpeningModel);
+  const html = line(storm("a", "passing", 9), storm("b", "arriving", 40), storm("c", "arriving", 24));
+  expect(seen(html)).toContain("Storm in 24 min");
+  expect(seen(html)).not.toContain("Storm tracking");
+  // An estimate looks like one everywhere, and is called one.
+  expect(html).toMatch(/text-est[^>]*>Storm in 24\u00a0min/);
+  expect(html).toContain("Our estimate. Follow official warnings.");
+  expect(seen(line(storm("a", "passing", 9)))).toContain("Storm close by in 9 min");
+  expect(seen(line(storm("c", "arriving", 0)))).toContain("Storm here now");
 });
