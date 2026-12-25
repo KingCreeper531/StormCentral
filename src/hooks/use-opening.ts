@@ -15,7 +15,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import type { IncomingStorm, PassingStorm } from "@/lib/storm-eta";
 import { stormPosition } from "@/lib/storm-position";
-import { PATH_EVENTS } from "@/lib/storm-path-rules";
+import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
 import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
@@ -230,7 +230,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const came = useCame(place, now);
   const trackNote =
     aboutStorm && !tracks.length && (status === "ready" || status === "failed")
-      ? noArrivalLine(say, { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now) })
+      ? noArrivalLine(say, { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now), timed: !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now) })
       : null;
 
   const refetchLocal = local.refetch;
