@@ -3,7 +3,7 @@ import { LSR_HOURS, noaaTimesPath, pointAlertsUrl, STORM_CELLS_PATH, stormReport
 import { nationalAlertsUrl } from "@/lib/feeds/alerts";
 import { packsUrl } from "@/lib/hazard-packs";
 import { SHELL } from "@/lib/i18n/es/shell";
-import { WORDS_AFTER_MS } from "@/lib/loading-words";
+import { SLOW_AFTER_MS, SLOW_WORDS, WORDS_AFTER_MS } from "@/lib/loading-words";
 import { RED_ROOM_KEY } from "@/lib/red-room";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
@@ -123,7 +123,7 @@ ${o.ask ? askWarnings : ""}
 var S=J("stormcentral:map-style:v1").style||{},G=${JSON.stringify(GROUNDS)},b=G[S.basemap]?S.basemap:d.dataset.theme==="light"?"light":"dark";
 var v=navigator,I=/^(en|es)([-_]|$)/i,c=s.language==="en"||s.language==="es"?s.language:((v.languages&&v.languages.length?v.languages:[v.language]).filter(function(x){return I.test(x)})[0]||"en").slice(0,2).toLowerCase();
 var X=function(m){if(m!=="severe"&&m!=="professional")return;d.style.setProperty("--map-ground",S.land||G[b]);
-d.style.setProperty("--opening-words",JSON.stringify(c==="es"?${JSON.stringify(SHELL["Loading map"])}:"Loading map"));d.style.setProperty("--opening-words-in",Math.max(0,Math.round(${WORDS_AFTER_MS}-performance.now()))+"ms")};
+d.style.setProperty("--opening-words",JSON.stringify(c==="es"?${JSON.stringify(SHELL["Loading map"])}:"Loading map"));d.style.setProperty("--opening-slow",JSON.stringify(c==="es"?${JSON.stringify(SHELL[SLOW_WORDS])}:${JSON.stringify(SLOW_WORDS)}));d.style.setProperty("--opening-words-in",Math.max(0,Math.round(${WORDS_AFTER_MS}-performance.now()))+"ms");d.style.setProperty("--opening-slow-in",Math.round(${WORDS_AFTER_MS + SLOW_AFTER_MS}-performance.now())+"ms")};
 X(m);
 document.addEventListener("click",function(e){var c=d.dataset.opening&&e.target.closest("[data-mode]"),n=c&&c.dataset.mode;if(!n||M.indexOf(n)<0)return;
 q.set("mode",n);if(${JSON.stringify([...MODES_WITH_ARCHIVE])}.indexOf(n)<0)q.delete("at");history.replaceState(history.state,"","?"+q+location.hash);d.dataset.opening=n;X(n)},true); // nobody else listens yet: the app reads the address when it does

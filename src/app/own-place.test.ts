@@ -20,7 +20,7 @@ vi.mock("@/components/shell/clock-watcher", () => ({ ClockWatcher: () => null })
 vi.mock("@/components/shell/desktop-tray-sync", () => ({ DesktopTraySync: () => null }));
 vi.mock("@/components/shell/location-follower", () => ({ LocationFollower: () => null }));
 vi.mock("@/components/community/chaser-beacon-when-sharing", () => ({ ChaserBeaconWhenSharing: () => null }));
-vi.mock("@/hooks/queries", () => ({ readWarningsFirst: () => {}, useSession: () => ({ data: null }) }));
+vi.mock("@/hooks/queries", () => ({ readWarningsFirst: () => {}, showKeptWarnings: () => {}, useSession: () => ({ data: null }) }));
 vi.mock("@/lib/theme", async (real) => ({ ...(await real<object>()), applyTheme: () => {}, applyCustomVars: () => {}, resolveTheme: () => "dark", restoreBootTheme: () => {} }));
 
 const NORMAN = { lat: 35.2226, lon: -97.4395, name: "Norman, OK", source: "default" };

@@ -86,6 +86,8 @@ export interface AlertsResponse {
   partial?: true;
   /** With `partial`, on a page: the alerts of other kinds in it are from the place's last own list, of this time (epoch ms). */
   othersAt?: number;
+  /** With `partial`: kept on the device for another spot, whose warnings hold this one too (lib/kept-warnings). Nobody has been asked about this one. */
+  elsewhere?: true;
   /** How many messages in it nobody can read, not even what they are: with any, an empty list never says there are no warnings. */
   unread?: number;
   /** Of the country's list: storms' warnings that came without an outline, which every other one of its list has. */

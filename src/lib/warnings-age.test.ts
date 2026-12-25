@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { HttpError } from "./api/http-error";
 import { addWords, translator } from "./i18n/core";
 import { ES } from "./i18n/es";
-import { knownAt, newest, oldestSince, oldSince } from "./warnings-age";
+import { knownAt, newest, oldestSince, oldSince, serviceSilent } from "./warnings-age";
 
 const HERE = Date.UTC(2026, 11, 24, 2, 45);
 const list = (minutesOld: number) => ({ data: { updated: "whatever", ...(minutesOld && { old: minutesOld * 60 }) }, dataUpdatedAt: HERE });
@@ -45,11 +46,25 @@ describe("how old the warnings are", () => {
     const kept = (min: number, o: object = {}) => oldestSince([{ ...list(0), dataUpdatedAt: HERE - min * 60_000, error: new Error("403"), fetchStatus: "idle", ...o }], HERE);
     expect(kept(1.5)).toBeNull();
     expect(kept(3)).toBe(HERE - 3 * 60_000);
-    // The last try went well, or there's no connection.
-    for (const o of [{ error: null }, { fetchStatus: "paused" }]) expect(kept(3, o)).toBeNull();
+    // The last try went well.
+    expect(kept(3, { error: null })).toBeNull();
+    // Without a connection nobody can be asked, whatever the last one said: a phone in a dead spot had a red warning and no word of its age.
+    for (const error of [null, new Error("Failed to fetch")]) expect(kept(3, { error, fetchStatus: "paused" })).toBe(HERE - 3 * 60_000);
+    expect(kept(1.5, { error: null, fetchStatus: "paused" })).toBeNull();
     // They refused half a minute after the list came, and nobody has been asked since: that says nothing of now.
     expect(kept(3, { errorUpdatedAt: HERE - 2.5 * 60_000 })).toBeNull();
     expect(kept(3, { errorUpdatedAt: HERE - 0.5 * 60_000 })).toBe(HERE - 3 * 60_000);
+  });
+
+  it("blames the weather service only when somebody said so: with no word from anyone it may be the phone's own line", () => {
+    const old = (o: object) => serviceSilent([{ data: {}, dataUpdatedAt: HERE - 5 * 60_000, fetchStatus: "idle", ...o }]);
+    expect(old({ error: new HttpError("503", 503) })).toBe(true);
+    for (const error of [new TypeError("Failed to fetch"), Object.assign(new Error("late"), { name: "TimeoutError" })]) expect(old({ error })).toBe(false);
+    // Our server's old list; one kept on the device, while the first question hangs; our server's, and now it can't be reached either.
+    expect(serviceSilent([{ data: { old: 300 }, dataUpdatedAt: HERE }])).toBe(true);
+    expect(old({ data: { old: 1 } })).toBe(false);
+    expect(old({ data: { old: 300 }, error: new TypeError("Failed to fetch") })).toBe(false);
+    expect(serviceSilent([list(0)])).toBe(false);
   });
 
   it("is said in both languages", () => {

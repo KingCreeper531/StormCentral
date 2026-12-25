@@ -28,6 +28,7 @@ import { pollFor, type Feed, type ModeId } from "@/modes/registry";
 import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
 import type { ForecastRecord } from "@/lib/forecast-record";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
+import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { NewsResponse } from "@/lib/feeds/news";
@@ -170,7 +171,9 @@ const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
     const keep = (data: AlertsResponse) => {
-      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: Date.now() }) });
+      const at = knownAt({ data, dataUpdatedAt: Date.now() });
+      lastAnswers.set(client, { ...data, asked: loc, at });
+      keepWarnings(qk.localAlerts(loc), at, data);
       return data;
     };
     return keep(await askLocalAlerts(client, loc, { signal, late: (data) => void client.setQueryData(qk.localAlerts(loc), keep(data)) }));
@@ -211,6 +214,17 @@ export function useLocalAlerts() {
     // After a failure, or with something missing (`partial`), it's asked for again sooner.
     refetchInterval: ({ state }) => (refetchInterval && state.error ? FAILED_AGAIN_MS : state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
   });
+}
+
+/**
+ * Opened without a signal, the page shows the warnings it had for the place when it was closed, with their age: only
+ * while it has no list yet (app/providers waits for one).
+ */
+export function showKeptWarnings(client: QueryClient) {
+  const { location } = useAppStore.getState();
+  const key = qk.localAlerts(location);
+  const kept = !client.getQueryData(key) && readKeptWarnings(key, location, Date.now());
+  if (kept) client.setQueryData<AlertsResponse>(key, kept.data, { updatedAt: kept.at });
 }
 
 /** The place's answer from useLocalAlerts, as far as it has one. */

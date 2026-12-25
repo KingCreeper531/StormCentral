@@ -239,7 +239,7 @@ describe("the head's opening script", () => {
     expect(boot({ ...radar, languages: ["es-US"] }).words).toBe("Cargando mapa");
     expect(boot({ search: "?mode=air" }).words).toBeUndefined();
     // Then the app says so itself: at once if they were there, and in the usual time where a map is opened later on.
-    expect([wordsIn(true, 400), wordsIn(true, 3_000), wordsIn(false, 60_000)]).toEqual([1_100, 0, 1_500]);
+    expect([wordsIn(true, 400), wordsIn(true, 3_000), wordsIn(false, 60_000)]).toEqual([1_100, -1_500, 1_500]);
   });
 
   it("asks for what the radar needs at the very addresses the app asks for", async () => {

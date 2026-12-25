@@ -487,3 +487,11 @@ export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): What
     return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t((flooding && step.flooding) || step.text), credit: null };
   });
 }
+
+const OVER = /\b(cancell?ed|has ended|have ended|has expired|have expired|ended|no longer in effect)\b/i;
+
+/** Its own headline says it's over ("The Tornado Warning has been cancelled."), and not only for part of the area. */
+export function isOver(a: Pick<WeatherAlert, "event" | "headline">): boolean {
+  const h = a.headline ?? "";
+  return OVER.test(h) && h.toLowerCase().includes(a.event.toLowerCase()) && !/\bin effect\b/i.test(h.replace(/no longer in effect/gi, ""));
+}

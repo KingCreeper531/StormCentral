@@ -1074,3 +1074,12 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::after {
   white-space: nowrap;
   animation: air-in 0.3s var(--opening-words-in, 1.5s) both;
 }
+/* Once it takes long, what that may mean (MapLoading has it in the same place). */
+html:is([data-opening="severe"], [data-opening="professional"]) main::before {
+  @apply label;
+  content: var(--opening-slow);
+  position: absolute;
+  inset: calc(50% + 1.5rem) 1rem auto;
+  text-align: center;
+  animation: air-in 0.3s var(--opening-slow-in, 8s) both;
+}
