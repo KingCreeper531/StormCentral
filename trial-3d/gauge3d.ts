@@ -6,7 +6,7 @@ import { gaugePost, postHeight, type GaugePost, type RawFlow, type RawGauge } fr
 import { height, labels, LEVEL_WORDS, say, t, type How, type Lang } from "./gauge/say";
 
 const q = new URLSearchParams(location.search);
-const lid = (q.get("gauge") ?? "harp1").toLowerCase().replace(/[^a-z0-9]/g, "");
+const lid = (q.get("gauge") ?? "harp1").toLowerCase().replace(/[^a-z0-9-]/g, "");
 const lang: Lang = q.get("lang") === "es" ? "es" : "en";
 const look: OwnLook = q.get("look") === "light" ? "light" : "dark";
 const word = (key: string, vars?: Record<string, string>) => t(lang, key, vars);
@@ -67,7 +67,7 @@ function text(p: GaugePost, h: How) {
     put("blockquote", s.words.text, { lang: "en" });
     put("p", [s.words.note, s.words.why].filter(Boolean).join(" "), { cls: "small" });
   } else if (s.noWords) put("p", s.noWords, { cls: "small" });
-  const marks = [...p.stages.map((x) => ({ name: word(LEVEL_WORDS[x.level]), feet: x.feet, color: COLOR[x.level] as string, wide: WIDE[x.level] as number })), ...(p.crest ? [{ name: word("Highest in the forecast"), feet: p.crest.feet, color: "#fff", wide: 6.6 }] : []), ...(p.now ? [{ name: word("Now"), feet: p.now.feet, color: "#4ea3ff", wide: 2.1 }] : [])];
+  const marks = [...p.stages.map((x) => ({ name: word(LEVEL_WORDS[x.level]), feet: x.feet, color: COLOR[x.level] as string, wide: WIDE[x.level] as number })), ...(p.crest ? [{ name: word("Highest in the forecast"), feet: p.crest.feet, color: "#fff", wide: 6.6 }] : []), ...(p.now ? [{ name: word(h.replay ? "Highest then" : "Now"), feet: p.now.feet, color: "#4ea3ff", wide: 2.1 }] : [])];
   if (marks.length) {
     put("h2", word("Flood stages"));
     const list = put("ul", "", { cls: "marks" });
@@ -79,13 +79,13 @@ function text(p: GaugePost, h: How) {
       put("b", height(m.feet, h), {}, li);
     }
   }
-  const legend = put("p", word("The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the level now."), { cls: "small" });
+  const legend = put("p", word(h.replay ? "The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the highest level then." : "The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the level now."), { cls: "small" });
   legend.id = "legend";
   legend.hidden = true;
   const src = put("p", "", { cls: "small" });
   src.style.marginTop = "1rem";
   const a = put("a", word("Source: NOAA, National Water Prediction Service"), {}, src) as HTMLAnchorElement;
-  a.href = `https://water.noaa.gov/gauges/${lid}`;
+  a.href = `https://water.noaa.gov/gauges/${p.lid.toLowerCase()}`;
   $("short").textContent = s.short;
   $("short").hidden = false;
 }
@@ -94,7 +94,7 @@ function show(p: GaugePost, h: How) {
   startOwnMap();
   setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
   addProtocol("tall", async ({ url }, stop) => {
-    const r = await fetch(`/buildings/${lid}/${url.slice(7)}.pbf`, { signal: stop.signal });
+    const r = await fetch(`/buildings/${p.lid.toLowerCase()}/${url.slice(7)}.pbf`, { signal: stop.signal });
     return { data: r.ok ? await r.arrayBuffer() : new ArrayBuffer(0) };
   });
   const style = ownStyle({ look, lang, origin: location.origin }) as StyleSpecification;
@@ -195,11 +195,11 @@ function flat() {
 
 async function start() {
   const get = async <T>(f: string) => (await fetch(`/gauge/${f}.json`)).json() as Promise<T>;
-  const [raw, flow, made] = await Promise.all([get<RawGauge>(lid), get<RawFlow>(`${lid}-flow`), get<{ time: number }>(`${lid}-when`)]);
+  const [raw, flow, made] = await Promise.all([get<RawGauge>(lid), get<RawFlow>(`${lid}-flow`), get<{ time: number; replay?: boolean }>(`${lid}-when`)]);
   // The trial shows a saved answer, so "now" is when it was saved.
   const p = gaugePost(raw, flow, made.time);
   if (!p) throw new Error("no gauge");
-  const h: How = { lang, unit: q.get("unit") === "m" ? "m" : "ft", now: made.time };
+  const h: How = { lang, unit: q.get("unit") === "m" ? "m" : "ft", now: made.time, replay: made.replay };
   text(p, h);
   try {
     show(p, h);

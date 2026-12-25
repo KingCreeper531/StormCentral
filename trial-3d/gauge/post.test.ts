@@ -69,6 +69,13 @@ describe("a river gauge as a post", () => {
     expect(short(flow([], [[6, 21]]))).toBe("Moderate flooding in the forecast: 21.0\u00a0ft on the gauge");
     expect(short(flow([[0, 12]], [[6, 13]]))).toBe("12.0\u00a0ft on the gauge, not on the street");
   });
+  it("never says now in a replay, and always gives its day and year", () => {
+    const s = say(gaugePost(g, flow([[0, 25.17]]), NOW)!, how({ replay: true }));
+    expect(s.short).toBe("Replay, Mar 1, 2027: Major flooding, 25.2\u00a0ft on the gauge");
+    const text = [...s.level, ...s.forecast, s.words?.why].join(" ");
+    expect(text).toContain("Replay of Mar 1, 2027. This is not now.");
+    expect(text.replace("This is not now.", "")).not.toMatch(/\bnow\b|ago\b|No forecast for this gauge/i);
+  });
   it("labels the next flood stage above the water, never one that's reached", () => {
     const l = (f: RawFlow) => labels(gaugePost(g, f, NOW)!, how());
     expect(l(flow([[0, 8]], [[6, 11.2]]))).toEqual({ stage: { feet: 17, text: "Minor flooding 17.0\u00a0ft" }, crest: { feet: 11.2, text: "Forecast 11.2\u00a0ft" } });

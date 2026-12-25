@@ -7,6 +7,8 @@ export interface How {
   lang: Lang;
   unit: "ft" | "m";
   now: number;
+  /** A past flood: only its recorded highest level, with no "now" anywhere. */
+  replay?: boolean;
 }
 
 export const LEVEL_WORDS: Record<Level, string> = { action: "near flood stage", minor: "minor flooding", moderate: "moderate flooding", major: "major flooding" };
@@ -18,6 +20,11 @@ export function height(feet: number, h: How): string {
   const v = h.unit === "m" ? feet * 0.3048 : feet;
   const digits = h.unit === "m" ? 2 : 1;
   return `${v.toLocaleString(locale(h.lang), { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u00a0${h.unit}`;
+}
+
+/** The day where the gauge is: for a replay, always with its year. */
+export function day(time: number, zone: string, h: How): string {
+  return new Intl.DateTimeFormat(locale(h.lang), { year: "numeric", month: "short", day: "numeric", timeZone: zone }).format(time);
 }
 
 /** A time where the gauge is, with its zone, so that nobody takes it for their own. */
@@ -64,7 +71,8 @@ export function say(p: GaugePost, h: How): Said {
   const level: string[] = [];
   if (!p.now) level.push(w("No level from this gauge in the last 24 hours."));
   else {
-    level.push(w(p.now.old ? "The last level is old: {level}, measured {ago}." : "Now: {level} on the gauge, measured {ago}.", { level: height(p.now.feet, h), ago: ago(p.now.time, h) }));
+    if (h.replay) level.push(w("Replay of {day}. This is not now.", { day: day(p.now.time, p.timeZone, h) }), w("The highest recorded then: {level} on the gauge.", { level: height(p.now.feet, h) }));
+    else level.push(w(p.now.old ? "The last level is old: {level}, measured {ago}." : "Now: {level} on the gauge, measured {ago}.", { level: height(p.now.feet, h), ago: ago(p.now.time, h) }));
     const minor = p.stages.find((s) => s.level !== "action");
     const reached = stageAt(p, p.now.feet);
     if (reached && reached !== "action") level.push(w("That is {stage} on this gauge.", { stage: w(LEVEL_WORDS[reached]) }));
@@ -76,7 +84,7 @@ export function say(p: GaugePost, h: How): Said {
 
   const forecast = p.crest
     ? [w("Highest in the forecast: {level}, {time}. Forecast made {made}.", { level: height(p.crest.feet, h), time: when(p.crest.time, p.timeZone, h), made: when(p.crest.made, p.timeZone, h) })]
-    : [w("No forecast for this gauge."), w("That doesn't mean the river stays calm.")];
+    : h.replay ? [w("The forecast of that day isn't part of this replay. The flood stages are today's.")] : [w("No forecast for this gauge."), w("That doesn't mean the river stays calm.")];
   if (p.crest) {
     const reached = stageAt(p, p.crest.feet);
     if (reached) forecast.push(w("That is {stage} on this gauge.", { stage: w(LEVEL_WORDS[reached]) }));
@@ -90,7 +98,9 @@ export function say(p: GaugePost, h: How): Said {
   // Flooding comes first: this line may be all that somebody sees.
   const nowFlood = flood(p.now?.feet);
   const nextFlood = flood(p.crest?.feet);
-  const short = !p.now
+  const short = h.replay && p.now
+    ? w("Replay, {day}: {what}", { day: day(p.now.time, p.timeZone, h), what: [nowFlood, w("{level} on the gauge", { level: height(p.now.feet, h) })].filter(Boolean).join(", ") })
+    : !p.now
     ? nextFlood
       ? w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood, level: height(p.crest!.feet, h) })
       : w("No level on this gauge now")
@@ -108,7 +118,7 @@ export function say(p: GaugePost, h: How): Said {
     words: p.words && {
       intro: w("The weather service on {level}:", { level: height(p.words.feet, h) }),
       text: p.words.text,
-      why: w(p.words.about === "crest" ? "Its sentence for the highest level it lists up to the forecast's highest." : "Its sentence for the highest level it lists up to the level now."),
+      why: w(h.replay ? "Its sentence today for the highest level it lists up to the recorded one." : p.words.about === "crest" ? "Its sentence for the highest level it lists up to the forecast's highest." : "Its sentence for the highest level it lists up to the level now."),
       note: lang === "en" ? "" : w("In English, as the National Weather Service wrote it."),
     },
     noWords: !p.words && p.wordsFrom !== null ? w("The weather service lists what happens here from {level} on.", { level: height(p.wordsFrom, h) }) : null,

@@ -19,7 +19,7 @@ await build({ entryPoints: ["trial-3d/gauge3d.ts"], outfile: `${SITE}/gauge3d.js
 
 const source = process.argv.length > 2 ? await Source.open("https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles") : null;
 const save = (f: string, v: unknown) => writeFileSync(`${SITE}/gauge/${f}.json`, JSON.stringify(v));
-for (const lid of process.argv.slice(2).map((l) => l.toLowerCase())) {
+for (const [lid, day] of process.argv.slice(2).map((l) => l.toLowerCase().split("@") as [string, string?])) {
   const get = async (path: string) => {
     const r = await fetch(`${NWPS}/${lid}${path}`);
     if (!r.ok) throw new Error(`${r.status} for ${lid}${path}`);
@@ -29,6 +29,15 @@ for (const lid of process.argv.slice(2).map((l) => l.toLowerCase())) {
   save(lid, gauge);
   save(`${lid}-flow`, flow);
   save(`${lid}-when`, { time: Date.now() });
+  // harp1@2011-09-09: a past flood as a replay, from the crest NOAA has on record for that day. Then ?gauge=harp1-2011-09-09
+  if (day) {
+    const { crests, stageUnits } = gauge.flood as unknown as { crests: { historic: { occurredTime: string; stage: number }[] }; stageUnits: string };
+    const crest = crests.historic.find((c) => c.occurredTime.startsWith(day));
+    if (!crest) throw new Error(`no crest on record for ${lid} on ${day}`);
+    save(`${lid}-${day}`, gauge);
+    save(`${lid}-${day}-flow`, { observed: { primaryUnits: stageUnits, data: [{ validTime: crest.occurredTime, primary: crest.stage }] } });
+    save(`${lid}-${day}-when`, { time: Date.parse(crest.occurredTime), replay: true });
+  }
   const lat = Number(gauge.latitude);
   const n = 2 ** 14;
   const X = Math.floor(((Number(gauge.longitude) + 180) / 360) * n);
