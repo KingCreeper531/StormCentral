@@ -66,7 +66,7 @@ export function LeadCard({ className, compact = false, count }: { className?: st
   const held = useAirStore((s) => s.held);
   const shown = useBroadcastStore((s) => s.parts.lower);
   const place = useAppStore((s) => s.location.name);
-  const box = cn("flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3.5 py-2", compact ? "h-[54px] py-0" : "min-h-[62px]", className);
+  const box = cn("flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3.5 py-2", compact ? "min-h-[54px] gap-[10px] px-[12px] py-[3px]" : "min-h-[62px]", className);
   const town = t(place).split(",")[0]!;
   if (lead) {
     const { slab, ink } = airColors(lead);
@@ -74,7 +74,8 @@ export function LeadCard({ className, compact = false, count }: { className?: st
     return (
       <div className={box} style={{ background: slab, color: ink }}>
         <div className="min-w-0">
-          <p className={cn("truncate font-[650]", compact ? "text-[15px] leading-5" : "text-[17.5px] leading-6")}>{airName(lead, t)}</p>
+          {/* On a phone's small card the name takes the lines it needs: cut, "Tornado W…" could be a watch. */}
+          <p className={cn("font-[650]", compact ? "text-[15px] leading-[18px] break-words" : "truncate text-[17.5px] leading-6")}>{airName(lead, t)}</p>
           <p className={cn("truncate", compact ? "text-[13.5px] leading-[18px]" : "text-[14px] leading-5")}>{compact ? namesOf(lead, t, town) : placesOf(lead, t, 2, town)}</p>
         </div>
         <p className="shrink-0 text-right text-[13.5px] leading-[19px] font-semibold">
@@ -242,7 +243,7 @@ export function LeadStepper() {
   const t = useT();
   const { list, at, step } = useStepLead();
   const openPanel = useDeskUi((s) => s.openPanel);
-  const arrow = "grid h-[54px] w-12 shrink-0 place-items-center rounded-[var(--radius-control)] border border-line-strong bg-surface-1 text-ink disabled:opacity-45";
+  const arrow = "grid h-[54px] w-[46px] shrink-0 place-items-center rounded-[var(--radius-control)] border border-line-strong bg-surface-1 text-ink disabled:opacity-45";
   return (
     <div className="flex items-center gap-[7px]">
       <button type="button" className={arrow} disabled={!list.length} aria-label={t("Previous warning")} onClick={() => step(-1)}>

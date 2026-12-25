@@ -158,7 +158,7 @@ export const PRO: Record<string, string> = {
   Motion: "Movimiento",
   "This product has no HAZARD / SOURCE / IMPACT section.": "Este producto no tiene sección HAZARD / SOURCE / IMPACT.",
 
-  // ─── decoded NEXRAD + Pro data server ──────────────────────────────────────
+  // ─── decoded NEXRAD, satellite recipes and MRMS grids ──────────────────────────────────────
   "Radar (volume)": "Radar (volumen)",
   desktop: "computadora",
   "Specific Differential Phase": "Fase diferencial específica",
@@ -182,7 +182,7 @@ export const PRO: Record<string, string> = {
   "Night Fog (Nighttime Microphysics)": "Niebla nocturna (microfísica nocturna)",
   "IR Sandwich": "Sándwich IR",
   "This tilt isn't in the radar's current scan pattern": "Este ángulo no está en el patrón de escaneo actual del radar",
-  "Pro data server unreachable": "No se puede conectar con el servidor de datos Pro",
+  "These pictures can't be loaded right now": "Estas imágenes no se pueden cargar en este momento",
   "Ground clutter": "Ecos de terreno",
   "Hail and rain": "Granizo y lluvia",
   "Large hail": "Granizo grande",

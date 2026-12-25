@@ -402,10 +402,10 @@ function ServerSource({ product, frameCount, onFeed }: SourceProps) {
     family: null,
     tilts: noTilts,
     tilt: null,
-    source: base ? `Pro data server` : "",
+    source: base ? (id.startsWith("goes") ? "NOAA GOES" : "NOAA MRMS") : "",
     loading: !!base && index.isLoading,
     empty: !base || index.isError || (index.isSuccess && !frames.length),
-    note: index.isError ? "Pro data server unreachable" : undefined,
+    note: index.isError ? "These pictures can't be loaded right now" : undefined,
     scale,
   });
   return null;

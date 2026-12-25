@@ -3,7 +3,7 @@
 import { Play, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { BASICS, GLOSSARY, HOW_TOS, matchesQuery, PRODUCT_GUIDE, productNeeds, TOOL_GUIDE, type GuideTopic } from "@/lib/pro/guide";
+import { BASICS, GLOSSARY, HOW_TOS, matchesQuery, PRODUCT_GUIDE, desktopOnly, TOOL_GUIDE, type GuideTopic } from "@/lib/pro/guide";
 import { PRO_PRODUCT_IDS, PRO_PRODUCTS, type ProGroup } from "@/lib/pro/products";
 import { Button } from "../ui/button";
 import { Tabs } from "../ui/tabs";
@@ -93,10 +93,7 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
   const terms = GLOSSARY.filter((g) => matchesQuery(q, t(g.term), g.term, t(g.meaning))).sort((a, b) => t(a.term).localeCompare(t(b.term)));
   const basics = BASICS.filter((b) => matchesQuery(q, t(b.title), t(b.body)));
 
-  const need = (id: (typeof PRO_PRODUCT_IDS)[number]) => {
-    const n = productNeeds(id);
-    return n === "desktop" ? t("Desktop only") : n === "server" ? t("Needs the Pro data server") : null;
-  };
+  const need = (id: (typeof PRO_PRODUCT_IDS)[number]) => (desktopOnly(id) ? t("Desktop only") : null);
 
   const productList = (ids: typeof products) =>
     GROUPS.map((g) => {
