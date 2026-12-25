@@ -61,6 +61,8 @@ export interface RadarLoop {
   area: MosaicAreaId | null;
   /** The loop only gives other countries' radar on the map its times: no NOAA radar sees any of it. */
   foreign: boolean;
+  /** And they come in colours of their own, which our scale doesn't tell. Canada's are repainted in NOAA's. */
+  ownColors: boolean;
   /** Canada's radars are in the picture too. */
   canada: boolean;
   /** Part of the map has Canada's own radar, past the edge of NOAA's picture. */
@@ -421,6 +423,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
+    ownColors: isMosaic && !!areas.area && !areas.seen && areas.abroad.some((id) => id !== "eccc"),
     canada: isMosaic && areas.canada,
     pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
