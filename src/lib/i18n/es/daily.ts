@@ -13,6 +13,7 @@ export const DAILY: Record<string, string> = {
   "{pop}% chance of {what} {when}.": "{pop}% de probabilidad de {what} {when}.",
   "{pop}% chance of {what}.": "{pop}% de probabilidad de {what}.",
   "in the rest of the day": "en lo que queda del día",
+  "No {what} expected.": "No se espera {what}.",
   "Little chance of {what}.": "Poca probabilidad de {what}.",
   "It may be heavy.": "Puede ser fuerte.",
   "If it rains, it may be heavy.": "Si llueve, puede ser fuerte.",
@@ -292,7 +293,13 @@ export const DAILY: Record<string, string> = {
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
   "Snow amounts are hard to forecast: most of the time it ends up in this range.":
     "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
+  "Thunder at {town}, {distance} {side}.": "Truenos en {town}, {distance} {side}.",
+  // ─── risk-line.tsx ─────────────────────────────────────────────────────────
+  "They could be severe.": "Podrían ser severas.",
   // ─── outside-line.tsx ──────────────────────────────────────────────────────
+  "Expect gusts over {speed} today.": "Hoy se esperan ráfagas de más de {speed}.",
+  "Expect gusts over {speed} tonight.": "Esta noche se esperan ráfagas de más de {speed}.",
+  "Bring in or tie down what could blow away, and be careful under trees.": "Guarda o sujeta lo que el viento pueda llevarse y ten cuidado bajo los árboles.",
   "Bare skin can freeze in {n} minutes{when}.": "La piel descubierta puede congelarse en {n} minutos{when}.",
   "Bare skin can freeze in as little as {n} minutes{when}.": "La piel descubierta puede congelarse en tan solo {n} minutos{when}.",
   "Sooner for children and older people, and in wet clothes.": "Antes en niños y personas mayores, y con la ropa mojada.",

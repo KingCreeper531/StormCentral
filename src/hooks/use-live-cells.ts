@@ -1,8 +1,13 @@
 import type { StormCell } from "@/lib/feeds/storm-cells";
+import { ownTracks } from "@/lib/own-tracks";
+import { incomingStorms, passingStorms, stormOver, turningStorms } from "@/lib/storm-eta";
 import { useAppStore } from "@/store/app-store";
 import { useStormCells } from "./queries";
 
 const NONE: StormCell[] = [];
+
+// The storm tracking then has them too, and needs no answer from the server (hooks/use-opening).
+ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), over: stormOver(cells, p, now) });
 
 /**
  * The radars' storm cells as they are now, for a map that shows them: none while it doesn't, and none beside an old

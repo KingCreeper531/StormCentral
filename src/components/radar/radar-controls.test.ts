@@ -58,3 +58,18 @@ describe("layers that end at the lower 48", () => {
     expect(says(40.2, -100.8)).toEqual({ states: 0, model: 0, lightning: 0 });
   });
 });
+
+describe("the chance for the next hour", () => {
+  const shown = (list: unknown, showNextHour: boolean, onAir = false) => {
+    const client = new QueryClient();
+    if (list !== undefined) client.setQueryData(["next-hour"], list);
+    const controls = createElement(RadarControls, { settings: { ...DEFAULT_RADAR, showNextHour }, onChange: () => {}, site: null, available: null, location: { lat: 40.2, lon: -100.8 }, archived: false, onAir });
+    return renderToStaticMarkup(createElement(QueryClientProvider, { client }, controls)).includes("Chance of rain in the next hour (Experiment)");
+  };
+  it("has no switch where the server doesn't make it, or before that's known", () => {
+    const list = { v: 1, time: 1798152235000, file: "1798152235000.bin" };
+    expect([shown(list, false), shown(null, false), shown(undefined, false), shown(list, false, true)]).toEqual([true, false, false, false]);
+    // Whoever had it on can turn it off.
+    expect(shown(null, true)).toBe(true);
+  });
+});

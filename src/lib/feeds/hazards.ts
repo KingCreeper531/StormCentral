@@ -396,7 +396,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
     const end = Date.parse(f.properties.event_end_datetime || f.properties.expiration_datetime || "");
     return f.properties.alert_name_en && f.properties.status_en?.toLowerCase() !== "ended" && !isPast(end, now);
   });
-  const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.province, p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
+  const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.province, p.published ?? p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
   // Which areas each alert names, collected once: there can be hundreds of features per alert.
   const areasOf = new Map<string, Set<string>>();
   for (const { properties: p } of live) {
