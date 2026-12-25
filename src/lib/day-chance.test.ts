@@ -134,9 +134,20 @@ describe("a day's chance of rain", () => {
     expect(f.daily.precipProbMax[1]).toBeGreaterThan(60);
   });
 
+  it("shows the sky where rain is unlikely, but never hides ice", () => {
+    const at = (chance: number, code: number, lat = 48.9) => {
+      const f = forecast(day(chance), { lat, lon: lat === 48.9 ? 2.4 : -97.4 });
+      const x = withDayChances({ ...f, hourly: { ...f.hourly, code: day(code), cloud: day(90) }, daily: { ...f.daily, precipProbMax: [chance], code: [code] } });
+      return [x.daily.code[0], x.hourly.code[15]];
+    };
+    expect([at(19, 51), at(2, 95), at(19, 66), at(20, 51), at(1, 71, 35.2)]).toEqual([[3, 3], [3, 3], [66, 66], [51, 51], [3, 3]]);
+  });
+
   it("leaves other countries, other models and days without hours alone", () => {
-    expect(withDayChances(forecast(day(20), { lat: 48.9, lon: 2.4 })).daily.precipProbMax).toEqual([33]);
-    expect(withDayChances(forecast(day(20)), "ecmwf_ifs025").daily.precipProbMax).toEqual([33]);
+    // There a day's figure stays its largest hour's, today's of the hours still to come.
+    expect(withDayChances(forecast([...Array<number>(12).fill(33), ...Array<number>(12).fill(20)], { lat: 48.9, lon: 2.4 })).daily.precipProbMax).toEqual([33]);
+    expect(withDayChances(forecast([...Array<number>(12).fill(33), ...Array<number>(12).fill(20)], { lat: 48.9, lon: 2.4 }), null, (midnight + 13 * H) * 1000).daily.precipProbMax).toEqual([20]);
+    expect(withDayChances(forecast(day(33)), "ecmwf_ifs025").daily.precipProbMax).toEqual([33]);
     expect(withDayChances(forecast(Array<null>(24).fill(null))).daily.precipProbMax).toEqual([33]);
     expect(withDayChances(forecast(day(20)), "ncep_nbm_conus").daily.precipProbMax[0]).toBeGreaterThan(33);
   });

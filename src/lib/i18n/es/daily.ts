@@ -13,6 +13,7 @@ export const DAILY: Record<string, string> = {
   "{pop}% chance of {what} {when}.": "{pop}% de probabilidad de {what} {when}.",
   "{pop}% chance of {what}.": "{pop}% de probabilidad de {what}.",
   "in the rest of the day": "en lo que queda del día",
+  "No {what} expected.": "No se espera {what}.",
   "Little chance of {what}.": "Poca probabilidad de {what}.",
   "It may be heavy.": "Puede ser fuerte.",
   "If it rains, it may be heavy.": "Si llueve, puede ser fuerte.",
