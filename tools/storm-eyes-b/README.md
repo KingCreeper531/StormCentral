@@ -34,3 +34,17 @@ Start at 20 (nothing said yet). Then, as judgment and not as an exact sum:
 **Scale:** 5 nothing to see; 20 some rotation, ordinary; 40 I'd watch it closely; 60 I'd warn; 80 almost sure; 90 and more: debris.
 
 Each answer has the number, one sentence on what decided it, the sign that weighed most, and how sure the reading of the picture is. All 48 are pushed together with their SHA-256 and not changed afterwards.
+
+## The answers
+
+`answers.csv`, all 48, not to be changed any more. SHA-256: `ef2fc808ec6ce973eb803d4753a8a4a9e371f01f8ec1a51fea728f7b686036b1`
+
+`draw.py` drew the pictures (Py-ART reads and unfolds the scans), `couplets.csv` has the measured differences of every lowest sweep. The numbers helped, but the pictures decided: the largest difference is often only shear along a gust front, or noise in weak echo.
+
+Written before the key was opened:
+- I looked at each storm once, in the order the pictures were ready, not by number, and gave each score in the same round. The table of signs was a guide; no sum was calculated.
+- No storm was recognized. I had seen radar, date and time of the first seven in the list before. For number 5 I know from general knowledge that there were many tornadoes in that region that night; it still got 9, for what its pictures show.
+- In the second picture the higher angles are sometimes much older than the lowest one, because the radar then scanned only the lowest again and again (numbers 28, 29 and 30 most of all).
+- In 17 storms the radar was more than 85 km away for at least part of the half hour (7, 8, 9, 11, 12, 15, 20, 23, 25, 26, 27, 28, 30, 36, 37, 40, 43): there the lowest part of the storm is hidden or coarse.
+- Where a stronger sign lay beside the marked place but within about 10 km (4, 36, 42) I counted it, because the question is "within 10 km".
+- If these scores were real chances, about 21 of the 48 would become tornadoes. They're meant to put the storms in order, more than as exact chances.
