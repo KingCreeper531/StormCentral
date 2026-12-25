@@ -569,6 +569,7 @@ describe("openingState", () => {
     const toronto = { name: "Toronto", lat: 43.65, lon: -79.38 };
     const o = open({ place: toronto, covered: false });
     expect(o).toMatchObject({ kind: "uncovered", calm: false, noWarnings: null });
+    expect(open({ covered: false, mexico: true }).notice).toMatchObject({ title: "Check Mexico's weather service", link: { label: "Servicio Meteorológico Nacional", href: "https://smn.conagua.gob.mx/es/" } });
     expect(o.notice).toEqual({ about: "uncovered", title: "Check your national weather service", detail: "The National Weather Service doesn't cover Toronto, so we can't tell you there are no warnings." });
     const box = { type: "Polygon" as const, coordinates: [[[-80, 43], [-80, 44], [-79, 44], [-79, 43], [-80, 43]]] };
     const ca = alert("Tornado Warning", { source: "eccc", category: "warning", sender: "Environment and Climate Change Canada", geometry: box });
