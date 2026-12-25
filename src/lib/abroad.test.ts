@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { allAsked, knownAbroad, nearAlerts, neighboursInReach } from "./abroad";
+import { allAsked, knownAbroad, nearAlerts, neighboursInReach, nobodyWarns, usListTells } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 import { loadOutline } from "./us-outline";
 
@@ -13,6 +13,33 @@ const P = {
   miami: { lat: 25.76, lon: -80.19 }, keyWest: { lat: 24.56, lon: -81.78 }, saintThomas: { lat: 18.34, lon: -64.93 }, mayaguez: { lat: 18.2, lon: -67.14 },
   norman: { lat: 35.22, lon: -97.44 }, houston: { lat: 29.76, lon: -95.37 }, newOrleans: { lat: 29.95, lon: -90.07 }, losAngeles: { lat: 34.05, lon: -118.24 }, newYork: { lat: 40.71, lon: -74.01 }, tampa: { lat: 27.95, lon: -82.46 }, honolulu: { lat: 21.31, lon: -157.86 }, guam: { lat: 13.46, lon: 144.79 },
 };
+
+describe("usListTells", () => {
+  const KM = 250;
+  const says = (p: { lat: number; lon: number }, covered: boolean | undefined) => usListTells(p, KM, covered);
+  it("tells that there's nothing only where all around is in the US", () => {
+    for (const k of ["norman", "newOrleans", "losAngeles", "newYork", "tampa", "honolulu"] as const) expect([k, says(P[k], true)]).toEqual([k, k === "losAngeles" ? "us" : "all"]);
+    const seattle = { lat: 47.61, lon: -122.33 };
+    for (const p of [seattle, P.detroit, P.buffalo, P.sanDiego, P.elPaso, P.miami]) expect(says(p, true)).toBe("us");
+  });
+  it("speaks of the US part from the other side of the border, and of nothing further away", () => {
+    for (const k of ["toronto", "windsor", "vancouver", "tijuana", "juarez", "matamoros"] as const) expect([k, says(P[k], false)]).toEqual([k, "us"]);
+    const far = { moncton: { lat: 48.5, lon: -64.5 }, cancun: { lat: 21.16, lon: -86.85 }, mexico: { lat: 19.43, lon: -99.13 }, edmonton: { lat: 55, lon: -113.49 }, iqaluit: { lat: 63.75, lon: -68.52 }, london: { lat: 51.5, lon: -0.1 } };
+    for (const [k, p] of Object.entries(far)) expect([k, says(p, false)]).toEqual([k, null]);
+  });
+  it("knows the 48 states before the NWS has answered, and is careful elsewhere", () => {
+    expect(says(P.norman, undefined)).toBe("all");
+    expect(says(P.detroit, undefined)).toBe("us");
+    expect(says({ lat: 51.5, lon: -0.1 }, undefined)).toBeNull();
+  });
+});
+
+it("nobodyWarns: neither for a place the US or Canada warns for, nor while that isn't sure", () => {
+  const far = { cancun: { lat: 21.16, lon: -86.85 }, mexico: { lat: 19.43, lon: -99.13 }, nassau: { lat: 25.05, lon: -77.35 }, london: { lat: 51.5, lon: -0.1 }, tokyo: { lat: 35.7, lon: 139.7 } };
+  for (const [k, p] of Object.entries({ ...far, tijuana: P.tijuana, juarez: P.juarez })) expect([k, nobodyWarns(p)]).toEqual([k, true]);
+  const theirs = { ...P, anchorage: { lat: 61.2, lon: -149.9 }, juneau: { lat: 58.3, lon: -134.4 }, adak: { lat: 51.88, lon: -176.65 }, sanJuan: { lat: 18.45, lon: -66.1 }, pagoPago: { lat: -14.28, lon: -170.7 }, iqaluit: { lat: 63.75, lon: -68.52 }, offshore: { lat: 32, lon: -78 } };
+  for (const [k, p] of Object.entries(theirs)) if (!["tijuana", "juarez", "matamoros"].includes(k)) expect([k, nobodyWarns(p)]).toEqual([k, false]);
+});
 
 describe("neighboursInReach", () => {
   const reach = (p: { lat: number; lon: number }) => neighboursInReach(p, MILES_100);

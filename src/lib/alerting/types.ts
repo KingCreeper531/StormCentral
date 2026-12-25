@@ -1,4 +1,5 @@
 import type { Lang } from "../i18n/lang";
+import type { CanadaLang } from "../canada";
 import type { ClockPref } from "../clock";
 import type { DistanceUnit, PrecipUnit, TempUnit, WindUnit } from "../weather/units";
 
@@ -56,6 +57,8 @@ export interface AlertSettings {
   watchCurrent: boolean;
   /** Muted warning types are `false`; missing means on (older saved settings). */
   categories?: Partial<Record<AlertCategory, boolean>>;
+  /** The language to read Environment Canada's warnings in. Missing: the device's (lib/canada). */
+  canadaLang?: CanadaLang;
   /** Custom alerts (forecast thresholds); missing means on. */
   custom?: boolean;
   /** A daily forecast summary at a chosen time ("HH:MM", the device's clock). Missing means off. */

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { POLYGON_EVENTS } from "../alerts";
+import "./all";
 import { eventName, TRANSLATED_EVENTS } from "./nws-events";
 
 describe("NWS event names in Spanish", () => {
@@ -13,6 +14,17 @@ describe("NWS event names in Spanish", () => {
     const list = java.slice(java.indexOf("EVENTS = new HashMap"), java.indexOf("EVENTS.put"));
     const pairs = Object.fromEntries([...list.matchAll(/\{"([^"]+)", "([^"]+)"\}/g)].map((m) => [m[1], m[2]]));
     expect(pairs).toEqual(TRANSLATED_EVENTS);
+  });
+
+  it("has Environment Canada's too, all that it had out in December 2026 among them", () => {
+    const names = ["Snowfall Warning", "Wind Warning", "Freezing Rain Warning", "Coastal Flooding Statement", "Storm Surge Statement", "Snow Squall Watch", "Fog Advisory", "Blowing Snow Advisory", "Les Suêtes Wind Warning", "Rainfall Warning", "Coastal Flooding Warning", "Wreckhouse Wind Warning", "Squall Warning", "Heat Warning", "Flash Freeze Warning", "Arctic Outflow Warning", "Special Air Quality Statement",
+      // What its pages name besides (canada.ca, weather impact guides and marine warnings).
+      "Cold Warning", "Freezing Drizzle Advisory", "Frost Advisory", "Dust Storm Advisory", "Air Quality Warning", "Hurricane Watch", "Tropical Storm Watch", "Squall Watch", "Weather Warning", "Cold-Air Waterspout Watch"];
+    expect(names.filter((n) => eventName("es", n) === n)).toEqual([]);
+    expect(eventName("es", "Rainfall Warning")).toBe("Aviso de lluvia intensa");
+    expect(eventName("es", "Les Suêtes Wind Warning")).toBe("Aviso de viento Les Suêtes");
+    expect(eventName("es", "Arctic Outflow Warning")).toBe("Aviso de aire ártico");
+    expect(eventName("es", "Special Air Quality Statement")).toBe("Comunicado especial de calidad del aire");
   });
 
   it("stay as sent when unknown, and in English", () => {
