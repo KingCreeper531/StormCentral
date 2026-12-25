@@ -39,8 +39,10 @@ final class WarningText {
             if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, zone(onset), es, h24));
             // A flood without an end: its message can expire before the water rises.
             String end = end(ends, now, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
-            if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
-            else if (ends > start && !WarningRules.text(props).contains("UNTIL FURTHER NOTICE")) body.append(es ? " hasta " : " until ").append(end);
+            boolean open = WarningRules.openEnded(props);
+            if (!ahead && open) body.append(es ? "Hasta nuevo aviso" : "Until further notice");
+            else if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
+            else if (ends > start && !open) body.append(es ? " hasta " : " until ").append(end);
             // Spanish clock times already end in a period.
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }

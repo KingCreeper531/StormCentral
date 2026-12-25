@@ -4,6 +4,7 @@
  * or none. And what the bar under it shows.
  */
 import { startsAt } from "../alert-when";
+import { endsAt } from "../alerting/told";
 import { inEffect } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { canadaColor } from "../canada";
@@ -77,7 +78,7 @@ export function pickLead({ now, pick, warnings, all = [], place, own, view = nul
   }
   const near = nearWarnings({ warnings, place, own, view })
     .map((a) => ({ a, weight: seriousness(a), km: !a.geometry || geometryContains(a.geometry, place) ? 0 : distanceToGeometryKm(a.geometry, place) }))
-    .sort((x, y) => y.weight - x.weight || x.km - y.km || Date.parse(y.a.ends ?? y.a.expires) - Date.parse(x.a.ends ?? x.a.expires));
+    .sort((x, y) => y.weight - x.weight || x.km - y.km || (endsAt(y.a) - endsAt(x.a) || 0));
   const best = near[0];
   if (!best) return null;
   const leading = before ? following(before, near.map((n) => n.a)) : undefined;

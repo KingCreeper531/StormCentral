@@ -163,6 +163,43 @@ public class WarningRulesTest {
         assertEquals(1, WarningRules.newsFor(told, levels, worse, "home", now).size());
     }
 
+    /** With no-end.test.ts, on the same messages. */
+    @Test
+    public void saysNoEndOfAWarningUntilFurtherNotice() throws Exception {
+        JSONObject ian = checks().getJSONArray("real").getJSONObject(1).getJSONObject("messages");
+        JSONObject hurricane = ian.getJSONObject("hurricane");
+        long now = IsoTime.parse("2022-09-27T21:28:00Z");
+        long ranOut = IsoTime.parse(hurricane.getString("expires"));
+        for (String ends : new String[] {null, hurricane.getString("expires")}) {
+            JSONObject sent = new JSONObject(hurricane.toString()).put("ends", ends == null ? JSONObject.NULL : ends);
+            assertTrue(WarningRules.openEnded(sent));
+            assertTrue(WarningRules.inEffect(sent, ranOut + HOUR));
+            assertTrue(WarningText.body(sent, new ArrayList<JSONObject>(), now, false, false).startsWith("Until further notice. "));
+            assertTrue(WarningText.body(sent, new ArrayList<JSONObject>(), now, true, false).startsWith("Hasta nuevo aviso. "));
+        }
+        assertFalse(WarningRules.openEnded(new JSONObject(hurricane.toString()).put("ends", hurricane.getString("expires")).put("parameters", new JSONObject())));
+        assertFalse(WarningRules.openEnded(checks().getJSONArray("real").getJSONObject(0).getJSONObject("messages").getJSONObject("new")));
+
+        // Gone from the list while its message still runs: taken back. After that the next bulletin is only late, for six hours.
+        JSONObject told = new JSONObject();
+        JSONObject levels = new JSONObject();
+        List<JSONObject> here = new ArrayList<>();
+        here.add(hurricane);
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, here, "home", now)) WarningRules.remember(told, levels, n);
+        List<JSONObject> none = new ArrayList<>();
+        assertEquals("taken back", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut - HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + HOUR)));
+        assertEquals("late", 0, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 5 * HOUR)));
+        assertEquals("over", 1, count(WarningRules.sinceTold(told, levels, none, "home", ranOut + 7 * HOUR)));
+    }
+
+    /** Of the event itself: each message is noted too. */
+    private static int count(List<WarningRules.News> since) {
+        int n = 0;
+        for (WarningRules.News x : since) if (x.event.equals("2022.KTBW.HU.W.1009")) n++;
+        return n;
+    }
+
     @Test
     public void forgetsTwoDaysAfterTheEnd() throws Exception {
         long end = IsoTime.parse("2026-05-18T22:30:00Z");
