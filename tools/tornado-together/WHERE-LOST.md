@@ -10,3 +10,68 @@ Plan, written 2026-12-25, 09:56 UTC before it is calculated. The third table bes
 4. **Minutes:** 0, 5, 10 and 15 or more before touchdown for the three lists, for a perfect pick between the two paths at their own marks (whichever was first; that has nearly twice the marks), and for the first tornado warning at the place.
 
 90% ranges over blocks of 5 days. Groups under 20 are named, not interpreted.
+
+# What came out (2026-12-25, 10:00 UTC)
+232 days, 1,743 tornadoes. `lost.py`; the last part `both_lists.py`. Shares of 100 tornadoes, 90% ranges.
+
+## 1. Where they are
+| Of 100 | number | all | EF0, unknown | EF1 | EF2+ | under 60 km | 60 to 100 | over 100 |
+|---|---|---|---|---|---|---|---|---|
+| **found before touchdown** | 329 | 19 [16 to 22] | 13 | 20 | 35 | 18 | 23 | 15 |
+| **found late** | 211 | 12 [10 to 14] | 5 | 14 | 30 | 14 | 14 | 8 |
+| nobody spoke | 247 | 14 [12 to 17] | 22 | 9 | 4 | 12 | 11 | 20 |
+| only path 1 spoke | 86 | 5 [3 to 7] | 6 | 5 | 3 | 4 | 5 | 5 |
+| only path 2 spoke | 270 | 15 [13 to 19] | 18 | 16 | 7 | 18 | 13 | 15 |
+| **both spoke, too low** | 549 | 31 [28 to 34] | 34 | 33 | 19 | 30 | 30 | 34 |
+| over the level, no right mark | 51 | 3 [2 to 4] | 3 | 3 | 2 | 3 | 4 | 2 |
+
+- **At 86 of 100 tornadoes one of the paths had a place that would have been right in time.** Nobody had one at 14. So here too it is hardly the filters, but the chance.
+- **Where both spoke and it was too low,** the join's highest chance was 0.29 of its level in the middle. A quarter was over 0.54. No near misses for the most part.
+
+## 2. What the join does with what the paths had
+| Path 1 | Path 2 | Tornadoes | Join: before | late | not found |
+|---|---|---|---|---|---|
+| before | before | 133 | 123 | 5 | 5 |
+| before | late | 56 | 41 | 11 | 4 |
+| before | not found | 87 | 48 | 7 | 32 |
+| late | before | 82 | 46 | 32 | 4 |
+| late | late | 67 | 5 | 62 | 0 |
+| late | not found | 103 | 10 | 56 | 37 |
+| not found | before | 113 | 39 | 13 | 61 |
+| not found | late | 61 | 4 | 20 | 37 |
+| not found | not found | 1,041 | 13 | 5 | 1,023 |
+
+- **Before touchdown: path 1 has 276, path 2 has 328, one or the other 471, the join 329.** It keeps 174 of the 338 that only one path had before, loses 164, and wins 32 that neither had before.
+- **It keeps what both say and loses what one says alone.** Of the 54 it loses from path 1, path 2 was silent at 5 and under half its level at 27. Of the 110 from path 2, path 1 was silent at 32 and under half its level at 34. A line on both chances asks for agreement, and early on the two don't agree yet.
+- 63 of the 164 it still finds, but only after touchdown.
+
+## 3. Minutes
+| Of 100 tornadoes, before touchdown | any | 5 min or more | 10 | 15 | EF2+, 10 |
+|---|---|---|---|---|---|
+| path 1 | 16 [13 to 19] | 12 | 8 [6 to 10] | 6 | 17 |
+| path 2 | 19 [16 to 21] | 14 | 10 [9 to 12] | 7 | 17 |
+| **the join** | 19 [16 to 22] | 14 | 10 [8 to 13] | 7 | 19 |
+| the earlier of both paths' marks | 27 [24 to 30] | 21 | 16 [13 to 18] | 11 | 28 |
+| first tornado warning | 53 [49 to 57] | 43 | 33 [29 to 36] | 25 | 51 |
+| perfect from the first place either path had | 86 [83 to 88] | 82 | 78 [74 to 81] | 71 | 90 |
+
+(Path 1 has 20 before touchdown in its own table: it counts there at another level and with the lists' real times. The warnings aren't held to a number of marks.)
+
+## 4. Added after seeing this: both lists together, at the same number of marks
+"The earlier of both" has half as many marks again. So the join was moved to the same number, 1,792 marks on these days:
+
+| 1,792 marks | right | before touchdown | 10 minutes or more |
+|---|---|---|---|
+| **both lists as they are,** a storm marked by both counted once | 642 | **471** | **275** |
+| the join, level 0.254 | 667 | 425 | 222 |
+| path 1 alone | 621 | 367 | 194 |
+| path 2 alone | 591 | 425 | 242 |
+
+- **Taking both lists beats the join in time, not in right marks:** 45 more before touchdown, 90% [13 to 79], 99% [-3 to 103]; 53 more with 10 minutes, 99% [9 to 106]. Without the three biggest days 46 and 46.
+- **That proves nothing.** It was seen on used days, after the fact, and one comparison among several. In look 1 taking both wasn't clearly better in right marks.
+- **It changes nothing about version 2** (`VERSION-2.md`): its line, its number and its days are fixed.
+
+## What this says
+1. **The join loses the early ones on purpose of its form:** it waits until both agree. Whoever wants minutes and not only right marks has to let one path speak alone when it is sure. That is another aim, and it would have to be written down as the aim first.
+2. **The large loss is the same as in the other two tables:** storms that both see and both find ordinary. Joining the two can't mend that, because they fall short on the same storms.
+3. **For a third voice:** it is worth most at the 549 and at the 270 where path 1 is silent.
