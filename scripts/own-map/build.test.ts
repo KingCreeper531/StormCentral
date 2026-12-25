@@ -136,7 +136,8 @@ describe("building a month", () => {
     expect(current.month).toBe("2026-12");
     expect(readTile((await storedTile(store, "2026-12", "map", 9, 116, 201))!)[0]!.features[0]!.props.name).toBe("Town 9");
     expect(readTile((await storedTile(store, "2026-12", "map", ...first(15)))!).map((l) => l.name)).toEqual(["places"]);
-    expect(readTile((await storedTile(store, "2026-12", "houses", ...first(14)))!).map((l) => l.name)).toEqual(["buildings", "housenumber"]);
+    expect(readTile((await storedTile(store, "2026-12", "houses", ...first(14)))!).map((l) => l.name)).toEqual(["buildings"]);
+    expect(readTile((await storedTile(store, "2026-12", "numbers", ...first(14)))!).map((l) => l.name)).toEqual(["housenumber"]);
     // Only the squares with streets have tiles of zoom 10.
     expect(store.files.has(tilePath("2026-12", 10, 235, 403))).toBe(false);
     const total = Object.values((await progress(store))!.done).reduce((n, c) => n + c.files, 0);

@@ -6,11 +6,11 @@
  * thin line, isn't one of them. A line that hangs never says so: after GIVE_UP_MS without a single byte it has failed.
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
-import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
+import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, numbersId, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
 import { closer } from "./mvt";
 import { findEntry, readEntries, readHeader, START_BYTES, tileId, type Entry } from "./pmtiles";
 
-export type What = "map" | "houses";
+export type What = "map" | "houses" | "numbers";
 /** Where a tile came from: "none" is a place that has no such tile. */
 export type From = "own" | "carto" | "none";
 export interface Tile {
@@ -67,6 +67,8 @@ interface Square {
 }
 
 class Gone extends Error {}
+
+const NOTHING: Tile = { data: new ArrayBuffer(0), from: "none" };
 
 const aborted = (signal?: AbortSignal) => signal?.aborted === true;
 const later = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -179,6 +181,12 @@ export class OwnTiles {
   }
 
   get(what: What, z: number, x: number, y: number, signal?: AbortSignal): Promise<Tile> {
+    // Nobody else has the numbers, and a house without one is no hole in the map.
+    if (what === "numbers")
+      return this.whileHeard((s) => this.own(what, z, x, y, s), signal).then(
+        (tile) => tile ?? NOTHING,
+        (err: unknown) => (aborted(signal) ? Promise.reject(err) : NOTHING),
+      );
     return this.whileHeard((s) => (this.now() < this.restUntil ? this.cartoFirst(what, z, x, y, s) : this.ownFirst(what, z, x, y, s)), signal);
   }
 
@@ -244,12 +252,14 @@ export class OwnTiles {
   private async own(what: What, z: number, x: number, y: number, signal: AbortSignal, newer?: Current): Promise<Tile | null> {
     const current = newer ?? (await this.month());
     if (!current) throw new Error("No map of our own to be had");
-    if (!coversTile(current.cover, z, x, y)) return this.abroad(what, z, x, y, signal);
+    if (!coversTile(current.cover, z, x, y)) return what === "numbers" ? null : this.abroad(what, z, x, y, signal);
     try {
       if (z <= CELL_ZOOM) return { data: await this.single(tilePath(current.month, z, x, y), signal), from: "own" };
       const cell = cellOf(z, x, y);
-      if (what === "houses" && !covers(current.houses, cell)) return { data: new ArrayBuffer(0), from: "none" };
-      const data = await this.piece(cellPath(current.month, what === "map" ? "m" : "h", cell), tileId(z, x, y), signal);
+      if (what !== "map" && !covers(current.houses, cell)) return { data: new ArrayBuffer(0), from: "none" };
+      const [path, id] = [cellPath(current.month, what === "map" ? "m" : "h", cell), tileId(z, x, y)];
+      // The files from before 2027-02 have them in the houses' own tile, which is on the device by then.
+      const data = (what === "numbers" ? await this.piece(path, numbersId(id), signal) : null) ?? (await this.piece(path, id, signal));
       return data ? { data, from: "own" } : { data: new ArrayBuffer(0), from: "none" };
     } catch (err) {
       // A month that was in use at the last visit, or when the app was opened some days ago: with the one that is now.

@@ -8,7 +8,7 @@
  * it is deleted two days later.
  */
 import { gunzipSync } from "node:zlib";
-import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current } from "../../src/lib/own-map/cells";
+import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current, numbersId } from "../../src/lib/own-map/cells";
 import { readTile } from "../../src/lib/own-map/mvt";
 import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { FILLED_ZOOM } from "../../src/lib/own-map/trim";
@@ -217,7 +217,7 @@ export interface Known {
 }
 
 /** A tile as the app would get it from what is stored, unpacked. */
-export async function storedTile(store: Store, month: string, what: "map" | "houses", z: number, x: number, y: number): Promise<Uint8Array | null> {
+export async function storedTile(store: Store, month: string, what: "map" | "houses" | "numbers", z: number, x: number, y: number): Promise<Uint8Array | null> {
   if (what === "map" && z <= CELL_ZOOM) {
     const t = await store.get(tilePath(month, z, x, y));
     // Over the network a tile by itself comes unpacked already.
@@ -227,7 +227,8 @@ export async function storedTile(store: Store, month: string, what: "map" | "hou
   const file = await store.get(cellPath(month, what === "map" ? "m" : "h", [Math.floor(x / f), Math.floor(y / f)]));
   if (!file) return null;
   const h = readHeader(file);
-  const e = findEntry(readEntries(gunzipSync(file.subarray(h.rootOffset, h.rootOffset + h.rootLength))), tileId(z, x, y));
+  const id = tileId(z, x, y);
+  const e = findEntry(readEntries(gunzipSync(file.subarray(h.rootOffset, h.rootOffset + h.rootLength))), what === "numbers" ? numbersId(id) : id);
   return e && gunzipSync(file.subarray(h.dataOffset + e.offset, h.dataOffset + e.offset + e.length));
 }
 
@@ -248,7 +249,7 @@ export async function check(progress: Progress, all: readonly Step[], known: rea
     }
   }
   for (const k of known) {
-    const tile = await storedTile(store, progress.month, k.layer === "buildings" || k.layer === "housenumber" ? "houses" : "map", k.z, k.x, k.y).catch(() => null);
+    const tile = await storedTile(store, progress.month, k.layer === "buildings" ? "houses" : k.layer === "housenumber" ? "numbers" : "map", k.z, k.x, k.y).catch(() => null);
     if (!tile || !readTile(tile).some((l) => l.name === k.layer && l.features.some((f) => k.has(f.props)))) wrong.push(`${k.name} isn't on it`);
   }
   return wrong;

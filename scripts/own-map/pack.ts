@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { CELL_ZOOM, HOUSE_ZOOM, type Cell } from "../../src/lib/own-map/cells";
+import { CELL_ZOOM, HOUSE_ZOOM, numbersId, type Cell } from "../../src/lib/own-map/cells";
 import { tileId, tileOf, writeFile } from "../../src/lib/own-map/pmtiles";
 import { OSM_CREDIT, OVERTURE_CREDIT } from "../../src/lib/own-map/style";
 import { trimHouses, trimTile } from "../../src/lib/own-map/trim";
@@ -65,16 +65,19 @@ export function pack(job: Job): Packed {
   const addresses = new Map(job.addresses.map((t) => [t.id, t.data]));
   const buildings = new Map(job.tiles.map((t) => [t.id, t.data]));
   const packed: SourceTile[] = [];
+  const apart: SourceTile[] = [];
   for (const id of [...new Set([...buildings.keys(), ...addresses.keys()])].sort((a, b) => a - b)) {
     const [b, a] = [buildings.get(id), addresses.get(id)];
-    const { tile, houses, numbers, left } = trimHouses(b ? gunzipSync(b) : null, a ? gunzipSync(a) : null);
+    const { tile, numberTile, houses, numbers, left } = trimHouses(b ? gunzipSync(b) : null, a ? gunzipSync(a) : null);
     if (houses >= TOWN_HOUSES) (out.towns ??= []).push(id);
     out.houses += houses;
     out.numbers += numbers;
     out.left += left;
     if (tile.length) packed.push({ id, data: zip(tile) });
+    if (numberTile.length) apart.push({ id: numbersId(id), data: zip(numberTile) });
   }
   out.tiles = packed.length;
+  packed.push(...apart.sort((a, b) => a.id - b.id));
   if (packed.length) {
     const info = { minZoom: HOUSE_ZOOM, maxZoom: HOUSE_ZOOM, bounds: bounds(job.cell), metadata: { attribution: OVERTURE_CREDIT, vector_layers: ["buildings", "housenumber"].map((id) => ({ id, fields: {} })) } };
     out.files = [{ id: 0, data: writeFile(packed, info, zip, same) }];

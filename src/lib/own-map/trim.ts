@@ -132,12 +132,12 @@ function heights(p: Props): Props {
 }
 
 /**
- * A square's houses with what is known of their heights, and its house numbers. One that is mapped in parts is there
+ * A square's houses with what is known of their heights, and its house numbers, in a tile each. One that is mapped in parts is there
  * twice: whole for the flat map (`p`: it has parts), and its parts, which only the map in 3D draws. The style before that
  * leaves them out by their `kind`, as it does CARTO's. A number is only taken if its license is public domain; `left`
  * counts those that aren't.
  */
-export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null): { tile: Uint8Array; houses: number; numbers: number; left: number } {
+export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null): { tile: Uint8Array; numberTile: Uint8Array; houses: number; numbers: number; left: number } {
   const houses: Layer = { name: "buildings", extent: 4096, features: [] };
   const numbers: Layer = { name: "housenumber", extent: 4096, features: [] };
   let left = 0;
@@ -162,5 +162,5 @@ export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array |
       else left++;
     }
   }
-  return { tile: writeTile([houses, numbers]), houses: count, numbers: numbers.features.length, left };
+  return { tile: writeTile([houses]), numberTile: writeTile([numbers]), houses: count, numbers: numbers.features.length, left };
 }

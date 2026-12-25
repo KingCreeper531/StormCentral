@@ -125,13 +125,15 @@ describe("houses and house numbers", () => {
     for (const no of ["LicenseRef-Proprietary", "CC-BY-4.0", "ODbL-1.0", undefined]) expect(isFree(JSON.stringify([{ license: "CC0-1.0" }, { license: no }]))).toBe(false);
     for (const no of ["[]", "", undefined, "{"]) expect(isFree(no)).toBe(false);
   });
-  it("puts both in one tile, with nothing else written there", () => {
+  it("puts each in a tile of its own, with nothing else written there", () => {
     const buildings = writeTile([{ name: "building", extent: 4096, features: [feature(3, { height: 5, sources: "x" }), feature(3, { is_underground: true })] }, { name: "building_part", extent: 4096, features: [feature(3, {})] }]);
     const addresses = writeTile([{ name: "address", extent: 4096, features: [feature(1, { number: "12 1/2", street: "Oak", sources: PUBLIC }), feature(1, { number: "14", sources: JSON.stringify([{ license: "LicenseRef-Proprietary" }]) }), feature(1, { sources: PUBLIC })] }]);
-    const { tile, ...count } = trimHouses(buildings, addresses);
+    const { tile, numberTile, ...count } = trimHouses(buildings, addresses);
     expect(count).toEqual({ houses: 1, numbers: 1, left: 1 });
-    expect(readTile(tile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["buildings", [{ h: 5 }, { kind: "building_part" }]], ["housenumber", [{ n: "12 1/2" }]]]);
-    expect(trimHouses(null, null).tile).toHaveLength(0);
+    expect(readTile(tile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["buildings", [{ h: 5 }, { kind: "building_part" }]]]);
+    expect(readTile(numberTile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["housenumber", [{ n: "12 1/2" }]]]);
+    const none = trimHouses(null, null);
+    expect([none.tile.length, none.numberTile.length]).toEqual([0, 0]);
   });
   it("says how high a house is where that's known, and guesses nothing", () => {
     const of = (name: string, ...props: Props[]) => readTile(trimHouses(writeTile([{ name, extent: 4096, features: props.map((p) => feature(3, p)) }]), null).tile)[0]!.features.map((f) => f.props);

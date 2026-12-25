@@ -5,18 +5,28 @@
  *   notice.txt                       whose data it is, and its license
  *   2026-12/t/{z}/{x}/{y}.bin        a tile by itself: the world to zoom 8, the US to zoom 10
  *   2026-12/m/{x}-{y}.bin            the streets, zoom 11 to 15, of one square of zoom 10 (about 30 km wide)
- *   2026-12/h/{x}-{y}.bin            its houses and house numbers, zoom 14
+ *   2026-12/h/{x}-{y}.bin            its houses, zoom 14, and their numbers in tiles of their own (numbersId)
  *
  * The m and h files are PMTiles. All end in .bin, because Cloudflare keeps files with that ending by itself.
  * A month's files never change. Small squares because the list of what is inside comes with the first bytes of a file:
  * one short request for a neighbourhood, where one file for a whole region needs two or three.
  */
+import { tileId, tileOf } from "./pmtiles";
 
 export const WORLD_ZOOM = 8;
 /** The last zoom of tiles by themselves, and the size of the squares closer in. */
 export const CELL_ZOOM = 10;
 export const STREET_ZOOMS = [11, 12, 13, 14, 15] as const;
 export const HOUSE_ZOOM = 14;
+/**
+ * Where the numbers of a tile of houses are in the same file: under the first of the four closer tiles in it, which no
+ * file of houses has. An app that doesn't know that never asks for them. Files from before 2027-02 have the numbers in
+ * the houses' own tile.
+ */
+export const numbersId = (houses: number): number => {
+  const [z, x, y] = tileOf(houses);
+  return tileId(z + 1, x * 2, y * 2);
+};
 
 /** The squares are listed by the zoom 6 square they are in: 16 by 16 of them, a bit for each. */
 const GROUP_ZOOM = 6;

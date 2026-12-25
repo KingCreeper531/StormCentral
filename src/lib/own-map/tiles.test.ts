@@ -134,6 +134,23 @@ describe("tiles of our own map", () => {
     expect(asked.some((u) => u.includes("carto"))).toBe(false);
   });
 
+  it("finds house numbers in a tile of their own, and before 2027-02 in the houses' one", async () => {
+    const at = [14, 233 * 16, 403 * 16] as const;
+    const old = world();
+    expect(read((await new OwnTiles(old.setup).get("numbers", ...at)).data)).toBe("a house");
+    const path = cellPath("2026-12", "h", CELL);
+    const apart = file([[14, at[1], at[2], words("a house")], [15, at[1] * 2, at[2] * 2, words("its number")]]);
+    const { setup } = world({ own: (url) => (url.endsWith(path) ? Promise.resolve(new Response(apart as BodyInit)) : undefined) });
+    const tiles = new OwnTiles(setup);
+    expect([read((await tiles.get("houses", ...at)).data), read((await tiles.get("numbers", ...at)).data)]).toEqual(["a house", "its number"]);
+  });
+  it("shows no house numbers where there are none or they don't come, and asks CARTO for none", async () => {
+    const abroad = world();
+    expect((await new OwnTiles(abroad.setup).get("numbers", 14, 8800, 5600)).from).toBe("none");
+    const down = world({ own: (url) => (url.includes("/h/") ? Promise.resolve(new Response(null, { status: 500 })) : undefined) });
+    expect((await new OwnTiles(down.setup).get("numbers", 14, 233 * 16, 403 * 16)).from).toBe("none");
+    expect([...abroad.asked, ...down.asked].filter((u) => u.includes("carto"))).toEqual([]);
+  });
   it("asks for the world's note again a minute after it didn't come, not with every tile and not hours later", async () => {
     let t = 1_000_000;
     const { asked, setup } = world();
