@@ -1,0 +1,10 @@
+HOLDS  (a) 5 dBZ, rain seen at equally many dry places, ours minus NOAA base: +18.5 (+16.6 to +20.4)
+HOLDS  (a) 5 dBZ, rain seen at equally many dry places, ours minus NOAA lowest: +7.2 (+6.1 to +8.2)
+HOLDS  (b) 5 dBZ, old score, ours minus NOAA base: +3.6 (+3.0 to +4.1), limit -1
+HOLDS  (a) 15 dBZ, rain seen at equally many dry places, ours minus NOAA base: +8.6 (+7.4 to +10.0)
+HOLDS  (a) 15 dBZ, rain seen at equally many dry places, ours minus NOAA lowest: +1.6 (+0.5 to +2.5)
+HOLDS  (b) 15 dBZ, old score, ours minus NOAA base: +1.8 (+1.5 to +2.2), limit -2
+FAILS  (c) false storms: 40 WITHOUT the exception, 40 with it. Moments that needed it: 0, at most 8
+HOLDS  (d) cores kept 99.8227% of 41172 km2, over places that always echo 99.6078% of 12239
+FAILS  (f) shown too strong: ours 5.70% of its 45+ against both maps, NOAA lowest against base 5.27%. (Beside it: ours against base alone 16.07%, against lowest alone 9.05%)
+FAILS  (e) 103 moments; 180 warnings as people see them: more than 3 dB weaker in 3 ; with 6 km around in 1

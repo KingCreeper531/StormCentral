@@ -1,0 +1,21 @@
+all 95 moments
+   v2                            11316 km2 in 2470 patches = 5.70% of 198526 km2 of 45+; moments with any: 86
+   v2 against base only          31905 km2 in 7463 patches = 16.07% of 198526 km2 of 45+; moments with any: 92
+   v2 against lowest only        17963 km2 in 3855 patches = 9.05% of 198526 km2 of 45+; moments with any: 88
+   v2 cores                     kept 99.89% of 41562 cells
+   NOAA lowest against base       8306 km2 in 1754 patches = 5.27% of 157580 km2 of 45+; moments with any: 89
+   NOAA base against lowest       1065 km2 in  165 patches = 1.87% of 56951 km2 of 45+; moments with any: 56
+October to April 95 moments
+   v2                            11316 km2 in 2470 patches = 5.70% of 198526 km2 of 45+; moments with any: 86
+   v2 against base only          31905 km2 in 7463 patches = 16.07% of 198526 km2 of 45+; moments with any: 92
+   v2 against lowest only        17963 km2 in 3855 patches = 9.05% of 198526 km2 of 45+; moments with any: 88
+   v2 cores                     kept 99.89% of 41562 cells
+   NOAA lowest against base       8306 km2 in 1754 patches = 5.27% of 157580 km2 of 45+; moments with any: 89
+   NOAA base against lowest       1065 km2 in  165 patches = 1.87% of 56951 km2 of 45+; moments with any: 56
+May to September 0 moments
+   v2                                0 km2 in    0 patches = 0.00% of 0 km2 of 45+; moments with any: 0
+   v2 against base only              0 km2 in    0 patches = 0.00% of 0 km2 of 45+; moments with any: 0
+   v2 against lowest only            0 km2 in    0 patches = 0.00% of 0 km2 of 45+; moments with any: 0
+   v2 cores                     kept 0.00% of 0 cells
+   NOAA lowest against base          0 km2 in    0 patches = 0.00% of 0 km2 of 45+; moments with any: 0
+   NOAA base against lowest          0 km2 in    0 patches = 0.00% of 0 km2 of 45+; moments with any: 0
