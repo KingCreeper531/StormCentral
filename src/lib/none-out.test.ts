@@ -4,7 +4,7 @@ import { alertCategory } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { translator } from "./i18n/core";
 import { isOfficialWarning, noneOut } from "./none-out";
-import { officialNow, openingState, type OpeningInput, type Speaking } from "./opening";
+import { isAnswered, officialNow, openingState, type OpeningInput, type Speaking } from "./opening";
 import { incomingStorms } from "./storm-eta";
 import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
@@ -113,7 +113,8 @@ describe("what may be said of official warnings beside a storm", () => {
     const quiet = (o: Partial<OpeningInput>) => open({ storms: [], country: undefined, ...o });
     const was = alert("Tornado Warning", -1);
     const o = quiet({ local: [was], checkedAt: NOW - 6 * MIN });
-    expect(o).toMatchObject({ kind: "checking", calm: false, noWarnings: null });
+    expect(o).toMatchObject({ kind: "checking", calm: false, noWarnings: null, notice: { about: "ended" } });
+    expect(isAnswered(o)).toBe(false);
     expect([o.notice!.title, o.notice!.detail].map(plain)).toEqual(["The Tornado Warning for Norman ran until 7:45 PM", "We couldn't check for a new one since 7:40 PM."]);
     // The next answer is due any moment: not a word of failing yet.
     expect(quiet({ local: [was], checkedAt: NOW - 1.5 * MIN })).toMatchObject({ kind: "checking", noWarnings: null, notice: { title: "Checking warnings" } });

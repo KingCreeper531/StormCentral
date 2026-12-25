@@ -595,8 +595,8 @@ export interface Opening {
   moreText: string | null;
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
-  /** Why there's no "No warnings": they can't be checked, haven't been yet, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside"; title: string; detail: string } | null;
+  /** Why there's no "No warnings": they can't be checked, haven't been yet or not since one ended, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string } | null;
   /** Only from a recent answer that was empty, on a quiet day; under a storm only where `official` says the same. */
   noWarnings: { title: string; detail: string } | null;
   /** Under a storm that leads: what can be said of official warnings here (lib/none-out). `officialNow` words it. */
@@ -616,7 +616,7 @@ export interface Opening {
 const MAX_ROWS = 2;
 
 /** The place's own list is there and recent: what isn't in it isn't in effect here any more. */
-export const isAnswered = (o: Pick<Opening, "stale" | "notice"> & Partial<Pick<Opening, "unsure">>) => !o.unsure && !o.stale && !["unknown", "checking", "partial"].includes(o.notice?.about ?? "");
+export const isAnswered = (o: Pick<Opening, "stale" | "notice"> & Partial<Pick<Opening, "unsure">>) => !o.unsure && !o.stale && !["unknown", "checking", "partial", "ended"].includes(o.notice?.about ?? "");
 
 /** Of the warnings right beside a place, the one to name: with a tornado's and a flash flood's both, since what to do differs. */
 function besideLine(near: readonly WeatherAlert[], name: string | null, t: Translator): string {
@@ -794,7 +794,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     : kind === "unknown"
       ? { about: "unknown", title: t("We can't check warnings right now"), detail: checked ? `${checked} ${maybe}` : maybe }
       : check === "checking" && out.is === "ran"
-        ? { about: "checking", title: ranLines(out, name, say)[0].replace(/\.$/, ""), detail: ranLines(out, name, say)[1] }
+        ? { about: "ended", title: ranLines(out, name, say)[0].replace(/\.$/, ""), detail: ranLines(out, name, say)[1] }
       : check === "checking"
         ? { about: "checking", title: t("Checking warnings"), detail: checked ?? t("This takes a few seconds.") }
         : check === "uncovered" && input.canada
