@@ -23,7 +23,7 @@ import { placeInSentence, whole } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, NEAR_LIST_KM, type ListedCell, type StormOrder } from "@/lib/storm-list";
-import { cellOnlyRain, stormsNear, stormsNearWords } from "@/lib/storms-near";
+import { cellOnlyRain, fallsHere, stormsNear, stormsNearWords } from "@/lib/storms-near";
 import { timeAgo } from "@/lib/time";
 import { TVS_FAR_KM, TVS_NEAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
 import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, tvsNear } from "@/lib/tvs-words";
@@ -37,6 +37,7 @@ import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-
 import { Button, IconButton } from "../ui/button";
 import { EmptyState } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
+import { useWeatherHere } from "./reading-line";
 import { HazardSwatch } from "./alert-list";
 
 const NO_CELLS: readonly StormCell[] = [];
@@ -499,7 +500,9 @@ export function StormCellList({
   const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
   const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
   const none = coming.is === "none";
-  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly);
+  const weather = useWeatherHere();
+  const here = useMemo(() => fallsHere(known ?? cells, location, now, weather), [known, cells, location, now, weather]);
+  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly, here);
   const answer = said && (
     <div className="px-4 pt-0.5 pb-2.5">
       <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{said.line}</p>
