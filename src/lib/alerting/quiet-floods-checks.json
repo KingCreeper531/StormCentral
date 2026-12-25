@@ -1,5 +1,5 @@
 {
-  "about": "Which flood warnings make a sound at a place, look by look (quiet-floods.test.ts; Android: FloodsTest.java). Each look: the minutes since the start, how bad each flood that is listed gets (\"\": it's one without a gauge, which never says it; \"?\": a gauge's that doesn't say it), and which are told then, with a sound or without. A flood without an outline is for the whole county.",
+  "about": "Which flood warnings make a sound at a place, look by look (quiet-floods.test.ts; Android: FloodsTest.java). Each look: the minutes since the start, how bad each flood that is listed gets (\"\": it's one without a gauge, which never says it; \"?\": a gauge's that doesn't say it), \"-\": it has no WHAT line; anything longer: its WHAT line as it stands; and which are told then, with a sound or without. A flood without an outline is for the whole county.",
   "stories": [
     {
       "name": "two creeks for the whole county, then one that is worse",
@@ -470,6 +470,129 @@
           },
           "rings": [
             "a"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "a levee, a dam and a deadly flood always ring",
+      "floods": {
+        "river": {
+          "number": "FL.W.0001",
+          "where": "Clear Creek at Friendswood",
+          "outline": true
+        },
+        "rain": {
+          "number": "FA.W.0002",
+          "where": "",
+          "outline": true
+        },
+        "levee": {
+          "number": "FA.W.0003",
+          "where": "",
+          "outline": true
+        },
+        "hesco": {
+          "number": "FA.W.0004",
+          "where": "",
+          "outline": true
+        },
+        "dam": {
+          "number": "FA.W.0005",
+          "where": "",
+          "outline": true
+        },
+        "deadly": {
+          "number": "FA.W.0006",
+          "where": "",
+          "outline": true
+        },
+        "nothing": {
+          "number": "FA.W.0007",
+          "where": "",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "river": "Major"
+          },
+          "rings": [
+            "river"
+          ],
+          "silent": []
+        },
+        {
+          "at": 10,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected"
+          },
+          "rings": [],
+          "silent": [
+            "rain"
+          ]
+        },
+        {
+          "at": 20,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "levee": "Flooding caused by a levee failure is occurring"
+          },
+          "rings": [
+            "levee"
+          ],
+          "silent": []
+        },
+        {
+          "at": 30,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "hesco": "Flooding caused by a HESCO levee failure is expected"
+          },
+          "rings": [
+            "hesco"
+          ],
+          "silent": []
+        },
+        {
+          "at": 40,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "dam": "Flooding caused by a partial breach of the Hilliards Pond dam is possible"
+          },
+          "rings": [
+            "dam"
+          ],
+          "silent": []
+        },
+        {
+          "at": 50,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "deadly": "Catastrophic flooding is occurring"
+          },
+          "rings": [
+            "deadly"
+          ],
+          "silent": []
+        },
+        {
+          "at": 60,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "nothing": "-"
+          },
+          "rings": [
+            "nothing"
           ],
           "silent": []
         }

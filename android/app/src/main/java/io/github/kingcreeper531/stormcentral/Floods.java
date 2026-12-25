@@ -5,11 +5,13 @@ import org.json.JSONObject;
 
 import java.util.Iterator;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Which flood warnings are shown without a sound: while another one that rang is still on at the place, and this one is no
  * worse. With one when it's worse, when it's the first whose outline has the place in it, and major flooding
- * always, but for a second gauge of the same river within the hour. As src/lib/alerting/quiet-floods.ts, which says why, and quiet-floods-checks.json holds both to the same
+ * always, but for a second gauge of the same river within the hour, and where a
+ * dam or a levee fails. As src/lib/alerting/quiet-floods.ts, which says why, and quiet-floods-checks.json holds both to the same
  * answers: change them together.
  *
  * {@code rang}: the floods that were shown with a sound, by event and place: how bad each was then and is now, whichever
@@ -22,6 +24,9 @@ final class Floods {
 
     /** So long after a river rang as major, another gauge of it that gets there makes no sound. */
     private static final long HOUR_MS = 60 * 60_000L;
+
+    /** A flood unlike the others that are on: a dam or a levee that fails, or one the bulletin itself calls deadly. Only its WHAT line counts: places "below the dam" are in many. */
+    private static final Pattern GRAVE = Pattern.compile("(?i)\\* WHAT\\.\\.\\.[^*]*?\\b(?:dams?|levees?|dikes?|breach\\w*|fail(?:s|ed|ing|ures?)?|catastrophic|emergency|life[- ]threatening|particularly dangerous)\\b");
 
     private Floods() {}
 
@@ -55,7 +60,8 @@ final class Floods {
 
     /** After {@link #seen}. */
     static boolean isQuiet(JSONObject rang, JSONObject told, WarningRules.News n, long now) {
-        if (!is(n.props)) return false;
+        String text = WarningRules.str(n.props, "description");
+        if (!is(n.props) || GRAVE.matcher(text).find()) return false;
         String river = river(n.props);
         int level = WarningRules.floodLevel(n.props);
         boolean any = false;
@@ -76,8 +82,9 @@ final class Floods {
             sameMajor |= its && flood.optInt("l", 0) == 2 && now - flood.optLong("t", 0) <= HOUR_MS;
         }
         if (!any) return false;
-        // A gauge's warning that doesn't say how bad it gets may be anything. One without a gauge (FA) never says it.
-        if (!Rivers.says(n.props) && !n.event.contains(".FA.W.")) return same;
+        // A gauge's warning that doesn't say how bad it gets may be anything. One without a gauge (FA) never says it, but it
+        // says what happens: without that (too long for our server's message) it may be a dam.
+        if (!Rivers.says(n.props) && !(n.event.contains(".FA.W.") && text.contains("* WHAT..."))) return same;
         if (level == 2) return sameMajor;
         if (n.props.has(NightRules.AREA) && !outlined) return false;
         return asBad;

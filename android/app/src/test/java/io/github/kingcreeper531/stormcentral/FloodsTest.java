@@ -19,10 +19,10 @@ public class FloodsTest {
     private static final JSONObject AROUND = new JSONObject("{\"type\":\"Polygon\",\"coordinates\":[[[-96,29.5],[-95,29.5],[-95,30],[-96,30],[-96,29.5]]]}");
 
     private static JSONObject flood(String name, JSONObject f, String step, int at) throws Exception {
-        String what = step.isEmpty() ? "Flooding caused by excessive rainfall is expected" : step.equals("?") ? "No flooding is currently forecast" : step + " flooding is forecast";
+        String what = step.isEmpty() ? "Flooding caused by excessive rainfall is expected" : step.equals("?") ? "No flooding is currently forecast" : step.contains(" ") ? step : step + " flooding is forecast";
         String where = f.getString("where").isEmpty() ? "Portions of Harris County" : f.getString("where");
         JSONObject props = new JSONObject().put("id", name + "-" + at).put("event", "Flood Warning").put("sent", iso(at)).put("expires", iso(at + 600)).put("ends", iso(2000)).put("name", name)
-                .put("description", "* WHAT..." + what + ".\n\n* WHERE..." + where + ".")
+                .put("description", step.equals("-") ? "Water is rising." : "* WHAT..." + what + ".\n\n* WHERE..." + where + ".")
                 .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O." + (at > 0 ? "CON" : "NEW") + ".KHGX." + f.getString("number") + ".000000T0000Z-261226T2020Z/")));
         return f.getBoolean("outline") ? props.put(NightRules.AREA, AROUND) : props;
     }
