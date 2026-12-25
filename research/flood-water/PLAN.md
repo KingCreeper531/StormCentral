@@ -1,6 +1,6 @@
 # Flood water on our map: can it be shown honestly?
 
-Written 2026-12-25 05:35 UTC, before anything was counted. Seen before this: the lists of NOAA's services, and one gauge (Harrisburg, HARP1) to learn the format. Nothing is built, nothing goes into the app.
+Written 2026-12-25 and pushed at 05:27 UTC, before anything was counted. (The two clock times in this file were typed wrong at first, some minutes too late; these are the times of the pushes.) Seen before this: the lists of NOAA's services, and one gauge (Harrisburg, HARP1) to learn the format. Nothing is built, nothing goes into the app.
 
 **The question:** may our 3D map show water standing at the height a river forecast expects, with the buildings in it? A wrong water line can send somebody the wrong way. The worse mistake is dry ground on the map where water comes.
 
@@ -27,7 +27,7 @@ Written 2026-12-25 05:35 UTC, before anything was counted. Seen before this: the
 - **Missed:** marks where the water stood at least 1 foot above the ground, more than 30 m outside the outline. Near (up to 1 mile from the gauge) and far apart.
 - **Height:** the water's height by the map minus the mark's.
 
-**2a. Both against outlines drawn from such marks** *(added 05:55 UTC, before any overlap was looked at, because stn.wim.usgs.gov is allowed now but USGS' server gives no answer).* HighWaterFIM (Munasinghe and others 2026, zenodo.org/records/19394049, CC BY 4.0): 56 outlines of 18 floods, 2010 to 2025, made from filtered high-water marks and the ground's height, 10 m cells. Marks alone only show where water was; these outlines also show where it wasn't, so both mistakes can be counted.
+**2a. Both against outlines drawn from such marks** *(added at 05:48 UTC, before any overlap was looked at, because stn.wim.usgs.gov is allowed now but USGS' server gives no answer).* HighWaterFIM (Munasinghe and others 2026, zenodo.org/records/19394049, CC BY 4.0): 56 outlines of 18 floods, 2010 to 2025, made from filtered high-water marks and the ground's height, 10 m cells. Marks alone only show where water was; these outlines also show where it wasn't, so both mistakes can be counted.
 - Every gauge with an automatic outline that lies in one of the 56. Its highest level in that flood is from the gauge's own list of crests at NOAA, with a date inside the flood. No crest listed: left out and counted as left out.
 - **A crest between two whole feet: the higher outline,** the careful one. Above the highest outline there is (5 feet above "major"): left out, because then the map has no answer, and counted as that. Below the lowest: left out.
 - Only within 3 miles of the gauge (the outlines reach 5 miles along the river) and at most 1 km from the automatic outline, so that other rivers don't count.
