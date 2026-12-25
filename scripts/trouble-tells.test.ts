@@ -110,6 +110,12 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(told(12, { notes: ["disk"] })).toEqual([]);
   }, 60_000);
 
+  it.each([["empty", ""], ["full of something else", "x y\n"]])("is told also when the watcher's own files are %s", (_, left) => {
+    mkdirSync(path.join(dir, "state"));
+    for (const f of ["disk.seen", "disk.gone", "disk.last", "weather-silent.last", "day"]) writeFileSync(path.join(dir, "state", f), left);
+    expect(told(6, { weather: "silent", notes: ["disk"] })).toEqual([expect.stringContaining("hasn't answered"), expect.stringContaining("over 90 %")]);
+  });
+
   it("tells of our own forecast only where it's installed, and gives it time to try again", () => {
     const there = (what: string, minutes: number) => writeFileSync(path.join(dir, "state", `${what}.seen`), String(minutes));
     expect(told(1, { notes: ["forecast", "forecast-old"] })).toEqual([]);
