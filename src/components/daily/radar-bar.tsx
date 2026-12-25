@@ -107,9 +107,9 @@ export function OpenRadar({ onOpen, className }: { onOpen: () => void; className
     <button
       type="button"
       onClick={onOpen}
-      className={cn("inline-flex h-[2.125rem] shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] border border-line-strong px-[0.8125rem] text-[0.84375rem] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-3", className)}
+      className={cn("inline-flex h-[2.125rem] shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] border border-line-strong px-[0.8125rem] text-[0.84375rem] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-3 max-[12rem]:px-2", className)}
     >
-      <Maximize2 className="size-[0.9375rem]" aria-hidden />
+      <Maximize2 className="size-[0.9375rem] max-[12rem]:hidden" aria-hidden />
       {t("Open radar")}
     </button>
   );

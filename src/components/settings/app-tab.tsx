@@ -159,9 +159,11 @@ function UpdatesPanel() {
                 ? t("Version {version} is available. Your settings stay.", { version: check.update.version })
                 : t("Version {version} is available. Install it over this one; your settings stay.", { version: check.update.version })))}
           {check.kind === "download" &&
-            t("Version {version} is available. Open the download and drag Storm Central to Applications to replace this copy; your settings stay.", {
-              version: check.latest ?? "",
-            })}
+            (desktopBridge()?.platform === "linux"
+              ? t("Version {version} is available. Install it over this one; your settings stay.", { version: check.latest ?? "" })
+              : t("Version {version} is available. Open the download and drag Storm Central to Applications to replace this copy; your settings stay.", {
+                  version: check.latest ?? "",
+                }))}
           {check.kind === "error" && t("Couldn't reach GitHub. Check your connection and try again.")}
         </p>
       </div>

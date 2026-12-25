@@ -286,8 +286,8 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
               {t("Graphics")}
             </Big>
           </div>
-          <div className="mt-[7px] flex gap-[7px]">
-            <button type="button" onClick={() => setShown(false)} className="flex min-h-[50px] min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[var(--radius-control)] bg-accent px-3 text-base font-semibold text-surface-1">
+          <div className="mt-[7px] flex gap-[7px] max-[17rem]:flex-wrap">
+            <button type="button" onClick={() => setShown(false)} className="flex min-h-[50px] min-w-0 flex-1 max-[17rem]:basis-full items-center justify-center gap-2.5 rounded-[var(--radius-control)] bg-accent px-3 text-base font-semibold text-surface-1">
               <EyeOff className={icon} aria-hidden />
               {t("Hide these buttons")}
             </button>

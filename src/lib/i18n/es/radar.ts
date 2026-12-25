@@ -348,8 +348,10 @@ export const RADAR: Record<string, string> = {
     "El radar encontró una rotación estrecha y rápida más arriba en esta tormenta, llamada firma de vórtice tornádico elevada (ETVS).",
   "Warnings come from the National Weather Service.": "Los avisos los emite el Servicio Nacional de Meteorología.",
   "Most of these happen without a tornado. Warnings come from the National Weather Service.": "La mayoría de estas detecciones ocurren sin tornado. Los avisos los emite el Servicio Nacional de Meteorología.",
-  "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves. In a warning, the whole warned area counts.":
-    "Si hay un tornado, normalmente no está en esta marca, sino a cerca de {distance} de ella, la mayoría de las veces a la derecha de la dirección en que se mueve la tormenta. En un aviso cuenta toda la zona del aviso.",
+  "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves.":
+    "Si hay un tornado, normalmente no está en esta marca, sino a cerca de {distance} de ella, la mayoría de las veces a la derecha de la dirección en que se mueve la tormenta.",
+  "In a warning, the whole warned area counts.": "En un aviso cuenta toda la zona del aviso.",
+  "The whole warned area counts.": "Cuenta toda la zona del aviso.",
   "It's {distance} from the {radar} radar.": "Está a {distance} del radar de {radar}.",
   "That far away the beam passes high over the ground, so the detection is less sure.": "A esa distancia el haz pasa muy por encima del suelo, así que la detección es menos segura.",
   "Other detections within {distance}": "Otras detecciones a menos de {distance}",
@@ -747,7 +749,7 @@ export const RADAR: Record<string, string> = {
   "Seen by radar": "Visto por radar",
   "Next hour": "Próxima hora",
   Later: "Después",
-  "forecast, HRRR model": "pronóstico, modelo HRRR",
+  "forecast, HRRR": "pronóstico, HRRR",
   "Show all": "Ver todo",
   "NOAA {source} mosaic, with Environment and Climate Change Canada's radars": "Mosaico {source} de la NOAA, con los radares de Environment and Climate Change Canada",
   "NOAA and Environment Canada": "NOAA y Environment Canada",
