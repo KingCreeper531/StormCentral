@@ -13,16 +13,23 @@ ONE = ["near sqrt capeshear"]
 #: What a value can be, in the units get.py keeps. NOAA's files hold a few broken maps (helicity of minus 4 billion in one member) and single points with impossible values.
 CAN_BE = {"cape": (0, 9000), "cin": (-1500, 100), "srh": (-1000, 2000), "pwat": (0, 100), "t2": (200, 330), "q2": (0, 40), "u10": (-70, 70), "v10": (-70, 70),
           "msl": (-1300, 900), "u850": (-100, 100), "v850": (-100, 100), "u500": (-130, 130), "v500": (-130, 130), "t700": (210, 310), "t500": (200, 290), "rain": (0, 500)}
+#: These can really be the same everywhere (0 on a cold or dry night): only broken if every other member has a value beyond this somewhere.
+CLEAR = {"cape": 500, "cin": 50, "rain": 5}
 
 
 def clean(v):
-    """A map with more than 1 in 100 values that can't be (or that isn't there) is replaced by the mean of the other members, single values are cut to
+    """A map with more than 1 in 100 values that can't be (or that isn't there), or with the same value everywhere, is replaced by the mean of the other members, single values are cut to
     the limit. Fewer than three good members: an error, never a zero. -> the maps, how many were replaced"""
     v, broken = v.astype("f4"), 0
     for n, i in I.items():
         lo, hi = CAN_BE[n]
         a = v[:, i]
         bad = (~((a >= lo - 1) & (a <= hi + 1))).mean((2, 3)) > 0.01  # member x time
+        flat = np.ptp(np.nan_to_num(a), (2, 3)) == 0
+        if n in CLEAR:
+            high = np.abs(np.nan_to_num(a)).max((2, 3)) > CLEAR[n]
+            flat &= np.array([[np.delete(high[:, t], m).all() for t in range(a.shape[1])] for m in range(len(a))])
+        bad |= flat
         for t in range(a.shape[1]):
             if bad[:, t].sum() > 2: raise ValueError(f"{n} at {TIMES[t]}: only {(~bad[:, t]).sum()} good members")
             if bad[:, t].any():

@@ -164,12 +164,14 @@ the check above. The code, the inputs and the choice of years are our own.
       *About as good:* the lower end not below minus a quarter of SPC's own skill on 2015 and 2016 on these days, and at most 2 points below. The number is in `frozen.json` before the years are opened.
       (SPC's part doesn't depend on our forecasts and is known already: 2.30 points on these days, so the lower end may not be below -0.57.)
       *Anything else:* "not shown to be as good". Then ours isn't offered for a day ahead and date for which SPC has drawn an area. Where SPC draws nothing at all, it's only offered
-      if on those days alone it is above the climate with its whole 95 % range.
+      if on those days alone it is better, with its whole 95 % range, than what SPC's empty map says (the climate times the factor in `frozen.json`; the plain climate would be too easy, as these days are
+      quieter than usual), and if "15 % or more" comes true 0.8 to 1.25 times as often as said on those days alone, on at least 20 of them. Said on fewer: not offered.
     - **One day ahead by itself** is only called better or worse than SPC with a 99 % range, as six are tried.
     - **Each day ahead against the climate:** the whole 95 % range above 0, and above 0 in each year.
     - **"15 % or more"** comes true 0.8 to 1.25 times as often as said; each step from 5 to 15 % (with at least 20 days) 0.75 to 1.33 times.
     - Ours with full chances, "what people had at 07 UTC", seasons and regions are shown and are never the reason for passing. A region clearly below the climate still gets nothing drawn.
-    - More than 2 in 100 runs missing: loaded again before anything is scored. The result is written down whatever it is. There is no second go.
+    - More than 2 in 100 runs missing: loaded again before anything is scored. The result is written down whatever it is. There is no second go. If the count breaks off halfway (memory, power), nothing
+      has been written and the same commit runs again unchanged; its draws have a fixed seed, so the numbers are the same.
 11. **Nothing is learned again** with 2015 and 2016. Those years give the choice of the version, the correction, what the steps mean and the sum for significant storms, all in `frozen.json` with the
     checksums of the models and of the code. `final.py freeze` rehearses the count on them; as they were used for fitting, those numbers flatter and are never published as the result.
 12. In place of "if SPC is clearly better on days 2 to 7 all, it ends there": it ends there if SPC is clearly better on days 3 to 5 together on 2015 and 2016.
@@ -177,6 +179,6 @@ the check above. The code, the inputs and the choice of years are our own.
     of 2017 or later was loaded. Of SPC's outlooks a few days of 2018 and 2019 were fetched on the morning of December 25 to see how the files are made, and the file for 2016 reaches to January 12, 2017; none
     was held against reports.
 14. **Broken maps.** NOAA's files hold some that can't be: helicity of minus 4 billion everywhere in one member (November 29, 2000, and May 25, 2009, for example), and single points with impossible values. A map with more than 1 in 100 such
-    values is replaced by the mean of the other members, single values are cut to a limit (`CAN_BE` in `inputs.py`); with fewer than three good members, or if a map didn't load,
+    values, or with the same value everywhere (CAPE, CIN and rain only if all other members have clear values), is replaced by the mean of the other members, single values are cut to a limit (`CAN_BE` in `inputs.py`); with fewer than three good members, or if a map didn't load,
     the run isn't kept and is asked for again. Before, a map that didn't load would have become zeros without a word. None had been lost, but the loading was started again from the
-    beginning at 10:07 UTC so that every run is treated alike. The first try was made without this guard.
+    beginning, at 10:07 and once more at 10:16 UTC, so that every run is treated alike. The first try was made without this guard.

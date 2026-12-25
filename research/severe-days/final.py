@@ -19,7 +19,7 @@ expit = lambda z: 1 / (1 + np.exp(-z))
 cuts = lambda l: [5, 15, 30, 45] if l < 4 else [15, 30]
 sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest()
 files = lambda version, l: {"one": [f"{l}_one.npz"], "A": [f"{l}_A.npz"], "mean": [f"{l}_A.npz", f"{l}_Bfine.txt"]}.get(version, [f"{l}_{version}.txt"])
-CODE = ["final.py", "learn.py", "inputs.py", "score.py", "names.txt", "spc.py"]
+CODE = ["final.py", "learn.py", "get.py", "load.py", "inputs.py", "score.py", "names.txt", "spc.py"]
 
 
 def one_model(f, x):
@@ -99,6 +99,9 @@ say = lambda t: "%+.2f (%+.2f to %+.2f)" % tuple(t)
 def count(days, F, clim, csig, every, wanted):
     """The whole count. every: days from one run to the next, so that blocks are 8 days long."""
     block = 8 // every
+    for l in LEADS:  # all of them first: nothing is worked out, printed or written if one has to be loaded again
+        lost = 1 - sum(os.path.exists(f"x/{d:%Y%m%d}_{l}.npy") for d in days) / wanted
+        if lost > 0.02: raise SystemExit(f"day {l}: {100*lost:.1f} % of the runs are missing, load again. Nothing was counted")
     D = {l: data(days, l, F["version"], clim, csig) for l in LEADS}
     verdict = {}
     P, E = {}, {}
@@ -108,8 +111,7 @@ def count(days, F, clim, csig, every, wanted):
         ours, spc = use_steps(F["ours"][str(l)], cut(p, l), d["c"]), use_steps(F["spc"][str(l)], np.where(d["same"] == 255, 0, d["same"]), d["c"])
         E[l] = {day: v for day, v, h in zip(d["days"], np.stack([err(ours, d["y"]), err(spc, d["y"]), err(d["c"], d["y"]), err(p, d["y"])], 1), has) if h}
         lost = 1 - len(d["days"]) / wanted
-        print(f"day {l}: {len(d['days'])} runs of {wanted}, {100*lost:.1f} % missing, {(~has).sum()} without an SPC issue" + (" MORE THAN 2 %: LOAD AGAIN" if lost > 0.02 else ""))
-        if lost > 0.02: raise SystemExit("not counted")
+        print(f"day {l}: {len(d['days'])} runs of {wanted}, {100*lost:.1f} % missing, {(~has).sum()} without an SPC issue")
     print("\nMAIN QUESTION: days 3, 4 and 5 together, the same steps, against SPC's outlook of the same morning. Points of skill against the climate, 95 % ranges")
     both = sorted(set.intersection(*(set(E[l]) for l in MAIN)))
     e = sum(np.array([E[l][d] for d in both]) for l in MAIN)
@@ -140,13 +142,14 @@ def count(days, F, clim, csig, every, wanted):
             good = 0.75 <= s[2] / s[1] <= 1.33
             if low: three &= good
             print(f"    from {100*s[0]:.0f} %: said {100*s[1]:.1f}, came true {100*s[2]:.1f}, {s[4]} days" + (f": {'PASS' if good else 'FAIL'}" if low else ""))
-        # where SPC says nothing for the whole day ahead
-        quiet = (d["same"] == 0).all(1)
+        # the days on which SPC draws nothing at all, against what its empty map says: the climate times a factor
+        quiet, four = (d["same"] == 0).all(1), False
         if quiet.sum() > 50:
-            q = diff(err(p, y)[quiet], err(c, y)[quiet], err(c, y)[quiet], None, block, 95)
-            four = q[1] > 0
-            print(f"  only the {quiet.sum()} days on which SPC drew no area at all: against the climate {say(q)}: {'PASS' if four else 'FAIL'}")
-        else: four = False
+            z = c * F["spc"][str(l)]["0"]
+            q = diff(err(p, y)[quiet], err(z, y)[quiet], err(c, y)[quiet], None, block, 95)
+            o = over(p[quiet], y[quiet], w, 0.15, block)
+            four = q[1] > 0 and o is not None and o[5] >= 20 and 0.8 <= o[1] / o[0] <= 1.25
+            print(f"  only the {quiet.sum()} days on which SPC drew no area at all: ours minus SPC's empty map {say(q)}; 15 % or more " + ("never said" if o is None else f"on {o[5]} days, said {100*o[0]:.1f}, came true {100*o[1]:.1f}") + f": {'PASS' if four else 'FAIL'}")
         print("  shown, never a reason to pass:")
         for v, n in (("same", "same morning"), ("then", "what people had at 07 UTC")):
             m = np.where(d[v] == 255, 0, d[v])
@@ -182,7 +185,10 @@ def both(text_to, f, *a):
         def flush(self): sys.__stdout__.flush()
     try:
         with contextlib.redirect_stdout(Two()): f(*a)
-    finally: open(text_to, "w").write(b.getvalue())
+    except BaseException:
+        print("broken off: nothing is written, the same commit may run again")
+        raise
+    open(text_to, "w").write(b.getvalue())
 
 
 if __name__ == "__main__":
@@ -194,6 +200,8 @@ if __name__ == "__main__":
         e = np.zeros(2)
         for l in LEADS:
             d = data(CHOOSE, l, version, clim, csig)
+            L = np.load(f"p/{l}.npz")
+            assert [str(q) for q in d["days"]] == L["days"].tolist() and np.abs(d["raw"] - L[version]).max() <= 1e-4, f"day {l}: not the chances of learn.py"
             F["models"].update({f: sha("m/" + f) for f in files(version, l)})
             F["correction"][str(l)] = k = fit_line([logit(d["raw"])], d["y"])
             p = line(k, [logit(d["raw"])])
