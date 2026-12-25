@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -34,7 +34,7 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     ];
     const lines = setup.split("\n").map((l) => l.trim());
     expect(lines.filter((l) => /\$\{?BASE\b/.test(l) && !harmless.some((h) => h.test(l)))).toEqual([]);
-    expect(lines.filter((l) => l.includes("$OLD_SRC") && !l.startsWith("#") && !/^(if|tuning=\$\(grep) /.test(l))).toEqual([]);
+    expect(lines.filter((l) => l.includes("$OLD_SRC") && !l.startsWith("#") && !/^(if|before=\$OLD_SRC)/.test(l))).toEqual([]);
     // npx looks for a program in every folder above the one it's in.
     expect(lines.filter((l) => /\bnpx\b/.test(l) && !l.startsWith("#"))).toEqual([]);
     expect(setup).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
@@ -46,8 +46,18 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     writeFileSync(path.join(src, "pro-server/docker-compose.yml"), readFileSync(path.resolve(import.meta.dirname, "../pro-server/docker-compose.yml")));
     writeFileSync(path.join(old, "pro-server/.env"), "DOMAIN=old.test\nPRO_HTTP=1\nGOES_WIDTH=2000\nCOMPOSE_FILE=/tmp/mine.yml\nKEEP_FRAMES=6\n");
     const part = `${between("  # What was added there by hand", "  systemctl enable --now docker")}\nfi\n${between("# (A Pro data server that isn't", "# ── Web app")}`;
-    const run = (domain = "pro.test") => bash(`if true; then\n${part}`, { SRC: src, OLD_SRC: old, DOMAIN: domain, APP_DOMAIN: "", PRO_LOCAL_PORT: "8081" });
+    const run = (domain = "pro.test", owner = "0") => bash(`stat() { echo ${owner}; }\nif true; then\n${part}`, { SRC: src, OLD_SRC: old, DOMAIN: domain, APP_DOMAIN: "", PRO_LOCAL_PORT: "8081" });
     const env = () => readFileSync(path.join(src, "pro-server/.env"), "utf8");
+    // Not from a file that isn't root's, nor through a link.
+    const saved = path.join(old, "pro-server/.env");
+    const forget = () => (cpSync(path.join(dir, "kept"), old, { recursive: true, verbatimSymlinks: true, force: true }), rmSync(path.join(src, "pro-server/.env")));
+    cpSync(old, path.join(dir, "kept"), { recursive: true });
+    expect([run("pro.test", "998").status, env()]).toEqual([0, "DOMAIN=pro.test\n"]);
+    forget();
+    renameSync(saved, path.join(dir, "elsewhere"));
+    symlinkSync(path.join(dir, "elsewhere"), saved);
+    expect([run().status, env()]).toEqual([0, "DOMAIN=pro.test\n"]);
+    forget();
     expect(run()).toMatchObject({ status: 0, stderr: "" });
     expect([env(), existsSync(old)]).toEqual(["DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\n", false]);
     // From then on its own, with whatever was added.

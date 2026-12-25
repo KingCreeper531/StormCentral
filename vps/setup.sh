@@ -464,10 +464,11 @@ if [ -n "$DOMAIN" ]; then
   [ -z "$there" ] && warn "$DOMAIN doesn't resolve yet. Add an A record for it pointing to $here; HTTPS starts working once it does."
   # What was added there by hand (.env.example has more settings) stays.
   tuning=$(grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' "$SRC/pro-server/.env" 2>/dev/null) || tuning=""
-  # From the old place only what the settings are for: the app's user can write there.
-  if [ ! -e "$SRC/pro-server/.env" ] && [ -f "$OLD_SRC/pro-server/.env" ]; then
+  # From the old place only root's own file, no link, and only what the settings are for: the app's user can write there.
+  before=$OLD_SRC/pro-server/.env
+  if [ ! -e "$SRC/pro-server/.env" ] && [ -f "$before" ] && [ ! -L "$before" ] && [ "$(stat -c %u "$before")" = 0 ]; then
     names=$(grep -oE '\$\{[A-Z_]+' "$SRC/pro-server/docker-compose.yml" | tr -d '${' | grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)$' | sort -u | paste -sd '|')
-    tuning=$(grep -E "^($names)=" "$OLD_SRC/pro-server/.env") || tuning=""
+    tuning=$(grep -E "^($names)=" "$before") || tuning=""
   fi
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
