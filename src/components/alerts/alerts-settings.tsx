@@ -10,6 +10,7 @@ import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-
 import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertRule, type AlertSettings, type RuleMetric, type RuleOp } from "@/lib/alerting/types";
 import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
+import { isExample } from "@/lib/first-visit";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
@@ -31,6 +32,8 @@ import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
 import { Told } from "../ui/told";
 import { trueTime } from "@/lib/feeds/true-time";
+import { LiveHere } from "../shell/live-here";
+import { NeedsPlace, useExampleWatched, useWatchesNowhere } from "../shell/needs-place";
 import { usePlaceName } from "../shell/place-header";
 import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
@@ -48,14 +51,16 @@ const PracticeHost = dynamic(() => import("./practice-host"), { ssr: false });
 
 type Permission = NotificationPermission | "unsupported" | "unknown";
 
-/** The places the settings on screen are about: the selected location as the checks know it, and the saved ones. */
+/** The places the settings on screen are about: the selected location as the checks know it (the example's only for whom its warnings go on), and the saved ones. */
 function useWatching() {
   const settings = useAlertsStore((s) => s.settings);
   const saved = useAlertsStore((s) => s.places);
-  const { lat, lon } = useAppStore((s) => s.location);
+  const { lat, lon, source } = useAppStore((s) => s.location);
+  const watched = useExampleWatched();
+  const example = isExample({ source }) && !watched;
   const name = usePlaceName();
-  const all = { settings, places: [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
-  return { here: { name, lat, lon }, saved, watched: watchedPlaces(all), home: homePlace(all) };
+  const all = { settings, places: example ? saved : [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
+  return { here: { name, lat, lon }, example, saved, watched: watchedPlaces(all), home: homePlace(all) };
 }
 
 type Notifications = ReturnType<typeof usePermission>;
@@ -154,9 +159,11 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   const settings = useAlertsStore((s) => s.settings);
   const setSettings = useAlertsStore((s) => s.setSettings);
   const addPlace = useAlertsStore((s) => s.addPlace);
-  const { here, watched, saved } = useWatching();
+  const { here, example, watched, saved } = useWatching();
+  const nowhere = useWatchesNowhere();
+  const exampleWatched = useExampleWatched();
   // A custom alert brings its own place.
-  const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled));
+  const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled && !(example && r.placeId === CURRENT_PLACE_ID)));
   const nativeChecks = useNativeStatus();
   const [tested, setTested] = useState<"no" | "sent" | "failed">("no");
   const t = useT();
@@ -191,7 +198,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           ? t("Allow notifications when your device asks, or tap Send a test notification.")
           : null;
   const unwatched = watched.length === 0;
-  const nothing = unwatched && !hasRules ? t("No place is being watched: turn on Watch my selected location, or save a place.") : null;
+  const nothing = !unwatched || hasRules ? null : nowhere ? t("Waiting for a place to watch") : t("No place is being watched: turn on Watch my selected location, or save a place.");
   const status = !settings.enabled
     ? t("Nothing is checked while Notify me is off.")
     : refused || nothing
@@ -206,9 +213,15 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
     <Section title={t("Notifications")} subtitle={t("NWS warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
         <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} waiting={refused ?? nothing} />
+        {(nowhere || (exampleWatched && settings.enabled && settings.watchCurrent)) && (
+          <div className="py-2.5" role="status">
+            <NeedsPlace className="text-sm" />
+            <LiveHere className="mt-1.5 text-left" />
+          </div>
+        )}
         <div>
-          <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} />
-          {unwatched && (
+          <Toggle label={t("Watch my selected location")} checked={settings.watchCurrent} onChange={(watchCurrent) => setSettings({ watchCurrent })} waiting={example && !nowhere ? t("Waiting for a place to watch") : null} />
+          {unwatched && !nowhere && (
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
               <p className="note">{t("No place is being watched now.")}</p>
               <Button size="sm" onClick={() => addPlace(useAppStore.getState().location)}>
@@ -265,10 +278,10 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           fast={nativeChecks.status.push?.state === "ready"}
           settings={settings}
           places={saved.map((p) => p.name)}
-          here={here.name}
+          here={example || exampleWatched ? null : here.name}
           onNotify={() => setEnabled(true)}
           onSettings={setSettings}
-          onSave={() => addPlace(useAppStore.getState().location)}
+          onSave={() => (example || exampleWatched ? useAppStore.getState().setPaletteOpen(true) : addPlace(useAppStore.getState().location))}
           refresh={nativeChecks.read}
         />
       )}
@@ -336,7 +349,7 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
 function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
   const settings = useAlertsStore((s) => s.settings);
   const change = useAlertsStore((s) => s.setSettings);
-  const { here, watched, home } = useWatching();
+  const { here, example, watched, home } = useWatching();
   const hold = useHold(notifications);
   const imperial = useAppStore((s) => s.units.distance) === "mi";
   const [also, setAlso] = useState<{ id: string; on: Needed[] } | null>(null);
@@ -360,7 +373,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
     waiting: hold ?? (needsPlace && !watched.length ? t("Waiting for a place to watch") : null),
     also: also?.id === id ? alsoOn(also.on, settings, t) : null,
   });
-  const place = home?.name ?? here.name;
+  const place = home?.name ?? (example ? t("your place") : here.name);
   return (
     <Section title={t("More notifications")} subtitle={t("For your watched places")}>
       <div className="divide-y divide-line">
@@ -608,6 +621,8 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
   const removeRule = useAlertsStore((s) => s.removeRule);
   const units = useAppStore((s) => s.units);
   const location = useAppStore((s) => s.location);
+  const exampleWatched = useExampleWatched();
+  const example = isExample(location) && !exampleWatched;
   const t = useT();
 
   const [metric, setMetric] = useState<RuleMetric>("bite");
@@ -628,7 +643,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
     setTyped(suggested(d));
   };
   const placeName = (id: string) =>
-    id === CURRENT_PLACE_ID ? t("Selected location ({name})", { name: location.name }) : (places.find((p) => p.id === id)?.name ?? t("Removed place"));
+    id === CURRENT_PLACE_ID ? (example ? t("Selected location") : t("Selected location ({name})", { name: location.name })) : (places.find((p) => p.id === id)?.name ?? t("Removed place"));
   const n = Number(value);
   const isNumber = value.trim() !== "" && Number.isFinite(n);
   // To a decimal, as the list shows it.
@@ -645,6 +660,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
         : notifications.perm === "default"
           ? t("Paused: notifications aren't allowed yet")
           : null;
+  const pausedAt = (r: AlertRule) => paused ?? (example && r.placeId === CURRENT_PLACE_ID ? t("Waiting for a place to watch") : reachText(r.metric, r.op, r.value, units, t));
   const alsoText = alsoOn(also, settings, t);
   const box = useRef<HTMLElement>(null);
   const focusOn = useFocusAfter(box);
@@ -679,7 +695,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
                 <p className="truncate note">
                   {t("{place}, next {n} h", { place: placeName(r.placeId), n: r.hours })}
                 </p>
-                {r.enabled && (paused || ruleReach(r.metric, r.op, r.value)) && <p className="note text-ink">{paused ?? reachText(r.metric, r.op, r.value, units, t)}</p>}
+                {r.enabled && pausedAt(r) && <p className="note text-ink">{pausedAt(r)}</p>}
               </div>
               <label className="flex shrink-0 items-center gap-1.5 note">
                 <input

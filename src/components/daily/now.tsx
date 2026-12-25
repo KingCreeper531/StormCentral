@@ -17,6 +17,7 @@ import { describeCode, iconName } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
 import { PAD } from "../opening/parts";
 import { LiveHere } from "../shell/live-here";
+import { NeedsPlaceIfOn } from "../shell/needs-place";
 import { useExampleTitle } from "../shell/place-header";
 import { Doubt } from "./doubt";
 import { ForecastSource } from "./forecast-source";
@@ -176,6 +177,7 @@ export function QuietHero({ f, now, className }: Props) {
         {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
       </h1>}
       {example && heading && !say.noDry && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && <NeedsPlaceIfOn className="-mt-1.5 mb-3" />}
       {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
@@ -218,6 +220,7 @@ export function QuietWords({ f, now, className }: Props) {
         {example ?? <Sentences>{heading!}</Sentences>}
       </h1>
       {example && heading && !say.noDry && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && <NeedsPlaceIfOn className="mt-1.5" />}
     </div>
   );
 }
