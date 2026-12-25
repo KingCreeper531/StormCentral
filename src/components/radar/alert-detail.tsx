@@ -14,6 +14,7 @@ import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
 import { canadaLangOf, canadaPage, canadaVersion, type CanadaFrench } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
+import { GAUGE_POST_ON, gaugeHref } from "@/lib/gauge-post/switch";
 import { floodMeaning, useRivers, withRiver } from "@/lib/flood-part";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { eventName } from "@/lib/i18n/nws-events";
@@ -35,6 +36,7 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
+import Link from "../ui/link";
 import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
@@ -250,6 +252,11 @@ export function AlertDetail({
           {gauge.crest && <Fact label={gauge.crest.when ? t("Highest, {when}", { when: gauge.crest.when }) : t("Highest, by the forecast")}>{feet(gauge.crest.feet)}</Fact>}
           {gauge.floods && <Fact label={t("Flooding begins at")}>{feet(gauge.floods)}</Fact>}
         </dl>
+      )}
+      {GAUGE_POST_ON && gauge && gaugeHref(a, rivers?.riverOf(a)) && (
+        <Link href={gaugeHref(a, rivers?.riverOf(a))!} className="mt-2.5 inline-block text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
+          {t("See this gauge as a post in 3D")}
+        </Link>
       )}
 
       {tags.length > 0 && (

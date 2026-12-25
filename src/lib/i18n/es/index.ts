@@ -41,6 +41,7 @@ import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
 import { EVENTS } from "./events";
+import { GAUGE } from "./gauge";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
 import { LAYERS } from "./layers";
@@ -83,6 +84,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...NOTIFY,
   ...PUSH,
   ...PRO,
+  ...GAUGE,
   ...GUIDE,
   ...AVIATION,
   ...BROADCAST,
