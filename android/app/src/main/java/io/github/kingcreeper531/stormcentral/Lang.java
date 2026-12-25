@@ -69,7 +69,7 @@ final class Lang {
                 {"Storm Surge Watch", "Vigilancia de marejada ciclónica"},
                 {"Winter Storm Warning", "Aviso de tormenta invernal"},
                 {"Winter Storm Watch", "Vigilancia de tormenta invernal"},
-                {"Winter Weather Advisory", "Advertencia de tiempo invernal"},
+                {"Winter Weather Advisory", "Advertencia de condiciones invernales"},
                 {"Blizzard Warning", "Aviso de ventisca"},
                 {"Snow Squall Warning", "Aviso de turbonada de nieve"},
                 {"Lake Effect Snow Warning", "Aviso de nieve por efecto de lago"},
