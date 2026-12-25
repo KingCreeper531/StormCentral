@@ -1,0 +1,29 @@
+The cure of the melting rule against RULES-MELTING.md, on the days that are already known.
+Counted December 25, 2026. Rule before: b9124929. First cure: 7a9f2158. Second cure: 378d2d6d.
+The second cure misses one point (5, too strong). By the bar's own words that is written down and the rule is not changed again on known days.
+
+                                                       bar      before   first    second   second holds?
+1. 226 looks at storms near tornado reports
+   looks more than 3 dB weaker at their strongest      0 *      12       2        3        only with the three named below
+   area of 45 dBZ and more that stays                  99.5 %   98.35 %  99.63 %  99.54 %  yes
+   looks of 10 km2 and more that lose over a third     0        -        0        0        yes
+3. false patches of 45+ on 95 winter moments **        10       6        6        6        yes
+4. 243 rain gauges in the melting layer, mm an hour    0.8      +0.33    +0.82    +0.71    yes
+   and its range                                       has 0    -0.33    +0.03    -0.07    yes, barely
+                                                                +0.89    +1.76    +1.63
+5. cores of 45+ kept, by cell (toostrong.py)           99.8 %   99.86 %  99.89 %  99.89 %  yes
+   cores of 45+ kept, by area (wintest.py)             99.8 %   99.76 %  99.76 %  99.82 %  yes
+   shown too strong against NOAA's base map            8.0 %    7.42 %   8.88 %   8.08 %   NO, by 0.08
+
+*  A look that can't be cured is to be named:
+   St. Louis (KLSX), November 3, 2026 16:41 UTC: 51 to 45.5 dBZ, the next beam up saw 19 dBZ
+   Lincoln, Illinois (KILX), March 16, 2026 01:05 UTC: 49 to 45.5 dBZ, the next beam is at the layer's edge
+   Evansville (KVWX), February 19, 2026 23:17 UTC: 43 to 38.4 dBZ
+** Without the 29 at Holloman on March 31, 2023, a sick radar, which another rule takes away.
+   Counted with them it is 35, and the winter test's own condition (c) fails on that count, before and after.
+
+Where the gauges' error comes from: before the cure the same count, on the same gauges, gave +0.33. So 0.38 of the 0.71 is the price of the cure; 0.33 was there before.
+The file winter-gauges-before-after.txt says +0.31 at 242 gauges for the rule before; this recount has 243 gauges. The difference was not looked into.
+Beside it: NOAA's map of the lowest beams is 0.36 too high at the same gauges, NOAA's base map 0.95 too low.
+
+Point 2, 200 storms nobody has looked at: not opened. Until they are, there is no proof that the cure holds on new storms.

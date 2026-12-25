@@ -1,0 +1,22 @@
+data/cured.jsonl 94 moments 4085 gauges
+
+chosen where without repair 30+ 243 gauges in 64 moments, measured 3.39
+  without  6.06 off +2.667 (+1.81 to +3.63)
+  tested   3.76 off +0.371 (-0.25 to +0.96)
+  newest   4.10 off +0.706 (-0.07 to +1.63)
+  base     2.44 off -0.947 (-1.56 to -0.36)
+  lowest   3.75 off +0.361 (-0.33 to +1.05)
+
+chosen where tested 30+ 146 gauges in 54 moments, measured 4.49
+  without  7.87 off +3.385 (+1.96 to +4.97)
+  tested   4.75 off +0.262 (-0.72 to +1.15)
+  newest   5.25 off +0.758 (-0.52 to +2.25)
+  base     3.13 off -1.363 (-2.33 to -0.52)
+  lowest   4.80 off +0.310 (-0.86 to +1.42)
+
+chosen where NOAA lowest 30+ 171 gauges in 64 moments, measured 3.83
+  without  5.81 off +1.976 (+0.81 to +3.35)
+  tested   3.68 off -0.157 (-0.97 to +0.56)
+  newest   4.09 off +0.262 (-0.81 to +1.55)
+  base     2.78 off -1.056 (-1.88 to -0.33)
+  lowest   5.26 off +1.424 (+0.39 to +2.42)
