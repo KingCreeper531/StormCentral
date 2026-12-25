@@ -2,9 +2,7 @@
  * What FEMA's flood map says about each spot of a square of ground, as one number a spot. The server works it out once
  * a square (lib/server/flood-zones.ts), and the browser draws it in every look and at every zoom (draw.ts).
  */
-import { ZONE } from "./basics";
-
-export { ZONE, type Look, type Zone } from "./basics";
+import { ZONE } from "./shown";
 
 const ZONES = 5;
 
