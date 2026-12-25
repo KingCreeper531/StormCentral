@@ -35,12 +35,7 @@ Every try, also the failed ones. Times UTC.
 - **Counts that fit the paper** (no model in them, scaled to 62,405 volumes): 17,648 tornadic learning points, the paper 17,336. The first round's false share of 39 of 100 gives about 110,000 false alarms, and with 42,843 hail and wind points nearly the paper's 166,145. So joining within 9 km, the labels and the mix are most likely right. Joining as the text says would give 1.7 times as many objects.
 - **Where the model is weak** (fold 2015, all points, 40 trees): tornado points over 0.006 against automatic objects without a tornado: area 0.89, EF1 and more 0.92. But 13 of 100 points are under 0.006 and count as 0%. Automatic objects within 5 km of a tornado: 0.88; at 5 to 10 km 0.79, at 10 to 15 km 0.76, at 15 to 20 km 0.68. The paper calls all of them tornadic. The whole: 0.80.
 - **Fixed before the test:** both ways learn from all 62,405 volumes with 500 trees, mask 0; both are counted once on 2017 and 2018 against FAITHFUL.md, and the one that counts is "all points".
+- **The one test, 09:36 UTC: fallen short** (RESULT.md). Area 0.816 (needed 0.87), best CSI 0.25 (0.33), and the highest reflectivity instead of the highest shear leads. The paper's own two rounds: area 0.61.
 
 # What comes next
-1. **Fetch the tables**, if the machine is gone: branch `torp-rebuild-data`, `python pack.py unpack <folder> train <run>` (and `test`). Checked: the same rows and labels as before packing, numbers within 0.05 of 100. Storm Events files newest edition per year (2026-11-19 for 2011, 2012 and 2016 to 2018, 2026-03-23 for 2013 to 2015).
-2. **Choose** the mask and the learning way: `learn.py table` for 2011-2016, then `settle.py <table> 40 15000 <year>` for each year. The rule and the deciding number are in settle.py.
-3. **Learn** on all of 2011 to 2016 in the chosen way and in the paper's, 500 trees each. `learn.py` still has to be given the mask (settle.py `at_mask`) and the learning way.
-4. **Test once** on 2017 and 2018 against FAITHFUL.md, both ways, by region, with the reports that have no row; beside it the 5,000 left-out scans (`rest.jsonl.gz`, 10 minutes of reading).
-5. Only if faithful: the second form, by the keeper's points (TORP.md, version 5), with the two helping machines.
-
-**Known gap to the paper before the pause:** on a small part of the learning years area 0.80 to 0.82 and best CSI 0.26 to 0.27, with the old, too lenient mask; the paper has 0.89 and 0.36 on its test.
+Open, the parent session decides: one repair is allowed, but no clear reason for one has been found; or asking the authors. The tables are on `torp-rebuild-data`, `rest` too now.
