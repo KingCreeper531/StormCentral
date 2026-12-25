@@ -41,3 +41,19 @@ weather statements. Texts only, September 26 to 30. It's a fault when, at any fi
 
 The weather service's list drops such a message when the bulletin's own time runs out, though the warning goes on. That is
 counted, not called a fault. The Hurricane Center's own bulletins (KNHC), which repeat the offices' for the coast, are left out.
+
+## Two winter weeks (written before the first run)
+
+February 11 to 18, 2021 (ice storms, long cold as far as Texas) and January 27 to February 4, 2022 (the blizzard of the
+29th, the ice storm after it). What goes by zones: winter storm, blizzard, ice storm, lake effect, winter weather, wind
+chill, high wind, wind, hard freeze and freeze. Texts only. Besides what counts for Hurricane Ian (list, order, ends,
+beginnings, told once), it's a fault when:
+
+- a notification still shows ten minutes after its warning was cancelled, replaced by another or lowered to an advisory;
+- a notification goes while its warning is in effect, also in the hours between a bulletin that has run out and the next one;
+- a warning raised from a watch or an advisory, or to a worse one, isn't told;
+- a phone that only looks every six hours isn't told of a warning that is in effect then, is told twice, or keeps showing one that's over after it has looked;
+- our server's news doesn't name a zone once, within a minute, for each warning it comes under; or names it again for the same.
+
+What the weather service's list does with a message that has run out before its warning isn't known for sure. So each week
+is run both ways: it stays listed, and it's dropped until the next bulletin.

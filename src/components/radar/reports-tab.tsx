@@ -11,7 +11,7 @@ import { LSR_HOURS, officialTitle, postTitle, type NearbyReport } from "@/lib/ne
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
-import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
@@ -71,6 +71,8 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
   const noPosts = spotters && (d.none.posts ? d.nearPosts.error : whyPosts);
   const failed = !!noOfficial || !!noPosts;
   const pick = (r: NearbyReport) => (r.kind === "lsr" ? onFocus("lsr", r.id, r.report.lon, r.report.lat) : onFocus("post", r.id, r.post.lon, r.post.lat));
+  // The NWS's stop at the border.
+  const usOnly = official && d.overBorder;
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
   return (
     <div className="pt-1">
@@ -130,6 +132,7 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
           !layers.showReports && <Hidden text={t("Spotter posts are switched off.")} button={t("Show spotter posts")} onShow={() => d.setRadar({ showReports: true })} />
         )}
         {nearby.length > SHOWN && <p>{t("The newest {n} of {total}.", { n: SHOWN, total: nearby.length })}</p>}
+        {nearby.length > 0 && usOnly && <p>{t("The official reports are from the US side only.")}</p>}
         {nearby.length > 0 && (
           <p>
             {t("Within {distance} of {place}, last {n} hours.", within)}

@@ -29,7 +29,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
       {...WARNING_LINE}
       className={cn(
         "relative flex min-h-[52px] items-center gap-[9px] py-2 print:flex-wrap transition-[filter] hover:brightness-110",
-        PAD, inline && "min-h-11 py-1.5",
+        PAD, inline && "min-h-11 py-1.5 max-[15rem]:px-[16px]",
         // With very large text the name takes the width, and what's beside it goes under it.
         (more || onPress) && "flex-wrap",
         surfaceOf(row.level),
@@ -38,7 +38,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
         className,
       )}
     >
-      <AlertIcon event={row.alert.event} className="size-5 shrink-0" />
+      <AlertIcon event={row.alert.event} className={cn("size-5 shrink-0", inline && "max-[15rem]:hidden")} />
       <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", onPress ? "min-w-[min(10rem,calc(100%-2.5rem))]" : more ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
@@ -81,7 +81,7 @@ export function ApproachingRow({ storm: { title, detail, note, alert } }: { stor
 }
 
 /** Never behind a "+1": another tornado warning, or anything called an emergency. */
-const ownRow = ({ alert: a }: Row) => a.event === "Tornado Warning" || [a.event, ...a.tags].some((x) => /emergency/i.test(x));
+export const ownRow = ({ alert: a }: Pick<Row, "alert">) => a.event === "Tornado Warning" || [a.event, ...a.tags].some((x) => /emergency/i.test(x));
 
 /**
  * The place's alerts under the one that leads: `show` rows, then "2 more",

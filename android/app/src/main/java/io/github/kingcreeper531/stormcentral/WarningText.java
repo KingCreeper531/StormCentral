@@ -27,6 +27,7 @@ final class WarningText {
 
     /** {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
     static String body(JSONObject props, List<JSONObject> all, long now, boolean es, boolean h24, boolean example) {
+        if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
         StringBuilder body = new StringBuilder(says(props, es));
         if (body.length() > 0) body.append(' ');
         long ends = WarningRules.endOf(props);
@@ -38,8 +39,10 @@ final class WarningText {
             if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, zone(onset), es, h24));
             // A flood without an end: its message can expire before the water rises.
             String end = end(ends, now, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
-            if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
-            else if (ends > start && !WarningRules.text(props).contains("UNTIL FURTHER NOTICE")) body.append(es ? " hasta " : " until ").append(end);
+            boolean open = WarningRules.openEnded(props);
+            if (!ahead && open) body.append(es ? "Hasta nuevo aviso" : "Until further notice");
+            else if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
+            else if (ends > start && !open) body.append(es ? " hasta " : " until ").append(end);
             // Spanish clock times already end in a period.
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
@@ -122,7 +125,7 @@ final class WarningText {
     }
 
     /** The zone a time of the NWS is written in, which is the place's own; the phone's for one without. */
-    private static TimeZone zone(String iso) {
+    static TimeZone zone(String iso) {
         TimeZone zone = IsoTime.zone(iso);
         return zone == null ? TimeZone.getDefault() : zone;
     }

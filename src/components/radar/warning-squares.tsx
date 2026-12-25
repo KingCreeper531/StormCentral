@@ -1,7 +1,8 @@
 "use client";
 
 import { Radio } from "lucide-react";
-import { startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { canadaColor } from "@/lib/canada";
+import { openEnded, startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { firstPlace, lacksOutline, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
@@ -20,6 +21,7 @@ function timeLeft(a: WeatherAlert, now: number, t: Translator, timeZone: PlaceZo
     const wait = Math.max(1, Math.round((start - now) / 60_000));
     return wait < 60 ? t("Starts in {n} min", { n: wait }) : wait < 48 * 60 ? t("Starts in {n} h", { n: Math.round(wait / 60) }) : t("Starts in {n} d", { n: Math.round(wait / 1440) });
   }
+  if (openEnded(a)) return whenLine(a, timeZone, now, t);
   const min = Math.round((Date.parse(a.ends ?? a.expires) - now) / 60_000);
   // Without an end that can be read.
   if (Number.isNaN(min)) return "";
@@ -71,7 +73,8 @@ export function WarningSquares({
         ].filter(Boolean);
         const selected = selectedId === a.id;
         const reports = r.reports.length > 0;
-        const tag = a.tags[0];
+        // Canada's color is its word for how bad it will be.
+        const tag = a.tags[0] ? tagLabel(a.tags[0]) : canadaColor(a);
         return (
           // The square is the least it is: a tile with more to say is taller, with the others in its row.
           <li key={a.id} className="grid min-w-0 before:col-start-1 before:row-start-1 before:pb-[100%] before:content-['']">
@@ -88,7 +91,7 @@ export function WarningSquares({
             >
               <span className="absolute inset-x-0 top-0 h-1" style={{ background: a.color }} aria-hidden />
               <span className="mt-1 text-[0.8125rem] leading-[0.9375rem] font-semibold [overflow-wrap:anywhere] text-ink">{event}</span>
-              {tag && <span className="mt-0.5 text-[0.625rem] leading-[0.8125rem] font-medium tracking-wide text-ink-2 uppercase">{t(tagLabel(tag))}</span>}
+              {tag && <span className="mt-0.5 text-[0.625rem] leading-[0.8125rem] font-medium tracking-wide text-ink-2 uppercase">{t(tag)}</span>}
               <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstPlace(a)}</span>
               {lacksOutline(a) && <span className="text-[0.6875rem] leading-[0.875rem] text-ink-2">{t("no outline")}</span>}
               <span className="text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular">{timeLeft(a, now, t, timeZone)}</span>

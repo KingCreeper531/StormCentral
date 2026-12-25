@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { nearbyFeed } from "../community/nearby-feed";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
-import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";

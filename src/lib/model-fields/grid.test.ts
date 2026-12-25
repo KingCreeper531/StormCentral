@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mercatorY } from "../geo";
-import { bilinear, gridPoints, hourIndex, MAX_POINTS, MODEL_HOURS, modelGridUrl, parseModelGrid, planGrid, planServes, windComponents, WindSampler, type GridPlan } from "./grid";
+import { gridPoints, hourIndex, MAX_POINTS, MODEL_HOURS, modelGridUrl, parseModelGrid, planGrid, planServes, type GridPlan } from "./grid";
+import { bilinear, windComponents, WindSampler } from "./sample";
 
 const OKLAHOMA = { west: -100, south: 33, east: -95, north: 37 };
 const CONUS = { west: -125, south: 24, east: -66, north: 50 };

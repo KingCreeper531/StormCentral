@@ -3,7 +3,8 @@
 import { Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { BUILTIN_PRESETS, encodeStyle, LIMITS, matchingPreset, type MapPreset } from "@/lib/map/presets";
+import { BUILTIN_PRESETS, encodeStyle, matchingPreset } from "@/lib/map/preset-list";
+import { LIMITS, type MapPreset } from "@/lib/map/presets";
 import { PUBLIC_APP_URL } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";

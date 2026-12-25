@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askForPlace, isTheirsAfterAll, linkedPlace, roomForQuestion, wasWatched, watchesNowhere } from "./first-visit";
+import { askForPlace, isTheirsAfterAll, linkedPlace, mayNeedPlace, roomForQuestion, wasWatched, watchesNowhere } from "./first-visit";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 
@@ -16,6 +16,19 @@ describe("asking a newcomer where they live", () => {
   it("leaves a link to a place alone, and asks on the next visit without one", () => {
     expect(askForPlace({ location: { source: "url" }, asked: false, linked: true })).toBe(false);
     expect(askForPlace({ location: { source: "url" }, asked: false, linked: false })).toBe(true);
+  });
+});
+
+describe("the question for a place, before the settings are read", () => {
+  const app = (source: string) => JSON.stringify({ state: { location: { source } }, version: 1 });
+  const alerts = (enabled: boolean) => JSON.stringify({ state: { places: [], settings: { enabled } }, version: 1 });
+  it("is expected with notifications on and no place but the example", () => {
+    expect(mayNeedPlace(app("default"), alerts(true))).toBe(true);
+    expect(mayNeedPlace(null, alerts(true))).toBe(true);
+    expect(mayNeedPlace(app("default"), alerts(false))).toBe(false);
+    expect(mayNeedPlace(app("search"), alerts(true))).toBe(false);
+    expect(mayNeedPlace(app("default"), null)).toBe(false);
+    expect(mayNeedPlace("{", "{")).toBe(false);
   });
 });
 

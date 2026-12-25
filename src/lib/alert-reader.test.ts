@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import checks from "./alerting/reader-checks.json";
-import { asAlert, isUnknownDanger, lacksOutline, messageId, normalizeAlerts, readable, readAlerts } from "./alerts";
+import { asAlert, baseRank, HAZARD_COLORS, isUnknownDanger, lacksOutline, messageId, normalizeAlerts, readable, readAlerts } from "./alerts";
 import { nearAlerts } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 import { parseStormPolygons } from "./feeds/hazards";
@@ -128,6 +129,14 @@ describe("where it is", () => {
   });
 });
 
+it("goes by the same names and codes on Android, the most serious first", () => {
+  const java = readFileSync("android/app/src/main/java/io/github/kingcreeper531/stormcentral/AlertReader.java", "utf8");
+  const names = [...java.slice(java.indexOf("NAMES = {"), java.indexOf("};")).matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+  expect([...names].sort()).toEqual([...Object.keys(HAZARD_COLORS), "Administrative Message", "Test"].sort());
+  expect(names.map(baseRank)).toEqual(names.map(baseRank).sort((a, b) => b - a));
+  expect(readFileSync("src/lib/alerts.ts", "utf8")).toContain(/CODES = (".*")/.exec(java)![1]);
+});
+
 it("knows a message by the same id wherever that stands", () => {
   const id = "urn:oid:2.49.0.1.840.0.abc.001.1";
   expect(messageId(message())).toBe(id);
@@ -168,7 +177,7 @@ describe("one that can't be read", () => {
 it("Detroit and Windsor: each is told of its own country's service, and of no other", () => {
   const at = (name: string, lat: number, lon: number, more: Partial<OpeningInput>) => openingState({ place: { name, lat, lon }, local: [], unknown: false, checkedAt: NOW, ...more } as OpeningInput, say());
   const detroit = at("Detroit, MI", 42.331, -83.046, { unread: 1 });
-  const windsor = at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "unknown", canadaAt: NOW });
+  const windsor = at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "unknown", theirAt: NOW });
   expect([detroit.notice!.title, detroit.noWarnings, detroit.calm]).toEqual(["A weather alert is out that this app can't read", null, false]);
   expect(detroit.notice!.link!.href).toBe("https://forecast.weather.gov/MapClick.php?lat=42.331&lon=-83.046");
   expect([windsor.notice!.title, windsor.noWarnings, windsor.calm]).toEqual(["Check Environment Canada", null, false]);
@@ -176,7 +185,7 @@ it("Detroit and Windsor: each is told of its own country's service, and of no ot
   expect(JSON.stringify(windsor.notice)).not.toMatch(/weather\.gov/);
   // With whole lists on both sides neither says a word of it.
   expect(at("Detroit, MI", 42.331, -83.046, {}).noWarnings!.title).toBe("No warnings for Detroit");
-  expect(at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "none", canadaAt: NOW }).notice!.title).toBe("Environment Canada lists no warnings for Windsor");
+  expect(at("Windsor, ON", 42.315, -83.036, { covered: false, canada: "none", theirAt: NOW }).notice!.title).toBe("Environment Canada lists no warnings for Windsor");
 });
 
 describe("the country's list", () => {

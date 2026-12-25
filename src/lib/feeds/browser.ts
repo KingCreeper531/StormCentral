@@ -240,7 +240,7 @@ async function withServerSources(data: HazardsResponse, server: Server<HazardsRe
   if (!data.failed.length) return data;
   try {
     const rest = await server(`/api/hazards?sources=${data.failed.join(",")}`);
-    return { ...data, alerts: [...data.alerts, ...rest.alerts].sort((a, b) => b.rank - a.rank), failed: rest.failed, ...(rest.unsure && { unsure: true }) };
+    return { ...data, alerts: [...data.alerts, ...rest.alerts].sort((a, b) => b.rank - a.rank), failed: rest.failed, read: rest.read, unsure: rest.unsure };
   } catch {
     return data;
   }

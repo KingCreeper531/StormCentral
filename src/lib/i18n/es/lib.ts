@@ -71,6 +71,7 @@ export const LIB: Record<string, string> = {
   "{event}: {place}": "{event}: {place}",
   "Particularly dangerous situation.": "Situación particularmente peligrosa.",
   "Until {time}.": "Hasta {time}.",
+  "Until further notice.": "Hasta nuevo aviso.",
   "From {start} until {time}.": "Desde {start} hasta {time}.",
   "From {start}.": "Desde {start}.",
   Observed: "Observado",

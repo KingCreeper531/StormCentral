@@ -216,6 +216,7 @@ export const RADAR: Record<string, string> = {
     "Los satélites de rayos no ven tu lugar. Que no haya rayos en el mapa no quiere decir que no los haya.",
   "The radar archive has the lower 48 states only.": "El archivo de radar solo tiene los 48 estados contiguos.",
   "The radar for {places} couldn't be loaded.": "No se pudo cargar el radar de {places}.",
+  "Striped: unknown. It may rain.": "A rayas: no se sabe. Puede llover.",
   "Striped: what moves in there comes from beyond what the radar shows. It may rain.": "A rayas: lo que llega ahí viene de más allá de lo que muestra el radar. Puede llover.",
   "The forecast on the map leaves out {places}.": "El pronóstico del mapa no incluye {places}.",
   "the lower 48": "los 48 estados contiguos",
@@ -866,4 +867,10 @@ export const RADAR: Record<string, string> = {
   "The map may be missing some warnings.": "Es posible que falten algunos avisos en el mapa.",
   "Heavier rain follows.": "Después viene lluvia más fuerte.",
   "Heavier snow follows.": "Después viene nieve más fuerte.",
+  "From a window in {place}, look {direction}.": "Desde una ventana en {place}, mira hacia {direction}.",
+  "From a window at your place, look {direction}.": "Desde una ventana donde estás, mira hacia {direction}.",
+  "The storm stands low above the horizon.": "La tormenta está baja sobre el horizonte.",
+  "Its top is about one fist above the horizon, or higher (your fist at arm's length).": "Su parte más alta está a un puño sobre el horizonte más o menos, o más arriba (tu puño con el brazo estirado).",
+  "Its top is about {n} fists above the horizon, or higher (your fist at arm's length).": "Su parte más alta está a unos {n} puños sobre el horizonte, o más arriba (tu puño con el brazo estirado).",
+  "Clouds, trees or rain may hide it.": "Las nubes, los árboles o la lluvia pueden taparla.",
 };

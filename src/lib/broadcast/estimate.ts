@@ -8,7 +8,8 @@ import type { StormMotion, WeatherAlert } from "../api/types";
 import type { StormCell } from "../feeds/storm-cells";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "../geo";
 import { incomingStorms } from "../storm-eta";
-import { PATH_EVENTS, stormNow, townsInPath, type PathPlace } from "../storm-path";
+import { stormNow, townsInPath, type PathPlace } from "../storm-path";
+import { PATH_EVENTS } from "../storm-path-rules";
 
 export interface AirEstimate {
   /** The storm where the radar last saw it: that's where the rain on screen is. */

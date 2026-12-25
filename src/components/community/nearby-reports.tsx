@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { describeCode } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
 import { Chapter, HEAD_LINK } from "../daily/chapter";
-import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { TEXT_LINK } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { heldText } from "./automod-notes";

@@ -23,6 +23,7 @@ import { warnedByCanada } from "@/lib/canada";
 import { inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
+import { canadaWarnings } from "@/lib/broadcast/warnings";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
 import { MAX_VIEW_POSTS } from "@/lib/community";
 import { dataSaver } from "@/lib/connection";
@@ -196,7 +197,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
   const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
@@ -219,7 +220,10 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
   const abroad = !archived && local.data?.covered === false;
   const nobody = abroad && !warnedByCanada(loc, warningZone);
-  const asked = archived || (!nobody && allAsked(reach, canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS));
+  const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.data.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
+  const asked = archived || (!nobody && allAsked(reach, canadaKnown));
+  // For "all": Canada's storms (and what it warns of in red) with the US's, where Canada is in reach.
+  const canada = useMemo(() => (reach.canada && !archived ? { storms: canadaWarnings(canadian, liveNow), known: canadaKnown } : null), [reach.canada, archived, canadian, liveNow, canadaKnown]);
   const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
   const allAlerts = useMemo(() => {
     const drawn = [...warnings, ...localAlerts, ...noOutline.filter((a) => !localAlerts.some((b) => b.id === a.id)), ...hazards, ...spotter];
@@ -305,6 +309,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     archived,
     /** Outside the area the National Weather Service covers. */
     abroad,
+    /** Another country is within the radius: a list that only has the US lacks its part. */
+    overBorder: abroad || reach.canada || reach.others,
     now,
     timeZone,
     warningZone,
@@ -312,7 +318,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, noOutline, lacking: lacking || (!archived && !!local.data?.unread), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
     nextHour,

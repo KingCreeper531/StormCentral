@@ -85,8 +85,10 @@ describe("the warnings the map draws while the country's list isn't here", () =>
     expect(d.alerts).toMatchObject({ warnings: [], warningsLoading: true });
   });
 
-  it("are the country's alone once that is here: what it doesn't have is over", () => {
-    expect(map(drawn([alert("tor")], { alerts: [alert("far")], min: 0 }))).toEqual(["far"]);
+  it("have the place's own as long as its list is recent, as its bar has; from an older one what the country's lacks is over", () => {
+    const country = { alerts: [alert("far")], min: 0 };
+    expect(map(drawn([alert("tor")], country))).toEqual(["far", "tor"]);
+    expect(map(drawn([alert("tor")], country, [], null, 3))).toEqual(["far"]);
   });
 
   it("are both while the country's is old, each once and in its newest version", () => {
@@ -99,8 +101,8 @@ describe("the warnings the map draws while the country's list isn't here", () =>
   it("have one that was sent after the country's list was made, though that has only just come", () => {
     const country = { alerts: [alert("far")], min: 0, made: 1.5 };
     expect(map(drawn([alert("new", { sent: at(-0.5) })], country)).sort()).toEqual(["far", "new"]);
-    // One from before that isn't in it is over.
-    expect(map(drawn([alert("cancelled")], country))).toEqual(["far"]);
+    // Also with an older list of the place's; one from before that isn't in it is over then.
+    expect(map(drawn([alert("new", { sent: at(-0.5) }), alert("cancelled")], country, [], null, 3))).toEqual(["far", "new"]);
   });
 
   it("don't have a version again whose successor has ended, nor one twice that an archive tells of under its own id", () => {

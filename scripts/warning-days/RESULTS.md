@@ -60,3 +60,38 @@ Not looked at: when hurricane warnings and other ones without an end begin, whet
 
 **After the cure (branch `no-end`)**, the same run: no end said where there is none (59,939 looks before), all 114
 notifications of storm warnings say "Until further notice.", still 218 notifications in all.
+
+## Two winter weeks: February 11 to 18, 2021, and January 27 to February 4, 2022
+
+9,802 and 5,943 messages by zones (winter storm, blizzard, ice storm, wind chill, wind, freeze), 240 places in each week
+that had a warning, looked at every five minutes, and once more by a phone that only looks every six hours. Our server's
+news minute by minute, for every zone.
+
+**One fault: the notification of a warning that was cancelled, replaced or lowered stays.** 385 times, 6 hours in the
+middle and up to 51, 3,321 hours in all.
+
+- Hartford, January 28, 2022: "Winter Storm Warning" beside the Blizzard Warning that had replaced it, for 33 hours.
+- Oklahoma, February 15, 2021: a winter storm warning cancelled in the evening stood there until the next one's evening.
+- And the other side of it: a warning put back in force after it was cancelled was told to nobody, for it still counted as told (TXZ183, February 17, 2021).
+
+Why: a message drops off the weather service's list when it runs out, hours before its warning ends. So the app leaves up
+what is missing, since the next bulletin may be late, and it couldn't tell that from a cancellation. The cure (branch
+`taken-back`) notes until when each warning's last message runs. Missing before that, it was taken back; after that, it's late.
+
+| | before | after |
+|---|---|---|
+| stays more than ten minutes after its warning is over | 385 | 17 |
+| hours in all | 3,321 | 148 |
+| notifications told | 745 | 746: the one put back in force |
+
+The 17: the cancellation came after the last bulletin had run out already. By the list that's the same as a late one. A
+phone that looks every six hours has more of these left (106 before, 83 after), since between two looks the message has often run out.
+
+Everything else held: nothing missing from the page's lists and nothing too much in 690,107 looks, every end and beginning
+right, no watch above a warning, every warning told once, on the sleeping phone too; our server named each of 6,628 pairs
+of a zone and a warning once, within a minute. It's the same whether a message that has run out stays listed or not.
+
+Not the app's: eight places had two warnings of one name at once, and this tool can't tell their notifications apart.
+
+Not looked at: Special Weather Statements, snow squalls in these weeks (three bulletins), frost and fog, watches as
+notifications ("everything" in the settings), Spanish. Android by its rule classes only, not on these weeks.

@@ -187,6 +187,12 @@ function Rotation({ cell: c, calm, warned, others, timeZone, onSelect }: { cell:
   );
 }
 
+/**
+ * Past this far from the radar (km) no rotation in its list isn't "none": it hardly finds any there, though the storms are
+ * as strong (on days of 2022 to 2026 a tornado signature came from farther than 240 km not once). One it does find is told.
+ */
+const ROTATION_RANGE_KM = 230;
+
 /** One NEXRAD storm cell: where it is, signatures, hail, motion and arrival at the selected location. */
 export function StormCellDetail({
   cell: c,
@@ -197,6 +203,7 @@ export function StormCellDetail({
   cells = NO_CELLS,
   warned,
   at,
+  look,
   onSelect,
   onClose,
   hideTitle = false,
@@ -214,6 +221,8 @@ export function StormCellDetail({
   warned: Warned;
   /** The official warnings at the storm's own place (lib/storm-course `atStorm`): whether it may calm about the rotation. */
   at: AtStorm;
+  /** Where it stands in the sky (lib/where-to-look). */
+  look?: string | null;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -247,6 +256,7 @@ export function StormCellDetail({
         {comes && <p className="mb-0.5 text-lg leading-6 font-semibold text-ink tabular">{comes.line}</p>}
         <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
         {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
+        {look && <p className="mt-1 text-sm leading-[1.375rem] text-ink">{look}</p>}
       </div>
       {at === "warned" && <p className="text-sm leading-[1.375rem] font-semibold text-ink">{t("An official warning is in effect where this storm is.")}</p>}
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
@@ -268,7 +278,7 @@ export function StormCellDetail({
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
         <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
-        <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : sentence(t("none")))}</Fact>
+        <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : (c.rangeKm ?? 0) > ROTATION_RANGE_KM ? "—" : sentence(t("none")))}</Fact>
         <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)} dBZ` : "—"}</Fact>
         <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>

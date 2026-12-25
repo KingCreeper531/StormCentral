@@ -471,7 +471,7 @@ export function PhoneTimeBar({
   more,
   onMore,
   row = false,
-}: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; more: boolean; onMore: (open: boolean) => void; row?: boolean }) {
+}: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; more: boolean; /** With the button that was pressed, which stays the last thing in the bar. */ onMore: (open: boolean, button: HTMLElement) => void; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   // With no frame there's nothing it could be the source of. While our own map is up, the line on the map says whose it is.
@@ -504,7 +504,7 @@ export function PhoneTimeBar({
     );
   }
   const toggle = (
-    <button type="button" aria-expanded={more} onClick={() => onMore(!more)} className={cn(GHOST, "px-[calc(9*var(--u))]")}>
+    <button type="button" aria-expanded={more} onClick={(e) => onMore(!more, e.currentTarget)} className={cn(GHOST, "px-[calc(9*var(--u))]")}>
       {more ? t("Less") : t("More")}
     </button>
   );

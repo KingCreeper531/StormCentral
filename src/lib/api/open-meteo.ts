@@ -11,7 +11,7 @@ import type { BBox, LatLon } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
 import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, isTimeout, qs } from "./http";
-import { withDayChances } from "../day-chance";
+import { inTime } from "../in-time";
 import { in48, knownIn48 } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
@@ -25,9 +25,15 @@ const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 /** What picking a new place talks to besides our own server: its forecast. Not with URL, which Android's background runner lacks. */
 export const PLACE_HOSTS = [FORECAST_URL].map((u) => u.split("/", 3).join("/"));
 
+/** Shorter than the wait before another source is asked (forecast-load, `OTHER_MS`): the forecast is here by then. */
+const DAY_CODE_MS = 1_500;
+/** Works the days out from their hours. Only Daily shows them, and does it anew itself: Radar opens without waiting for that code. */
+const dayCode = inTime(() => import("../day-chance"), DAY_CODE_MS);
+
 /** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
   let raw: RawForecast;
+  const days = dayCode();
   in48(lat, lon); // gets the outline on its way beside the forecast, where it takes that
   try {
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal, cache });
@@ -37,7 +43,8 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     if (!(err instanceof HttpError) || err.status !== 400) throw err;
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
-  return withDayChances({ ...parseForecast(raw), us: await knownIn48(lat, lon) }, model);
+  const f = { ...parseForecast(raw), us: await knownIn48(lat, lon) };
+  return (await days)?.withDayChances(f, model) ?? f;
 }
 
 /** The National Blend's answer as it comes, for `parseBlend`. `land`: see `blendUrl`. */

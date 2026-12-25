@@ -10,7 +10,7 @@
  */
 import type { Feature, FeatureCollection } from "geojson";
 import { bearingDeg, compassPoint, destination, haversineKm, type LatLon } from "./geo";
-import { MIN_PATH_KT } from "./storm-path";
+import { MIN_PATH_KT } from "./storm-path-rules";
 import type { DistanceUnit } from "./weather/units";
 
 type LonLat = [number, number];

@@ -1,7 +1,8 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
+import { alertsUnknown, clockOff, emergencyIn, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
 import { nearAlerts } from "./abroad";
+import emergencies from "./alerting/emergency-checks.json";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import { broadcastWarnings } from "./broadcast/warnings";
 import type { HazardsResponse } from "./feeds/hazards";
@@ -60,6 +61,11 @@ describe("alerts", () => {
     expect(out[1]!.hazards.maxHail).toBe("2.75");
   });
 
+  it.each(emergencies.texts)("reads from the words whether it's an emergency: $from", ({ event, is, description, NWSheadline }) => {
+    const [a] = normalizeAlerts([feature(event, { flashFloodDamageThreat: ["CONSIDERABLE"], ...(NWSheadline && { NWSheadline: [NWSheadline] }) }, { description: description ?? "Flash flooding is ongoing." })]);
+    expect(a!.tags.filter((tag) => tag.endsWith("EMERGENCY"))).toEqual(is ? [is === "flood" ? "FLASH FLOOD EMERGENCY" : "TORNADO EMERGENCY"] : []);
+  });
+
   it("keeps the messages an update replaces, and never shows a cancellation as a warning", () => {
     const out = normalizeAlerts([
       feature("Tornado Warning", {}, { id: "urn:2", messageType: "Update", references: [{ identifier: "urn:1" }, {}] }),
@@ -103,7 +109,7 @@ describe("normalizeAlert", () => {
 
 describe("keepFailedSources", () => {
   const now = Date.UTC(2026, 11, 21, 18);
-  const alert = (id: string, source: AlertSource, endsInMin = 60) => ({ id, source, rank: 1, expires: new Date(now + endsInMin * 60_000).toISOString(), ends: null }) as unknown as WeatherAlert;
+  const alert = (id: string, source: AlertSource, endsInMin = 60) => ({ id, source, event: "Wind Advisory", tags: [], rank: 1, expires: new Date(now + endsInMin * 60_000).toISOString(), ends: null }) as unknown as WeatherAlert;
   const answer = (alerts: WeatherAlert[], failed: AlertSource[] = []): HazardsResponse => ({ alerts, failed, updated: "" });
   const before = answer([alert("watch", "nws"), alert("over", "nws", -1), alert("md", "spc")]);
 
@@ -114,6 +120,41 @@ describe("keepFailedSources", () => {
     // It fails again: still counted from when they were loaded, and dropped after 15 minutes.
     expect(keepFailedSources(answer([], ["nws"]), out, now, now + 5 * 60_000).kept).toEqual({ nws: now - 120_000 });
     expect(keepFailedSources(answer([], ["nws"]), out, now, now + 14 * 60_000).alerts).toEqual([]);
+  });
+
+  it("one to take cover for stays until its own end, an hour at most when that can't be read or it's Germany's, and the list says how old it is", () => {
+    const as = (a: WeatherAlert, more: Partial<WeatherAlert>) => ({ ...a, category: "warning", ...more }) as WeatherAlert;
+    const had = answer([
+      as(alert("tornado", "eccc", 200), { event: "Tornado Warning", severity: "Severe" }), as(alert("red", "eccc", 30), { event: "Rainfall Warning", severity: "Extreme" }), as(alert("orange", "eccc"), { event: "Snow Squall Warning", severity: "Severe" }),
+      as(alert("endless", "eccc"), { event: "Tornado Warning", severity: "Severe", expires: "" }), as(alert("emergency", "nws"), { event: "Flash Flood Warning", tags: ["FLASH FLOOD EMERGENCY"], geometry: { type: "Polygon", coordinates: [] } }), as(alert("us", "nws"), { event: "Flood Warning", severity: "Extreme" }), as(alert("orkan", "dwd", 300), { event: "Extreme Windböen", severity: "Extreme" }),
+    ]);
+    const all = ["eccc", "nws", "dwd"] as AlertSource[];
+    const loaded = now - 60_000;
+    let list = had;
+    const ids = (min: number) => {
+      list = keepFailedSources(answer([], all), list, list === had ? loaded : now, now + min * 60_000);
+      return list.alerts.map((a) => a.id).sort();
+    };
+    expect(ids(1)).toHaveLength(7);
+    // The country's own list says of a storm's warning in the US when it's over.
+    expect(ids(20)).toEqual(["endless", "orkan", "red", "tornado"]);
+    expect(list.kept).toEqual({ eccc: loaded, dwd: loaded });
+    expect(list.failed).toEqual(all);
+    expect(ids(40)).toEqual(["endless", "orkan", "tornado"]);
+    expect(ids(62)).toEqual(["tornado"]);
+    // Over at its own end, and with a list that came again.
+    expect(ids(201)).toEqual([]);
+    expect(list.kept ?? {}).toEqual({});
+    expect(keepFailedSources(answer([]), had, loaded, now + 20 * 60_000).alerts).toEqual([]);
+  });
+
+  it("counts from when our server really loaded a list, also once that fails, and still says that it may lack some", () => {
+    const had = { ...answer([alert("squall", "eccc")]), read: { eccc: now - 4 * 60_000 }, unsure: true as const };
+    const first = keepFailedSources(had, undefined, 0, now);
+    expect(first.kept).toEqual({ eccc: now - 4 * 60_000 });
+    const then = keepFailedSources(answer([], ["eccc"]), first, now, now + 5 * 60_000);
+    expect(then).toMatchObject({ kept: { eccc: now - 4 * 60_000 }, unsure: true, alerts: [{ id: "squall" }] });
+    expect(keepFailedSources(answer([], ["eccc"]), then, now + 5 * 60_000, now + 12 * 60_000).alerts).toEqual([]);
   });
 
   it("keeps exactly what an answer says it lacks, and not what was cancelled", () => {
@@ -133,15 +174,15 @@ describe("keepFailedSources", () => {
 
   it("counts the server's own old list from when that was loaded, not from when it arrived", () => {
     const asOf = now - 5 * 60_000;
-    const old = keepFailedSources({ ...answer([alert("watch", "nws")]), asOf }, before, now, now);
+    const old = keepFailedSources({ ...answer([alert("watch", "nws")]), read: { nws: asOf } }, before, now, now);
     expect(old).toMatchObject({ failed: [], kept: { nws: asOf } });
-    expect(keepFailedSources({ ...answer([alert("watch", "nws")]), asOf }, undefined, 0, now).kept).toEqual({ nws: asOf });
+    expect(keepFailedSources({ ...answer([alert("watch", "nws")]), read: { nws: asOf } }, undefined, 0, now).kept).toEqual({ nws: asOf });
     const next = keepFailedSources(answer([], ["nws"]), old, now, now + 9 * 60_000);
     expect(next.alerts.map((a) => a.id)).toEqual(["watch"]);
     expect(next.kept).toEqual({ nws: asOf });
     expect(keepFailedSources(answer([], ["nws"]), next, now + 9 * 60_000, now + 10 * 60_000).alerts).toEqual([]);
     // Which shapes are missing is no less true of an old list.
-    expect(keepFailedSources({ ...answer([], ["nws"]), missing: ["b"], asOf }, before, now, now)).toMatchObject({ failed: ["nws"], missing: ["b"], kept: { nws: asOf } });
+    expect(keepFailedSources({ ...answer([], ["nws"]), missing: ["b"], read: { nws: asOf } }, before, now, now)).toMatchObject({ failed: ["nws"], missing: ["b"], kept: { nws: asOf } });
   });
 
   it("leaves a complete answer, or one with nothing before it, alone", () => {
@@ -337,5 +378,37 @@ describe("a warning that one list has from the weather service and the other fro
     expect(withoutCopies([own, other, archived])).toEqual([own, other]);
     const live = [own, tornado("urn:2", 12)];
     expect(withoutCopies(live)).toBe(live);
+  });
+});
+
+// On Android tellsADeclaredEmergencyFromOneThatIsNamedOrMayStillCome in WarningRulesTest.java.
+describe.each([["TORNADO", "Tornado Warning", "tornadoDamageThreat", "tornado"], ["FLASH FLOOD", "Flash Flood Warning", "flashFloodDamageThreat", "flood"]] as const)("a %s emergency", (kind, event, tag, key) => {
+  const read = (description: string, params = {}) => normalizeAlerts([feature(event, params, { description })])[0]!;
+
+  it.each(["A KIND\nEMERGENCY may be issued.", "A KIND emergency will be issued if breach is imminent.", "a KIND emergency might be declared", "a KIND emergency could be needed", "a KIND emergency would follow", "may need a KIND Emergency to\nfollow up", "Heavy rain."])("is none while it may still come: %s", (words) => {
+    const says = words.replace("KIND", kind);
+    expect(emergencyIn(event, {}, says)[key]).toBeNull();
+    expect(read(says).tags).toEqual([]);
+    // The tag always counts.
+    expect(emergencyIn(event, { [key]: "CATASTROPHIC" }, says)[key]).toBe("declared");
+    expect(read(says, { [tag]: ["CATASTROPHIC"] })).toMatchObject({ tags: [`${kind} EMERGENCY`] });
+  });
+
+  it.each(["Notably, a KIND emergency remains in effect for Jackson County", "A KIND EMERGENCY REMAINS IN EFFECT UNTIL 445 PM CDT", "KIND EMERGENCY CONTINUES FOR NORMAN", "a KIND emergency mayhem", "The KIND emergency will remain in effect until 6 PM", "The KIND emergency will\ncontinue", "The KIND emergency will be extended", "A KIND emergency may be issued. The KIND emergency goes on."])("is only named: %s", (words) => {
+    expect(read(words.replaceAll("KIND", kind))).toMatchObject({ tags: [`${kind} EMERGENCY`], onlyNamed: [`${kind} EMERGENCY`] });
+  });
+
+  it.each(["...KIND EMERGENCY FOR ROSWELL...", "This is a KIND\nEMERGENCY for Roswell", "At 605 PM EDT, KIND EMERGENCY FOR SOUTH SHORE AREA."])("is declared: %s", (words) => {
+    const a = read(words.replace("KIND", kind));
+    expect(a.tags).toEqual([`${kind} EMERGENCY`]);
+    expect(a).not.toHaveProperty("onlyNamed");
+  });
+
+  it("is none any more once it's over, though it was announced", () => {
+    expect(read(`...${kind} EMERGENCY FOR HAYWOOD COUNTY HAS ENDED...`).tags).toEqual([]);
+  });
+
+  it("is declared by the headline", () => {
+    expect(read("", { NWSheadline: [`${kind} EMERGENCY FOR ROSWELL`] }).tags).toEqual([`${kind} EMERGENCY`]);
   });
 });

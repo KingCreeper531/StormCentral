@@ -4,6 +4,7 @@ import { keepWarm } from "../feeds/cache";
 import { hazardsFeed } from "../feeds/hazards";
 import { stormCellsFeed } from "../feeds/storm-cells";
 import type { Feed } from "../feeds/types";
+import { recordStorms } from "./canada-storms-file";
 import { keepPacks } from "./hazard-packs-file";
 
 /** What everybody's radar asks for. Loaded when the server starts, then kept ready (`aheadMs` in feeds/cache.ts, feeds/held-shapes.ts). */
@@ -17,5 +18,6 @@ const SHARED: readonly [Feed, string][] = [
 export function keepReady() {
   keepWarm();
   keepPacks();
+  recordStorms();
   for (const [feed, query] of SHARED) feed.load(new URLSearchParams(query)).catch(() => {}); // the first visitor asks again
 }

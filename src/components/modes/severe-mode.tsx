@@ -16,7 +16,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
-import { OpeningLead } from "../opening";
+import { PhoneLead, VERY_LARGE } from "../opening/brief-lead";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
@@ -66,7 +66,8 @@ function LoopKeys() {
 }
 
 /** The least of the map that stays free on a phone, where the page scrolls instead (`barCovered` counts with the same). */
-const MAP_MIN = "min(200px, 32vh)";
+const mapMin = (large: boolean) => (large ? "34vh" : "min(200px, 32vh)");
+const mapMinPx = (large: boolean) => (large ? window.innerHeight * 0.34 : Math.min(200, window.innerHeight * 0.32));
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
 
@@ -162,21 +163,25 @@ export function SevereMode() {
 
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
+  const large = useMediaQuery(VERY_LARGE);
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
-  const over = !desktop && !!sheet && pageH > 0 ? slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek - pageH : 0;
-  const mapGives = over > 1 && over <= MAP_GIVES;
-  const barCovered = over > MAP_GIVES;
+  const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
+  // With very large text the map keeps its third, and the time bar goes under the sheet, which has the play button.
+  const gives = large ? 1 : MAP_GIVES;
+  const mapGives = over > 1 && over <= gives;
+  const barCovered = over > gives;
   const padding = useMemo<Padding>(() => {
-    if (!desktop) return { top: 8 + slabH, left: 8, right: 8, bottom: 8 + sheetOver };
+    // On the low map of very large text the place would lie under "Show all".
+    if (!desktop) return { top: 8 + slabH + (large && toggleAll ? 56 : 0), left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH, large, toggleAll]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
@@ -259,7 +264,26 @@ export function SevereMode() {
   });
 
   // ── The time bar ──────────────────────────────────────────────────────────
-  const onMore = useCallback((barMore: boolean) => setRadar({ barMore }), [setRadar]);
+  const pressed = useRef<{ button: HTMLElement; at: number } | null>(null);
+  const openedNow = useRef(false);
+  const onMore = useCallback(
+    (barMore: boolean, button?: HTMLElement) => {
+      openedNow.current = barMore;
+      pressed.current = barMore && button ? { button, at: performance.now() } : null;
+      setRadar({ barMore });
+    },
+    [setRadar],
+  );
+  // On a small phone or with large text the rows it brings lie under the sheet, and "Less" with them: the page moves up
+  // to show them. Whether they do is known only once the bar and the sheet are measured, a moment after the press.
+  useEffect(() => {
+    if (!barMore || !barCovered || !pressed.current || performance.now() - pressed.current.at > 1000) return;
+    pressed.current.button.scrollIntoView({ block: "nearest" });
+  }, [barMore, barCovered, barH, sheet?.peek]);
+  // Left open on an earlier visit it would now begin under the sheet, "Less" with it: then it begins closed.
+  useEffect(() => {
+    if (barMore && barCovered && !openedNow.current) setRadar({ barMore: false });
+  }, [barMore, barCovered, setRadar]);
   // Whoever turns the forecast on in Layers wants to see it on a phone's bar too.
   const { future } = radar;
   const hadFuture = useRef(future);
@@ -309,10 +333,10 @@ export function SevereMode() {
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
           <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame opacity-[0.999]">
-            <OpeningLead model={opening} size="bar" mapped={mapped} />
+            <PhoneLead model={opening} mapped={mapped} />
           </div>
         )}
-        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${MAP_MIN} + ${slabH}px)` } : undefined}>
+        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${mapMin(large)} + ${slabH}px)` } : undefined}>
           {desktop && panelOpen && (
             <RadarColumn
               data={data}
@@ -386,7 +410,7 @@ export function SevereMode() {
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {!sheetOver && <ColorHint data={data} />}
+                {!sheetOver && !(large && barCovered) && <ColorHint data={data} />}
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (

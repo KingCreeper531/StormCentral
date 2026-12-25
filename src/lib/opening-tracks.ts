@@ -4,8 +4,9 @@
  * same words and times. And what a screen reader is told when a warning is
  * new. Pure, like lib/opening.
  */
+import { deviceByName } from "./clock";
 import type { WeatherAlert } from "./api/types";
-import { dangerLevel, endOf, isOver, namesOf, newsFor, remember, type Told } from "./alerting/told";
+import { dangerLevel, endOf, isOver, namesOf, newsFor, openEnded, remember, type Told } from "./alerting/told";
 import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
@@ -185,26 +186,33 @@ const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dang
  * most urgent first, or null. By the rules of the notifications
  * (alerting/told.ts), wherever the place is: an update is only said again
  * when it became something worse (a tornado emergency, a tornado seen).
- * Notes them in `said`.
+ * Notes them in `said`. While the place's zone isn't known it leaves the end out: in the device's it would be another
+ * hour than the page's a moment later. `announceLonger` says it once the zone is here.
  */
 export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const news = newsFor(said, alerts.filter(slabLevel), "", say.now, seriousness);
   if (!news.length) return null;
+  const timeless = deviceByName(say.timeZone);
   // A tornado and a flash flood at once: "take cover" and "higher ground" in one breath would contradict each other.
   // The one that leads says its action, and what to do about both comes last.
   const lead = alerts.find((a) => bothAdvice(a, alerts, say.t));
   let both = false;
   const out = news.map((n) => {
     remember(said, n);
-    noteUntil(said, [n.event, n.a.id], endOf(n.a, say.now));
+    noteUntil(said, [n.event, n.a.id], timeless ? UNSAID : untilOf(n.a, say.now));
     const w = describeWarning(n.a, place, say, { applies: true });
     const joint = !!bothAdvice(n.a, alerts, say.t);
     both ||= joint;
-    return [`${[w.name, w.until].filter(Boolean).join(" ")}.`, (!joint || n.a.id === lead?.id) && `${w.action}.`, w.inside].filter(Boolean).join(" ");
+    return [`${[w.name, !timeless && w.until].filter(Boolean).join(" ")}.`, (!joint || n.a.id === lead?.id) && `${w.action}.`, w.inside].filter(Boolean).join(" ");
   });
   if (both && lead) out.push(bothAdvice(lead, alerts, say.t)!.text);
   return oneStop(out.join(" "));
 }
+
+/** Its end hasn't been said. */
+const UNSAID = 0;
+/** Until further notice is the latest there is: the next message about it says nothing new. */
+const untilOf = (a: WeatherAlert, now: number) => (openEnded(a) ? Infinity : endOf(a, now));
 
 const noteUntil = (said: Said, names: readonly string[], until: number) => {
   said.until ??= {};
@@ -212,22 +220,25 @@ const noteUntil = (said: Said, names: readonly string[], until: number) => {
 };
 
 /**
- * That a warning which was said already lasts longer now: once for each later end, or null. It's no new warning and
- * nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
+ * That a warning which was said already lasts longer now: once for each later end, or null; and the end `announceNew`
+ * left out. It's no new warning and nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
  */
 export function announceLonger(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const out: string[] = [];
+  if (deviceByName(say.timeZone)) return null;
   for (const a of alerts) {
-    if (!slabLevel(a) || isOver(a, say.now)) continue;
+    // One without an end that can be read (`readable` leaves it empty) has nothing to be later than.
+    if (!slabLevel(a) || isOver(a, say.now) || !(a.ends || a.expires)) continue;
     const names = namesOf(a, said, "");
     const told = names.map((name) => said.until?.[name]).filter((at) => at != null);
     if (!told.length) continue;
-    const [was, until] = [Math.max(...told), endOf(a, say.now)];
+    const [was, until] = [Math.max(...told), untilOf(a, say.now)];
     // Its next update may name only this message.
     noteUntil(said, names, Math.max(was, until));
-    if (until - was < 60_000) continue;
+    // (Until further notice, and still: no number.)
+    if (!(until - was >= 60_000)) continue;
     const w = describeWarning(a, place, say, { applies: true });
-    if (w.until) out.push(say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
+    if (w.until) out.push(was === UNSAID ? `${w.name} ${w.until}.` : say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
   }
   return out.length ? oneStop(out.join(" ")) : null;
 }

@@ -171,3 +171,11 @@ it("leaves an orange watch out where only warnings are wanted", async () => {
   const { check } = inCanada("orange watch", "Burk's Falls");
   expect((await check(0, {})).sent).toEqual([]);
 });
+
+it("doesn't take the National Weather Service's word that it doesn't warn in the 48 states, and asks it again", async () => {
+  const { check, asked } = inCanada("ends", "Somewhere");
+  const ours = new HttpError("The National Weather Service warns there, not Canada", 409);
+  // Each time it's a check that failed, not one that found nothing: nothing is known of the place.
+  for (const min of [0, 2, 4]) expect((await check(min, ours)).alerts.size).toBe(0);
+  expect(asked).toEqual(["/api/alerts", "/api/canada-alerts", "/api/alerts", "/api/canada-alerts", "/api/alerts", "/api/canada-alerts"]);
+});

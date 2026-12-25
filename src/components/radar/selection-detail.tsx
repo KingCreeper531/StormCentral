@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
 import { atStorm, warnedAt } from "@/lib/storm-course";
 import { cn } from "@/lib/utils";
+import { whereToLook } from "@/lib/where-to-look";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
@@ -64,7 +65,9 @@ export function SelectionBody({
       return <StormReportDetail report={a.report} {...common} />;
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.warnings, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      // Not in the archive: that sky is gone.
+      const look = whereToLook(a.cell, { cells: d.cellList, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
+      return <StormCellDetail look={look} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || known)} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     }
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;

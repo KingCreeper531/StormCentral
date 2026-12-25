@@ -3,6 +3,7 @@
  * place nobody chose (DEFAULT_LOCATION), so the first screen asks once, over
  * that weather (components/shell/place-question). Pure.
  */
+import { isSameSpot, type Spot } from "@/lib/same-spot";
 import type { AppLocation } from "@/store/app-store";
 
 /** They named the place themselves, now or on an earlier visit. */
@@ -13,7 +14,7 @@ export const isExample = (l: Pick<AppLocation, "source">) => l.source === "defau
 
 /** What somebody has switched on and saved, as far as it's about the place on screen (store/alerts-store). */
 interface Watching {
-  places: readonly { lat: number; lon: number }[];
+  places: readonly Spot[];
   settings: { enabled: boolean; watchCurrent: boolean };
 }
 
@@ -21,8 +22,8 @@ interface Watching {
  * The place the app starts with is somebody's own after all: they saved it, and never had to look for it. Neither
  * closing the question nor having notifications on says where somebody lives.
  */
-export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon">, { places }: Pick<Watching, "places">) =>
-  isExample(l) && places.some((p) => Math.abs(p.lat - l.lat) < 0.01 && Math.abs(p.lon - l.lon) < 0.01);
+export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon" | "country">, { places }: Pick<Watching, "places">) =>
+  isExample(l) && places.some((p) => isSameSpot(p, l));
 
 /**
  * Whether somebody had the example's warnings sent when a version that says it's an example first read their settings:
@@ -34,6 +35,16 @@ export const wasWatched = (l: Pick<AppLocation, "source">, { settings, rules }: 
 
 /** They want to be told of the place they selected, and there's none but the example, whose warnings aren't sent to them. */
 export const watchesNowhere = (l: Pick<AppLocation, "source">, { places, settings }: Watching, exampleWatched: boolean) => isExample(l) && !exampleWatched && settings.watchCurrent && !places.length;
+
+/** Whether the settings as they lie in storage say that notifications are on and there's no place but the example: then the question for one will be asked. */
+export function mayNeedPlace(app: string | null, alerts: string | null): boolean {
+  try {
+    const place = app && (JSON.parse(app) as { state?: { location?: Pick<AppLocation, "source"> } }).state?.location;
+    return !!alerts && (!place || isExample(place)) && (JSON.parse(alerts) as { state?: Partial<Watching> }).state?.settings?.enabled === true;
+  } catch {
+    return false;
+  }
+}
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 

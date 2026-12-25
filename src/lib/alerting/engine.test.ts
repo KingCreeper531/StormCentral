@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
@@ -157,12 +157,80 @@ describe("checkWarnings", () => {
     const saved = { id: "s", name: "Norman, OK", lat: 35.2226, lon: -97.4395 };
     const feed: Record<string, WeatherAlert[]> = { "35.22": [alert("tor", "Tornado Warning")] };
     expect((await checkWarnings({ ...cfg(), places: [here, saved] }, fakeIO(feed).io)).sent).toHaveLength(1);
-    // Saved after it was told about the selected location: the same notification, which takes the first one's place.
+    // Saved after it was told about the selected location, and taken off the list again: it's known, and makes no second sound.
     const { io } = fakeIO(feed);
+    const replaced = vi.fn();
+    io.replace = replaced;
     const [first] = (await checkWarnings({ ...cfg(), places: [here] }, io)).sent;
-    expect((await checkWarnings({ ...cfg(), places: [here, { ...here, id: "s" }] }, io)).sent).toEqual([first]);
+    for (const places of [[here, { ...here, id: "s" }], [here], [{ ...here, name: "Home", id: "t" }]]) expect((await checkWarnings({ ...cfg(), places }, io)).sent).toEqual([]);
+    // Its notification goes on under the new name, silently.
+    expect(replaced).toHaveBeenLastCalledWith(first!.id, expect.objectContaining({ id: first!.id, title: "Tornado Warning: Home" }), expect.anything());
+    // A worse one makes itself heard.
+    feed["35.22"] = [alert("tor", "Tornado Warning", { tags: ["TORNADO EMERGENCY"] })];
+    expect((await checkWarnings({ ...cfg(), places: [here, { ...here, id: "s" }] }, io)).sent).toHaveLength(1);
     // Not watching the selected location: only the saved places.
     expect((await checkWarnings({ ...cfg({ watchCurrent: false }), places: [here] }, fakeIO(feed).io)).sent).toHaveLength(0);
+  });
+
+  it("tells of both sides of a border, though they're less than a kilometer apart", async () => {
+    const ny = { id: "current", name: "Niagara Falls, New York", lat: 43.0945, lon: -79.0567, country: "US" };
+    const ontario = { id: "o", name: "Niagara Falls, Canada", lat: 43.1001, lon: -79.0657, country: "CA" };
+    const feed: Record<string, WeatherAlert[]> = { "43.09": [alert("tor", "Tornado Warning")] };
+    const titles = async (places: WatchConfig["places"]) => (await checkWarnings({ ...cfg(), places }, fakeIO(feed).io)).sent.map((n) => n.title);
+    expect(await titles([ny, ontario])).toEqual(["Tornado Warning: Niagara Falls, New York"]);
+    // Also for places from before the country was kept.
+    expect(await titles([ny, ontario].map((p) => ({ ...p, country: undefined })))).toEqual(["Tornado Warning: Niagara Falls, New York"]);
+  });
+
+  it("tells a saved place of a warning that My location was only told of elsewhere, once it's extended to there", async () => {
+    const home = { id: "home", name: "Home", lat: 35.2226, lon: -97.4395 };
+    const at = (lat: number, lon: number) => ({ id: "current", name: "My location", lat, lon });
+    const work = at(35.61, -97.6);
+    const hurricane = alert("hu", "Hurricane Warning", { vtec: "/O.NEW.KOUN.HU.W.0001.260520T2100Z-260522T2200Z/", expires: "2026-05-22T17:00:00-05:00" });
+    const feed: Record<string, WeatherAlert[]> = { "35.61": [hurricane] };
+    const { io } = fakeIO(feed);
+    const names = async (places: WatchConfig["places"]) => (await checkWarnings({ ...cfg(), places }, io)).sent.map((n) => n.title);
+    expect(await names([work, home])).toEqual(["Hurricane Warning: My location"]);
+    // In the evening they're one spot, and the warning is only at work.
+    const evening = [at(35.2226, -97.4395), home];
+    expect(await names(evening)).toEqual([]);
+    feed["35.22"] = [{ ...hurricane, id: "hu2", vtec: "/O.EXA.KOUN.HU.W.0001.260520T2100Z-260522T2200Z/" }];
+    expect(await names(evening)).toEqual(["Hurricane Warning: Home"]);
+  });
+
+  it("has a notification of its own for each of two places less than a kilometer apart", async () => {
+    // 500 m, and to two decimals the same spot.
+    const home = { id: "home", name: "Home", lat: 35.2201, lon: -97.4351 };
+    const here = { id: "current", name: "My location", lat: 35.2201, lon: -97.4405 };
+    const { io } = fakeIO({});
+    const on = [alert("tor", "Tornado Warning", { vtec: "/O.NEW.KOUN.TO.W.0051.260520T2050Z-260520T2145Z/" })];
+    let [there, atHome] = [on, on];
+    io.fetchAlerts = async (_, lon) => (lon === home.lon ? atHome : there);
+    io.listAt = () => listAt;
+    let listAt = NOW;
+    const screen = new Map<number, string>();
+    io.replace = (id, n) => void (screen.has(id) && (n ? screen.set(id, n.title) : screen.delete(id)));
+    const check = async () => {
+      for (const n of (await checkWarnings({ ...cfg(), places: [here, home] }, io)).sent) screen.set(n.id, n.title);
+      listAt += 60_000;
+      return [...screen.values()].sort();
+    };
+    const both = ["Tornado Warning: Home", "Tornado Warning: My location"];
+    for (let i = 0; i < 3; i++) expect(await check()).toEqual(both);
+    // My location is out of it: Home's stays.
+    there = [];
+    await check();
+    expect(await check()).toEqual(["Tornado Warning: Home"]);
+    atHome = [];
+    await check();
+    expect(await check()).toEqual([]);
+  });
+
+  it("still tells of a warning at a second place that has its own spot, after the first was told", async () => {
+    const [a, b] = [{ id: "a", name: "A", lat: 35.2201, lon: -97.4401 }, { id: "b", name: "B", lat: 35.2249, lon: -97.4351 }];
+    const { io } = fakeIO({ "35.22": [alert("tor", "Tornado Warning")] });
+    await checkWarnings({ ...cfg(), places: [a] }, io);
+    expect((await checkWarnings({ ...cfg(), places: [a, b] }, io)).sent.map((n) => n.title)).toEqual(["Tornado Warning: B"]);
   });
 
   it("uses the 24-hour clock when that's chosen", async () => {
@@ -574,7 +642,7 @@ describe("widget snapshot", () => {
     const H = 3_600_000;
     const s = forPhoneClock(widgetSnapshot(place, "F", null, [alert("tor", "Tornado Warning")], NOW), NOW, NOW + 2 * H);
     expect(s).toMatchObject({ alert: { event: "Tornado Warning", fast: 2 * H }, updated: new Date(NOW + 2 * H).toISOString() });
-    const until = Date.parse(s.alert!.until);
+    const until = Date.parse(s.alert!.until!);
     // The next refresh couldn't ask for the warnings.
     const none = widgetSnapshot(place, "F", null, null, NOW);
     expect(keepLastGood(none, s, { forecast: true, alerts: false }, until - 60_000 + 2 * H).alert).toEqual(s.alert);

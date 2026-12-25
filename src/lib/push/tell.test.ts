@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { checkWarnings, type EngineIO } from "../alerting/engine";
 import "../i18n/all";
 import { normalizeAlert } from "../alerts";
-import { dangerLevel, eventOf } from "../alerting/told";
+import { dangerLevel, eventOf, NAMED_ONLY } from "../alerting/told";
 import type { WatchConfig } from "../alerting/types";
 import type { WeatherAlert } from "../api/types";
 import { inForce, noteChanges, noteNews, packNews, readMessage, type NwsMessage, type StillOn, type ToldAreas } from "../server/push/news";
@@ -12,7 +12,7 @@ import { registrationOf } from "./registration";
 import type { Kept, PushConfig, Store } from "./store";
 import { listedIn, notesFor, type Note, type TellIO } from "./tell";
 import { shareTold } from "./told-here";
-import { zoneKey } from "./zones";
+import { zoneKey, zonesFor } from "./zones";
 
 /** The device's time zone, wherever the tests run. */
 vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
@@ -32,7 +32,9 @@ describe("messages from our server", () => {
     if (m.kind !== "warn") throw new Error(m.kind);
     const real = normalizeAlert({ ...(from as unknown as Parameters<typeof normalizeAlert>[0]), geometry: null });
     expect(m.alert.event).toBe(real.event);
-    expect(dangerLevel(m.alert)).toBe(JSON.parse(text).d);
+    expect(dangerLevel(m.alert)).toBe(dangerLevel(real));
+    // An emergency that's only named goes out as 3, which older versions of the Android app check.
+    expect(JSON.parse(text).d).toBe(dangerLevel(real) === NAMED_ONLY ? 3 : dangerLevel(real));
     expect(eventOf(m.alert, () => undefined).slice(5)).toBe(m.event.slice(5));
     expect(Date.parse(m.alert.sent)).toBe(Math.round(Date.parse(real.sent) / 1000) * 1000);
     const is = (p: unknown) => (Array.isArray(p) ? covers(m, { lat: p[0] as number, lon: p[1] as number }, []) : covers(m, HOME, [p as string]));
@@ -170,7 +172,7 @@ describe("what a browser shows", () => {
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
     await d.push(text);
     const [{ data }] = d.screen() as [Note];
-    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.22,-97.44" });
+    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.220,-97.440" });
     // The page takes that over, and what it told first counts here.
     const kv = new Map<string, string>();
     await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
@@ -179,6 +181,31 @@ describe("what a browser shows", () => {
     d.at(20);
     await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]);
     expect(d.screen().map((n) => [n.data.tag, n.body.slice(0, 13)])).toEqual([[data.tag, "Until 5:15 PM"]]);
+  });
+
+  it("silently one that was told of the place before it was saved", async () => {
+    const at = { ...HOME, id: "current" };
+    const settings = { ...CONFIG.settings, watchCurrent: true };
+    const d = device({ ...CONFIG, settings, places: [at] });
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    expect(await d.push(text)).toEqual([expect.stringMatching(/^!/)]);
+    d.kept.config = { ...CONFIG, settings, places: [at, { ...HOME, id: "new" }] };
+    expect(await d.push(text)).toEqual([expect.stringMatching(/^Tornado Warning: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("with a sound at home, one that My location was told of a kilometer away before it was extended to home", async () => {
+    const home = { ...HOME, lat: 35.23 };
+    const settings = { ...CONFIG.settings, watchCurrent: true };
+    const at = (lat: number) => ({ ...CONFIG, settings, places: [{ id: "current", name: "My location", lat, lon: HOME.lon }, home] });
+    const d = device(at(35.24));
+    const code = { VTEC: ["/O.NEW.KOUN.HW.W.0003.260520T2100Z-260521T1200Z/"] };
+    const [first] = d.from([warning("NEW", 0, 300, [-97.6, 35.235, -97.3, 35.5], "High Wind Warning", "HW.W.0003", { parameters: code })]);
+    expect((await d.push(first)).filter((n) => n.startsWith("!"))).toEqual([expect.stringContaining("My location")]);
+    d.kept.config = at(35.23);
+    d.at(20);
+    const [wider] = d.from([warning("EXA", 20, 300, AROUND, "High Wind Warning", "HW.W.0003", { parameters: { VTEC: ["/O.EXA.KOUN.HW.W.0003.260520T2100Z-260521T1200Z/"] } })]);
+    expect((await d.push(wider)).filter((n) => n.startsWith("!"))).toEqual([expect.stringMatching(/^!High Wind Warning: Home/)]);
   });
 
   it("one sound for two places", async () => {
@@ -193,6 +220,28 @@ describe("what a browser shows", () => {
     const [worse] = d.from([warning("CON", 5, 45, AROUND, "Tornado Warning", "TO.W.0051", { description: "THIS IS A TORNADO EMERGENCY FOR NORMAN." })]);
     expect((await d.push(worse))[0]).toMatch(/^!Tornado Emergency: Home \| Until 4:45 PM/);
     expect(d.screen()).toHaveLength(1);
+  });
+
+  it("an emergency by its words only with a sound, as an update two hours later", async () => {
+    const d = device();
+    const flood = (action: string, minute: number, description: string) => d.from([warning(action, minute, 300, AROUND, "Flash Flood Warning", "FF.W.0066", { description, parameters: { flashFloodDamageThreat: ["CONSIDERABLE"] } })]);
+    expect(await d.push(flood("NEW", 0, "Flash flooding is ongoing.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Warning: Home/)]);
+    d.at(120);
+    expect(await d.push(flood("CON", 120, "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Emergency: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+  });
+
+  it("the real emergency with a sound after one that was only named, and once", async () => {
+    const d = device();
+    const flood = (action: string, minute: number, description: string, parameters = {}) => d.from([warning(action, minute, 300, AROUND, "Flash Flood Warning", "FF.W.0066", { description, parameters })]);
+    expect(await d.push(flood("NEW", 0, "Note that a flash flood emergency remains in place for Mitchell County.")[0])).toEqual([expect.stringMatching(/^!Flash Flood Emergency: Home/)]);
+    d.at(30);
+    // By its tag alone: whatever the words were, or will be.
+    expect(await d.push(flood("CON", 30, "Catastrophic flooding is under way.", { flashFloodDamageThreat: ["CATASTROPHIC"] })[0])).toEqual([expect.stringMatching(/^!Flash Flood Emergency: Home/)]);
+    expect(d.screen()).toHaveLength(1);
+    d.at(60);
+    expect(flood("CON", 60, "The flash flood emergency goes on.")).toEqual([]);
+    expect(flood("CON", 61, "This is a FLASH FLOOD EMERGENCY for Norman.", { flashFloodDamageThreat: ["CATASTROPHIC"] })).toEqual([]);
   });
 
   it("another end silently in its place, and never that it's over", async () => {
@@ -347,6 +396,41 @@ describe("what a browser shows", () => {
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));
     const e = device();
     expect((await e.push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
+    // Across the border the NWS has no zones: a warning next door isn't that place's. Any other 404 says nothing.
+    const answers = (type: string) => vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ type }), { status: 404 }));
+    answers("https://api.weather.gov/problems/InvalidPoint");
+    const windsor = device();
+    const said = async (more: object = {}) => (await windsor.push(JSON.stringify({ ...winter, ...more })))[0];
+    // Said once it may be a mistake: as for the place, like without an answer.
+    expect(await said()).toMatch(/^!Winter Storm Warning: Home/);
+    windsor.at(60);
+    expect(await said({ k: "2026.KOUN.WS.W.0004", i: "x" })).toMatch(/^!Winter Storm Warning: Home/);
+    windsor.at(200);
+    expect(await said({ k: "2026.KOUN.WS.W.0005", i: "y" })).toMatch(/^!?Winter Storm Warning near Home/);
+    // It holds for a day while the National Weather Service can't be asked.
+    const asked = vi.fn(async () => Promise.reject(new Error("offline")));
+    vi.stubGlobal("fetch", asked);
+    expect(await zonesFor([HOME], windsor.io.store, NOW + 26 * 60 * MINUTE)).toEqual({ [zoneKey(HOME)]: [] });
+    expect(asked).toHaveBeenCalledOnce();
+    // After that it holds no longer by itself.
+    expect(await zonesFor([HOME], windsor.io.store, NOW + 28 * 60 * MINUTE)).toEqual({});
+    const real = { properties: { forecastZone: "https://api.weather.gov/zones/forecast/OKZ025", county: "https://api.weather.gov/zones/county/OKC027" } };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(real)));
+    expect(await zonesFor([HOME], windsor.io.store, NOW + 28 * 60 * MINUTE)).toEqual({ [zoneKey(HOME)]: ["OKZ025", "OKC027"] });
+    // One right answer between, and it begins anew. Zones that are known stay until then.
+    expect(windsor.kept.noZones).toEqual({});
+    answers("https://api.weather.gov/problems/InvalidPoint");
+    const later = NOW + 40 * 24 * 60 * MINUTE;
+    const known = { [zoneKey(HOME)]: ["OKZ025", "OKC027"] };
+    expect(await zonesFor([HOME], windsor.io.store, later)).toEqual(known);
+    // Another mistake a month later is another one; the same again hours later isn't, and the next right answer ends it at once.
+    const month = later + 31 * 24 * 60 * MINUTE;
+    expect(await zonesFor([HOME], windsor.io.store, month)).toEqual(known);
+    expect(await zonesFor([HOME], windsor.io.store, month + 200 * MINUTE)).toEqual({ [zoneKey(HOME)]: [] });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(real)));
+    expect(await zonesFor([HOME], windsor.io.store, month + 210 * MINUTE)).toEqual(known);
+    answers("https://api.weather.gov/problems/NotFound");
+    expect((await device().push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
     vi.unstubAllGlobals();
   });
 

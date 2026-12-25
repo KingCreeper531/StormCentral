@@ -162,13 +162,12 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
 
   const scene = useSceneFlight({ map, out, tours, pictures: preview || tours });
   const { loc, placeName, radar } = d;
-  const timeZone = d.timeZone ?? undefined;
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon, name: placeName }), [loc.lat, loc.lon, placeName]);
   const dark = useDarkMap(radar.satelliteMap);
   // The preview's own clock stands still while it follows the picture's.
   const runs = useMemo(() => (mirrors ? { ...loop, playing: playing && !loop.unavailable } : loop), [mirrors, loop, playing]);
   const zoom = openingZoom(d) + out;
-  const { lead, warnings, state, nearby, motion, named, now, archived, still, moved, format, layout, overlay } = useAir({
+  const { lead, warnings, state, nearby, timeZone, motion, named, now, archived, still, moved, format, layout, overlay } = useAir({
     map,
     loop: runs,
     family: d.product.family,
@@ -176,7 +175,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
     all: d.alerts.all,
     openingZoom: zoom,
     scene,
-    timeZone,
+    timeZone: d.timeZone ?? undefined,
     dark,
     size,
     below,

@@ -4,6 +4,7 @@ export const NEXT_HOUR: Record<string, string> = {
   "A computer that learned from four years of radar says how likely rain or storms are within the hour, place by place. {limits} While it's on, weak storm cells and reports of rain and snow step back from the map.":
     "Una computadora que aprendió de cuatro años de radar dice qué tan probable es que llueva o haya tormentas en la próxima hora, lugar por lugar. {limits} Mientras está activo, las celdas de tormenta débiles y los reportes de lluvia y nieve se retiran del mapa.",
   "It rarely sees new storms coming. This is not a warning.": "Casi nunca ve venir tormentas nuevas. Esto no es un aviso.",
+  "Experiment, not a warning.": "Experimento, no es un aviso.",
   "It doesn't reach {place}.": "No llega hasta {place}.",
   "The chance for the next hour is out of date. Waiting for a new one.": "La probabilidad para la próxima hora ya es vieja. Esperando una nueva.",
   "The chance for the next hour can't be loaded.": "No se puede cargar la probabilidad para la próxima hora.",

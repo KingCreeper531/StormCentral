@@ -84,7 +84,10 @@ describe("storm-based polygons from api.weather.gov", () => {
   });
 
   it("leave out cancellations, ended ones and those without a polygon", () => {
-    const over = { ...p, expires: "2026-10-19T12:00:00-05:00" };
+    const ran = { ...p, expires: "2026-10-19T12:00:00-05:00" };
+    // Without an end only the message has run out: the flood goes on as long as it's listed.
+    expect(parseStormPolygons([{ ...raw, properties: ran }], NOW)).toHaveLength(1);
+    const over = { ...ran, ends: ran.expires };
     expect(parseStormPolygons([{ ...raw, properties: { ...p, messageType: "Cancel" } }, { ...raw, properties: over }, { ...raw, geometry: null }], NOW)).toEqual([]);
   });
 });
@@ -260,7 +263,7 @@ describe("hazardsFeed", () => {
     const sp = new URLSearchParams("sources=spc,eccc");
     const load = async () => {
       const t = Date.now();
-      const p = hazardsFeed.load(sp).then((r) => ({ failed: r.failed, waited: Date.now() - t }));
+      const p = hazardsFeed.load(sp).then((r) => ({ failed: r.failed, waited: Date.now() - t, ...(r.read?.eccc && { from: Math.round((t - r.read.eccc) / 60_000) }) }));
       await vi.advanceTimersByTimeAsync(10_000);
       return p;
     };
@@ -272,7 +275,8 @@ describe("hazardsFeed", () => {
 
     // Slow again later: its last list stands in instead of dropping off the map, but not for long.
     await vi.advanceTimersByTimeAsync(4 * 60_000);
-    expect(await load()).toEqual({ failed: [], waited: 10_000 });
+    // It says how old that is.
+    expect(await load()).toEqual({ failed: [], waited: 10_000, from: 4 });
     await vi.advanceTimersByTimeAsync(3 * 60_000);
     expect(await load()).toEqual({ failed: ["eccc"], waited: 10_000 });
     vi.useRealTimers();

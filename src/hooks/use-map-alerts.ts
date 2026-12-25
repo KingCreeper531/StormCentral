@@ -1,15 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { WeatherAlert } from "@/lib/api/types";
+import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList, sameWarning, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
 import type { SpotterWords } from "@/lib/warngen/on-map";
-import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
+import { askNationalNow, useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
 import { useLasting } from "./use-lasting";
 import { useListOld } from "./use-list-old";
 import { useNow } from "./use-now";
@@ -26,6 +26,10 @@ export const spotterWordsQuery = (out: boolean) => ({
   gcTime: Infinity,
 });
 
+/** Whether the country's list (whole, and new) says that a storm's warning on the map is over: it lacks it, and was made since. */
+const cancelledSince = (a: WeatherAlert, list: AlertsResponse): boolean =>
+  (a.source ?? "nws") === "nws" && a.event.endsWith("Warning") && inNationalList(a) && Date.parse(a.sent) <= Date.parse(list.listChanged ?? "") && ![...list.alerts, ...(list.noOutline ?? [])].some((b) => b.id === a.id || sameWarning(a, b));
+
 /**
  * The polygons every radar map draws: NWS storm-based warnings, plus the
  * hazard-map products (watches, advisories, statements, marine, SPC/WPC
@@ -34,8 +38,8 @@ export const spotterWordsQuery = (out: boolean) => ({
  * `all` is ordered hazards first, so storm-based warnings paint on top.
  * `warnings` are the storm-based ones still in effect; `warningsFailed` says
  * they couldn't be loaded (or are old), so an empty list proves nothing.
- * Until the country's list is here, or while it's late, `all` has those the place's
- * own list names too, so what leads the page is drawn; `warnings` stays the country's alone.
+ * `drawn` are those and the ones the place's own list names, so that what leads the page is
+ * on the map with it (also in `all`); `warnings` stays the country's alone.
  * `shown` says whether the caller draws them at all, when that isn't the
  * radar page's own switch (Professional mode's panels have theirs).
  */
@@ -64,21 +68,37 @@ export function useMapAlerts(shown?: boolean) {
   const countryAt = live.data ? knownAt(live) : 0;
   const alone = archiveAt == null && (!live.data || (liveNow - trueTime(countryAt) > LATE_MS && !!latest && latest.at > countryAt));
   const countryMade = Date.parse(live.data?.listChanged ?? "");
+  // The two lists are asked for in turns, and the country's can be a moment behind: a warning only the place's has stays
+  // until that is asked again, like the bar that tells of it. An update the country's names takes its place at once.
+  const recent = !!latest && liveNow - trueTime(latest.at) <= LATE_MS;
   const drawn = useMemo(() => {
     // Only the kinds the country's list has: anything else would go again when that comes.
-    // One sent after the country's list was made stays drawn: that list can't say it's over.
-    const own = inEffect(here, liveNow).filter((a) => inNationalList(a) && (alone || (archiveAt == null && Date.parse(a.sent) > countryMade)));
+    // One sent after the country's list was made stays drawn: that list can't say it's over. Of two versions the later.
+    const own = inEffect(here, liveNow).filter(
+      (a) => inNationalList(a) && (alone || (archiveAt == null && (recent || Date.parse(a.sent) > countryMade) && !warnings.some((b) => sameWarning(a, b) && Date.parse(b.sent) >= Date.parse(a.sent)))),
+    );
     if (!own.length && !alone) return warnings;
     // Each once, in its newest version, also when that has ended by now. An archive's have ids of their own: known by the event's number.
     const over = new Set([...(alone ? here : own), ...warnings].flatMap((a) => a.references ?? []));
     return [...warnings.filter((a) => !own.some((b) => sameWarning(a, b))), ...own].filter((a) => !over.has(a.id));
-  }, [alone, archiveAt, countryMade, here, liveNow, warnings]);
+  }, [alone, archiveAt, countryMade, here, liveNow, recent, warnings]);
+  // Something the country's list doesn't have yet: it's asked for now, not in up to 45 seconds. Once for each.
+  const client = useQueryClient();
+  const missing = archiveAt == null && live.data ? drawn.filter((a) => !warnings.includes(a)).map((a) => a.id).join() : "";
+  useEffect(() => {
+    if (missing) void askNationalNow(client);
+  }, [client, missing]);
   const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
   const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
-  const hazards = useMemo(
-    () => (hazardsOn ? visibleHazards(inEffect(hazardsQ.data?.alerts ?? NONE, now), drawn, alertKinds, intlAlerts) : NONE),
-    [hazardsQ.data, drawn, now, hazardsOn, alertKinds, intlAlerts],
-  );
+  // The country's own list, when it can tell what is over: here, new, from the weather service, and read whole.
+  const says = archiveAt == null && live.data && !live.data.from && !live.data.unread && !warningsFailed && !liveOld ? live.data : undefined;
+  const hazards = useMemo(() => {
+    if (!hazardsOn) return NONE;
+    const all = inEffect(hazardsQ.data?.alerts ?? NONE, now);
+    // While the map's service is silent its last areas stay: not those of a storm's warning that has been cancelled since.
+    const left = hazardsQ.data?.kept?.nws && says ? all.filter((a) => !cancelledSince(a, says)) : all;
+    return visibleHazards(left, drawn, alertKinds, intlAlerts);
+  }, [hazardsQ.data, says, drawn, now, hazardsOn, alertKinds, intlAlerts]);
   // The first load usually takes a few seconds: only a longer one is worth a word.
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
@@ -89,5 +109,5 @@ export function useMapAlerts(shown?: boolean) {
   const words = useQuery({ ...spotterWordsQuery(true), enabled: spotters.length > 0 }).data ?? plain;
   const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
-  return { national, warnings, noOutline, lacking, warningsFailed, warningsOld, hazards, hazardsFailed, spotter, all };
+  return { national, warnings, drawn, noOutline, lacking, warningsFailed, warningsOld, hazards, hazardsFailed, spotter, all };
 }

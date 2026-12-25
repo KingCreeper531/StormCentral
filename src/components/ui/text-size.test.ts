@@ -49,9 +49,21 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
   has("daily/radar-bar.tsx", "size-[0.9375rem] max-[12rem]:hidden");
   has("daily/chapter.tsx", "break-words hyphens-auto");
-  has("broadcast/one-window.tsx", "max-[17rem]:text-[17px] max-[17rem]:leading-[21px]");
+  has("broadcast/one-window.tsx", "@max-[16rem]:text-[17px] @max-[16rem]:leading-[21px]");
+  // By the panel's width: on a phone held sideways, or a tablet, the window is wide and the panel isn't.
+  has("broadcast/one-window.tsx", "@container absolute z-40");
+  // "More" on Radar's time bar brings rows that lie under the sheet: the page moves up to show them.
+  has("modes/severe-mode.tsx", 'pressed.current.button.scrollIntoView({ block: "nearest" })');
+  has("modes/severe-mode.tsx", "if (barMore && barCovered && !openedNow.current) setRadar({ barMore: false })");
+  // The menu of the tools slides down over the sheet: standing on the bar, its first ones were above the screen.
+  has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-3 bottom-[calc(var(--tabbar-h)+8px)]");
+  // The title has its own line, or "Cancel" and "Post" lie over it.
+  for (const form of ["community/report-form.tsx", "radar/export-loop-dialog.tsx"]) {
+    has(form, "max-[17rem]:h-auto max-[17rem]:grid-cols-2");
+    has(form, "max-[17rem]:order-first max-[17rem]:col-span-2");
+  }
   has("daily/severe-risk-panel.tsx", "max-[12rem]:text-[min(1.4375rem,11vw)]");
-  has("modes/drone-mode.tsx", "bg-surface-3 max-[12rem]:order-last max-[12rem]:col-span-3");
+  has("modes/drone-mode.tsx", "bg-surface-3 max-[14rem]:order-last max-[14rem]:col-span-3");
 });
 
 it("asks for the window's width in rem everywhere, as the classes do", () => {
