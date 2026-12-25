@@ -14,7 +14,7 @@ import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
-import { dangerWith } from "../feeds/cell-track";
+import { dangerWith } from "../feeds/hail-unseen";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { dayFalls, maybeWet } from "../weather/day-rain";

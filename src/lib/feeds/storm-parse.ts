@@ -12,7 +12,8 @@
  * failing the whole feed.
  */
 import type { LatLon } from "../geo";
-import { cellSeverity, HAIL_RANGE_KM, MESO_RANK } from "./cell-track";
+import { cellSeverity, MESO_RANK } from "./cell-track";
+import { HAIL_RANGE_KM } from "./hail-unseen";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
 

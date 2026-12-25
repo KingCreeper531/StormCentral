@@ -4,7 +4,8 @@
  * (/api/storm-eta) so phones never download the whole country's cells.
  */
 import type { StormCell } from "./feeds/storm-cells";
-import { CELL_OLD_MS, cellDanger, cellEta, cellHeading, cellSeverity, dangerWith, hailUnseen, type CellLevel } from "./feeds/cell-track";
+import { CELL_OLD_MS, cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/cell-track";
+import { cellDanger, dangerWith, hailUnseen } from "./feeds/hail-unseen";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 import { isClear, isRotating, placeNow, rotationTold, type StormWarned } from "./rotation-rule";
 import { oneEach } from "./one-each";
