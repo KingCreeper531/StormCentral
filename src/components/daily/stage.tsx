@@ -79,7 +79,8 @@ export function doubt({ opening: { warning, storm, alerts, example }, tracks, un
 export function useDoubt(m: OpeningModel): number | null {
   const { now } = m.say;
   const { storm } = m.opening;
-  const known = m.trackStatus === "ready" || m.trackStatus === "off";
+  // Not "off", while the page is customized: then nobody asks.
+  const known = m.trackStatus === "ready";
   useEffect(() => {
     const coming = [...m.tracks, ...m.unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
     lookAtStorms(m.place, coming.map((s) => s.at), now, known);

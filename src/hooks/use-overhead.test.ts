@@ -101,6 +101,15 @@ it("a look without an answer doesn't say that the storm has turned away, nor doe
   await again.close();
 });
 
+it("customizing the page, which leaves the tracking out, doesn't say that the storm has turned away", async () => {
+  const { at, close } = daily();
+  await at(0, [{ at: 16 }]);
+  expect(await at(5, [], HERE, "off")).toBe(76);
+  expect(await at(25, [], HERE, "off")).toBe(76);
+  expect(await at(77, [], HERE, "off")).toBeNull();
+  await close();
+});
+
 it("a rain reading doesn't shorten the hour; one that nothing falls ends it", async () => {
   const { at, close } = daily();
   await at(0, [{ at: 0 }]);
