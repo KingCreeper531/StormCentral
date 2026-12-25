@@ -24,9 +24,10 @@ import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
 import { canadaNotification } from "./canada-words";
-import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
+import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { headlineOf } from "../statement-headline";
+import { zoneInUS } from "../us-clocks";
 import { isQuietFlood, noteRang } from "./quiet-floods";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
@@ -139,12 +140,13 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   if (a.said) return { id: hashId(idOf(news, spot)), ...canadaNotification(a, place.name, now, lang, h24), kind: "warning" };
   const start = startsAt(a, now);
   const end = a.ends ?? a.expires;
-  const from = start != null && untilFromIso(a.onset!, now, lang, h24);
+  const clock = clockOf(place);
+  const from = start != null && untilBy(clock, start, now, lang, h24);
   const when = !from
-    ? openEnded(a) ? translate(lang, "Until further notice.") : !Number.isFinite(Date.parse(end)) ? "" : translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
+    ? openEnded(a) ? translate(lang, "Until further notice.") : !Number.isFinite(Date.parse(end)) ? "" : translate(lang, "Until {time}.", { time: endBy(clock, Date.parse(end), now, lang, h24) })
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
-      : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
+      : translate(lang, "From {start} until {time}.", { start: from, time: endBy(clock, Date.parse(end), now, lang, h24, start!) });
   // What the title says already isn't said again.
   const tags = tagsBeside(a).filter((t) => t !== "PDS").map(tagLabel);
   const flood = floodLead(a, now, translator(lang));
@@ -323,7 +325,7 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
   const def = metricDef(rule.metric);
   const off = f.utcOffsetSeconds;
   const day = dayKeyAt(hit.t, off);
-  const vars = { metric: t(def.label), value: formatMetric(def.kind, hit.v, cfg.units), time: clockAt(hit.t, off, lang, cfg.clock === "24") };
+  const vars = { metric: t(def.label), value: formatMetric(def.kind, hit.v, cfg.units), time: clockBy(clockAround(place, off), hit.t, lang, cfg.clock === "24") };
   const body = oneStop(
     hit.t <= now
       ? t("{metric} {value} now.", vars)
@@ -423,8 +425,8 @@ export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
   now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
-  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. */
-  alert: { event: string; from?: string; until?: string; open?: string; fast?: number } | null;
+  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `zone`: the place's, by where it lies; without one the phone's clock. */
+  alert: { event: string; zone?: string; from?: string; until?: string; open?: string; fast?: number } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
   days?: { date: string; code: number | null; hiC: number | null; loC: number | null }[];
   /** Next hours for the hourly widget, starting with the current hour (ISO instants). */
@@ -470,6 +472,8 @@ export function widgetSnapshot(
   lang: Lang = "en",
 ): WidgetSnapshot {
   const top = (alerts ?? []).filter((a) => !hasEnded(a, now)).sort((a, b) => Number(isTornadoNow(b)) - Number(isTornadoNow(a)) || b.rank - a.rank || begunFirst(now)(a, b))[0];
+  // By whose clock its times are said. Only the weather service's are sure to be for a place in the US.
+  const zone = top && (top.source ?? "nws") === "nws" ? zoneInUS(place) : undefined;
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);
@@ -488,7 +492,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: nameAlone(top, translator(lang)), ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
+    alert: top ? { event: nameAlone(top, translator(lang)), ...(zone && { zone }), ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),

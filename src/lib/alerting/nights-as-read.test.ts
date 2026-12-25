@@ -50,6 +50,7 @@ const asListed = (b: Bulletin): RawAlertFeature =>
 
 async function phoneOf({ place, zone, from, to, bulletins }: Night): Promise<string[]> {
   const cfg = { settings: { enabled: true, level: "warnings", watchCurrent: false, custom: false }, places: [{ id: "home", ...place }], rules: [], units: UNIT_PRESETS.imperial, clock: "12", drone: { altitudeM: 0, profileId: "" } } as unknown as WatchConfig;
+  process.env.TZ = zone;
   const kv = new Map<string, string>();
   const screen = new Map<number, AppNotification>();
   const list: string[] = [];
