@@ -109,9 +109,9 @@ final class Lang {
                 {"Gale Watch", "Vigilancia de vientos de galerna"},
                 {"Storm Warning", "Aviso de tormenta"},
                 {"Beach Hazards Statement", "Comunicado de peligros en la playa"},
-                {"Rip Current Statement", "Comunicado de corrientes de resaca"},
-                {"High Surf Advisory", "Advertencia de oleaje alto"},
-                {"High Surf Warning", "Aviso de oleaje alto"},
+                {"Rip Current Statement", "Comunicado de corrientes marinas"},
+                {"High Surf Advisory", "Advertencia de oleaje fuerte"},
+                {"High Surf Warning", "Aviso de oleaje fuerte"},
         };
         for (String[] p : pairs) EVENTS.put(p[0], p[1]);
     }

@@ -432,7 +432,7 @@ export const LIB: Record<string, string> = {
   "High sustained winds": "Vientos sostenidos fuertes",
   "High astronomical tides": "Mareas astronómicas altas",
   "Storm surge": "Marejada ciclónica",
-  "Rip currents": "Corrientes de resaca",
+  "Rip currents": "Corrientes marinas",
   "Dust storm": "Tormenta de polvo",
   "Dust devil": "Remolino de polvo",
   "Extreme cold": "Frío extremo",
