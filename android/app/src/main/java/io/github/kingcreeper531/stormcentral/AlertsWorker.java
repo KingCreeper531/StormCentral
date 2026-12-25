@@ -42,7 +42,8 @@ import java.util.TimeZone;
  * place:
  *
  * <ul>
- *   <li>NWS warnings (api.weather.gov), each announced once ({@link WarningRules});</li>
+ *   <li>NWS warnings (api.weather.gov), and Environment Canada's where the NWS doesn't warn (the Storm Central
+ *       server's /api/canada-alerts), each announced once ({@link WarningRules});</li>
  *   <li>lightning nearby (NOAA nowCOAST strike density, last 15 minutes);</li>
  *   <li>severe spotter reports nearby (the Storm Central server, when there is one);</li>
  *   <li>the morning briefing, once a day at the chosen time;</li>
@@ -75,6 +76,8 @@ public final class AlertsWorker extends Worker {
     private static final Object RUN_LOCK = new Object();
     /** One at a time tells about warnings. Held while showing and noting them, never during a download. */
     private static final Object SEEN_LOCK = new Object();
+    /** The spots the NWS last said it doesn't warn for, with when that was: what fails there needn't keep Canada's from being asked for. */
+    private static final String NOT_US = "native-not-nws";
     private static final String SEEN_REPORTS = "native-seen-reports";
     private static final String LIGHTNING_AT = "native-lightning-at";
     private static final String BRIEFING_DAY = "native-briefing-day";
@@ -82,7 +85,7 @@ public final class AlertsWorker extends Worker {
     private static final String STORMS_SEEN = "native-storms-seen";
     private static final String ACTIVITY_SINCE = "native-activity-since";
     /** The checks this build runs, reported to the page (StormAlertsPlugin.status) so it skips them. */
-    static final String[] FEATURES = {"warnings", "lightning", "spotter", "briefing", "rain", "storms", "activity"};
+    static final String[] FEATURES = {"warnings", "lightning", "spotter", "briefing", "rain", "storms", "activity", "canada"};
     static final String LAST_RUN = "native-last-run";
     /** A {@link CheckResult}. */
     static final String LAST_CHECK = "native-last-check";
@@ -361,20 +364,41 @@ public final class AlertsWorker extends Worker {
     /** The NWS doesn't warn for the place. */
     private static final class NotCovered extends IOException {}
 
+    /** So long the NWS's word counts that it doesn't warn for a spot, while it isn't answering. */
+    private static final long NOT_US_MS = 7 * 24 * HOUR;
+
+    /**
+     * What Environment Canada has out at a place, in the form of the NWS's answer. By our server, which loads Canada's whole
+     * list once for everybody (src/lib/feeds/canada-alerts.ts); it says 400 where Canada doesn't warn either.
+     */
+    private static JSONObject askCanada(JSONObject cfg, JSONObject settings, Place p, long[] answered) throws IOException, JSONException {
+        String server = serverBase(cfg);
+        if (server == null) throw new NotCovered();
+        try {
+            String lang = "fr".equals(settings.optString("canadaLang", "")) ? "fr" : "en";
+            return CanadaText.asNws(new JSONObject(new String(getBytes(server + "/api/canada-alerts?lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon) + "&lang=" + lang, "application/json", null, answered), "UTF-8")));
+        } catch (IOException e) {
+            if ("HTTP 400".equals(e.getMessage())) throw new NotCovered();
+            throw e;
+        }
+    }
+
     /** Returns {active matching warnings, notifications sent}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
         long[] answered = {0};
-        byte[] bytes;
+        byte[] bytes = null;
+        JSONObject notUs = readJson(ctx, NOT_US);
         try {
             bytes = getBytes(url, "application/geo+json", null, answered);
+            if (notUs.remove(spot(p)) != null) writeJson(ctx, NOT_US, notUs);
         } catch (IOException e) {
-            // Its answer for a place outside the area it warns for.
-            if ("HTTP 400".equals(e.getMessage())) throw new NotCovered();
-            throw e;
+            // Its answer for a place outside the area it warns for. It is asked every time: a wrong one mustn't last.
+            if ("HTTP 400".equals(e.getMessage())) writeJson(ctx, NOT_US, notUs.put(spot(p), now));
+            else if (now - notUs.optLong(spot(p), 0) > NOT_US_MS) throw e;
         }
-        JSONObject answer = new JSONObject(new String(bytes, "UTF-8"));
+        JSONObject answer = bytes == null ? askCanada(cfg, settings, p, answered) : new JSONObject(new String(bytes, "UTF-8"));
         JSONArray features = answer.optJSONArray("features");
         // Without a list it says nothing about warnings, and none is over because of it.
         if (features == null) throw new IOException("no list of alerts");
@@ -395,7 +419,8 @@ public final class AlertsWorker extends Worker {
         }
         int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
-        update(ctx, cfg, p, all, now, changed, off);
+        update(ctx, cfg, p, all, bytes == null, now, changed, off);
+        if (bytes == null && CanadaText.saysNothing(answer)) throw new IOException("Canada's list may lack some");
         return new int[] {alerts.size(), sent, leading};
     }
 
@@ -416,7 +441,7 @@ public final class AlertsWorker extends Worker {
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             for (WarningRules.News n : news) {
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
-                if (!Notifier.show(ctx, warningId(n.event, spot, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now))) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now), warningPage(cfg, n.props, p), false)) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 spots.put(n.event + "@" + p.id, spot);
@@ -437,10 +462,10 @@ public final class AlertsWorker extends Worker {
      * sound, or go away once it's over or has left the place. A worse one took the place of the one before. Then forgets
      * what ended two days ago.
      *
-     * {@code all}: everything the NWS lists for the place. {@code listAt}: when that list last changed, by the NWS's clock; {@code off}: that clock less the phone's.
+     * {@code all}: everything the NWS lists for the place, or Environment Canada ({@code canada}): neither takes down what the other warned of. {@code listAt}: when that list last changed, by the NWS's clock; {@code off}: that clock less the phone's.
      * One of the NWS's servers can be behind the others: only a list that's newer than a notification takes it down or changes what it says.
      */
-    private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, long now, long listAt, long off) throws JSONException {
+    private static void update(Context ctx, JSONObject cfg, Place p, List<JSONObject> all, boolean canada, long now, long listAt, long off) throws JSONException {
         long changed = listAt == IsoTime.NONE ? listAt : listAt - off;
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
@@ -456,7 +481,7 @@ public final class AlertsWorker extends Worker {
                 // The place has moved out of it: back in, nothing would be said again, so it stays until its end. Nor does that
                 // count as missing: back at the first spot, it would go by the first list, between two messages too. What was
                 // counted there isn't forgotten, though, or somebody who comes and goes would keep a cancelled one.
-                boolean out = n.gone && !spot.equals(spot(p));
+                boolean out = n.gone && (!spot.equals(spot(p)) || n.event.startsWith("eccc:") != canada);
                 if (!n.gone) missing.remove(n.event + "@" + p.id);
                 if (out || (n.gone && !WarningRules.goneForGood(missing, n.event, p.id, listAt))) continue;
                 if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
@@ -469,7 +494,7 @@ public final class AlertsWorker extends Worker {
                     } else if (n.props != null && (changed == IsoTime.NONE || shown.since < changed)) {
                         String body = warningBody(ctx, cfg, n.props, all, now);
                         String title = warningTitle(cfg, n.props, p);
-                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, title, body);
+                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.warning(ctx, id, title, body, warningPage(cfg, n.props, p), true);
                     }
                 }
             }
@@ -487,7 +512,12 @@ public final class AlertsWorker extends Worker {
     }
 
     private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
-        return Lang.event(Lang.spanish(cfg), WarningText.event(props)) + ": " + p.name;
+        return CanadaText.is(props) ? CanadaText.title(props, p.name) : Lang.event(Lang.spanish(cfg), WarningText.event(props)) + ": " + p.name;
+    }
+
+    /** What a tap opens, or null for the app as it was left. */
+    private static String warningPage(JSONObject cfg, JSONObject props, Place p) {
+        return CanadaText.is(props) ? CanadaText.page(props, serverBase(cfg), p.lat, p.lon, p.name) : null;
     }
 
     private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, List<JSONObject> all, long now) {
