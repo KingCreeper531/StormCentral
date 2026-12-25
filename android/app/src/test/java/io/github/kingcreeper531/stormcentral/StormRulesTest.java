@@ -8,6 +8,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.util.Locale;
+
 /** Which storm a place is told of, and which beside it: the same cases as src/lib/alerting/extras.test.ts. */
 public class StormRulesTest {
 
@@ -24,12 +26,16 @@ public class StormRulesTest {
 
     /** What is told of these, and named beside it: "TLX-C1 TLX-A0"; null for nothing. All of it counts as told then. */
     private String tell(long now, String... list) throws JSONException {
+        return tell("home", 35.4, now, list);
+    }
+
+    private String tell(String id, double lat, long now, String... list) throws JSONException {
         JSONArray storms = storms(list);
-        JSONObject s = StormRules.toAnnounce(storms, seen, "home", now);
+        JSONObject s = StormRules.toAnnounce(storms, seen, id, lat, -97.5, now);
         if (s == null) return null;
-        JSONObject first = StormRules.toldFirst(storms, s, seen, "home", now);
-        StormRules.tell(seen, "home", s, now);
-        if (first != null) StormRules.tell(seen, "home", first, now);
+        JSONObject first = StormRules.toldFirst(storms, s, seen, id, lat, -97.5, now);
+        StormRules.tell(seen, id, String.format(Locale.US, "%.3f,%.3f", lat, -97.5), s, now);
+        if (first != null) StormRules.tell(seen, id, String.format(Locale.US, "%.3f,%.3f", lat, -97.5), first, now);
         return s.optString("id", "") + (first == null ? "" : " " + first.optString("id", ""));
     }
 
@@ -52,5 +58,30 @@ public class StormRulesTest {
     public void hailNobodyCouldLookForIsNotNone() throws JSONException {
         assertEquals("BOX-M9", tell(NOW, "{\"id\":\"TLX-A1\",\"level\":1}", "{\"id\":\"BOX-M9\",\"level\":0,\"hailUnseen\":true,\"maxDbz\":62}").split(" ")[0]);
         assertEquals(0, StormRules.danger(new JSONObject("{\"level\":0,\"hailUnseen\":true,\"maxDbz\":50}")));
+    }
+
+    @Test
+    public void aPlaceJustSavedIsNotToldAgain() throws JSONException {
+        assertEquals("TLX-A0", tell("current", 35.22, NOW, RAIN));
+        // 200 m off, by the storm's other name, and with My location gone on.
+        String same = "{\"id\":\"INX-K2\",\"level\":1}";
+        assertNull(tell("home", 35.2218, NOW + MINUTE, same));
+        assertEquals("INX-K2", tell("work", 35.25, NOW + 2 * MINUTE, same));
+        // It got worse, and later it's news again.
+        assertEquals("INX-K2", tell("home", 35.2218, NOW + 3 * MINUTE, "{\"id\":\"INX-K2\",\"level\":4,\"tvs\":\"TVS\"}"));
+        assertNull(tell("again", 35.2218, NOW + 4 * MINUTE, same));
+        assertEquals("INX-K2", tell("again", 35.2218, NOW + 94 * MINUTE, same));
+    }
+
+    @Test
+    public void lightningToo() throws JSONException {
+        // One from before this version has only its time: it's the place's own.
+        JSONObject last = new JSONObject().put("home", StormRules.note(NOW, 0, "35.220,-97.440")).put("old", NOW);
+        long since = NOW - 45 * MINUTE;
+        assertEquals(0, StormRules.told(last, "home", 35.22, -97.44, "", 0, since));
+        assertEquals(0, StormRules.told(last, "saved", 35.2218, -97.44, "", 0, since));
+        assertEquals(-1, StormRules.told(last, "current", 35.4, -97.44, "", 0, since));
+        assertEquals(0, StormRules.told(last, "old", 35.4, -97.44, "", 0, since));
+        assertEquals(-1, StormRules.told(last, "home", 35.22, -97.44, "", 0, NOW));
     }
 }
