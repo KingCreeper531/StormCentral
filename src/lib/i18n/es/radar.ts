@@ -492,6 +492,7 @@ export const RADAR: Record<string, string> = {
   "Canada & Germany": "Canadá y Alemania",
   "Spotter network warnings (unofficial)": "Avisos de la red de observadores (no oficiales)",
   "Other countries' radar": "Radar de otros países",
+  "This radar has the other country's own colors. Our scale doesn't fit them.": "Este radar tiene los colores propios del otro país. Nuestra escala no corresponde a ellos.",
   "National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.":
     "Compuestos de los servicios meteorológicos nacionales (Canadá, Alemania, Finlandia, Países Bajos, Japón), sincronizados con las horas del bucle.",
   "Loading the full text…": "Cargando el texto completo…",
