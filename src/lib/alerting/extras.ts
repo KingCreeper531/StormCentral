@@ -17,7 +17,7 @@ import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
-import { dayFalls, dayWords, maybeWet } from "../weather/day-rain";
+import { dayFalls, maybeWet, noticeWords } from "../weather/day-rain";
 import { fallsIn } from "../weather/hour-row";
 import { isStormWatch, slabLevel } from "../warning-advice";
 import { withArticle } from "../weather/say-time";
@@ -204,7 +204,7 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   const some = someChance(f);
   const unsaid = warned && pop != null && pop < some;
   const code = d.code[i];
-  if (code != null && !unsaid) parts.push(`${dayWords(code, dayCourse(f, i, now), tr(cfg, describeCode(code).label), (text, vars) => tr(cfg, text, vars), (ms) => withArticle(clock(cfg, ms, off), { lang: lang(cfg), locale: "" }), now)}.`);
+  if (code != null && !unsaid) parts.push(`${noticeWords(code, dayCourse(f, i, now), tr(cfg, describeCode(code).label), (text, vars) => tr(cfg, text, vars), (ms) => withArticle(clock(cfg, ms, off), { lang: lang(cfg), locale: "" }), now)}.`);
   const hi = d.tMax[i];
   const lo = d.tMin[i];
   const t = (c: number) => formatTemp(c, cfg.units.temp).replace(/[FC]$/, "");

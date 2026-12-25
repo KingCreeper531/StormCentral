@@ -56,6 +56,10 @@ const isDanger = (r: DayRun) => r.kind === "ice" || r.kind === "storm" || r.heav
 const words = (r: DayRun) => (r.faint ? "a chance of heavy snow" : r.heavy === r.at ? WORST[r.kind]![0] : NAME[r.kind]);
 const title = (r: DayRun) => (r.faint ? "A chance of heavy snow" : r.heavy === r.at ? WORST[r.kind]![1] : TITLE[r.kind]);
 
+/** Its worst with its own hour, where that comes later. */
+const heavier = (first: string, r: DayRun, t: (text: string, vars?: Vars) => string, clock: (ms: number) => string) =>
+  !r.faint && r.heavy != null && r.heavy > r.at ? t(r.kind === "storm" ? "{first}, with hail from {time}" : "{first}, heavy from {time}", { first, time: clock(r.heavy) }) : first;
+
 /**
  * "Rain, then snow from 9 AM, heavy from 6 PM": what comes after what, or the day's own `name` when that's all. `since`: now,
  * or a later day's beginning. `clock`: an hour in words, "9 AM". No danger is ever left out: these words read like the whole
@@ -70,10 +74,9 @@ export function dayWords(code: number | null, course: DayCourse | null, name: st
   const more = own !== "rain" && !runs.some((r) => r.kind === own);
   if (runs.length < 2 && (one.heavy == null || (one.heavy === one.at && one.kind !== "snow")) && (!more || one.kind === "rain")) return name;
   const from = (text: string, first: string, r: DayRun) => t(text, { first, then: t(words(r)), time: clock(r.at) });
-  const heavier = (first: string, r: DayRun) => (!r.faint && r.heavy != null && r.heavy > r.at ? t(r.kind === "storm" ? "{first}, with hail from {time}" : "{first}, heavy from {time}", { first, time: clock(r.heavy) }) : first);
   const begins = (first: string, r: DayRun) => (r.at - since > SOON_MS ? t("{first} from {time}", { first, time: clock(r.at) }) : first);
   let said: string;
-  if (runs.length <= MOST_RUNS && new Set(runs.map((r) => r.kind)).size === runs.length) said = runs.slice(1).reduce((text, r) => heavier(from("{first}, then {then} from {time}", text, r), r), heavier(begins(t(title(one)), one), one));
+  if (runs.length <= MOST_RUNS && new Set(runs.map((r) => r.kind)).size === runs.length) said = runs.slice(1).reduce((text, r) => heavier(from("{first}, then {then} from {time}", text, r), r, t, clock), heavier(begins(t(title(one)), one), one, t, clock));
   else {
     // Rain and snow in turn: both, once. Ice, thunder and heavy snow with the time they begin, what's lighter before them by itself.
     const parts = runs.flatMap((r): DayRun[] =>
@@ -89,4 +92,19 @@ export function dayWords(code: number | null, course: DayCourse | null, name: st
     said = danger.reduce((text, r) => from("{first}, {then} from {time}", text, r), begins(said, lead));
   }
   return more ? t("{first}, {then} possible", { first: said, then: t(NAME[own]) }) : said;
+}
+
+/**
+ * The same for a notification: closed, it shows some forty letters. A danger that would come third stands first, in a sentence
+ * of its own: "Freezing rain from 4 PM. Rain, then snow from noon." Second it's in sight already, with what comes before it.
+ */
+export function noticeWords(code: number | null, course: DayCourse | null, name: string, t: (text: string, vars?: Vars) => string, clock: (ms: number) => string, since: number): string {
+  const runs = course?.runs ?? [];
+  const last = runs[2];
+  const inOrder = runs.length === 3 && new Set(runs.map((r) => r.kind)).size === 3;
+  if (!last || !inOrder || (code ?? 0) < 51 || !isDanger(last) || runs.slice(0, 2).some((r) => r.kind === "ice" || r.kind === "storm")) return dayWords(code, course, name, t, clock, since);
+  const from = t("{first} from {time}", { first: t(title(last)), time: clock(last.at) });
+  const rest = dayWords(61, { code: 61, runs: runs.slice(0, 2) }, name, t, clock, since);
+  // A Spanish hour ends in a dot of its own.
+  return `${heavier(from, last, t, clock)}.`.replace(/\.\.$/, ".") + ` ${rest}`;
 }

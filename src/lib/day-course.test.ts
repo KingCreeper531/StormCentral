@@ -276,4 +276,15 @@ describe("what a day is called", () => {
     const day = [...times(8, DRY), ...times(3, [75, 15, 1, 1]), ...times(4, [71, 95, 0.4, 0.3])];
     expect(title(day, { daily: 75 }, at7)).toBe("Today: Snow from 11 AM, a chance of heavy snow from 8 AM");
   });
+  it("in the notification a danger that would come third stands first", () => {
+    const notice = (hours: HourOf[], lang: "en" | "es" = "en") => briefingText(withDayChances(forecast(hours), null, at7), { ...cfg, lang }, at7).replace(/\s/g, " ").replace(/ (High|Máxima).*/, "");
+    const ICE: HourOf = [66, 90, 1];
+    const day = [...times(12, RAIN), ...times(4, F), ...times(5, ICE)];
+    expect(notice(day)).toBe("Freezing rain from 4 PM. Rain, then snow from 12 PM.");
+    expect(notice(day, "es")).toMatch(/^Lluvia helada desde las 4 p\. ?m\. Lluvia, luego nieve desde las 12 p\. ?m\.$/);
+    // The page has them in order. Second, or after what comes and goes, the danger is in sight already.
+    expect(title(day, {}, at7)).toBe("Today: Rain, then snow from noon, then freezing rain from 4 PM");
+    expect(notice([...times(12, RAIN), ...times(5, ICE)])).toBe("Rain, then freezing rain from 12 PM.");
+    expect(notice([...times(9, ICE), ...times(4, F), ...times(5, RAIN)])).toBe("Freezing rain, then snow from 9 AM, then rain from 1 PM.");
+  });
 });
