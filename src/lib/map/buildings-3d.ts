@@ -25,7 +25,7 @@ const OPACITY = 0.6;
  * warning's color was gone. There the buildings come after everything of that kind and are thinner, so that color
  * and border show through every one of them.
  */
-const OPACITY_ON_TERRAIN = 0.35;
+const OPACITY_ON_TERRAIN = 0.25;
 
 type Json = unknown;
 const num = (...names: string[]): Json[] => names.map((n) => ["get", n]);

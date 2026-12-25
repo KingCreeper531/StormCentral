@@ -63,7 +63,7 @@ describe("buildings in 3D", () => {
       expect(at === -1 ? layers.length : at, `${type} in ${slot}`).toBeGreaterThan(layers.findIndex((l) => l.id === "it"));
     }
     const opacity = (terrain: boolean) => buildings3dPaint({ dark: true, satellite: false, terrain })["fill-extrusion-opacity"] as number;
-    expect(opacity(true)).toBeLessThanOrEqual(0.35);
+    expect(opacity(true)).toBeLessThanOrEqual(0.25);
     expect(opacity(false)).toBeGreaterThan(opacity(true));
   });
   it("leave signs alone that no area or line lies over", () => {
