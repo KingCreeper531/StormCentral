@@ -68,7 +68,11 @@ describe("a river gauge as a post", () => {
   });
   it("says flooding first in the one line over the map, now before what's coming", () => {
     const short = (f: RawFlow, t: How["t"] = en) => say(gaugePost(g, f, NOW)!, how({ t })).short;
-    expect(short(flow([[0, 18]], [[6, 24]]))).toBe("Minor flooding now: 18.0\u00a0ft on the gauge");
+    expect(short(flow([[0, 18]], [[6, 24]]))).toBe("Minor flooding now: 18.0\u00a0ft on the gauge. Major flooding in the forecast");
+    expect(short(flow([[0, 18]], [[6, 24]]), es)).toMatch(/\. Inundación mayor en el pronóstico$/);
+    // Not where it only gets better, or stays as it is.
+    expect(short(flow([[0, 18]], [[6, 19]]))).toBe("Minor flooding now: 18.0\u00a0ft on the gauge");
+    expect(short(flow([[0, 24]], [[6, 18]]))).toBe("Major flooding now: 24.0\u00a0ft on the gauge");
     expect(short(flow([[0, 18]]), es)).toBe("Inundación menor ahora: 18.0\u00a0ft en el medidor");
     expect(short(flow([[-5, 24]]))).toBe("Major flooding, but the level is old: 24.0\u00a0ft on the gauge");
     expect(short(flow([[0, 12]], [[6, 21]]))).toBe("Moderate flooding in the forecast: 21.0\u00a0ft on the gauge");
@@ -106,13 +110,15 @@ describe("the way to a gauge", () => {
     expect(gaugeNamed(some, "Passaic River", "Pine Brook")).toBe("AAAA1");
     expect(gaugeNamed(some, "Passaic River", "Chatham")).toBeNull();
     expect(gaugeNamed(list("Ohio River at Olmsted Lock and Dam Headwater", "Ohio River at Olmsted Lock and Dam Tailwater"), "Ohio River", "Olmsted Lock and Dam")).toBeNull();
+    const two = list("Monocacy River near Frederick", "Monocacy River at Jug Bridge near Frederick");
+    expect([gaugeNamed(two, "Monocacy River", "Frederick", "near"), gaugeNamed(two, "Monocacy River", "Frederick")]).toEqual(["AAAA0", null]);
     for (const odd of [null, {}, { gauges: "x" }]) expect(gaugeNamed(odd, "Passaic River", "Pine Brook")).toBeNull();
     expect(gaugeNamed(some, "", "")).toBeNull();
   });
   it("starts at the warned area's middle, and nowhere without a place", () => {
     const a = { geometry: { type: "Polygon" as const, coordinates: [[[-74.27, 40.88], [-74.3, 40.82], [-74.38, 40.81], [-74.35, 40.88], [-74.27, 40.88]]] } };
-    expect(gaugeHref(a, { river: "Passaic River", spot: { place: "Pine Brook" } })).toBe("/gauge?river=Passaic+River&place=Pine+Brook&lat=40.84&lon=-74.32");
-    expect([gaugeHref(a, { river: "Passaic River", spot: null }), gaugeHref({ geometry: null }, { river: "Passaic River", spot: { place: "Pine Brook" } }), gaugeHref(a, null)]).toEqual([null, null, null]);
+    expect(gaugeHref(a, { river: "Passaic River", spot: { how: "at", place: "Pine Brook" } })).toBe("/gauge?river=Passaic+River&how=at&place=Pine+Brook&lat=40.84&lon=-74.32");
+    expect([gaugeHref(a, { river: "Passaic River", spot: null }), gaugeHref({ geometry: null }, { river: "Passaic River", spot: { how: "at", place: "Pine Brook" } }), gaugeHref(a, null)]).toEqual([null, null, null]);
   });
   it("is shut until somebody opens it", () => {
     expect(GAUGE_POST_ON).toBe(false);
