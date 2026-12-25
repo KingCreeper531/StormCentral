@@ -3,14 +3,11 @@
  * every page reads (api/open-meteo `Forecast`): what the app shows when
  * Open-Meteo doesn't answer. US places only, about seven days. The browser
  * asks for it directly (the service allows it), so it costs our server nothing.
- * Reading its answer is lib/nws-grid.
+ * Reading its answer is lib/nws-grid, whose code comes with the first question: most visits never need it.
  */
 import type { Forecast } from "./api/open-meteo";
 import { getJson as fetchJson, HttpError } from "./api/http";
 import type { NwsPoint } from "./nws-point";
-import { parseNwsGrid } from "./nws-grid";
-
-export { offsetIn, parseNwsGrid, parseSpan, wmoOf } from "./nws-grid";
 
 const NWS = "https://api.weather.gov";
 const DAY = 86_400;
@@ -36,7 +33,8 @@ export async function fetchNwsForecast(
 ): Promise<Forecast> {
   const { forecastGridData, timeZone } = await point(lat, lon);
   if (!forecastGridData?.startsWith(`${NWS}/`) || !timeZone) throw new HttpError("No NWS forecast for this location", 404);
-  const f = parseNwsGrid(await getJson(forecastGridData, { signal, timeoutMs: 15_000 }), { lat, lon, timezone: timeZone });
+  const [{ parseNwsGrid }, grid] = await Promise.all([import("./nws-grid"), getJson(forecastGridData, { signal, timeoutMs: 15_000 })]);
+  const f = parseNwsGrid(grid, { lat, lon, timezone: timeZone });
   const now = f.fetchedAt / 1000;
   if (f.hourly.time.filter((t, i) => t >= now && t < now + DAY && f.hourly.temp[i] != null).length < 12) throw new HttpError("The NWS forecast is empty", 502);
   return f;

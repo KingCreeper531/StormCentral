@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import evening from "./__fixtures__/nws-grid-evening.json";
-import { fetchNwsForecast, offsetIn, parseNwsGrid, parseSpan, wmoOf } from "./nws-forecast";
+import { fetchNwsForecast } from "./nws-forecast";
+import { offsetIn, parseNwsGrid, parseSpan, wmoOf } from "./nws-grid";
 
 const NOW = Date.parse("2026-06-10T15:20:00Z"); // 10:20 in Chicago
 const place = { lat: 35.2, lon: -97.4, timezone: "America/Chicago" };

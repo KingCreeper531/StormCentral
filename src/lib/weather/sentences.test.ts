@@ -4,7 +4,7 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { chanceIn, someChance, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
-import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
+import { airLine, hoursHeading, mayThunder, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
 import { atHour, hourSpan } from "./say-time";
 import { convertTemp, UNIT_PRESETS } from "./units";
@@ -180,6 +180,13 @@ describe("quietHeading", () => {
     expect(q(9, { ...stormy(9), lat: 35.22, lon: -97.44 })).toMatch(/^Thunderstorms possible, little chance of rain today\./);
     const heading = (p: number) => plain(rainHeading(forecast({ now: MIDNIGHT + 14 * HOUR, ...stormy(p), quarters: [MIDNIGHT + 14 * HOUR, Array(12).fill(0)] }), say(14))!.title);
     expect([heading(2), heading(9)]).toEqual(["Little chance of rain until 5 PM", "Little chance of rain until 5 PM"]);
+    // Beside a watch the thunder and the temperature stay, nothing calm.
+    const watch = (h: number, f: object, t = en) => q(h, f, { noDry: true, t });
+    expect(watch(9, stormy(9))).toBe("Thunderstorms possible today. 72° by 3 PM.");
+    expect(watch(13, stormy(9), es)).toMatch(/^Posibles tormentas eléctricas el resto del día\. 72°/);
+    expect(watch(9, { hourly: { precipProb: () => 1, code: () => 51 } })).toBe("72° by 3 PM.");
+    expect(watch(9, { hourly: { precip: (h: number) => (h === 15 ? 1 : 0) } })).toBe("72° by 3 PM.");
+    expect([9, 25].map((p) => mayThunder(forecast({ now: MIDNIGHT + 9 * HOUR, ...stormy(p) }), MIDNIGHT + 9 * HOUR))).toEqual([true, false]);
     const days = { lat: 48.9, lon: 2.4, daily: { precipProbMax: [0, 0, 0, 9, 0, 0, 0], code: [0, 0, 0, 95, 0, 0, 0] } };
     expect(plain(nextRain(forecast(days), say(9))!.line)).toBe("No rain today. Next chance of thunderstorms Sunday");
   });
@@ -393,6 +400,11 @@ describe("nextRain", () => {
     expect(chances(4, 3, 0, 0, 0, 0)).toBe("Little chance of rain in the next 6 days");
     expect(chances(8, 6, 5, 4, 3, 2)).toBe("Little chance of rain in the next 3 days");
     expect(chances(12, 12, 0, 0, 0, 0)).toBeUndefined();
+    // "Next chance" would sound as if nothing came before.
+    const next = (t: Say["t"], ...p: number[]) => { const x = nextRain(forecast({ now: MIDNIGHT + 9 * HOUR, ...days({ precipProbMax: [0, ...p] }) }), say(9, { t })); return [plain(x?.title), plain(x?.line)]; };
+    expect(next(en, 12, 12, 25, 0, 0, 0)).toEqual(["Some chance of rain before Sunday, then 25%", "No rain today. Some chance before Sunday, then 25%"]);
+    expect(next(es, 12, 12, 70, 0, 0, 0)[0]).toBe("Alguna probabilidad de lluvia antes del domingo, luego 70%");
+    expect(next(en, 9, 9, 25, 0, 0, 0)[1]).toBe("No rain today. Next chance Sunday, 25%");
     expect(n(9, days({ precipSum: [0, 0, 0, 0, null, null, null], precipProbMax: [0, 0, 0, 0, null, null, null] }))!.title).toBe("No rain in the next 3 days");
     expect(n(9, days({ precipSum: [0, null, 9, 0, 0, 0, 0], precipProbMax: [0, null, 90, 0, 0, 0, 0] }))).toBeNull();
     // A trace on Friday, or a small chance today or later: not "no rain".

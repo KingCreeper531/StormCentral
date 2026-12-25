@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { arrivingWords, describeWarning, passingWords, type Speaking } from "@/lib/opening";
 import type { IncomingStorm, PassingStorm } from "@/lib/storm-eta";
 import { hourIn } from "@/lib/weather/say-time";
+import { quietHeading } from "@/lib/weather/sentences";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { fitHeadline, fitWords } from "./parts";
 
@@ -48,6 +50,7 @@ const SLACK = 1.04;
 /** How far the widest part that can't break reaches. */
 const reach = (text: string, css: string, whole = "") => Math.max(...[whole, ...text.replace(whole, " ").split(/\s+/)].map(width)) * SLACK * pixels(css);
 
+const HOUR = 3_600_000;
 const NOW = Date.parse("2026-12-25T00:25:00Z");
 const NORMAN = { name: "Norman, OK", lat: 35.2226, lon: -97.4395 };
 const storm = { id: "TLX-A1", level: 4, distanceKm: 26, headingDeg: 45, speedKt: 40, maxHailIn: 1.25, maxDbz: 60, tvs: "TVS", meso: 8, radar: "TLX", stormId: "A1", lat: 35, lon: -97.7 };
@@ -76,6 +79,25 @@ describe("the large headings, on a small phone with its text at twice the size",
             if (say.t.lang === "en" && time.length > 10) expect(reach(title, fitWords(title, 2.0625), time), title).toBeGreaterThan(BOX);
           }
         }
+  });
+  it("aren't cut off: the day's own words on Daily", () => {
+    for (const lang of ["en", "es"] as const)
+      for (const [code, pop] of [[95, 9], [95, 40], [66, 40], [71, 9], [73, 40], [1, 0], [3, 7]] as const)
+        for (const noDry of [false, true])
+          for (let hour = 0; hour < 24; hour += 3) {
+            const at = Math.floor(NOW / HOUR) * HOUR + hour * HOUR;
+            const n = Array.from({ length: 48 }, (_, i) => i);
+            const f = {
+              lat: 61.2, lon: -149.9, timezone: "America/Anchorage", fetchedAt: at, current: { time: at / 1000, temp: -23 }, minutely15: null,
+              hourly: { time: n.map((i) => at / 1000 + i * 3600), temp: n.map((i) => -23 - (i % 20)), precip: n.map(() => 0), snowfall: n.map(() => 0), precipProb: n.map(() => pop), code: n.map(() => code), isDay: n.map(() => 1) },
+              daily: { time: [], tMin: [], tMax: [], precipProbMax: [], code: [] },
+            } as unknown as Forecast;
+            const heading = quietHeading(f, { t: translator(lang), units: { ...UNIT_PRESETS.imperial }, now: at, noDry })!;
+            expect(heading).toBeTruthy();
+            // A time and its zone are held together by no-break spaces.
+            const words = heading.split(" ").reduce((a, b) => (width(a) > width(b) ? a : b));
+            expect(reach(heading, fitWords(heading.replace(/[\u00a0\u202f]/g, "_"), 1.875), words), heading).toBeLessThanOrEqual(BOX);
+          }
   });
   it("aren't cut off: what a warning asks people to do", () => {
     for (const lang of ["en", "es"] as const)
