@@ -51,7 +51,7 @@ function Head({ line: l, className }: { line: TrackLine; className?: string }) {
   const t = useT();
   const show = useAppStore((s) => s.showRotation);
   return (
-    <button type="button" onClick={() => show(l.storm.id, !!l.storm.tvs)} className={cn("text-left break-words", COVER, className)}>
+    <button type="button" data-back={`cell-${l.storm.id}`} onClick={() => show(l.storm.id, !!l.storm.tvs)} className={cn("text-left break-words", COVER, className)}>
       {l.plain.head}
       <span className="sr-only">. {t("Show this storm")}</span>
     </button>

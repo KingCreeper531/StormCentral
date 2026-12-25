@@ -29,7 +29,7 @@ import { holdDraft, lookAt, tidyDraft } from "@/store/layer-draft";
 import { PANE_COUNT, useProStore, type Layout, type ProState } from "@/store/pro-store";
 import { AlertDetail } from "../radar/alert-detail";
 import { ArchivePicker } from "../radar/archive-picker";
-import { usePlaceWarned } from "./use-place-warned";
+import { useCardCalm, usePlaceWarned } from "./use-place-warned";
 import { StormCellDetail } from "../radar/storm-detail";
 import { AlertKindsPicker } from "../radar/alert-kinds";
 import { Button, IconButton } from "../ui/button";
@@ -249,6 +249,7 @@ export function ProfessionalWorkspace({
   // In front of the warning, which stays picked: its motion may be the one storm-relative velocity takes out.
   const [selectedCell, setSelectedCell] = useState<string | null>(null);
   const activeCell = selectedCell ? cells.find((c) => c.id === selectedCell) : undefined;
+  const cardCalm = useCardCalm(mapped, activeCell, now);
   // Gone from every radar's list: it doesn't open again by itself when it comes back.
   if (selectedCell && !activeCell && !cellsQ.isFetching) setSelectedCell(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -563,7 +564,7 @@ export function ProfessionalWorkspace({
           onClearPoints={clearToaPoints}
         />
       );
-    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} warned={placeWarned.warned} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
+    if (activeCell) return <StormCellDetail cell={activeCell} cells={cells} warned={placeWarned.warned} calm={cardCalm} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (

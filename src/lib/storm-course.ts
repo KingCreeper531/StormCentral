@@ -8,6 +8,8 @@
  * of the distance told 84 times in 100, on the side told 99 times. But where one was moving away, another strong storm
  * came within 10 miles in that hour 1 time in 3: the words are about this storm only, and say so.
  */
+import { neighboursInReach } from "./abroad";
+import { isClear, stormWarned } from "./rotation-rule";
 import type { NearAlert } from "./abroad";
 import type { StormCell } from "./feeds/storm-cells";
 import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/storm-parse";
@@ -105,6 +107,11 @@ export function warnedAt(near: readonly Pick<NearAlert, "alert" | "distanceKm">[
   if (kinds.some((k) => k === "thunderstorm" || k === "marine")) return "storm";
   return known ? null : "unknown";
 }
+
+/** This near to Canada (km), its list would have to be asked too, which no card does. */
+const CANADA_KM = 10;
+/** Whether a storm's card may calm about its rotation: only when it's known (`known`: the list is here and recent) that no official warning for a storm holds at it or right beside it. */
+export const calmAbout = (c: StormCell, warnings: Parameters<typeof stormWarned>[0], now: number, known: boolean) => isClear(c, now, stormWarned(warnings, now, known && !neighboursInReach(c, CANADA_KM).canada));
 
 /** Words that calm: not while a storm's warning holds for the place, or may. */
 const calms = (c: StormCourse) => c.kind === "toward-late" || c.kind === "near" || c.kind === "away" || c.kind === "pass" || c.kind === "pass-late";

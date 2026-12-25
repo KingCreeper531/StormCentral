@@ -5,6 +5,7 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
+import { calmAbout } from "@/lib/storm-course";
 import { TVS_MEANING } from "@/lib/tvs-marks";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
@@ -17,7 +18,7 @@ const far = { ...near, id: "UEX-C3", radar: "UEX", stormId: "C3", ...destination
 const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/[\u202f\u00a0]/g, " ").replace(/&#x27;/g, "'");
 const words = (html: string) => plain(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const common = { now: NOW, timeZone: "America/Chicago", location: CULBERTSON };
-const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail>[0]> = {}) => words(renderToString(createElement(StormCellDetail, { cell, warned: null, ...common, ...more })));
+const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail>[0]> = {}) => words(renderToString(createElement(StormCellDetail, { cell, warned: null, calm: true, ...common, ...more })));
 const list = (location: typeof CULBERTSON) => plain(renderToString(createElement(StormCellList, { cells: [near, far], now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
 
 describe("the list of storms", () => {
@@ -94,8 +95,32 @@ describe("a storm's details", () => {
     expect(detail(near)).not.toContain("no longer shows");
   });
   it("show the open triangle white inside, as on the map", () => {
-    const html = renderToString(createElement(StormCellDetail, { warned: null, cell: { ...near, tvs: "ETVS" }, ...common }));
+    const html = renderToString(createElement(StormCellDetail, { warned: null, calm: true, cell: { ...near, tvs: "ETVS" }, ...common }));
     expect(/<svg.*?<\/svg>/s.exec(html)![0]).toContain('fill="#ffffff"');
+  });
+});
+
+describe("a rotation's card", () => {
+  const MOST = /happen without a tornado|doesn't mean a tornado/;
+  it("calms only where it's known that no official warning holds at the storm", () => {
+    for (const cell of [near, { ...near, tvs: null }]) {
+      expect(detail(cell)).toMatch(MOST);
+      const text = detail(cell, { calm: false });
+      expect(text).not.toMatch(MOST);
+      expect(text).toContain("When a tornado warning covers your place, take cover at once.");
+    }
+    expect(detail(near, { calm: false })).toContain("Warnings come from the National Weather Service.");
+  });
+  it("goes by the storm's place, not by the person's", () => {
+    const at = destination(near, 45, (30 * 1.852 * 8) / 60);
+    const box = [[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05], [-0.05, -0.05]].map(([x, y]) => [at.lon + x!, at.lat + y!]);
+    const warning = (event: string) => [{ event, geometry: { type: "Polygon" as const, coordinates: [box] }, source: "nws" as const, ends: "2019-05-17T23:15:00Z", expires: "2019-05-17T23:15:00Z" }];
+    expect(calmAbout(near, [], NOW, true)).toBe(true);
+    expect(calmAbout(near, [], NOW, false)).toBe(false);
+    expect(calmAbout(near, warning("Tornado Warning"), NOW, true)).toBe(false);
+    expect(calmAbout(near, warning("Flood Warning"), NOW, true)).toBe(true);
+    // Beside Canada its list would have to be asked too.
+    expect(calmAbout({ ...near, lat: 42.33, lon: -83.04 }, [], NOW, true)).toBe(false);
   });
 });
 
