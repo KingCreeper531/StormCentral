@@ -79,7 +79,7 @@ if __name__ == "__main__":
     s.to_parquet(f"{WORK}/sets-{part}.parquet")
     f = [fakes(fit(o), by) for by in FAKE]
     e = fresh(fit(o), part)  # the same without storms with earlier hail (final.py)
-    need = (s, *f, real(e), *(fakes(e, by) for by in (*FAKE, "size")))
+    need = (s, *f, fakes(fit(o), "size"), real(e), *(fakes(e, by) for by in (*FAKE, "size")))
     e[["name"]].to_parquet(f"{WORK}/fresh-{part}.parquet")
     q = o[o.name.isin([n for g in need for n in g.name])].reset_index(drop=True)
     q.to_parquet(f"{WORK}/used-{part}.parquet")

@@ -23,10 +23,10 @@ Medians, and the share that couldn't be measured
   error of std: 2.71, 0.26 of the difference between storms of one set
 
 MAIN NUMBER          2.29, redrawn range 1.31 to 4.64   (calculated: 2.29 (1.41 to 3.74), p 0.00086, 121 sets, 65 spells)
-fake: larger report  1.17, redrawn [0.86 1.65], 224 sets, 106 spells
-real / that fake     1.96, redrawn [1.  4.3]
-real / fake doubled  1.68, redrawn [0.7  4.38]   (the fake sees about half of what strength does; decides nothing)
-MESH alone, real and fake: 2.24 (1.54 to 3.27), p 2.8e-05, 121 sets, 65 spells | 1.68 (1.32 to 2.13), p 2e-05, 228 sets, 108 spells
+fake: larger report  1.16, redrawn [0.86 1.62], 225 sets, 106 spells
+real / that fake     1.98, redrawn [1.02 4.35]
+real / fake doubled  1.71, redrawn [0.72 4.41]   (the fake sees about half of what strength does; decides nothing)
+MESH alone, real and fake: 2.24 (1.54 to 3.27), p 2.8e-05, 121 sets, 65 spells | 1.69 (1.34 to 2.14), p 1.3e-05, 229 sets, 108 spells
 fake: just watched   0.86 (0.62 to 1.21), p 0.39, 252 sets, 115 spells
 tools' error out     2.26 (1.39 to 3.70), p 0.0011, 121 sets, 65 spells
 without 2024-05-26   2.35 (1.38 to 3.98), p 0.0016, 114 sets, 65 spells
@@ -37,17 +37,18 @@ with the air         2.06 (1.24 to 3.43), p 0.0052, 121 sets, 65 spells (CAPE, s
    yes tools' error small enough
    yes range above 1
    yes 1.25 or more
-   NO  beats 'larger report'
+   yes beats 'larger report'
    yes just watched shows nothing
    yes 1.25 or more without the tools' error
    yes 1.25 or more without the biggest day
    yes 1.25 or more with the air
-RESULT: UNDECIDED: goes with strong storms, nothing shown for giant hail
+RESULT: YES: adds to the two known tools (not: more than a strong storm)
+With the fake also free of earlier hail: 1.00 (0.65 to 1.55), p 1, 120 sets, 72 spells; real / fake redrawn [1.17 5.03]: the same verdict
 Earlier than 25 minutes may be said: NO, only the last 25 to 10 minutes
 (On the open days this is no result: the rules were built on them.)
 
 Beside it, decides nothing
-  fake: just stronger  0.98, redrawn [0.68 1.41], 220 sets; real / fake 2.33 [1.24 5.03]
+  fake: just stronger  1.00, redrawn [0.69 1.42], 221 sets; real / fake 2.30 [1.21 4.94]
   rot                1.81 (1.15 to 2.86), p 0.01, 121 sets, 65 spells
   mincc              1.58 (1.02 to 2.44), p 0.041, 121 sets, 65 spells
   wide               1.05 (0.75 to 1.47), p 0.77, 121 sets, 65 spells

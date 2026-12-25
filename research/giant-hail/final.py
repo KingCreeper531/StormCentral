@@ -29,14 +29,14 @@ def pair(s):
 
 def load(part):
     """Real and fake sets of storms without any hail report near their way from 120 to 10 minutes before T (sets.fresh).
-    The fake by reported size takes small storms with earlier hail too: twice as many, and no kinder (open days 1.17 instead of 0.99)."""
+    The deciding fake by reported size takes small storms with earlier hail too: chosen before opening, because it has twice as many."""
     t, _ = A.load(part)
     t["mincc_early"] *= -1
     o = pd.read_parquet(f"{WORK}/storms-{part}.parquet")
     every = sets.fit(o)
     o = sets.fit(o[o.name.isin(pd.read_parquet(f"{WORK}/fresh-{part}.parquet").name)])
     t = pair(t)
-    kinds = (("real", sets.real(o)), ("size", sets.fakes(every, "size")), ("stronger", sets.fakes(o, "mesh_t")), ("watched", sets.fakes(o, "people")))
+    kinds = (("real", sets.real(o)), ("size", sets.fakes(every, "size")), ("size, like for like", sets.fakes(o, "size")), ("stronger", sets.fakes(o, "mesh_t")), ("watched", sets.fakes(o, "people")))
     out = {k: s.merge(t, on="name") for k, s in kinds}
     return t, out | {"with earlier hail": pd.read_parquet(f"{WORK}/sets-{part}.parquet").merge(t, on="name")}
 
@@ -85,8 +85,14 @@ if __name__ == "__main__":
     for k, v in (base | first | fake | rest).items():
         print("  ", "yes" if v else "NO ", k)
     ok = lambda m: all(m.values())
-    v = "UNDECIDED (too few or badly measured)" if not ok(base) else "YES: adds to the two known tools (not: more than a strong storm)" if ok(first | fake | rest) else "NO" if hi < 1.25 else "UNDECIDED: goes with strong storms, nothing shown for giant hail" if ok(first) and not ok(fake) else "UNDECIDED"
+    verdict = lambda first, fake, rest: "UNDECIDED (too few or badly measured)" if not ok(base) else "YES: adds to the two known tools (not: more than a strong storm)" if ok(first | fake | rest) else "NO" if hi < 1.25 else "UNDECIDED: more than the two tools on these days, but can't be told apart from storm strength" if ok(first) and not ok(fake) else "UNDECIDED"
+    v = verdict(first, fake, rest)
     print("RESULT:", v)
+    y = d["size, like for like"]
+    c = A.boots([S, y], "pair", draws)
+    also = q(c[:, 0] - c[:, 1])
+    v2 = verdict(first, {"": also[0] > 1}, rest)
+    print(f"With the fake also free of earlier hail: {A.line(f(y))}; real / fake redrawn {also.round(2)}: {'the same verdict' if v2 == v else 'ANOTHER VERDICT, the page says so: ' + v2}")
     print("Earlier than 25 minutes may be said:", "yes" if e["lo"] > 1 else "NO, only the last 25 to 10 minutes")
     if part == "open":
         print("(On the open days this is no result: the rules were built on them.)")

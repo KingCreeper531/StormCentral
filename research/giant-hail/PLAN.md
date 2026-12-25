@@ -83,8 +83,9 @@ Written 2026-12-25, after the open days and two readings, before any closed day.
 **A yes says only: "it adds to the two known tools".** Never "more than a strong storm" and never "something special to giant hail".
 
 **No:** the whole range is below 1.25.
-**Undecided: "goes with strong storms, nothing shown for giant hail"** if 1 holds and 2 fails.
+**Undecided: "more than the two tools on these days, but can't be told apart from storm strength"** if 1 holds and 2 fails.
 **Undecided:** everything else.
+The same fake without earlier hail, like the real sets, is printed beside it. **If the two would give different verdicts, the page says so.** The deciding one was chosen before opening, because it has twice as many storms.
 All of them go on the page. No second look, no change of the pair, the minutes or the kilometers.
 
 ## Why a yes says so little
@@ -115,11 +116,14 @@ Conditions 1 and 2, same made-up storms. The calculated range is used here, and 
 
 ## The open days by these rules (`results/final-code-on-open-days.txt`)
 They were used to build the rules, so this is no result.
-- The pair: **2.29 (1.31 to 4.64)**, 121 sets, 65 spells. The fake "larger report": 1.17 (0.86 to 1.65).
-- Against the fake: 1.96 (1.00 to 4.3), which misses condition 2 by a hair. **Verdict: undecided, "goes with strong storms, nothing shown for giant hail".** With the fake's storms limited like the real ones it would have passed (0.99, 0.62 to 1.58); the stricter one was kept.
+- The pair: **2.29 (1.31 to 4.64)**, 121 sets, 65 spells. The deciding fake: 1.16 (0.86 to 1.62), 225 sets. Real against fake: **1.98 (1.02 to 4.35)**. By the rules that's a yes, by a hair.
+- **Three storms tipped it.** A gap in `sets.py` had left three small storms of the fake unmeasured; without them the same line was 1.96 (1.00 to 4.3) and the verdict "undecided". A verdict this close to the line is worth little, and if the closed days end as close, the page says that too.
+- The fake without earlier hail: 1.00 (0.65 to 1.55); against it 1.17 to 5.03, the same verdict.
 - With the air added 2.06 (1.24 to 3.43); within 150 km and 1 hour 2.73 (1.01 to 7.41, 45 sets).
 - From 42 to 25 minutes before: **1.19 (0.77 to 1.86)**.
 - On days no other test used only 35 sets are left: 1.64 (0.08 to 34), which says nothing.
+
+**On the page:** "earlier hail" is "no report we could connect with it", because a storm's way was followed back 30 minutes to 2 hours, not always 2 hours. A yes is weak news, since strength alone passes conditions 1 and 2 in 9 to 15 of 100 rounds, and its headline must not sound like more.
 
 ## When it comes before
 A yes is worded "in the last 25 to 10 minutes before the first report of 2 inches". "Earlier than 25 minutes" only if the early number's own range is above 1. A volume counts by its middle time, so its last scans can be 2 to 3 minutes later than 10 before T.
