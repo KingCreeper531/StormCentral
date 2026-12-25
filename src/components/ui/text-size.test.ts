@@ -56,7 +56,7 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   has("modes/severe-mode.tsx", 'pressed.current.button.scrollIntoView({ block: "nearest" })');
   has("modes/severe-mode.tsx", "if (barMore && barCovered && !openedNow.current) setRadar({ barMore: false })");
   // The menu of the tools slides down over the sheet: standing on the bar, its first ones were above the screen.
-  has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-3 bottom-[calc(var(--tabbar-h)+8px)]");
+  has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-[max(12px,env(safe-area-inset-right))] bottom-[calc(var(--tabbar-h)+8px)]");
   // A warning's row gives the icon's room to its name: "Advertencia" broke in the middle of the word.
   has("opening/alert-rows.tsx", '<AlertIcon event={row.alert.event} className="size-5 shrink-0 max-[15rem]:hidden" />');
   // The title has its own line, or "Cancel" and "Post" lie over it.
