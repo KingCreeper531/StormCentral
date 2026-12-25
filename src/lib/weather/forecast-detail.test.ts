@@ -195,3 +195,12 @@ describe("under a warning that leads the page", () => {
     expect(text(hourDetail(f, 12, { ...stern, stern: false }))).toMatch(/^Now: Mostly clear \| 54°/);
   });
 });
+
+it("no limit where it calms wrongly: ice, thunder, and warm days with little in the forecast", () => {
+  const day = (s: Shape, i = 0) => text(dayDetail(forecast(s), i, say()));
+  for (const code of [66, 95]) expect(at3({ code, c: 1 })).not.toMatch(/no more than|moderate/i);
+  expect(at3({ c: 12 })).toMatch(/no more than/);
+  expect(day({ c: 12 })).toMatch(/The forecast has about .* no more than/);
+  expect(day({ c: 25 })).toMatch(/The forecast has about [\d.]+ in\. \| High/);
+  for (const code of [66, 95]) expect(day({ code, c: 1 })).not.toMatch(/no more than|forecast has/i);
+});

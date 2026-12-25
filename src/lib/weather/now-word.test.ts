@@ -132,6 +132,9 @@ it("a danger has its own time, not that of the rain before it", () => {
   expect(say(turning)[1]).toMatch(/^\d+% chance of rain from about 1 AM, freezing rain from 3 AM$|^Next /);
   expect(say(turning)[0]).toMatch(/^\d+% chance of rain from about 1 AM, freezing rain from 3 AM\./);
   expect(say(day({ 3: 61, 4: 95, 5: 66 }))[0]).toMatch(/rain from about 1 AM, thunderstorms from 2 AM, freezing rain from 3 AM\./);
+  // After a pause too; an unlikely one is possible, ice under 10% goes unsaid.
+  expect(say(day({ 3: 61, 4: 61, 6: 66 }))[0]).toMatch(/rain from about 1 AM, freezing rain from 4 AM\./);
+  expect(say(day({ 3: 61, 4: 61, 6: 95 }))[0]).toMatch(/rain from about 1 AM, thunderstorms from 4 AM\./);
   expect(say(day({ 3: 66, 4: 61 }))[0]).toMatch(/chance of freezing rain from about 1 AM\./);
   expect(say(turning, "es")[0]).toMatch(/lluvia .*la 1 a\. ?m\., lluvia helada desde las 3 a\. ?m\./);
 });

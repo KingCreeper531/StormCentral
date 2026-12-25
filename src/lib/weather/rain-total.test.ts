@@ -43,12 +43,15 @@ describe("how hard it will rain, and how much more", () => {
     const GO = "The heaviest rain can be missing from the forecast. Go by the Flash Flood Warning.";
     expect(said(forecast(night(1)), flood)).toEqual([null, null, GO]);
     expect(said(forecast(night(3)), flood)).toEqual([null, null, GO]);
-    expect(said(forecast([8, 8, 8, 8, 1, 1, 1, 0]), flood)).toEqual(["Heavy at times.", "About 1.5 in more by 6 AM.", GO]);
+    expect(said(forecast([8, 8, 8, 8, 1, 1, 1, 0]), flood)).toEqual(["Heavy at times.", null, GO]);
+    // An inch and more is said beside a watch or an advisory.
+    const watch = { flood: "Flood Watch", wary: true };
+    expect(said(forecast([8, 8, 8, 8, 1, 1, 1, 0]), watch)!.slice(0, 2)).toEqual(["Heavy at times.", "About 1.5 in more by 6 AM."]);
     // It rains on: the flood's sentence stands also where the hours don't give an amount.
     for (const f of [forecast(night(3), { snow: 0.1 }), forecast([3, null, 3, 3, 3, 3, 3, 3]), forecast([3, 3])]) expect(said(f, flood)).toEqual([null, null, GO]);
     // 1.49 in isn't "about 1", and beside a flood alert it's never rounded down.
     expect(said(forecast([9, 9, 9, 7, 3.8, 0, 0, 0]))![1]).toMatch(/^About 1\.5 in/);
-    expect(said(forecast([9, 9, 9, 1.5, 0, 0, 0, 0]), flood)![1]).toMatch(/^About 1\.25 in/);
+    expect(said(forecast([9, 9, 9, 1.5, 0, 0, 0, 0]), watch)![1]).toMatch(/^About 1\.25 in/);
     expect(said(forecast(night(1)), { flood: null, wary: true })).toEqual([null, null, null]);
     expect(said(forecast(night(1)), flood, "es")![2]).toMatch(/^Al pronóstico le puede faltar la lluvia más fuerte\. Guíate por: /);
   });
@@ -66,7 +69,10 @@ describe("how hard it will rain, and how much more", () => {
     const on = (after: number[]) => said(forecast([...Array<number>(7).fill(0.5), ...after]));
     expect(on([0.5, 0.5])).toEqual(["Mostly light.", "About 0.1 in more by 6 AM, usually no more than 0.3 in. It goes on after that.", null]);
     expect(on([0.5, 12, 12])).toEqual([null, null, null]);
-    expect(on([0, 12])).toEqual(["Mostly light.", "About 0.1 in more by 6 AM, usually no more than 0.3 in.", null]);
+    // Also after a dry hour, and with thunder or ice instead of heavy rain.
+    expect(on([0, 12])).toEqual([null, null, null]);
+    expect(on([0, 0, 0, 0, 0, 0, 0, 12])![0]).toBe("Mostly light.");
+    for (const c of [95, 66]) expect(said(forecast([...Array<number>(7).fill(0.5), 0.5, 0.5], { code: { 7: c } }))).toEqual([null, null, null]);
     expect(said(forecast([3, 3, 3, 3]))).toBeNull();
   });
   it("the word goes by the 15 minutes too, as the amount does", () => {
