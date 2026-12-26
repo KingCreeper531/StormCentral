@@ -1,6 +1,80 @@
 {
- "updated": "2026-12-26T11:26:50.207Z",
+ "updated": "2026-12-26T22:26:50.618Z",
  "stories": [
+  {
+   "headline": "Strong nor'easter to bring heavy rain, strong winds and coastal flooding to Mid-Atlantic and New England",
+   "dek": "Snow of as much as 12 to 16 inches is possible in the Catskills and Adirondacks, the Weather Prediction Center said.",
+   "topic": "wind",
+   "region": "the Mid-Atlantic and New England",
+   "importance": 4,
+   "paragraphs": [
+    "The NOAA Weather Prediction Center said a strong nor'easter is forecast to bring heavy rain, strong winds and coastal flooding to the Mid-Atlantic and New England from Sunday night into Monday. Low pressure is forecast to intensify rapidly near or just offshore of the Delmarva by Monday morning, then lift toward southern and eastern New England by Monday night.",
+    "Rain of 1 to 3 inches, with locally higher amounts, is expected along the I-95 corridor, including Washington, D.C., Philadelphia, New York City and Boston. The Weather Prediction Center has a Slight Risk (level 2 of 4) for excessive rainfall in the region, raising the risk of flash flooding in areas still sensitive from the storm system that hit just before Christmas.",
+    "Gusts over 40 mph combined with high tides are expected to cause moderate coastal flooding and beach erosion, along with scattered power outages and tree damage. The National Weather Service has issued high wind watches, coastal flood watches and flood watches for states including New York, New Jersey, Connecticut and Maine that begin later.",
+    "Across the higher terrain, cold air is expected to produce heavy wet snow. Some areas of the Catskills and Adirondacks may see as much as 12 to 16 inches, and the Weather Prediction Center said the snow combined with strong winds will likely cause whiteout conditions and snow-covered roads that make travel hazardous. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-26-strong-nor-easter-to-bring-heavy-rain-strong-winds-and-coastal-floodin",
+   "published": "2026-12-26T22:25:35.295Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy rain and mountain snow continue along the West Coast",
+   "dek": "Forecasters said the Cascades, Sierra Nevada and northern Intermountain Region could get 6 to 12 more inches of snow through tonight.",
+   "topic": "flood",
+   "region": "the West Coast and the Sierra Nevada",
+   "importance": 3,
+   "paragraphs": [
+    "The National Weather Service's Weather Prediction Center said the unsettled pattern continues this weekend, with heavy rain along the coast and heavy snow in higher elevations, including the Cascades, Sierra Nevada and parts of the northern Intermountain Region. Locally an additional 6 to 12 inches of snow was expected through tonight.",
+    "Some rainfall may be excessive, especially near the Bay Area through this evening. A lull in rainfall is expected on the West Coast on Sunday before heavy rain from the next potent Pacific front arrives on Monday.",
+    "National Weather Service alerts currently in effect include 6 coastal flood advisories in Washington, Oregon and California, 7 flood advisories in California, and 4 high surf advisories in Oregon, Washington, California and Hawaii.",
+    "Preliminary local storm reports listed a strongest gust of 59 mph at Cove, Oregon. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-26-heavy-rain-and-mountain-snow-continue-along-the-west-coast",
+   "published": "2026-12-26T22:25:35.295Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Snowfall reaches nearly 12 inches in western New York",
+   "dek": "Preliminary local reports put the largest totals at 11.9 inches in Snyder and 11.5 inches in Barre.",
+   "topic": "winter",
+   "region": "New York",
+   "importance": 3,
+   "paragraphs": [
+    "Preliminary National Weather Service local storm reports for the 24 hours ending Saturday show the biggest snowfall totals in New York, led by 11.9 inches at Snyder and 11.5 inches at Barre.",
+    "Amherst reported 10.1 inches and Montague reported 10 inches, while Barnes Corners reported 9 inches. Reports are preliminary and may be revised.",
+    "Nationally, 75 places reported at least an inch of snow and 17 places reported six inches or more in the same period."
+   ],
+   "id": "2026-12-26-snowfall-reaches-nearly-12-inches-in-western-new-york",
+   "published": "2026-12-26T22:25:35.295Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
   {
    "headline": "Storm could intensify rapidly off the Mid-Atlantic coast Sunday night",
    "dek": "Forecasters warn of heavy rain, high winds near the coast and wintry precipitation in the interior higher elevations.",
@@ -1511,81 +1585,140 @@
      "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
     }
    ]
-  },
-  {
-   "headline": "Heavy snow and winter storm warnings hit the Northwest and Northern Rockies",
-   "dek": "Snow is forecast to continue through Sunday evening, and the National Weather Service has issued warnings and advisories across several states.",
-   "topic": "winter",
-   "region": "the Northwest and Northern Rockies",
-   "importance": 3,
-   "paragraphs": [
-    "Heavy snow is falling over parts of the Cascades and the Northern Intermountain Region, and into the Northern Rockies, from Saturday into Sunday evening, the Weather Prediction Center said.",
-    "Onshore flow off the Pacific is bringing coastal and lower-elevation rain and higher-elevation snow to the Pacific Northwest. Low pressure over the Pacific is forecast to move onshore over the Northwest by Sunday. The National Weather Service has active Winter Weather Advisories in Montana, California, Alaska, Nevada, Washington, Oregon and Idaho, along with four Winter Storm Warnings in California and Montana.",
-    "On Sunday, a front is expected to move into the West Coast, with rain and higher-elevation snow developing over parts of Northern and Central California."
-   ],
-   "id": "2026-12-19-heavy-snow-and-winter-storm-warnings-hit-the-northwest-and-northern-ro",
-   "published": "2026-12-19T15:58:17.148Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "High wind warnings and wind advisories are in effect in California and Nevada",
-   "dek": "The National Weather Service has six High Wind Warnings and six Wind Advisories active in the two states.",
-   "topic": "wind",
-   "region": "California and Nevada",
-   "importance": 3,
-   "paragraphs": [
-    "The National Weather Service has active High Wind Warnings and Wind Advisories in California and Nevada, with six of each in effect.",
-    "The Weather Prediction Center said high pressure over the Central Rockies and low pressure moving along the associated front over the Northwest have prompted High Wind Warnings and Watches over parts of the Pacific Northwest and Great Basin on Saturday and Sunday.",
-    "The Weather Prediction Center also said light winds, clear skies and moist air have prompted Dense Fog Advisories over parts of the San Joaquin Valley through Saturday."
-   ],
-   "id": "2026-12-19-high-wind-warnings-and-wind-advisories-are-in-effect-in-california-and",
-   "published": "2026-12-19T15:58:17.148Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Clipper system to bring light snow from the Upper Mississippi Valley to the Northeast",
-   "dek": "The Weather Prediction Center said the system will move from the Canadian Prairies into the Great Lakes by Sunday.",
-   "topic": "winter",
-   "region": "the Great Lakes and Northeast",
-   "importance": 2,
-   "paragraphs": [
-    "A clipper system is moving from the Canadian Prairies into the Great Lakes, the Weather Prediction Center said.",
-    "The storm is expected to produce generally light snow from the Upper Mississippi Valley into the Lakes and parts of the Northeast, from Saturday into Monday.",
-    "The Storm Prediction Center's outlook shows no severe thunderstorms forecast across the contiguous United States today and tonight, with general thunderstorms expected in the outlook for the next few days."
-   ],
-   "id": "2026-12-19-clipper-system-to-bring-light-snow-from-the-upper-mississippi-valley-t",
-   "published": "2026-12-19T15:58:17.148Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-ajk-4a6a2b847cde",
+   "office": "AJK",
+   "publisher": "NWS Juneau, AK",
+   "title": "Juneau, AK: Wind Advisory Ketchikan/Annette",
+   "paragraphs": [
+    "The first round of strong winds is expected Saturday afternoon into Sunday morning for Ketchikan and Annette Island."
+   ],
+   "published": "2026-12-26T20:58:18.000Z",
+   "ends": "2026-12-27T18:00:00.000Z",
+   "url": "https://www.weather.gov/ajk",
+   "picture": {
+    "file": "nws-ajk-4a6a2b847cde",
+    "width": 1200,
+    "height": 675,
+    "alt": "Image depicts wind advisory for Ketchikan and Annette Island.",
+    "caption": null,
+    "credit": "National Weather Service, Juneau, AK",
+    "creditUrl": "https://www.weather.gov/ajk"
+   }
+  },
+  {
+   "id": "nws-akq-9938e15943ab",
+   "office": "AKQ",
+   "publisher": "NWS Wakefield, VA",
+   "title": "Wakefield, VA: Storm and Gale Watches",
+   "paragraphs": [
+    "A significant coastal storm is expected late Sunday into Monday with gale to storm force wind gusts. Storm and Gale Watches have been issued for the local waters."
+   ],
+   "published": "2026-12-26T20:58:05.000Z",
+   "ends": "2026-12-27T20:55:00.000Z",
+   "url": "https://www.weather.gov/akq",
+   "picture": {
+    "file": "nws-akq-9938e15943ab",
+    "width": 1200,
+    "height": 675,
+    "alt": "Storm Watch is in effect for the coastal waters north of Cape Charles. A Gale Watch remains in effect for the rest of the local waters. W/NW winds of 30-40kt with gusts up to 40-50kt are expected late Sunday night through Monday evenin.",
+    "caption": null,
+    "credit": "National Weather Service, Wakefield, VA",
+    "creditUrl": "https://www.weather.gov/akq"
+   }
+  },
+  {
+   "id": "nws-okx-b3a08ac1500d",
+   "office": "OKX",
+   "publisher": "NWS New York, NY",
+   "title": "New York, NY: What to Expect on Sunday, December 27th, 2026",
+   "paragraphs": [
+    "Weak high pressure remains near the region Sunday, with dry, but mostly cloudy conditions. Winds will remain light with highs in the 40s to near 50."
+   ],
+   "published": "2026-12-26T20:47:59.000Z",
+   "ends": "2026-12-28T03:00:00.000Z",
+   "url": "https://www.weather.gov/okx",
+   "picture": {
+    "file": "nws-okx-b3a08ac1500d",
+    "width": 1200,
+    "height": 675,
+    "alt": "Temperatures: Morning: Mid to upper 20s, 30s near NYC Afternoon: 40s; upper 40s in the south, lower 40s in the north. Sky/Weather: Mostly clear, with clouds increasing in the evening. Winds: Morning: SW winds 5-10 mph, gusts 15-20 mph, particularly along Long Island. Afternoon: SW 10-15 mph, gusts 20-25 mph. NYC Almanac: Average High/Low: 42 F / 31 F. Record High/Low: 63 F (1982) / 3 F (1914). Sunrise/Sunset: 7:19 AM / 4:34 PM.",
+    "caption": null,
+    "credit": "National Weather Service, New York, NY",
+    "creditUrl": "https://www.weather.gov/okx"
+   }
+  },
+  {
+   "id": "nws-cys-9493d13e4112",
+   "office": "CYS",
+   "publisher": "NWS Cheyenne, WY",
+   "title": "Cheyenne, WY: High Wind Warnings Sunday",
+   "paragraphs": [
+    "12/26 2PM - High Wind Warnings for the I-25 corridor through Bordeaux, and the I-80 Summit and Arlington areas go into effect late tonight and remain in effect through Sunday. Gusts of 70 MPH are expected. Use caution if traveling these routes in lightweight or high profile vehicles. For the latest road conditions visit www.wyoroad.info or call 511."
+   ],
+   "published": "2026-12-26T20:47:03.000Z",
+   "ends": "2026-12-28T08:39:00.000Z",
+   "url": "https://www.weather.gov/cys",
+   "picture": null
+  },
+  {
+   "id": "nws-box-acf850841e0e",
+   "office": "BOX",
+   "publisher": "NWS Boston / Norton, MA",
+   "title": "Boston / Norton, MA: December 28th Storm Headlines",
+   "paragraphs": [
+    "Another impactful storm system will move in on Monday, bringing more heavy rain and strong winds. This will lead to additional flooding concerns on area rivers/streams still recovering from the last system. The risk of power outages from strong wind gusts will also return."
+   ],
+   "published": "2026-12-26T20:45:13.000Z",
+   "ends": "2026-12-28T01:00:00.000Z",
+   "url": "https://www.weather.gov/box",
+   "picture": {
+    "file": "nws-box-acf850841e0e",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic showing a map of the maximum expected wind gusts on Monday over all of Southern New England.",
+    "caption": null,
+    "credit": "National Weather Service, Boston / Norton, MA",
+    "creditUrl": "https://www.weather.gov/box"
+   }
+  },
+  {
+   "id": "nws-phi-46eedbe052b9",
+   "office": "PHI",
+   "publisher": "NWS Philadelphia/Mt Holly",
+   "title": "Philadelphia/Mt Holly: Coastal Storm Sunday Night through Monday Night",
+   "paragraphs": [
+    "A coastal storm is expected to impact the region beginning Sunday night into Monday and Monday night. Rainfall of 1-3” with locally heavier amounts will be possible. This may worsen ongoing flooding and lead to additional flooding of streams that have already receded. Accumulating snow is possible, mainly for the southern Poconos. Strong winds with gusts of 35-45 mph are likely and up to 60 mph possible. The winds may lead to tree damage and power outages. Coastal flooding is possible along the Atlantic coast."
+   ],
+   "published": "2026-12-26T20:35:40.000Z",
+   "ends": "2026-12-28T20:35:40.000Z",
+   "url": "https://www.weather.gov/phi",
+   "picture": {
+    "file": "nws-phi-46eedbe052b9",
+    "width": 1200,
+    "height": 675,
+    "alt": "Key messages regarding potential impacts from the coastal storm expected to impact the region Sunday night through Monday night.",
+    "caption": null,
+    "credit": "National Weather Service, Philadelphia/Mt Holly",
+    "creditUrl": "https://www.weather.gov/phi"
+   }
+  },
+  {
+   "id": "nws-ind-221bb97a9b1f",
+   "office": "IND",
+   "publisher": "NWS Indianapolis, IN",
+   "title": "Indianapolis, IN: Wet Finish to the Weekend",
+   "paragraphs": [
+    "Clouds will increase through this evening, with rain developing overnight. Rain will continue on Sunday as low pressure passes to the south of the area, ending by late day. Quiet and seasonable weather takes hold as we head into the new week."
+   ],
+   "published": "2026-12-26T20:00:06.000Z",
+   "ends": "2026-12-27T19:59:00.000Z",
+   "url": "https://www.weather.gov/ind",
+   "picture": null
+  },
   {
    "id": "nws-tfx-f5a046c5de95",
    "office": "TFX",
@@ -1684,69 +1817,6 @@
    }
   },
   {
-   "id": "nws-box-24fd8e824de6",
-   "office": "BOX",
-   "publisher": "NWS Boston / Norton, MA",
-   "title": "Boston / Norton, MA: River Flooding Continues to Increase into Saturday",
-   "paragraphs": [
-    "While the storm system has cleared out, the threat for river flooding continues into the weekend. Here is a sample of rivers and their forecast crests. Most rivers will crest on Saturday. Please heed any evacuation orders from emergency management officials."
-   ],
-   "published": "2026-12-26T00:17:44.000Z",
-   "ends": "2026-12-27T01:00:00.000Z",
-   "url": "https://www.weather.gov/box",
-   "picture": {
-    "file": "nws-box-24fd8e824de6",
-    "width": 1200,
-    "height": 675,
-    "alt": "Table showing rivers that are forecast to rise into various stages of flooding.",
-    "caption": null,
-    "credit": "National Weather Service, Boston / Norton, MA",
-    "creditUrl": "https://www.weather.gov/box"
-   }
-  },
-  {
-   "id": "nws-phi-f3cf6301f73e",
-   "office": "PHI",
-   "publisher": "NWS Philadelphia/Mt Holly",
-   "title": "Philadelphia/Mt Holly: Coastal Storm Sunday Night into Monday",
-   "paragraphs": [
-    "A coastal storm is likely to impact the region Sunday night into Monday. Rainfall of 1-2” with locally heavier amounts will be possible. This may lead to another round of fresh water flooding impacts. Accumulating snow is possible, mainly for higher elevations north of I-78. Strong winds with gusts of 30-40 mph are likely and up to 60 mph possible. The winds may lead to tree damage and power outages. Coastal flooding is possible along the Atlantic coast."
-   ],
-   "published": "2026-12-25T23:04:27.000Z",
-   "ends": "2026-12-27T00:00:00.000Z",
-   "url": "https://www.weather.gov/phi",
-   "picture": {
-    "file": "nws-phi-f3cf6301f73e",
-    "width": 1200,
-    "height": 675,
-    "alt": "Key messages regarding potential impacts from the coastal storm expected to impact the region Sunday night night Monday.",
-    "caption": null,
-    "credit": "National Weather Service, Philadelphia/Mt Holly",
-    "creditUrl": "https://www.weather.gov/phi"
-   }
-  },
-  {
-   "id": "nws-eka-cd0897727386",
-   "office": "EKA",
-   "publisher": "NWS Eureka, CA",
-   "title": "Eureka, CA: Christmas Night Winds",
-   "paragraphs": [
-    "Christmas has brought mostly clear and calm conditions all across NW California. Another storm will rapidly approach the area this evening, however, with wind gusts most likely peaking very early Saturday morning. Widespread southerly wind gusts around 45 mph are expected with some gusts even close to 55 mph along the Del Norte Coast. Limit travel if you can tonight!"
-   ],
-   "published": "2026-12-25T21:54:32.000Z",
-   "ends": "2026-12-26T20:47:00.000Z",
-   "url": "https://www.weather.gov/eka",
-   "picture": {
-    "file": "nws-eka-cd0897727386",
-    "width": 1200,
-    "height": 675,
-    "alt": "A chart showing the most likely peak wind gusts through early Saturday morning.",
-    "caption": null,
-    "credit": "National Weather Service, Eureka, CA",
-    "creditUrl": "https://www.weather.gov/eka"
-   }
-  },
-  {
    "id": "nws-maf-8595c4d77cad",
    "office": "MAF",
    "publisher": "NWS Midland/Odessa",
@@ -1765,48 +1835,6 @@
     "caption": null,
     "credit": "National Weather Service, Midland/Odessa",
     "creditUrl": "https://www.weather.gov/maf"
-   }
-  },
-  {
-   "id": "nws-mlb-a0f1e14a538e",
-   "office": "MLB",
-   "publisher": "NWS Melbourne, FL",
-   "title": "Melbourne, FL: Frost Advisory",
-   "paragraphs": [
-    "Click/tap image to enlarge | A Frost ADVISORY has been issued for late Friday night and early Saturday morning across Greater Orlando and locations northwest of I-4."
-   ],
-   "published": "2026-12-25T20:17:50.000Z",
-   "ends": "2026-12-26T13:00:00.000Z",
-   "url": "https://www.weather.gov/mlb",
-   "picture": {
-    "file": "nws-mlb-a0f1e14a538e",
-    "width": 1200,
-    "height": 675,
-    "alt": "A graphic showing a Frost Advisory.",
-    "caption": null,
-    "credit": "National Weather Service, Melbourne, FL",
-    "creditUrl": "https://www.weather.gov/mlb"
-   }
-  },
-  {
-   "id": "nws-okx-45e1ce0de63b",
-   "office": "OKX",
-   "publisher": "NWS New York, NY",
-   "title": "New York, NY: What to Expect on Christmas Day",
-   "paragraphs": [
-    "Rain from the strong frontal system pushes east in the morning perhaps with a few flakes mixing in as the precipitation ends. Dry conditions expected for the afternoon but with a gusty West wind. Temperatures will also be dropping through the day so that by the afternoon temperatures will be in the upper 30s."
-   ],
-   "published": "2026-12-25T01:37:08.000Z",
-   "ends": "2026-12-27T01:37:08.000Z",
-   "url": "https://www.weather.gov/okx",
-   "picture": {
-    "file": "nws-okx-45e1ce0de63b",
-    "width": 1200,
-    "height": 675,
-    "alt": "What to Expect on Christmas Day",
-    "caption": null,
-    "credit": "National Weather Service, New York, NY",
-    "creditUrl": "https://www.weather.gov/okx"
    }
   },
   {
