@@ -1,6 +1,107 @@
 {
- "updated": "2026-12-27T11:27:10.116Z",
+ "updated": "2026-12-27T22:26:32.791Z",
  "stories": [
+  {
+   "headline": "Strong nor'easter to bring heavy rain, wind and coastal flooding to the Northeast",
+   "dek": "The Weather Prediction Center said the storm will hit the Mid-Atlantic and New England from Sunday night into Tuesday, with heavy snow in the Appalachians.",
+   "topic": "wind",
+   "region": "the Mid-Atlantic and New England",
+   "importance": 5,
+   "paragraphs": [
+    "The Weather Prediction Center said conditions will deteriorate very rapidly overnight and into Monday across the Mid-Atlantic and New England. A low pressure system is expected to deepen explosively off the Southeast coast, then lift north and northeast across far eastern North Carolina to a position just east of the Virginia Capes by Monday morning.",
+    "The storm is forecast to bring as much as 1 to 4 inches of rain, with locally higher amounts, from the Delmarva up through southern and eastern New England. That includes the I-95 corridor and the cities of Washington, Philadelphia, New York City and Boston. The agency said the rain raises the risk of flash flooding, given the hydrologic sensitivities left by the storm that hit the region just before Christmas. Minor to isolated major river flooding is forecast through early this week.",
+    "Wind gusts of 40 to 60 mph are forecast from the central Appalachians eastward through much of the I-95 corridor. The Weather Prediction Center said the winds, blowing over saturated ground, will cause areas of power outages, downed trees and possible property damage. Strong onshore winds will also bring moderate coastal flooding and beach erosion.",
+    "Snow is expected across the higher terrain of the central and northern Appalachians. The Weather Prediction Center forecast at least 6 to 12 inches in the Tug Hill Plateau, Catskills, Adirondacks, Green Mountains and White Mountains, with isolated totals of 18+ inches over high terrain in the Northeast. Travel is expected to be hazardous because of wind-driven whiteout conditions and snow-covered roads.",
+    "The National Weather Service had 25 alerts in effect nationwide as of the latest count, and 142 more were issued for later start times. Among those, 5 Winter Storm Warnings and 8 High Wind Warnings were set to begin later, and 11 Coastal Flood Warnings. Follow your local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-27-strong-nor-easter-to-bring-heavy-rain-wind-and-coastal-flooding-to-the",
+   "published": "2026-12-27T22:25:33.827Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy snow and atmospheric river rain threaten California and Nevada",
+   "dek": "A Moderate Risk of excessive rainfall covers central and northern California, including the Bay Area, for Tuesday.",
+   "topic": "flood",
+   "region": "Northern and central California",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said a stronger Pacific storm system and atmospheric river will arrive across California on Tuesday, bringing heavy to excessive rainfall and concerns for flooding. The agency has issued a Moderate Risk (level 3 of 4) of excessive rainfall for areas of central and northern California, including the Bay Area.",
+    "Before that, a lull in precipitation is expected on the West Coast through Sunday night. A separate Pacific front is forecast to bring locally heavy rain and higher-elevation heavy snow mainly to northern and central California on Monday.",
+    "The atmospheric river is also expected to bring significant snowfall to the higher terrain of the Sierra Nevada.",
+    "In the past 24 hours, preliminary snow reports from the National Weather Service included 26 inches at Pinecrest, Calif., 26 inches at Twin Bridges, Calif., 26 inches at the Mt. Rose Ski Base in Nevada, 24 inches at Kingvale, Calif., and 21.1 inches at Soda Springs, Calif. Across the country, 77 places reported at least an inch, 34 reported at least six inches and 23 reported a foot or more."
+   ],
+   "id": "2026-12-27-heavy-snow-and-atmospheric-river-rain-threaten-california-and-nevada",
+   "published": "2026-12-27T22:25:33.827Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96% contained at 102,004 acres",
+   "dek": "The National Interagency Fire Center lists the fire as nearly fully contained.",
+   "topic": "fire",
+   "region": "Colorado",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado covers 102,004 acres and is 96% contained, according to the National Interagency Fire Center.",
+    "A Red Flag Warning from the National Weather Service is in effect for part of Colorado, one of the alerts in effect nationwide today."
+   ],
+   "id": "2026-12-27-aspen-acres-fire-in-colorado-is-96-contained-at-102-004-acres",
+   "published": "2026-12-27T22:25:33.827Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "events": [
+    "fire:Aspen Acres Fire:Colorado"
+   ]
+  },
+  {
+   "headline": "Preliminary reports show 6 wind and 4 hail reports in the past day, no tornadoes",
+   "dek": "Strongest gust was 60 mph at Seminoe Dam, Wyo.; the largest hail was 1.25 inches at Linden, Texas.",
+   "topic": "severe",
+   "region": "the U.S.",
+   "importance": 2,
+   "paragraphs": [
+    "Preliminary local storm reports from the National Weather Service recorded 6 wind reports, 4 hail reports and no tornado reports in the 24 hours ending Sunday afternoon. Texas, Oregon and Wyoming had the most reports.",
+    "The strongest gust was 60 mph at Seminoe Dam, Wyo. The largest hail was 1.25 inches in diameter at Linden, Texas.",
+    "The Storm Prediction Center said isolated strong to locally severe storms could occur tonight near coastal North Carolina, under a Marginal Risk, with a 2% tornado chance and a 5% wind chance. Forecasters expect only general thunderstorms in the days after that."
+   ],
+   "id": "2026-12-27-preliminary-reports-show-6-wind-and-4-hail-reports-in-the-past-day-no-",
+   "published": "2026-12-27T22:25:33.827Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ]
+  },
   {
    "headline": "Pacific storm to bring heavy rain and mountain snow to northern California Monday",
    "dek": "A lull on the West Coast today will be followed by the next potent Pacific front on Monday.",
@@ -1503,81 +1604,116 @@
      "url": "https://www.nifc.gov/fire-information"
     }
    ]
-  },
-  {
-   "headline": "Heavy snow and winter storm warnings spread across the Northwest and Northern Rockies",
-   "dek": "Five Winter Storm Warnings are in effect in California, Washington and Montana as a storm moves onshore.",
-   "topic": "winter",
-   "region": "the Northwest and Northern Rockies",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center said heavy snow was expected over parts of the Cascades and the Northern Rockies from Sunday into Monday evening as a storm and its associated front move onshore.",
-    "The National Weather Service has issued five Winter Storm Warnings in California, Washington and Montana, along with 11 Winter Weather Advisories across Montana, Wyoming, Arizona, Idaho, Colorado and Oregon. Three Avalanche Warnings and two Avalanche Watches are in effect in Montana and Idaho.",
-    "In the 24 hours ending Sunday afternoon, the heaviest reported snow totals were 19 inches at Cooke City, Montana, 18 inches at Lost Trail Pass, Montana, and 14 inches at Stevens Pass, Washington. Fifty-eight places reported at least an inch, 16 reported six inches or more, and three reported a foot or more."
-   ],
-   "id": "2026-12-20-heavy-snow-and-winter-storm-warnings-spread-across-the-northwest-and-n",
-   "published": "2026-12-20T16:15:28.449Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Wind advisories and high wind warnings cover much of the West",
-   "dek": "The strongest reported gust was 66 mph at Rock River, Wyoming, in preliminary storm reports.",
-   "topic": "wind",
-   "region": "the West",
-   "importance": 3,
-   "paragraphs": [
-    "The National Weather Service has 22 Wind Advisories in effect across West Virginia, Virginia, California, Washington, Arizona, Idaho, Nevada and Oregon. Two High Wind Warnings are in effect in Wyoming and California.",
-    "The Weather Prediction Center said the system would bring high wind warnings and wind advisories across the Great Basin into southern California.",
-    "Preliminary local storm reports for the 24 hours ending Sunday afternoon included 11 wind reports, with most in Wyoming. The strongest gust was 66 mph at Rock River, Wyoming. Storm reports are preliminary and subject to review."
-   ],
-   "id": "2026-12-20-wind-advisories-and-high-wind-warnings-cover-much-of-the-west",
-   "published": "2026-12-20T16:15:28.449Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres and Bench fires are largely contained",
-   "dek": "The Aspen Acres Fire in Colorado is 96 percent contained at 102,007 acres.",
-   "topic": "fire",
-   "region": "Colorado and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "The National Interagency Fire Center lists the Aspen Acres Fire in Colorado at 102,007 acres and 96 percent contained.",
-    "The Bench Fire in Oregon covers 67,071 acres and is 90 percent contained.",
-    "Two smaller fires are also being tracked: the Bee Haven (2) (24-06) Fire in Florida, at 2,060 acres and 90 percent contained, and the 5-4 Fire in California, at 1,318 acres with no containment figure reported."
-   ],
-   "id": "2026-12-20-aspen-acres-and-bench-fires-are-largely-contained",
-   "published": "2026-12-20T16:15:28.449Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-akq-9d7b8d19df5a",
+   "office": "AKQ",
+   "publisher": "NWS Wakefield, VA",
+   "title": "Wakefield, VA: Flood Watch",
+   "paragraphs": [
+    "A Flood Watch is in effect for the entire area from this evening into Monday afternoon. Widespread moderate to heavy rain is expected to begin tonight with rainfall totals of 2-3\" with localized 4\" possible. This could cause flooding in urban, low lying and other poor drainage areas."
+   ],
+   "published": "2026-12-27T21:41:11.000Z",
+   "ends": "2026-12-28T18:00:00.000Z",
+   "url": "https://www.weather.gov/akq",
+   "picture": {
+    "file": "nws-akq-9d7b8d19df5a",
+    "width": 1200,
+    "height": 675,
+    "alt": "Image shows the Flood Watch for the AKQ area in green. Text states : When: 7 PM this evening through 1 PM Monday, Where: The entire area, Amounts: 2-3\" area-wide with locally 4\" possible, Impacts: Flooding of urban, low-lying and other poor drainage areas is possible. Road closures are possible. \"",
+    "caption": null,
+    "credit": "National Weather Service, Wakefield, VA",
+    "creditUrl": "https://www.weather.gov/akq"
+   }
+  },
+  {
+   "id": "nws-btv-b4d061eca012",
+   "office": "BTV",
+   "publisher": "NWS Burlington, VT",
+   "title": "Burlington, VT: Winter Storm Warnings and Advisories in Effect",
+   "paragraphs": [
+    "In most of northern New York, snowfall will range between 4 and 15 inches, with higher amounts along the eastern slopes of the Adirondacks. Aside from the Green Mountain spine where heavy wet snow is likely, amounts in Vermont will be highly variable."
+   ],
+   "published": "2026-12-27T20:51:45.000Z",
+   "ends": "2026-12-28T20:49:00.000Z",
+   "url": "https://www.weather.gov/btv",
+   "picture": {
+    "file": "nws-btv-b4d061eca012",
+    "width": 1200,
+    "height": 675,
+    "alt": "A graphic showing where Winter Storm Warnings and Winter Weather Advisories are in effect for northern New York and Vermont Monday and Tuesday.",
+    "caption": null,
+    "credit": "National Weather Service, Burlington, VT",
+    "creditUrl": "https://www.weather.gov/btv"
+   }
+  },
+  {
+   "id": "nws-box-d52ea7c471b9",
+   "office": "BOX",
+   "publisher": "NWS Boston / Norton, MA",
+   "title": "Boston / Norton, MA: December 28th Storm Headline Updates",
+   "paragraphs": [
+    "Storm Updates:",
+    "High Wind Warning and Coastal Flood Warnings Issued for eastern MA & The Islands Increased Rainfall Totals for RI & Eastern MA",
+    "Storm Watches upgraded to Storm Warnings"
+   ],
+   "published": "2026-12-27T20:40:02.000Z",
+   "ends": "2026-12-28T13:00:00.000Z",
+   "url": "https://www.weather.gov/box",
+   "picture": {
+    "file": "nws-box-d52ea7c471b9",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic showing a map of the hazards on Monday over all of Southern New England.",
+    "caption": null,
+    "credit": "National Weather Service, Boston / Norton, MA",
+    "creditUrl": "https://www.weather.gov/box"
+   }
+  },
+  {
+   "id": "nws-ctp-f4256fce452a",
+   "office": "CTP",
+   "publisher": "NWS State College, PA",
+   "title": "State College, PA: Flooding Possible in Southeastern PA",
+   "paragraphs": [
+    "Heavy rain will fall over already wet ground in southeastern PA. Some of the tributaries to the Susquehanna River are expected to flood again. All smaller streams and creeks are also at risk of flooding."
+   ],
+   "published": "2026-12-27T20:29:53.000Z",
+   "ends": "2026-12-28T20:27:00.000Z",
+   "url": "https://www.weather.gov/ctp",
+   "picture": {
+    "file": "nws-ctp-f4256fce452a",
+    "width": 1200,
+    "height": 675,
+    "alt": "Heavy rain will fall over already wet ground in southeastern PA. Some of the tributaries to the Susquehanna River are expected to flood again. All smaller streams and creeks are also at risk of flooding.",
+    "caption": null,
+    "credit": "National Weather Service, State College, PA",
+    "creditUrl": "https://www.weather.gov/ctp"
+   }
+  },
+  {
+   "id": "nws-ajk-c41140070817",
+   "office": "AJK",
+   "publisher": "NWS Juneau, AK",
+   "title": "Juneau, AK: Winter Storm Warning Haines/Skagway",
+   "paragraphs": [
+    "Sunday night into Monday a stronger storm system will move into the panhandle, bringing another round of heavy snow to Haines, Skagway and the northern highways. Heaviest snowfall rates will be late Sunday night into early Monday morning."
+   ],
+   "published": "2026-12-27T20:18:51.000Z",
+   "ends": "2026-12-29T12:00:00.000Z",
+   "url": "https://www.weather.gov/ajk",
+   "picture": {
+    "file": "nws-ajk-c41140070817",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic showing a winter storm warning for Haines, Skagway and the northern highways.",
+    "caption": null,
+    "credit": "National Weather Service, Juneau, AK",
+    "creditUrl": "https://www.weather.gov/ajk"
+   }
+  },
   {
    "id": "nws-ind-2361714bfd00",
    "office": "IND",
@@ -1590,27 +1726,6 @@
    "ends": "2026-12-28T10:41:00.000Z",
    "url": "https://www.weather.gov/ind",
    "picture": null
-  },
-  {
-   "id": "nws-akq-de691db372ba",
-   "office": "AKQ",
-   "publisher": "NWS Wakefield, VA",
-   "title": "Wakefield, VA: Flood Watch",
-   "paragraphs": [
-    "A Flood Watch is in effect for the entire area from this evening into Monday afternoon. Widespread moderate to heavy rain is expected to begin tonight with rainfall totals of 2-3\" with localized 4\" possible. This could cause flooding in urban, low lying and other poor drainage areas."
-   ],
-   "published": "2026-12-27T10:15:58.000Z",
-   "ends": "2026-12-28T18:00:00.000Z",
-   "url": "https://www.weather.gov/akq",
-   "picture": {
-    "file": "nws-akq-de691db372ba",
-    "width": 1200,
-    "height": 675,
-    "alt": "Image shows the Flood Watch for the AKQ area in green. Text states : When: 7 PM this evening through 1 PM Monday, Where: The entire area, Amounts: 2-3\" area-wide with locally 4\" possible, Impacts: Flooding of urban, low-lying and other poor drainage areas is possible. Road closures are possible. \"",
-    "caption": null,
-    "credit": "National Weather Service, Wakefield, VA",
-    "creditUrl": "https://www.weather.gov/akq"
-   }
   },
   {
    "id": "nws-rnk-da2bf656837c",
@@ -1647,6 +1762,27 @@
    "picture": null
   },
   {
+   "id": "nws-phi-54db18f8d60b",
+   "office": "PHI",
+   "publisher": "NWS Philadelphia/Mt Holly",
+   "title": "Philadelphia/Mt Holly: Coastal Storm Tonight through Monday Night",
+   "paragraphs": [
+    "A coastal storm will impact the region starting late tonight and continuing through Monday and into Monday night. Rainfall amounts of 1-3” with locally heavier amounts are possible. This may worsen ongoing flooding and lead to additional flooding of streams that have already receded. Accumulating snow is possible, mainly for the southern Poconos. Strong winds with gusts of 35-45 mph are likely and up to 60 mph possible along and southeast of I-95. The winds may lead to tree damage and power outages. Moderate coastal flooding is forecast for the Atlantic coast. Minor coastal flooding is forecast for Delaware Bay and the tidal Delaware River."
+   ],
+   "published": "2026-12-27T09:19:39.000Z",
+   "ends": "2026-12-29T01:00:00.000Z",
+   "url": "https://www.weather.gov/phi",
+   "picture": {
+    "file": "nws-phi-54db18f8d60b",
+    "width": 1200,
+    "height": 675,
+    "alt": "Key messages regarding potential impacts from the coastal storm expected to impact the region tonight through Monday night.",
+    "caption": null,
+    "credit": "National Weather Service, Philadelphia/Mt Holly",
+    "creditUrl": "https://www.weather.gov/phi"
+   }
+  },
+  {
    "id": "nws-aly-024d3c9c7dce",
    "office": "ALY",
    "publisher": "NWS Albany, NY",
@@ -1668,90 +1804,24 @@
    }
   },
   {
-   "id": "nws-box-78799fba40c5",
-   "office": "BOX",
-   "publisher": "NWS Boston / Norton, MA",
-   "title": "Boston / Norton, MA: December 28th Storm Headline Updates",
+   "id": "nws-bgm-1babeada9cb4",
+   "office": "BGM",
+   "publisher": "NWS Binghamton, NY",
+   "title": "Binghamton, NY: Dry Today, Followed by Rain & Snow Starting Monday",
    "paragraphs": [
-    "Storm Updates:",
-    "High Wind Warning Issued for eastern MA & The Islands Increased Rainfall Totals for RI & Eastern MA",
-    "Storm Watches upgraded to Storm Warnings"
+    "After a dry and warmer than normal day today, rain and snow will move into the area starting late tonight and Monday. Higher terrain snow and lower elevation rain will continue through Monday, ending as all snow during Monday night. Lingering snow showers are expected through at least Tuesday."
    ],
-   "published": "2026-12-27T08:55:02.000Z",
-   "ends": "2026-12-28T01:00:00.000Z",
-   "url": "https://www.weather.gov/box",
+   "published": "2026-12-27T08:32:07.000Z",
+   "ends": "2026-12-28T11:00:00.000Z",
+   "url": "https://www.weather.gov/bgm",
    "picture": {
-    "file": "nws-box-78799fba40c5",
+    "file": "nws-bgm-1babeada9cb4",
     "width": 1200,
     "height": 675,
-    "alt": "Graphic showing a map of the maximum expected wind gusts on Monday over all of Southern New England.",
+    "alt": "Temperature and weather table through Tuesday.",
     "caption": null,
-    "credit": "National Weather Service, Boston / Norton, MA",
-    "creditUrl": "https://www.weather.gov/box"
-   }
-  },
-  {
-   "id": "nws-btv-4d22b4207ce0",
-   "office": "BTV",
-   "publisher": "NWS Burlington, VT",
-   "title": "Burlington, VT: Latest Winter Headlines for Monday into Tuesday",
-   "paragraphs": [
-    "Parts of the Adirondacks have been upgraded to a Winter Storm Warning in effect from 10 AM Monday through 1 PM Tuesday where confidence is highest on heavy, wet snow and the potential for heavy, wet snow to impact travel and power outages from snow loading."
-   ],
-   "published": "2026-12-27T08:38:01.000Z",
-   "ends": "2026-12-28T08:35:00.000Z",
-   "url": "https://www.weather.gov/btv",
-   "picture": {
-    "file": "nws-btv-4d22b4207ce0",
-    "width": 1200,
-    "height": 675,
-    "alt": "Winter Storm Watches remain along the spine of the Green Mountains, and parts of northern New York, while much of the Adirondacks have been upgraded.",
-    "caption": null,
-    "credit": "National Weather Service, Burlington, VT",
-    "creditUrl": "https://www.weather.gov/btv"
-   }
-  },
-  {
-   "id": "nws-hnx-11eeea7ead67",
-   "office": "HNX",
-   "publisher": "NWS San Joaquin Valley, CA",
-   "title": "San Joaquin Valley, CA: Wet Start to the New Year",
-   "paragraphs": [
-    "Between the rain yesterday and the upcoming rain to bring in the New Year, it has been a wet holiday season . 2027 will start with rain. What a way to bring in the new year! For Sunday, 12/27 chances, most rainfall will occur in the very early hours of the day. The system will be out of the area by the late morning hours.",
-    "Models continue to increase in confidence of a strong trough will come through Central California. Hence using 0.25\" of rain probs vs. 0.10\" of rain probs. As we get closer to the day, we will provide updated probabilities, as well as a range of expected rainfall for the Valley."
-   ],
-   "published": "2026-12-26T21:54:17.000Z",
-   "ends": "2026-12-27T21:39:00.000Z",
-   "url": "https://www.weather.gov/hnx",
-   "picture": {
-    "file": "nws-hnx-11eeea7ead67",
-    "width": 1200,
-    "height": 675,
-    "alt": "An infographic on a purple to blue ombre background. The graphic is titled \"Wet Start to the New Year.\" The subtitle is \"Chance of 24 hr Precipitation Greater Than 0.25 inches.\" Eight cities are listed on the graphic: Bakersfield, Coalinga, Fresno, Hanford, Lake Isabella, Mariposa, Merced, Visalia. The dates range from Sunday 12/27 afternoon through Saturday 1/2 afternoon. The boxes/tiles with a darker shade of green have a greater chance of seeing 0.25 inches or more of rain within 24 hours. The days that are most likely to meet that amount is Wednesday 12/30- Friday 1/1.",
-    "caption": null,
-    "credit": "National Weather Service, San Joaquin Valley, CA",
-    "creditUrl": "https://www.weather.gov/hnx"
-   }
-  },
-  {
-   "id": "nws-ajk-4a6a2b847cde",
-   "office": "AJK",
-   "publisher": "NWS Juneau, AK",
-   "title": "Juneau, AK: Wind Advisory Ketchikan/Annette",
-   "paragraphs": [
-    "The first round of strong winds is expected Saturday afternoon into Sunday morning for Ketchikan and Annette Island."
-   ],
-   "published": "2026-12-26T20:58:18.000Z",
-   "ends": "2026-12-27T18:00:00.000Z",
-   "url": "https://www.weather.gov/ajk",
-   "picture": {
-    "file": "nws-ajk-4a6a2b847cde",
-    "width": 1200,
-    "height": 675,
-    "alt": "Image depicts wind advisory for Ketchikan and Annette Island.",
-    "caption": null,
-    "credit": "National Weather Service, Juneau, AK",
-    "creditUrl": "https://www.weather.gov/ajk"
+    "credit": "National Weather Service, Binghamton, NY",
+    "creditUrl": "https://www.weather.gov/bgm"
    }
   },
   {
@@ -1787,48 +1857,6 @@
    "ends": "2026-12-28T08:39:00.000Z",
    "url": "https://www.weather.gov/cys",
    "picture": null
-  },
-  {
-   "id": "nws-phi-46eedbe052b9",
-   "office": "PHI",
-   "publisher": "NWS Philadelphia/Mt Holly",
-   "title": "Philadelphia/Mt Holly: Coastal Storm Sunday Night through Monday Night",
-   "paragraphs": [
-    "A coastal storm is expected to impact the region beginning Sunday night into Monday and Monday night. Rainfall of 1-3” with locally heavier amounts will be possible. This may worsen ongoing flooding and lead to additional flooding of streams that have already receded. Accumulating snow is possible, mainly for the southern Poconos. Strong winds with gusts of 35-45 mph are likely and up to 60 mph possible. The winds may lead to tree damage and power outages. Coastal flooding is possible along the Atlantic coast."
-   ],
-   "published": "2026-12-26T20:35:40.000Z",
-   "ends": "2026-12-28T20:35:40.000Z",
-   "url": "https://www.weather.gov/phi",
-   "picture": {
-    "file": "nws-phi-46eedbe052b9",
-    "width": 1200,
-    "height": 675,
-    "alt": "Key messages regarding potential impacts from the coastal storm expected to impact the region Sunday night through Monday night.",
-    "caption": null,
-    "credit": "National Weather Service, Philadelphia/Mt Holly",
-    "creditUrl": "https://www.weather.gov/phi"
-   }
-  },
-  {
-   "id": "nws-tfx-f5a046c5de95",
-   "office": "TFX",
-   "publisher": "NWS Great Falls, MT",
-   "title": "Great Falls, MT: Gusty Winds This Weekend",
-   "paragraphs": [
-    "Gusty winds redevelop today across portions of north-central and SW MT. Crosswinds may create difficult conditions for high-profile vehicles and trailers and blowing/drifting snow may create variable visibility and road conditions, primarily near the Rocky Mtn Front and East Glacier region."
-   ],
-   "published": "2026-12-26T10:28:07.000Z",
-   "ends": "2026-12-27T12:00:00.000Z",
-   "url": "https://www.weather.gov/tfx",
-   "picture": {
-    "file": "nws-tfx-f5a046c5de95",
-    "width": 1200,
-    "height": 675,
-    "alt": "Gusty winds redevelop today across portions of north-central and SW MT. Crosswinds may create difficult conditions for high-profile vehicles and trailers and blowing/drifting snow may create variable visibility and road conditions, primarily near the Rocky Mtn Front and East Glacier region.",
-    "caption": null,
-    "credit": "National Weather Service, Great Falls, MT",
-    "creditUrl": "https://www.weather.gov/tfx"
-   }
   }
  ]
 }
