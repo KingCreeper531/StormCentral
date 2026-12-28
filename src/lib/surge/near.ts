@@ -13,7 +13,7 @@ export interface Near {
   levee: "here" | "beside" | null;
 }
 
-/** `square`: its heights, or null where no map reaches. */
+/** `square`: its heights, or null where no map reaches. Only for places a map is of (reachOf): that it then doesn't reach them is an error, never "no water". */
 export async function surgeNear({ lat, lon }: LatLon, square: (tile: Tile) => Promise<Uint8Array | null>): Promise<Near> {
   const side = 2 ** Z * SQUARE;
   const cx = Math.floor(((lon + 180) / 360) * side);
@@ -26,7 +26,11 @@ export async function surgeNear({ lat, lon }: LatLon, square: (tile: Tile) => Pr
   await Promise.all(
     tiles.map(async (t) => {
       const cells = await square(t);
-      if (!cells) return;
+      if (!cells) {
+        // The squares beside it may lie outside of the map.
+        if (t.x === Math.floor(cx / SQUARE) && t.y === Math.floor(cy / SQUARE)) throw new Error("The surge map doesn't reach a place it is of");
+        return;
+      }
       for (let y = Math.max(cy - reach, t.y * SQUARE); y <= Math.min(cy + reach, (t.y + 1) * SQUARE - 1); y++) {
         for (let x = Math.max(cx - reach, t.x * SQUARE); x <= Math.min(cx + reach, (t.x + 1) * SQUARE - 1); x++) {
           if ((x - cx) ** 2 + (y - cy) ** 2 > reach ** 2) continue;

@@ -112,6 +112,15 @@ describe("how high at a place", () => {
   it("a square that didn't come is an error, never 'no water'", async () => {
     await expect(surgeNear(fortMyers, () => Promise.reject(new Error("gone")))).rejects.toThrow("gone");
   });
+  it("nor is one that finds no map where there is one: only the squares beside the place may lie outside of it", async () => {
+    await expect(surgeNear(fortMyers, async () => null)).rejects.toThrow();
+    const all = new Uint8Array(SQUARE * SQUARE).fill(SURGE.to6);
+    const edge = { lat: 26.64, lon: (Math.floor(((-81.87 + 180) / 360) * 4096) / 4096) * 360 - 180 + 1e-5 };
+    let n = 0;
+    const own = Math.floor(((edge.lon + 180) / 360) * 4096);
+    expect(await surgeNear(edge, async (t) => (n++, t.x < own ? null : all))).toEqual({ highest: SURGE.to6, levee: null });
+    expect(n).toBeGreaterThan(1);
+  });
 });
 
 describe("whether a map is of this place, and of this warning's storm", () => {
@@ -158,6 +167,9 @@ it("from where NOAA draws a map: farther out it's empty, and that is said", () =
   // The live maps are kept in degrees.
   expect(live(0.0036)).toBeCloseTo(400.7, 0);
   expect(live(360)).toBe(360);
+  // Finer than our closest squares: believed, it would keep the map away at every zoom, and the words would read "no water".
+  for (const odd of [19, 15, 0.0001]) expect(live(odd)).toBeNull();
+  expect(drawnFrom({ coarsest: live(20) })).toBe(12);
   // Where NOAA doesn't say it, nobody can tell whether it's empty for that: the squares are asked for, and it is said.
   expect(live(0)).toBeNull();
   const unsaid = forecastSource({ storms: [storm({ bounds: { west: -84, south: 24, east: -79, north: 31 } })] })!;

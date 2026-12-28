@@ -95,7 +95,9 @@ export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: strin
     if (now - time > TOO_OLD_MS) continue;
     const most = f.attributes?.maxps;
     // In degrees where the map is kept in degrees.
-    if (typeof most === "number" && most > 0) coarsest = Math.min(coarsest, most < 1 ? most * DEGREE_M : most);
+    const meters = typeof most === "number" ? (most < 1 ? most * DEGREE_M : most) : 0;
+    // Finer than our finest squares: hardly true, and believed it would keep the map away at every zoom. The proof finds out.
+    if (meters >= FINEST_M) coarsest = Math.min(coarsest, meters);
     else unsaid = true;
     // Pictures of two times in one: the older one's counts, for its age.
     at = at ? Math.min(at, time) : time;
@@ -181,6 +183,8 @@ const touch = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.sout
 
 const R = 20037508.342789244;
 const DEGREE_M = R / 180;
+/** A pixel of the closest squares. */
+const FINEST_M = (2 * R) / SQUARE / 2 ** SURGE_MAX_ZOOM;
 function exportUrl({ server, layer }: SurgePicture, bbox: readonly number[], side: number): string {
   return `${server}/export?${new URLSearchParams({ bbox: bbox.join(), bboxSR: "3857", imageSR: "3857", size: `${side},${side}`, format: "png32", transparent: "true", f: "image", layers: `show:${layer}` })}`;
 }
