@@ -154,6 +154,9 @@ const tile = (lat: number, lon: number) =>
 /** Every airport, on our own server; null in an app without one, and while the file can't be had. */
 const everyone = async () => (await onServer())?.everyAirport({ now: parseAirportsNow, rows: parseMetarRows }).catch(() => null) ?? null;
 
+/** What falls at every airport, for what runs on our own server; null while that can't be had. */
+export const airportsNow = async (): Promise<AirportNow[] | null> => (await everyone())?.now ?? null;
+
 /** A view of so many tiles or fewer shows every airport: from about zoom 6 on. */
 const ALL_WITHIN = 4;
 

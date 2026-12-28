@@ -60,8 +60,10 @@ export class Run {
     private readonly files: Map<string, { file: FileHandle; starts: Uint32Array }>,
   ) {}
 
-  static async open(folder: string): Promise<Run> {
-    const info = JSON.parse(await readFile(path.join(folder, "run.json"), "utf8")) as RunInfo;
+  /** `drives`: with the fields only a drive needs, where the run has them. */
+  static async open(folder: string, drives = false): Promise<Run> {
+    const all = JSON.parse(await readFile(path.join(folder, "run.json"), "utf8")) as RunInfo;
+    const info = drives ? all : { ...all, fields: all.fields.filter((f) => !f.drive) };
     const squares = keptSquares().length;
     const files = new Map<string, { file: FileHandle; starts: Uint32Array }>();
     for (const { id } of info.fields) {
@@ -104,7 +106,8 @@ export class Run {
     return out;
   }
 
-  private async square(id: string, k: number, steps: number): Promise<Int16Array> {
+  /** One square of a field: `POINTS` points, `steps` values each. */
+  async square(id: string, k: number, steps: number): Promise<Int16Array> {
     const { file, starts } = this.files.get(id)!;
     const size = starts[k + 1]! - starts[k]!;
     const b = new Uint8Array(size);
