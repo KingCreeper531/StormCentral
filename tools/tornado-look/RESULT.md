@@ -141,7 +141,7 @@ Counted once on 2026-12-28 at 20:43 UTC on the 104 days of 2026 in block 1 of `.
 - **All days with the new ProbSevere together:** 3 of 118 right marks weakened (the 33 of before and these 85).
 - **What stays:** 94 of 100 strong triangles would still be wrong. The rule makes the marker quieter, not good.
 
-Whether it is built isn't decided here.
+**It may be built,** decided by the parent session on 2026-12-28, 20:57 UTC: as "smaller and lighter, never hidden", with the words that say why. What a builder needs, with a reference program and ten made-up cases: [`tvs-rule-app/`](tvs-rule-app/README.md).
 
 ### What the files are like
 - **Size:** 181 kB in the middle and 488 kB at the 90% mark from September to December 2026; 358 and 770 kB from April to August, at most 1.6 MB. About 0.3 GB a day in the storm season.
