@@ -129,9 +129,9 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   const rotations = useRotations(data, calm, arrows);
   const { onSelect, measuring } = props;
   // A tap is answered from the picture itself: the map may be a while, and hears nothing of what came before it.
-  const onTap = (spot: Spot) => {
+  const onTap = (spot: Spot, heard: boolean) => {
     const on = made?.map ?? camera;
-    if (over || !on || measuring || (made && answersItself(made.map, spot))) return;
+    if (!on || measuring || (made && (!mapAlive(made.map) || (heard && answersItself(made.map, spot))))) return;
     const cell = pressedRotation({ detections: rotations, marks, place: loc }, on, spot);
     if (cell) return onSelect("cell", cell);
     const { drawn, map: alerts, all } = data.alerts;
@@ -190,7 +190,7 @@ function useEarlyLand(data: RadarData, wanted: boolean): { ground: string; dress
   useEffect(() => {
     if (!wanted) return;
     const stop = new AbortController();
-    const coming = own ? loadOwnMap().then((m) => (m.startOwnMap(), m.ownStyle({ look: id, lang, origin: window.location.origin }))) : loadStyle(basemapUrl(id, MAPTILER_KEY), stop.signal);
+    const coming = own ? loadOwnMap().then((m) => (m.startOwnMap(() => useMapStyleStore.getState().style.buildings3d), m.ownStyle({ look: id, lang, origin: window.location.origin }))) : loadStyle(basemapUrl(id, MAPTILER_KEY), stop.signal);
     coming.then(
       (style) => !stop.signal.aborted && setRaw({ id, style }),
       () => {}, // the map asks again, and has its own ways when that fails

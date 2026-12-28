@@ -11,7 +11,7 @@ const HOUR = 3_600_000;
 const stretch = (from: number, warned: StretchAlert[] = []): Stretch => ({ from, to: from + 1800, fromKm: from / 40, toKm: from / 40 + 45, start: "Norman, OK", end: "Moore, OK", zone: "America/Chicago", kinds: [], iceNearby: false, low: 20, high: 24, warned });
 const calm: Trip = {
   leave: NOW, seconds: 3600, km: 90, roads: ["I 35"], off: [0, 0], around: [], unchecked: [], zones: ["America/Chicago", "America/Chicago"], stretches: [stretch(0), stretch(1800)], worst: null, cold: false, thunderUnknown: false, run: NOW - 3 * HOUR,
-  warnings: [], now: [], over: [], reported: [], incomplete: false, abroad: [], checked: NOW, age: 0, times: Array.from({ length: 13 }, (_, i) => ({ leave: NOW + i * HOUR, score: i ? 0 : 12, warned: false })), better: 1,
+  warnings: [], now: [], over: [], reported: [], flooding: null, incomplete: false, abroad: [], checked: NOW, age: 0, times: Array.from({ length: 13 }, (_, i) => ({ leave: NOW + i * HOUR, score: i ? 0 : 12, warned: false })), better: 1,
 };
 const warning = (event: string, act: boolean): TripWarning => ({ event, tags: [], act, ends: NOW + HOUR, zone: "America/Chicago", parts: [{ from: 45, to: 90 }] });
 const on = (event: string, act: boolean, then = true): StretchAlert => ({ event, act, then, whole: true });
@@ -97,5 +97,14 @@ describe("the weather along a drive", () => {
     expect(html).toMatch(/Freezing rain at Norman, right now/);
     expect(html).toMatch(/Freezing rain is reported on the way right now/);
     for (const calmWords of [/The forecast has no ice/, BETTER, GO, /No rain, snow or ice/]) expect(html).not.toMatch(calmWords);
+  });
+
+  it("names roads that go under water below a flash flood warning, and never as if they were all", () => {
+    const road = { road: "FM 485", creek: "Elm Creek", rate: 3, km: 32.2 };
+    const html = draw({ now: [warning("Flash Flood Warning", true)], flooding: { roads: [road], more: false }, better: null });
+    expect(html).toMatch(/Goes under water in some floods: FM 485 at Elm Creek/);
+    expect(html).toMatch(/Only some of the roads that flood are known/);
+    expect(draw({ now: [warning("Flash Flood Warning", true)], flooding: { roads: [], more: false }, better: null })).toMatch(/Any road under a flash flood warning can go under water\. Turn around/);
+    expect(draw({})).not.toMatch(/under water/);
   });
 });

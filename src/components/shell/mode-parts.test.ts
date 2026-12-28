@@ -5,7 +5,8 @@ const mapCode = vi.hoisted(() => {
   let came = () => {};
   return { asked: 0, promise: new Promise<void>((ok) => (came = ok)), came: () => came() };
 });
-vi.mock("../radar/radar-map-code", () => ({ radarMap: () => (mapCode.asked++, Promise.resolve(null)), radarMapCame: mapCode.promise, radarMapFile: () => Promise.resolve(null) }));
+vi.mock("../radar/radar-map-came", () => ({ radarMapCame: mapCode.promise }));
+vi.mock("../modes/severe-mode-file", () => ({ start: () => null, radarMap: () => (mapCode.asked++, Promise.resolve(null)), radarMapFile: () => (mapCode.asked++, Promise.resolve(null)) }));
 
 describe("the other modes' code", () => {
   afterEach(() => void vi.restoreAllMocks());
@@ -78,7 +79,7 @@ describe("the radar's page when the app opens", () => {
     vi.resetModules();
     const page = () => null;
     const start = vi.fn(() => page);
-    vi.doMock("../modes/severe-mode-file", () => ({ start }));
+    vi.doMock("../modes/severe-mode-file", () => ({ start, radarMapFile: () => Promise.resolve(null) }));
     vi.stubGlobal("window", { location: { search }, localStorage: { getItem: () => null }, addEventListener: () => {} });
     vi.stubGlobal("navigator", { language: "en", languages: ["en"] });
     vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));

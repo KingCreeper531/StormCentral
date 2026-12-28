@@ -378,6 +378,15 @@ jobs:
           # Being tried on one phone first: builds that aren't published show the setting that has our server wake the phone.
           FAST_WARNINGS: ${{ needs.check.outputs.publish != 'true' }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/storm-central-android-test
+          key: android-runner-${{ hashFiles('scripts/runner-engine/check.sh') }}
+      # As it is in the APK: one that doesn't start is never published.
+      - name: The background runner starts
+        run: |
+          unzip -p android/app/build/outputs/apk/release/app-release.apk assets/public/runners/background.js > "$RUNNER_TEMP/runner.js"
+          bash scripts/runner-engine/check.sh "$RUNNER_TEMP/runner.js"
       - name: Name APK
         env:
           VERSION: ${{ needs.check.outputs.version }}

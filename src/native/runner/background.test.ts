@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { buildSync } from "esbuild";
 import { describe, expect, it } from "vitest";
@@ -35,6 +36,11 @@ function start(kv: Map<string, string>, features: (url: string) => object[] | un
 }
 
 describe("the Android background runner", () => {
+  it("ends by clearing the error its engine makes up while reading it", () => {
+    // Only the plugin's own engine does that: scripts/runner-engine/check.sh runs it, on GitHub.
+    expect(readFileSync("scripts/build-runner.mjs", "utf8")).toContain("appendFileSync(file, CLEARS);");
+  });
+
   it.each([...stories.real, ...stories.made] as unknown as Story[])("starts and checks warnings: $name", async ({ messages, checks, called = {}, level = "warnings", noted }) => {
     let now = 0;
     let listed: Record<string, string[]> = {};

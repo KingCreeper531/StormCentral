@@ -84,7 +84,7 @@ export function interpolate(a: LatLon, b: LatLon, f: number): LatLon {
 }
 
 /** Distance (km) from p to the nearest point of the segment a–b. */
-function distanceToSegmentKm(p: LatLon, a: LatLon, b: LatLon): number {
+export function distanceToSegmentKm(p: LatLon, a: LatLon, b: LatLon): number {
   // The nearest point is found on a flat map centred on p, then measured properly.
   const k = Math.cos(toRad(p.lat));
   const ax = (nearLon(a.lon, p.lon) - p.lon) * k;

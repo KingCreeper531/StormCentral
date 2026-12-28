@@ -5,261 +5,579 @@ roads that cars may use, cuts them at junctions, fills in missing speeds with th
 state, as many junctions around) and leaves flat arrays in ./flat for pack.mjs. About 7 minutes on 4 cores; 3 GB of disk.
 Needs pyarrow, numpy, shapely and pyshp. State outlines, on land and with their waters: Census Bureau.
 """
-import glob,json,os,pickle,re,subprocess,sys,time,urllib.request,resource,collections as C
+
+import collections
+import glob
+import json
+import os
+import pickle
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
-import numpy as np,pyarrow as pa,pyarrow.compute as pc,pyarrow.fs as fs,pyarrow.parquet as pq,shapefile,shapely
+
+import numpy as np
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.fs as fs
+import pyarrow.parquet as pq
+import shapefile
+import shapely
 from shapely.geometry import shape
-HOST="https://overturemaps-us-west-2.s3.amazonaws.com/"
-def FS(): return fs.S3FileSystem(anonymous=True,region="us-west-2",**({"proxy_options":os.environ["HTTPS_PROXY"]} if os.environ.get("HTTPS_PROXY") else {}),**({"tls_ca_file_path":os.environ["SSL_CERT_FILE"]} if os.environ.get("SSL_CERT_FILE") else {}))
-def listed(q): return urllib.request.urlopen(HOST+"?list-type=2&max-keys=1000&"+q,timeout=60).read().decode()
+
+BUCKET = "overturemaps-us-west-2"
+HOST = f"https://{BUCKET}.s3.amazonaws.com/"
+WEST, SOUTH, EAST, NORTH = -125, 24.3, -66.8, 49.5
+CENSUS = "https://www2.census.gov/geo/tiger/"
+LAND = "cb_2025_us_state_5m"
+WATERS = "tl_2025_us_state"
+OUTSIDE = ("AK", "HI", "PR", "VI", "GU", "MP", "AS")
+
+READ = ["motorway", "trunk", "primary", "secondary", "tertiary"]
+KEPT = READ[:4]
+CLASS = {name: i for i, name in enumerate(READ)}
+MPH = 1.609344
+
+# How sure it is that a road marked as under construction is there: `opened` decides about the two in the middle.
+SURE, NUMBERED, RAMP, UNBUILT = range(4)
+PIECE = np.dtype(
+    [
+        ("a", "u8"),  # the connectors at its two ends
+        ("b", "u8"),
+        ("l", "f4"),  # metres
+        ("cl", "u1"),
+        ("link", "u1"),
+        ("vf", "f4"),  # km/h there and back: 0 not known, -1 not that way
+        ("vb", "f4"),
+        ("j", "u2"),  # connectors passed, with the one at its end
+        ("rk", "u1"),  # what kind of number the road has: 0 an Interstate's, 9 none
+        ("doubt", "u1"),
+    ]
+)
+
+
+# ── 1. Which parts of the release touch the 48 states ────────────────────────────
+
+
+def storage() -> fs.S3FileSystem:
+    more = {}
+    if os.environ.get("HTTPS_PROXY"):
+        more["proxy_options"] = os.environ["HTTPS_PROXY"]
+    if os.environ.get("SSL_CERT_FILE"):
+        more["tls_ca_file_path"] = os.environ["SSL_CERT_FILE"]
+    return fs.S3FileSystem(anonymous=True, region="us-west-2", **more)
+
+
+def listed(query: str) -> str:
+    return urllib.request.urlopen(f"{HOST}?list-type=2&max-keys=1000&{query}", timeout=60).read().decode()
+
+
 def index():
-    release=sorted(set(re.findall(r"release/([^/<]+)/",listed("prefix=release/&delimiter=/"))))[-1]
-    os.makedirs("flat",exist_ok=True);json.dump({"release":release},open("flat/release.json","w"));print("release",release)
-    keys=re.findall("<Key>([^<]*parquet)<",listed(f"prefix=release/{release}/theme=transportation/type=segment/"));assert len(keys)>50
-    B="overturemaps-us-west-2/";F=FS();t=time.time()
-    def m(k):
-        p=pq.ParquetFile(F.open_input_file(B+k));md=p.metadata;out=[]
-        idx={md.schema.column(i).path:i for i in range(md.num_columns)}
-        for g in range(md.num_row_groups):
-            rg=md.row_group(g);st=lambda c:rg.column(idx[c]).statistics
-            a=[st("bbox.xmin").min,st("bbox.ymin").min,st("bbox.xmax").max,st("bbox.ymax").max]
-            by={}
-            for i in range(md.num_columns):
-                c=rg.column(i);r=c.path_in_schema.split(".")[0];by[r]=by.get(r,0)+c.total_compressed_size
-            out.append((k,g,a,rg.num_rows,by))
+    release = sorted(set(re.findall(r"release/([^/<]+)/", listed("prefix=release/&delimiter=/"))))[-1]
+    os.makedirs("flat", exist_ok=True)
+    with open("flat/release.json", "w") as f:
+        json.dump({"release": release}, f)
+    print("release", release)
+    keys = re.findall("<Key>([^<]*parquet)<", listed(f"prefix=release/{release}/theme=transportation/type=segment/"))
+    assert len(keys) > 50, "the release's list of files looks different"
+    store = storage()
+
+    def groups(key: str) -> list[tuple[str, int]]:
+        meta = pq.ParquetFile(store.open_input_file(f"{BUCKET}/{key}")).metadata
+        column = {meta.schema.column(i).path: i for i in range(meta.num_columns)}
+        out = []
+        for g in range(meta.num_row_groups):
+            row_group = meta.row_group(g)
+            of = lambda name: row_group.column(column[f"bbox.{name}"]).statistics
+            if of("xmin").min < EAST and of("xmax").max > WEST and of("ymin").min < NORTH and of("ymax").max > SOUTH:
+                out.append((key, g))
         return out
-    with ThreadPoolExecutor(16) as e: r=[x for y in e.map(m,keys) for x in y]
-    us=[x for x in r if x[2][0]<-66.8 and x[2][2]>-125 and x[2][1]<49.5 and x[2][3]>24.3]
-    pickle.dump(us,open("rg.pkl","wb"));tot={}
-    for x in us:
-        for k,v in x[4].items(): tot[k]=tot.get(k,0)+v
-    print(len(r),len(us),sum(x[3] for x in us),{k:round(v/1e6) for k,v in tot.items()},time.time()-t)
+
+    with ThreadPoolExecutor(16) as pool:
+        wanted = [x for some in pool.map(groups, keys) for x in some]
+    with open("groups.json", "w") as f:
+        json.dump(wanted, f)
+    print(len(keys), "files,", len(wanted), "row groups touch the 48 states")
+
+
+# ── 2. Their roads ───────────────────────────────────────────────────────────────
+
+COLUMNS = ["id", "class", "subclass", "connectors", "road_flags", "access_restrictions", "speed_limits", "routes", "geometry", "prohibited_transitions", "bbox"]
+GROUPS_AT_ONCE = 16
+TRIES = 4
+
 
 def get():
-    us=pickle.load(open("rg.pkl","rb"));by={}
-    for k,g,*_ in us: by.setdefault(k,[]).append(g)
-    B="overturemaps-us-west-2/";os.makedirs("raw",exist_ok=True)
-    C=["id","class","subclass","connectors","road_flags","access_restrictions","speed_limits","routes","geometry","prohibited_transitions","bbox"]
-    W=pa.array(["motorway","trunk","primary","secondary","tertiary"])
-    chunks=[(k,gs[i:i+16]) for k,gs in by.items() for i in range(0,len(gs),16)]
-    F=FS();t=time.time();n=[0,0]
-    def one(j):
-        k,gs=j;o=f"raw/{k[-40:].split('-')[0]}_{os.path.basename(k)[:10]}_{gs[0]}.arrow"
-        if os.path.exists(o): n[0]+=1;return
-        for a in range(4):
-            try:
-                p=pq.ParquetFile(F.open_input_file(B+k),pre_buffer=True);ts=[]
-                for g in gs:
-                    x=p.read_row_group(g,columns=C,use_threads=False);ts.append(x.filter(pc.is_in(x["class"],W)))
-                x=pa.concat_tables(ts);break
-            except Exception as e:
-                if a==3: raise
-                time.sleep(2)
-        with pa.OSFile(o+".t","wb") as f, pa.ipc.new_file(f,x.schema,options=pa.ipc.IpcWriteOptions(compression="zstd")) as w: w.write_table(x)
-        os.rename(o+".t",o);n[0]+=1;n[1]+=len(x)
-        if n[0]%20==0: print(n,len(chunks),round(time.time()-t),flush=True)
-    with ThreadPoolExecutor(8) as e: list(e.map(one,chunks))
-    print("done",n,round(time.time()-t),resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6)
+    by_file = collections.defaultdict(list)
+    with open("groups.json") as f:
+        for key, group in json.load(f):
+            by_file[key].append(group)
+    os.makedirs("raw", exist_ok=True)
+    jobs = [(key, groups[i : i + GROUPS_AT_ONCE]) for key, groups in by_file.items() for i in range(0, len(groups), GROUPS_AT_ONCE)]
+    store = storage()
 
-CL={"motorway":0,"trunk":1,"primary":2,"secondary":3,"tertiary":4}
-CAR={"motor_vehicle","car","vehicle"}
-def h64(s): return int(s.replace("-","")[:16],16)
-def lens(c):
-    la=np.radians(c[:,1]);dx=np.diff(np.radians(c[:,0]))*np.cos((la[1:]+la[:-1])/2);return 6371008.8*np.hypot(dx,np.diff(la))
-def cover(b): return 1.0 if not b else b[1]-b[0]
-def works(r): return any("is_under_construction" in x["values"] for x in r["road_flags"] or [])
-def trucks(r): return any("hgv" in ((a["when"] or {}).get("mode") or ()) and a["access_type"]=="designated" for a in r["access_restrictions"] or [])
-def turnlane(r):
-    """Whether a "denied" without any reason is only the lane in the middle for turning left, which the map data puts down
-    to the whole road: US 50, CA 99 and US 69 were cut by that. So it is on a highway for both directions with a number,
-    speed limits or trucks. Not on one of two carriageways: that's how the Key Bridge is marked, and lanes for one half of the day."""
-    return r["class"] in("trunk","primary") and not works(r) and ref(r) is not None and (trucks(r) or bool(r["speed_limits"])) and not any(a["access_type"]=="denied" and (a["when"] or {}).get("heading") for a in r["access_restrictions"])
-def rules(r):
-    f=b=True;season="";ov=False;lane=None
-    for a in r["access_restrictions"] or []:
-        w=a["when"] or {};m=w.get("mode")
-        if a["access_type"]=="denied" and not any(w.values()):
-            if lane is None: lane=turnlane(r)
-            if lane: continue
-        car=m is None or bool(CAR&set(m))
-        if not car or w.get("vehicle") or cover(a["between"])<.3: continue
-        h=w.get("heading")
-        if a["access_type"]=="denied":
-            if w.get("using") or w.get("recognized"): continue
-            if w.get("during"):
-                if h is None: season=w["during"]
+    def read(key: str, groups: list[int]) -> pa.Table:
+        file = pq.ParquetFile(store.open_input_file(f"{BUCKET}/{key}"), pre_buffer=True)
+        parts = []
+        for g in groups:
+            part = file.read_row_group(g, columns=COLUMNS, use_threads=False)
+            parts.append(part.filter(pc.is_in(part["class"], pa.array(READ))))
+        return pa.concat_tables(parts)
+
+    def one(job) -> int:
+        key, groups = job
+        out = f"raw/{key[-40:].split('-')[0]}_{os.path.basename(key)[:10]}_{groups[0]}.arrow"
+        if os.path.exists(out):
+            return 0
+        for tried in range(1, TRIES + 1):
+            try:
+                table = read(key, groups)
+                break
+            except Exception:
+                if tried == TRIES:
+                    raise
+                time.sleep(2)
+        with pa.OSFile(f"{out}.t", "wb") as f, pa.ipc.new_file(f, table.schema, options=pa.ipc.IpcWriteOptions(compression="zstd")) as writer:
+            writer.write_table(table)
+        os.rename(f"{out}.t", out)
+        return len(table)
+
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(one, jobs))
+    print(len(jobs), "files,", sum(got), "roads")
+
+
+# ── 3. Cut at junctions, with what cars may do on them ───────────────────────────
+
+CAR = {"motor_vehicle", "car", "vehicle"}
+# Routes beside a road's own: signs for sightseers and planners.
+OTHER_ROUTES = ("Historic", "Business", "Scenic", "auto_trail", "NHS", "ADHS", "NHT", "bicycle", "BYPASSX")
+# A rule for less of a segment than this isn't the road's.
+MOST_OF_IT = 0.3
+
+
+def number_of(connector: str) -> int:
+    return int(connector.replace("-", "")[:16], 16)
+
+
+def lengths(line: np.ndarray) -> np.ndarray:
+    """From corner to corner, in metres."""
+    lat = np.radians(line[:, 1])
+    dx = np.diff(np.radians(line[:, 0])) * np.cos((lat[1:] + lat[:-1]) / 2)
+    return 6371008.8 * np.hypot(dx, np.diff(lat))
+
+
+def share(between) -> float:
+    return 1.0 if not between else between[1] - between[0]
+
+
+def restrictions(road) -> list:
+    return road["access_restrictions"] or []
+
+
+def under_construction(road) -> bool:
+    return any("is_under_construction" in flag["values"] for flag in road["road_flags"] or [])
+
+
+def abandoned(road) -> bool:
+    return any("is_abandoned" in flag["values"] for flag in road["road_flags"] or [])
+
+
+def for_trucks(road) -> bool:
+    return any(a["access_type"] == "designated" and "hgv" in ((a["when"] or {}).get("mode") or ()) for a in restrictions(road))
+
+
+def turning_lane(road) -> bool:
+    """Whether a "denied" without any reason is only the lane in the middle for turning left, which the map data seems to
+    put down to the whole road: US 50, CA 99 and US 69 were cut by that. So it is on a highway for both directions with a
+    number, speed limits or trucks. Not on one of two carriageways: that's how the Key Bridge is marked, and lanes for one
+    half of the day."""
+    if road["class"] not in ("trunk", "primary") or under_construction(road) or route(road) is None:
+        return False
+    if any(a["access_type"] == "denied" and (a["when"] or {}).get("heading") for a in restrictions(road)):
+        return False
+    return for_trucks(road) or bool(road["speed_limits"])
+
+
+def allowed(road) -> tuple[bool, bool, str, bool]:
+    """Whether cars may drive it there and back, when it's closed by the season, and whether it would count as closed if it weren't for `turning_lane`."""
+    there = back = True
+    season = ""
+    signed = False
+    lane = None
+    ignored = False
+    for a in restrictions(road):
+        when = a["when"] or {}
+        modes = when.get("mode")
+        kind = a["access_type"]
+        if kind == "denied" and not any(when.values()):
+            if lane is None:
+                lane = turning_lane(road)
+            if lane:
+                ignored = ignored or share(a["between"]) >= MOST_OF_IT
                 continue
-            if h!="backward": f=False
-            if h!="forward": b=False
-        elif a["access_type"] in("allowed","designated") and m and not w.get("using") and not w.get("recognized") and not w.get("during"):
-            ov=True
-    return f,b,season,ov
-def speed(r):
-    s=[0.,0.];n=[0.,0.]
-    for x in r["speed_limits"] or []:
-        w=x["when"] or {};v=x["max_speed"]
-        if not v or w.get("vehicle") or w.get("during") or w.get("using") or (w.get("mode") and not CAR&set(w["mode"])): continue
-        k=v["value"]*(1.609344 if v["unit"]=="mph" else 1);c=cover(x["between"]);h=w.get("heading")
-        for d,o in((0,"backward"),(1,"forward")):
-            if h!=o: s[d]+=c/k;n[d]+=c
-    return [n[d]/s[d] if n[d]>.3 else 0. for d in(0,1)]
-SKIP=("Historic","Business","Scenic","auto_trail","NHS","ADHS","NHT","bicycle","BYPASSX")
-def ref(r):
-    best=None
-    for x in r["routes"] or []:
-        n=x["network"] or "";q=x["ref"]
-        if not q or not n.startswith("US:") or any(k in n for k in SKIP): continue
-        p=n.split(":");rank=0 if p[1]=="I" and len(p)==2 else 1 if p[1]=="US" else 2 if len(p)==2 else 3 if len(p)==3 and p[2] in("FM","RM","Loop","Spur","primary","secondary") else 4
-        k=(rank,len(q),(p[1]+" "+q))
-        if best is None or k<best: best=k
-    return best
-def load(f): return pa.ipc.open_file(f).read_all()
-def p1(f):
-    t=load(f);t=t.filter(pc.is_in(t["class"],pa.array(["motorway","trunk","primary","secondary","tertiary"][:N])))
-    x=pc.list_flatten(t["connectors"]).combine_chunks();ids=x.field("connector_id").to_pylist()
-    ends=pc.list_value_length(t["connectors"]).to_numpy()
-    return np.fromiter((h64(i) for i in ids),np.uint64,len(ids)),(len(t),)
-def p2(f):
-    sh=np.load("shared.npy",mmap_mode="r")
-    t=load(f);t=t.filter(pc.is_in(t["class"],pa.array(["motorway","trunk","primary","secondary","tertiary"][:N])))
-    A=[];G=[];rf=[];ss=[]
-    for r in t.to_pylist():
-        cl=CL[r["class"]];fw,bw,season,ov=rules(r)
-        if ov and not(fw or bw): fw=bw=True
-        if not(fw or bw): continue
-        if any("is_abandoned" in x["values"] for x in r["road_flags"] or []): continue
-        g=r["geometry"]
-        c=np.frombuffer(g,"<f8",offset=9).reshape(-1,2) if g[0]==1 and g[1]==2 else None
-        if c is None: continue
-        L=lens(c);cum=np.concatenate([[0],np.cumsum(L)]);tot=cum[-1]
-        if tot<=0: continue
-        cs=r["connectors"];hs=np.array([h64(x["connector_id"]) for x in cs],np.uint64);at=np.array([x["at"] for x in cs])*tot
-        i=np.searchsorted(sh,hs);keep=(i<len(sh))&(sh[np.minimum(i,len(sh)-1)]==hs);keep[0]=keep[-1]=True
-        ks=np.nonzero(keep)[0];v=speed(r);rr=ref(r);link=r["subclass"]=="link"
-        # Under construction is what the data says of a road that isn't there yet and of I 35 while it gets a new lane.
-        # Trucks are only sent over what's there; of the rest `opened` decides.
-        doubt=0 if not works(r) or (rr and trucks(r)) else 2 if link else 1 if rr else 3
-        if doubt==3: continue
-        for a,b in zip(ks[:-1],ks[1:]):
-            l=at[b]-at[a]
-            if l<=0 or hs[a]==hs[b]: 
-                if hs[a]==hs[b] : continue
-                l=max(l,.1)
-            m=(cum>at[a]+.01)&(cum<at[b]-.01)
-            P=lambda d:[np.interp(d,cum,c[:,0]),np.interp(d,cum,c[:,1])]
-            q=np.vstack([P(at[a]),c[m],P(at[b])])
-            A.append((hs[a],hs[b],l,cl,link,v[0] if fw else -1,v[1] if bw else -1,b-a,rr[0] if rr else 9,doubt));G.append(q.astype(np.float32));rf.append(rr[2] if rr else "");ss.append(season)
-    if not A: return
-    D=np.array(A,dtype=[("a","u8"),("b","u8"),("l","f4"),("cl","u1"),("link","u1"),("vf","f4"),("vb","f4"),("j","u2"),("rk","u1"),("q","u1")])
-    o="ext/"+os.path.basename(f)[:-6];np.save(o+".npy",D);np.save(o+".n.npy",np.array([len(g) for g in G],np.uint32));np.save(o+".g.npy",np.concatenate(G));pickle.dump((rf,ss),open(o+".pkl","wb"))
-    return len(A)
-N=4
+        if not (modes is None or CAR & set(modes)) or when.get("vehicle") or share(a["between"]) < MOST_OF_IT:
+            continue
+        if kind == "denied":
+            if when.get("using") or when.get("recognized"):
+                continue
+            heading = when.get("heading")
+            if when.get("during"):
+                if heading is None:
+                    season = when["during"]
+                continue
+            if heading != "backward":
+                there = False
+            if heading != "forward":
+                back = False
+        elif kind in ("allowed", "designated") and modes and not any(when.get(k) for k in ("using", "recognized", "during")):
+            signed = True
+    if signed and not (there or back):
+        there = back = True
+    return there, back, season, ignored
+
+
+def speeds(road) -> list[float]:
+    """The posted speed there and back (km/h), 0 where it isn't known."""
+    hours = [0.0, 0.0]
+    known = [0.0, 0.0]
+    for limit in road["speed_limits"] or []:
+        when = limit["when"] or {}
+        most = limit["max_speed"]
+        modes = when.get("mode")
+        if not most or any(when.get(k) for k in ("vehicle", "during", "using")) or (modes and not CAR & set(modes)):
+            continue
+        kmh = most["value"] * (MPH if most["unit"] == "mph" else 1)
+        part = share(limit["between"])
+        for way, other in ((0, "backward"), (1, "forward")):
+            if when.get("heading") != other:
+                hours[way] += part / kmh
+                known[way] += part
+    return [known[way] / hours[way] if known[way] > MOST_OF_IT else 0.0 for way in (0, 1)]
+
+
+def route(road) -> tuple[int, str] | None:
+    """The road's number, "US 50", with its rank: an Interstate's first, then a US highway's, a state's and a county's."""
+    best = None
+    for r in road["routes"] or []:
+        network = r["network"] or ""
+        ref = r["ref"]
+        if not ref or not network.startswith("US:") or any(other in network for other in OTHER_ROUTES):
+            continue
+        parts = network.split(":")
+        if parts[1] == "I" and len(parts) == 2:
+            rank = 0
+        elif parts[1] == "US":
+            rank = 1
+        elif len(parts) == 2:
+            rank = 2
+        elif len(parts) == 3 and parts[2] in ("FM", "RM", "Loop", "Spur", "primary", "secondary"):
+            rank = 3
+        else:
+            rank = 4
+        key = (rank, len(ref), f"{parts[1]} {ref}")
+        if best is None or key < best:
+            best = key
+    return best and (best[0], best[2])
+
+
+def doubt(road) -> int:
+    """Under construction is what the data says of a road that isn't there yet and of I 35 while it gets a new lane.
+    Trucks are only sent over what's there."""
+    number = route(road)
+    if not under_construction(road) or (number and for_trucks(road)):
+        return SURE
+    if road["subclass"] == "link":
+        return RAMP
+    return NUMBERED if number else UNBUILT
+
+
+def corners_of(road) -> np.ndarray | None:
+    wkb = road["geometry"]
+    is_line = wkb[0] == 1 and wkb[1] == 2
+    return np.frombuffer(wkb, "<f8", offset=9).reshape(-1, 2) if is_line else None
+
+
+def kept_roads(file: str) -> pa.Table:
+    table = pa.ipc.open_file(file).read_all()
+    return table.filter(pc.is_in(table["class"], pa.array(KEPT)))
+
+
+def connectors_in(file: str) -> np.ndarray:
+    connectors = pc.list_flatten(kept_roads(file)["connectors"]).combine_chunks()
+    names = connectors.field("connector_id").to_pylist()
+    return np.fromiter((number_of(name) for name in names), np.uint64, len(names))
+
+
+def cut(file: str) -> tuple[int, collections.Counter]:
+    """Writes a file's pieces: each road cut where another one of ours joins it. Says how many, and the kilometres `turning_lane` opened, by road and place."""
+    shared = np.load("shared.npy", mmap_mode="r")
+    pieces, lines, numbers, seasons = [], [], [], []
+    lanes = collections.Counter()
+    for road in kept_roads(file).to_pylist():
+        there, back, season, ignored = allowed(road)
+        sure = doubt(road)
+        line = corners_of(road)
+        if not (there or back) or abandoned(road) or sure == UNBUILT or line is None:
+            continue
+        so_far = np.concatenate([[0], np.cumsum(lengths(line))])
+        total = so_far[-1]
+        if total <= 0:
+            continue
+        ids = np.array([number_of(c["connector_id"]) for c in road["connectors"]], np.uint64)
+        at = np.array([c["at"] for c in road["connectors"]]) * total
+        i = np.searchsorted(shared, ids)
+        junction = (i < len(shared)) & (shared[np.minimum(i, len(shared) - 1)] == ids)
+        junction[0] = junction[-1] = True
+        cuts = np.nonzero(junction)[0]
+        speed = speeds(road)
+        rank, number = route(road) or (9, "")
+        if ignored:
+            lon, lat = line[len(line) // 2]
+            lanes[f"{number} near {lat:.0f}, {lon:.0f}"] += total / 1000
+
+        def point(metres):
+            return [np.interp(metres, so_far, line[:, 0]), np.interp(metres, so_far, line[:, 1])]
+
+        for a, b in zip(cuts[:-1], cuts[1:]):
+            if ids[a] == ids[b]:
+                continue
+            length = at[b] - at[a]
+            if length <= 0:
+                length = max(length, 0.1)
+            between = (so_far > at[a] + 0.01) & (so_far < at[b] - 0.01)
+            corners = np.vstack([point(at[a]), line[between], point(at[b])])
+            pieces.append((ids[a], ids[b], length, CLASS[road["class"]], road["subclass"] == "link", speed[0] if there else -1, speed[1] if back else -1, b - a, rank, sure))
+            lines.append(corners.astype(np.float32))
+            numbers.append(number)
+            seasons.append(season)
+    if not pieces:
+        return 0, lanes
+    out = "ext/" + os.path.basename(file).removesuffix(".arrow")
+    np.savez(f"{out}.npz", pieces=np.array(pieces, PIECE), corners=np.array([len(x) for x in lines], np.uint32), lines=np.concatenate(lines))
+    with open(f"{out}.pkl", "wb") as f:
+        pickle.dump((numbers, seasons), f)
+    return len(pieces), lanes
+
+
 def extract():
-    os.makedirs("ext",exist_ok=True);[os.remove("ext/"+x) for x in os.listdir("ext")]
-    t0=time.time();fs_=sorted(glob.glob("raw/*.arrow"))
-    with Pool(4) as p:
-        R=p.map(p1,fs_,chunksize=1);al=np.concatenate([r[0] for r in R]);u,n=np.unique(al,return_counts=True);np.save("shared.npy",u[n>1]);print("segments",sum(r[1][0] for r in R),"connectors",len(u),"shared",(n>1).sum(),round(time.time()-t0),flush=True)
-        k=p.map(p2,fs_,chunksize=1)
-    print("edges",sum(x or 0 for x in k),round(time.time()-t0))
+    os.makedirs("ext", exist_ok=True)
+    for old in os.listdir("ext"):
+        os.remove(f"ext/{old}")
+    files = sorted(glob.glob("raw/*.arrow"))
+    with Pool(4) as pool:
+        connectors, times = np.unique(np.concatenate(pool.map(connectors_in, files, chunksize=1)), return_counts=True)
+        np.save("shared.npy", connectors[times > 1])
+        print(len(connectors), "connectors,", (times > 1).sum(), "junctions")
+        done = pool.map(cut, files, chunksize=1)
+    print(sum(pieces for pieces, _ in done), "pieces")
+    # To be read: a highway really closed by a slide could be among them, where a mapper wrote no reason.
+    lanes = sum((lanes for _, lanes in done), collections.Counter())
+    print(f"marked closed without a reason, taken for a turning lane: {sum(lanes.values()):.0f} km;", ", ".join(f"{name} ({km:.1f})" for name, km in lanes.most_common()))
+
+
+# ── 4. All in one, and which state each is in ────────────────────────────────────
+
+
+def census(path: str, name: str) -> dict:
+    urllib.request.urlretrieve(f"{CENSUS}{path}{name}.zip", f"{name}.zip")
+    with zipfile.ZipFile(f"{name}.zip") as z:
+        z.extractall("states")
+    file = shapefile.Reader(f"states/{name}")
+    return {r["STUSPS"]: shape(s.__geo_interface__) for r, s in zip(file.records(), file.shapes()) if r["STUSPS"] not in OUTSIDE}
+
 
 def join():
-    urllib.request.urlretrieve('https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_5m.zip','nation.zip');subprocess.run(['unzip','-qo','nation.zip','-d','nat'],check=True)
-    # The states with their waters: by the coast alone every bridge that goes more than 3 km from land was left out, and with it the road to Key West.
-    urllib.request.urlretrieve('https://www2.census.gov/geo/tiger/TIGER2025/STATE/tl_2025_us_state.zip','waters.zip');subprocess.run(['unzip','-qo','waters.zip','-d','nat'],check=True)
-    t0=time.time()
-    D=[];N=[];G=[];rf=[];ss=[]
-    for f in sorted(glob.glob("ext/*.npy")):
-        if f.count(".")>1: continue
-        b=f[:-4];D.append(np.load(f));N.append(np.load(b+".n.npy"));G.append(np.load(b+".g.npy"));r,s=pickle.load(open(b+".pkl","rb"));rf+=r;ss+=s
-    D=np.concatenate(D);N=np.concatenate(N);G=np.concatenate(G);rf=np.array(rf,object);ss=np.array(ss,object);off=np.concatenate([[0],np.cumsum(N.astype(np.int64))])
-    print("pieces",len(D),round(time.time()-t0))
-    S=shapefile.Reader("nat/cb_2025_us_state_5m");st=[(r["STUSPS"],shape(s.__geo_interface__)) for r,s in zip(S.records(),S.shapes()) if r["STUSPS"] not in("AK","HI","PR","VI","GU","MP","AS")]
-    W=shapefile.Reader("nat/tl_2025_us_state");water={r["STUSPS"]:shapely.simplify(shape(s.__geo_interface__),.0005) for r,s in zip(W.records(),W.shapes())}
-    print(len(st),"states with DC")
-    us=shapely.union_all([shapely.union_all([g for _,g in st]).buffer(.03)]+[water[n] for n,_ in st]);shapely.prepare(us)
-    mid=G[(off[:-1]+off[1:])//2];ok=shapely.contains_xy(us,mid[:,0].astype(float),mid[:,1].astype(float))
-    state=np.full(len(D),255,np.uint8)
-    for k,(n,g) in enumerate(st): 
-        g=shapely.union_all([g.buffer(.02),water[n]]);shapely.prepare(g);x0,y0,x1,y1=g.bounds;i=np.nonzero(ok&(state==255)&(mid[:,0]>=x0)&(mid[:,0]<=x1)&(mid[:,1]>=y0)&(mid[:,1]<=y1))[0];state[i[shapely.contains_xy(g,mid[i,0].astype(float),mid[i,1].astype(float))]]=k
-    np.savez("all.npz",D=D,N=N,G=G,ok=ok,state=state);pickle.dump((rf,ss,[n for n,_ in st]),open("all.pkl","wb"))
-    for c in range(5):
-        m=ok&(D["cl"]==c)&(D["link"]==0);tw=(D["vf"]>=0)&(D["vb"]>=0)
-        if m.any(): print("class",c,"km of carriageway",round(D["l"][m].sum()/1e3),"two-way share",round((D["l"]*(m&tw)).sum()/D["l"][m].sum(),2),"with speed",round((D["l"]*(m&((D["vf"]>0)|(D["vb"]>0)))).sum()/D["l"][m].sum(),2),"with ref",round((D["l"]*(m&(rf!=""))).sum()/D["l"][m].sum(),2))
-    print("seasonal",C.Counter(ss[ok&(ss!="")]).most_common(12))
-    print("inside",ok.sum(),round(time.time()-t0))
+    pieces, counts, lines, numbers, seasons = [], [], [], [], []
+    for file in sorted(glob.glob("ext/*.npz")):
+        got = np.load(file)
+        pieces.append(got["pieces"])
+        counts.append(got["corners"])
+        lines.append(got["lines"])
+        with open(file.removesuffix(".npz") + ".pkl", "rb") as f:
+            some_numbers, some_seasons = pickle.load(f)
+        numbers += some_numbers
+        seasons += some_seasons
+    pieces, counts, lines = np.concatenate(pieces), np.concatenate(counts), np.concatenate(lines)
+    starts = np.concatenate([[0], np.cumsum(counts.astype(np.int64))])
+    middle = lines[(starts[:-1] + starts[1:]) // 2].astype(float)
+    x, y = middle[:, 0], middle[:, 1]
 
-def groups(a,b,n):
+    land = census("GENZ2025/shp/", LAND)
+    # With their waters: by the coast alone every bridge that goes more than 3 km from land was left out, and with it the road to Key West.
+    waters = {name: shapely.simplify(area, 0.0005) for name, area in census("TIGER2025/STATE/", WATERS).items()}
+    country = shapely.union_all([shapely.union_all(list(land.values())).buffer(0.03)] + [waters[name] for name in land])
+    shapely.prepare(country)
+    inside = shapely.contains_xy(country, x, y)
+    state = np.full(len(pieces), 255, np.uint8)
+    for k, (name, area) in enumerate(land.items()):
+        area = shapely.union_all([area.buffer(0.02), waters[name]])
+        shapely.prepare(area)
+        west, south, east, north = area.bounds
+        near = np.nonzero(inside & (state == 255) & (x >= west) & (x <= east) & (y >= south) & (y <= north))[0]
+        state[near[shapely.contains_xy(area, x[near], y[near])]] = k
+    np.savez("all.npz", pieces=pieces, starts=starts, lines=lines, inside=inside, state=state)
+    with open("all.pkl", "wb") as f:
+        pickle.dump((np.array(numbers, object), np.array(seasons, object), list(land)), f)
+    print(len(land), "states with DC,", inside.sum(), "of", len(pieces), "pieces in them")
+
+
+# ── 5. Speeds for all, and the arrays for pack.mjs ───────────────────────────────
+
+
+def joined(a: np.ndarray, b: np.ndarray, nodes: int) -> list[int]:
     """Which edges hang together: a number for each."""
-    p=np.arange(n)
-    def top(x):
-        while p[x]!=x: p[x]=p[p[x]];x=p[x]
-        return x
-    for x,y in zip(a,b): p[top(x)]=top(y)
-    return np.array([top(x) for x in a])
-def opened(D,rf):
-    """Which roads under construction are driven on all the same: a stretch of a numbered road that joins two ends of the
-    same road, which would stop dead without it, and then ramps between roads that are open."""
-    u,ab=np.unique(np.concatenate([D["a"],D["b"]]),return_inverse=True);a,b=ab[:len(D)],ab[len(D):];n=len(u);on=D["q"]==0
-    side=lambda m,x:np.bincount(x[m],minlength=n)
-    go,come=side(on&(D["vf"]>=0),a)+side(on&(D["vb"]>=0),b),side(on&(D["vf"]>=0),b)+side(on&(D["vb"]>=0),a)
-    stops=((go==0)!=(come==0))|(side(on,a)+side(on,b)==1);ends=C.defaultdict(set)
-    for k in np.nonzero(on&(D["link"]==0)&(rf!="")&(stops[a]|stops[b]))[0]:
-        for x in(a[k],b[k]):
-            if stops[x]: ends[x].add(rf[k])
-    i=np.nonzero(D["q"]==1)[0];by=C.defaultdict(list)
-    for r in set(rf[i]):
-        j=i[rf[i]==r]
-        for g,k in zip(groups(a[j],b[j],n),j): by[r,g].append(k)
-    for(r,_),j in by.items():
-        if len({x for k in j for x in(a[k],b[k]) if r in ends.get(x,())})>1: on[j]=True;x=j[0];print("open under construction:",r,round(D["l"][j].sum()/1000,1),"km")
-    i=np.nonzero(D["q"]==2)[0];has=(side(on,a)+side(on,b))>0;by=C.defaultdict(list)
-    for g,k in zip(groups(a[i],b[i],n),i): by[g].append(k)
-    for j in by.values():
-        if len({x for k in j for x in(a[k],b[k]) if has[x]})>1: on[j]=True
-    print("under construction, open:",(on&(D["q"]>0)).sum(),"of",(D["q"]>0).sum(),"pieces");return on
-def flat():
-    z=np.load("all.npz");D=z["D"];ok=z["ok"];N=z["N"];G=z["G"];S=z["state"];rf,ss,names=pickle.load(open("all.pkl","rb"))
-    off=np.concatenate([[0],np.cumsum(N.astype(np.int64))])
-    i=np.nonzero(ok)[0];i=i[opened(D[i],rf[i])];D=D[i];S=S[i];rf=rf[i];ss=ss[i]
-    km=D["l"]/1000;dens=np.zeros(len(D))
-    # junctions per km, smoothed along ~pieces of the same spot: grid cell of 0.02 deg
-    mid=G[(off[i]+off[i+1])//2];cell=(np.floor((mid[:,1]-20)/.02)*4000+np.floor((mid[:,0]+130)/.02)).astype(np.int64)
-    u,inv=np.unique(cell,return_inverse=True);dens=(np.bincount(inv,D["j"])/np.maximum(np.bincount(inv,km),.3))[inv]
-    b=np.digitize(dens,[3,6,10,15]);v=np.maximum(D["vf"],D["vb"]);v=np.where(v>0,v,0);has=(v>15)&(v<140)
-    def wm(x,w): o=np.argsort(x);c=np.cumsum(w[o]);return float(x[o][np.searchsorted(c,c[-1]/2)])
-    T={}
-    for c in range(4):
-      for l in (0,1):
-        for k in range(5):
-          m=has&(D["cl"]==c)&(D["link"]==l)&(b==k)
-          if m.sum()>50: T[c,l,k]=wm(v[m],km[m])
-          if l==0 and m.sum()>50: print("class",c,"density",k,"median mph",round(T[c,l,k]/1.609),"km known",round(km[m].sum()),"km unknown",round(km[~has&(D["cl"]==c)&(D["link"]==l)&(b==k)].sum()))
-    fill=np.zeros(len(D),"f4")
-    for key in {(int(c),int(l),int(k)) for c,l,k in zip(D["cl"][::50],D["link"][::50],b[::50])}|set(T):
-      c,l,k=key;m=(D["cl"]==c)&(D["link"]==l)&(b==k);d=T.get(key,T.get((c,0,k),60)*(.6 if l else 1));fill[m]=d
-      if not l:
-        for s in range(len(names)):
-          q=m&(S==s);h=q&has
-          if km[h].sum()>60: fill[q]=wm(v[h],km[h])
-    fill[fill==0]=50
-    vf=np.where(D["vf"]<0,0,np.where((D["vf"]>15)&(D["vf"]<140),D["vf"],np.where(D["vb"]>15,np.minimum(D["vb"],140),fill)));vb=np.where(D["vb"]<0,0,np.where((D["vb"]>15)&(D["vb"]<140),D["vb"],np.where(D["vf"]>15,np.minimum(D["vf"],140),fill)))
-    u,ab=np.unique(np.concatenate([D["a"],D["b"]]),return_inverse=True);a,bb=ab[:len(D)],ab[len(D):]
-    lst,ri=np.unique(rf.astype(str),return_inverse=True)
-    def shut(s):
-      import re
-      m=re.match(r"^([A-Z][a-z]{2})(?: \d+)?\s*-\s*([A-Z][a-z]{2})(?: \d+)?$",s);M="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
-      return 1 if m and m[1] in M and m[2] in M else 0
-    sh=np.array([shut(s) if s else 0 for s in ss],"u1")
-    P=[off[i],N[i]];oo=np.concatenate([[0],np.cumsum(N[i].astype(np.int64))]);idx=np.repeat(off[i]-oo[:-1],N[i])+np.arange(oo[-1])
-    def w(n,x,t): np.asarray(x,t).tofile("flat/"+n)
-    import os;os.makedirs("flat",exist_ok=True)
-    w("a",a,"i4");w("b",bb,"i4");w("l",D["l"],"f4");w("cl",D["cl"],"u1");w("link",D["link"],"u1");w("vf",vf,"f4");w("vb",vb,"f4");w("j",D["j"],"u2");w("ref",ri,"i4");w("rk",D["rk"],"u1");w("shut",sh,"u1");w("st",S,"u1");w("den",np.minimum(dens,255),"u1");w("goff",oo,"i4");w("g",G[idx],"f4");w("known",has,"u1")
-    json.dump({"refs":lst.tolist(),"n":len(u),"m":len(D),"states":names},open("flat/meta.json","w"));print(len(u),len(D),"seasonal pieces",sh.sum(),round(km[sh==1].sum()),"km",C.Counter(rf[sh==1]).most_common(12))
+    above = np.arange(nodes)
 
-if __name__=="__main__":
-    me=os.path.abspath(__file__);os.chdir(sys.argv[1]);steps=[f.__name__ for f in (index,get,extract,join,flat)]
-    # Each in a process of its own: what reads from AWS leaves threads behind, and forking beside those hangs.
-    if len(sys.argv)>2: globals()[sys.argv[2]]()
+    def top(x):
+        while above[x] != x:
+            above[x] = above[above[x]]
+            x = above[x]
+        return x
+
+    for x, y in zip(a, b):
+        above[top(x)] = top(y)
+    return [top(x) for x in a]
+
+
+def opened(pieces: np.ndarray, numbers: np.ndarray) -> np.ndarray:
+    """Which are driven on. Of the roads under construction that's a stretch of a numbered road that joins two ends of the
+    same road, which would stop dead without it, and then the ramps between roads that are open."""
+    _, ends = np.unique(np.concatenate([pieces["a"], pieces["b"]]), return_inverse=True)
+    a, b = ends[: len(pieces)], ends[len(pieces) :]
+    nodes = ends.max() + 1
+    on = pieces["doubt"] == SURE
+    there, back = pieces["vf"] >= 0, pieces["vb"] >= 0
+
+    def count(which, end):
+        return np.bincount(end[which], minlength=nodes)
+
+    def parts(which):
+        found = collections.defaultdict(list)
+        for group, k in zip(joined(a[which], b[which], nodes), which):
+            found[group].append(k)
+        return found.values()
+
+    ways_out = count(on & there, a) + count(on & back, b)
+    ways_in = count(on & there, b) + count(on & back, a)
+    stops = ((ways_out == 0) != (ways_in == 0)) | (count(on, a) + count(on, b) == 1)
+    stopping = collections.defaultdict(set)
+    for k in np.nonzero(on & (pieces["link"] == 0) & (numbers != "") & (stops[a] | stops[b]))[0]:
+        for node in (a[k], b[k]):
+            if stops[node]:
+                stopping[node].add(numbers[k])
+    waiting = np.nonzero(pieces["doubt"] == NUMBERED)[0]
+    for number in sorted(set(numbers[waiting])):
+        for part in parts(waiting[numbers[waiting] == number]):
+            if len({node for k in part for node in (a[k], b[k]) if number in stopping.get(node, ())}) > 1:
+                on[part] = True
+                print("open under construction:", number, round(pieces["l"][part].sum() / 1000, 1), "km")
+    has_road = count(on, a) + count(on, b) > 0
+    for part in parts(np.nonzero(pieces["doubt"] == RAMP)[0]):
+        if len({node for k in part for node in (a[k], b[k]) if has_road[node]}) > 1:
+            on[part] = True
+    in_doubt = pieces["doubt"] > SURE
+    print("under construction, open:", (on & in_doubt).sum(), "of", in_doubt.sum(), "pieces")
+    return on
+
+
+def middle_one(values: np.ndarray, weights: np.ndarray) -> float:
+    order = np.argsort(values)
+    so_far = np.cumsum(weights[order])
+    return float(values[order][np.searchsorted(so_far, so_far[-1] / 2)])
+
+
+def usual_speeds(pieces, km, state, states, posted, known, crowd) -> np.ndarray:
+    """For each piece the middle speed of like ones: of its state where that has enough of them, otherwise of the country."""
+
+    def like(cl, link, level):
+        return (pieces["cl"] == cl) & (pieces["link"] == link) & (crowd == level)
+
+    kinds = [(cl, link, level) for cl in range(len(KEPT)) for link in (0, 1) for level in range(5)]
+    country = {}
+    for kind in kinds:
+        some = known & like(*kind)
+        if some.sum() > 50:
+            country[kind] = middle_one(posted[some], km[some])
+    out = np.zeros(len(pieces), "f4")
+    for kind in kinds:
+        cl, link, level = kind
+        these = like(*kind)
+        out[these] = country.get(kind, country.get((cl, 0, level), 60) * (0.6 if link else 1))
+        if link:
+            continue
+        for k in range(len(states)):
+            here = these & (state == k)
+            some = here & known
+            if km[some].sum() > 60:
+                out[here] = middle_one(posted[some], km[some])
+    return out
+
+
+def flat():
+    got = np.load("all.npz")
+    with open("all.pkl", "rb") as f:
+        numbers, seasons, states = pickle.load(f)
+    pieces, starts, lines = got["pieces"], got["starts"], got["lines"]
+    i = np.nonzero(got["inside"])[0]
+    i = i[opened(pieces[i], numbers[i])]
+    pieces, state, numbers = pieces[i], got["state"][i], numbers[i]
+    begin, end = starts[i], starts[i + 1]
+    km = pieces["l"] / 1000
+
+    # Connectors per km in the square of 0.02 degrees around a piece's middle: a town's streets are slower.
+    middle = lines[(begin + end) // 2]
+    square = (np.floor((middle[:, 1] - 20) / 0.02) * 4000 + np.floor((middle[:, 0] + 130) / 0.02)).astype(np.int64)
+    _, place = np.unique(square, return_inverse=True)
+    crowded = (np.bincount(place, pieces["j"]) / np.maximum(np.bincount(place, km), 0.3))[place]
+    crowd = np.digitize(crowded, [3, 6, 10, 15])
+
+    there, back = pieces["vf"], pieces["vb"]
+    posted = np.maximum(np.maximum(there, back), 0)
+    known = (posted > 15) & (posted < 140)
+    usual = usual_speeds(pieces, km, state, states, posted, known, crowd)
+
+    def driven(own, other):
+        guess = np.where(other > 15, np.minimum(other, 140), usual)
+        return np.where(own < 0, 0, np.where((own > 15) & (own < 140), own, guess))
+
+    _, nodes = np.unique(np.concatenate([pieces["a"], pieces["b"]]), return_inverse=True)
+    names, number = np.unique(numbers.astype(str), return_inverse=True)
+    counts = end - begin
+    new_starts = np.concatenate([[0], np.cumsum(counts)])
+    which = np.repeat(begin - new_starts[:-1], counts) + np.arange(new_starts[-1])
+
+    def write(name, values, kind):
+        np.asarray(values, kind).tofile(f"flat/{name}")
+
+    write("a", nodes[: len(pieces)], "i4")
+    write("b", nodes[len(pieces) :], "i4")
+    write("l", pieces["l"], "f4")
+    write("cl", pieces["cl"], "u1")
+    write("vf", driven(there, back), "f4")
+    write("vb", driven(back, there), "f4")
+    write("j", pieces["j"], "u2")
+    write("ref", number, "i4")
+    write("goff", new_starts, "i4")
+    write("g", lines[which], "f4")
+    with open("flat/meta.json", "w") as f:
+        json.dump({"refs": names.tolist(), "n": int(nodes.max()) + 1, "m": len(pieces)}, f)
+    print(len(pieces), "pieces,", int(nodes.max()) + 1, "nodes")
+
+
+STEPS = (index, get, extract, join, flat)
+
+if __name__ == "__main__":
+    me = os.path.abspath(__file__)
+    os.chdir(sys.argv[1])
+    if len(sys.argv) > 2:
+        next(step for step in STEPS if step.__name__ == sys.argv[2])()
     else:
-        for step in steps: print("==",step,flush=True);subprocess.run([sys.executable,me,".",step],check=True)
+        # Each in a process of its own: what reads from AWS leaves threads behind, and forking beside those hangs.
+        for step in STEPS:
+            print("==", step.__name__, flush=True)
+            subprocess.run([sys.executable, me, ".", step.__name__], check=True)

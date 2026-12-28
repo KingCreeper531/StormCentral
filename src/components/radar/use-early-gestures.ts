@@ -18,9 +18,10 @@ const apart = ([a, b]: readonly Spot[]) => (a && b ? Math.hypot(a.x - b.x, a.y -
  * Fingers, the mouse and its wheel on the picture before the map (./map-stage): one drags, two zoom as well. As long as
  * the picture lies on the map (`lies`) that's done here, also once the map is made: a finger that came down just before
  * it hears nothing of it, and one that came down on it is let go when the page gives the new map its edges. Whatever is
- * still down when the picture goes moves the map until it lets go. `onTap`: a press that didn't move.
+ * still down when the picture goes moves the map until it lets go. `onTap`: a press that didn't move; `heard`: it
+ * came down on the map, which gets the click of it.
  */
-export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, camera: FlatCamera | null, map: MlMap | null, lies: boolean, onTap: (at: Spot) => void) {
+export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, camera: FlatCamera | null, map: MlMap | null, lies: boolean, onTap: (at: Spot, heard: boolean) => void) {
   const on = useRef({ camera, map, lies, onTap });
   useLayoutEffect(() => {
     on.current = { camera, map, lies, onTap };
@@ -32,7 +33,7 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
     const down = new Map<number, Spot>();
     let held: FlatCamera | null = null;
     /** The press that may still be a tap. */
-    let tap: { id: number; at: Spot } | null = null;
+    let tap: { id: number; at: Spot; heard: boolean } | null = null;
     const spot = (e: MouseEvent): Spot => {
       const r = el.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -47,9 +48,10 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
     const press = (e: PointerEvent) => {
       const { camera, map, lies } = on.current;
       if (!onMap(e) || e.button !== 0) return;
-      tap = down.size || !e.isPrimary ? null : { id: e.pointerId, at: spot(e) };
-      // The map has this one: ours would pull at it too.
-      if (!(camera ?? (lies && map))) return letGo(e);
+      tap = null;
+      // The map has this one: ours would pull at it too. But not a second finger beside one of ours.
+      if (!(camera ?? ((lies || down.size) && map))) return letGo(e);
+      if (!down.size && e.isPrimary) tap = { id: e.pointerId, at: spot(e), heard: e.target !== el };
       if (down.size === 2) return;
       down.set(e.pointerId, spot(e));
       if (camera) (held ??= camera).grab(e);
@@ -74,9 +76,9 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
     const up = (e: PointerEvent) => {
       if (down.delete(e.pointerId) && !down.size) letGo(e);
       if (tap?.id !== e.pointerId) return;
-      const { at } = tap;
+      const { at, heard } = tap;
       tap = null;
-      if (e.type === "pointerup") on.current.onTap(at);
+      if (e.type === "pointerup") on.current.onTap(at, heard);
     };
     let rest: ReturnType<typeof setTimeout> | undefined;
     const wheel = (e: WheelEvent) => {

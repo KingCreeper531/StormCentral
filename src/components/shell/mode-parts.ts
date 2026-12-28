@@ -13,7 +13,7 @@ import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 import { loadOwnMap } from "../map/own-map-code";
-import { radarMap, radarMapCame, radarMapFile } from "../radar/radar-map-code";
+import { radarMapCame } from "../radar/radar-map-came";
 
 /** The page's own code took longer than this to come in, ms: a slow line, or a slow phone. */
 const SLOW_START_MS = 1_500;
@@ -86,7 +86,7 @@ export function loadOpeningCode() {
   if (mode === "severe") {
     sayFirst();
     // Right behind the page's own code: later it would share the line with all the country's warnings.
-    const file = severePage().then(radarMapFile);
+    const file = severePage().then((m) => m.radarMapFile());
     file.catch(() => {}); // the page asks again
     if (performance.now() >= SLOW_START_MS) mapFirst(file);
   }
@@ -96,7 +96,8 @@ export function loadOpeningCode() {
   if (window.__ownMap) {
     void warningsFirst.then(loadOwnMap).catch(() => {}); // the map asks again
     // Its map comes a moment later on these pages too. The radar has its own time for it (radarMapFile).
-    if (mode !== "severe") void warningsFirst.then(() => import("maplibre-gl")).catch(() => {});
+    // Never import("maplibre-gl") itself: whoever asks for all of the library gets it all, and everybody else with them, 5 KB more.
+    if (mode !== "severe") void warningsFirst.then(() => import("../map/own-map-start")).catch(() => {});
   }
   if (mode !== "daily") void warningsFirst.then(loadFiguresFont);
 }
@@ -143,7 +144,7 @@ export function useModesAhead(mode: ModeId, ready: boolean) {
       if (!id) return;
       loadFiguresFont();
       await preloadPart(MODE_CODE[id]);
-      if (id === "severe") await preloadPart(radarMap);
+      if (id === "severe") await severePage().then((m) => preloadPart(m.radarMap), () => {});
       wait(0);
     };
     // One at a time, each in a quiet moment (Safari has no idle callback).

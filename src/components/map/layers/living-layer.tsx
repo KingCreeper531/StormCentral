@@ -230,7 +230,7 @@ function Ground({ map, underLand, alerts, drawn, cells, radar, grays, field }: P
   useEffect(() => {
     if (!ground || !mapAlive(map)) return;
     const u = new PlainUnder([0, 0, 0], setUnderWorks);
-    u.attach(map, SLOTS.outlook, SLOTS.radar);
+    u.attach(map, SLOTS.outlook, SLOTS.radar, TOP);
     under.current = u;
     return () => {
       under.current = null;

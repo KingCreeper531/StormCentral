@@ -21,7 +21,7 @@ beforeEach(async () => {
   gets = [];
   vi.resetModules();
   own = await import("./own-map-protocol");
-  own.startOwnMap();
+  own.startOwnMap(() => false);
   handler = own.ownProtocol as unknown as Handler;
 });
 afterEach(() => void vi.useRealTimers());

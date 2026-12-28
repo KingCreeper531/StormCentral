@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { addProtocol, AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
@@ -33,6 +33,7 @@ import { untilThere } from "@/lib/until-there";
 import { dropStill, endStill, layStill, stillOf } from "./map-still";
 import { MapContext as Ctx, UNLOADED, type LoadedMap, type MapCtx } from "./map-context";
 import { loadOwnMap } from "./own-map-code";
+import { startOwn } from "./own-map-start";
 
 export { mapAlive, SLOTS, useMapContext } from "./map-context";
 
@@ -45,16 +46,13 @@ function Plugins() {
   return Part ? <Part /> : null;
 }
 
+/** 3D buildings are on. */
+const housesOn = () => useMapStyleStore.getState().style.buildings3d;
+
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
 
 let workerConfigured = false;
-
-/** Our own map's tiles for MapLibre. */
-function startOwn(m: Awaited<ReturnType<typeof loadOwnMap>>) {
-  m.startOwnMap();
-  addProtocol(m.SCHEME, m.ownProtocol);
-}
 
 /** The map glides to a new centre up to this far away, and goes straight to one farther off. */
 const GLIDE_KM = 150;
@@ -306,7 +304,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
       const there = ownLang
-        ? await loadOwnMap().then((m) => (startOwn(m), m.ownMapThere(ctl.signal)), () => false)
+        ? await loadOwnMap().then((m) => (startOwn(m, housesOn), m.ownMapThere(ctl.signal)), () => false)
         : await loadStyle(styleUrl, ctl.signal).then(
             () => true,
             () => false,
@@ -350,7 +348,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const ownLook = async (lang: NonNullable<typeof ownLang>) => {
       const m = await loadOwnMap();
       if (!styled) {
-        startOwn(m);
+        startOwn(m, housesOn);
         // Another map has found out already: this one isn't begun with it only to be thrown away.
         if (m.ownMapGone()) throw new Error("none of its tiles come");
         unwatch = m.watchOwnMap(map, () => {

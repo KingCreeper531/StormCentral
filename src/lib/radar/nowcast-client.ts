@@ -2,7 +2,8 @@
  * Runs future-radar jobs on one shared worker (nowcast.worker.ts). Only the
  * newest job matters: starting one supersedes the rest.
  */
-import type { NowcastJob, NowcastResponse, ReadingJob, ReadingResponse } from "./nowcast-view";
+import { sees } from "./eyes";
+import type { NowcastJob, NowcastLayer, NowcastResponse, ReadingJob, ReadingResponse } from "./nowcast-view";
 import type { Reading } from "./reading";
 
 let worker: Worker | null = null;
@@ -47,7 +48,7 @@ function getWorker(): Worker | null {
 }
 
 /** Starts a job, superseding any other; `cancel` stops it. */
-export function runNowcast(job: Omit<NowcastJob, "type" | "id">): { promise: Promise<NowcastResponse>; cancel: () => void } {
+export function runNowcast(job: Omit<NowcastJob, "type" | "id" | "layers"> & { layers: NowcastLayer[] }): { promise: Promise<NowcastResponse>; cancel: () => void } {
   const id = nextId++;
   const w = getWorker();
   if (!w) return { promise: Promise.resolve({ id, ok: false, gap: "none" }), cancel: () => {} };
@@ -55,7 +56,7 @@ export function runNowcast(job: Omit<NowcastJob, "type" | "id">): { promise: Pro
   for (const [other, resolve] of waiting) resolve({ id: other, ok: false });
   waiting.clear();
   const promise = new Promise<NowcastResponse>((resolve) => waiting.set(id, resolve));
-  w.postMessage({ ...job, type: "run", id } satisfies NowcastJob);
+  w.postMessage({ ...job, layers: job.layers.map((l) => ({ ...l, sees: sees(l.sees) })), type: "run", id } satisfies NowcastJob);
   return {
     promise,
     cancel: () => {

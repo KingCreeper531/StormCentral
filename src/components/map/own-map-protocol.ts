@@ -1,11 +1,9 @@
 import type { AddProtocolAction, Map as MlMap, StyleSpecification, VectorTileSource } from "maplibre-gl";
-import { withBasemapKey } from "@/lib/map/basemap-key";
-import { basemapUrl } from "@/lib/map/style";
+import { basemapUrl, withBasemapKey } from "@/lib/map/basemap-key";
 import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
 import { MONTH_KEY, OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
 import { weakLine } from "@/lib/weak-line";
-import { useMapStyleStore } from "@/store/map-style-store";
 
 export { ownStyle } from "@/lib/own-map/style";
 
@@ -124,8 +122,8 @@ export async function ownTile(url: string, signal: AbortSignal): Promise<ArrayBu
 /** `addProtocol`'s part of it. Who has a map tells MapLibre: this file comes before that library. */
 export const ownProtocol: AddProtocolAction = async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) });
 
-/** Gets our own map's tiles ready (lib/own-map/tiles). Asks which month is in use right away, while the page still loads the map itself. */
-export function startOwnMap() {
+/** Gets our own map's tiles ready (lib/own-map/tiles). Asks which month is in use right away, while the page still loads the map itself. `houses`: whether 3D buildings are on. */
+export function startOwnMap(houses: () => boolean) {
   if (tiles) return;
   tiles = new OwnTiles({
     base: OWN_MAP_URL,
@@ -138,7 +136,7 @@ export function startOwnMap() {
     },
     shelf: shelf(),
     // Its houses have heights where CARTO's mostly don't. Without them CARTO's comes quicker abroad.
-    abroad: () => useMapStyleStore.getState().style.buildings3d || ownMapAsked(),
+    abroad: () => houses() || ownMapAsked(),
     weak: weakLine,
     note: {
       read: () => localStorage.getItem(MONTH_KEY),

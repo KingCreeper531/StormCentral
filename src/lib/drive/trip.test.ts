@@ -28,6 +28,17 @@ const town = ({ lon }: { lon: number }) => Promise.resolve(`T${Math.round((lon +
 const make = (a: DriveAnswer, alerts: WeatherAlert[] = [], incomplete = false) => makeTrip(a, doors(a), LEAVE, { alerts, incomplete, checked: LEAVE }, town);
 
 describe("a trip", () => {
+  it("looks for roads that flood only where a flash flood warning is on the way, and goes on without their list", async () => {
+    const a = answer([[0, 0, 0, 0]]);
+    const creek = { lon: -121.9, lat: 47.0001, road: "I-90", creek: "Issaquah Creek", rate: 3 };
+    let asked = 0;
+    const flooding = async (alerts: WeatherAlert[], crossings = async () => (asked++, [creek])) => (await makeTrip(a, doors(a), LEAVE, { alerts, incomplete: false, checked: LEAVE, crossings }, town)).flooding;
+    expect(await flooding([alert("Flood Watch", 0, 2)])).toBeNull();
+    expect(asked).toBe(0);
+    expect((await flooding([alert("Flash Flood Warning", 0, 2)]))!.roads).toMatchObject([{ road: "I-90", creek: "Issaquah Creek" }]);
+    expect(await flooding([alert("Flash Flood Warning", 0, 2)], () => Promise.reject(new Error("gone")))).toEqual({ roads: [], more: false });
+  });
+
   it("joins places into stretches, and finds the worst", async () => {
     const t = await make(answer([[rain, rain, snow, snow | fog, snow | fog, 0, 0, rain]]));
     expect(t.stretches!.map((s) => [s.start, s.end, s.kinds])).toEqual([["T0", "T1", ["rain"]], ["T2", "T4", ["snow", "fog"]], ["T5", "T6", []], ["T7", "T7", ["rain"]]]);
@@ -245,6 +256,10 @@ describe("a trip", () => {
     expect(await events(() => shape(1.5, 1.56))).toEqual(["High Wind Warning"]);
     expect(await events(() => null)).toEqual(["High Wind Warning"]);
     expect(await events()).toEqual(["High Wind Warning"]);
+    // Then it may be on the way all the same, and the page can't say that there's none; not so far from here.
+    expect([(await trip(() => shape(1.5, 1.56))).incomplete, (await trip(() => null)).incomplete, (await trip()).incomplete]).toEqual([false, true, true]);
+    const inland = alert("Storm Warning", 40, 42, { category: "marine" });
+    expect((await makeTrip(a, doors(a), LEAVE, { alerts: [inland], incomplete: false, checked: LEAVE, exact: () => null }, town)).incomplete).toBe(false);
     const bridge = (await trip(() => shape(1.5, 2.5))).warnings.find((w) => w.event === "Gale Warning")!;
     expect(bridge.parts).toHaveLength(1);
     expect(bridge.parts[0]!.from).toBeCloseTo(24, 0);

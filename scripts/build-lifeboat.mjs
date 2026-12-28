@@ -39,11 +39,11 @@ const uncolored = {
   },
 };
 
-/** It's one file, so none of its own can be missing (src/lib/file-gone.ts). */
+/** It's one file, so none of its own can be missing, nor has to be asked for again (src/lib/until-there.ts). */
 const whole = {
   name: "whole",
   setup(b) {
-    b.onLoad({ filter: /\/src\/lib\/file-gone\.ts$/ }, () => ({ contents: "export const fileGone = async () => false;" }));
+    b.onLoad({ filter: /\/src\/lib\/until-there\.ts$/ }, () => ({ contents: "export const untilThere = (load) => load;" }));
   },
 };
 

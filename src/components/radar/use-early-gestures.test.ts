@@ -36,23 +36,23 @@ async function stage() {
   const root = createRoot(page);
   const ref = { current: host as unknown as HTMLElement };
   const Stage = ({ has, lies }: { has: "camera" | "map"; lies: boolean }) => {
-    useEarlyGestures(ref, has === "camera" ? camera : null, has === "map" ? map : null, lies, (spot) => tapped.push(spot));
+    useEarlyGestures(ref, has === "camera" ? camera : null, has === "map" ? map : null, lies, (spot, heard) => tapped.push({ ...spot, heard }));
     return null;
   };
   const show = (has: "camera" | "map", lies = true) => act(async () => root.render(createElement(Stage, { has, lies })));
-  const event = (to: EventTarget, type: string, target: El, x: number, y: number) => {
-    const e = Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, pointerId: 1, button: 0, isPrimary: true });
+  const event = (to: EventTarget, type: string, target: El, x: number, y: number, pointerId = 1) => {
+    const e = Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, pointerId, button: 0, isPrimary: pointerId === 1 });
     Object.defineProperty(e, "target", { value: target });
     const stopped = vi.spyOn(e, "stopPropagation");
     to.dispatchEvent(e);
     return stopped.mock.calls.length > 0;
   };
-  const press = (on: "picture" | "map", x: number, y: number) => {
+  const press = (on: "picture" | "map", x: number, y: number, pointerId = 1) => {
     const target = on === "map" ? onTheMap : host;
-    event(around, "pointerdown", target, x, y);
+    event(around, "pointerdown", target, x, y, pointerId);
     return { mapHears: !event(around, "touchstart", target, x, y) };
   };
-  const move = (x: number, y: number) => void event(outside, "pointermove", host, x, y);
+  const move = (x: number, y: number, pointerId = 1) => void event(outside, "pointermove", host, x, y, pointerId);
   const up = (x: number, y: number) => void event(outside, "pointerup", host, x, y);
   const where = (c: { project: FlatCamera["project"] }) => {
     const { x, y } = c.project(START.center);
@@ -99,5 +99,29 @@ it("takes a press that doesn't move for a tap", async () => {
   s.press("picture", 200, 300);
   s.move(203, 302);
   s.up(203, 302);
-  expect(s.tapped).toEqual([{ x: 200, y: 300 }]);
+  expect(s.tapped).toEqual([{ x: 200, y: 300, heard: false }]);
+});
+
+it("answers a press held still from the picture on until long after it has gone, but none the map has", async () => {
+  const s = await stage();
+  await s.show("camera");
+  s.press("picture", 200, 300);
+  await s.show("map");
+  await s.show("map", false);
+  s.up(200, 300);
+  expect(s.tapped).toEqual([{ x: 200, y: 300, heard: false }]);
+  s.press("map", 100, 100);
+  s.up(100, 100);
+  expect(s.tapped).toHaveLength(1);
+});
+
+it("zooms with a second finger that comes down once the picture has gone, beside one from before", async () => {
+  const s = await stage();
+  await s.show("camera");
+  s.press("picture", 150, 300);
+  await s.show("map");
+  await s.show("map", false);
+  expect(s.press("map", 250, 300, 2).mapHears).toBe(false);
+  s.move(350, 300, 2);
+  expect(s.map.getZoom()).toBeCloseTo(8, 6);
 });

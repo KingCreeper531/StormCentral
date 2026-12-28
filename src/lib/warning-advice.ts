@@ -9,15 +9,15 @@
  * an agency's name on it. Each entry says which weather.gov page it was taken
  * from; change the words only together with the page (read December 2026).
  */
-import { alertCategory, isUnknownDanger } from "./alerts";
+import { isUnknownDanger } from "./alerts";
 import { DO_SO, newestTells } from "./hurricane-says";
 import type { WeatherAlert } from "./api/types";
 import type { Translator } from "./i18n/core";
+import { categoryOf, dangerRank, warningKind, type Named, type WarningKind } from "./warning-kind";
+
+export { dangerRank, isStormWatch, isTornadoNow, warningKind, type WarningKind } from "./warning-kind";
 
 export type SlabLevel = "red" | "orange";
-
-/** Warnings that need different things from people. */
-export type WarningKind = "tornado" | "wind" | "thunderstorm" | "flashFlood" | "flood" | "squall" | "dust" | "marine" | "tsunami" | "hurricane" | "surge" | "official" | "watch" | "other";
 
 /** Where someone is or what they're doing, for the steps. */
 type Situation = "building" | "outside" | "unsheltered" | "windows" | "road" | "driving" | "ground" | "trapped" | "indoors" | "water" | "leave" | "stay" | "any";
@@ -37,6 +37,8 @@ export interface Advice {
   /** One or two sentences, for when the warning has no instruction of its own. */
   short: string;
   steps: readonly AdviceStep[];
+  /** In place of `short`: the warning's own sentence, where its agency has no field for it (lib/canada-advice `canadaTells`). */
+  own?: string;
 }
 
 // https://www.weather.gov/safety/flood-watch-warning and https://www.weather.gov/safety/flood-during
@@ -196,39 +198,7 @@ export const BOTH_ADVICE = {
 const OUTSIDE = "In a mobile home or outdoors: go to the closest sturdy building.";
 const OUTSIDE_FLOOD = "In a mobile home or outdoors: go to the closest sturdy building that isn't in a low spot.";
 
-const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
-
-type Named = Pick<WeatherAlert, "event" | "category" | "tags" | "advice">;
 const isEmergency = (a: Pick<WeatherAlert, "tags">) => a.tags.some((tag) => / EMERGENCY$/.test(tag));
-
-/**
- * What kind of advice an alert needs, from its name: also Canada's ("Severe
- * Thunderstorm Warning") and Germany's ("Extreme thunderstorm warning (DWD)").
- * A tornado watch is a watch: nobody has to take cover for one.
- */
-export function warningKind(a: Named): WarningKind {
-  if (a.advice?.kind) return a.advice.kind;
-  const category = categoryOf(a);
-  // An emergency can also be sent as a statement updating the warning.
-  if (a.tags.includes("TORNADO EMERGENCY")) return "tornado";
-  if (category === "watch") return "watch";
-  const e = a.event;
-  if (a.tags.includes("FLASH FLOOD EMERGENCY") && !/tornado/i.test(e)) return "flashFlood";
-  if (category !== "warning") return "other";
-  if (/tornado/i.test(e)) return "tornado";
-  if (/extreme wind/i.test(e)) return "wind";
-  if (/special marine/i.test(e)) return "marine";
-  if (/thunderstorm/i.test(e)) return "thunderstorm";
-  if (/flash flood/i.test(e)) return "flashFlood";
-  if (/flood/i.test(e)) return "flood";
-  if (/snow ?squall/i.test(e)) return "squall";
-  if (/dust storm/i.test(e)) return "dust";
-  if (/tsunami/i.test(e)) return "tsunami";
-  if (/storm surge/i.test(e)) return "surge";
-  if (/^(hurricane|typhoon) warning/i.test(e)) return "hurricane";
-  if (/evacuation|shelter in place|civil (danger|emergency)|nuclear|radiological|hazardous materials|law enforcement|^fire warning/i.test(e)) return "official";
-  return "other";
-}
 
 /** Agencies other than the ones that issue warnings for places: outlooks, watch boxes and the unofficial spotter network never lead the page. */
 const NOT_A_WARNING_OFFICE = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);
@@ -261,9 +231,6 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
   return "orange";
 }
 
-/** Storms are likely in the hours to come, whatever a forecast has for the place. In Android: `WarningRules.watches`. */
-export const isStormWatch = (a: Pick<WeatherAlert, "event">) => /^(tornado|severe thunderstorm) watch$/i.test(a.event);
-
 /** Warnings of rain or snow that lead no page (a hurricane's and a flash flood's do: `slabLevel`). In Android: `WarningRules.noDry`. */
 const WET_WARNING = /(winter storm|ice storm|tropical storm|snowstorm|blizzard|squall|snow|snowfall|rain|rainfall) warning$/i;
 /** Until when a warning's beginning counts for the day at hand: to the end of the place's day, and for 18 hours at least. `offset`: seconds its clocks are ahead of UTC. */
@@ -290,13 +257,8 @@ export function actionFor(a: Hurricane & Pick<WeatherAlert, "source" | "severity
   return t(adviceOf(a, alerts).action);
 }
 
-/** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
-export const isTornadoNow = (a: Named) => warningKind(a) === "tornado" && a.tags.some((x) => x === "OBSERVED" || x === "PDS" || x === "TORNADO EMERGENCY");
-
 /** The order of every list that goes by danger: a tornado that is there, then the rank. */
 export const byDanger = (a: Named & { rank: number }, b: Named & { rank: number }) => dangerRank(b) - dangerRank(a);
-/** The same as a number. (No rank comes near a thousand.) */
-export const dangerRank = (a: Named & { rank: number }) => (isTornadoNow(a) ? 1_000 : 0) + a.rank;
 
 /** Water that rises fast is among these alerts: a flash flood warning or emergency, or a storm surge warning. */
 export const isFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && ["flashFlood", "surge"].includes(warningKind(a)));
@@ -438,6 +400,7 @@ export function shortInstruction(a: WeatherAlert, t: Translator, alerts?: readon
   const kind = warningKind(a);
   const advice = adviceOf(a, alerts);
   const ours: Instruction = { text: t(advice.short), credit: null };
+  if (a.advice?.own && t.lang === "en") return { text: a.advice.own, credit: agencyOf(a, t) };
   // (In a hurricane, once it's no longer to leave: a sentence of its instruction may still say it.)
   if (!readable(a, t) || (advice !== a.advice && advice !== ADVICE[kind])) return ours;
   const action = bare(actionFor(a, t));

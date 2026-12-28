@@ -47,6 +47,12 @@ describe("searching the layers", () => {
     expect(names("placefile")).toEqual(["Your layers"]);
   });
 
+  it("finds it in the plural too, and by the words people type", () => {
+    for (const [q, label] of [["tornados", "NWS warnings"], ["waves", "Wave forecast (48 h)"], ["flooding", "Flood zones (FEMA)"], ["rain", "Future radar (next hour)"], ["rainfall", "Forecast map"], ["wind speed", "Forecast map"], ["doppler", "Product"], ["dark mode", "Basemap"], ["lightening", "Lightning (last 15 min)"], ["fires", "Live cameras"], ["spotters", "Spotter reports (6 h)"], ["transparency", "Opacity"], ["topography", "Terrain shading"], ["font size", "Label size"], ["placefiles", "Your layers"], ["inundaciones", "Flood zones (FEMA)"], ["lluvias", "Future radar (next hour)"], ["vientos", "Forecast map"], ["incendios", "Live cameras"], ["modo oscuro", "Basemap"], ["terreno", "3D terrain"]]) expect(names(q!), q).toContain(label);
+    // Another word that only begins like one of them isn't it.
+    expect(names("statement")).toEqual([]);
+  });
+
   it("wants every word typed, and nothing for nothing", () => {
     expect(names("road names")).toEqual(["Road names"]);
     expect(names("radar zebra")).toEqual([]);
