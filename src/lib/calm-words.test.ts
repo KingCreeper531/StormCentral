@@ -1,59 +1,127 @@
-import { expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useAppStore } from "@/store/app-store";
 import type { WeatherAlert } from "./api/types";
-import { announceOver, type Held } from "./calm-words";
+import { announceOver, type Held, type Lists } from "./calm-words";
 import { translator } from "./i18n/core";
 import { loadWords } from "./i18n/words";
+import { announceNew, type Said } from "./opening-tracks";
 
 const NOW = Date.UTC(2026, 4, 1, 22);
 const PLACE = { name: "Norman, OK", lat: 35.2, lon: -97.4 };
-const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
-const alert = (event: string, more: Partial<WeatherAlert> = {}) =>
+const ms = (min: number) => NOW + min * 60_000;
+const at = (min: number) => new Date(ms(min)).toISOString();
+const alert = (event: string, more: object = {}) =>
   ({ id: event, event, tags: [], rank: 100, hazards: {}, source: "nws", severity: "Extreme", headline: null, areaDesc: "Cleveland, OK", description: "", instruction: null, sent: at(-10), effective: at(-10), expires: at(30), ends: at(30), references: [], motion: null, geometry: null, ...more }) as unknown as WeatherAlert;
-const say = (lang: "en" | "es" = "en", min = 0) => ({ t: translator(lang), units: useAppStore.getState().units, now: NOW + min * 60_000, timeZone: "America/Chicago" }) as Parameters<typeof announceOver>[4];
+const say = (min = 0, lang: "en" | "es" = "en") => ({ t: translator(lang), units: useAppStore.getState().units, now: ms(min), timeZone: "America/Chicago" }) as unknown as Parameters<typeof announceOver>[5];
 const tornado = alert("Tornado Warning");
 const flood = alert("Flash Flood Warning");
 
-it("says once that a warning is over", () => {
-  const held: Held = new Map();
-  expect(announceOver([tornado], true, held, PLACE, say())).toBeNull();
-  expect(announceOver([], true, held, PLACE, say())).toBe("No longer in effect for Norman: Tornado Warning.");
-  expect(announceOver([], true, held, PLACE, say())).toBeNull();
+let held: Held;
+let said: Said;
+beforeEach(() => {
+  held = new Map();
+  said = { ends: {}, levels: {} };
+});
+/** What is told at a minute, of a list of the weather service made in that minute, or of `lists`. */
+const tell = (alerts: WeatherAlert[], min: number, { lists = { nws: { at: ms(min), whole: true } }, lang = "en", ...more }: { lists?: Lists; lang?: "en" | "es"; red?: boolean; beside?: string } = {}) => announceOver(alerts, lists, held, said, PLACE, say(min, lang), more);
+/** With the alarm before it, as on the page. */
+const both = (alerts: WeatherAlert[], min: number, more = {}) => [announceNew(alerts, said, PLACE, say(min)), tell(alerts, min, more)];
+
+describe("that a warning is over", () => {
+  it("is said once", () => {
+    expect(tell([tornado], 0)).toBeNull();
+    expect(tell([], 1)).toBe("No longer in effect for Norman: Tornado Warning.");
+    expect(tell([], 2)).toBeNull();
+  });
+
+  it("isn't said by a list that can't be had, is old, or is only a part, and nothing gets lost by it", () => {
+    tell([tornado], 0);
+    expect(tell([], 5, { lists: { nws: { at: ms(0), whole: true } } })).toBeNull();
+    expect(tell([], 5, { lists: { nws: { at: ms(5), whole: false } } })).toBeNull();
+    expect(tell([], 5, { lists: {} })).toBeNull();
+    expect(tell([tornado], 6)).toBeNull();
+    expect(tell([], 7)).toContain("Tornado Warning");
+  });
+
+  it("waits, when its time ran out, for a list from after its end", () => {
+    tell([tornado, flood], 20);
+    const more = alert("Flash Flood Warning", { ends: at(90), expires: at(90) });
+    expect(tell([tornado, more], 31, { lists: { nws: { at: ms(22), whole: true } } })).toBeNull();
+    expect(tell([more], 32)).toBe("No longer in effect for Norman: Tornado Warning. Still in effect: Flash Flood Warning.");
+  });
+
+  it("never sounds as if the danger were gone while another one holds", () => {
+    tell([tornado, flood], 0);
+    // The next tornado warning in the first one's place: the alarm says that, and nothing else is said.
+    expect(tell([alert("Tornado Warning", { id: "next" }), flood], 1)).toBeNull();
+    expect(tell([flood], 2)).toBe("No longer in effect for Norman: Tornado Warning. Still in effect: Flash Flood Warning.");
+  });
+
+  it("names one that is right beside the place now", () => {
+    tell([tornado], 0);
+    expect(tell([], 1, { beside: "Tornado Warning right beside Norman" })).toBe("No longer in effect for Norman: Tornado Warning. Tornado Warning right beside Norman.");
+  });
+
+  it("leaves out what was never said: a watch", () => {
+    tell([alert("Tornado Watch")], 0);
+    expect(tell([], 1)).toBeNull();
+  });
+
+  it("is in Spanish too", async () => {
+    await loadWords("es");
+    tell([tornado, flood], 0, { lang: "es" });
+    expect(tell([flood], 1, { lang: "es" })).toBe("Ya no vigente en Norman: Aviso de tornado. Sigue vigente: Aviso de inundaciones repentinas.");
+  });
 });
 
-it("says so when its time is up, too", () => {
-  const held: Held = new Map();
-  announceOver([tornado], true, held, PLACE, say());
-  expect(announceOver([tornado], true, held, PLACE, say("en", 31))).toContain("No longer in effect");
+describe("a warning of another country's service", () => {
+  const theirs = alert("Severe Thunderstorm Warning", { id: "eccc-1", source: "eccc" });
+  const us = { at: ms(20), whole: true };
+
+  it("isn't over because its list can't be had, as in Toronto", () => {
+    tell([theirs], 0, { lists: { eccc: { at: ms(0), whole: true } } });
+    expect(tell([], 16, { lists: { nws: us, eccc: { at: ms(16), whole: false } } })).toBeNull();
+    expect(tell([], 31, { lists: { nws: us, eccc: { at: ms(16), whole: false } } })).toBeNull();
+    expect(tell([], 33, { lists: { eccc: { at: ms(33), whole: true } } })).toContain("No longer in effect");
+  });
+
+  it("isn't over because the list that Radar left behind got old, as in Berlin and Detroit", () => {
+    for (const source of ["dwd", "eccc"]) {
+      held.clear();
+      tell([alert("Tornado Warning", { source })], 0, { lists: { nws: { at: ms(0), whole: source === "eccc" }, [source]: { at: ms(0), whole: true } } });
+      expect(tell([], 11, { lists: { nws: { at: ms(11), whole: source === "eccc" }, [source]: { at: ms(0), whole: true } } }), source).toBeNull();
+    }
+  });
 });
 
-it("says nothing while nobody has answered, and nothing gets lost by it", () => {
-  const held: Held = new Map();
-  announceOver([tornado], true, held, PLACE, say());
-  expect(announceOver([], false, held, PLACE, say())).toBeNull();
-  expect(announceOver([tornado], true, held, PLACE, say())).toBeNull();
-  expect(announceOver([], true, held, PLACE, say())).toContain("Tornado Warning");
+describe("a warning that is lowered but still on", () => {
+  const storm = (threat: string) => alert("Severe Thunderstorm Warning", { tags: [threat] });
+  const red = { red: true };
+
+  it("isn't over on a page that shows only red ones", () => {
+    expect(both([storm("DESTRUCTIVE")], 0, red)[0]).toContain("Severe Thunderstorm Warning");
+    expect(both([storm("CONSIDERABLE")], 1, red)[1]).toBeNull();
+    expect(both([storm("DESTRUCTIVE")], 2, red)[1]).toBeNull();
+    expect(both([], 3, red)[1]).toBe("No longer in effect for Norman: Severe Thunderstorm Warning.");
+  });
+
+  it("isn't told of at all there when it was never red", () => {
+    both([flood], 0, red);
+    expect(both([], 1, red)[1]).toBeNull();
+  });
+
+  for (const page of [red, {}])
+    it(`names the plain one when an emergency goes back to it${"red" in page ? ", on a page of red ones too" : ""}, and says the emergency again when it comes back`, () => {
+      const emergency = alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] });
+      expect(both([emergency], 0, page)[0]).toContain("Flash Flood Emergency");
+      expect(both([flood], 1, page)[1]).toBe("No longer in effect for Norman: Flash Flood Emergency. Still in effect: Flash Flood Warning.");
+      expect(both([flood], 2, page)[1]).toBeNull();
+      expect(both([emergency], 3, page)[0]).toContain("Flash Flood Emergency");
+    });
 });
 
-it("never sounds as if it were over while another one holds", () => {
-  const held: Held = new Map();
-  announceOver([tornado, flood], true, held, PLACE, say());
-  // The next tornado warning in the first one's place: the alarm says that, and nothing else is said.
-  expect(announceOver([alert("Tornado Warning", { id: "next" }), flood], true, held, PLACE, say())).toBeNull();
-  expect(announceOver([flood], true, held, PLACE, say())).toBe("No longer in effect for Norman: Tornado Warning. Still in effect: Flash Flood Warning.");
-});
-
-it("leaves out what was never said: a watch, and on a page of red ones an orange one", () => {
-  const held: Held = new Map();
-  announceOver([alert("Tornado Watch")], true, held, PLACE, say());
-  expect(announceOver([], true, held, PLACE, say())).toBeNull();
-  announceOver([flood], true, held, PLACE, say(), true);
-  expect(announceOver([], true, held, PLACE, say(), true)).toBeNull();
-});
-
-it("says it in Spanish", async () => {
-  await loadWords("es");
-  const held: Held = new Map();
-  announceOver([tornado, flood], true, held, PLACE, say("es"));
-  expect(announceOver([flood], true, held, PLACE, say("es"))).toBe("Ya no vigente en Norman: Aviso de tornado. Sigue vigente: Aviso de inundaciones repentinas.");
+it("says a warning anew that comes back after its end was told", () => {
+  expect(both([tornado], 0)[0]).toContain("Take cover now");
+  expect(both([], 1)[1]).toContain("No longer in effect");
+  expect(both([tornado], 2)[0]).toContain("Take cover now");
 });
