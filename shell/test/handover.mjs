@@ -113,6 +113,10 @@ console.log(`## Electron: ${await speed(9333, "--remote-debugging-port=9333")}`)
 p = await page(9333);
 if (!p) process.exit(1);
 
+/** Asked at every step: which one lost it, if it's lost. */
+const hasPlace = async () => (await p?.say(`JSON.parse(localStorage.getItem("stormcentral:v1") ?? "null")?.state.location.name`)) === place.name;
+check(await hasPlace(), "the Electron app still has its place after being ended the hard way (this test's doing)");
+
 console.log("\nAn update that doesn't start on this PC");
 await take();
 await wait(12_000);
@@ -121,6 +125,9 @@ ps("$w = New-Object -ComObject WScript.Shell; if ($w.AppActivate('Storm Central'
 await wait(6000);
 check(isElectron() && existsSync(exe), "the old app is where it was");
 check(Number(running()) > 0, "and runs again");
+// Ended the soft way first: what follows is about the app, not about what a hard end loses.
+spawnSync("taskkill", ["/IM", "StormCentral.exe"]);
+await wait(3000);
 spawnSync("taskkill", ["/F", "/IM", path.basename(broken)]);
 spawnSync("taskkill", ["/F", "/IM", "StormCentral.exe"]);
 await wait(2000);

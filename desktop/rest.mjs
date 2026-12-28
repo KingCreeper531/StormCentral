@@ -23,6 +23,16 @@ const OURS = "stormcentral:alerts:";
 const READ = `JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith(${JSON.stringify(OURS)}))))`;
 
 /**
+ * A page in a window that's hidden or minimized isn't told so (backgroundThrottling: false keeps its clocks running), and would
+ * draw its map for nobody. This tells it, as a browser does, and only one whose checks don't lean on being seen: those leave
+ * the note that the watcher goes by. @param {boolean} seen
+ */
+export const seenScript = (seen) =>
+  `(() => { if (localStorage.getItem("stormcentral:alerts:watching") == null || (Object.getOwnPropertyDescriptor(document, "hidden") === undefined) === ${seen}) return;
+  ${seen ? "delete document.hidden; delete document.visibilityState;" : 'Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });'}
+  document.dispatchEvent(new Event("visibilitychange")); })()`;
+
+/**
  * @typedef {object} Around
  * @property {() => import("electron").BrowserWindow | null} window The main window.
  * @property {() => boolean} mayGo Nothing else needs its page (pop-outs, a picture on air).

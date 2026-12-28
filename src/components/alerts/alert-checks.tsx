@@ -23,6 +23,7 @@ import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpott
 import type { BlockedUserDto } from "@/lib/community";
 import { translator, type Lang } from "@/lib/i18n/core";
 import { useLang } from "@/lib/i18n/use-t";
+import { desktopBridge } from "@/lib/native/desktop";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
 import { askIfNeverAsked, nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
@@ -41,6 +42,8 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
 
 const WARNING_EVERY_MS = 2 * 60_000;
+/** In the desktop apps, where a minimized window's page rests: its own question every minute, which told of a new warning at once, rests with it. For a minute an answer is kept (lib/feeds/alerts), so a little more. */
+const WARNING_EVERY_DESKTOP_MS = 61_000;
 const RULES_EVERY_MS = 30 * 60_000;
 /** Lightning, nearby reports and the briefing (each fetches only when it has something to do). */
 const EXTRAS_EVERY_MS = 5 * 60_000;
@@ -417,7 +420,7 @@ export function AlertChecks() {
       warnings();
       rules();
       extras();
-      timers.push(setInterval(warnings, WARNING_EVERY_MS), setInterval(rules, RULES_EVERY_MS), setInterval(extras, EXTRAS_EVERY_MS));
+      timers.push(setInterval(warnings, desktopBridge() ? WARNING_EVERY_DESKTOP_MS : WARNING_EVERY_MS), setInterval(rules, RULES_EVERY_MS), setInterval(extras, EXTRAS_EVERY_MS));
       // The page asks for its own place every minute, and for that long a round gets the same answer: what the page
       // just learned is told now, not two minutes on.
       cleanups.push(onNewAlert(qc, warnings));

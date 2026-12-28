@@ -27,7 +27,7 @@ import { parseOutsideRequest } from "./outside-url.mjs";
 import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
-import { createRest } from "./rest.mjs";
+import { createRest, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
 import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
@@ -185,6 +185,13 @@ function createWindow({ hidden }) {
   // Pop-out panels follow the workspace that drives them: hidden with it, back with it, gone with it. The picture on air doesn't.
   win.on("hide", () => popouts.forEach((w) => !w.isDestroyed() && w.hide()));
   win.on("show", () => popouts.forEach((w) => !w.isDestroyed() && w.showInactive()));
+  // Its page rests while nobody can see it, but for the checks.
+  const tellSeen = () => {
+    if (win.isDestroyed() || !isAppUrl(win.webContents.getURL())) return;
+    win.webContents.executeJavaScript(seenScript(win.isVisible() && !win.isMinimized())).catch(() => {});
+  };
+  for (const e of /** @type {const} */ (["minimize", "restore", "hide", "show"])) win.on(/** @type {any} */ (e), tellSeen);
+  win.webContents.on("did-finish-load", tellSeen);
   win.on("hide", () => rest.hidden());
   win.on("show", () => rest.shown());
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));

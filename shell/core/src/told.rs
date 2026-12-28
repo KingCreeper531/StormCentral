@@ -4,6 +4,15 @@ use std::collections::HashMap;
 /// The part of the page's storage that is about warnings, as a list of pairs.
 pub const READ: &str = r#"(()=>{try{return JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith("stormcentral:alerts:")))}catch{return ""}})()"#;
 
+/// A page in a window that's hidden or minimized isn't told so by the web view, and would draw its map for nobody. This tells
+/// it, as a browser does, and only one whose checks don't lean on being seen: those leave the note that the watcher goes by.
+pub fn seen(is: bool) -> String {
+    format!(
+        r#"(()=>{{if(localStorage.getItem("stormcentral:alerts:watching")==null||(Object.getOwnPropertyDescriptor(document,"hidden")===undefined)==={is})return;{}document.dispatchEvent(new Event("visibilitychange"))}})()"#,
+        if is { "delete document.hidden;delete document.visibilityState;" } else { r#"Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>"hidden"});"# },
+    )
+}
+
 /// The answer to it: a text that is JSON (as a web view gives it, once more as JSON). `None` when the page couldn't say.
 pub fn read(answer: &str) -> Option<HashMap<String, String>> {
     let text = serde_json::from_str::<String>(answer).unwrap_or(answer.into());

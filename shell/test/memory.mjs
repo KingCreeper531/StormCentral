@@ -80,13 +80,13 @@ console.log(`${name}: ${look(root, "windows")} window`);
 const table = {};
 /** @param {string} phase */
 async function phase(phase) {
-  const from = sum(ours(root), "seconds"), began = Date.now();
+  const before = new Map(ours(root).map((p) => [p.pid, p.seconds])), began = Date.now();
   /** @type {any[][]} */
   const seen = [];
   while (Date.now() - began < minutes * 60_000) { await wait(Math.min(55_000, minutes * 15_000)); seen.push(ours(root)); }
   const last = seen.slice(-5), one = last.at(-1) ?? [];
   if (!one.length) throw new Error("the app has ended");
-  table[phase] = { mb: middle(last.map((l) => sum(l, "mb"))), commit: middle(last.map((l) => sum(l, "commit"))), cpu: sum(one, "seconds") - from };
+  table[phase] = { mb: middle(last.map((l) => sum(l, "mb"))), commit: middle(last.map((l) => sum(l, "commit"))), cpu: Math.round(one.reduce((n, p) => n + p.seconds - (before.get(p.pid) ?? 0), 0)) };
   console.log(`${name}, ${phase}: ${JSON.stringify(table[phase])} ${one.map((p) => `${p.kind} ${Math.round(p.mb)}/${Math.round(p.commit)}`).join(", ")}`);
 }
 await phase("open");

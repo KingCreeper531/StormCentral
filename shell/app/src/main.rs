@@ -103,6 +103,8 @@ struct Main {
     token: String,
     stage: Cell<Stage>,
     heard: Cell<Instant>,
+    /// Minimized.
+    small: Cell<bool>,
 }
 
 /// What came along from the Electron app, for the first page and for what the person is told.
@@ -399,7 +401,7 @@ impl App {
             window.set_visible(true);
             window.set_focus();
         }
-        Ok(Main { window, view, place, token, stage: Cell::new(Stage::Splash), heard: Cell::new(Instant::now()) })
+        Ok(Main { window, view, place, token, stage: Cell::new(Stage::Splash), heard: Cell::new(Instant::now()), small: Cell::new(false) })
     }
 
     fn show_main(&mut self) {
@@ -412,6 +414,7 @@ impl App {
         let first = !m.window.is_visible() && m.place.read().is_some_and(|s| s.maximized) && !m.window.is_maximized();
         system::rest(&m.view, false);
         m.window.set_visible(true);
+        self.tell_seen(true);
         if first {
             m.window.set_maximized(true);
         }
@@ -427,6 +430,7 @@ impl App {
             m.place.write(&m.window);
             m.window.set_visible(false);
             system::rest(&m.view, true);
+            self.tell_seen(false);
             self.panes.show_panels(false);
             self.rest_soon();
         }
@@ -441,6 +445,13 @@ impl App {
         // Nothing keeps the temperature up to date now.
         if let Some(t) = self.tray.as_mut().filter(|_| !self.rest.on()) {
             t.set(&Default::default());
+        }
+    }
+
+    /// The page rests while nobody can see it, but for its checks.
+    fn tell_seen(&self, is: bool) {
+        if self.main.as_ref().is_some_and(|m| m.stage.get() == Stage::App) {
+            self.say(&storm_core::told::seen(is));
         }
     }
 
@@ -503,7 +514,11 @@ impl App {
                 if main {
                     let m = self.main.as_ref().unwrap();
                     if m.window.is_visible() {
-                        system::rest(&m.view, m.window.is_minimized());
+                        let small = m.window.is_minimized();
+                        system::rest(&m.view, small);
+                        if m.small.replace(small) != small {
+                            self.tell_seen(!small);
+                        }
                     }
                     m.place.note(&m.window);
                     self.panes.main_at.set(rect_of(&m.window));
@@ -698,6 +713,7 @@ impl App {
             }
             if self.home.is_main(url) {
                 self.rest.taken();
+                self.tell_seen(self.main.as_ref().is_some_and(|m| m.window.is_visible() && !m.window.is_minimized()));
             }
             // Nothing for the page to take over, but something to say.
             if !self.moving.done && self.moving.script.is_none() && self.home.is_main(url) {
