@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
-import { tellFiles } from "./tell-files";
+import { AQI_ADVICE } from "./science/aqi-advice";
+import { forecastIcons, tellFiles } from "./tell-files";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -24,4 +26,13 @@ it("has the worker keep the files that finish after it was told of the others: t
   expect(kept).toEqual([at("app.js")]);
   comes([{ name: at("map.js"), workerStart: 0 }, { name: at("seen-by-the-worker.js"), workerStart: 12 }, { name: "https://tiles.example.com/1.png", workerStart: 0 }]);
   expect(kept).toEqual([at("app.js"), at("map.js")]);
+});
+
+it("has a file for every icon a forecast can show", () => {
+  expect(forecastIcons().length).toBeGreaterThan(20);
+  for (const url of forecastIcons()) expect(existsSync(`public${url}`), url).toBe(true);
+});
+
+it("says of clean air that it's clean, not that it's a day to be outside: it knows nothing of the weather", () => {
+  for (const advice of AQI_ADVICE) expect(advice).not.toMatch(/great|enjoy|perfect/i);
 });

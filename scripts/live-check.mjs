@@ -89,21 +89,22 @@ function compare(alerts, rows, zone, now) {
   const quiet = rows.some((r) => /^No warnings for/.test(r));
   if (quiet && alerts.length) wrong.push("says there are none");
   if (!quiet && !alerts.length && rows.length === 0) wrong.push("doesn't say that there are none");
-  const left = new Set(own);
+  // By their places: at sea the same advisory can stand there twice, in the same words.
+  const left = new Set(own.keys());
   const order = [];
   for (const a of alerts) {
     const when = times(a, zone, now);
     const river = riverOf(a);
-    const named = [...left].filter((r) => r.includes(a.event) && (!river || r.toLowerCase().includes(river.toLowerCase())));
-    const row = named.find((r) => when.every((w) => r.includes(w))) ?? named[0];
-    if (!row) wrong.push(`missing: ${a.event}${river ? ` (${river})` : ""} ${when.join(" ")}`);
+    const named = [...left].filter((i) => own[i].includes(a.event) && (!river || own[i].toLowerCase().includes(river.toLowerCase())));
+    const row = named.find((i) => when.every((w) => own[i].includes(w))) ?? named[0];
+    if (row === undefined) wrong.push(`missing: ${a.event}${river ? ` (${river})` : ""} ${when.join(" ")}`);
     else {
       left.delete(row);
-      if (!when.every((w) => row.includes(w))) wrong.push(`time: ${a.event} ${when.join(" ")}, ours "${row.slice(0, 90)}"`);
-      order.push([own.indexOf(row), a]);
+      if (!when.every((w) => own[row].includes(w))) wrong.push(`time: ${a.event} ${when.join(" ")}, ours "${own[row].slice(0, 90)}"`);
+      order.push([row, a]);
     }
   }
-  for (const r of left) wrong.push(`not theirs: "${r.slice(0, 90)}"`);
+  for (const i of left) wrong.push(`not theirs: "${own[i].slice(0, 90)}"`);
   const least = (a) => / Statement$/.test(a.event) && !a.outlined;
   if (order.some(([i, a]) => least(a) && order.some(([j, b]) => j > i && / (Advisory|Watch|Warning)$/.test(b.event)))) wrong.push("order: a statement above something more serious");
   return wrong;

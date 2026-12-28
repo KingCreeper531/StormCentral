@@ -10,7 +10,8 @@ import type { TropicalResponse } from "@/lib/feeds/tropical";
 import { type BBox } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
-import type { IntlRadarId } from "@/lib/radar/intl";
+import { nextFrameIn, type IntlRadarId } from "@/lib/radar/intl";
+import { trueNow } from "@/lib/feeds/true-time";
 import { noaaTimesPath } from "@/lib/early";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
@@ -145,8 +146,12 @@ export function useIntlTimes(sources: readonly IntlRadarId[], minutes: number) {
       queryKey: ["intl-times", src, minutes] as const,
       queryFn: ({ signal }: { signal: AbortSignal }) => getJson<IntlTimesResponse>(`/api/radar/intl?src=${src}&minutes=${minutes}`, { signal }),
       enabled: hydrated,
-      refetchInterval: 2 * 60_000,
-      staleTime: 60_000,
+      // Right when the next one can be there, and soon again until it is.
+      refetchInterval: ({ state }: { state: { data?: IntlTimesResponse } }) => {
+        const next = nextFrameIn(src, state.data?.times.at(-1), trueNow());
+        return next ? next.due + next.every : 2 * 60_000;
+      },
+      staleTime: 30_000,
     })),
   });
 }

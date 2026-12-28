@@ -7,7 +7,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
-import { nearestFirst, townTime } from "@/lib/path-words";
+import { calledOut, townTime } from "@/lib/path-words";
 import { samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
 import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
 import { withArticle } from "@/lib/weather/say-time";
@@ -22,8 +22,6 @@ import { useLayersShown } from "./use-layers-shown";
 import { useMarkColors } from "./use-mark-colors";
 
 const PATH_LAYERS = stormPathLayers([]).map((l) => l.id);
-/** Callouts per path: the nearest and the biggest towns, so the map stays readable. */
-const MAX_CALLOUTS = 8;
 
 /**
  * Storm tracking for every warned storm that's moving: its path an hour ahead
@@ -106,7 +104,7 @@ export function StormPathLayer({
           });
       }
       if (!focus) continue;
-      for (const [rank, town] of nearestFirst(towns[a.id] ?? []).slice(0, MAX_CALLOUTS).entries())
+      for (const [rank, town] of calledOut(towns[a.id] ?? []).entries())
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [town.lon, town.lat] },

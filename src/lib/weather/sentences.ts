@@ -17,7 +17,7 @@ import { atHour, oneStop } from "./say-time";
 import { hourSpan } from "./say-hours";
 import { convertTemp, formatters, type UnitPrefs } from "./units";
 import { worse } from "./now-word";
-import { dayFmtIn } from "./view";
+import { dayFmtIn, fmtIn } from "./view";
 import { measuredNow } from "./day-view";
 import { describeCode } from "./wmo";
 
@@ -164,7 +164,9 @@ function kindOf(f: Forecast, list: readonly Hour[]): Exclude<Kind, "heavy"> {
   const kinds = new Set<Exclude<Kind, "heavy">>();
   for (const { i } of list) {
     const scene = sceneOf(f.hourly.code[i]);
-    if (scene === "storm" || scene === "hail") kinds.add("storm");
+    // 68: both at once.
+    if (f.hourly.code[i] === 68) kinds.add("rain").add("snow");
+    else if (scene === "storm" || scene === "hail") kinds.add("storm");
     else if (scene === "freezing" || scene === "snow") kinds.add(scene);
     else if (scene === "rain" || scene === "drizzle") kinds.add("rain");
     else kinds.add((f.hourly.snowfall[i] ?? 0) > 0 ? "snow" : precipKind(f.hourly.temp[i] ?? f.current.temp));
@@ -386,11 +388,18 @@ const dangersIn = (f: Forecast, now: number, list: readonly Hour[], lead: Kind |
 const isDangerKind = (k: Kind) => k === "storm" || k === "freezing" || k === "heavy";
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+/**
+ * "4 AM", or "4 AM Tuesday" where the hour alone would be taken for today's: one long rain counts as a whole, also past
+ * midnight, and at 6 AM "heavy snow from 4 AM" was read as over already. In the evening the night's own hours need no day.
+ */
+const hourAhead = (f: Forecast, now: number, at: number, t: Translator): string =>
+  atHour(f.timezone, at, t) + (at <= Math.max(nextMidnight(f, now), period(f, now).end) ? "" : `${t.lang === "es" ? " del" : ""} ${fmtIn(f.timezone, { weekday: "long" }, t.locale).format(at)}`);
+
 function fromThen(f: Forecast, now: number, h: Hour, t: Translator): string {
   const kind = dangerOf(f, h);
   // In the hour we're in, while the sky and the 15 minutes don't have it: no time that's past, and nothing certain.
   if (h.from <= now) return t(kind === "storm" ? "thunderstorms possible" : kind === "heavy" ? "heavy snow possible" : "freezing rain possible");
-  const time = atHour(f.timezone, h.from, t);
+  const time = hourAhead(f, now, h.from, t);
   if (isLikely(h)) return t("{what} from {time}", { what: t(NOUN[kind]), time });
   // No hour of it is likely, all of them together are: "80% chance of freezing rain" is neither certain nor just "possible".
   if ((h.own ?? 0) >= LIKELY) return t("{p}% chance of {what} from {time}", { p: Math.round(h.own!), what: t(NOUN[kind]), time });
@@ -513,7 +522,10 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const later = list.filter((h) => h.from > now);
     dangers = dangersIn(f, now, later, word == null ? dangerOf(f, ...here) : isStormCode(word) ? "storm" : isIce(word) ? "freezing" : isHeavySnow(word) ? "heavy" : null);
     // Rain that turns to snow, or snow to rain, isn't "over by" the end of both. Not where only an airport says it snows.
-    const turns = dangers.length || isStormCode(word) || isIce(word ?? 0) || kindOf(f, here) !== kind || (kind !== "snow" && kind !== "rain") ? undefined : later.find((h) => h.state === "wet" && kindOf(f, [h]) === (kind === "snow" ? "rain" : "snow"));
+    // Both at once count from the second such hour on: "snow from 8 AM" was one mixed hour in a day of rain.
+    const other = kind === "snow" ? "rain" : "snow";
+    const turned = (h?: Hour) => h?.state === "wet" && [other, "mix"].includes(kindOf(f, [h]));
+    const turns = dangers.length || isStormCode(word) || isIce(word ?? 0) || kindOf(f, here) !== kind || (kind !== "snow" && kind !== "rain") ? undefined : later.find((h, k) => turned(h) && (kindOf(f, [h]) === other || turned(later[k + 1])));
     if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, now, turns ? [turns] : dangers, t, !!turns || (kind === "snow" && dangerOf(f, dangers[0]!) === "heavy") || isStormCode(word) || isIce(word ?? 0) || isDangerKind(kindOf(f, here)));
     else first = over == null || (stop != null && stop !== over) ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {

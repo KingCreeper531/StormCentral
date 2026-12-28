@@ -47,3 +47,16 @@ export function ownMapOn(): boolean {
   }
   return (on = wanted.on);
 }
+
+const GROUND_KEY = "stormcentral:own-ground";
+/** Our own finer ground of the US (lib/map/own-ground): for everybody. ?ownground=off turns it off in this browser, also later, and ?ownground=on turns it on again; without our map there's none of it either. */
+export function ownGroundOn(): boolean {
+  let said = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("ownground");
+  try {
+    if (said) localStorage.setItem(GROUND_KEY, said);
+    else said = localStorage.getItem(GROUND_KEY);
+  } catch {
+    // Storage is blocked: then only what the address says.
+  }
+  return FOR_ALL && said !== "off";
+}
