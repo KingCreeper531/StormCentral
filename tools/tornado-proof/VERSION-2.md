@@ -65,4 +65,6 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 
 **What it can show.** On the 232 days the 99% range reached about 30 marks to either side, and those days were rich in tornadoes. So a real gain of the size seen there shows in perhaps every second case. A "no" means "not shown".
 
+**Corrected 2026-12-28 09:34 UTC, before any chance on these days met an outcome: it can show far less than that.** The 307 days hold 326 tornadoes, the 232 had 1,743. By that number a gain as large as the one seen (+41) would be about +8 here, with a 99% range of about 13 to either side. So even if it is wholly real, it would pass in about **1 of 7** cases, and if half of it is real in 1 of 25. I should have counted the tornadoes before naming the days. The parent session decides whether they are opened at all.
+
 **What a pass means:** the joined list becomes the candidate for version 2, with a hand-over, a run from the raw files, a freeze, an exam and a block of its own. It isn't a gain for the app, and it isn't added to version 1 or to the contest with TORP.

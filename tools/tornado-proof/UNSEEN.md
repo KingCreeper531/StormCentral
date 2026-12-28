@@ -15,7 +15,7 @@ Written 2026-12-28 09:22 UTC. Every day from December 24, 2026 on is closed to a
 
 ## How the marks are collected
 1. **The frozen program runs on the archives, as in the exam.** A file counts only from the time it was uploaded, and that time stands in the archives. So a run on the next day or months later gives the same marks. Checked before: the same 11,912 rows on another machine.
-2. **Once a week the keeper runs it** for the days that are complete, two days after their end at the earliest, and pushes one line for each day to `unseen/version-1.csv`: day, SHA-256 of that day's rows, when it was made. **Nothing else is told:** no number of marks, no place, nothing about the weather. The rows stay with the keeper. *Not begun; it needs the parent session's word.*
+2. **Once a week the keeper runs it** for the days that are complete, two days after their end at the earliest, and pushes one line for each day to `unseen/version-1.csv`: day, SHA-256 of that day's rows, when it was made, and what the archives lacked. **Nothing else is told:** no number of marks, no place, nothing about the weather. The rows stay with the keeper, unread (`unseen.py`). *Allowed by the parent session on December 28, 2026; the first run is on January 4, 2027.* Tried on three open days: 11,924 rows, all the same as the builder's.
 3. **At the end the whole time is run once more** from the archives. Days whose checksum differs are named, and the first run counts. If the keeper's machine is lost, the second run stands in, and the checksums show whether it is the same.
 4. A source that is missing in the archive is missing for the version. Such days are named, none is left out for it.
 
