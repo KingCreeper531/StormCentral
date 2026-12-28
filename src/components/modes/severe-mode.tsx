@@ -97,6 +97,9 @@ function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number
 
 const loadMove = () => import("../map/move-buttons").then((m) => m.MoveButtons);
 
+/** With less map than this (px) over the open sheet the zoom buttons give way: two fingers do it, and the sheet's handle brings them back. */
+const ZOOM_ROOM = 130;
+
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
 
@@ -191,6 +194,9 @@ export function SevereMode() {
   const barCovered = over > gives;
   // The open sheet lies over the time bar and then over the map; where the bar is under it already, over that much more of the map.
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH + (barCovered ? over : 0)) : 0;
+  // Half open under a warning it leaves a phone a low strip of map, and the zoom buttons lay over the place's name there.
+  // Not for who has buttons to move the map: two fingers may be what they can't use.
+  const zoomAway = sheetOver > 0 && !!opening.opening.warning && pageH - sheet!.half - slabH < ZOOM_ROOM && !radar.moveButtons;
   const padding = useMemo<Padding>(() => {
     // On the low map of very large text the place would lie under "Show all".
     // Where all of it is taller than the screen, the sheet at rest lies over the map's foot too. With hardly any map left in
@@ -474,7 +480,7 @@ export function SevereMode() {
                       <ThreeDButton map={map} line={line} className={ZOOM_BUTTON} />
                     </div>
                   )}
-                  <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto" />
+                  <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={zoomAway || (!!calm && !wanted)} className="pointer-events-auto" />
                 </div>
               )}
             </div>
@@ -542,6 +548,7 @@ export function SevereMode() {
               onBack={clearSelection}
               actions={actions}
               detent={detent}
+              zoomAway={zoomAway}
               barCovered={barCovered}
               onDetent={setDetent}
               onOpen={openSheet}
