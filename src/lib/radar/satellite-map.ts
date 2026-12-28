@@ -41,7 +41,8 @@ const SHARP_BRIGHTER = 0.85;
  * and the place names stand out. Close in the sharp ones get more light and
  * contrast: dimmed, houses can't be told apart through the radar. Black and
  * white is one look for each theme and leaves all the color to the radar. It
- * stays short of white, which on the radar means hail.
+ * stays short of white, which on the radar means hail, and gets little contrast:
+ * hard black and white was louder than light rain.
  */
 export function photoPaint(theme: "dark" | "light", look: PhotoLook, sharp = false): Record<string, unknown> {
   const { min, far, near } = TONES[look][theme];
@@ -50,9 +51,34 @@ export function photoPaint(theme: "dark" | "light", look: PhotoLook, sharp = fal
     "raster-saturation": look === "gray" ? -1 : 0,
     "raster-brightness-min": min,
     "raster-brightness-max": sharp ? zoom(12.5, Math.round(far * SHARP_BRIGHTER * 100) / 100, 14.5, near) : zoom(12.5, far, 14.5, near),
-    "raster-contrast": sharp ? zoom(13, 0, 14.5, look === "gray" ? 0.5 : 0.35) : 0,
+    "raster-contrast": sharp ? zoom(13, 0, 14.5, look === "gray" ? 0.25 : 0.2) : 0,
   };
 }
+
+/**
+ * The same pictures from afar, a handful of small tiles that come first and lie under the others: their server takes half
+ * a second for one and twenty for the next, and a blurred picture is no black square.
+ */
+export const FAR_PHOTOS_ID = "satmap-far";
+export const FAR_PHOTOS_SOURCE = { ...SATELLITE_MAP_SOURCE, maxzoom: 4 } as const;
+/** Where our own houses and streets take over, they're gone. */
+export const farPhotosOpacity = (stay: boolean) => (stay ? 1 : ["interpolate", ["linear"], ["zoom"], PHOTO_ENDS[0], 1, PHOTO_ENDS[1], 0]);
+
+/** What lies under the pictures: a hole where one is missing looks like dark ground, not like the end of the world. */
+export const PHOTO_GROUND = "#1b1d1c";
+
+/**
+ * Past the sharpest pictures there is only a blur. From here to there they give way to our own houses and streets
+ * (../map/street-lines, ../map/style), which are lines and stay sharp. `stay`: who saves data loads no houses, and
+ * somebody may have those lines off. Then the pictures stay.
+ */
+export const PHOTO_ENDS = [16.3, 17] as const;
+/**
+ * What is left of the world's pictures, 10 m a pixel, and of the sharp ones: those stay strong. In the country they are
+ * all there is, with no house or street of ours to come instead.
+ */
+export const PHOTO_LEFT = { world: 0.45, sharp: 0.8 } as const;
+export const photoOpacity = (comes: readonly number[], stay: boolean, left: number = PHOTO_LEFT.world) => (stay && !comes.length ? 1 : ["interpolate", ["linear"], ["zoom"], ...comes, ...(stay ? [] : [PHOTO_ENDS[0], 1, PHOTO_ENDS[1], left])]);
 
 interface StyleLayer {
   id: string;

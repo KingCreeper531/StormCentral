@@ -31,7 +31,8 @@ export function sharpGround(saving: boolean) {
   const from = saving ? 13.5 : 12.5;
   return {
     from,
-    opacity: ["interpolate", ["linear"], ["zoom"], from, 0, from + FADE, 1],
+    /** Zoom and opacity: how they come in (./satellite-map: photoOpacity). */
+    comes: [from, 0, from + FADE, 1],
     source: {
       type: "raster" as const,
       tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"],

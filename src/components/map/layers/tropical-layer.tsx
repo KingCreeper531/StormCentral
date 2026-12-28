@@ -13,6 +13,7 @@ import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 
 const SRC = "tropical";
+const NAMES_SRC = "tropical-names";
 /** Layers that select a storm, bottom to top. The invisible hit layers widen thin lines and small dots for touch. */
 const HIT_LAYERS = ["trop-cone-fill", "trop-line-hit", "trop-point-hit"];
 
@@ -151,11 +152,20 @@ export function TropicalLayer({ storms, timeZone, now, selectedId, onSelect }: {
         layout: { "text-field": ["get", "label"], "text-font": font, "text-size": 10, "text-offset": [0, 1.1], "text-anchor": "top" },
         paint: { "text-color": textFg, "text-halo-color": halo, "text-halo-width": 1.2, "text-opacity": ["case", DIM, 0.5, 1] },
       },
+    ],
+    SLOTS.tropical,
+  );
+
+  // Over the map's own names, in a source of its own: no city takes a storm's name its place, and where two storms are close both are named.
+  const names = useMemo<FeatureCollection>(() => ({ type: "FeatureCollection", features: data.features.filter((f) => f.properties?.kind === "current") }), [data]);
+  useGeoJsonLayers(
+    NAMES_SRC,
+    names,
+    (font) => [
       {
         id: "trop-names",
         type: "symbol",
-        source: SRC,
-        filter: kind("current"),
+        source: NAMES_SRC,
         layout: {
           // Name at every zoom; the intensity label joins it from zoom 4.
           "text-field": ["step", ["zoom"], ["get", "name"], 4, ["case", ["==", ["get", "label"], ""], ["get", "name"], ["concat", ["get", "name"], " ", ["get", "label"]]]],
@@ -163,11 +173,12 @@ export function TropicalLayer({ storms, timeZone, now, selectedId, onSelect }: {
           "text-size": 12,
           "text-anchor": "left",
           "text-offset": [1.1, 0],
+          "text-allow-overlap": true,
         },
         paint: { "text-color": textFg, "text-halo-color": halo, "text-halo-width": 1.4, "text-opacity": ["case", DIM, 0.5, 1] },
       },
     ],
-    SLOTS.tropical,
+    SLOTS.tracks,
   );
 
   // One click can hit several layers (a point inside a cone); select once, the top-most storm.

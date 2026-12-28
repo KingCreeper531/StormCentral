@@ -45,7 +45,6 @@ import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
-import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
@@ -257,6 +256,8 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
   );
 }
 
+/** Its code comes with its switch. */
+const SatelliteMapLayer = later(untilThere(() => import("../map/layers/satellite-map-layer").then((m) => m.SatelliteMapLayer)));
 const AirMarks = later(untilThere(() => import("../broadcast/air-marks").then((m) => m.AirMarks), true));
 /** What the on-air marks draw themselves. */
 const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
