@@ -1,43 +1,364 @@
-// Joins the pieces build.py left in ./flat into a graph of junctions and stretches, and writes the file the drive server
-// reads (drive-server/roads.ts): node pack.mjs <file>, in the folder build.py worked in.
-// A stretch's time is the posted speed's, 5 % more off the motorways, and 2 seconds for each junction: set on 15 trips
-// with published driving times and checked on 15 others (drive-weather/README.md; check.ts does it again).
-// flat pieces -> contracted graph. selection: which secondary roads are in
+/**
+ * Joins the pieces build.py left in ./flat into a graph of junctions and the stretches between them, and writes the file
+ * the drive server reads (drive-server/roads.ts): node pack.mjs <file>, in the folder build.py worked in.
+ *
+ * A stretch's time is the posted speed's, 5 % more off the motorways, and 2 seconds for each junction: set on 15 trips
+ * with published driving times and checked on 15 others (drive-weather/README.md; check.ts does it again).
+ */
 import fs from "node:fs";
-const T={i4:Int32Array,f4:Float32Array,u1:Uint8Array,u2:Uint16Array};const rd=(n,t)=>{const b=fs.readFileSync("flat/"+n);return new T[t](b.buffer,b.byteOffset,b.length/T[t].BYTES_PER_ELEMENT)};
-function build(sel="ref",{shut=false,links=true}={}){
- const t0=performance.now();const meta=JSON.parse(fs.readFileSync("flat/meta.json"));const a=rd("a","i4"),b=rd("b","i4"),l=rd("l","f4"),cl=rd("cl","u1"),link=rd("link","u1"),vf=rd("vf","f4"),vb=rd("vb","f4"),j=rd("j","u2"),ref=rd("ref","i4"),rk=rd("rk","u1"),sh=rd("shut","u1"),st=rd("st","u1"),goff=rd("goff","i4"),g=rd("g","f4");
- const m=a.length,n=meta.n;const use=new Uint8Array(m);for(let e=0;e<m;e++){if(shut&&sh[e])continue;if(cl[e]<=2)use[e]=1;else if(cl[e]===3)use[e]=sel==="all"?1:sel==="ref"?(meta.refs[ref[e]]!==""||link[e]?1:0):0}
- // largest strongly connected part (forward and backward reach of a node on I-70)
- let alive=use;const adj=()=>{const d=new Int32Array(n+1);for(let e=0;e<m;e++)if(use[e]){d[a[e]+1]++;d[b[e]+1]++}for(let i=0;i<n;i++)d[i+1]+=d[i];const f=new Int32Array(d[n]);const p=d.slice(0,n);for(let e=0;e<m;e++)if(use[e]){f[p[a[e]]++]=e;f[p[b[e]]++]=e}return[d,f]};
- let [d,f]=adj();let s=-1;for(let e=0;e<m;e++)if(use[e]&&cl[e]===0&&meta.refs[ref[e]]==="I 70"){s=a[e];break}
- const reach=back=>{const r=new Uint8Array(n);const q=[s];r[s]=1;while(q.length){const x=q.pop();for(let k=d[x];k<d[x+1];k++){const e=f[k];const fw=a[e]===x;const y=fw?b[e]:a[e];const ok=(fw!==back)?(fw?vf[e]:vb[e])>0:(fw?vb[e]:vf[e])>0;if(!r[y]&&(back?((fw?vb[e]:vf[e])>0):((fw?vf[e]:vb[e])>0))){r[y]=1;q.push(y)}}}return r};
- const A=reach(false),B=reach(true);let lost=0,kept=0;for(let e=0;e<m;e++)if(use[e]){if(A[a[e]]&&B[a[e]]&&A[b[e]]&&B[b[e]])kept+=l[e];else{use[e]=0;lost+=l[e]}}
- [d,f]=adj();
- // contraction: a node with two pieces that only passes through
- const through=new Uint8Array(n);for(let x=0;x<n;x++){if(d[x+1]-d[x]!==2)continue;const e=f[d[x]],h=f[d[x]+1];if(e===h)continue;const inE=a[e]===x?vb[e]>0:vf[e]>0,outE=a[e]===x?vf[e]>0:vb[e]>0,inH=a[h]===x?vb[h]>0:vf[h]>0,outH=a[h]===x?vf[h]>0:vb[h]>0;if((inE&&outE&&inH&&outH)||(inE&&outH&&!outE&&!inH)||(inH&&outE&&!outH&&!inE))through[x]=1}
- const done=new Uint8Array(m),E=[];const id=new Int32Array(n).fill(-1);let N=0;const nid=x=>id[x]<0?(id[x]=N++):id[x];const nodes=[];
- const walk=(x0,e0)=>{let x=x0,e=e0;const ps=[];for(;;){done[e]=1;const fw=a[e]===x;ps.push(fw?e:~e);x=fw?b[e]:a[e];if(!through[x]||x===x0)break;const p=f[d[x]]===e?f[d[x]+1]:f[d[x]];if(done[p])break;e=p}
-  let fwd=true,bwd=true,tm=0,to=0,bm=0,bo=0,L=0,J=0;for(const q of ps){const r=q<0,e=r?~q:q;const F=r?vb[e]:vf[e],K=r?vf[e]:vb[e];if(!(F>0))fwd=false;if(!(K>0))bwd=false;const motor=cl[e]===0;if(F>0){if(motor)tm+=l[e]/F*3.6;else to+=l[e]/F*3.6}if(K>0){if(motor)bm+=l[e]/K*3.6;else bo+=l[e]/K*3.6}L+=l[e];if(!motor)J+=j[e]}
-  E.push({u:nid(x0),v:nid(x),fwd,bwd,tm,to,bm,bo,L,J,ps})};
- for(let x=0;x<n;x++)if(!through[x])for(let k=d[x];k<d[x+1];k++)if(!done[f[k]])walk(x,f[k]);
- const lat=new Float64Array(N),lon=new Float64Array(N);for(const x of E){const p=x.ps[0],q=x.ps.at(-1);const e=p<0?~p:p,h=q<0?~q:q;const i=p<0?goff[e+1]-1:goff[e],o=q<0?goff[h]:goff[h+1]-1;lon[x.u]=g[2*i];lat[x.u]=g[2*i+1];lon[x.v]=g[2*o];lat[x.v]=g[2*o+1]}
- return{N,E,lat,lon,meta,ref,st,cl,goff,g,l,ms:performance.now()-t0,kept:kept/1e3,lost:lost/1e3}}
-const out=process.argv[2]??"roads.bin";
-const G=build("all");const{N,E}=G;const am=1,ao=1.05,bj=2;const A=E.reduce((n,e)=>n+(e.fwd?1:0)+(e.bwd?1:0),0);
-// edges sorted by u; arcs out: to, seconds*2 (u16, capped by splitting is not needed: check), edge
-const F=E.map((e,i)=>({f:e.fwd?e.tm*am+e.to*ao+e.J*bj:0,b:e.bwd?e.bm*am+e.bo*ao+e.J*bj:0}));let mx=0;for(const x of F)mx=Math.max(mx,x.f,x.b);
-const deg=new Uint32Array(N+1),rdeg=new Uint32Array(N+1);for(const e of E){if(e.fwd){deg[e.u+1]++;rdeg[e.v+1]++}if(e.bwd){deg[e.v+1]++;rdeg[e.u+1]++}}for(let i=0;i<N;i++){deg[i+1]+=deg[i];rdeg[i+1]+=rdeg[i]}
-const arc=new Int32Array(A),rarc=new Int32Array(A);const p=deg.slice(),q=rdeg.slice();E.forEach((e,i)=>{if(e.fwd){arc[p[e.u]++]=i*2;rarc[q[e.v]++]=i*2}if(e.bwd){arc[p[e.v]++]=i*2+1;rarc[q[e.u]++]=i*2+1}});
-const u=Uint32Array.from(E,e=>e.u),v=Uint32Array.from(E,e=>e.v),tf=Uint16Array.from(F,x=>Math.min(65535,Math.round(x.f*5))),tb=Uint16Array.from(F,x=>Math.min(65535,Math.round(x.b*5))),L=Uint16Array.from(E,e=>Math.min(65535,Math.round(e.L/10)));
-const big=F.filter(x=>x.f>13107||x.b>13107).length;
-const geo=[],off=new Uint32Array(E.length+1);const put=v=>{let z=v<0?-2*v-1:2*v;while(z>127){geo.push(z&127|128);z=Math.floor(z/128)}geo.push(z)};const cells=new Map();
-E.forEach((e,i)=>{const P=[];for(const q of e.ps){const r=q<0,h=r?~q:q;for(let a=G.goff[h],b=G.goff[h+1],k=0;k<b-a;k++){const j=r?b-1-k:a+k;P.push([G.g[2*j],G.g[2*j+1]])}}
- const keep=new Uint8Array(P.length);keep[0]=keep[P.length-1]=1;const st=[[0,P.length-1]];while(st.length){const[a,b]=st.pop();let m=0,k=-1;const[ax,ay]=P[a],[bx,by]=P[b],c=Math.cos(ay/57.3),dx=(bx-ax)*c,dy=by-ay,D=dx*dx+dy*dy;for(let j=a+1;j<b;j++){const x=(P[j][0]-ax)*c,y=P[j][1]-ay,t=D?Math.max(0,Math.min(1,(x*dx+y*dy)/D)):0,d=Math.hypot(x-t*dx,y-t*dy);if(d>m){m=d;k=j}}if(m>5e-4){keep[k]=1;st.push([a,k],[k,b])}}
- let x=0,y=0;for(let j=0;j<P.length;j++)if(keep[j]){const X=Math.round(P[j][0]*2e3),Y=Math.round(P[j][1]*2e3);put(X-x);put(Y-y);x=X;y=Y}off[i+1]=geo.length;
- const seen=new Set();let px,py;for(const[a,b]of P){const add=(a,b)=>{const c=Math.floor((b-24)*20)*1200+Math.floor((a+126)*20);if(!seen.has(c)){seen.add(c);(cells.get(c)??cells.set(c,[]).get(c)).push(i)}};if(px!=null){const n=Math.ceil(Math.max(Math.abs(a-px),Math.abs(b-py))*30);for(let t=1;t<n;t++)add(px+(a-px)*t/n,py+(b-py)*t/n)}add(a,b);px=a;py=b}});
-const ck=[...cells.keys()].sort((a,b)=>a-b),cs=new Uint32Array(ck.length+1),ce=[];ck.forEach((k,i)=>{for(const x of cells.get(k))ce.push(x);cs[i+1]=ce.length});
-const ref=Uint16Array.from(E,e=>{const c=new Map();for(const q of e.ps){const h=q<0?~q:q;c.set(G.ref[h],(c.get(G.ref[h])??0)+G.l[h])}return[...c].sort((a,b)=>b[1]-a[1])[0][0]});
-const parts={deg,rdeg,arc,rarc,u,v,tf,tb,L,ref,off,geo:Uint8Array.from(geo),ck:Uint32Array.from(ck),cs,ce:Uint32Array.from(ce)};const head=JSON.stringify({built:JSON.parse(fs.readFileSync("flat/release.json")).release,N,M:E.length,A,refs:G.meta.refs,parts:Object.entries(parts).map(([k,x])=>[k,x.constructor.name,x.length])});
-const hb=Buffer.from(head);const pad=n=>Buffer.alloc((8-n%8)%8);const bufs=[Buffer.from(Uint32Array.of(hb.length,0).buffer),hb,pad(hb.length)];for(const x of Object.values(parts)){bufs.push(Buffer.from(x.buffer,x.byteOffset,x.byteLength),pad(x.byteLength))}
-fs.writeFileSync(out,Buffer.concat(bufs));console.log("arcs",A,"longest s",mx,"over",big,"refs",G.meta.refs.length,"MB",(fs.statSync(out).size/1e6).toFixed(1),Object.entries(parts).map(([k,x])=>k+" "+(x.byteLength/1e6).toFixed(1)).join(", "));
+
+/** What it takes more than at the posted speed on anything but a motorway, and at each junction there (seconds). */
+const SLOWER = 1.05;
+const JUNCTION_S = 2;
+
+// The file's units, as roads.ts reads them.
+/** Times are in fifths of a second, lengths in tens of metres. */
+const TICKS = 5;
+const LENGTH_M = 10;
+/** Corners lie on a grid of 2000 to a degree. One closer than this (degrees) to the line without it is left out. */
+const STEPS = 2000;
+const STRAIGHT = 5e-4;
+/** Stretches are found by squares of a twentieth of a degree, counted from this corner, so many to a row. */
+const CELLS = 20;
+const SOUTH = 24;
+const WEST = -126;
+const ROW = 1200;
+/** A long straight is looked at every so many parts of a degree, so that it's in each square it crosses. */
+const EVERY = 30;
+const MOTORWAY = 0;
+const SECONDARY = 3;
+const MOST = 65_535;
+
+const TYPES = { i4: Int32Array, f4: Float32Array, u1: Uint8Array, u2: Uint16Array };
+function column(name, type) {
+  const bytes = fs.readFileSync(`flat/${name}`);
+  return new TYPES[type](bytes.buffer, bytes.byteOffset, bytes.length / TYPES[type].BYTES_PER_ELEMENT);
+}
+
+const meta = JSON.parse(fs.readFileSync("flat/meta.json", "utf8"));
+/** For each piece: its two ends, metres, class, km/h there and back (0: not that way), junctions, and the number of its road. */
+const from = column("a", "i4");
+const to = column("b", "i4");
+const metres = column("l", "f4");
+const roadClass = column("cl", "u1");
+const speedThere = column("vf", "f4");
+const speedBack = column("vb", "f4");
+const junctions = column("j", "u2");
+const ref = column("ref", "i4");
+/** Where its corners begin in `corners` (longitude, latitude). */
+const cornersAt = column("goff", "i4");
+const corners = column("g", "f4");
+const pieceCount = from.length;
+const nodeCount = meta.n;
+
+/** Turns counts, each one place further on, into where each begins. */
+function sumUp(counts) {
+  for (let i = 1; i < counts.length; i++) counts[i] += counts[i - 1];
+  return counts;
+}
+
+/** The pieces at each node: those of node x are `list[start[x]]` to `list[start[x + 1] - 1]`. */
+function piecesByNode(used) {
+  const start = new Int32Array(nodeCount + 1);
+  for (let e = 0; e < pieceCount; e++) {
+    if (!used[e]) continue;
+    start[from[e] + 1]++;
+    start[to[e] + 1]++;
+  }
+  sumUp(start);
+  const list = new Int32Array(start[nodeCount]);
+  const next = start.slice(0, nodeCount);
+  for (let e = 0; e < pieceCount; e++) {
+    if (!used[e]) continue;
+    list[next[from[e]]++] = e;
+    list[next[to[e]]++] = e;
+  }
+  return { start, list };
+}
+
+/** Whether a piece may be driven away from one of its ends, and towards it. */
+const leaves = (e, node) => (from[e] === node ? speedThere[e] : speedBack[e]) > 0;
+const arrives = (e, node) => (from[e] === node ? speedBack[e] : speedThere[e]) > 0;
+const otherEnd = (e, node) => (from[e] === node ? to[e] : from[e]);
+
+/** Every node that can be driven to from `first`, or (`backwards`) that it can be driven to from. */
+function reached({ start, list }, first, backwards) {
+  const seen = new Uint8Array(nodeCount);
+  seen[first] = 1;
+  const waiting = [first];
+  while (waiting.length) {
+    const node = waiting.pop();
+    for (let k = start[node]; k < start[node + 1]; k++) {
+      const e = list[k];
+      const next = otherEnd(e, node);
+      if (seen[next] || !(backwards ? arrives(e, node) : leaves(e, node))) continue;
+      seen[next] = 1;
+      waiting.push(next);
+    }
+  }
+  return seen;
+}
+
+/** The pieces that hang together: whoever drives in on one gets out again. Islands and dead one-way streets go. */
+function connected() {
+  const used = new Uint8Array(pieceCount);
+  for (let e = 0; e < pieceCount; e++) used[e] = roadClass[e] <= SECONDARY ? 1 : 0;
+  // From a place in the middle of the country.
+  const middle = used.findIndex((u, e) => u && roadClass[e] === MOTORWAY && meta.refs[ref[e]] === "I 70");
+  const all = piecesByNode(used);
+  const there = reached(all, from[middle], false);
+  const back = reached(all, from[middle], true);
+  const both = (node) => there[node] && back[node];
+  for (let e = 0; e < pieceCount; e++) if (used[e] && !(both(from[e]) && both(to[e]))) used[e] = 0;
+  return used;
+}
+
+/**
+ * The stretches from one junction to the next. A node with two pieces, where the road only goes on, isn't a junction.
+ * A stretch has its pieces in order; one that is driven from its `to` to its `from` is `~piece`.
+ */
+function stretchesOf(used) {
+  const { start, list } = piecesByNode(used);
+  const goesOn = new Uint8Array(nodeCount);
+  for (let node = 0; node < nodeCount; node++) {
+    if (start[node + 1] - start[node] !== 2) continue;
+    const [e, f] = [list[start[node]], list[start[node] + 1]];
+    if (e === f) continue;
+    const [eIn, eOut, fIn, fOut] = [arrives(e, node), leaves(e, node), arrives(f, node), leaves(f, node)];
+    const bothWays = eIn && eOut && fIn && fOut;
+    const oneWay = (eIn && fOut && !eOut && !fIn) || (fIn && eOut && !fOut && !eIn);
+    if (bothWays || oneWay) goesOn[node] = 1;
+  }
+
+  const numbers = new Int32Array(nodeCount).fill(-1);
+  let nodes = 0;
+  const numberOf = (node) => {
+    if (numbers[node] < 0) numbers[node] = nodes++;
+    return numbers[node];
+  };
+  const done = new Uint8Array(pieceCount);
+  const stretches = [];
+  for (let first = 0; first < nodeCount; first++) {
+    if (goesOn[first]) continue;
+    for (let k = start[first]; k < start[first + 1]; k++) {
+      if (done[list[k]]) continue;
+      const pieces = [];
+      let node = first;
+      let e = list[k];
+      for (;;) {
+        done[e] = 1;
+        pieces.push(from[e] === node ? e : ~e);
+        node = otherEnd(e, node);
+        if (!goesOn[node] || node === first) break;
+        const next = list[start[node]] === e ? list[start[node] + 1] : list[start[node]];
+        if (done[next]) break;
+        e = next;
+      }
+      stretches.push({ u: numberOf(first), v: numberOf(node), pieces, ...driven(pieces) });
+    }
+  }
+  return { nodes, stretches };
+}
+
+/** How long a stretch is (m), and what it takes there and back (seconds; 0 where it may not be driven that way). */
+function driven(pieces) {
+  const way = () => ({ open: true, motorway: 0, other: 0 });
+  const [there, back] = [way(), way()];
+  let length = 0;
+  let passed = 0;
+  for (const piece of pieces) {
+    const turned = piece < 0;
+    const e = turned ? ~piece : piece;
+    const motorway = roadClass[e] === MOTORWAY;
+    for (const [sum, speed] of [
+      [there, turned ? speedBack[e] : speedThere[e]],
+      [back, turned ? speedThere[e] : speedBack[e]],
+    ]) {
+      if (speed > 0) sum[motorway ? "motorway" : "other"] += (metres[e] / speed) * 3.6;
+      else sum.open = false;
+    }
+    length += metres[e];
+    if (!motorway) passed += junctions[e];
+  }
+  const seconds = ({ open, motorway, other }) => (open ? motorway + other * SLOWER + passed * JUNCTION_S : 0);
+  return { length, there: seconds(there), back: seconds(back), goesThere: there.open, goesBack: back.open };
+}
+
+/** A stretch's corners, from its `u` to its `v`. Where two pieces meet, the corner is there twice. */
+function lineOf(pieces) {
+  const line = [];
+  for (const piece of pieces) {
+    const turned = piece < 0;
+    const e = turned ? ~piece : piece;
+    const [begin, end] = [cornersAt[e], cornersAt[e + 1]];
+    for (let k = 0; k < end - begin; k++) {
+      const at = turned ? end - 1 - k : begin + k;
+      line.push([corners[2 * at], corners[2 * at + 1]]);
+    }
+  }
+  return line;
+}
+
+/** Which corners a line needs to stay within `STRAIGHT` of itself (Douglas and Peucker). */
+function needed(line) {
+  const keep = new Uint8Array(line.length);
+  keep[0] = keep[line.length - 1] = 1;
+  const waiting = [[0, line.length - 1]];
+  while (waiting.length) {
+    const [a, b] = waiting.pop();
+    const [ax, ay] = line[a];
+    const [bx, by] = line[b];
+    const squeeze = Math.cos(ay / 57.3);
+    const dx = (bx - ax) * squeeze;
+    const dy = by - ay;
+    const long = dx * dx + dy * dy;
+    let most = 0;
+    let furthest = -1;
+    for (let k = a + 1; k < b; k++) {
+      const x = (line[k][0] - ax) * squeeze;
+      const y = line[k][1] - ay;
+      const part = long ? Math.max(0, Math.min(1, (x * dx + y * dy) / long)) : 0;
+      const away = Math.hypot(x - part * dx, y - part * dy);
+      if (away > most) [most, furthest] = [away, k];
+    }
+    if (most <= STRAIGHT) continue;
+    keep[furthest] = 1;
+    waiting.push([a, furthest], [furthest, b]);
+  }
+  return keep;
+}
+
+/** The lines, each corner as its difference from the one before, in as few bytes as it takes. */
+function packLines(lines) {
+  const bytes = [];
+  const starts = new Uint32Array(lines.length + 1);
+  const put = (value) => {
+    let rest = value < 0 ? -2 * value - 1 : 2 * value;
+    while (rest > 127) {
+      bytes.push((rest & 127) | 128);
+      rest = Math.floor(rest / 128);
+    }
+    bytes.push(rest);
+  };
+  lines.forEach((line, i) => {
+    const keep = needed(line);
+    let [x, y] = [0, 0];
+    line.forEach(([lon, lat], k) => {
+      if (!keep[k]) return;
+      const [nextX, nextY] = [Math.round(lon * STEPS), Math.round(lat * STEPS)];
+      put(nextX - x);
+      put(nextY - y);
+      [x, y] = [nextX, nextY];
+    });
+    starts[i + 1] = bytes.length;
+  });
+  return { bytes: Uint8Array.from(bytes), starts };
+}
+
+/** Which stretches lie in each square: the squares in order, where each one's begin, and the stretches. */
+function bySquare(lines) {
+  const squares = new Map();
+  lines.forEach((line, i) => {
+    const seen = new Set();
+    const add = (lon, lat) => {
+      const square = Math.floor((lat - SOUTH) * CELLS) * ROW + Math.floor((lon - WEST) * CELLS);
+      if (seen.has(square)) return;
+      seen.add(square);
+      if (!squares.has(square)) squares.set(square, []);
+      squares.get(square).push(i);
+    };
+    line.forEach(([lon, lat], k) => {
+      if (k) {
+        const [lonBefore, latBefore] = line[k - 1];
+        const parts = Math.ceil(Math.max(Math.abs(lon - lonBefore), Math.abs(lat - latBefore)) * EVERY);
+        for (let p = 1; p < parts; p++) add(lonBefore + ((lon - lonBefore) * p) / parts, latBefore + ((lat - latBefore) * p) / parts);
+      }
+      add(lon, lat);
+    });
+  });
+  const keys = [...squares.keys()].sort((a, b) => a - b);
+  const starts = new Uint32Array(keys.length + 1);
+  const list = [];
+  keys.forEach((key, i) => {
+    for (const stretch of squares.get(key)) list.push(stretch);
+    starts[i + 1] = list.length;
+  });
+  return { keys: Uint32Array.from(keys), starts, list: Uint32Array.from(list) };
+}
+
+/** The number of the road that most of a stretch belongs to. */
+function mainRef(pieces) {
+  const length = new Map();
+  for (const piece of pieces) {
+    const e = piece < 0 ? ~piece : piece;
+    length.set(ref[e], (length.get(ref[e]) ?? 0) + metres[e]);
+  }
+  return [...length].sort((a, b) => b[1] - a[1])[0][0];
+}
+
+/** The ways out of each node and into it: twice the stretch's number, and one more where it's driven from `v` to `u`. */
+function arcsOf(nodes, stretches) {
+  const arcs = stretches.flatMap(({ u, v, goesThere, goesBack }, i) => [...(goesThere ? [[u, v, 2 * i]] : []), ...(goesBack ? [[v, u, 2 * i + 1]] : [])]);
+  const sorted = (end) => {
+    const starts = new Uint32Array(nodes + 1);
+    for (const arc of arcs) starts[arc[end] + 1]++;
+    sumUp(starts);
+    const list = new Int32Array(arcs.length);
+    const next = starts.slice();
+    for (const arc of arcs) list[next[arc[end]]++] = arc[2];
+    return { starts, list };
+  };
+  return { count: arcs.length, out: sorted(0), into: sorted(1) };
+}
+
+const { nodes, stretches } = stretchesOf(connected());
+const lines = stretches.map((s) => lineOf(s.pieces));
+const arcs = arcsOf(nodes, stretches);
+const packed = packLines(lines);
+const squares = bySquare(lines);
+const small = (value) => Math.min(MOST, Math.round(value));
+
+/** By the names roads.ts knows them by. */
+const parts = {
+  deg: arcs.out.starts,
+  rdeg: arcs.into.starts,
+  arc: arcs.out.list,
+  rarc: arcs.into.list,
+  u: Uint32Array.from(stretches, (s) => s.u),
+  v: Uint32Array.from(stretches, (s) => s.v),
+  tf: Uint16Array.from(stretches, (s) => small(s.there * TICKS)),
+  tb: Uint16Array.from(stretches, (s) => small(s.back * TICKS)),
+  L: Uint16Array.from(stretches, (s) => small(s.length / LENGTH_M)),
+  ref: Uint16Array.from(stretches, (s) => mainRef(s.pieces)),
+  off: packed.starts,
+  geo: packed.bytes,
+  ck: squares.keys,
+  cs: squares.starts,
+  ce: squares.list,
+};
+const head = Buffer.from(
+  JSON.stringify({
+    built: JSON.parse(fs.readFileSync("flat/release.json", "utf8")).release,
+    N: nodes,
+    M: stretches.length,
+    A: arcs.count,
+    refs: meta.refs,
+    parts: Object.entries(parts).map(([name, part]) => [name, part.constructor.name, part.length]),
+  }),
+);
+/** Every part begins at a multiple of 8. */
+const filler = (length) => Buffer.alloc((8 - (length % 8)) % 8);
+const file = process.argv[2] ?? "roads.bin";
+fs.writeFileSync(
+  file,
+  Buffer.concat([
+    Buffer.from(Uint32Array.of(head.length, 0).buffer),
+    head,
+    filler(head.length),
+    ...Object.values(parts).flatMap((part) => [Buffer.from(part.buffer, part.byteOffset, part.byteLength), filler(part.byteLength)]),
+  ]),
+);
+
+const longest = stretches.reduce((most, s) => Math.max(most, s.there, s.back), 0);
+if (longest * TICKS > MOST) console.warn(`A stretch takes ${Math.round(longest)} s, more than the file can say`);
+console.log(`${stretches.length} stretches, ${arcs.count} ways over them, ${meta.refs.length} road numbers, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB: ${Object.entries(parts).map(([name, part]) => `${name} ${(part.byteLength / 1e6).toFixed(1)}`).join(", ")}`);
