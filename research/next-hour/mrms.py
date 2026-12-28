@@ -44,6 +44,7 @@ def packed(blob):
         elif s == 7:
             if n == 5: return np.zeros(shape, np.uint16), R * 10.0 ** -D, 2.0 ** E * 10.0 ** -D  # the same value everywhere: nothing is packed
             img = cv2.imdecode(np.frombuffer(b, np.uint8, n - 5, p + 5), cv2.IMREAD_UNCHANGED)
+            if img.ndim == 3: img = img[..., 2].astype(np.int32) << 16 | img[..., 1].astype(np.int32) << 8 | img[..., 0]  # numbers of 24 bits, as colors
             assert img.shape == shape, (img.shape, shape)
             return img, R * 10.0 ** -D, 2.0 ** E * 10.0 ** -D
         p += n
