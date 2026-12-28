@@ -1,0 +1,90 @@
+# Do all our extra ideas together help a list that knows only the radar?
+
+Written 2026-12-28 09:21 UTC by the keeper, on the parent session's word, before anything of these days was read. Path 1 builds it, the keeper counts. It runs nowhere and never touches official warnings.
+
+**Why.** Many single ideas came close and fell short alone. Picked together afterwards, they would be the lucky ones. So **all of them go in, the failed ones too,** by a list fixed here, and are judged once on days no idea of ours has seen: 2015 to October 2020. Those days have raw radar, storm lists and NOAA's hourly model, but neither ProbSevere nor MRMS.
+
+**The question:** a plain radar-only list with all these ideas against the same list without them. **Not** the question: is a version good enough. That is for a secret block.
+
+## The two lists
+- **Without:** path 1's way without everything from ProbSevere and without the TorNet network. First step: its trees on what the storm lists say about the storm and its last half hour. Second step: the first chance and the rotation of the two lowest tilts, as idea 6 measures it where the tornado usually is (rotation, shear, their change, lowest correlation, distance from the radar). The marks stand at `at_tornado`'s place.
+- **With:** the same chance, and in **one learned step** one small weight for each number below. The marks stand where idea 31 says.
+- **The step:** a logistic line: log odds of "without" + the sum of weight × number. Each number less its middle, over the distance between its quartiles, cut at 3 either way, both measured on the days that teach. **A missing number is 0,** and nothing says that it is missing, as people steer the radars. Learned towards "a mark begun here would be right". All weights are held small by one common strength (L2 on the sum of the log loss: 10, 100, 1,000 or 10,000), the one with the lowest log loss on left-out folds; if two are level, the stronger.
+- **Rows:** where "without" has a quarter of its own level at 2.7 marks a day or more. That border is a number fixed on the teaching days. Below it both lists say the same.
+- **When a file counts:** storm lists 7.5 minutes after their minute; a volume from its last used ray + 15 seconds + 40 to calculate. The same for both lists. NOAA's hourly model from its usual hour of upload.
+
+## The ideas, all of them
+Measured as in the branch named, nothing tuned again.
+
+| | Number | From | What became of it alone |
+|---|---|---|---|
+| 1 to 10 | `depth`, `depth_change`, `mid`, `vrot_change`, `tilt`, `column`, `column_change`, `overhang`, `cross`, `top_div` | tornado-volume, `whole.py` | three passed a gate, 8 more right marks where 9 were needed; the column failed a second gate on MRMS |
+| 11, 12 | `wide` and its change: size of the rotation | tornado-ahead, TIGHT.md | not shown |
+| 13 | growth of the couplet over 20 minutes | tornado-ahead, `tornado-warned/read.py` and `score.py` | not passed |
+| 14 | network A, learned from scans towards "touches down in 3 to 30 minutes" | tornado-ahead, `nets2` | gate passed, no better marks |
+| 15 | network W, learned from tornado warnings | tornado-ahead, `tornado-warned/nets` | not passed |
+| 16, 17 | debris in the lowest scan: now, and the highest of 30 minutes | tornado-so-far, B1 and B2, with the correlation from the raw volume | -8 |
+| 18 to 22 | the storm's own past and its neighbours', C1 to C5, from the first chance of "without" | tornado-so-far | nothing clear |
+| 23 to 25 | `right`, `along`, `right_more`: how it moves against the others | tornado-moves, `measure.py` | nothing |
+| 26, 27 | mean and highest rotation of the last half hour over all weather radars within 160 km (`m_max30`, `h_max30`) | tornado-far | +3 |
+| 28 to 30 | km to the second nearest radar; motion toward the nearest one and across | tornado-early, round 14 | +0.3 |
+| **31** | **the place:** the mark at the rotation measured in the newest scan | tornado-scans, `place-setting.json` | +17 where 22 were needed |
+
+**Networks A and W** have learned from the teaching days: there each day is scored by the one that hasn't seen it, on the old days by the mean of the five.
+
+**Out, each for a reason that isn't its result:**
+- needs MRMS or national pictures: `met`, `meets`, `crowd`, `inflow`, `end` (tornado-moves), the nine numbers about lines, path 2's trees and pictures
+- needs satellite, lightning, airport stations or the radars' wind profiles, which can't be had for these years: tornado-sky, tornado-low-wind, airport radars
+- has learned from these years: the TorNet network, the forest of the TORP rebuild
+- a second way for the same mark, of which only one can hold: its own track, the choice of the neighbour, a stretch instead of a point, a learned shift
+- written by people: reports, warnings
+
+**An idea may still fall out only because it can't be calculated,** said by path 1 with the reason **before the first number meets a tornado.** If 26 and 27 cost more than a third of all reading time, they go out too; the 40 days of the trial tell. Afterwards none comes in or goes out.
+
+## Days (`radar-only-days/`, drawn by `radar_only_days.py`, seed 20261228)
+| | Days | Tornadoes | For |
+|---|---|---|---|
+| `teach` | 663, October 14, 2020 to 2022 | | both lists, the weights, every trial. Used up long ago, no closed or compare day |
+| `first` | 707 | 2,208 | opened once, first step |
+| `second` | 689 | 2,633 | opened once, only if the first step leaves it open |
+| **`held`** | **1,444:** 2013 and 2014, and a third of 2015 to 2020 | 4,301 | **nobody touches them.** For later |
+| `trial` | 40: 32 of `teach`, 8 of `first` | | the time it takes, nothing else |
+
+- In blocks of 14 days; three blocks in a row always go one to each, so each set has every season of every year.
+- **Nobody loads a tornado record, a report or a warning for `first`, `second` or `held`.** The scripts refuse these days. The numbers of tornadoes above are all that is told.
+- 2013 and 2014 have no hourly model until August 2014, so the ZDR column can't be measured there as it is.
+
+## The order
+1. **Trial:** 40 days. Told: rows, megabytes and seconds a day, and what all of it would take on how many machines. For the 8 days of `first` the rows are kept, unseen.
+2. **Everything is built on `teach`,** in the usual folds, 3 days clear.
+3. **Rehearsal with dealt-out values.** Each storm gets all numbers and the found rotation of another storm with the same highest chance (steps of 0.3 in the log odds) in the same season, row by row from its beginning (if the other is shorter, its last row again). 200 times, the weights learned anew each time. **At most 5 of 100 may win** by the rule below. More, and the rule is wrong and comes back to me.
+4. **The brake.** The real ideas on `teach`, left-out folds: if "with" isn't at least **1 of 100 marks** ahead in the middle (18 right marks on 663 days), the old days stay shut. Less couldn't be seen there anyway. A pass here proves nothing, as the place was found on these days.
+5. **Freeze:** code, both lists, weights, strength, border, with SHA-256. I read it and look for leaks.
+6. **Reading:** any machine makes the rows for `first` with the frozen code. No outcome is near. Days with no lists or volumes at all are named before the count and fall out for both.
+7. **The count,** by me, once; path 1 counts again.
+
+## The one number
+**Right marks at 2.7 a day, "with" minus "without",** days not weighted, by `gain.py` and the common judge, 10,000 draws of blocks of 5 days.
+
+| | It wins | It's over: no | Else |
+|---|---|---|---|
+| **First step,** 707 days | the **99.7%** range lies above zero | the middle is at zero or below | `second` is read |
+| **Second step,** all 1,396 days | the **95%** range lies above zero | everything else | |
+
+(Two looks at these bars let a useless package win about as often as one look at 95%.) **For a win also:** above zero in the middle without the three days with the most tornadoes; marks with a tornado still to come don't fall, with and without those days; above zero in the middle when the lists come after 10 minutes instead of 7.5.
+
+**What can be seen,** roughly (the range of a joined list like this was about 1.8 of 100 marks to either side on 663 days):
+
+| The ideas are really worth, right of 100 marks | 0 | 0.5 | 1 | 1.5 | 2 | 3 |
+|---|---|---|---|---|---|---|
+| it wins, of 100 | 2 | 12 | 35 | 65 | 88 | 100 |
+
+All that the single ideas once showed would be about +3; half of it is more likely. **So a no means "not shown".**
+
+**Beside it, deciding nothing:** both lists with their marks at the measured rotation, so that one sees what is place and what is forecast (GAIN.md, point 6); the weights; the package without each group; found, EF2 and stronger, early; by year and by distance; 5 marks a day.
+
+## What a win means
+- **All of it goes into version 3, or nothing.** Version 3 is version 2's list with the same 30 numbers in the same kind of step, the weights learned on days that are used up, and the marks at the measured rotation. One version, no choice by result.
+- It says: "on 1,396 days of 2015 to 2020 all our extra ideas together gave a radar-only list X more right marks". It doesn't say that version 3 is better than version 2, as that one knows ProbSevere, MRMS and TorNet already. That can only be shown beside, on used days.
+- **Block 3 only says whether version 3 is good enough,** by the four limits.
+- After the count `first` and `second` are used up, for judging. They may teach later versions, 3 days clear of `held`.

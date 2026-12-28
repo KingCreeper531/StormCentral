@@ -15,7 +15,7 @@ What a run on a server has to write down from January 2027 on, so that spring 20
 
 **What we get without it, for nothing.** The days themselves. Every day since December 24, 2026 is closed to all who build a model, and NOAA's archives keep its data. So a later version can be tested on them from the archives, once at least 150 days are together (late May 2027), without any server. **What only the live run adds:** that the files truly came as early as we assume, that the program copes with a real storm day, and that nobody has to take our word for it. Two things speak for the assumed times already: a six-hour try, and a recount with the real delays of 560 days.
 
-**So it isn't needed to go on.** It is the strongest proof for others, not the only fair test for us.
+**So it isn't needed to go on** (how the days are used without it: `UNSEEN.md`). It is the strongest proof for others, not the only fair test for us.
 
 **Could it run for nothing?** Perhaps, with less certainty:
 | | cost | what would be missed |

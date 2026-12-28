@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "2c5bed0d2e8622920e243662785dcef12c8ab778f0b930042892465a0d27d280",
+  "RULES.md": "279d73fbf82d6302968ec8b50aa30327643b9751d5b39d764901c523d488b5c2",
   "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
@@ -22,7 +22,13 @@
   "gain.py": "60761227a61d2419c49a63cc3a91fd2d6e8b2f4ea8550fd24916cb8fecd9948e",
   "torp-days/learn.txt": "31fdc7dae885abee523889a13408b5a0705927195fe29ba20a10834ad7623edd",
   "torp-days/choose.txt": "1342392730ac480edebafde0a1947877145549036c59e65b36fe4de8c459f675",
-  "torp-days/count.txt": "1421b7e456112957317089d6208f5e0eb7b21106d132754413ec238f6d74e952"
+  "torp-days/count.txt": "1421b7e456112957317089d6208f5e0eb7b21106d132754413ec238f6d74e952",
+  "radar_only_days.py": "ceb689bdbd0fc074913dc4de3d687dc9215e427c4c951b6152066db51f90441d",
+  "radar-only-days/teach.txt": "222a44f84be145220785b06004a57778fb6b3cb04f79dfcced3b1865b11b36ea",
+  "radar-only-days/first.txt": "46a27e7674da3659114a349c6b38d1665a3c32dbe76ec6cca49c383b6c98f867",
+  "radar-only-days/second.txt": "c87da7ddf419fd35279cb4b5a7cd2262ed802c178ee1fe21ee7264cd34bafb9c",
+  "radar-only-days/held.txt": "21ee943dfc3125b4712b925920b2bca772efc8406fd32d3ed3a7956f26956094",
+  "radar-only-days/trial.txt": "00603687bf9c7754d39eab7ebef35cc6b06539bf6e3550903df70167c8ae8e12"
  },
  "version": 5,
  "changes": [
@@ -38,6 +44,7 @@
   "Still version 5, 2026-12-25 09:53 UTC, before any block is open: RULES.md says that the blocks are used in the order of their numbers, so that the keeper can't pick one. Nothing that counts marks changed.",
   "Still version 5, 2026-12-25 10:54 UTC, before any block: the rebuild of TORP's recipe isn't faithful, also not after its one repair, so there is no contest with it (RULES.md, TORP.md); if TORP's authors send files, only the keeper opens them. Nothing that counts marks changed, and nothing has to be counted again.",
   "Still version 5, 2026-12-25 10:55 UTC, before any block: TORP.md names January 31, 2027 as the last day on which block 1's list may stay secret for a count against the real TORP. Nothing that counts marks changed.",
-  "Still version 5, 2026-12-25 13:03 UTC, before any block: RULES.md lets a session that builds no storm model read airports' daily highs and lows, and the forecasts of them, for January to November 2026. Nothing that counts marks changed."
+  "Still version 5, 2026-12-25 13:03 UTC, before any block: RULES.md lets a session that builds no storm model read airports' daily highs and lows, and the forecasts of them, for January to November 2026. Nothing that counts marks changed.",
+  "Still version 5, 2026-12-28 09:22 UTC, before any block: RULES.md names two more kinds of days, those from 2013 to October 2020 (RADAR-ONLY.md) and how frozen versions are tested from December 24, 2026 on (UNSEEN.md). Nothing that counts marks changed, and nothing has to be counted again."
  ]
 }
