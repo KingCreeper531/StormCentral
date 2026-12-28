@@ -36,7 +36,8 @@ const PAGES = {
   // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
-  radar: { start: HOME, beside: [FEED, "src/components/modes/severe-mode.tsx"], limit: 417.2 },
+  // And by 0.5 KB for what the future radar's worker had again of the page (radar/eyes): 6 KB less there, 11 KB in all beside it.
+  radar: { start: HOME, beside: [FEED, "src/components/modes/severe-mode.tsx"], limit: 417.7 },
   // Daily with notifications on, and always in the Android app: the checks' code comes with the page's own (alerts/alert-watcher).
   told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 156 },
 } as const;
@@ -291,6 +292,19 @@ describe("a page's first load", () => {
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
     const names = loads.get(page)!.modules.map(([name]) => name);
     expect(names.filter((name) => NOT_AT_FIRST[page].some((x) => x.test(name)))).toEqual([]);
+  });
+
+  // What the radar asks for right beside its own code, and its workers, which can't share a file with the page.
+  it.each([
+    ["src/components/map/own-map-protocol.ts", [/lib\/map\/style/, /store\//]],
+    ["src/lib/feeds/hazard-packs-client.ts", [/lib\/warning-advice/, /lib\/map\//]],
+    ["src/lib/radar/nowcast.worker.ts", [/lib\/radar\/(sites|areas|intl|products|safe-colors)\.ts/, /pro\/scales/]],
+    ["src/lib/radar/recolor.worker.ts", [/lib\/radar\/(sites|areas|intl|products|safe-colors)\.ts/, /pro\/scales/]],
+    ["src/lib/radar/sick-radar.worker.ts", [/lib\/radar\/(sites|areas|intl|products|safe-colors)\.ts/, /pro\/scales/]],
+  ])("%s doesn't bring what the radar's page has already", async (file, has) => {
+    const names = (await measure([file], [])).modules.map(([name]) => name);
+    expect(names).toContain(file);
+    expect(names.filter((name) => has.some((x) => x.test(name)))).toEqual([]);
   });
 
   it.each(NAMES)("%s never loads the line in which our server waits for its turn", (page) => {

@@ -5,6 +5,7 @@ import { postHeight, type GaugePost } from "@/lib/gauge-post/post";
 import { labels, type How } from "@/lib/gauge-post/say";
 import { mapWorkerUrl } from "@/lib/map/style";
 import { HOUSES_SOURCE, ownStyle, type OwnLook } from "@/lib/own-map/style";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { startOwnMap } from "../map/own-map-protocol";
 
 /** The weather service's own colors for flood stages; every plate is also wider than the one below it. */
@@ -65,7 +66,7 @@ export interface GaugeMap {
 export function gaugeMap(els: Around, first: GaugePost, how: How, { look, title, lost, heights }: { look: OwnLook; title: string; lost: () => void; heights: () => void }): GaugeMap {
   let p = first;
   let h = how;
-  startOwnMap();
+  startOwnMap(() => useMapStyleStore.getState().style.buildings3d);
   setWorkerUrl(mapWorkerUrl(getVersion()));
   const style = ownStyle({ look, lang: h.t.lang, origin: location.origin }) as StyleSpecification;
   // Seen from near, the dark look is black on black: here the ground is lighter, the water lighter still, with a line at its edge.
