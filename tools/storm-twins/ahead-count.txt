@@ -1,0 +1,10 @@
+663 days, 286 with tornadoes, 2077 tornadoes; lists of 254 days with 2021 tornadoes
+tornadoes                                   2021
+no storm on the lists, 20 minutes back       822
+a tornado before                             597
+1. tornado storms                            602
+with rotation                                495
+2. with a partner                            597
+3. both rotate                               487
+2. with a partner: 196 days, at most on one day 21; on 1679 tornadoes about 496 (292 needed)
+3. both rotate: 170 days, at most on one day 21; on 1679 tornadoes about 405 (292 needed)

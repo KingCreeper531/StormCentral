@@ -74,3 +74,17 @@ a forecast much, so there's no second, softer number. That's our own choice, not
 missing model runs, false rotation (it stopped both tries before) or for storms of one spell being alike. Each tornado storm counts as one, however many partners it has.
 
 **Verdict:** if line 3 gives fewer than 292, the question ends here and the 309 days stay shut. If it gives more, the losses are counted next (rotation measured from the scans, then the air on the sides), with the same 292.
+
+### The count (December 28, 2026, `ahead_count.py`, `ahead-count.txt`)
+On the 254 `teach` days whose lists we have, with 2,021 tornadoes (32 tornado days with 56 tornadoes have no lists here):
+
+| | |
+|---|---|
+| No storm on the lists that was there 20 minutes earlier | 822 |
+| A tornado near its way in the 2 hours before | 597 |
+| **Tornado storms** | **602** |
+| with a partner, rotating or not | 597, on 196 days |
+| both rotate on the lists | **487**, on 170 days, at most 21 on one day |
+
+Carried over to 1,679 tornadoes: **about 405, more than 292.** So this gate doesn't end it by its own rule, and the losses are counted next. It's a limit from above, not a promise: with the losses named beforehand it may still fall short.
+Two things were made more generous while writing the program, before its first run: a second radar nearer than 25 km doesn't throw a storm out, and a cell without a motion of its own gets the middle one of its list.
