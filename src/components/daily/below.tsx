@@ -5,6 +5,7 @@ import { inSamoa } from "@/lib/office-forecast";
 import { useAppStore } from "@/store/app-store";
 import { OfficeWords } from "./office-words";
 import type { StageWidth } from "./stage";
+import { InSpanish } from "./in-spanish";
 import { Arranged, Chapters, PageFoot, type PanelContext } from "./panels";
 
 export interface BelowProps {
@@ -36,6 +37,7 @@ export function Below({ page, width, columns, c, quiet, outlook, underDays, sour
         <Arranged items={page.saved} wide={columns} c={c} />
       )}
       <PageFoot onCustomize={onCustomize} f={c.f} now={c.now} narrow={phone} source={source} />
+      <InSpanish className="mx-auto mb-4 block min-h-11 px-4 text-[0.90625rem] print:hidden" />
     </>
   );
 }
