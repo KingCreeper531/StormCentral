@@ -684,7 +684,7 @@ export interface Opening {
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet or not since one ended, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string }; /** Of one right beside the place: it's one to act on. */ toAct?: boolean } | null;
   /** Only from a recent answer that was empty, on a quiet day; under a storm only where `official` says the same. */
   noWarnings: { title: string; detail: string } | null;
   /** Under a storm that leads: what can be said of official warnings here (lib/none-out). `officialNow` words it. */
@@ -927,7 +927,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
                   detail: [some ? t("Watches may be missing too.") : t("Watches and county-wide alerts couldn't be loaded."), othersChecked].filter(Boolean).join(" "),
                 }
               : check === "quiet" && out.is === "beside" && kind !== "storm"
-                ? { about: "beside", title: besideLine(out.alerts, name, t), detail: t("Follow official warnings.") }
+                ? { about: "beside", title: besideLine(out.alerts, name, t), detail: t("Follow official warnings."), toAct: out.alerts.some(slabLevel) }
                 : null;
 
   return {

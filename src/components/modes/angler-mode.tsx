@@ -13,6 +13,7 @@ import type { BiteIndex } from "@/lib/science/scores";
 import { convertPressure } from "@/lib/weather/units";
 import { anglerModel } from "@/lib/weather/hourly-scores";
 import { currentHourIndex, fmtIn } from "@/lib/weather/view";
+import { warnedByCanada } from "@/lib/canada";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow } from "@/lib/opening";
 import { standsAgainst, warnedBetween } from "@/lib/warned-hours";
@@ -28,6 +29,7 @@ import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { TimeSeriesChart } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
+import { NobodyWarns } from "./nobody-warns";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
@@ -121,6 +123,8 @@ function AnglerMode() {
     <>
       <h1 className="sr-only">{t("Angler")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
+      {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
+      {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <BiteNow bite={cur.bite} danger={danger} only={warnedBetween(opening.alerts, now, now + 1, now)?.level === "stop"} />
 

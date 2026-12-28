@@ -323,7 +323,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     known: whole && !beside,
     asking,
     unanswered: !asking && !whole,
-    doubt: whole && !beside ? null : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now")),
+    // A river's flood beside the place says nothing of flying or fishing here, as one that holds the place doesn't.
+    doubt: whole && !(beside && opening.notice?.toAct) ? null : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now")),
     checked: lastChecked(inCanada ? (canadaList.data ? theirAt : 0) : local.data ? checkedAt : 0, say),
     tone: opening.calm ? "sky" : "frame",
     tracks,

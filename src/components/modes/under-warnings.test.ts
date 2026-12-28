@@ -100,6 +100,16 @@ describe("UAV", () => {
   });
 });
 
+describe("where no country's warnings are in our lists", () => {
+  it("says so on both pages, and calls a good hour good all the same", () => {
+    for (const part of [DroneModePage, AnglerModePage]) {
+      expect(page(part, [], 0, { covered: false })).toMatch(/Check (Mexico's|your national) weather service\|The National Weather Service doesn't cover /);
+      expect(page(part, [])).not.toContain("doesn't cover");
+    }
+    expect(page(DroneModePage, [], 0, { covered: false })).toContain("12 PM: Good to fly");
+  });
+});
+
 describe("a list that may lack a warning", () => {
   it("gives no go-ahead, and says why: one nobody can read, only some of them, or hours old", () => {
     for (const [list, why] of [[{ unread: 1 }, "A weather alert is out that this app can't read"], [{ partial: true }, "Tornado, thunderstorm and flash flood warnings only"], [{ old: 10_800 }, "Checking warnings"]] as const) {

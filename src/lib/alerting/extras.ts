@@ -40,6 +40,7 @@ export interface ExtrasIO {
   fetchAlerts?(lat: number, lon: number): Promise<WeatherAlert[]>;
   /** The same with whether it may lack one. */
   fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
+  country?(): readonly WeatherAlert[];
   /** Distance (km) to the nearest lightning in the last 15 minutes within `radiusKm`, or null. */
   fetchLightningKm(lat: number, lon: number, radiusKm: number): Promise<number | null>;
   fetchNearbyReports(lat: number, lon: number, radiusKm: number): Promise<PostDto[]>;
