@@ -1,5 +1,5 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { AGED_MIN, isIce, isThunder, isWetThere, type NearestReport, type ReportsNear } from "../aviation/now";
+import { AGED_MIN, heatForSnow, isIce, isThunder, isWetThere, type NearestReport, type ReportsNear } from "../aviation/now";
 import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
@@ -153,6 +153,8 @@ const MORE: Record<PrecipKind, readonly [string, string, string, string]> = {
 interface Around {
   /** At the place, °C: the picture itself doesn't tell rain from snow. */
   temp: number | null | undefined;
+  /** The place's height, in metres. */
+  elevM?: number | null;
   /** That was measured over an hour ago: it still tells rain from snow, but not how hot it is. */
   tempOld?: boolean;
   /** Daily's weather code. */
@@ -213,13 +215,16 @@ export function withIce(said: ReadingSaid, around: Around): ReadingSaid {
 }
 
 /** What falls at the place by what's known besides the picture. */
-function kindAt({ temp, code, airports }: Around): PrecipKind {
+function kindAt({ temp: forecast, elevM, code, airports }: Around): PrecipKind {
+  const nearest = airports?.nearest;
+  const reported = nearest?.falls;
+  const theirs = reported && kindOf(reported);
+  // As on Daily: a near airport's own heat can tell that its snow is the place's.
+  const temp = theirs === "snow" ? heatForSnow(nearest!, elevM, forecast ?? null) : forecast;
   const here = precipKind(temp);
-  const reported = airports?.nearest?.falls;
   const daily = fallsNow(code);
   // Where it's warmer than 2 °C an airport's snow, 40 km off or up a mountain, isn't the place's: counted, 22 times in 236.
   // And between 0 and 2 °C snow or rain that doesn't fit the place's own heat leaves both open.
-  const theirs = reported && kindOf(reported);
   const said = here === "mix" && (theirs === "snow" || theirs === "rain") && !fitsMix(theirs, temp!) ? "mix" : theirs;
   const kind = (reported && (temp != null && here === "rain" ? "rain" : said)) ?? (daily === "ice" ? "mix" : daily) ?? here;
   // And below freezing nobody is told of plain rain: where the nearest airport had some, it was snow 66 times, rain 29, freezing rain 4.

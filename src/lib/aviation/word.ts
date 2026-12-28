@@ -9,7 +9,7 @@ import { fitsMix, precipKind } from "../weather/rain-outlook";
 import { isSky, moreCloud, type SkyCode } from "../weather/sky";
 import { convertDistanceKm, type UnitPrefs } from "../weather/units";
 import { describeCode } from "../weather/wmo";
-import { AHEAD_MS, atItsHeight, HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
+import { AHEAD_MS, atItsHeight, heatForSnow, HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
 import type { WxGroup } from "./weather";
 
 /** So long nothing on the page says "dry" beside a report of rain or snow: until the airport's next hourly one is here (as `OLDEST_AGED_MS` in lib/aviation/now). */
@@ -26,6 +26,8 @@ export interface NowWord {
   at: number;
   /** A thunderstorm too far off to be heard here, one without rain, or with freezing rain, which has the word. */
   thunder?: { town: string; km: number; deg: number };
+  /** The heat by which its snow is the place's or not, °C (`heatForSnow`); without it the place's own. */
+  temp?: number;
 }
 
 /** What an airport nearby, or a Canadian station, reports while the forecast has nothing falling. */
@@ -62,6 +64,12 @@ const facts = (r: Pick<Reported, "what" | "at" | "town" | "station" | "km">, { t
  * to half an hour, then 49 (72 places, November 2025, February and March 2026).
  */
 const [NAMED_KM, NAMED_MS, GOES_ON_MS] = [10, 15 * 60_000, 30 * 60_000];
+/**
+ * So near, an airport's own cold tells that its snow counts here beside a dry forecast that is too warm for it
+ * (`heatForSnow`): something fell then in 55 to 76 of 100, more often than with snow the forecast is cold enough for. From
+ * 20 km on it was no more often than that, and from 30 km on 26 to 29 against 40 to 43.
+ */
+const SNOWS_KM = 20;
 /**
  * "Light snow at Harrisburg airport, 6 mi away, 12 min ago." Ice, thunder and hail (`grave`) within 10 miles, and as long as
  * it counts. Beside a dry forecast something fell at the place in 60 of 100 looks with freezing rain so near, in 29 to 38
@@ -150,17 +158,19 @@ export function reportedNear(airports: AirportsNowResponse["airports"] | undefin
   const { falling } = reportsNear(airports, place, now);
   let nearest: Reported | null = null;
   // Ice first, where it's named: it's the most dangerous on the road, and the least to be seen.
-  for (const { airport, km, falls } of [...falling.filter((r) => isIce(r.falls) && r.km <= HEARD_KM), ...falling]) {
+  for (const r of [...falling.filter((r) => isIce(r.falls) && r.km <= HEARD_KM), ...falling]) {
+    const { airport, km, falls } = r;
     const has = (p: string) => falls!.phenomena.includes(p);
     const frozen = isIce(falls) || has("SN") || has("SG") || has("PL");
+    const heat = frozen && !isIce(falls) && km <= SNOWS_KM ? heatForSnow(r, place.elevM, temp) : temp;
     // Freezing rain with thunder is told of as freezing rain, unless it's too warm for it here.
     const [thunder, code] = [isThunder(falls) && !(isIce(falls) && fits(true, temp)), codeOf(falls!)];
-    if (!thunder && !has("UP") && !has("GR") && !fits(frozen, temp)) continue;
+    if (!thunder && !has("UP") && !has("GR") && !fits(frozen, heat)) continue;
     const what = thunder ? STORM : has("GR") ? "Hail" : has("PL") ? "Ice pellets" : code != null ? describeCode(code).label : has("UP") ? "Precipitation" : null;
     if (!what) continue;
-    const r = told({ what, at: airport.at, town: airport.town, station: airport.station, km }, thunder || has("GR") || isIce(falls), airport.goesOn);
-    if (now <= r.named) return r;
-    nearest ??= r;
+    const said = told({ what, at: airport.at, town: airport.town, station: airport.station, km }, thunder || has("GR") || isIce(falls), airport.goesOn);
+    if (now <= said.named) return said;
+    nearest ??= said;
   }
   return nearest;
 }
@@ -183,7 +193,9 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
   if (!isWetThere(falls)) return thunder && { code: null, at, ...thunder };
   if (!isIce(falls) && (isThunder(falls) || hail)) return nearest.km <= HEARD_KM ? { code: hail ? 96 : 95, at } : town ? { code: null, at, thunder: { town, km: nearest.km, deg: nearest.deg } } : null;
   const code = codeOf(falls);
-  return code == null ? null : { code, at, ...thunder };
+  if (code == null) return null;
+  const heat = isSnow(code) ? heatForSnow(nearest, place.elevM, temp) : temp;
+  return { code, at, ...thunder, ...(heat !== temp && heat != null && { temp: heat }) };
 }
 
 /**
@@ -226,9 +238,10 @@ const LESS: Record<number, number> = { 55: 53, 57: 56, 65: 63, 67: 66, 75: 73, 8
 export function withAirport(f: Forecast, now: number, word: NowWord | null | undefined): Forecast {
   if (!word || now - word.at > OLDEST_MS) return withNowWord(f, now);
   const { code, thunder } = word;
-  const counts = code != null && (isStorm(code) || fits(isSnow(code) || isIceCode(code), f.current.temp));
+  const { code: own } = f.current;
+  const temp = word.temp ?? f.current.temp;
+  const counts = code != null && (isStorm(code) || fits(isSnow(code) || isIceCode(code), temp));
   // Between 0 and 2 °C its snow or rain that doesn't fit the place's own heat says that something falls, not what.
-  const { temp, code: own } = f.current;
   const unfit = counts && temp != null && precipKind(temp) === "mix" && own != null && own >= 51 && !isStorm(code) && !isIceCode(code) && !fitsMix(isSnow(code) ? "snow" : "rain", temp);
   return withNowWord(f, now, { thunder, ...(counts && (unfit ? { falling: true } : { heard: code, less: LESS[code] ?? code })) });
 }

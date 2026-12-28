@@ -270,6 +270,8 @@ describe("readingWords", () => {
     behind?: string;
     minutes?: number;
     temp?: number | null;
+    /** The airport's own air. */
+    tempC?: number;
     far?: boolean;
     island?: "hawaii" | "guam";
     tempOld?: boolean;
@@ -280,9 +282,9 @@ describe("readingWords", () => {
     lang?: "en" | "es";
   }
   const all = (over: Reading["over"], kind: "rain" | "snow" | "mix", more: More = {}, r: Partial<Reading> = {}) => {
-    const { reports, behind, minutes = 5, town, station, lang = "en", ...how } = more;
+    const { reports, behind, minutes = 5, town, station, tempC, lang = "en", ...how } = more;
     const airport = (falls: string | undefined, name: string, km: number): NearestReport | null =>
-      falls === undefined ? null : { airport: { id: name, town: town === null ? null : name, ...(station != null && { station }), lat: 47, lon: -92, at: 0, falls }, km, deg: 2, minutes, falls: falls ? fallingIn(falls) : null };
+      falls === undefined ? null : { airport: { id: name, town: town === null ? null : name, ...(station != null && { station }), lat: 47, lon: -92, at: 0, falls, ...(tempC != null && { tempC }) }, km, deg: 2, minutes, falls: falls ? fallingIn(falls) : null };
     const [near, other] = [airport(reports, "Duluth", 19), airport(behind, "Cloquet", 34)];
     const airports = { falling: [], nearest: near, ice: [near, other].find((a) => isIce(a?.falls)) ?? null };
     return readingWords({ ...base, faint: !r.nearest, over, ...r }, { clock, ageMin: 0, temp: TEMP[kind], airports, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), ...how });
@@ -369,6 +371,9 @@ describe("readingWords", () => {
     // 38 km off, or up a mountain.
     expect(at(5, "rain", { reports: "-SN", temp: 8 })).toBe("Light rain is probably falling here.");
     expect(at(null, "rain", { reports: "-SN", temp: 8 }, { here: 3 })).toBe("Heavy rain here now.");
+    // Cold enough for it there: then it's this place's, as on Daily.
+    expect(at(null, "rain", { reports: "-SN", temp: 4, tempC: 0.6 }, { here: 1 })).toMatch(/^(?:Light s|S)now here now\./);
+    expect(at(null, "rain", { reports: "-SN", temp: 4, tempC: 2 }, { here: 1 })).toBe("Light rain here now.");
     // The airport's own words stay.
     expect(at(null, "rain", { reports: "-SN", temp: 8 }, { faint: false })).toContain("reports light snow.");
     // Where nobody knows the temperature, the airport's word is the best there is.

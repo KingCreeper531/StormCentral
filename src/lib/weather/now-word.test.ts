@@ -47,6 +47,18 @@ it("just above freezing a report decides between rain and snow only where it fit
   expect([word(61, 0, [airport("-SN", 53)], 1.7), word(61, 0, [airport("", 20)], 1.7)]).toEqual([61, 3]);
   expect(word(61, 0.4, [airport("-FZRA", 53)], 0.4)).toBe(66);
 });
+it("snow at an airport that is cold enough for it is the place's, however warm the forecast", () => {
+  // Burlington, December 28, 2026, 19:33 UTC: "39° / Light rain now", the airport 3 miles off had light snow at 33 °F.
+  const at = (tempC: number | undefined, elevM = 101, lon = -71.01, falls = "-SN BR"): AirportNow => ({ ...airport(falls, 39, 42.36, lon), elevM, ...(tempC != null && { tempC }) });
+  const here = (a: AirportNow[], temp = 3.9, code = 61, elevM = 61) => withAirport(forecast(code, 0.4, temp), NOW, nowWord(a, { ...BOSTON, elevM }, NOW, temp)).current.code;
+  expect([here([at(0.6)]), here([at(0.6)], 1.7), here([at(0.6)], 1.7, 63)]).toEqual([71, 71, 71]);
+  // Where nobody knows the airport's air, or it's too warm there as well, as before.
+  expect([here([at(undefined)]), here([at(1.7)]), here([at(3)])]).toEqual([61, 61, 61]);
+  // A valley town 300 m below: 2 °C warmer than the mountain's airport. And snow the forecast is cold enough for stays.
+  expect([here([at(0, 361)]), here([at(-1.2, 361)]), here([at(3)], -1)]).toEqual([61, 71, 71]);
+  // Rain and ice keep their rules.
+  expect([here([at(0.6, 101, -71.01, "-RA")]), here([at(0.6, 101, -71.01, "-FZRA")]), here([at(-2, 101, -71.01, "-FZRA")])]).toEqual([61, 61, 61]);
+});
 it("the sky's word goes with the 15 minutes: no drizzle without any, no overcast in the rain", () => {
   expect([word(51, 0), word(3, 0.4), word(3, 1), word(3, 0.4, [], -5), word(3, 0)]).toEqual([3, 61, 63, 71, 3]);
   // An old reading isn't touched.

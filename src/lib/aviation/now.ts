@@ -25,6 +25,8 @@ export interface AirportNow extends LatLon {
   goesOn?: true;
   /** Its height, in metres, when that's known. */
   elevM?: number;
+  /** Its air, °C, when its report has it. */
+  tempC?: number;
 }
 
 export interface AirportsNowResponse {
@@ -53,6 +55,21 @@ const OTHER_HEIGHT_M = 500;
 export function atItsHeight(near: readonly AirportNow[], elevM: number | null | undefined): AirportNow[] {
   const ground = elevM || Math.min(...near.map((a) => a.elevM ?? Infinity));
   return near.filter((a) => a.elevM == null || Math.abs(a.elevM - ground) <= OTHER_HEIGHT_M);
+}
+/** Up to here snow that falls at an airport is the place's. */
+const SNOWS_C = 1;
+/** The air gets so much colder with each metre up. */
+const COLDER_C = 0.0065;
+/**
+ * The heat that tells whether an airport's snow is the place's, °C: the forecast's (`temp`), or the airport's own, brought
+ * to the place's height (`elevM`), where that is cold enough for snow. The forecast had above 1 °C, an airport within 40 km
+ * snow and up to 1 °C, and something fell: then it snowed at the place too 86 and 79 times in 100, and rained 14 and 19
+ * (winters 2023/24 and 2024/25, 53 places; research/now-word/snow). Up to 500 m above the place it was no less.
+ */
+export function heatForSnow({ airport: { tempC, elevM: theirs } }: Pick<NearestReport, "airport">, elevM: number | null | undefined, temp: number | null): number | null {
+  if (tempC == null || temp == null) return temp;
+  const here = theirs == null || !elevM ? tempC : tempC + (theirs - elevM) * COLDER_C;
+  return here <= SNOWS_C ? Math.min(temp, here) : temp;
 }
 /** From so many minutes on a report is an old one: a dry one can give way to fresher ones (reportsNear), and its age is told. */
 export const AGED_MIN = 30;
