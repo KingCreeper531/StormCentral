@@ -6,6 +6,7 @@ export const SURGE: Record<string, string> = {
   "Up to {height} of water above ground is possible here.": "Aquí el agua puede subir hasta {height} sobre el suelo.",
   "More than {height} of water above ground is possible here.": "Aquí el agua puede subir más de {height} sobre el suelo.",
   "There is a 1 in 10 chance of higher water. Waves and rain floods come on top.": "Hay 1 posibilidad entre 10 de que el agua suba más. A eso se suman las olas y las inundaciones por lluvia.",
+  "This may be another storm's map: the water can get much higher. Go by the warning.": "Este puede ser el mapa de otra tormenta: el agua puede subir mucho más. Guíate por el aviso.",
   "Your place is behind or beside a levee. The forecast doesn't say how high the water may get there.": "Tu lugar está detrás o al lado de un dique. El pronóstico no dice cuánto puede subir el agua allí.",
   "Levees can break or be overtopped. Do what your local officials say.": "Un dique puede romperse o el agua puede pasar por encima. Haz lo que digan las autoridades locales.",
   "The forecast map shows no water from the sea right around your place.": "El mapa del pronóstico no muestra agua del mar justo alrededor de tu lugar.",

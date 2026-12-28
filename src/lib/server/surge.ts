@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { surgeFeed } from "../feeds/surge";
 import { USER_AGENT } from "../feeds/upstream";
 import { LruCache } from "../lru";
-import { askSurge, forecastSource, prover, riskSource, type SurgeSource, type Tile } from "../surge/model";
+import { forecastSource, riskSource, surgeAsker, type SurgeSource, type Tile } from "../surge/model";
 import { decodePng } from "./png";
 import { turns } from "./turns";
 
@@ -37,7 +37,7 @@ async function pixels(url: string, until: number) {
   return decodePng(bytes);
 }
 
-const prove = prover((url) => pixels(url, Date.now() + TRY_UNTIL_MS));
+const ask = surgeAsker((url) => pixels(url, Date.now() + TRY_UNTIL_MS));
 
 export const savedSurge = (id: string, tile: Tile) => saved.get(keyOf(id, tile)) ?? null;
 export const askingForSurge = (id: string, tile: Tile) => inflight.has(keyOf(id, tile));
@@ -49,9 +49,7 @@ export function surgeSquare(source: SurgeSource, tile: Tile): Promise<Uint8Array
   const key = keyOf(source.id, tile);
   let pending = inflight.get(key);
   if (!pending) {
-    const until = Date.now() + TRY_UNTIL_MS;
-    pending = prove(source)
-      .then(() => askSurge(source, tile, (url) => pixels(url, until)))
+    pending = ask(source, tile)
       .then(async (cells) => {
         const body = cells ? new Uint8Array(await pack(cells)) : new Uint8Array();
         saved.set(key, body);

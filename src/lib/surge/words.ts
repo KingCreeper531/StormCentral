@@ -35,7 +35,8 @@ export function surgeWords({ loading, failed, reach, near }: SurgeAt, t: Transla
   const height = metric ? t("{n} feet ({m} m)", { n, m: inMeters(n, t.locale) }) : t("{n} feet", { n });
   return {
     text: highest === SURGE.over9 ? t("More than {height} of water above ground is possible here.", { height }) : t("Up to {height} of water above ground is possible here.", { height }),
-    more: t("There is a 1 in 10 chance of higher water. Waves and rain floods come on top."),
+    // Marco's map says nothing of the water that Laura brings two days later.
+    more: reach === "own" ? t("There is a 1 in 10 chance of higher water. Waves and rain floods come on top.") : t("This may be another storm's map: the water can get much higher. Go by the warning."),
     height: true,
   };
 }

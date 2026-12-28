@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import "@/lib/i18n/all";
 import { translator } from "../i18n/core";
-import { askSurge, boundsOf, FORECAST_ID, forecastSource, goodTile, higher, outlineUrl, parseOutline, picturesFor, type Pixels, proofUrls, prover, reachOf, readSurge, riskSource, SLOTS, SQUARE, stillGood, SURGE, SURGE_MAX_ZOOM, type SurgeStorm, type Tile, TOO_OLD_MS } from "./model";
+import { askSurge, boundsOf, FORECAST_ID, forecastSource, goodTile, higher, outlineUrl, parseOutline, picturesFor, pictureUrl, type Pixels, reachOf, readSurge, riskSource, SLOTS, SQUARE, stillGood, SURGE, SURGE_MAX_ZOOM, surgeAsker, type SurgeStorm, type Tile, TOO_OLD_MS } from "./model";
 import { NEAR_M, surgeNear } from "./near";
 import { surgeWords } from "./words";
 import { surgeShown } from "./when";
@@ -19,7 +19,7 @@ const outline = (time: number) => ({ features: [{ attributes: { idp_filedate: ti
 
 describe("NOAA's list of storms with a surge map", () => {
   it("reads when the map is from and how far it reaches", () => {
-    expect(parseOutline(outline(NOW), AT1, NOW, IAN)).toEqual({ layer: 25, at: new Date(NOW).toISOString(), bounds: { west: -88, south: 24, east: -75, north: 36 }, area: [[[-88, 24], [-75, 36], [-80, 30]]], bin: "AT1", name: "Ian", only: true });
+    expect(parseOutline(outline(NOW), AT1, NOW, IAN)).toEqual({ layer: 25, at: new Date(NOW).toISOString(), bounds: { west: -88, south: 24, east: -75, north: 36 }, areas: [[[[-88, 24], [-75, 36], [-80, 30]]]], bin: "AT1", name: "Ian", only: true });
   });
   it("an empty place has no storm, and a map of a storm that's over says nothing about now", () => {
     expect(parseOutline({ features: [] }, AT1, NOW, IAN)).toBeNull();
@@ -51,12 +51,12 @@ describe("readSurge", () => {
 
 const ALL = { west: -180, south: -80, east: 180, north: 80 };
 const ring = (w: number, so: number, e: number, n: number): [number, number][] => [[w, so], [e, so], [e, n], [w, n], [w, so]];
-const storm = (over: Partial<SurgeStorm> = {}): SurgeStorm => ({ layer: 25, at: new Date(NOW).toISOString(), bounds: ALL, area: [ring(-84, 24, -79, 31)], bin: "AT1", name: "Ian", only: true, ...over });
+const storm = (over: Partial<SurgeStorm> = {}): SurgeStorm => ({ layer: 25, at: new Date(NOW).toISOString(), bounds: ALL, areas: [[ring(-84, 24, -79, 31)]], bin: "AT1", name: "Ian", only: true, ...over });
 const storms = { storms: [storm(), storm({ layer: 51, bin: "AT2", name: "Julia" })] };
 describe("the maps", () => {
   it("where two storms' maps overlap, the higher water counts, and any height more than a levee", async () => {
     const pixels = async (url: string) => (url.includes("show%3A25") ? picture((x) => (x < 200 ? [255, 85, 0, 255] : [156, 156, 156, 255])) : plain(0, 112, 255, 255));
-    const cells = await askSurge(forecastSource(storms)!, { z: 5, x: 8, y: 13 }, pixels);
+    const cells = await askSurge(forecastSource(storms)!.pictures, { z: 5, x: 8, y: 13 }, pixels);
     expect([cells![0], cells![300]]).toEqual([SURGE.over9, SURGE.to3]);
     expect(higher(SURGE.none, SURGE.levee)).toBe(SURGE.levee);
   });
@@ -69,11 +69,14 @@ describe("the maps", () => {
   });
   it("a category's map asks for that category, and nothing where none reaches", async () => {
     const florida = { z: 9, x: 139, y: 216 };
-    expect(new URL(picturesFor(riskSource("3")!, florida)[0]!).searchParams.get("layers")).toMatch(/^show:13,34,/);
+    expect(picturesFor(riskSource("3")!, florida).map((p) => p.layer)).toEqual([13]);
+    expect(new URL(pictureUrl(picturesFor(riskSource("3")!, florida)[0]!, florida)).searchParams.get("layers")).toBe("show:13");
+    // Hawaii's maps end with category 4, Southern California's with 2.
+    expect(["1", "3", "5"].map((c) => riskSource(c)!.pictures.length)).toEqual([6, 5, 4]);
     expect(picturesFor(riskSource("3")!, { z: 9, x: 106, y: 194 })).toEqual([]);
     expect(riskSource("6")).toBeNull();
     const pixels = vi.fn();
-    expect(await askSurge(riskSource("3")!, { z: 9, x: 106, y: 194 }, pixels)).toBeNull();
+    expect(await surgeAsker(pixels)(riskSource("3")!, { z: 9, x: 106, y: 194 })).toBeNull();
     expect(pixels).not.toHaveBeenCalled();
   });
   it("only real squares", () => {
@@ -116,14 +119,15 @@ describe("whether a map is of this place, and of this warning's storm", () => {
   const fortMyers = { lat: 26.64, lon: -81.87 };
   it("another storm's map says nothing of a place it doesn't reach", () => expect(reachOf([storm()], galveston, "Storm Surge Watch")).toBe("none"));
   it("nor does being in its box, or in a hole of its area", () => {
-    expect(reachOf([storm({ area: [[[-88, 24], [-75, 24], [-75, 36], [-88, 24]]] })], { lat: 34, lon: -86 }, "")).toBe("none");
-    expect(reachOf([storm({ area: [ring(-84, 24, -79, 31), ring(-82, 26, -81, 27)] })], fortMyers, "")).toBe("none");
+    expect(reachOf([storm({ areas: [[[[-88, 24], [-75, 24], [-75, 36], [-88, 24]]]] })], { lat: 34, lon: -86 }, "")).toBe("none");
+    expect(reachOf([storm({ areas: [[ring(-84, 24, -79, 31), ring(-82, 26, -81, 27)]] })], fortMyers, "")).toBe("none");
   });
+  it("where two pictures of a storm overlap it is still of that place", () => expect(reachOf([storm({ areas: [[ring(-84, 24, -79, 31)], [ring(-83, 25, -78, 32)]] })], fortMyers, "Ian")).toBe("own"));
   it("the warning's own storm: by its name, or as the only one there is", () => {
     expect(reachOf([storm({ only: false })], fortMyers, "Hurricane IAN is moving north.")).toBe("own");
     expect(reachOf([storm()], fortMyers, "Life-threatening surge.")).toBe("own");
     expect(reachOf([storm({ only: false })], fortMyers, "Life-threatening surge.")).toBe("some");
-    expect(reachOf([storm(), storm({ bin: "EP1", name: "Kay", area: [ring(-160, 18, -154, 23)] })], fortMyers, "Hurricane Kay")).toBe("some");
+    expect(reachOf([storm(), storm({ bin: "EP1", name: "Kay", areas: [[ring(-160, 18, -154, 23)]] })], fortMyers, "Hurricane Kay")).toBe("some");
     // "Ian" isn't in "Indian River".
     expect(reachOf([storm({ only: false })], fortMyers, "Indian River")).toBe("some");
   });
@@ -141,25 +145,54 @@ describe("whether a map is of this place, and of this warning's storm", () => {
   });
 });
 
-it("a map without any water in it is an error, not a forecast: NOAA answers like that for a layer without data", async () => {
-  const at = (color: readonly number[]) => ({ width: 1024, height: 1024, rgba: new Uint8Array(1024 * 1024 * 4).map((_, i) => color[i % 4]!) });
-  const source = forecastSource({ storms: [storm()] })!;
-  let clock = 0;
-  let color = [0, 0, 0, 0];
-  const pixels = vi.fn(async () => at(color));
-  const prove = prover(pixels, () => clock);
-  await expect(prove(source)).rejects.toThrow("empty");
-  color = [156, 156, 156, 255];
-  await expect(prove(source)).rejects.toThrow("empty");
-  expect(pixels).toHaveBeenCalledTimes(1);
-  clock = 61_000;
-  await expect(prove(source)).rejects.toThrow("empty");
-  clock = 130_000;
-  color = [0, 112, 255, 255];
-  await prove(source);
-  await prove(source);
-  expect(pixels).toHaveBeenCalledTimes(3);
-  expect(proofUrls(forecastSource(storms)!)).toHaveLength(2);
+describe("the proof that there is anything in a map", () => {
+  const FLORIDA = { z: 9, x: 139, y: 216 };
+  const filled = (side: number, color: readonly number[]): Pixels => ({ width: side, height: side, rgba: new Uint8Array(side * side * 4).map((_, i) => color[i % 4]!) });
+  const WET = [0, 112, 255, 255];
+  const EMPTY = [0, 0, 0, 0];
+  const sizeOf = (url: string) => Number(new URL(url).searchParams.get("size")!.split(",")[0]);
+  const layerOf = (url: string) => new URL(url).searchParams.get("layers")!.slice(5);
+  const wide = (url: string) => {
+    const [w, , e] = new URL(url).searchParams.get("bbox")!.split(",").map(Number);
+    return ((e! - w!) / 40_075_016) * 360;
+  };
+  const small = { west: -84, south: 25, east: -80, north: 28 };
+  const source = (over: Partial<SurgeStorm> = {}) => forecastSource({ storms: [storm({ bounds: small, ...over })] })!;
+
+  it("NOAA answers with an empty picture for a layer without data: an error, never a forecast, and asked again later", async () => {
+    let clock = 0;
+    let color = EMPTY;
+    const pixels = vi.fn(async (url: string) => filled(sizeOf(url), color));
+    const ask = surgeAsker(pixels, () => clock);
+    await expect(ask(source(), FLORIDA)).rejects.toThrow("empty");
+    const once = pixels.mock.calls.length;
+    await expect(ask(source(), FLORIDA)).rejects.toThrow("empty");
+    expect(pixels).toHaveBeenCalledTimes(once);
+    clock = 130_000;
+    color = [156, 156, 156, 255];
+    await expect(ask(source(), FLORIDA)).rejects.toThrow("empty");
+    clock = 260_000;
+    color = WET;
+    expect((await ask(source(), FLORIDA))![0]).toBe(SURGE.to3);
+    const proven = pixels.mock.calls.length;
+    await ask(source(), FLORIDA);
+    expect(pixels).toHaveBeenCalledTimes(proven + 1);
+  });
+  it("from far out its server leaves some maps empty that aren't: then it's asked for in parts of 2 degrees", async () => {
+    const pixels = vi.fn(async (url: string) => filled(sizeOf(url), wide(url) > 2.01 ? EMPTY : WET));
+    expect((await surgeAsker(pixels)(source(), FLORIDA))![0]).toBe(SURGE.to3);
+    expect(pixels).toHaveBeenCalledTimes(3);
+  });
+  it("an empty map of another coast's storm keeps nobody from theirs", async () => {
+    const two = forecastSource({ storms: [storm({ bounds: small }), storm({ layer: 285, bin: "CP1", bounds: { west: -160, south: 18, east: -158, north: 20 } })] })!;
+    const pixels = async (url: string) => filled(sizeOf(url), layerOf(url) === "285" ? EMPTY : WET);
+    expect((await surgeAsker(pixels)(two, FLORIDA))![0]).toBe(SURGE.to3);
+  });
+  it("but one that should reach here too is missed: whose storm is the warning's isn't known yet", async () => {
+    const two = forecastSource({ storms: [storm({ bounds: small }), storm({ layer: 51, bin: "AT2", bounds: small })] })!;
+    const pixels = async (url: string) => filled(sizeOf(url), layerOf(url) === "51" ? EMPTY : WET);
+    await expect(surgeAsker(pixels)(two, FLORIDA)).rejects.toThrow("empty");
+  });
 });
 
 describe("the words", () => {
@@ -179,6 +212,12 @@ describe("the words", () => {
     expect([at(1), at(2), at(3), at(4)]).toEqual(["Up to 3 feet", "Up to 6 feet", "Up to 9 feet", "More than 9 feet"].map((h) => `${h} of water above ground is possible here.`));
     expect(at(3, true)).toBe("Up to 9 feet (2.7 m) of water above ground is possible here.");
     expect(at(2, false, "es")).toBe("Aquí el agua puede subir hasta 6 pies sobre el suelo.");
+  });
+  it("a height that may be another storm's says so, and not how likely more is", () => {
+    const other = said({ highest: SURGE.to3, levee: null }, { reach: "some" });
+    expect(other.text).toContain("Up to 3 feet");
+    expect(other.more).toBe("This may be another storm's map: the water can get much higher. Go by the warning.");
+    expect(said({ highest: SURGE.to3, levee: null }).more).toContain("1 in 10");
   });
   it("a height beside a levee is still a height", () => expect(said({ highest: SURGE.to9, levee: "beside" }).height).toBe(true));
   it.each(["en", "es"] as const)("in %s never call a place safe or dry", (lang) => {

@@ -59,14 +59,14 @@ describe("surgeSquare", () => {
 it("a map that's empty as a whole gives no square: not even one of 'no water'", async () => {
   const fetched = upstream((url) => new Response(png([0, 0, 0, 0], isProof(url) ? 1024 : SQUARE)));
   await expect(surgeSquare(riskSource("4")!, florida(139))).rejects.toThrow("empty");
-  expect(fetched).toHaveBeenCalledTimes(1);
+  expect(fetched.mock.calls.every(([url]) => isProof(url))).toBe(true);
 });
 
 it("an address of an older forecast is no map any more", async () => {
   const at = Date.now() - 3_600_000;
   upstream((url) => (url.includes("CurrentStorms") ? Response.json({ activeStorms: [] }) : Response.json({ features: url.includes("/24/") ? [{ attributes: { idp_filedate: at }, geometry: { rings: [[[-88, 24], [-75, 36], [-80, 30]]] } }] : [] })));
   const id = (time: number) => `now-25.${Math.floor(time / 1000).toString(36)}`;
-  expect((await surgeSource(id(at)))?.pictures[0]!.layers).toEqual([25]);
+  expect((await surgeSource(id(at)))?.pictures[0]!.layer).toBe(25);
   expect(await surgeSource(id(at - 5_000))).toBeNull();
   expect(await surgeSource("category-9")).toBeNull();
 });
