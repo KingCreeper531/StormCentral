@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus, Sunrise, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, Sunrise, TriangleAlert, Zap } from "lucide-react";
 import { useId, useMemo } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { RiverSite, WeatherAlert } from "@/lib/api/types";
@@ -15,11 +15,11 @@ import { anglerModel } from "@/lib/weather/hourly-scores";
 import { currentHourIndex, fmtIn } from "@/lib/weather/view";
 import { warnedByCanada } from "@/lib/canada";
 import { useT } from "@/lib/i18n/use-t";
-import { alertRow, lastChecked } from "@/lib/opening";
+import { alertRow, lastChecked, placeInSentence } from "@/lib/opening";
 import { advisedBetween, doubtWords, onWater, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { cn } from "@/lib/utils";
 import { useForecast } from "@/hooks/queries";
-import { useRivers } from "@/hooks/later-queries";
+import { useRivers, useWaterAlerts } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
@@ -90,18 +90,33 @@ function AnglerMode() {
   const { opening, asking, unanswered, say } = warned;
   const doubt = doubtWords(warned, now, t);
   const checked = lastChecked(warned.checkedAt, say);
-  const on = onWater(opening.alerts, !doubt, now, now + 24 * 3_600_000);
+  // A harbor town's own list never has what is out for the sea beside it: that is said too, and whose it is.
+  const besides = useWaterAlerts();
+  const atSea = useMemo(() => besides.filter((a) => !opening.alerts.some((b) => b.id === a.id)), [besides, opening.alerts]);
+  const until = now + 24 * 3_600_000;
+  const on = onWater(opening.alerts, !doubt, now, until);
+  const off = onWater(atSea, true, now, until);
+  const gray = on.gray || off.gray;
+  const stop = warnedBetween([...opening.alerts, ...atSea], now, now + 1, now, true)?.level === "stop";
+  // Of a warning, also one right beside the place.
+  const grave = [on, off].some(({ main }) => main?.level === "stop") || (!!doubt && !asking && !unanswered);
+  const name = placeInSentence(loc.name);
+  /** With whose it is, when it's the water's. */
   const named = (a: WeatherAlert) => {
     const r = alertRow(a, say);
-    return { warning: [r.name, r.until].filter(Boolean).join(" ") };
+    const warning = [r.name, r.until].filter(Boolean).join(" ");
+    return { warning: !atSea.includes(a) ? warning : name ? t("On the water off {place}, {warning}", { place: name, warning }) : t("On the water near you, {warning}", { warning }) };
   };
+  const words = ({ main, also }: typeof on): (string | null)[] => [
+    main?.alert ? t(main.level === "stop" ? "{warning}: stay off the water." : "{warning}: storms are likely, so be careful on the water.", named(main.alert)) : null,
+    ...also.map(({ alert, about }) => t(about === "watch" ? "{warning}: strong wind or high water is possible, so check again before you go out." : "{warning}: it can be dangerous on the water and along the shore.", named(alert))),
+  ];
   const { main } = on;
   const danger = [
-    main?.alert
-      ? t(main.level === "stop" ? "{warning}: stay off the water." : "{warning}: storms are likely, so be careful on the water.", named(main.alert))
-      : main && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" ")),
-    ...on.also.map(({ alert, about }) => t(about === "watch" ? "{warning}: strong wind or high water is possible, so check again before you go out." : "{warning}: it can be dangerous on the water and along the shore.", named(alert))),
-  ].filter(Boolean).join(" ");
+    main && !main.alert && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" ")),
+    ...words(on),
+    ...words(off),
+  ].filter((x): x is string => !!x);
 
   const sites = rivers.data?.sites ?? NO_SITES;
 
@@ -132,11 +147,12 @@ function AnglerMode() {
   const cur = model.hours[0]!;
   const tz = f.timezone;
   // Hour by hour what stands against being at the water, for the chart: gray under a warning, its name under anything.
+  const all = [...opening.alerts, ...atSea];
   const marks = model.hours.map(({ t: at }) => {
     const [from, to] = [Math.max(at, now), at + 3_600_000];
     // One right beside the place counts for now.
-    const found = standsAgainst(opening.alerts, !doubt || (!asking && !unanswered && at > now), from, to, now, true);
-    const alert = found ? found.alert : (advisedBetween(opening.alerts, "water", from, to, now) ?? advisedBetween(opening.alerts, "watch", from, to, now));
+    const found = standsAgainst(all, !doubt || (!asking && !unanswered && at > now), from, to, now, true);
+    const alert = found ? found.alert : (advisedBetween(all, "water", from, to, now) ?? advisedBetween(all, "watch", from, to, now));
     return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown", name: alert ? alertRow(alert, say).name : doubt! } : null;
   });
   const keys = [...new Map(marks.flatMap((m) => (m ? [[`${m.gray} ${m.name}`, m] as const] : []))).values()];
@@ -152,7 +168,7 @@ function AnglerMode() {
       {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
       {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <BiteNow bite={cur.bite} danger={danger} gray={on.gray} only={warnedBetween(opening.alerts, now, now + 1, now, true)?.level === "stop"} />
+        <BiteNow bite={cur.bite} danger={danger} grave={grave} gray={gray} only={stop} />
 
         <Section title={t("Bite index by hour")} subtitle={t("Next 24 hours")}>
           <TimeSeriesChart
@@ -223,18 +239,18 @@ function AnglerMode() {
   );
 }
 
-function BiteNow({ bite, danger, gray, only }: { bite: BiteIndex; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string; /** Then nothing here is green or called good: a glance would read it as a go-ahead. */ gray: boolean; /** A warning to act on is on right now. */ only: boolean }) {
+function BiteNow({ bite, danger, grave, gray, only }: { bite: BiteIndex; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string[]; /** Of a warning, not of an advisory, a watch or that nobody can say. */ grave: boolean; /** Then nothing here is green or called good: a glance would read it as a go-ahead. */ gray: boolean; /** A warning to act on is on right now. */ only: boolean }) {
   const t = useT();
   // How well they bite is nothing to say to somebody who should be indoors, least of all "feeding burst likely before the storm".
-  if (only && danger)
+  if (only)
     return (
       <Section title={t("Bite index")} subtitle={t("Current hour")}>
-        <Safety text={danger} className="" />
+        <Safety lines={danger} grave={grave} className="" />
       </Section>
     );
   return (
     <Section title={t("Bite index")} subtitle={t("Current hour")}>
-      {danger && <Safety text={danger} className="mb-4" />}
+      {danger.length > 0 && <Safety lines={danger} grave={grave} className="mb-4" />}
       <div className="@container">
         <div className="grid grid-cols-1 gap-4 @min-[24rem]:grid-cols-[minmax(min-content,9rem)_minmax(0,1fr)] @min-[24rem]:gap-6">
           <ScoreReadout
@@ -264,21 +280,27 @@ function BiteNow({ bite, danger, gray, only }: { bite: BiteIndex; /** What the o
         </div>
       </div>
       {bite.missing.length > 0 && <p className="mt-4 text-sm text-ink">{t("No data: {list}. The index is less sure, so be careful on the water.", { list: bite.missing.join(", ") })}</p>}
-      {bite.safety && <Safety text={bite.safety} className="mt-4" />}
+      {bite.safety && <Safety lines={[bite.safety]} grave thunder className="mt-4" />}
     </Section>
   );
 }
 
-function Safety({ text, className }: { text: string; className: string }) {
+/** Red under a warning and for thunder, yellow under an advisory or a watch. The words say it without the color. */
+function Safety({ lines, grave, thunder, className }: { lines: string[]; grave: boolean; thunder?: boolean; className: string }) {
   const t = useT();
+  const Icon = thunder ? Zap : TriangleAlert;
   return (
-    <p className={cn("flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-sm text-ink", className)}>
-      <Zap className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />
-      <span>
-        <span className="sr-only">{t("Safety:")} </span>
-        {text}
-      </span>
-    </p>
+    <div className={cn("flex items-start gap-2 border-l-[3px] py-1 pl-3 text-sm text-ink", grave ? "border-nogo" : "border-caution", className)}>
+      <Icon className={cn("mt-0.5 size-4 shrink-0", grave ? "text-nogo" : "text-caution")} aria-hidden />
+      <div className="min-w-0 space-y-1.5">
+        {lines.map((line, i) => (
+          <p key={line}>
+            {i === 0 && <span className="sr-only">{t("Safety:")} </span>}
+            {line}
+          </p>
+        ))}
+      </div>
+    </div>
   );
 }
 
