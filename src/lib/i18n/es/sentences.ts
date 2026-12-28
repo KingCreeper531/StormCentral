@@ -40,6 +40,8 @@ export const SENTENCES: Record<string, string> = {
   "Little chance of {what} in the next {n} days": "Poca probabilidad de {what} en los próximos {n} días",
   "{what} from about {time}.": "{what} desde cerca de {time}.",
   "{p}% chance of {what} from about {time}.": "{p}% de probabilidad de {what} desde cerca de {time}.",
+  "{what} today.": "{what} hoy.",
+  "{what} tonight.": "{what} esta noche.",
   "{p}% chance of {what} today.": "{p}% de probabilidad de {what} hoy.",
   "{p}% chance of {what} tonight.": "{p}% de probabilidad de {what} esta noche.",
   "{p}% chance of {what} for the rest of the day.": "{p}% de probabilidad de {what} el resto del día.",

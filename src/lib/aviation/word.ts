@@ -44,6 +44,8 @@ export interface Reported {
   /** Where a station stands that is no airport; "" when it has no name to give. */
   station?: string;
   km: number;
+  /** From so near that no sentence says when the rain to come begins: before that would be a promise of dry hours. */
+  near?: boolean;
   /** All of it as a sentence. It comes with the report, so that nobody loads the words without one. */
   say: (say: { t: Translator; units: UnitPrefs; now: number }) => string;
 }
@@ -60,6 +62,7 @@ const [NAMED_KM, NAMED_MS] = [10, 15 * 60_000];
 const told = (r: Omit<Reported, "say" | "until" | "named">, grave?: "ice" | "storm" | null): Reported => ({
   ...r,
   until: r.at + REPORT_MS,
+  near: r.km < NAMED_KM,
   named: grave === "ice" || (grave && r.km <= HEARD_KM) ? r.at + REPORT_MS : !grave && r.km < NAMED_KM ? r.at + NAMED_MS : 0,
   say(say) {
     const { t } = say;
@@ -101,6 +104,7 @@ function notThere({ airport: { town, station, at }, km }: NearestReport, code: n
   return {
     ...told({ what, at, town, station, km }, "ice"),
     instead: true,
+    near: false,
     say(say) {
       const v = facts({ what, at, town, station, km }, say);
       return station ? say.t("{what} possible now. Nothing was falling at the weather station at {station}, {distance} away, {n} min ago.", v) : say.t("{what} possible now. Nothing was falling at {town} airport, {distance} away, {n} min ago.", v);

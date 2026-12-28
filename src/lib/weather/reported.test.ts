@@ -5,6 +5,7 @@ import { dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, withR
 import { translator } from "../i18n/core";
 import "../i18n/all";
 import { withReading } from "./day-view";
+import { dayDetail } from "./forecast-detail";
 import { hoursHeading, nextRain, quietHeading, rainHeading } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 
@@ -20,7 +21,7 @@ const dry = (temp = -1, over: { cloud?: number; chance?: (i: number) => number; 
     current: { time: NOW / 1000 - 300, code: over.now ?? 2, temp, feelsLike: temp - 3, cloud: over.cloud ?? 50, isDay: 1 },
     minutely15: over.quarters == null ? null : { time: n.slice(0, 12).map((i) => NOW / 1000 - 840 + (i + 1) * 900), precip: n.slice(0, 12).map(() => over.quarters!) },
     hourly: { time: n.map((i) => start + (i + 1) * 3600), temp: n.map((i) => temp + (i === 14 ? 3 : 0)), precip: n.map((i) => over.mm?.(i) ?? 0), precipProb: n.map((i) => over.chance?.(i) ?? 1), snowfall: n.map(() => 0), code: n.map((i) => over.code?.(i) ?? 2), isDay: n.map(() => 1), ...Object.fromEntries(["feelsLike", "wind10", "dir10", "gust10"].map((k) => [k, n.map(() => 5)])) },
-    daily: { time: [start, start + 86_400], tMin: [-4, -5], tMax: [2, 1], code: [2, 2], precipProbMax: [3, 3], precipSum: [0, 0] },
+    daily: { time: [start, start + 86_400], tMin: [-4, -5], tMax: [2, 1], code: [2, 2], precipProbMax: [3, 3], precipSum: [0, 0], windMax: [], gustMax: [] },
   }) as unknown as Forecast;
 /** So many miles to the east. */
 const airport = (falls: string, { minutes = 12, miles = 6, town = "Harrisburg" as string | null } = {}): AirportNow => ({ id: `K${miles}`, town, lat: PLACE.lat, lon: PLACE.lon + (miles * 1.609) / (111.195 * Math.cos((PLACE.lat * Math.PI) / 180)), at: NOW - minutes * 60_000, falls });
@@ -82,10 +83,43 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
   it("one that is named goes before a nearer one that isn't", () => {
     expect(heading(dry(), [airport("-SN", { miles: 3, minutes: 50, town: "Capital City" }), airport("SN", { miles: 5 })])).toMatch(/^Snow at Harrisburg airport, 5 mi away/);
   });
-  it("leaves the rain to come as it was where the last report is too old to name", () => {
-    // Portland, Maine, December 28, 2026, 8:35 AM: light rain at the airport by its report of 7:51.
-    const f = dry(5, { cloud: 100, now: 3, chance: () => 100, code: (i) => (i >= 9 ? 61 : 3), mm: (i) => (i >= 10 ? 1 : 0) });
-    expect(quietHeading(page(f, [airport("-RA", { miles: 3, minutes: 44, town: "Portland" })]), { ...say(), noDry: true })).not.toMatch(/dry|airport/i);
+  describe("names no beginning of the rain to come beside an airport under 10 km that had some", () => {
+    // Portland, Maine, December 28, 2026, 8:35 AM: light rain at the airport by its report of 7:51, "100% chance of rain from about 9 AM" on Daily.
+    const portland = (over: { snow?: boolean; quarters?: number[]; chance?: number | null } = {}) => {
+      const f = dry(over.snow ? -3 : 5, { cloud: 100, now: 3, quarters: 0, chance: (i) => (i >= 10 ? (over.chance === undefined ? 100 : (over.chance as number)) : 5), code: (i) => (i >= 10 ? (over.snow ? 73 : 61) : 3), mm: (i) => (i >= 10 ? 1 : 0) });
+      if (over.quarters) over.quarters.forEach((mm, k) => (f.minutely15!.precip[k] = mm));
+      return f;
+    };
+    const report = (falls: string, over = {}) => airport(falls, { miles: 3, minutes: 44, town: "Portland", ...over });
+    const all = (f: Forecast, a: AirportNow[], lang: "en" | "es" = "en") => {
+      const [p, quiet] = [page(f, a), { ...say(lang), noDry: true }];
+      return [quietHeading(p, quiet), nextRain(p, quiet)?.line, rainHeading(p, quiet)?.title, dayDetail(p, 0, { ...quiet, until: 0 } as never).title].map((x) => x?.replace(/\s/g, " "));
+    };
+    it("the chance stays, the time goes", () => {
+      expect(all(portland(), [])[0]).toMatch(/^100% chance of rain from about 10 AM EST\./);
+      expect(all(portland(), [report("-RA")])[0]).toMatch(/^100% chance of rain today\./);
+      expect(all(portland(), [report("-RA")])[1]).toBe("100% chance of rain today");
+      expect(all(portland(), [report("-RA")], "es")[0]).toMatch(/^100% de probabilidad de lluvia hoy\./);
+      expect(all(portland({ snow: true }), [report("-SN")])[0]).toMatch(/^100% chance of snow today\./);
+      expect(all(portland({ snow: true }), [report("-SN")], "es")[0]).toMatch(/^100% de probabilidad de nieve hoy\./);
+      // Named, a quarter of an hour long: the same.
+      expect(all(portland(), [report("-RA", { minutes: 5 })])[0]).toMatch(/^Light rain at Portland airport, 3 mi away, 5 min ago\. 100% chance of rain today\./);
+    });
+    it("nowhere, also where the 15-minute figures have it, or no chance is known", () => {
+      const quarters = [0, 0, 0, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3];
+      for (const lang of ["en", "es"] as const)
+        for (const f of [portland(), portland({ quarters }), portland({ chance: null }), portland({ quarters, chance: null })])
+          for (const text of all(f, [report("-RA")], lang)) expect(text ?? "").not.toMatch(/(?:rain|lluvia)[^.]* (?:from|about|desde|hacia|a partir)|starts|empieza|dry|seco/i);
+      expect(all(portland({ quarters, chance: null }), [report("-RA")])[0]).toMatch(/^Rain today\./);
+      expect(all(portland({ quarters, chance: null }), [report("-RA")], "es")[0]).toMatch(/^Lluvia hoy\./);
+      expect(all(portland({ quarters }), [])[2]).toMatch(/^Rain from|^Light rain from/);
+    });
+    it("but from further off or longer ago it stays, and so does the hour of what's dangerous", () => {
+      for (const a of [report("-RA", { miles: 7 }), report("-RA", { minutes: 76 })]) expect(all(portland(), [a])[0]).toMatch(/rain from about 10 AM/);
+      const ice = portland();
+      ice.hourly.code = ice.hourly.code.map((c, i) => (i === 14 ? 66 : c));
+      expect(all(ice, [report("-RA")])[0]).toMatch(/^Freezing rain from 2 PM EST, 100% chance of rain today\./);
+    });
   });
   it("an old report with nothing falling counts as much as a fresh one", () => {
     // Reno, December 28, 2026: "Light snow now", 36 minutes after it had ended.
@@ -97,10 +131,10 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     // The nearest snow is a mountain's, where it's warm here: the next one's rain counts.
     expect(heading(dry(8), [airport("SN", { miles: 3 }), airport("-RA", { miles: 6 })])).toMatch(/^Light rain at/);
   });
-  it("keeps what's still to come with its time, and no small chance beside it", () => {
+  it("keeps what's still to come, and no small chance beside it", () => {
     // Snow is likely from 4 PM on.
     const later = dry(-1, { chance: (i) => (i >= 16 && i < 20 ? 80 : 1), code: (i) => (i >= 16 && i < 20 ? 73 : 2), mm: (i) => (i >= 16 && i < 20 ? 1 : 0) });
-    expect(heading(later, [airport("-SN")])).toMatch(/^Light snow at Harrisburg airport, 6 mi away, 12 min ago\. .*snow from about 4 PM/);
+    expect(heading(later, [airport("-SN")])).toMatch(/^Light snow at Harrisburg airport, 6 mi away, 12 min ago\. 80% chance of snow today\./);
     const ice = dry(-1, { chance: (i) => (i >= 16 && i < 20 ? 80 : 1), code: (i) => (i >= 16 && i < 20 ? 66 : 2), mm: (i) => (i >= 16 && i < 20 ? 1 : 0) });
     expect(heading(ice, [airport("-SN")])).toMatch(/12 min ago\. .*freezing rain/i);
     // Burlington's page: "20% chance of rain or snow today."
