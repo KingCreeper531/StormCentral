@@ -72,22 +72,27 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
   const lower: string[] = [];
   for (const [kind, was] of held) {
     const on = now.get(kind);
+    // The lists that had one of this kind and may have it still, for all that's known: they can't be had, or not from after its end.
+    for (const [source, seen] of was.seen) {
+      const list = lists[source as keyof Lists];
+      if (on?.some((b) => (b.source ?? "nws") === source) || (list?.whole && list.at > seen && (say.now < was.until || list.at >= was.until))) was.seen.delete(source);
+    }
     if (on) {
+      // Theirs may be the worse one, and still on.
+      if (was.seen.size) continue;
       const a = worst(on);
       if (seriousness(a) >= was.level) continue;
       if (warningName(a, t) !== was.name) over.push(was.name);
       else if (was.red && slabLevel(a) !== "red") {
         const w = describeWarning(a, place, say, { applies: true });
+        // With its end, so `announceLonger` needn't say that again.
+        noteUntil(said, namesOf(a, said, ""), untilOf(a, say.now));
         lower.push(`${[w.name, w.until].filter(Boolean).join(" ")}. ${w.action}.`);
       } else continue;
       for (const b of on) for (const name of namesOf(b, said, "")) if (said.levels[`${name}@`] != null) said.levels[`${name}@`] = seriousness(b);
       continue;
     }
-    const sure = [...was.seen].every(([source, seen]) => {
-      const list = lists[source as keyof Lists];
-      return !!list?.whole && list.at > seen && (say.now < was.until || list.at >= was.until);
-    });
-    if (!sure) continue;
+    if (was.seen.size) continue;
     over.push(was.name);
     held.delete(kind);
     for (const name of was.names) {
@@ -97,13 +102,21 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
   }
   for (const [kind, on] of now) {
     const a = worst(on);
+    const was = held.get(kind);
+    const seen = new Map(on.map((b) => [b.source ?? "nws", lists[b.source ?? "nws"]?.at ?? 0]));
+    if (was?.seen.size) {
+      // What stood in a list that can't be had is kept as it was, beside what is new.
+      for (const [source, at] of seen) was.seen.set(source, at);
+      for (const b of on) for (const name of namesOf(b, said, "")) was.names.add(name);
+      continue;
+    }
     held.set(kind, {
       name: warningName(a, t),
       level: seriousness(a),
       red: slabLevel(a) === "red",
       until: Math.max(...on.map((b) => endOf(b, say.now))),
       names: new Set(on.flatMap((b) => namesOf(b, said, ""))),
-      seen: new Map(on.map((b) => [b.source ?? "nws", lists[b.source ?? "nws"]?.at ?? 0])),
+      seen,
     });
   }
   if (!over.length) return lower.length ? oneStop(lower.join(" ")) : null;
