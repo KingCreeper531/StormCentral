@@ -16,6 +16,7 @@ Velocity is unfolded without NOAA's own files, which don't exist before March 31
 UNFOLD.md), in level2.py by its own way, as the branches had it. A row counts from `end`, its last used ray, 15 s and 40 to calculate.
 """
 import datetime as dt
+import hashlib
 import json
 import os
 import sys
@@ -190,10 +191,14 @@ def near_site(a):
                         ask.append((float(az), int(far * 1000)))
                         whose.append((i, there))
                 info, x = dec(v.head, records, [None, None], ask, (), "app")
-                if x is None and info.get("why") == "more" and not any(deep for _, deep in cells):  # the beginning wasn't enough
+                if x is None and info.get("why") == "more" and not any(q for _, q in cells):  # the beginning wasn't enough
                     v = F.fetch(key) or v
                     size, records = size + v.size, v.first()
                     info, x = dec(v.head, records, [None, None], ask, (), "app")
+                for last in (8, 99):  # an extra tilt below the usual ones, or more low scans first: the second tilt comes later
+                    if x is None and info.get("why") == "more":
+                        records = v.first(last)
+                        info, x = dec(v.head, records, [None, None], ask, (), "app")
                 t = c("decoder", t)
                 if x is None:
                     raise ValueError(info.get("why"))
@@ -283,6 +288,19 @@ def far_site(a):
     return day, out, c.s, size, len(todo), bad
 
 
+def content(d):
+    """One checksum for what stands in a table, whatever machine wrote it: numbers to 3 places, pictures and maps as they are, unpacked."""
+    h = hashlib.sha256()
+    for c in sorted(d.columns):
+        h.update(c.encode())
+        for x in d[c]:
+            if isinstance(x, bytes):
+                h.update(zlib.decompress(x) if c in ("a", "w") else np.nan_to_num(np.frombuffer(x, "<f2").astype(float), nan=-999).round(1).tobytes())
+            else:
+                h.update((f"{x + 0.0:.3f}" if isinstance(x, float) else str(x)).encode() + b";")
+    return h.hexdigest()[:16]
+
+
 def melting(d, border):
     """0 C above the sea, by the hour, for the rows of storms above the border and half an hour before. {(hour, row): km}"""
     at, out = d[d.p >= border].groupby("storm").t.agg(["min", "max"]), {}
@@ -332,7 +350,11 @@ if __name__ == "__main__":
                         got, size, count, bad = got + o, size + b_, count + k, bad + w
                         for x, y in c.items():
                             sec[x] = sec.get(x, 0) + y
-                pd.DataFrame(got).to_parquet(f + ".part", compression="zstd")
+                table = pd.DataFrame(got)
+                if len(table):  # always in the same order, so that two machines can compare
+                    table = table.sort_values(["storm", "site", "start"], kind="stable").reset_index(drop=True)
+                table.to_parquet(f + ".part", compression="zstd")
+                say["same if"] = content(table)
                 os.rename(f + ".part", f + ".parquet")
                 say |= {"volumes": count, "looks": len(got), "MB read": round(size / 1e6), "MB kept": round(os.path.getsize(f + ".parquet") / 1e6, 2), "seconds": round(time.time() - a, 1), "core seconds": {k: round(v, 1) for k, v in sec.items()}, "broken": len(bad), "why": bad[:5]}
                 json.dump(say, open(f + ".json", "w"))

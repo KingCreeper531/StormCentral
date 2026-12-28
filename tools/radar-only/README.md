@@ -15,3 +15,20 @@ From a day's raw radar and storm lists to one table of storms and scans, for the
 Folders `tornado-volume`, `tornado-scans`, `tornado-moves`, `tornado-ahead`, `tornado-warned`, `tornado-so-far` are copies of those branches, unchanged: their measuring code is used as it is.
 
 Build the decoder on a checkout of main: `esbuild tools/radar-only/decode.ts --bundle --platform=node --format=cjs --alias:@=<main>/src --outfile=decode-one.cjs`
+
+## The 40 trial days (2026-12-28), 4 cores, 4 processes
+| | the 40 days | a day | 1,370 days (663 + 707), about |
+|---|---|---|---|
+| storm lists | 0.6 GB, 4.6 minutes | 15 MB, 7 s | 20 GB, 2.6 hours, one request at a time |
+| reading | 49 minutes | 74 s (0 to 370) | **28 hours on one such machine, 14 on two** |
+| loaded | 72 GB | 1.8 GB (0 to 11) | **2.5 TB** |
+| of it numbers 26 and 27 (other radars) | 10 GB, 2.5 minutes | | 0.35 TB; 4 of 100 of the computing |
+| kept | 0.25 GB | 6 MB | 8 GB |
+| rows of storms and even minutes | 312,541 | 7,800 | |
+| storms and scans read | 10,137 | 253 | |
+
+- Some days ran beside other work and took a third longer than alone, so the hours are rather too high. A read above a lower border costs more: from a chance of 0.02 instead of 0.041 the storms' time above it is 2.2 times as long, by estimate about 45 hours in all.
+- 323 of 6,448 volumes gave no rotation at first. Nearly all were radars with an extra low tilt or low scans before the second one; the reader now looks further. On the three worst days 94 became 5. The rest have no second tilt.
+- The ten numbers against tornado-volume's own code on 12 storms: nearly all the same; a few changes over 10 minutes differ, because the older picture was cut out around the storm's place then.
+- Read twice, with 4 and with 3 processes: the same checksum ("same if") on three days.
+- The trial was read with the model's own melting level and before the further look; these days are read again with the rest.
