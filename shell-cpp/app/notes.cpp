@@ -1,5 +1,7 @@
 #include "notes.h"
 #include "install.h"
+#include "pages.h"
+#include "win.h"
 #include "words.h"
 #include <algorithm>
 #include <format>
