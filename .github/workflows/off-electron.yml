@@ -63,8 +63,13 @@ jobs:
         run: cd "$RUNNER_TEMP/i" && node "$GITHUB_WORKSPACE/shell/test/handover.mjs" old.exe StormCentral-Setup-0.11.0.exe StormCentral-Setup-0.12.0.exe StormCentral-Setup-0.10.9.exe
 
   mac:
-    name: macOS
-    runs-on: macos-15
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # GitHub often has no Mac with Apple silicon free. The Intel one has no 3D graphics, so no map, but all the rest.
+        os: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -79,6 +84,11 @@ jobs:
           ls -la dist/shell; du -sm $app; sw_vers; lipo -archs $app/Contents/MacOS/StormCentral; plutil -lint $app/Contents/Info.plist; codesign --verify --deep --strict --verbose=2 $app
       - name: Try it
         run: node shell/test/shell.mjs dist/shell/StormCentral.app/Contents/MacOS/StormCentral
+      - name: From the real 0.10.0 to it
+        if: always()
+        run: |
+          curl -sfL -o /tmp/old.dmg "$OLD/StormCentral-0.10.0.dmg" && hdiutil attach -nobrowse -mountpoint /tmp/sc /tmp/old.dmg > /dev/null && cp -R /tmp/sc/StormCentral.app /tmp/
+          node shell/test/moving.mjs /tmp/StormCentral.app/Contents/MacOS/StormCentral dist/shell/StormCentral.app/Contents/MacOS/StormCentral
       - name: Out of sight for twenty minutes
         if: always()
         run: node shell/test/watch.mjs dist/shell/StormCentral.app/Contents/MacOS/StormCentral 20

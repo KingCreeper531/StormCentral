@@ -182,12 +182,15 @@ pub const MARK: &str = "stormcentral:from-electron";
 pub fn script(origin: &str, items: &[(String, String)]) -> Option<String> {
     let json = serde_json::to_string(items).ok()?;
     Some(format!(
-        r#"(()=>{{if(window.top!==window||location.origin!=={origin}||localStorage.getItem({mark})!=null)return;
-let n=0,lost=[];const all={json};
-try{{const s=JSON.parse(localStorage.getItem("stormcentral:v1")||"null");if(s&&s.state&&s.state.placeAsked){{localStorage.setItem({mark},"kept");window.__stormMoved={{n:-1,lost:[]}};return}}}}catch{{}}
+        r#"(()=>{{if(window.top!==window||location.origin!=={origin})return;
+const say=(n,lost)=>Object.defineProperty(window,"__stormMoved",{{value:{{n,lost}}}});
+if(localStorage.getItem({mark})!=null)return say(-1,[]);
+const all={json};
+try{{const s=JSON.parse(localStorage.getItem("stormcentral:v1")||"null");if(s&&s.state&&s.state.placeAsked){{localStorage.setItem({mark},"kept");return say(-1,[])}}}}catch{{}}
+let n=0;const lost=[];
 for(const[k,v]of all)try{{localStorage.setItem(k,v);n++}}catch{{lost.push(k)}}
 try{{localStorage.setItem({mark},String(Date.now()))}}catch{{}}
-Object.defineProperty(window,"__stormMoved",{{value:{{n,lost:lost.filter(k=>!/^stormcentral:(feed:|queries$)/.test(k))}}}})}})();"#,
+say(n,lost.filter(k=>!/^stormcentral:(feed:|queries$)/.test(k)))}})();"#,
         origin = serde_json::to_string(origin).ok()?,
         mark = serde_json::to_string(MARK).ok()?,
     ))
