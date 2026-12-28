@@ -80,7 +80,9 @@ describe("parseMetarRows", () => {
 describe("parseAirportsNow", () => {
   const falls = (weather: string, remarks = "AO2") => parseAirportsNow([metar({ rawOb: `METAR KOKC 201752Z 18012KT 2SM ${weather} OVC011 00/M01 A2998 RMK ${remarks}` })], NOW).map((a) => a.falls);
   it("keeps what falls, of airports whose sensor tells", () => {
-    expect([falls("-SN BR"), falls("-FZRA SN"), falls("BR"), falls("VCSH"), falls("BLSN"), falls("TS"), falls("UP")]).toEqual([["-SN"], ["-FZRA SN"], [""], [""], [""], [""], ["UP"]]);
+    expect([falls("-SN BR"), falls("-FZRA SN"), falls("BR"), falls("VCSH"), falls("BLSN"), falls("VCTS"), falls("UP")]).toEqual([["-SN"], ["-FZRA SN"], [""], [""], [""], [""], ["UP"]]);
+    // Thunder without rain is told as well, and the two in one that some stations send.
+    expect([falls("TS"), falls("-TSFZRA BR"), falls("-VCTSRA")]).toEqual([["TS"], ["-TSFZRA"], ["-VCTSRA"]]);
     // It began and ended in the hour before: that's behind "RMK".
     expect(falls("BR", "AO2 SNB05E32")).toEqual([""]);
     expect([falls("-SN", "AO1"), falls("", "AO2 PWINO"), falls("-SN", "")]).toEqual([[], [], []]);
@@ -100,6 +102,8 @@ describe("parseAirportsNow", () => {
     // January 25, 2026, in the middle of an ice storm).
     expect(at("METAR KOKC 281255Z AUTO 00000KT FZRA OVC004 M02/M02 A3026 RMK AO2")).toEqual(["FZRA"]);
     expect(at("METAR KJKL 251043Z AUTO 03006KT 2SM FZRA BR CLR M02/M03 A2996 RMK AO2 P0015 I1009 T10171028")).toEqual(["FZRA"]);
+    // And thunder, which comes from the lightning network.
+    expect(at("METAR KMTH 010003Z AUTO VRB03KT 10SM TS CLR 31/23 A2999 RMK AO2 LTG DSNT NE AND E TSB2357")).toEqual(["TS"]);
     // An older report doesn't come back in its place.
     const before = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
     expect(parseAirportsNow([metar({ rawOb: "METAR KOKC 201752Z AUTO 2SM UP CLR M02/M02 A3026 RMK AO2" }), before], NOW)).toEqual([]);

@@ -105,8 +105,10 @@ export function townsOnMap(names: readonly string[], found: NamedAnswer, area: P
     // With "Kansas City Kansas" in the list too, "Kansas City" is the other one.
     const taken = new Set(withState.filter((s) => s.name === n).map((s) => s.state));
     const all = (found[n] ?? []).filter((c) => (own ? c.state === own.state : !taken.has(c.state ?? "")));
-    const clear = meant(all, area);
-    for (const c of clear.length || !states.length ? clear : meant(all.filter((c) => states.includes(c.state ?? "")), area)) out.set(`${c.name} ${c.lat} ${c.lon}`, own || taken.size ? { ...c, label: `${c.name}, ${c.state}` } : c);
+    const first = meant(all, area);
+    // Two are left, or none for certain: those in a state the warning is for. "Kansas City" in one for Missouri alone is never the one in Kansas.
+    const clear = first.length === 1 || !states.length ? first : meant(all.filter((c) => states.includes(c.state ?? "")), area);
+    for (const c of clear) out.set(`${c.name} ${c.lat} ${c.lon}`, own || taken.size ? { ...c, label: `${c.name}, ${c.state}` } : c);
   }
   return [...out.values()].sort((a, b) => b.weight - a.weight);
 }

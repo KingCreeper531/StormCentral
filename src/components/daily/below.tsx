@@ -7,6 +7,8 @@ import { OfficeWords } from "./office-words";
 import type { StageWidth } from "./stage";
 import { Arranged, Chapters, PageFoot, type PanelContext } from "./panels";
 
+export { stayPut } from "@/lib/stay-put";
+
 export interface BelowProps {
   page: ReturnType<typeof dailyPage>;
   width: StageWidth;
