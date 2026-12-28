@@ -4,16 +4,17 @@
  * tiles to browsers (CORS) without a key:
  *  - Canada: ECCC GeoMet, the North American 1 km composite (precipitation rate);
  *  - Germany: DWD's precipitation radar composite;
- *  - Finland: FMI's reflectivity composite;
  *  - Netherlands: KNMI's precipitation radar;
  *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only).
+ * Not Finland: FMI's open data manual allows its ready pictures (openwms.fmi.fi)
+ * "only for evaluation purposes" (read December 28, 2026).
  * The WMS sources take a TIME parameter; JMA publishes XYZ tiles per time.
  */
 import { haversineKm, type LatLon } from "../geo";
 import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
 import type { RadarFrame } from "./frames";
 
-export const INTL_RADAR_IDS = ["eccc", "dwd", "fmi", "knmi", "jma"] as const;
+export const INTL_RADAR_IDS = ["eccc", "dwd", "knmi", "jma"] as const;
 export type IntlRadarId = (typeof INTL_RADAR_IDS)[number];
 
 export interface IntlRadar {
@@ -118,21 +119,6 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
     measures: "reflectivity",
     attribution: "Radar: Deutscher Wetterdienst",
     tileUrl: (iso) => wms("https://maps.dwd.de/geoserver/dwd/wms", "dwd:Niederschlagsradar", "", iso, 512),
-  },
-  fmi: {
-    id: "fmi",
-    country: "Finland",
-    agency: "Finnish Meteorological Institute",
-    short: "FMI",
-    bounds: [10, 56.5, 37.5, 71.5],
-    stepMin: 5,
-    latencyMin: 10,
-    times: "grid",
-    maxzoom: 9,
-    tileSize: 512,
-    measures: "reflectivity",
-    attribution: "Radar: Finnish Meteorological Institute",
-    tileUrl: (iso) => wms("https://openwms.fmi.fi/geoserver/Radar/wms", "suomi_dbz_eureffin", "", iso, 512),
   },
   knmi: {
     id: "knmi",

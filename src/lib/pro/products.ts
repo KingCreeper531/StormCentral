@@ -12,7 +12,7 @@
  *    Dust and Fire Temperature RGBs), 10-minute slots;
  *  - GOES water vapor from NOAA nowCOAST (latest image only: no time
  *    dimension);
- *  - other countries' national radar composites (Canada, Germany, Finland,
+ *  - other countries' national radar composites (Canada, Germany,
  *    the Netherlands, Japan) from their weather services (lib/radar/intl).
  */
 import { FAMILIES, type ProductFamily } from "../radar/products";
@@ -51,7 +51,6 @@ export const PRO_PRODUCT_IDS = [
   "mrms-vil",
   "intl-eccc",
   "intl-dwd",
-  "intl-fmi",
   "intl-knmi",
   "intl-jma",
   "sat-vis",
@@ -153,7 +152,6 @@ export const PRO_PRODUCTS: Record<ProProductId, ProProduct> = {
   "mrms-vil": { id: "mrms-vil", kind: "server", serverId: "mrms-vil", label: "VIL (MRMS)", short: "VIL", group: "Radar (national)" },
   "intl-eccc": intl("intl-eccc", "eccc", "CAN"),
   "intl-dwd": intl("intl-dwd", "dwd", "DEU"),
-  "intl-fmi": intl("intl-fmi", "fmi", "FIN"),
   "intl-knmi": intl("intl-knmi", "knmi", "NLD"),
   "intl-jma": intl("intl-jma", "jma", "JPN"),
   "sat-vis": { id: "sat-vis", kind: "gibs", layer: "ABI_Band2_Red_Visible_1km", label: "Visible (ABI band 2)", short: "VIS", group: "Satellite", maxzoom: 8 },

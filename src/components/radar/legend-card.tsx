@@ -42,7 +42,7 @@ export function useLegendColors(): LegendColors {
   return safe ? "safe" : scaleOf(loop.frames[loop.index]?.tileUrl ?? "") === "classic" ? "classic" : "noaa";
 }
 
-/** Germany's, Finland's, the Netherlands' and Japan's pictures: a wrong scale would be worse than none. */
+/** Germany's, the Netherlands' and Japan's pictures: a wrong scale would be worse than none. */
 const OWN_COLORS = "This radar has the other country's own colors. Our scale doesn't fit them.";
 
 /** The scale in words, for the picture on screen. */
