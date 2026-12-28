@@ -15,11 +15,8 @@ interface LoopState {
   say: (who: Saying, what: LayerSaid | null) => void;
 }
 type Saying = "satellite" | "lightning";
-export interface LayerSaid {
-  text: string;
-  /** Nothing of it is on the map: that mustn't pass for "nothing there". */
-  failed?: boolean;
-}
+/** Ready to be shown (map/layers/said-note). */
+export type LayerSaid = React.ReactElement;
 const Ctx = createContext<LoopState | null>(null);
 
 export function LoopProvider({ options, children }: { options: RadarLoopOptions; children: React.ReactNode }) {

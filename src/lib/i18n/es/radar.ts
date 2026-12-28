@@ -124,6 +124,8 @@ export const RADAR: Record<string, string> = {
   "HRRR model forecast after the live scans, in its own part of the time bar.":
     "Pronóstico del modelo HRRR después de los escaneos en vivo, en su propia parte de la barra de tiempo.",
   "GOES satellite": "Satélite GOES",
+  "Clouds, not rain.": "Nubes, no lluvia.",
+  "Whiter means higher.": "Más blanco es más alto.",
   "Loading the satellites' clouds": "Cargando las nubes de los satélites",
   "The satellites' clouds couldn't be loaded. Trying again.": "No se pudieron cargar las nubes de los satélites. Intentando de nuevo.",
   "The GOES satellites don't see this part of the map.": "Los satélites GOES no ven esta parte del mapa.",

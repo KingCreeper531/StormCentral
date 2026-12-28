@@ -23,6 +23,7 @@ import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { INTL_RADARS, intlFrame } from "@/lib/radar/intl";
 import { noaaFrames, noaaTilesUsable } from "@/lib/radar/noaa";
 import { FAMILIES, resolveTilts, TILTS, type ProductFamily, type ResolvedTilt, type TiltPrefix } from "@/lib/radar/products";
+import { throughGoes } from "@/lib/radar/goes-client";
 import { useSatelliteThere } from "@/hooks/use-satellite-there";
 import { pickSatellite } from "@/lib/radar/satellite";
 import { getSite } from "@/lib/radar/site-utils";
@@ -493,7 +494,9 @@ function SatelliteSource({ product, frameCount, basis, onFeed }: SourceProps) {
   }, []);
   const ask = satelliteAsk(product, sat, timeline, frameCount, tick);
   const { have, known } = useSatelliteThere(ask?.layer ?? null, ask?.slots ?? NO_TIMES);
-  const frames = useMemo(() => satelliteFrames(product, sat, timeline, frameCount, tick, have), [product, sat, timeline, frameCount, tick, have]);
+  const gibs = !!ask;
+  // Through our check (lib/radar/goes-tile): a tile that isn't there yet fails and is asked for again.
+  const frames = useMemo(() => satelliteFrames(product, sat, timeline, frameCount, tick, have).map((f) => (gibs && f.tileUrl ? { ...f, tileUrl: throughGoes(f.tileUrl, false) } : f)), [gibs, product, sat, timeline, frameCount, tick, have]);
   const def = PRO_PRODUCTS[product];
   const waits = !!ask && !frames.length && !known;
   useReport(onFeed, {

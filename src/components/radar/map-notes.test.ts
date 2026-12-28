@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/lib/i18n/all";
 import { translator, type Lang } from "@/lib/i18n/core";
+import { saidNote } from "../map/layers/said-note";
 import { MapNotes } from "./map-notes";
 import { UnseenNote } from "./unseen-note";
 
@@ -15,7 +16,7 @@ vi.mock("./loop-context", () => ({ useLoop: () => ({ said: page.said, loop: { fr
 // What the region for a screen reader is given at each picture.
 vi.mock("../ui/told-once", () => ({ ToldOnce: ({ notes }: { notes: { about: string; text: string }[] }) => (page.told.push(notes.map((n) => `${n.about}: ${n.text}`).join(" ")), null) }));
 vi.mock("@/hooks/queries", () => ({ useForecast: () => ({ data: page.temp == null ? undefined : { current: { temp: page.temp } } }) }));
-vi.mock("../map/layers/layer-part", () => ({ LayerPart: ({ on = true, props }: { on?: boolean; props: { why?: string } }) => (on && props.why && (page.part = props), null) }));
+vi.mock("../map/layers/layer-part", () => ({ LayerPart: ({ on = true, props }: { on?: boolean; props: object }) => (on && "past" in props && (page.part = props), null) }));
 
 const strip = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'");
 
@@ -33,9 +34,9 @@ it("under a warning, the note on the stripes is a few words: eight lines of larg
 });
 
 it("says which satellite picture is on, and when the clouds or the lightning didn't come", () => {
-  page.said = { satellite: { text: "GOES-East infrared, 4:00 PM" }, lightning: null };
+  page.said = { satellite: saidNote({ text: "GOES-East infrared, 4:00 PM" }), lightning: null };
   expect(notes(false)).toMatch(/<p class="[^"]*">GOES-East infrared, 4:00 PM<\/p>/);
-  page.said = { satellite: { text: "No clouds came", failed: true }, lightning: { text: "No bolts came", failed: true } };
+  page.said = { satellite: saidNote({ text: "No clouds came", failed: true }), lightning: saidNote({ text: "No bolts came", failed: true }) };
   expect(notes(false).match(/<p role="status"[^>]*>.*?<\/p>/g)?.map((p) => p.replace(/<[^>]*>/g, ""))).toEqual(["No clouds came", "No bolts came"]);
 });
 

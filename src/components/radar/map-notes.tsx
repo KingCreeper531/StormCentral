@@ -72,6 +72,10 @@ export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "
 
 const unseenNote = () => import("./few-parts").then((m) => m.UnseenNote);
 
+const cloudsKey = () => import("./few-parts").then((m) => m.CloudsKey);
+/** What the satellite's grays mean. */
+export const CloudsKey = ({ data: d }: { data: RadarData }) => <LayerPart load={cloudsKey} on={d.layers.satellite !== "off"} props={{ band: d.layers.satellite }} />;
+
 const roadsNote = () => import("./few-parts").then((m) => m.RoadsNote);
 /** That not every road that floods is marked. */
 export const RoadsNote = ({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) => <LayerPart load={roadsNote} on={!d.archived && d.alerts.all.some(wetsRoads)} props={{ variant }} />;
@@ -159,7 +163,7 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
       <LayerPart
         load={unseenNote}
         on={!brief && !d.archived && !!(blind || far)}
-        props={{ data: d, eye, why: far ? "far" : past ? "site" : inView || !bbox ? "place" : loop.unavailable ? "view" : "middle", note: NOTE }}
+        props={{ data: d, eye, far: !!far, past, none: !!loop.unavailable }}
         says={blind ? { loading: short, failed: short, card: "overlay px-2.5 py-2" } : undefined}
       />
     </>
@@ -176,15 +180,8 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
   const hours = Math.round((loop.frames[loop.liveCount - 1]?.time ?? 0) / HOUR_MS - (loop.frames[0]?.time ?? 0) / HOUR_MS);
   return (
     <>
-      {[said.satellite, said.lightning].map(
-        (s, i) =>
-          s && (
-            <p key={i} role={s.failed ? "status" : undefined} className={s.failed ? NOTE : "overlay px-2.5 py-1 text-xs text-ink-2 tabular max-[24rem]:max-w-[8.5rem]!"}>
-              {s.failed && <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />}
-              {s.text}
-            </p>
-          ),
-      )}
+      {said.satellite}
+      {said.lightning}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} brief={!legends && led} />

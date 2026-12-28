@@ -17,6 +17,7 @@ export { WavesLayer } from "../map/layers/waves-layer";
 export { DrawingLayer } from "../draw/drawing-layer";
 export { SurgeHere } from "./surge-here";
 export { SurgeKey } from "./surge-key";
+export { CloudsKey } from "./clouds-key";
 export { UnseenNote } from "./unseen-note";
 export { DamLine, RoadsNote } from "./water-notes";
 export { LostNote, NoScans } from "./lost-note";
