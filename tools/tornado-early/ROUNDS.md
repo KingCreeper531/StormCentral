@@ -374,3 +374,12 @@ Then the reading of the 188 days began (`to-read/version-2.txt` without the rese
 - **All three ideas that could have changed version 2 are a no:** the ZDR column (round 15), changed storms (`made-up-storms`) and the network that learns from warnings (50.4 of 100 pairs, by the leading session's word). What is left is the rebuilt TORP as a third voice, counted once elsewhere.
 - **121 days of the reading list** are unread too. With them and the 70 days new in version 4 there are about 205 days on which no idea here has been judged. 4 of 10 tries are used.
 - **Only on this machine:** version 4's models (14 MB; hashes in `results/models-4.sha256`), all fields and tables. If it is gone: about 2 hours to learn the models again once the 438 days are read again, and that takes about 13 hours.
+
+## The 188 days handed over, the 119 ready
+
+2026-12-28 09:24 UTC. The machine still has everything: version 4's models (hashes fit), fields and tables.
+
+- **Checked:** all 188 days there, in their own 12 to 12 UTC day, none of the reserve or of the days learned from, no truth in the tables or the file (0 places marked). Three of version 4's days, made again without the truth, give version 4's chances (farthest apart 5e-13).
+- **They are quiet days:** 1.97 places a day with a chance of 0.3 or more, version 4's days with 1 to 3 tornadoes 6.3, without any 0.31. The radar's own numbers show the same (838 places a day with rotation of 8 and more; 1,714 and 787), so it is the weather, not a fault.
+- **Handed over:** `version-2-days/` on `tornado-tables` (11743d49), SHA-256 of `places.parquet` 2b7e58cd…5268. The unchecked copy here is gone.
+- **The 119 reserve days** begin with one command, `read_new.sh`. It checks the days and the models first and reads nothing without a written release, which it keeps beside the files. Tried on one of the 188 days: the same tables again. **Not started.** About 4 hours by the last pace.
