@@ -622,3 +622,278 @@ STILL OPEN:
 LETTERS WORTH SENDING FIRST: NDMA (India), BMKG (Indonesia), MetService (may a marked translation stand beside the original?), WMO with the Hong Kong Observatory (may an app read the collection?), KMA (zone shapes).
 
 FIRST GROUP TO BUILD, after one live test each: Japan, Hong Kong, Taiwan, South Korea, Malaysia as a list, Israel, New Zealand in English, New South Wales fires.
+
+
+## americas-africa
+
+### Mexico - SMN / CONAGUA — yes
+Countries: Mexico
+Feed: https://smn.conagua.gob.mx/tools/PHP/feedsmn/cap.php
+Why: Confirmed second-hand; neither of us could open the host. The feed's own line, relayed by the hub, reads: "Copyright © Servicio Meteorológico Nacional (SMN). Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)" (https://cap-alerts.s3.amazonaws.com/country-mx-lang-en/rss.xml). That allows showing and translating if SMN is named and changes are marked. Alive: newest 2026-12-28 16:00 UTC, at the hub 7 minutes later. 2 closed polygons, in the right place. MISSED BEFORE: 1 of the 9 newest messages (Severe, sent 27 Dec 22:00 local) carries expiry 2026-08-28 instead of 28 Dec, so trusting expiry would hide a severe warning. All 9 were plain 'Alert', with no Cancel or Update and no start time. The message parameters hold forecasters' names: never show them.
+In plain words: Usable. Name the SMN, mark our translation, and catch end dates that lie before the issue time.
+Hosts: smn.conagua.gob.mx
+
+### Brazil - INMET — maybe
+Countries: Brazil
+Feed: https://apiprevmet3.inmet.gov.br/avisos/rss
+Why: Downgraded. The only terms are the words "public domain" relayed by the hub. My search found no reuse terms at INMET; its policy page (https://portal.inmet.gov.br/pp) does not cover reuse. Alive today not proven: the newest message in about 590 hub lists is from 26 Dec, and none stood in the Brazil list of 28 Dec, although INMET normally issues several a day in summer. Confirmed: 'sent' runs 3 hours ahead (labelled 11:28 -03:00, received 11:29 UTC). Start time is right: the text says 00:00 and so does the field. Area good (polygon plus municipality codes). MISSING: one live opening of the feed, and a word on terms from INMET.
+In plain words: Probably usable, but open the feed once from our server first. The issue time is 3 hours wrong.
+Hosts: apiprevmet3.inmet.gov.br, avisos.inmet.gov.br
+
+### Brazil - Defesa Civil IDAP — maybe
+Countries: Brazil
+Feed: https://idapfile.mdr.gov.br/idap/api/rss/cap
+Why: Agreed. No licence, no sample and no arrival at the hub. 'Must stay public for consultation' is not a licence to republish or translate. MISSING: terms, live test, area format. Also left out: the register lists a third Brazilian feed, the University of Brasilia's earthquake observatory (br-obsis-pt); not weather.
+In plain words: Not yet. Ask for the terms and test it.
+Hosts: idapfile.mdr.gov.br
+
+### Argentina - SMN — maybe
+Countries: Argentina
+Feed: https://ssl.smn.gob.ar/CAP/AR.php
+Why: Downgraded: the finder's 'onset and expiry look right' is WRONG. Not only 'sent' but also start and end are UTC clock times labelled -03:00, so everything reads 3 hours too late. Proof: a storm warning of 26 Dec has sent = start = 13:31:34-03:00 but had reached the hub at 14:03 UTC, so it began at 10:31 local. In 31 messages every other start or end sits on 03, 09, 15 or 21 h, which is 00, 06, 12 and 18 local. Shown as written, a severe storm looks as if it starts 3 hours later than it does. TERMS CONFLICT: the feed says "Licencia CC BY 4.0" (relayed in https://cap-alerts.s3.amazonaws.com/country-ar-lang-en/rss.xml) and https://www.smn.gob.ar/legales-0 says CC BY 2.5, but https://www.smn.gob.ar/institucional says "Prohibida la reproducción total o parcial sin autorización" (old pages, seen through search). Alive: 28 Dec 12:04 UTC. Updates carry references. The place name was empty in the sample. MISSING: SMN's answer on times and licence.
+In plain words: Do not show it until the 3-hour error in start and end times is corrected and SMN has confirmed it.
+Hosts: ssl.smn.gob.ar
+
+### Chile - DMC — yes
+Countries: Chile
+Feed: https://archivos.meteochile.gob.cl/portaldmc/rss/rss.php
+Why: Alive today: issued 18:28 UTC, at the hub about 1 minute later. Times right, 3 closed polygons in the right region, Updates carry references. Terms: only the feed's line "public domain", relayed in https://cap-alerts.s3.amazonaws.com/country-cl-lang-en/rss.xml; no terms page found. Much of it is low level ('normal to moderate wind', Minor).
+In plain words: Usable. Show the low levels quietly.
+Hosts: archivos.meteochile.gob.cl
+
+### Uruguay - INUMET — yes
+Countries: Uruguay
+Feed: https://www.inumet.gub.uy/reportes/riesgo/rss.xml
+Why: Feed line "public domain", relayed in https://cap-alerts.s3.amazonaws.com/country-uy-lang-en/rss.xml. The law makes INUMET's warnings official (https://www.impo.com.uy/bases/leyes/19158-2013). Times right, polygon right, real Update and Cancel messages with references; at the hub in 1 to 2 minutes. Newest 26 Dec, a Cancel, so silence since then is plausible. A Cancel keeps the old event name, level and a future expiry: read as a normal alert it would put an ended warning back on the map.
+In plain words: Usable, if the app understands cancellations.
+Hosts: www.inumet.gub.uy
+
+### Paraguay - DMH — yes
+Countries: Paraguay
+Feed: https://cap-sources.s3.amazonaws.com/py-dmh-es/rss.xml
+Why: Opened by me today (200, 19 items). The feed says <copyright>public domain</copyright> (https://cap-sources.s3.amazonaws.com/py-dmh-es/rss.xml). It is the editing tool's standard line, not wording by DMH. Polygon correct, times consistent. None of the 19 is a Cancel or Update: later messages simply replace earlier ones. Nothing in force now. Place names like 'Mapa 1 - Naranja' say nothing.
+In plain words: Usable. Take place names from our own map.
+Hosts: cap-sources.s3.amazonaws.com
+
+### Colombia - IDEAM — yes
+Countries: Colombia
+Feed: https://alertascap.ideam.gov.co/ospa/xml
+Why: "Copyright, Institute of Hydrology, Meteorology and Environmental Studies (Ideam). Licensed under CC BY 4.0", relayed in https://cap-alerts.s3.amazonaws.com/country-co-lang-en/rss.xml. Alive: 28 Dec 16:30 UTC. Official Spanish and English text. The hub is 30 to 60 minutes behind, so read the source directly. Not warnings in the usual sense: many are daily probability classes ('Low probability of landslides'), and a 24-hour forest fire outlook is marked Extreme with 301 polygons (1.5 MB). No Cancel or Update seen. Severity alone cannot sort them; the words High, Moderate and Low must be read.
+In plain words: Usable, but only 'high' classes should look like warnings.
+Hosts: alertascap.ideam.gov.co
+
+### Colombia - UNGRD — maybe
+Countries: Colombia
+Feed: https://www.gestiondelriesgo.gov.co/rss/AtomAlert.aspx
+Why: Downgraded. Terms are fine ("Dominio Público", relayed), but it is a second copy: the sender name in the message is IDEAM's forecast service. The finder's 'about 30 minutes to the hub' holds only for some: fire alerts stamped 27 Dec 00:00 local arrived at 20:32 UTC, 15.5 hours later. 'sent' is then just the start of the day, not the issue time. No Cancel or Update seen. MISSING: a reason to use it beside IDEAM.
+In plain words: Leave it out. It repeats IDEAM, with misleading issue times.
+Hosts: www.gestiondelriesgo.gov.co
+
+### Ecuador - INAMHI — yes
+Countries: Ecuador
+Feed: https://cap-sources.s3.amazonaws.com/ec-inamhi-es/rss.xml
+Why: Opened today (200, 23 items), "public domain" (tool's standard line). Seven warnings among the 20 I read are in force, up to 1 Jan 2027. 9 of the 20 are Extreme and 9 Severe, mostly rain and thunderstorms: the top level here is routine. No Cancel or Update among 20. The feed says 'en', the text is Spanish.
+In plain words: Usable, but its 'Extreme' must not look like a US tornado emergency.
+Hosts: cap-sources.s3.amazonaws.com
+
+### Guyana - Hydrometeorological Service — yes
+Countries: Guyana
+Feed: https://cap-sources.s3.amazonaws.com/gy-hms-en/rss.xml
+Why: Opened today (200), "public domain" (tool's standard line). Only 1 item, from 8 Dec. Confirmed: expiry 11:00 UTC lies before sent 13:39 UTC, so the alert was 'over' before it began. Terms and area are fine, times are not reliable.
+In plain words: Usable with a check for impossible times.
+Hosts: cap-sources.s3.amazonaws.com
+
+### Costa Rica (IMN), Panama (IMHPA), Belize (NMS), Dominican Republic (INDOMET), Turks and Caicos — yes
+Countries: Costa Rica, Panama, Belize, Dominican Republic, Turks and Caicos Islands
+Feed: https://cap-sources.s3.amazonaws.com/cr-imn-es/rss.xml ; .../pa-imhpa-es/rss.xml ; .../bz-nms-en/rss.xml ; .../do-indomet-es/rss.xml ; .../tc-gov-en/rss.xml (also tc-gov-es, tc-gov-ht)
+Why: All opened by me today (200), each with <copyright>public domain</copyright> (tool's standard line), polygons in the right place. Costa Rica has one in force until 29 Dec 06:00 UTC. NEW: Panama - 2 of 8 messages have status 'Test' though they read like real warnings; those must not be shown. Dominican Republic - the newest 8 messages, all of 23 Nov, are Cancels, so the feed ended with an orderly all-clear and is probably quiet, not broken. Turks and Caicos: same warning in three feeds, show once.
+In plain words: Usable today. Skip messages marked Test and honour cancellations.
+Hosts: cap-sources.s3.amazonaws.com
+
+### Jamaica - Meteorological Service — yes
+Countries: Jamaica
+Feed: https://alert.metservice.gov.jm/capfeed.php
+Why: "Copyright, Meteorological Service of Jamaica. Licensed under CC BY 4.0", relayed in https://cap-alerts.s3.amazonaws.com/country-jm-lang-en/rss.xml. Newest 25 Dec, at the hub within a minute; times consistent; polygons usable; Updates carry references. No headline in the 6 messages I read: use the event name.
+In plain words: Usable, with a clear licence.
+Hosts: alert.metservice.gov.jm
+
+### Trinidad and Tobago - TTMS — yes
+Countries: Trinidad and Tobago
+Feed: https://metproducts.gov.tt/ttms/public/api/feed?type=rss
+Why: "public domain" relayed on most items (https://cap-alerts.s3.amazonaws.com/country-tt-lang-en/rss.xml). Alive: 28 Dec 19:52 UTC. CORRECTION: the finder says to honour its Cancels through 'references', but none of the 10 messages I read (4 Update, 4 Cancel) has any. An all-clear cannot be tied to its warning automatically; it shows only by msgType Cancel and headlines like 'Discontinuation - Green Level'. Match by sender and event. In winter the expiry is labelled -05:00 although the islands are -04:00 all year, so the end may be shown an hour late. No start time, no language field; the area name is a sentence.
+In plain words: Usable, but ended warnings need a rule of their own, or they stay on the map.
+Hosts: metproducts.gov.tt
+
+### Saint Lucia - Meteorological Services — maybe
+Countries: Saint Lucia
+Feed: https://saint-lucia.cap-composer.wiscaribbeancmo.org/api/cap/rss.xml
+Why: Downgraded for two weak points at once: the feed was never opened by either of us, and its "public domain" is fixed in the CAP Composer program code (feed_copyright, checked in views.py), not written by Saint Lucia. Newest at the hub 10 Oct 2026. Polygon fine. MISSING: one live opening, ideally a short yes by mail.
+In plain words: Very likely fine. Open it once from the server first.
+Hosts: saint-lucia.cap-composer.wiscaribbeancmo.org
+
+### Barbados, Antigua and Barbuda, Anguilla, Saint Vincent (CAPEWS) — maybe
+Countries: Barbados, Antigua and Barbuda, Anguilla, Saint Vincent and the Grenadines
+Feed: https://brb-secondary.capews.com/capews/public/atom?type=cap ; https://atg-primary.capews.com/capews/public/atom?type=cap ; https://axa-primary.capews.com/capews/public/atom?type=cap ; https://vct-secondary.capews.com/capews/public/atom?type=cap
+Why: Confirmed from the titles: Barbados 9 of 9 and Anguilla 7 of 7 are tests or exercises. Antigua has 5 real ones of 13 (flash flood notices of Oct 2025, a tsunami statement of March 2026). They are sent as status Actual, scope Public, Anguilla's even as Extreme. Exercises include 'Tsunami Warning in Effect for Antigua and Barbuda'. Antigua carries no licence line. MISSING: terms for Antigua and Saint Vincent, and a safe way to tell tests apart. A word filter can also hide a real warning that mentions a test.
+In plain words: Not automatically. A practice tsunami alarm would look real.
+Hosts: brb-secondary.capews.com, atg-primary.capews.com, axa-primary.capews.com, vct-secondary.capews.com
+
+### Curacao - Meteorological Department — maybe
+Countries: Curacao
+Feed: https://www.meteo.cw/rss/CAP_en.xml ; https://www.meteo.cw/rss/CAP_nl.xml ; https://www.meteo.cw/rss/CAP_pap.xml
+Why: Agreed. Three feeds are in the register, but no terms, no sample and no arrival at the hub were found. MISSING: terms and a live test.
+In plain words: Open question: ask them.
+Hosts: www.meteo.cw
+
+### Aruba and Suriname — maybe
+Countries: Aruba, Suriname
+Feed: https://cap-sources.s3.amazonaws.com/aw-gov-en/rss.xml ; https://cap-sources.s3.amazonaws.com/sr-meteo-en/rss.xml
+Why: I opened aw-gov-en and sr-meteo-en: both 200, both empty, "public domain". Aruba last changed 15 May 2026, Suriname 15 Feb 2023. Suriname is in effect a dead feed and should count as 'no feed'. MISSING: proof that either service really uses it.
+In plain words: Read it, but tell people we have no proof this feed is in use.
+Hosts: cap-sources.s3.amazonaws.com
+
+### French overseas areas - Meteo-France Vigilance outre-mer — maybe
+Countries: Guadeloupe, Martinique, French Guiana, Reunion, Mayotte, New Caledonia, French Polynesia (others unconfirmed)
+Feed: Meteo-France API portal, /vigilanceom/controle/dernier and /vigilanceom/flux/dernier; full base address not confirmed
+Why: Judged a little too harshly on terms: the data.gouv.fr dataset pages give Licence Ouverte 2.0 with Meteo-France as producer (seen through search; the host is blocked here, https://www.data.gouv.fr/datasets/documentation-vigilance-outre-mer/). A free account and key are needed; 60 requests a minute is stated for the Vigilance API. Areas are codes (VIGI974, VIGI976 and so on), not shapes. Special trap in the technical paper: under a violet cyclone alert the other colours are set to -1, 'not applicable', which must never be drawn as green (https://donneespubliques.meteofrance.fr/client/document/descriptif_technique_vigilance_outre_mer_v5_20250410_408.pdf). MISSING: the owner's own account, zone shapes, a live test, and clarity on the older portal's word 'licencié'.
+In plain words: Good chance. The owner would have to open a free account himself.
+Hosts: portail-api.meteofrance.fr, public-api.meteofrance.fr
+
+### Bonaire, Saba, Sint Eustatius - KNMI — no
+Countries: Caribbean Netherlands
+Feed: none found
+Why: No machine-readable feed is known, only a web page, so 'maybe' was too kind. I did not find or search out a data set either. Worth one question to KNMI.
+In plain words: No feed today. Say so on the map.
+Hosts: 
+
+### No official feed found (Americas) — no
+Countries: Peru, Bolivia, Venezuela, Guatemala, El Salvador, Honduras, Nicaragua, Cuba, Haiti, Bahamas, Cayman Islands, Dominica, Grenada, Saint Kitts and Nevis, Montserrat, British Virgin Islands, Sint Maarten
+Feed: none
+Why: Confirmed: none of them is in the register of 17 Nov 2026. Also absent, and not named before: Bermuda, Greenland, Falkland Islands, Saint-Pierre and Miquelon. Peru: SENAMHI has a map-data portal (idesep.senamhi.gob.pe) and a 2021 paper mentions WMS and shapefile downloads, but no terms and no warnings service were confirmed.
+In plain words: Grey on the map: 'We get no official warnings from here.'
+Hosts: 
+
+### ClimWeb / CAP Composer, active in the past month — maybe
+Countries: Seychelles, Chad, Mozambique, Malawi, Burundi, Comoros, Benin, Zimbabwe, Gambia, Guinea, Guinea-Bissau, Sudan, Mauritania, Ghana
+Feed: https://<site>/api/cap/rss.xml
+Why: Downgraded for two weak points at once: no feed was opened directly, and "public domain" is hard-coded in the software (views.py: feed_copyright = "public domain", https://github.com/wmo-raf/cap-composer), so it is not evidence of a country's decision. The rest is good: official senders, times right in the samples, Seychelles at the hub today 13:55 UTC, polygons valid. Sudan: its newest arrival of 14 Dec was a message dated 8 September, so it was not really active this month. Large shapes confirmed (Malawi 3.7 MB, Mozambique 1.9 MB). MISSING: one live opening of each from our server, and a short courtesy letter; then most can become yes.
+In plain words: One step away: open each feed once from our server and write the services a short letter.
+Hosts: www.meteo.sc, www.meteotchad.org, inam.gov.mz, www.metmalawi.gov.mw, www.igebu.bi, meteocomores.km, www.meteobenin.bj, www.weatherzw.org.zw, meteogambia.gm, anmeteo.gov.gn, meteoguinebissau.gw, meteosudan.sd, meteomauritanie.mr, www.meteo.gov.gh
+
+### ClimWeb / CAP Composer, quiet for over a month — maybe
+Countries: Somalia, Kenya, Djibouti, Togo, Congo, Mali, Lesotho, Zambia, Ethiopia, Liberia, Sudan (Nile Waters), Burkina Faso, DR Congo, South Sudan, Sierra Leone, Niger, Central African Republic
+Feed: https://<site>/api/cap/rss.xml
+Why: Agreed, same two weak points plus silence. Niger is worse than stated: last arrival October 2024. Lesotho had an arrival on 7 Dec, but of an August message. A Zambian warning ran 11 days, so do not drop long ones. MISSING: live test, terms, and whether the country really warns this way.
+In plain words: Read them, but never promise that these countries are covered.
+Hosts: meteosomalia.so, meteo.go.ke, meteodjibouti.dj, meteotogo.tg, dirmet.cg, www.malimeteo.ml, lesmet.gov.ls, zmd.gov.zm, www.ethiomet.gov.et, meteoliberia.com, hydrosudan.sd, www.meteoburkina.bf, meteordcongo.cd, meteosouthsudan.com.ss, slmet.gov.sl, www.niger-meteo.ne, meteocentrafrique.com
+
+### African services on the CAP Editor, confirmed — yes
+Countries: Botswana, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon
+Feed: https://cap-sources.s3.amazonaws.com/<id>/rss.xml with id = bw-met-en, mg-meteo-en, mu-mms-en, eg-ema-en, ly-nmc-ar, sz-met-en, cm-meteo-fr, cm-meteo-en
+Why: All opened by me today (200) with <copyright>public domain</copyright>, e.g. https://cap-sources.s3.amazonaws.com/mg-meteo-en/rss.xml (tool's standard line). Polygons in the right place. Madagascar, Egypt and Libya send Updates with references, Madagascar also a Cancel. CORRECTION on Botswana: its newest message (28 Dec 10:52 UTC) is not a warning but a Cancel marked status 'Test' that withdraws the real alert of 10:38. An identical alert of 10:50 stays in force until 29 Dec 12:00 UTC. 3 of its 6 messages are 'Test', two of them full copies of real heat warnings. I did not check the weather laws of these countries.
+In plain words: Usable. Never show messages marked Test, and show identical warnings once.
+Hosts: cap-sources.s3.amazonaws.com
+
+### Nigeria - NiMet and Tanzania - TMA — maybe
+Countries: Nigeria, Tanzania
+Feed: https://cap-sources.s3.amazonaws.com/ng-nimet-en/rss.xml ; https://cap-sources.s3.amazonaws.com/tz-tma-en/rss.xml ; https://cap-sources.s3.amazonaws.com/tz-tma-sw/rss.xml
+Why: Downgraded because of their own laws. Both feeds opened today and say "public domain". TANZANIA: the 2019 Act, as found by search, says a person "shall not publish or disseminate weather and climate forecasts and warnings to the public in respect of the United Republic without the permission of the" Authority, and unlawful issuing carries 5 to 10 years (https://www.policyvault.africa/wp-content/uploads/2025/01/TZA1101.pdf; a second search could not confirm the wording). NIGERIA: section 30 of the 2022 Act, as summarised by search, makes it an offence to disseminate for public purposes weather information obtained outside NiMet's approval, licence or authority (https://placng.org/i/wp-content/uploads/2022/10/Nigerian-Meteorological-Agency-Est-Act-2022.pdf). Showing NiMet's own feed may be fine; our own forecasts there may be the bigger question. Not opened by me. MISSING: written permission, or a reading of the full Acts. Tanzania's two language feeds are a month apart (12 Dec and 16 Nov).
+In plain words: It works technically, but ask both services first: their laws restrict who may spread weather warnings.
+Hosts: cap-sources.s3.amazonaws.com
+
+### Angola - INAMET — maybe
+Countries: Angola
+Feed: https://cap-sources.s3.amazonaws.com/ao-inamet-pt/rss.xml
+Why: Downgraded: not active this winter. The only message in the feed (25 Nov 2026) has status 'Test' and urgency 'Past'. The hub's last Angolan message in the lists I read is from 31 March 2025. MISSING: any recent real warning.
+In plain words: Do not count it. The one entry is a test.
+Hosts: cap-sources.s3.amazonaws.com
+
+### African services on the CAP Editor, empty — maybe
+Countries: Senegal, Tunisia, Gabon, Cote d'Ivoire, Sao Tome and Principe, Central African Republic
+Feed: https://cap-sources.s3.amazonaws.com/<id>/rss.xml with id = sn-anacim-fr, tn-meteo-fr, ga-dgm-fr, ci-sodexam-fr, st-meteo-pt, cf-dmn-fr
+Why: All six opened today (200), all with 0 items. Senegal and Gabon are plausible in their rainy season. Sao Tome and the Central African Republic have not changed since Feb 2023, Cote d'Ivoire since June 2025: treat those three as 'no feed'. Tunisia last sent something in January 2026. MISSING: proof of use.
+In plain words: Keep reading them, but do not call these countries covered.
+Hosts: cap-sources.s3.amazonaws.com
+
+### Uganda - Department of Meteorology — maybe
+Countries: Uganda
+Feed: https://wids.mwe.go.ug/api/v1/cap/feed
+Why: Agreed. The newest arrival at the hub is 8 Oct 2025. MISSING: a live test and terms at the new address.
+In plain words: Not proven.
+Hosts: wids.mwe.go.ug
+
+### Algeria - Office National de la Meteorologie — yes
+Countries: Algeria
+Feed: https://ametvigilance.meteo.dz/rss/rss_meteo_dz.xml
+Why: "Copyright, National Meteorological Office. Licensed under CC BY 4.0.", relayed in https://cap-alerts.s3.amazonaws.com/country-dz-lang-en/rss.xml. Alive: 28 Dec 15:55 UTC, at the hub in seconds. Official French, English and Arabic; polygon per province. Two cautions: every message is marked Immediate and Observed, even for rain 14 hours ahead, so do not write 'happening now'; and none of the 8 I read was an Update or Cancel, so withdrawn warnings may not be recognisable. Start times are given in UTC in 3-hour steps; I could not check them against the service's own map.
+In plain words: Usable, with official text in three languages. Always go by the start time.
+Hosts: ametvigilance.meteo.dz
+
+### South Africa - SAWS — no
+Countries: South Africa
+Feed: https://caps.weathersa.co.za/Home/RssFeed
+Why: No until SAWS agrees in writing. The notice on its warnings forbids any change or shortening, which rules out translation. The 2001 Act says "Only the Weather Service may issue severe weather-related warnings over South Africa in order to ensure that there is a single authoritative voice in this regard" (https://www.gov.za/sites/default/files/gcis_document/201409/b54-000.pdf, through search). The final wording of the 2013 offence section stays unconfirmed. CORRECTION: the finder says no SAWS alert was in any hub list. There were 23 in the stored lists, the last from 13 Sept 2020, without a licence line. I read that one: polygons per municipality, good quality. So the format is known, and the feed has been silent at the hub for 6 years.
+In plain words: Not without written permission. Write to them, and mention translation in the letter.
+Hosts: caps.weathersa.co.za
+
+### No official feed found (Africa) — no
+Countries: Morocco, Namibia, Rwanda, Eritrea, Cabo Verde, Equatorial Guinea
+Feed: none
+Why: Confirmed absent from the register. Also absent and not named before: Western Sahara, and Saint Helena with Ascension and Tristan da Cunha. Reunion and Mayotte come only through Meteo-France.
+In plain words: Grey on the map: 'We get no official warnings from here.'
+Hosts: 
+
+### Alert-Hub.Org register of feeds — maybe
+Countries: Worldwide directory, 233 sources
+Feed: https://s3-eu-west-1.amazonaws.com/alert-hub-sources/json
+Why: Opened today (200), 233 entries. Useful to find addresses, not to show. It has no licence field, holds private contact data, and calls dead feeds 'operating'. It does mark which source is official: Costa Rica's tsunami feed (cr-sinamot) is marked not official.
+In plain words: A phone book for us, not a source for users.
+Hosts: s3-eu-west-1.amazonaws.com
+
+### Alert-Hub.Org combined feeds — maybe
+Countries: Worldwide
+Feed: https://cap-alerts.s3.amazonaws.com/unfiltered/rss.xml
+Why: Opened today (200) and current. Its lists did not contain Botswana's Cancel marked 'Test'. It is late for some sources (Colombia 30 to 60 minutes; one Trinidad alert took 36 hours). Busy neighbours push countries out: Brazil's list held no Brazilian warning today. No terms page found. MISSING: terms and any promise of service.
+In plain words: A good second check on whether a national feed is alive, not the main source.
+Hosts: cap-alerts.s3.amazonaws.com, cap-alerts.s3.us-east-1.amazonaws.com
+
+### WMO Severe Weather Information Centre (SWIC 3.0) — maybe
+Countries: Worldwide
+Feed: https://severeweather.wmo.int/feeds.html
+Why: CORRECTION: the finder found no public interface, but a search result shows a WMO page of RSS/ATOM feeds of CAP alerts by region (https://severeweather.wmo.int/feeds.html). I could not open it. Reuse sentence: "free for re-use by media or other websites" if the issuer is named (https://severeweather.wmo.int/note.html, through search), but it stands in the tropical cyclone part. MISSING: opening that page, and WMO's yes for all CAP warnings and for translations.
+In plain words: Worth one letter to WMO: it could cover many countries at once.
+Hosts: severeweather.wmo.int
+
+ADVICE
+1. A GAP IS A GAP. Three states per country, never two: "warning in force", "feed read at [time], nothing in force", "we get no official warnings from here". An empty, old or failed feed is never green. Suriname, Sao Tome and the Central African Republic have answered normally since 2023 with an empty list, so "the feed answers" does not mean "the country warns this way".
+
+2. TIMES. Argentina: sent, start and end are all 3 hours too late. Brazil: only the issue time. Correct a source only while the fault is measurable: if 'sent' lies more than about 30 minutes ahead of our own receipt, apply the known correction, otherwise not, so our fix does not become the error once they repair theirs. If expiry lies before 'sent' (Guyana, one severe Mexican warning), do not drop the alert: show it with "end time unclear" for a fixed short time, for example 12 hours. Show times in the place's local time with the zone named.
+
+3. CANCELLED AND REPLACED WARNINGS. A Cancel looks like a full warning, with name, level, area and a future end. Never draw it; remove what it refers to. Trinidad sends Cancel and Update without references: match by sender and event. In my samples Mexico, Paraguay, Ecuador, Algeria and Colombia sent no Cancel or Update except one Mexican oddity in dates, so old and new versions can overlap: show the newest per sender, event and area on top. A warning that merely drops off a short feed list is not cancelled; keep it until its end time.
+
+4. TESTS, BOTH WAYS. Messages with status Test read like real ones (Botswana, Panama, Angola): never show them. Real status with test content comes from Barbados, Antigua and Anguilla: keep these three switched off until each alert can be held back safely. A Test message should not remove a real warning (Botswana did that today). Show the real one until it ends.
+
+5. LEVELS. Do not put the world on one danger scale. Ecuador marks nearly half its messages Extreme, Colombia a daily fire outlook, and Algeria calls tomorrow's rain "observed". Show the service's own word or colour with its name, and do not let a foreign "Extreme" set off the loudest alarm by itself. Low outlooks (Colombia "low probability", Chile "normal to moderate wind") must not look like warnings.
+
+6. TRANSLATION. Label every one "Automatic translation, the original counts", with the original one tap away. Prefer official versions where they exist (Algeria, Colombia, Turks and Caicos). Keep numbers, units, place names and level names unchanged, and check by code that every number in the original appears in the translation. If translation fails, show the original, never nothing. Take the language from the warning itself, not the feed; if it is missing, detect it. CC BY needs the service's name, a licence link and a note that the text was changed.
+
+7. AREA. Use the polygon, not the place text ("Most Districts.", "Mapa 1 - Naranja", empty in Argentina). When simplifying big shapes, never let a place inside fall outside: test points against the full shape on the server and simplify only the drawing. A neighbour's warning that crosses a border keeps its own country's name.
+
+8. SAY WHO AND WHEN. Issuer, issue time, and when we last read the feed, on every warning. Do not show sender or parameter fields that hold private names (CAPEWS, Mexico).
+
+9. NO FALSE PROMISE. "Every country's official warnings" is not true today for this part: I can stand behind 22 countries, with about 20 more one step away. Say "official warnings from N countries" and link the list. Start with viewing on the map; leave phone alarms outside the US and Canada off until each source has been watched for some weeks.
+
+MISSING
+HOW FAR I GOT. I opened 30 feeds on cap-sources.s3.amazonaws.com, the register, 19 hub lists and about 200 warning files. As before, no national weather site was opened: this session's network blocks them, and I did not probe further. Every "yes" outside cap-sources.s3.amazonaws.com therefore rests on the hub's copy of the licence line and must be opened once from our own server before launch. Laws and web terms come from search results, not from opened pages.
+
+COUNT AFTER MY CHECK (yes): Americas 14 - Mexico, Chile, Uruguay, Paraguay, Colombia (IDEAM), Ecuador, Guyana, Costa Rica, Panama, Belize, Dominican Republic, Turks and Caicos, Jamaica, Trinidad and Tobago. Africa 8 - Algeria, Botswana, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon.
+
+FROM YES TO MAYBE: Brazil (INMET), Argentina, Colombia's UNGRD, Saint Lucia, the 14 ClimWeb countries, Nigeria, Tanzania, Angola. FROM MAYBE TO NO: South Africa, Caribbean Netherlands.
+
+LEFT OUT BEFORE: Bermuda, Greenland, Falkland Islands, Saint Helena, Western Sahara. Puerto Rico and the US Virgin Islands are not in the register under their own codes; check that our US source covers them. For countries without a feed, the tropical cyclone centres could be shown as "hurricane centre advice, not a national warning"; this is an idea I did not check.
+
+JUDGED TOO HARSHLY: the French overseas areas (an open licence does appear on data.gouv.fr) and WMO's SWIC (it has a feeds page).
+
+STILL OPEN: weather laws of the other African "yes" countries (Botswana, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon, Algeria); final text of South Africa's section 30A; whether WMO's data policy makes warnings free to share (the annex was not found); request limits (none stated anywhere).
+
+LETTERS WORTH WRITING, in this order: SMN Argentina (times and licence), INMET Brazil, SAWS, TMA, NiMet, WMO, Meteo-France.
