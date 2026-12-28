@@ -967,7 +967,7 @@ export const RADAR: Record<string, string> = {
     "Nieve en el suelo, según el análisis de la NOAA hecho {time}; lo que cayó o se derritió después no aparece.",
   "No snow is drawn under rain or snow on the radar or near storm warnings, so that they stay clear. There can be snow there.":
     "La nieve del suelo no se muestra debajo de la lluvia o la nieve del radar ni cerca de los avisos de tormenta, para que se vean claros. Puede haber nieve ahí.",
-  "The ground is plain while the radar's colors are grays: snow and city lights could be taken for them.":
+  "The ground is plain while the radar shows grays: snow and city lights could be taken for them.":
     "El suelo se ve liso mientras los colores del radar son grises: la nieve y las luces de las ciudades podrían confundirse con ellos.",
   "Under what covers the whole map (a model's field, waves or the snow map) the ground is plain.":
     "Debajo de lo que cubre todo el mapa (un campo de un modelo, las olas o el mapa de nieve) el suelo se ve liso.",
