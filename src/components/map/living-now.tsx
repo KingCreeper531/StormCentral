@@ -2,7 +2,7 @@
 
 import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
-import { untilIn } from "@/lib/weather/view";
+import { issuedIn, untilIn } from "@/lib/weather/view";
 import { useLivingStore } from "@/store/living-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { Toggle } from "../ui/toggle";
@@ -49,9 +49,9 @@ function Now({ covered }: { covered: boolean }) {
       <p>{t("For the lower 48 states. Key and credits on the map says what it shows and what it can't.")}</p>
       {drawn && (
         <>
-          <p>{view?.grays ? t(GRAYS) : drawn.snow ? t("Snow on the ground: {time}", { time: at(drawn.snow) }) : t("Snow isn't available right now.")}</p>
-          <p>{drawn.rivers ? t("High rivers: measured at {time} or later", { time: at(drawn.rivers) }) : t("River levels aren't available right now.")}</p>
-          {dark && <p>{drawn.wet ? t("Rain of the 6 hours until {time}", { time: at(drawn.wet) }) : t("Wet ground isn't available right now.")}</p>}
+          {(view?.grays || drawn.snow !== undefined) && <p>{view?.grays ? t(GRAYS) : drawn.snow ? t("Snow on the ground: {time}", { time: at(drawn.snow) }) : t("Snow isn't available right now.")}</p>}
+          <p>{drawn.rivers ? t("High rivers: measured at {time} or later", { time: issuedIn(timeZone, drawn.rivers, clock, t) }) : t("River levels aren't available right now.")}</p>
+          {dark && drawn.wet !== undefined && <p>{drawn.wet ? t("Rain of the 6 hours until {time}", { time: at(drawn.wet) }) : t("Wet ground isn't available right now.")}</p>}
           {dark && drawn.green && <p>{t("Plants: the 8 days until {day}", { day: new Intl.DateTimeFormat(t.locale, { month: "short", day: "numeric", timeZone: "UTC" }).format(drawn.green) })}</p>}
         </>
       )}
