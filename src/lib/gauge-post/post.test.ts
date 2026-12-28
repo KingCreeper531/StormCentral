@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n";
 import { gaugeNamed } from "../feeds/gauge-post";
-import { gaugePost, postHeight, stageAt, type RawFlow, type RawGauge } from "./post";
+import { gaugeFacts, postAt, postHeight, stageAt, type RawFlow, type RawGauge } from "./post";
 import { labels, say, type How } from "./say";
 import { GAUGE_POST_ON, gaugeHref } from "./switch";
 
 const en = translator("en");
 const es = translator("es");
 
+const gaugePost = (g: RawGauge, f: RawFlow, now: number) => {
+  const facts = gaugeFacts(g, f, now);
+  return facts && postAt(facts, now);
+};
 const NOW = Date.parse("2027-03-01T12:00:00Z");
 const iso = (h: number) => new Date(NOW + h * 3_600_000).toISOString();
 const g: RawGauge = {
@@ -27,12 +31,15 @@ describe("a river gauge as a post", () => {
   it("takes the newest level and the highest of the forecast that's still ahead", () => {
     const p = gaugePost(g, flow([[-2, 8], [-0.5, 8.7], [-1, 8.4]], [[-1, 40], [6, 18], [12, 21.5], [24, 19]]), NOW)!; // prettier-ignore
     expect(p.now).toMatchObject({ feet: 8.7, old: false });
-    expect(p.crest).toMatchObject({ feet: 21.5, time: NOW + 12 * 3_600_000, made: NOW - 3 * 3_600_000, stillRising: false });
+    expect(p.crest).toMatchObject({ feet: 21.5, time: NOW + 12 * 3_600_000, made: NOW - 3 * 3_600_000, stillHigh: false });
     expect(stageAt(p, 21.5)).toBe("moderate");
     expect(postHeight(p)).toBe(25);
   });
-  it("says that the river still rises where the forecast ends", () => {
-    expect(all(flow([[0, 8]], [[6, 9], [12, 14]]))).toContain("still rising where the forecast ends"); // prettier-ignore
+  it("says it when the river doesn't fall before the forecast ends", () => {
+    const more = "It can go higher.";
+    for (const f of [[[6, 9], [12, 14]], [[6, 18]], [[6, 18], [12, 19], [18, 19]]] as [number, number][][]) expect(all(flow([[0, 8]], f))).toContain(more);
+    expect(all(flow([[0, 8]], [[6, 14], [12, 9]]))).not.toContain(more); // prettier-ignore
+    expect(all(flow([[0, 20]], [[6, 19], [12, 19]]))).not.toContain(more); // prettier-ignore
   });
   it("never makes calm out of nothing: no forecast, one that's over, values that stand for none", () => {
     for (const f of [flow([[0, 8]]), flow([[0, 8]], [[-5, 9], [-2, 9]]), flow([[0, 8]], [[5, -999], [9, -999]])]) { // prettier-ignore
@@ -76,8 +83,52 @@ describe("a river gauge as a post", () => {
     expect(short(flow([[0, 18]]), es)).toBe("Inundación menor ahora: 18.0\u00a0ft en el medidor");
     expect(short(flow([[-5, 24]]))).toBe("Major flooding, but the level is old: 24.0\u00a0ft on the gauge");
     expect(short(flow([[0, 12]], [[6, 21]]))).toBe("Moderate flooding in the forecast: 21.0\u00a0ft on the gauge");
-    expect(short(flow([], [[6, 21]]))).toBe("Moderate flooding in the forecast: 21.0\u00a0ft on the gauge");
+    expect(short(flow([], [[6, 21]]))).toBe("Moderate flooding in the forecast: 21.0\u00a0ft on the gauge. No level on this gauge now");
     expect(short(flow([[0, 12]], [[6, 13]]))).toBe("12.0\u00a0ft on the gauge, not on the street");
+  });
+  it("never lets an old level pass for one of now", () => {
+    const f = flow([[-22, 15], [-20, 16.5]]); // prettier-ignore
+    const s = say(gaugePost(g, f, NOW)!, how());
+    expect(s.short).toBe("Old level: 16.5\u00a0ft on the gauge, measured 20 hours ago");
+    expect(all(f)).not.toMatch(/below where flooding starts|Now:/);
+  });
+  it("grows old in a page that stays open: the same answer, eleven hours later", () => {
+    const facts = gaugeFacts(g, flow([[0, 16]], [[3, 18], [6, 12]]), NOW)!; // prettier-ignore
+    const later = (h: number) => say(postAt(facts, NOW + h * 3_600_000), how({ now: NOW + h * 3_600_000 }));
+    expect(later(0).short).toBe("Minor flooding in the forecast: 18.0\u00a0ft on the gauge");
+    const s = later(11);
+    expect(s.level[0]).toBe("The last level is old: 16.0\u00a0ft, measured 11 hours ago.");
+    expect(s.short).toMatch(/^Minor flooding was forecast for Mon, Mar 1, 10:00\sAM EST\. Old level: 16\.0/);
+    // Long over: neither a level nor a forecast.
+    expect(later(40).short).toBe("No level on this gauge now");
+  });
+  it("still names a highest that has just passed while the gauge is silent", () => {
+    const s = say(gaugePost(g, flow([[-5, 15]], [[-1, 24], [6, 16]]), NOW)!, how()); // prettier-ignore
+    expect(s.short).toMatch(/^Major flooding was forecast for/);
+    expect(s.forecast.join(" ")).toMatch(/24\.0\u00a0ft\. It was forecast for .* nothing since .* major flooding/);
+    // A gauge that speaks knows better.
+    expect(gaugePost(g, flow([[0, 15]], [[-1, 24], [6, 16]]), NOW)!.crest?.feet).toBe(16); // prettier-ignore
+  });
+  it("makes no false none: a forecast without its hour, stages set by flow, no minor stage", () => {
+    const f = flow([[0, 12]], [[6, 24]]);
+    delete f.forecast!.issuedTime;
+    expect(all(f)).toMatch(/Highest in the forecast: 24\.0.* NOAA doesn't say when/);
+    const byFlow = { ...g, flood: { stageUnits: "ft", categories: { minor: { stage: -9999, flow: 900 } } } };
+    expect(all(flow([[0, 12]]), {}, byFlow)).toContain("set by how much water flows");
+    expect(all(flow([[0, 12]]), {}, byFlow)).not.toContain("No flood stages");
+    const noMinor = { ...g, flood: { stageUnits: "ft", categories: { moderate: { stage: 20 } } } };
+    expect(all(flow([[0, 18]]), {}, noMinor)).not.toContain("where flooding starts");
+  });
+  it("takes NOAA's own word for flooding where the numbers don't show it, but not one of another hour", () => {
+    const called = (h: number, flood = g.flood) => ({ ...g, flood, status: { observed: { floodCategory: "minor", validTime: iso(h) } } });
+    expect(say(gaugePost(called(0), flow([[0, 16]]), NOW)!, how()).short).toBe("Minor flooding now: 16.0\u00a0ft on the gauge");
+    expect(gaugePost(called(-1), flow([[0, 16]]), NOW)!.now!.level).toBe("action");
+    expect(gaugePost(called(-1, {}), flow([[0, 16]]), NOW)!.now!.level).toBe("minor");
+    expect(gaugePost(called(0), flow([[0, 21]]), NOW)!.now!.level).toBe("moderate");
+  });
+  it("has a clock for every zone, and says just below where the gap rounds to nothing", () => {
+    for (const [zone, says] of [["HST10", "HST"], ["AKST9AKDT", "AKST"], ["AST4", "AST"], ["AST4ADT", "AST"], ["CST6", "CST"], ["XYZ99", "UTC"], ["", "UTC"]] as const) expect(all(flow([[0, 8]], [[6, 21]]), {}, { ...g, timeZone: zone }), zone).toContain(says);
+    expect(all(flow([[0, 16.96]]))).toContain("just below where flooding starts here (17.0\u00a0ft)");
   });
   it("labels the next flood stage above the water, never one that's reached", () => {
     const l = (f: RawFlow) => labels(gaugePost(g, f, NOW)!, how());
@@ -112,6 +163,10 @@ describe("the way to a gauge", () => {
     expect(gaugeNamed(list("Ohio River at Olmsted Lock and Dam Headwater", "Ohio River at Olmsted Lock and Dam Tailwater"), "Ohio River", "Olmsted Lock and Dam")).toBeNull();
     const two = list("Monocacy River near Frederick", "Monocacy River at Jug Bridge near Frederick");
     expect([gaugeNamed(two, "Monocacy River", "Frederick", "near"), gaugeNamed(two, "Monocacy River", "Frederick")]).toEqual(["AAAA0", null]);
+    expect(gaugeNamed(list("White River above Big Dam"), "White River", "Big Dam", "below")).toBeNull();
+    expect(gaugeNamed(list("White River above Big Dam"), "White River", "Big Dam", "above")).toBe("AAAA0");
+    expect(gaugeNamed(list("Ohio River at Lock and Dam 22"), "Ohio River", "Lock and Dam 2", "at")).toBeNull();
+    expect(gaugeNamed(list("St. Mary's River at Macclenny"), "St Marys River", "Macclenny", "at")).toBe("AAAA0");
     for (const odd of [null, {}, { gauges: "x" }]) expect(gaugeNamed(odd, "Passaic River", "Pine Brook")).toBeNull();
     expect(gaugeNamed(some, "", "")).toBeNull();
   });
