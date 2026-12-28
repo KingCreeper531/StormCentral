@@ -24,7 +24,7 @@ def fill(x, k): # from coarse to fine: what's masked takes the mean of what's ro
         n = cv2.GaussianBlur(x * k[..., None], (0, 0), s); d = cv2.GaussianBlur(k, (0, 0), s); ok = np.clip(d * 6, 0, 1) * (1 - have)
         out += n / np.maximum(d, 1e-4)[..., None] * ok[..., None]; have += ok
     return x * k[..., None] + (1 - k[..., None]) * out / np.maximum(have, 1e-3)[..., None]
-gap = 1 - keep; filled = np.exp(fill(np.log(np.maximum(lin, .003)), keep) - .22 * cv2.GaussianBlur(gap, (0, 0), 12)[..., None] * gap[..., None]); KEEP0 = keep.copy() # in steps of brightness, as the eye sees it, else the fill gets too bright
+gap = 1 - keep; filled = np.exp(fill(np.log(np.maximum(lin, .003)), keep) - S.get("gap_dark", .22) * cv2.GaussianBlur(gap, (0, 0), 12)[..., None] * gap[..., None]); KEEP0 = keep.copy() # in steps of brightness, as the eye sees it, else the fill gets too bright
 big = np.zeros((h, w), np.uint8) # small things (poles, a flying board) are simply filled in; only behind the funnel our own clouds take over
 for i, poly in enumerate(S["not_sky"]):
     if i not in S.get("small", []): cv2.fillPoly(big, [np.array(poly, np.int32)], 255)

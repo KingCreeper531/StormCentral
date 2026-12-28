@@ -18,9 +18,9 @@ static F DZ[8], DL[8], DR[8]; // the dust at the foot: height, how far out to th
 static F KK = 1, DECK = 1, DECKNOW = 1, DUST = 1, BITS_N = 46, FADE = 0, FS = 1, SHEATH = 1, WHITE = 1; static V LT(1.17f, .97f, .62f); // grid size, how much of our own cloud base, how thick the foot's dust, things in the air, where the funnel fades into the cloud, size of the foot, the light's colour
 static V TINT(1, 1, 1); // the cloud's colour, when the film gave it one
 static F ZOOM = 1; // 1 = a picture 46 degrees wide; less when the photo shows a narrower piece: haze and far trees get lower with it
-static F FROM = 0; static V DLT(1, 1, 1); // the funnel ends at this height, below it there's only dust; how light that dust is
+static F FROM = 0, HAZE0 = 0, HAZE1 = 0; static V DLT(1, 1, 1); // the funnel ends at this height, below it there's only dust; how light that dust is
 static F BASE = 640; // the cloud's lower side, near the tornado
-static void load_scene(const char *f) { ifstream in(f); in >> BASE; for (int i = 0; i < 8; i++) in >> DZ[i] >> DL[i] >> DR[i]; in >> KK >> DECK >> DUST >> BITS_N >> FADE >> LT.x >> LT.y >> LT.z >> SHEATH >> WHITE; FS = 0; for (int i = 0; i < 8; i++) FS += (DL[i] + DR[i]) / 16 / 137.5f; for (int i = 0; i < 8; i++) { DZ[i] /= FS; DL[i] /= FS; DR[i] /= FS; } if (!in) { fprintf(stderr, "scene.txt: cloud base, then 8 rows of dust, then the settings\n"); exit(1); } F q; if (in >> q) ZOOM = q; V c; if (in >> c.x >> c.y >> c.z) TINT = c; if (in >> q >> c.x >> c.y >> c.z) { FROM = q; DLT = c; } }
+static void load_scene(const char *f) { ifstream in(f); in >> BASE; for (int i = 0; i < 8; i++) in >> DZ[i] >> DL[i] >> DR[i]; in >> KK >> DECK >> DUST >> BITS_N >> FADE >> LT.x >> LT.y >> LT.z >> SHEATH >> WHITE; FS = 0; for (int i = 0; i < 8; i++) FS += (DL[i] + DR[i]) / 16 / 137.5f; for (int i = 0; i < 8; i++) { DZ[i] /= FS; DL[i] /= FS; DR[i] /= FS; } if (!in) { fprintf(stderr, "scene.txt: cloud base, then 8 rows of dust, then the settings\n"); exit(1); } F q; if (in >> q) ZOOM = q; V c; if (in >> c.x >> c.y >> c.z) TINT = c; if (in >> q >> c.x >> c.y >> c.z) { FROM = q; DLT = c; if (in >> q >> c.x) { HAZE0 = q; HAZE1 = c.x; } } }
 static inline F ridge(F n) { return 1 - fabsf(2 * n - 1); }
 static Air near(V p) { // everything that turns with the tornado
   Air o{0, 0}; if (p.z < -5) return o; F z = max(p.z, 0.f); Row r = at(z); F cx = (r.cl + r.cr) * .5f, cr = (r.cr - r.cl) * .5f, sx = (r.sl + r.sr) * .5f, sr = (r.sr - r.sl) * .5f;
@@ -33,7 +33,7 @@ static Air near(V p) { // everything that turns with the tornado
   // the sheath: dust and thin cloud round it, in veils, see-through at the rim
   if (D < sr * 1.35f + 30) {
     F w = spin(D, sr * .6f), n = whirl(SOFT, X, y, z, D, w, .0036f, .0012f, .0050f, .012f, .2f), a = whirl(CLOUD, X, y, z, D, w, .0115f, .0022f, .0068f, .026f, .4f), b = whirl(CLOUD, X, y, z, D, w, .036f, .0064f, .0080f, .055f, .8f);
-    F m = n * .34f + ridge(a) * .30f + a * .16f + b * .20f, e = (n - .5f) * .9f + (a - .5f) * .8f + (b - .5f) * .4f, q = D / (sr * (1 + e * .20f) + 1), v = 1 - step(.62f, 1.08f, q); v *= .22f + 1.05f * step(.36f, .72f, m); o.dust += SHEATH * v * .0220f * mix(1.15f, .75f, step(0, 420, z));
+    F m = n * .34f + ridge(a) * .30f + a * .16f + b * .20f, e = (n - .5f) * .9f + (a - .5f) * .8f + (b - .5f) * .4f, q = D / (sr * (1 + e * .20f) + 1), v = 1 - step(.62f, 1.08f, q); v *= .22f + 1.05f * step(.36f, .72f, m); o.dust += SHEATH * v * .0220f * mix(1.15f, .75f, step(0, 420, z)) * (HAZE1 > 0 ? 1 - step(HAZE0, HAZE1, z + 50 * (n - .5f)) : 1); // open at the top: the dust fades into the cloud
   }
   // at the foot: earth that's torn loose, thrown out and carried round, in plumes that each have their own size
   if (z < 330 * FS && DUST > 0) { V P = p * (1 / FS); F z = P.z > 0 ? P.z : 0.f, got = 0;

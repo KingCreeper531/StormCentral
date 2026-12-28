@@ -53,7 +53,9 @@ cloud near the tornado. From the photo's side they stay; from elsewhere they're 
 wide layer of cloud of our own covers the rest.
 
 **Dust that widens upward** (see `andover.json`): `sheath` can hold it instead of `dust_m`, which only gets thinner with height. `funnel_from`: the
-height in metres where the funnel ends and only dust goes on; `dust_light`: how light the dust is (red, green, blue). `source` and `only` change the
+height in metres where the funnel ends and only dust goes on; `dust_light`: how light the dust is (red, green, blue); `dust_fades`: from which height to
+which the dust fades into the cloud. Drawn dust thins out toward its edge: compare its width and darkness with the photo's, row by row. `gap_dark`: 0 when
+the filled-in sky behind the funnel comes out too dark. `source` and `only` change the
 label's words when it wasn't a photo.
 
 Settings for other shapes (see `el-reno.json`): `grid` (above 1 for a taller tornado), `sheath_thick` and `dust_thick`
@@ -113,7 +115,8 @@ picture changes suddenly there. The funnel's lowest piece, invisible in the phot
 
 The camera's direction and lens are from [andover](../andover/README.md). The size isn't known: the city believes the video wasn't sped up, the radar
 speaks for twice the real speed, and all metres hang on that; ours lies in between. The outline, the dust and the sky on that side come from the
-video. The ground is farmland about 12 miles east of the town; the town, the trees and the stadium are left out. The storm cloud is ours from 5° on.
+video. The ground is grassland about 30 miles east of the town (`fields_get.py 16 37.7067 -96.5500 12`), with no road near the
+tornado, because a road would suggest a size; the town, the trees and the stadium are left out. The storm cloud is ours from 5° on.
 
 ## Two photos of the same real tornado
 
