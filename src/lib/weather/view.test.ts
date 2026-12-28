@@ -167,6 +167,8 @@ describe("untilIn", () => {
     expect(plain(untilIn(zone, at(21, 17, 45), now, es))).toBe("las 5:45 p. m.");
     expect(plain(untilIn(zone, at(21, 13), now, es))).toBe("la 1:00 p. m.");
     expect(plain(untilIn(zone, at(23, 12), now, es))).toBe("el mié a las 12:00 p. m.");
+    // "Hasta el mar" would be as far as the sea.
+    expect(plain(untilIn(zone, at(22, 13), now, es))).toBe("el martes a la 1:00 p. m.");
     expect(plain(issuedIn(zone, at(21, 9), now, es))).toBe("a las 9:00 a. m.");
     expect(plain(issuedIn(zone, at(20, 9), now, es))).toBe("el dom a las 9:00 a. m.");
     expect(plain(issuedIn(zone, at(20, 9), now, en))).toBe("Sun 9:00 AM");
