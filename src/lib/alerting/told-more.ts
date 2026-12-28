@@ -44,16 +44,20 @@ export function forget(told: Told, now: number, ...others: Record<string, unknow
   for (const noted of [told.levels, ...others]) for (const k of Object.keys(noted)) if (!(k in told.ends)) delete noted[k];
 }
 
-/** For a message that lasts as long as its warning: nothing has to come after it. */
+/** For a message whose warning has an end: it's listed to that end. */
 const TO_THE_END = 8.64e15;
 
-/** Notes that from a place's whole list. */
+/**
+ * Notes that from a place's whole list. The weather service's list goes by the warning's end, and by when the message runs
+ * out only where there is none: on December 25 and 26, 2026, 213 of 213 with an end stayed on it after they had run out,
+ * some for hours, and ten river floods until further notice were off it for up to an hour and a half before the next bulletin.
+ */
 export function noteRuns(runs: Runs, told: Told, alerts: readonly WeatherAlert[], place: string, now: number) {
   for (const a of alerts) {
     const until = Date.parse(a.expires);
     if (isOver(a, now) || !Number.isFinite(until)) continue;
     const key = `${namesOf(a, told, place)[0]}@${place}`;
-    if (told.ends[key] != null) runs[key] = endsAt(a) <= until ? TO_THE_END : until;
+    if (told.ends[key] != null) runs[key] = Number.isFinite(endsAt(a)) ? TO_THE_END : until;
   }
 }
 

@@ -406,19 +406,20 @@ final class WarningRules {
         return out;
     }
 
-    /** For a message that lasts as long as its warning: nothing has to come after it. */
+    /** For a message whose warning has an end: it's listed to that end. */
     private static final long TO_THE_END = 8_640_000_000_000_000L;
 
     /**
      * Notes from a place's whole list until when the last message about each event stays there. Missing before that, it was
-     * cancelled, replaced or lowered; after that, the next bulletin may only be late (noteRuns in told.ts).
+     * cancelled, replaced or lowered; after that, which only happens to one without an end, the next bulletin may only be
+     * late (noteRuns in told-more.ts, which says how that is known).
      */
     static void noteRuns(JSONObject runs, JSONObject told, List<JSONObject> alerts, String place, long now) throws JSONException {
         for (JSONObject props : alerts) {
             long until = IsoTime.parse(str(props, "expires"));
             if (!inEffect(props, now) || until == IsoTime.NONE) continue;
             String key = namesOf(props, told, place).get(0) + "@" + place;
-            if (told.has(key)) runs.put(key, !openEnded(props) && endOf(props) <= until ? TO_THE_END : until);
+            if (told.has(key)) runs.put(key, openEnded(props) || endOf(props) == IsoTime.NONE ? until : TO_THE_END);
         }
     }
 

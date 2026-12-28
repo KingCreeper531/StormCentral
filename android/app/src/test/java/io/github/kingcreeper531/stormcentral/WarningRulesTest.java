@@ -264,6 +264,36 @@ public class WarningRulesTest {
         }
     }
 
+    /** A list that didn't come never gets here (AlertsWorker.update has one); NONE: cut short, or a message in it can't be read. */
+    @Test
+    public void takesNothingDownByAListThatIsntGood() throws Exception {
+        JSONArray stories = checks("taken-back-checks.json").getJSONArray("stories");
+        JSONObject flood = null;
+        for (int i = 0; i < stories.length(); i++) if (stories.getJSONObject(i).getString("name").contains("ten and a half hours before its end")) flood = stories.getJSONObject(i).getJSONObject("messages").getJSONObject("last");
+        long start = IsoTime.parse("2026-12-25T15:20:00Z"), none = IsoTime.NONE;
+        assertFalse("cut short", goes(flood, start, none, none, none));
+        assertFalse("one good list", goes(flood, start, start + MINUTE, none));
+        assertFalse("the same list twice", goes(flood, start, start + MINUTE, start + MINUTE));
+        assertFalse("from before the one that had it", goes(flood, start, start - 10 * MINUTE, start - 5 * MINUTE));
+        assertTrue("two good ones", goes(flood, start, start + MINUTE, start + 2 * MINUTE));
+    }
+
+    /** Whether a warning that was listed at {@code start} is taken down by lists of these times that lack it. */
+    private static boolean goes(JSONObject message, long start, long... lists) throws Exception {
+        JSONObject told = new JSONObject(), levels = new JSONObject(), missing = new JSONObject(), runs = new JSONObject();
+        List<JSONObject> here = Collections.singletonList(message), nothing = new ArrayList<>();
+        for (WarningRules.News n : WarningRules.newsFor(told, levels, here, "home", start)) WarningRules.remember(told, levels, n);
+        WarningRules.noteRuns(runs, told, here, "home", start);
+        for (WarningRules.News n : WarningRules.sinceTold(told, levels, here, "home", start, runs, start)) WarningRules.stillListed(missing, n.event, "home", start);
+        for (int i = 0; i < lists.length; i++) {
+            long now = start + (i + 1) * MINUTE;
+            for (WarningRules.News n : WarningRules.sinceTold(told, levels, nothing, "home", now, runs, now)) {
+                if (n.event.contains(".FL.W.") && n.gone && WarningRules.goneForGood(missing, n.event, "home", lists[i])) return true;
+            }
+        }
+        return false;
+    }
+
     @Test
     public void forgetsTwoDaysAfterTheEnd() throws Exception {
         long end = IsoTime.parse("2026-05-18T22:30:00Z");

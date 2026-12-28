@@ -41,3 +41,42 @@ describe("notifications that still show", () => {
     expect(told).toBe(new Set(checks.flatMap((c) => c.showing)).size);
   });
 });
+
+/** Android: takesNothingDownByAListThatIsntGood in WarningRulesTest.java. */
+describe("a notification stays, though its warning isn't on the list,", () => {
+  const { messages, checks } = list.stories.find((s) => s.name.includes("ten and a half hours before its end"))! as unknown as { messages: { last: Props }; checks: Check[] };
+  const start = Date.parse(checks[1]!.at);
+  /** What each look gets: how many minutes after the first one, the list's own time likewise, whether it has the warning, and where the place is. */
+  type Look = { after: number; list?: number; has?: true; fails?: true; lat?: number };
+  const stays = async (looks: Look[]) => {
+    const kv = new Map<string, string>();
+    let shows = false;
+    for (const { after, list: changed = after, has, fails, lat = HOME.lat } of [{ after: 0, has: true } as Look, ...looks]) {
+      const now = start + after * 60_000;
+      await checkWarnings({ ...CFG, places: [{ ...HOME, lat }] }, {
+        now: () => now,
+        listAt: () => start + changed * 60_000,
+        fetchAlerts: async () => {
+          if (fails) throw new Error("offline");
+          return has ? normalizeAlerts([{ geometry: null, properties: messages.last }], now) : [];
+        },
+        kvGet: (k: string) => kv.get(k) ?? null,
+        kvSet: (k: string, v: string) => void kv.set(k, v),
+        notify: async () => (shows = true),
+        replace: async (_id: number, n: unknown) => void (n || (shows = false)),
+      } as unknown as EngineIO);
+    }
+    return shows;
+  };
+
+  it.each<[string, Look[]]>([
+    ["when no list came", [{ after: 1, fails: true }, { after: 2, fails: true }, { after: 30, fails: true }]],
+    ["when the lists were cut short", [{ after: 1, list: NaN }, { after: 2, list: NaN }, { after: 30, list: NaN }]],
+    ["when only one good list lacks it", [{ after: 1 }, { after: 2, fails: true }, { after: 3, list: NaN }]],
+    ["when the same list came twice", [{ after: 1 }, { after: 5, list: 1 }]],
+    ["when the lists are from before the one that had it", [{ after: 1, list: -10 }, { after: 5, list: -5 }]],
+    ["when it's back on the second list", [{ after: 1 }, { after: 2, has: true }, { after: 3 }]],
+    ["when the lists are for another place", [{ after: 1, lat: 40 }, { after: 5, lat: 40 }]],
+  ])("%s", async (_, looks) => expect(await stays(looks)).toBe(true));
+  it("and goes by two good ones a minute apart", async () => expect(await stays([{ after: 1 }, { after: 2 }])).toBe(false));
+});
