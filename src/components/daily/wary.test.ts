@@ -130,11 +130,10 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(show(report, until)).toMatch(/<h2[^>]*>Heavy rain<\/h2>/);
     expect(show(report, until)).not.toMatch(/Starts about|Dry|Over by/);
     // What the section hands to the line with the amount.
-    const line = (missed: boolean, warned: boolean) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000, warned, missed })));
-    // 4.7 in by the forecast, and never told as less than it has.
-    expect(line(true, false)).toMatch(/Heavy at times\..*About 5\sin more by/s);
-    expect(line(true, false)).not.toMatch(/usually no more/);
-    expect(line(false, true)).not.toMatch(/About/);
+    const line = (doubt: number | null, warned = false) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000, warned })))).replace(/\s/g, " ");
+    expect(line(until)).toMatch(/Heavy at times\. About 5 in more by 10 PM CST\./);
+    // Another doubt, or an alert about rain or a storm: the amount stays unsaid.
+    for (const other of [line(until, true), line(until + 1), line(0)]) expect(other).toMatch(/Heavy at times\.<\/p>/);
   });
 
   it("goes on saying it where an alert doesn't lead, but not where the warnings can't be had", () => {
