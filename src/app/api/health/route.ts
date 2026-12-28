@@ -1,3 +1,4 @@
+import { loadavg } from "node:os";
 import { after } from "next/server";
 import { databaseState } from "@/lib/db/status";
 import { pushState } from "@/lib/server/push/watch";
@@ -26,6 +27,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  *
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
+ * `load`: how busy the machine is, all its processors together, over the last minute, five and fifteen: whoever adds
+ * work to the server reads here first what's left. Not on Vercel, where it says nothing.
  * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's
  * alerts as we ask it, and only the point alone still works (`askPoint` in lib/feeds/alerts.ts): the question needs a look.
  * `weatherList`: the same for the country's storm warnings, which it now gives only without their names (`askCountry`).
@@ -42,6 +45,7 @@ export function GET() {
       nextHour: nextHourHealth(),
       clock: clockState(),
       weather: weatherServiceState(),
+      ...(!process.env.VERCEL && { load: loadavg().map((n) => Math.round(n * 100) / 100) }),
       ...(questionRefused("place") && { weatherQuestion: "refused" }),
       ...(questionRefused("country") && { weatherList: "refused" }),
     },
