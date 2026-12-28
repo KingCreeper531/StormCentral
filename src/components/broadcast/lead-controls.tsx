@@ -230,7 +230,7 @@ export function WarningsPage({ whole = false }: { whole?: boolean }) {
         </ul>
       ) : (
         <p role="status" className="note">
-          {state === "loading" ? t("Warnings are loading") : state === "failed" ? t("Warnings couldn't be loaded") : words.length ? t("No warning matches that.") : t("No storm warnings in the U.S. right now.")}
+          {state === "loading" ? t("Warnings are loading") : state === "failed" ? t("Warnings couldn't be loaded") : words.length ? t("No warning matches that.") : t("No tornado, severe thunderstorm or flash flood warnings in the U.S. right now.")}
         </p>
       )}
       <p className="note">{t("A watch or another kind of alert can lead too: click it on the map.")}</p>

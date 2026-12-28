@@ -5,7 +5,7 @@ import { answerFirst, forMember, isExtra, noRoom } from "./shed";
 
 describe("what gives way when the server is full", () => {
   it("is what nobody's safety depends on", () => {
-    for (const url of ["/api/posts?sort=nearby", "/api/auth/me", "/api/news", "/api/gis?url=x", "/api/flood-zones/13/1/2", "/api/places?q=norman"]) expect(isExtra(url), url).toBe(true);
+    for (const url of ["/api/posts?sort=nearby", "/api/auth/me", "/api/news", "/api/gis?url=x", "/api/flood-zones/13/1/2", "/api/places?q=norman", "/api/living", "/api/living/snow-1798416000-1024.png"]) expect(isExtra(url), url).toBe(true);
     for (const url of ["/", "/?mode=severe", "/api/alerts?scope=national", "/api/hazards?sources=nws", "/api/storm-cells", "/api/storm-eta?lat=1", "/api/lightning?lat=1", "/api/radar/noaa", "/api/tropical", "/api/health", "/_next/static/x.js", "/api/something-new", "/api/places/names?square=1", "/u/somebody", "/news", "/settings?x=1", "/community", "/moderation", "/api/spotter-warnings", "/api/auth/login"])
       expect(isExtra(url), url).toBe(false);
     expect(isExtra("/", true)).toBe(true);

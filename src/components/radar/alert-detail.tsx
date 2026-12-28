@@ -9,7 +9,9 @@ import { withoutCodes } from "@/lib/alert-text";
 import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
-import { inEnglish, langOf } from "@/lib/warning-advice";
+import { ownWords } from "@/lib/own-advice";
+import { InSpanish } from "../daily/in-spanish";
+import { inEnglish, isFlooding, langOf } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -47,6 +49,7 @@ import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
 import { placeName, reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
 import { sourceLabel } from "@/lib/feeds/report-words-more";
+import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";
@@ -224,6 +227,10 @@ export function AlertDetail({
   const rivers = useRivers([a]);
   const event = withRiver(alertName(t.lang, a), a, t);
   const flood = floodMeaning(a, now, t);
+  // Its own text is English: what to do stands above it in ours.
+  // With a flash flood or a storm surge on for the place too, nobody is sent to a basement.
+  const { here } = useKnownAlerts(useLocalAlerts());
+  const ours = over || replaced ? "" : ownWords(a, isFlooding(here), t);
   // What is happening stands right under the times, in the agency's words, unless the river's own line says it.
   const happening = useMemo(() => whatOf(text, a.event, a.source, a.tags), [text, a.event, a.source, a.tags]);
   const what = !flood && !over && !replaced ? happening : null;
@@ -274,6 +281,9 @@ export function AlertDetail({
         </div>
       )}
 
+      {/* The sheet that shows it whole has its own. */}
+      {!whole && <InSpanish className="mt-1" />}
+
       {!whole && <Covers alert={a} place={loc} own={own} past={over} />}
 
       {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, text: `${a.headline ?? ""} ${a.description}`, now, timeZone }} />}
@@ -283,6 +293,13 @@ export function AlertDetail({
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
       {flood && !over && !replaced && <p className="mt-2 text-sm leading-[1.375rem] font-medium text-ink">{flood}</p>}
+
+      {ours && (
+        <div className="mt-2">
+          <p className="text-sm leading-[1.375rem] font-medium text-ink">{ours}</p>
+          <p className="mt-0.5 text-xs text-ink-2">{t("This is general safety advice, not part of the warning.")}</p>
+        </div>
+      )}
 
       {what && (
         <div className="mt-2">
@@ -318,7 +335,7 @@ export function AlertDetail({
 
       {hasFacts && (
         <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
-          {a.hazards.maxHail && <Fact label={t("Max hail")}>{fmt.precip(Number(a.hazards.maxHail) * 25.4)}</Fact>}
+          {a.hazards.maxHail && <Fact label={t("Max hail")}>{t("{size}", { size: fmt.precip(Number(a.hazards.maxHail) * 25.4) })}</Fact>}
           {a.hazards.maxWind && <Fact label={t("Max wind")}>{gust ? fmt.wind(gust) : a.hazards.maxWind}</Fact>}
           {a.hazards.tornado && (
             <Fact label={t("Tornado")}>{sentence(t(a.hazards.tornado.toLowerCase()))}</Fact>

@@ -1,6 +1,6 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { alertsUnknown, clockOff, emergencyIn, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, normalizeAlert, sameHazards, withoutCopies } from "./alerts";
+import { alertsUnknown, STALE_MS, clockOff, emergencyIn, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, normalizeAlert, sameHazards, withoutCopies } from "./alerts";
 import { hazardsIncomplete } from "./hazards-incomplete";
 import { nearAlerts } from "./abroad";
 import emergencies from "./alerting/emergency-checks.json";
@@ -269,9 +269,15 @@ describe("alertsUnknown", () => {
     expect(alertsUnknown({ ...q, fetchStatus: "fetching", errorUpdateCount: 1 }, now)).toBe(true);
   });
 
-  it("allows a failed refresh for ten minutes", () => {
-    expect(alertsUnknown({ ...loaded, error: new Error("busy"), dataUpdatedAt: now - 5 * 60_000 }, now)).toBe(false);
-    expect(alertsUnknown({ ...loaded, error: new Error("busy"), dataUpdatedAt: now - 11 * 60_000 }, now)).toBe(true);
+  it("allows a failed refresh for two minutes: they're asked for every minute, and a warning may have come since", () => {
+    const min = (n: number) => now - n * 60_000;
+    for (const why of [{ error: new Error("busy") }, { failureCount: 2, fetchStatus: "fetching" }, { fetchStatus: "paused" }]) {
+      expect(alertsUnknown({ ...loaded, ...why, dataUpdatedAt: min(1) }, now)).toBe(false);
+      expect(alertsUnknown({ ...loaded, ...why, dataUpdatedAt: min(3) }, now)).toBe(true);
+      // The hazard map's sources change more slowly.
+      expect(alertsUnknown({ ...loaded, ...why, dataUpdatedAt: min(9) }, now, STALE_MS)).toBe(false);
+      expect(alertsUnknown({ ...loaded, ...why, dataUpdatedAt: min(11) }, now, STALE_MS)).toBe(true);
+    }
     // An old list that isn't failing (a tab just brought back) is about to refresh.
     expect(alertsUnknown({ ...loaded, dataUpdatedAt: now - 60 * 60_000 }, now)).toBe(false);
   });

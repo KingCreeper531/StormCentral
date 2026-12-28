@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAppStore } from "@/store/app-store";
 import type { WeatherAlert } from "./api/types";
-import { announceOver, type Held, type Lists } from "./calm-words";
+import { announceLonger, announceOver, type Held, type Lists } from "./calm-words";
 import { translator } from "./i18n/core";
 import { loadWords } from "./i18n/words";
 import { announceNew, type Said } from "./opening-tracks";
@@ -113,6 +113,44 @@ describe("a warning that is lowered but still on", () => {
     expect(both([storm("DESTRUCTIVE")], 3)).toEqual([expect.stringMatching(/Take cover now\./), null]);
     expect(both([storm("DESTRUCTIVE")], 4)).toEqual([null, null]);
     expect(both([], 5)[1]).toBe("No longer in effect for Norman: Severe Thunderstorm Warning.");
+  });
+
+  it("says its new end once, when it's lowered and lasts longer at the same time", () => {
+    both([storm("DESTRUCTIVE")], 0);
+    const longer = alert("Severe Thunderstorm Warning", { tags: ["CONSIDERABLE"], ends: at(60), expires: at(60) });
+    expect(both([longer], 1)[1]).toMatch(/^Severe Thunderstorm Warning until .* Move indoors now\.$/);
+    expect(announceLonger([longer], said, PLACE, say(1))).toBeNull();
+  });
+
+  it("isn't told as lowered while the worse one's list can't be had, as at the border", () => {
+    const theirs = alert("Severe Thunderstorm Warning", { id: "eccc-1", source: "eccc", tags: ["DESTRUCTIVE"] });
+    const ours = alert("Severe Thunderstorm Warning", { id: "us", ends: at(90), expires: at(90) });
+    const lists = (min: number, eccc: number, whole: boolean): Lists => ({ nws: { at: ms(min), whole: true }, eccc: { at: ms(eccc), whole } });
+    tell([theirs, ours], 0, { lists: lists(0, 0, true) });
+    expect(tell([ours], 16, { lists: lists(16, 16, false) })).toBeNull();
+    expect(tell([ours], 31, { lists: lists(31, 0, true) })).toBeNull();
+    expect(tell([ours], 33, { lists: lists(33, 33, true) })).toMatch(/Move indoors now\.$/);
+    // Nor as over, when ours ends first.
+    held.clear();
+    tell([theirs, ours], 0, { lists: lists(0, 0, true) });
+    expect(tell([], 91, { lists: lists(91, 16, false) })).toBeNull();
+    expect(tell([], 92, { lists: lists(92, 92, true) })).toContain("No longer in effect");
+  });
+
+  it("isn't told as lowered by a list that lacks some, or by the one it was seen in", () => {
+    const [worse, plain] = [storm("DESTRUCTIVE"), alert("Severe Thunderstorm Warning", { id: "plain" })];
+    tell([worse, plain], 5);
+    expect(tell([plain], 6, { lists: { nws: { at: ms(6), whole: false } } })).toBeNull();
+    expect(tell([plain], 7, { lists: { nws: { at: ms(4), whole: true } } })).toBeNull();
+    expect(tell([plain], 8)).toMatch(/Move indoors now\.$/);
+  });
+
+  it("knows of one that turned red while the other country's list was lost", () => {
+    const theirs = alert("Severe Thunderstorm Warning", { id: "eccc-1", source: "eccc" });
+    const lists = (min: number, eccc: number): Lists => ({ nws: { at: ms(min), whole: true }, eccc: { at: ms(eccc), whole: eccc === min } });
+    tell([theirs, storm("CONSIDERABLE")], 0, { lists: lists(0, 0) });
+    expect(tell([storm("DESTRUCTIVE")], 2, { lists: lists(2, 0) })).toBeNull();
+    expect(tell([storm("CONSIDERABLE")], 4, { lists: lists(4, 4) })).toMatch(/Move indoors now\.$/);
   });
 
   it("names the plain one when an emergency goes back to it, and says the emergency again when it comes back", () => {

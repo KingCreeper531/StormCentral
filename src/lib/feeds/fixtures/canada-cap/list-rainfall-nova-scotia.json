@@ -1,0 +1,116 @@
+{
+ "event": "1643142641071270651202612270506",
+ "properties": {
+  "alert_code": "RFW",
+  "alert_type": "warning",
+  "alert_name_en": "rainfall warning",
+  "alert_name_fr": "avertissement de pluie",
+  "alert_short_name_en": "Rainfall",
+  "alert_short_name_fr": "Pluie",
+  "publication_datetime": "2026-12-28T08:48:21.785Z",
+  "expiration_datetime": "2026-12-29T00:48:21.785Z",
+  "validity_datetime": "2026-12-28T21:00:00.000Z",
+  "event_end_datetime": "2026-12-29T20:00:00.000Z",
+  "alert_text_en": "Heavy rain is expected.\n\nLocations: mainland Nova Scotia.\n\nTotal rainfall: 40 to 60 mm.\n\nTime span: beginning this evening and tapering off Tuesday afternoon.\n\nRemarks: Rainfall rates of 10 to 15 mm per hour may occur over some locations.\n\nWater will likely pool on roads and in low-lying areas. Visibility will likely be suddenly reduced at times.\n\nAllow extra time for travel.\n\nRainfall warnings are issued when significant impacts are expected due to rainfall amounts.\n\nPlease continue to monitor alerts and forecasts issued by Environment Canada. To report severe weather, send an email to NSstorm@ec.gc.ca or post reports on social media using #NSStorm.",
+  "alert_text_fr": "De la pluie forte est prévue.\n\nRégion : la péninsule de la Nouvelle-Écosse\n\nQuantité totale de pluie : de 40 à 60 mm.\n\nPériode : commençant ce soir et cessant progressivement mardi après-midi.\n\nRemarques : il pourrait tomber de 10 à 15 mm de pluie à l'heure à certains endroits.\n\nUne accumulation d’eau est probable sur les routes et dans les basses terres. Une visibilité soudainement réduite par moments est à prévoir.\n\nPrévoyez plus de temps pour les déplacements.\n\nUn avertissement de pluie est émis lorsque des impacts importants sont attendus en raison de la quantité de pluie prévue.\n\nVeuillez continuer à surveiller les alertes et les prévisions émises par Environnement Canada. Pour signaler du temps violent, envoyez un courriel à meteoNS@ec.gc.ca ou publiez un message sur les réseaux sociaux en utilisant #NSMeteo.",
+  "risk_colour_en": "yellow",
+  "risk_colour_fr": "jaune",
+  "confidence_en": "High",
+  "confidence_fr": "élevée",
+  "impact_en": "Moderate",
+  "impact_fr": "modéré",
+  "province": "NS"
+ },
+ "regions": [
+  [
+   "011200",
+   "Annapolis County",
+   "continued"
+  ],
+  [
+   "013300",
+   "Antigonish County",
+   "issued"
+  ],
+  [
+   "012300",
+   "Colchester County - Cobequid Bay",
+   "issued"
+  ],
+  [
+   "012600",
+   "Colchester County - Truro and south",
+   "issued"
+  ],
+  [
+   "012400",
+   "Colchester County North",
+   "issued"
+  ],
+  [
+   "012100",
+   "Cumberland County - Minas Shore",
+   "issued"
+  ],
+  [
+   "012200",
+   "Cumberland County North and Cobequid Pass",
+   "issued"
+  ],
+  [
+   "011300",
+   "Digby County",
+   "continued"
+  ],
+  [
+   "013200",
+   "Guysborough County",
+   "issued"
+  ],
+  [
+   "012800",
+   "Halifax County - east of Porters Lake",
+   "issued"
+  ],
+  [
+   "012700",
+   "Halifax Metro and Halifax County West",
+   "continued"
+  ],
+  [
+   "012500",
+   "Hants County",
+   "continued"
+  ],
+  [
+   "011100",
+   "Kings County",
+   "continued"
+  ],
+  [
+   "011400",
+   "Lunenburg County",
+   "continued"
+  ],
+  [
+   "013100",
+   "Pictou County",
+   "issued"
+  ],
+  [
+   "011500",
+   "Queens County",
+   "continued"
+  ],
+  [
+   "011600",
+   "Shelburne County",
+   "continued"
+  ],
+  [
+   "011700",
+   "Yarmouth County",
+   "continued"
+  ]
+ ]
+}

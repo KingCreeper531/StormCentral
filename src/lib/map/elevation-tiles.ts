@@ -9,7 +9,7 @@ export type Pixels = Uint8ClampedArray<ArrayBuffer>;
 
 export class ElevationTiles {
   /** Oldest first. */
-  private readonly kept = new Map<string, Pixels>();
+  readonly kept = new Map<string, Pixels>();
   private readonly coming = new Map<string, { px: Promise<Pixels>; stop: AbortController; waiting: number }>();
 
   constructor(

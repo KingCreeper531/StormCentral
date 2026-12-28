@@ -241,7 +241,7 @@ describe("a warning in words", () => {
     expect(timing({ sent: "2023-04-18T15:00:00Z", ends: "2023-04-23T17:00:00Z" })).toBe("Issued Tue 10:00 AM.");
     expect(timing({ sent: "?" })).toBe("");
     const spanish = describeWarning(alert("Flood Warning", { ends: at(300) }), NORMAN, { ...say, t: es }).timing;
-    expect(plain(spanish)).toBe("Emitido a las 7:21 p. m.");
+    expect(plain(spanish)).toBe("Se emitió a las 7:21 p. m.");
   });
   it("describes one picked on the map that isn't here", () => {
     const w = describeWarning(alert("Tornado Warning", { geometry: ELSEWHERE }), NORMAN, say);
@@ -684,7 +684,8 @@ describe("openingState", () => {
           for (const age of [0, 5, 9, 11, 45, 6000]) {
             const q = { data, error, errorUpdateCount: error ? 1 : 0, fetchStatus, dataUpdatedAt: data ? NOW - age * MIN : 0 };
             const o = open({ unknown: alertsUnknown(q, NOW), checkedAt: q.dataUpdatedAt });
-            const reliable = !!data && age <= 10;
+            const failing = !!error || fetchStatus === "paused";
+            const reliable = !!data && age <= (failing ? 2 : 10);
             expect([q, o.calm, !!o.noWarnings]).toEqual([q, reliable, reliable]);
           }
   });

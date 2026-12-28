@@ -32,9 +32,9 @@ const map = {
 let root: Root;
 let now: NowcastResult;
 const seen = (r: NowcastResult) => void (now = r);
-type Shown = { live: RadarFrame[]; on?: boolean; sick?: ReadonlySet<number>; beside?: readonly NowcastBeside[] };
-function Estimate({ live, on = true, sick, beside = NONE }: Shown) {
-  const r = useNowcast(live, map, on, beside, SEES, sick);
+type Shown = { live: RadarFrame[]; on?: boolean; sick?: ReadonlySet<number>; beside?: readonly NowcastBeside[]; later?: boolean };
+function Estimate({ live, on = true, sick, beside = NONE, later }: Shown) {
+  const r = useNowcast(live, map, on, beside, SEES, sick, later);
   useEffect(() => seen(r));
   return null;
 }
@@ -211,4 +211,15 @@ it("doesn't call it dry from the answer before another radar's scans were there"
   expect(now).toMatchObject({ gap: null, coming: true });
   await answer({ ok: false, gap: "dry" });
   expect(now).toMatchObject({ gap: "dry", coming: false });
+});
+
+it("waits while a weak line still brings the scan on screen, and keeps its place", async () => {
+  answers.length = 0;
+  const next = [...OLD, scan(2)];
+  await draw(next, { later: true });
+  await go(around(42.36, -71.06));
+  expect(answers).toHaveLength(0);
+  expect(now).toMatchObject({ frames: [], coming: true });
+  await draw(next, { later: false });
+  expect(answers).toHaveLength(1);
 });

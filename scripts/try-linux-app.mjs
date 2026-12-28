@@ -163,8 +163,14 @@ async function look() {
     });
   };
   const visible = async () => (await windows()).length > 0;
-  if (flag("hidden")) check(!(await visible()), "at login it stays out of sight");
-  else check(await visible(), "its window is on the screen");
+  // The page can be done before the desktop has put the window up: half a second after the start it once wasn't there yet.
+  if (flag("hidden")) {
+    await wait(5000);
+    check(!(await visible()), "at login it stays out of sight");
+  } else {
+    await until(visible, "its window should be on the screen", 20);
+    check(true, "its window is on the screen");
+  }
   if (flag("tray")) {
     // As the button in the window's corner does (this session needs a window manager: openbox).
     if (!flag("hidden")) for (const id of await windows()) spawnSync("wmctrl", ["-i", "-c", id]);

@@ -184,7 +184,8 @@ async function warningAndRain(browser, warned) {
     const steps = page.getByRole("dialog", { name: "Take cover now" });
     await comes("the steps are a dialog with a name", steps);
     check("with the steps as a list", (await steps.getByRole("listitem").count()) >= 3);
-    check("the focus is in it", await until(() => page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))), await focus());
+    const inDialog = () => page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"));
+    check("the focus is in it", await until(inDialog), await focus());
     await screen("What to do");
     for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
     check("and stays in it", await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]")), await focus());
@@ -193,6 +194,8 @@ async function warningAndRain(browser, warned) {
     await press(page.getByRole("button", { name: "Read the warning" }));
     await comes("the full text", page.getByRole("dialog", { name: "Tornado Warning" }).getByText(/capable of producing a tornado/));
     await screen("Full text");
+    // The sheet takes the focus a frame after it's drawn. Until then Escape goes to the button behind it.
+    check("the focus is in it, too", await until(inDialog), await focus());
     await page.keyboard.press("Escape");
     check("Escape leads back from it", await until(async () => (await focus()) === "button: Read the warning"), await focus());
   }
@@ -329,6 +332,66 @@ async function comesAndGoes(browser) {
   await p.close();
 }
 
+/** What somebody reads further down on Daily, while the opening above it changes for a warning, and back. */
+async function reading(browser) {
+  const sky = { warned: false };
+  const p = await open(browser, "Reading while a warning comes", { sky, clock: true });
+  const { page, check, comes } = p;
+  const slab = page.getByRole("region", { name: "Official warning: Tornado Warning" });
+  await comes("the page", page.getByText(/^No warnings for Wichita/));
+  await comes("its lower part", page.getByRole("heading", { name: "More detail" }));
+  await page.waitForTimeout(1500);
+  // A small screen, where the parts lie closest; and the made-up page is short, at whose end nothing can be held.
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const part of [0.1, 0.4, 0.8])
+    for (const warned of [true, false]) {
+      // Between where the opening is out of sight and where the page would end too soon.
+      const y = await page.evaluate((part) => {
+        const from = document.querySelector("[data-block=lead]").getBoundingClientRect().bottom + scrollY;
+        const to = document.documentElement.scrollHeight - innerHeight - 450;
+        const y = Math.round(from + part * Math.max(0, to - from));
+        scrollTo(0, y);
+        return y;
+      }, part);
+      await page.waitForTimeout(300);
+      // Every part in sight, by its name: some are made anew. Two that change places can't both stay, but most of the screen can.
+      const at = () =>
+        page.evaluate(() => {
+          const name = (e) => e.getAttribute("data-block") ?? e.getAttribute("aria-label") ?? e.getAttribute("aria-labelledby") ?? e.querySelector("h2, h3, [role=heading]")?.textContent;
+          const parts = [...document.querySelectorAll("main section, main [data-block]")].filter((e) => !e.querySelector("section, [data-block]") && e.getClientRects().length);
+          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, innerHeight - 64) - Math.max(r.top, 52)) }]));
+        });
+      let before = await at();
+      sky.warned = warned;
+      for (let i = 0; i < 30 && (await slab.count()) > 0 !== warned; i++) {
+        await page.clock.fastForward(5000);
+        await page.waitForTimeout(150);
+        // Right before the change: what this check's server refuses is asked for again meanwhile, and says so on the page.
+        const now = await at();
+        if ((await slab.count()) > 0 !== warned) before = now;
+      }
+      await page.waitForTimeout(2500);
+      const after = await at();
+      const kept = { stays: 0 };
+      for (const [name, { top, sight }] of Object.entries(before)) {
+        if (!sight || !after[name]) continue;
+        const by = Math.round((after[name].top - top) / 5) * 5;
+        kept[by ? by : "stays"] = (kept[by ? by : "stays"] ?? 0) + Math.round(sight);
+      }
+      check(`scrolled to ${y}, as it ${warned ? "comes" : "goes"}, most of the page stays where it is`, kept.stays > 0 && kept.stays === Math.max(...Object.values(kept)), kept);
+    }
+  // Whoever scrolls on meanwhile isn't pulled back.
+  sky.warned = true;
+  for (let i = 0; i < 30 && !(await slab.count()); i++) {
+    await page.clock.fastForward(5000);
+    await page.waitForTimeout(100);
+  }
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.waitForTimeout(1200);
+  check("who scrolls on isn't pulled back", (await page.evaluate(() => scrollY)) === 900, String(await page.evaluate(() => scrollY)));
+  await p.close();
+}
+
 /** An old storm, chosen with the arrow keys alone, and the way back. */
 async function archive(browser) {
   const p = await open(browser, "Archive", { sky: { warned: false }, mode: "severe" });
@@ -361,6 +424,7 @@ async function spanish(browser) {
     await comes(name, page.getByRole("dialog").getByText(/Move to a basement/));
     const wrongly = await page.evaluate(() => [...document.querySelectorAll("[role=dialog] p")].filter((x) => /\b(the|over|issued by)\b/.test(x.textContent) && x.closest("[lang]").lang !== "en").map((x) => x.textContent.slice(0, 60)));
     check(`${name}: English words are marked as English`, !wrongly.length, wrongly);
+    check(`${name}: the focus is in it`, await until(() => page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))), await p.focus());
     await page.keyboard.press("Escape");
   }
   await p.close();
@@ -372,8 +436,9 @@ const server = process.argv[2] ? null : spawn("npx", ["next", "start", "-p", Str
 let browser;
 try {
   if (!(await until(() => fetch(BASE).then((r) => r.ok, () => false), 30_000))) throw new Error(`Nothing answers at ${BASE}. Was it built (npm run build)?`);
-  browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => spanish(browser)];
+  // Without a graphics card (GitHub's machines have none) Chrome draws a map only when it's told to do it in software.
+  browser = await chromium.launch({ ...(process.env.CHROME && { executablePath: process.env.CHROME }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => reading(browser), () => spanish(browser)];
   // Three at a time: more, and a slow computer isn't in time.
   await Promise.all([0, 1, 2].map(async () => {
     for (let way; (way = ways.shift()); )
@@ -386,7 +451,11 @@ try {
   }
 } finally {
   await browser?.close();
-  if (server) process.kill(-server.pid);
+  try {
+    if (server) process.kill(-server.pid);
+  } catch {
+    /* it has gone by itself */
+  }
 }
 console.log(wrong.length ? `${wrong.length} of ${checked} checks are wrong:\n${wrong.map((x) => `  ${x}`).join("\n")}` : `All ${checked} checks are right.`);
 process.exitCode = wrong.length ? 1 : 0;

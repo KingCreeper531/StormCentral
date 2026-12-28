@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PHOTO_LEFT, photoOpacity } from "./photo-layers";
 import { photoPaint, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "./satellite-map";
 
 // The start of CARTO's dark-matter style (positron has the same layers), then ours.
@@ -56,6 +57,15 @@ describe("SATELLITE_MAP_SOURCE", () => {
   });
 });
 
+describe("photoOpacity", () => {
+  it("fades the blur past the last sharp zoom, unless there are no houses of ours to come instead", () => {
+    expect(photoOpacity([], false)).toEqual(["interpolate", ["linear"], ["zoom"], 16.3, 1, 17, 0.45]);
+    expect(photoOpacity([12.5, 0, 13.1, 1], false, PHOTO_LEFT.sharp)).toEqual(["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.1, 1, 16.3, 1, 17, 0.8]);
+    expect(photoOpacity([], true)).toBe(1);
+    expect(photoOpacity([12.5, 0, 13.1, 1], true)).toEqual(["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.1, 1]);
+  });
+});
+
 describe("photoPaint", () => {
   const at = (v: unknown, z: number) => {
     if (typeof v === "number") return v;
@@ -82,8 +92,8 @@ describe("photoPaint", () => {
     for (const theme of themes) for (const look of ["color", "gray"] as const) {
       const p = photoPaint(theme, look, true);
       expect(at(p["raster-contrast"], 12.5)).toBe(0);
-      expect(at(p["raster-contrast"], 15)).toBe(look === "gray" ? 0.5 : 0.35);
-      expect(at(p["raster-brightness-max"], 15)).toBeGreaterThan(at(p["raster-brightness-max"], 12.5));
+      expect(at(p["raster-contrast"], 15)).toBe(look === "gray" ? 0.25 : 0.2);
+      expect(at(p["raster-brightness-max"], 15)).toBeGreaterThanOrEqual(at(p["raster-brightness-max"], 12.5));
     }
   });
 

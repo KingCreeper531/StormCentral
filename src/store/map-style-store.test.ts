@@ -110,4 +110,19 @@ describe("3D terrain and its shading", () => {
       store().reset();
     }
   });
+
+  it("leaves the living map as it is, whatever look is chosen", () => {
+    store().reset();
+    expect(store().style.living).toBe(false);
+    store().setStyle({ living: true });
+    for (const p of BUILTIN_PRESETS) store().apply(p.style);
+    expect(store().style.living).toBe(true);
+    store().importCode(encodeStyle("Theirs", DEFAULT_MAP_STYLE));
+    expect(store().style.living).toBe(true);
+    store().reset();
+    // Somebody else's code doesn't turn it on either.
+    store().importCode(encodeStyle("Theirs", { ...DEFAULT_MAP_STYLE, living: true, hillshade: 0.4 }));
+    expect(store().style).toMatchObject({ living: false, hillshade: 0.4 });
+    store().reset();
+  });
 });

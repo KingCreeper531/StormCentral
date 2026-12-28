@@ -2,33 +2,13 @@ import { describe, expect, it } from "vitest";
 import { HAZARD_COLORS } from "../alerts";
 import { BUILTIN_PALETTES } from "../pro/palettes";
 import { NOAA_REFLECTIVITY } from "../pro/scales";
+import { apart, lab, rgb, type Eyes, type Rgb } from "./eyes.fixture";
 import { FAMILIES } from "./products";
 import measured from "../pro/noaa-colors.json";
 import { scaleOf } from "./picture-colors";
 import { recolor } from "./recolor";
 import { legendOf, safeColor } from "./safe-colors";
 
-type Rgb = readonly number[];
-const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const linear = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-
-/** What someone without red (protan) or green (deutan) cones sees, in linear light: Machado, Oliveira and Fernandes 2009, severity 1. */
-const EYES: Record<"usual" | "protan" | "deutan", number[][]> = {
-  usual: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
-  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
-};
-type Eyes = keyof typeof EYES;
-
-function lab(color: Rgb, eyes: Eyes): [number, number, number] {
-  const c = color.map(linear);
-  const [r, g, b] = EYES[eyes].map((row) => Math.min(1, Math.max(0, row.reduce((sum, m, i) => sum + m * c[i]!, 0)))) as [number, number, number];
-  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const [x, y, z] = [f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883)];
-  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-}
-/** How different two colours look (CIE76). */
-const apart = (a: Rgb, b: Rgb, eyes: Eyes) => Math.hypot(...lab(a, eyes).map((v, i) => v - lab(b, eyes)[i]!));
 const BLIND = ["protan", "deutan"] as const;
 const RAIN = Array.from({ length: 12 }, (_, i) => 15 + i * 5);
 
