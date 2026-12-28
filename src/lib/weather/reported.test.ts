@@ -212,13 +212,13 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     expect(said({}, "en", 8)).toMatch(/^Dry and/);
     // Its own forecast stands in, which has that word and no amounts: it's said whose it is.
     const own = { ...dry(-1, { now: 71, mm: () => null as unknown as number }), source: "eccc" } as Forecast;
-    expect(quietHeading(both(own, NOW, stationWord(station), stationNear(station, NOW, -1)), say())?.replace(/\s/g, " ")).toMatch(/^Light snow at Deer Lake airport, 2 mi away/);
+    expect(quietHeading(both(own, NOW, stationWord(station, -1), stationNear(station, NOW, -1)), say())?.replace(/\s/g, " ")).toMatch(/^Light snow at Deer Lake airport, 2 mi away/);
     // Of an airport over the border and a station the nearer one counts; and its word where the forecast is wet.
     const over = reportedNear([airport("-RA", { miles: 1 })], PLACE, NOW, 1);
     expect(nearer(over, stationNear(station, NOW, 1), NOW)?.what).toBe("Light rain");
     expect(nearer(null, stationNear(station, NOW, 1), NOW)?.what).toBe("Light snow");
-    expect(stationWord(station)).toEqual({ code: 71, at: station.at });
-    expect(stationWord({ ...station, code: 95, km: 25 })).toBeNull();
+    expect(stationWord(station, -1)).toEqual({ code: 71, at: station.at });
+    expect(stationWord({ ...station, code: 95, km: 25 }, 20)).toBeNull();
   });
   it("calls only an airport one", () => {
     // Names as the Aviation Weather Center has them.

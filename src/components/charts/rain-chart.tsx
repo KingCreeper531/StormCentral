@@ -5,7 +5,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { rainSlots } from "@/lib/rain-slots";
-import { snowIn } from "@/lib/snow";
+import { snowIn, snowsNow } from "@/lib/snow";
 import { SLOT_MS, WET_MM } from "@/lib/weather/rain-outlook";
 import { fmtIn } from "@/lib/weather/view";
 
@@ -54,7 +54,7 @@ export function RainChart({ f, now, aside, over, className }: { f: Forecast; now
   const tight = slots.length > FEWER ? "@max-[25em]:hidden" : "@max-[17em]:hidden";
   const clear = (i: number) => Math.max(heights[i - 1] ?? 0, heights[i + 1] ?? 0) <= heights[i]!;
   const inches = fmt.units.precip === "in";
-  const unit = snowIn(f, slots[0]!.from, slots.at(-1)!.from + SLOT_MS)
+  const unit = snowsNow(f) || snowIn(f, slots[0]!.from, slots.at(-1)!.from + SLOT_MS)
     ? inches ? t("Inches of water every 15 min") : t("mm of water every 15 min")
     : inches ? t("Inches every 15 min") : t("mm every 15 min");
   const first = wet.indexOf(true);

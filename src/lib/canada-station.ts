@@ -23,6 +23,8 @@ export interface StationNow {
   km: number;
   /** When it was reported, epoch ms. */
   at: number;
+  /** Its own air, °C. */
+  tempC?: number;
 }
 
 /** What falls by the station's words; null when nothing does, or only near it, before, or along the ground. */
@@ -58,7 +60,8 @@ export function parseStation(page: CityPage, place: LatLon, now: number): Statio
   const falls = fallsBy(seen?.condition?.en ?? "");
   if (!falls || !name || !(at - now <= AHEAD_MS)) return null;
   const km = haversineKm(place, { lat: degrees(seen?.station?.lat?.en), lon: degrees(seen?.station?.lon?.en) });
-  return km <= STATION_KM ? { ...falls, name, km, at } : null;
+  const tempC = seen?.temperature?.value?.en;
+  return km <= STATION_KM ? { ...falls, name, km, at, ...(typeof tempC === "number" && Number.isFinite(tempC) && { tempC }) } : null;
 }
 
 export async function fetchStation(place: LatLon, signal?: AbortSignal): Promise<StationNow | null> {

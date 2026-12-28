@@ -31,11 +31,11 @@ it("never talks away the word of Environment Canada's own forecast, which is a s
 
 it("takes the nearer of a Canadian station's rain and an American airport's snow, unless that is ice", async () => {
   const [report, was] = [airports[0]!, { ...airports[0]! }];
-  const said = async (falls: string, km: number, source = "open-meteo", { theirs = 61, minutes = 14, temp = 2.8 } = {}) => {
+  const said = async (falls: string, km: number, source = "open-meteo", { theirs = 61, minutes = 14, temp = 2.8, tempC }: { theirs?: number; minutes?: number; temp?: number; tempC?: number } = {}) => {
     Object.assign(report, { falls, tempC: 0, elevM: 190 });
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     const client = new QueryClient();
-    client.setQueryData(["aviation", "canada", WINDSOR.lat, WINDSOR.lon], { what: "Light rain", code: theirs, name: "Windsor Airport", km, at: NOW - minutes * 60_000 });
+    client.setQueryData(["aviation", "canada", WINDSOR.lat, WINDSOR.lon], { what: "Light rain", code: theirs, name: "Windsor Airport", km, at: NOW - minutes * 60_000, tempC });
     const base = forecast(source);
     const f = { ...base, current: { ...base.current, code: 63, temp }, hourly: { time: base.hourly.time, code: [63] } } as Forecast;
     return (await wordNear(client, WINDSOR, f)).onto(f, NOW).current.code;
@@ -48,5 +48,8 @@ it("takes the nearer of a Canadian station's rain and an American airport's snow
   // The station's freezing rain comes first from further off too, but not an old report of it, nor where it's too warm for it.
   const ice = { theirs: 66, temp: 1.5 };
   expect([await said("+RA", 12, "eccc", ice), await said("+RA", 12, "open-meteo", ice), await said("+RA", 12, "eccc", { ...ice, minutes: 65 }), await said("+RA", 12, "eccc", { theirs: 66 })]).toEqual([66, 66, 65, 65]);
+  // The station's own snow under a forecast too warm for it: open, by its own air, whatever a dry airport nearby says, and never without that.
+  const snow = (tempC?: number, km = 8, temp = 3.3) => said("", km, "open-meteo", { theirs: 71, tempC, temp });
+  expect([await snow(0), await snow(3), await snow(3.1), await snow(), await snow(0, 25, 4.1), await snow(0, 8, 1)]).toEqual([69, 69, 3, 3, 3, 71]);
   Object.assign(report, { tempC: undefined, elevM: undefined }, was);
 });
