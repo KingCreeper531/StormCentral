@@ -4,7 +4,7 @@ import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { WarnedList } from "./known-list";
 import type { Forecast } from "../api/open-meteo";
-import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
+import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO, type WidgetSnapshot } from "./engine";
 import { clockAt, clockFromIso, dayKeyAt, endBy, hashId, untilBy } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { Told } from "./told";
@@ -790,6 +790,19 @@ describe("checkRules", () => {
       // A river's flood that goes on for weeks says nothing of an hour; one that's over doesn't either.
       expect((await run(async () => [alert("f", "Flood Warning", { onset: iso(-90), ends: iso(200), expires: iso(20) }), tornado({ onset: iso(-3), ends: iso(-2), expires: iso(-2) })], rules[2]))[0]).toEqual([now]);
     });
+    it("isn't sent while a warning to act on is right beside the place, by a list that's here anyway", async () => {
+      const box = (west: number) => ({ type: "Polygon", coordinates: [[[west, 35], [west + 0.5, 35], [west + 0.5, 35.5], [west, 35.5], [west, 35]]] }) as WeatherAlert["geometry"];
+      const sent = async (...country: WeatherAlert[]) => {
+        const { io } = fakeIO({});
+        Object.assign(io, { fetchForecast: async () => calm, fetchAlerts: async () => [], country: () => country });
+        const c = { ...cfg(), places: [place], drone: { altitudeM: 100, profileId: "" }, rules: [{ id: "r", placeId: "home", metric: "flyability", op: "above", value: 20, hours: 12, enabled: true }] } as unknown as WatchConfig;
+        return (await checkRules(c, io)).sent.length;
+      };
+      expect(await sent(tornado({ geometry: box(-97.435) }))).toBe(0);
+      expect(await sent(tornado({ geometry: box(-97) }))).toBe(1);
+      expect(await sent(tornado({ geometry: box(-97.435), onset: iso(-3), ends: iso(-2), expires: iso(-2) }))).toBe(1);
+      expect(await sent(alert("f", "Flood Warning", { geometry: box(-97.435), onset: iso(-90), ends: iso(200), expires: iso(20) }))).toBe(1);
+    });
     it("leaves out the hours with thunder in the forecast", async () => {
       const { io } = fakeIO({});
       const stormy = { ...calm, hourly: { ...calm.hourly, code: time.map((_, i) => (i < 6 ? 95 : 0)) } };
@@ -799,6 +812,19 @@ describe("checkRules", () => {
       expect(n!.body).toMatch(/ at /);
       expect(n!.body).not.toMatch(/ now\.$/);
     });
+    it("leaves out the hours of an advisory about being out there, each rule its own", async () => {
+      const small = async () => [alert("s", "Small Craft Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })];
+      expect((await run(small, rules[1]))[0]).toEqual([]);
+      expect((await run(small, rules[2]))[0]).toHaveLength(1);
+      for (const event of ["Gale Watch", "Hurricane Watch", "Beach Hazards Statement", "Tsunami Advisory"]) {
+        const at = { onset: iso(-1), ends: iso(14), expires: iso(14) };
+        expect((await run(async () => [alert("s", event, at)], rules[1]))[0], event).toEqual([]);
+        expect((await run(async () => [alert("s", event, at)], rules[2]))[0], event).toHaveLength(1);
+      }
+      expect((await run(async () => [alert("s", "Blowing Dust Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })], rules[0]))[0]).toEqual([]);
+      const wind = async () => [alert("s", "Wind Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })];
+      for (const rule of rules) expect((await run(wind, rule))[0], rule[0]).toEqual([]);
+    });
     it("leaves the others alone: a warning of strong wind comes whatever is out", async () => {
       expect((await run(async () => Promise.reject(new Error("HTTP 503")), ["uavWind", "above", 1]))[0]).toHaveLength(1);
       expect((await run(async () => [tornado()], ["gust", "above", 1]))[0]).toHaveLength(1);
@@ -807,6 +833,22 @@ describe("checkRules", () => {
 });
 
 describe("widget snapshot", () => {
+  it("keeps when its warnings were last known in full, and the last warning, when a new look can't say", () => {
+    const at = "2026-06-24T15:00:00Z";
+    const base = { place: { name: "Home", lat: 35, lon: -97 }, unit: "F", now: null, updated: at } as const;
+    const until = new Date(NOW + 3_600_000).toISOString();
+    const before = { ...base, alert: { event: "Wind Advisory", until }, warnings: { at } };
+    const got = { forecast: true, alerts: false };
+    const next = (warnings?: WidgetSnapshot["warnings"]) => ({ ...base, alert: null, warnings });
+    expect(keepLastGood(next({ at: null, unsure: true }), before, got, NOW)).toMatchObject({ alert: { event: "Wind Advisory" }, warnings: { at, unsure: true } });
+    // No answer yet: as it was, and older by the minute.
+    expect(keepLastGood(next(), before, got, NOW).warnings).toEqual({ at });
+    expect(keepLastGood(next({ at: until }), before, { forecast: true, alerts: true }, NOW)).toMatchObject({ alert: null, warnings: { at: until } });
+    // Nobody warns there, and a day without a network doesn't change that.
+    expect(keepLastGood(next({ at: null, unsure: true }), { ...before, alert: null, warnings: null }, got, NOW).warnings).toBeNull();
+    // Another place, or a widget from before: never known.
+    for (const prev of [{ ...before, place: { ...base.place, lat: 40 } }, { ...base, alert: null }]) expect(keepLastGood(next({ at: null, unsure: true }), prev, got, NOW).warnings).toEqual({ at: null, unsure: true });
+  });
   it("keeps a warning in effect on a phone whose clock is fast, and drops it in time", () => {
     const place = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
     const H = 3_600_000;

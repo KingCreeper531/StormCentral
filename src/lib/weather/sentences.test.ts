@@ -541,6 +541,8 @@ describe("nextRain", () => {
   });
   it("says none only for days it knows", () => {
     expect(n(9)!.title).toBe("No rain in the next 4 days");
+    // Not while a warning of rain or snow is listed, for whenever.
+    expect(nextRain(forecast({ now: MIDNIGHT + 9 * HOUR }), { ...say(9), noAhead: true })).toBeNull();
     // Small chances add up: only as far as all days together stay under 5%, and under 20%.
     const chances = (...p: number[]) => n(9, days({ precipProbMax: [0, ...p] }))?.title;
     expect(chances(1, 1, 2, 2, 0, 0)).toBe("No rain in the next 3 days");

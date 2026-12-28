@@ -45,17 +45,20 @@ export function ScoreReadout({
   color,
   caption,
   label,
+  muted = false,
 }: {
   score: number;
   max?: number;
   color: string;
   caption?: React.ReactNode;
   label: string;
+  /** The figure in gray: it isn't what counts now. */
+  muted?: boolean;
 }) {
   return (
     <div className="min-w-0">
       <p className="flex items-baseline gap-1.5">
-        <span className={LEAD_FIGURE}>{Math.round(score)}</span>
+        <span className={cn(LEAD_FIGURE, muted && "text-ink-3")}>{Math.round(score)}</span>
         <span className="text-[0.9375rem] text-ink-2">/ {max}</span>
       </p>
       <Meter value={score} max={max} color={color} label={label} ticks={[25, 50, 75].map((t) => (t / 100) * max)} className="mt-3" />

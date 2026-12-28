@@ -29,6 +29,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 /**
  * Storm Central's notifications on Android, done natively.
@@ -390,7 +391,7 @@ public final class AlertsWorker extends Worker {
         }
     }
 
-    /** Returns {active matching warnings, notifications sent, those that lead the page and storm watches, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0, 1 when Canada's list may lack some}. */
+    /** Returns {active matching warnings, notifications sent, those under which the briefing promises no dry day, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0, 1 when Canada's list may lack some}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
@@ -433,6 +434,8 @@ public final class AlertsWorker extends Worker {
         List<JSONObject> alerts = new ArrayList<>();
         int leading = 0;
         int unread = 0;
+        String zone = PlaceClock.zoneAt(p.lat, p.lon);
+        long offset = (zone == null ? TimeZone.getDefault() : TimeZone.getTimeZone(zone)).getOffset(now);
         for (int i = 0; i < features.length(); i++) {
             if (AlertReader.notActual(features.opt(i))) continue;
             JSONObject props = null;
@@ -448,7 +451,7 @@ public final class AlertsWorker extends Worker {
             // The NWS lists it for this very place: without an outline that's all there is to go by at night.
             if (!props.has(NightRules.AREA)) NightRules.placeAt(props, p.lat, p.lon);
             all.add(props);
-            if (WarningRules.inEffect(props, now) && (WarningRules.leads(props) || WarningRules.watches(props))) leading++;
+            if (WarningRules.inEffect(props, now) && WarningRules.noDry(props, now, offset)) leading++;
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
         // With one that can't be read, nothing is taken down for being missing: that one may be about it.

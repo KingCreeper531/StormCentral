@@ -29,6 +29,7 @@ import type { RecentWarnings } from "@/lib/feeds/recent-warnings";
 import type { WhatCame } from "@/lib/what-came";
 import type { WarningKey } from "@/lib/what-came-key";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { WaterAlertsResponse } from "@/lib/feeds/water-alerts";
 import { r2, r1, q4, qk, keepSameArea, usePoll, riversQuery } from "./queries";
 import { useNews } from "./use-news";
 
@@ -169,6 +170,21 @@ export const waterTempsQuery = (loc: LatLon) => ({
   queryKey: ["waterTemps", r2(loc.lat), r2(loc.lon)] as const,
   queryFn: ({ signal }: { signal: AbortSignal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
 });
+
+/** What is out for the sea or the Great Lake beside a place on land, whose own list never has it (feeds/water-alerts). None while nobody can say. */
+export function useWaterAlerts(): readonly WeatherAlert[] {
+  const loc = useAppStore((s) => s.location);
+  const { enabled, refetchInterval } = usePoll("rivers");
+  const { data } = useQuery({
+    queryKey: ["waterAlerts", r2(loc.lat), r2(loc.lon)] as const,
+    queryFn: ({ signal }) => getJson<WaterAlertsResponse>(`/api/water-alerts?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
+    enabled,
+    refetchInterval: refetchInterval && 5 * 60_000,
+    staleTime: 2 * 60_000,
+  });
+  return data?.alerts ?? NO_ALERTS;
+}
+const NO_ALERTS: readonly WeatherAlert[] = [];
 
 /** What gauges near the place say of the water's temperature. */
 export function useWaterTemps() {

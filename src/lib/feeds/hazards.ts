@@ -18,7 +18,7 @@ import { isPast, trueNow } from "./true-time";
 import { endsAt, NEVER_ENDS } from "../alerting/told";
 import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
-import type { PolygonalGeometry } from "../geo";
+import type { LatLon, PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
 import { canadaList, type CanadaList, type EcccProps } from "./canada-list";
@@ -284,6 +284,12 @@ async function wwaShapes(which: string[] | "all") {
   const zones = new Map<string | undefined, number>();
   for (const { properties: p } of rows) zones.set(p.cap_id, (zones.get(p.cap_id) ?? 0) + 1);
   return parseWwa({ features }).map((alert) => ({ alert, zones: zones.get(alert.id)! }));
+}
+
+/** What the map has within some kilometers of a place, for a phone without our server: some 35 KB, not the whole country's megabytes. */
+export async function wwaNear({ lat, lon }: LatLon, km: number): Promise<WeatherAlert[]> {
+  const where = `where=1%3D1&geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&distance=${km * 1000}&units=esriSRUnit_Meter&spatialRel=esriSpatialRelIntersects`;
+  return parseWwa(checked(await upstreamJson<FeatureCollection<WwaProps>>(`${WWA}?${where}&outFields=${WWA_FIELDS}&returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson`, { timeoutMs: 15_000 })));
 }
 
 /** The storm-based warnings as api.weather.gov has them (minutes ahead of the map service), read like the map's. */

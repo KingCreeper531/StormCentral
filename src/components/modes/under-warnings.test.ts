@@ -38,10 +38,13 @@ function calm(): Forecast {
 }
 
 /** The page's words. `min`: how old the place's list of warnings is. `list`: what else the answer says of it. */
-function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list: object = {}): string {
+function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list: object = {}, country: WeatherAlert[] = [], sea?: WeatherAlert[]): string {
   const client = new QueryClient();
   client.setQueryData(qk.forecast(DEFAULT_LOCATION), calm());
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: new Date(NOW - min * 60_000).toISOString(), ...list }, { updatedAt: NOW - min * 60_000 });
+  if (country.length) client.setQueryData(qk.nationalAlerts, { alerts: country, updated: new Date(NOW).toISOString() }, { updatedAt: NOW });
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  if (sea) client.setQueryData(["waterAlerts", r2(DEFAULT_LOCATION.lat), r2(DEFAULT_LOCATION.lon)], { alerts: sea });
   // What the satellites and the sun do is known, and quiet.
   client.setQueryData(qk.kp, { series: Array.from({ length: 20 }, (_, i) => ({ time: iso(3 * i - 30), kp: 1, source: "observed" })), maxNext24h: 1 });
   client.setQueryData(qk.gnss(DEFAULT_LOCATION), { elementsFetched: iso(-1), time: NOW, count: 24, byConstellation: {}, sats: [], dop: null, timeline: Array.from({ length: 30 }, (_, i) => ({ time: NOW + i * H, count: 24, pdop: 1 })) });
@@ -84,6 +87,103 @@ describe("what stands against an hour outdoors", () => {
   });
 });
 
+describe("an advisory about being out there", () => {
+  it("is said beside the bite index, and leaves the index", () => {
+    for (const event of ["Small Craft Advisory", "High Surf Advisory", "Dense Fog Advisory", "Wind Advisory", "Coastal Flood Advisory"]) {
+      const s = page(AnglerModePage, [alert(event, -1, 3)]);
+      expect(s, event).toContain(`${event} until 3:00 PM: it can be dangerous on the water and along the shore.`);
+      expect(s).toContain("Main factors");
+    }
+    for (const event of ["Heat Advisory", "Wind Chill Advisory", "Winter Weather Advisory"]) expect(page(AnglerModePage, [alert(event, -1, 3)]), event).not.toContain("Safety:");
+    // What weighs more is said instead.
+    expect(page(AnglerModePage, [alert("Small Craft Advisory", -1, 3), alert("Gale Warning", 5, 9)])).toContain("stay off the water");
+  });
+  it("makes an hour of flying yellow where the forecast has neither the wind nor the fog, and never red", () => {
+    for (const event of ["Wind Advisory", "Dense Fog Advisory", "Blowing Dust Advisory", "Dust Advisory", "Ashfall Advisory"]) {
+      const s = page(DroneModePage, [alert(event, -1, 2)]);
+      expect(s, event).toContain("1 PM: Fly with caution");
+      expect(s).toContain("2 PM: Good to fly");
+      expect(s).toContain(`Official warnings|${event} until 2:00 PM`);
+      expect(s).not.toContain("12 PM: Grounded");
+    }
+    expect(page(DroneModePage, [alert("Small Craft Advisory", -1, 2)])).toContain("12 PM: Good to fly");
+  });
+});
+
+describe("a warning at the water", () => {
+  const NOT_SAFETY = "How likely fish are to bite, not whether it's safe out there.";
+  const good = /\|(Good|Excellent|Buena|Excelente)\|/;
+  it("leaves nothing green or called good beside it, also hours before it begins", () => {
+    expect(page(AnglerModePage, [])).toMatch(good);
+    for (const list of [[alert("High Wind Warning", 4, 16)], [alert("Tsunami Advisory", 4, 9)]]) {
+      const s = page(AnglerModePage, list);
+      expect(s).not.toMatch(good);
+      expect(s).toContain(NOT_SAFETY);
+      expect(s).toContain("stay off the water.");
+      // Its hours in the chart carry its name.
+      expect(s).toContain(`|${list[0]!.event}|Solunar major period`);
+    }
+    // Nobody can say.
+    expect(page(AnglerModePage, [], 15)).not.toMatch(good);
+    // Tomorrow evening's leaves today alone.
+    expect(page(AnglerModePage, [alert("High Wind Warning", 30, 40)])).toMatch(good);
+    shown.lang = "es";
+    const es = page(AnglerModePage, [alert("High Wind Warning", 4, 16)]);
+    expect(es).not.toMatch(good);
+    expect(es).toContain("no si es seguro salir");
+  });
+  it("under an advisory keeps its word, and names the hours", () => {
+    const s = page(AnglerModePage, [alert("Small Craft Advisory", 2, 6)]);
+    expect(s).toMatch(good);
+    expect(s).toContain("|Small Craft Advisory|Solunar major period");
+    expect(s).not.toContain(NOT_SAFETY);
+  });
+  it("takes a tsunami advisory for a warning, but not for flying", () => {
+    expect(page(AnglerModePage, [alert("Tsunami Advisory", -1, 8)])).toMatch(/Tsunami Advisory until 8:00 PM: stay off the water\./);
+    expect(page(DroneModePage, [alert("Tsunami Advisory", -1, 8)])).toContain("12 PM: Good to fly");
+  });
+  it("asks to look again where a gale, a hurricane or high water may come", () => {
+    for (const event of ["Gale Watch", "Storm Watch", "Hurricane Watch", "Tropical Storm Watch", "Storm Surge Watch", "High Wind Watch", "Coastal Flood Watch", "Tsunami Watch"])
+      expect(page(AnglerModePage, [alert(event, 6, 20)]), event).toContain("is possible, so check again before you go out.");
+    for (const event of ["Beach Hazards Statement", "Rip Current Statement"]) expect(page(AnglerModePage, [alert(event, -1, 20)]), event).toContain("it can be dangerous on the water and along the shore.");
+    for (const event of ["Flood Watch", "Winter Storm Watch", "Fire Weather Watch"]) expect(page(AnglerModePage, [alert(event, -1, 20)]), event).not.toContain("Safety:");
+  });
+  it("names the one that lasts longest, and what is on until a warning begins or a watch is about", () => {
+    const small = alert("Small Craft Advisory", -1, 21);
+    const both = page(AnglerModePage, [alert("Dense Fog Advisory", -1, 3), small]);
+    expect(both).toMatch(/Safety: \|Small Craft Advisory until \w+ 9:00 AM: it can/);
+    expect(page(AnglerModePage, [alert("Gale Warning", 15, 22), small])).toMatch(/Gale Warning from [^.]*: stay off the water\.\|Small Craft Advisory until [^.]*: it can be dangerous/);
+    expect(page(AnglerModePage, [alert("Severe Thunderstorm Watch", -1, 3), small])).toMatch(/storms are likely, so be careful on the water\.\|Small Craft Advisory until/);
+    expect(page(AnglerModePage, [alert("Small Craft Advisory", -1, 6), alert("Gale Watch", 6, 20)])).toMatch(/along the shore\.\|Gale Watch from [^.]* is possible/);
+    // Under one that is on, that one alone.
+    expect(page(AnglerModePage, [alert("Gale Warning", -1, 9), small])).not.toContain("it can be dangerous");
+  });
+});
+
+describe("a harbor town", () => {
+  const sea = (alerts: WeatherAlert[], own: WeatherAlert[] = []) => page(AnglerModePage, own, 0, {}, [], alerts);
+  it("is told what is out for the water beside it, and whose it is", () => {
+    const s = sea([alert("Small Craft Advisory", -1, 9)]);
+    expect(s).toMatch(/\|On the water off \w+, Small Craft Advisory until 9:00 PM: it can be dangerous on the water and along the shore\./);
+    expect(s).toContain("|Small Craft Advisory|Solunar major period");
+    // A gale out there is as good as a warning here.
+    const gale = sea([alert("Gale Warning", 4, 16)]);
+    expect(gale).toMatch(/On the water off \w+, Gale Warning from 4:00 PM [^|]*: stay off the water\./);
+    expect(gale).not.toMatch(/\|(Good|Excellent)\|/);
+    shown.lang = "es";
+    expect(sea([alert("Small Craft Advisory", -1, 9)])).toMatch(/En el agua frente a \w+, Advertencia para embarcaciones pequeñas/);
+  });
+  it("still hears its own first, each once", () => {
+    const own = alert("Coastal Flood Advisory", -1, 30);
+    const s = sea([alert("Small Craft Advisory", -1, 9), own], [own]);
+    expect(s).toMatch(/Safety: \|Coastal Flood Advisory until [^|]*\|On the water off \w+, Small Craft Advisory/);
+    expect(s.match(/Coastal Flood Advisory until/g)).toHaveLength(1);
+    // Nothing is claimed without an answer, and UAV isn't about the water.
+    expect(sea([])).not.toContain("Safety:");
+    expect(page(DroneModePage, [], 0, {}, [], [alert("Gale Warning", -1, 9)])).toContain("12 PM: Good to fly");
+  });
+});
+
 describe("UAV", () => {
   const green = (s: string) => /Good to fly|Bueno para volar|Buenas condiciones/.test(s);
   it("is good to fly on a calm day, and never in an hour with a warning", () => {
@@ -110,9 +210,38 @@ describe("UAV", () => {
   });
 });
 
+describe("a warning right beside the place", () => {
+  const { lat, lon } = DEFAULT_LOCATION;
+  // Its edge is about half a mile east.
+  const geometry = { type: "Polygon", coordinates: [[[lon + 0.01, lat - 0.3], [lon + 0.5, lat - 0.3], [lon + 0.5, lat + 0.3], [lon + 0.01, lat + 0.3], [lon + 0.01, lat - 0.3]]] } as WeatherAlert["geometry"];
+  it("counts for the hour that's going on, and a river's flood doesn't", () => {
+    const beside = (event: string, part: typeof DroneModePage) => page(part, [], 0, {}, [alert(event, -0.2, 0.75, { geometry })]);
+    const uav = beside("Tornado Warning", DroneModePage);
+    expect(uav).toContain("12 PM: Fly with caution");
+    expect(uav).toContain("1 PM: Good to fly");
+    expect(beside("Tornado Warning", AnglerModePage)).toMatch(/Tornado Warning right beside [^|]*: stay off the water\./);
+    // Nor is it called good to go there.
+    expect(beside("Tornado Warning", AnglerModePage)).not.toMatch(/\|(Good|Excellent)\|/);
+    expect(beside("Flood Warning", DroneModePage)).toContain("12 PM: Good to fly");
+    const angler = beside("Flood Warning", AnglerModePage);
+    expect(angler).not.toContain("Safety:");
+    expect(angler).not.toContain("stay off the water");
+  });
+});
+
+describe("where no country's warnings are in our lists", () => {
+  it("says so on both pages, and calls a good hour good all the same", () => {
+    for (const part of [DroneModePage, AnglerModePage]) {
+      expect(page(part, [], 0, { covered: false })).toMatch(/Check (Mexico's|your national) weather service\|The National Weather Service doesn't cover /);
+      expect(page(part, [])).not.toContain("doesn't cover");
+    }
+    expect(page(DroneModePage, [], 0, { covered: false })).toContain("12 PM: Good to fly");
+  });
+});
+
 describe("a list that may lack a warning", () => {
   it("gives no go-ahead, and says why: one nobody can read, only some of them, or hours old", () => {
-    for (const [list, why] of [[{ unread: 1 }, "A weather alert is out that this app can't read"], [{ partial: true }, "Tornado, thunderstorm and flash flood warnings only"], [{ old: 10_800 }, "Checking warnings"]] as const) {
+    for (const [list, why] of [[{ unread: 1 }, "A weather alert is out that this app can't read"], [{ partial: true }, "Some county-wide alerts may be missing"], [{ old: 10_800 }, "Checking warnings"]] as const) {
       const uav = page(DroneModePage, [], 0, list);
       expect(uav, why).not.toContain("Good to fly");
       expect(uav).toContain(`Official warnings|${why}. Last checked`);
