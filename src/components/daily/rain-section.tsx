@@ -1,7 +1,6 @@
 "use client";
 
-import { useContext } from "react";
-import { usePart } from "@/hooks/use-part";
+import { meanwhile, useKeptPart } from "@/hooks/use-kept-part";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -11,7 +10,6 @@ import { precipKind, rainOutlook, roundMinutes, WET_MM, type PrecipKind, type Ra
 import { oneStop } from "@/lib/weather/say-time";
 import { lastHour, rainHeading } from "@/lib/weather/sentences";
 import { SECTION_TITLE } from "../ui/section-title";
-import { Doubt } from "./doubt";
 import { useSay } from "./now";
 import { RainTotalLine } from "./outside-when-needed";
 
@@ -59,11 +57,8 @@ export function rainAhead(f: Forecast, now: number, noDry = false): { known: boo
 export function RainSection({ f, now, warned, className }: { f: Forecast; now: number; /** `wary` in stage.tsx, without `Doubt`. */ warned?: boolean; className?: string }) {
   const t = useT();
   const say = useSay(now);
-  // Where the only doubt is an airport's report of rain or snow, the forecast missed when it begins, not how much comes. Of a storm or ice it missed more.
-  const { reported } = f.current;
-  const missed = useContext(Doubt) === reported?.until && !reported?.grave;
   const ahead = rainAhead(f, now, say.noDry);
-  const { Part: RainChart } = usePart(loadChart, ahead.known);
+  const { Part: RainChart, ...coming } = useKeptPart(loadChart, ahead.known);
   if (!ahead.known) return null;
   const h = rainHeading(f, say);
   const m = f.minutely15!;
@@ -72,9 +67,16 @@ export function RainSection({ f, now, warned, className }: { f: Forecast; now: n
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
       <h2 className={SECTION_TITLE}>{h?.title ?? (say.noDry ? t("Next 3 hours") : sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t))}</h2>
-      {ahead.wet && <RainTotalLine f={f} say={say} end={lastHour(f, now)} warned={!!warned || (!!say.noDry && !missed)} missed={missed} className="mt-1" />}
+      {ahead.wet && <RainTotalLine f={f} say={say} end={lastHour(f, now)} warned={warned} className="mt-1" />}
       {/* When it's over is said at once; the bars come a moment later, into their room. */}
-      {RainChart ? <RainChart f={f} now={now} aside={aside} over={h?.over != null} className={room} /> : <p className={cn("text-[0.8125rem] leading-[1.1875rem] font-semibold", room)}>{aside}</p>}
+      {RainChart ? <RainChart f={f} now={now} aside={aside} over={h?.over != null} className={room} /> : (
+        <div className={cn("text-[0.8125rem] leading-[1.1875rem]", room)}>
+          <p className="font-semibold">{aside}</p>
+          <p role="status" className="text-ink-2">
+            {meanwhile(t, coming, t("Precipitation over the next three hours"))}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

@@ -6,7 +6,7 @@
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
 import { advectFrames, echoCover, echoIntensity, hatch, layOver, leadFade, motionAround, motionField, motionOn, UNKNOWN, type Around, type Motion } from "./nowcast";
-import { NOWCAST_STEP_MIN, VIEW_MARGIN, type Grid, type NowcastJob, type NowcastLayer, type NowcastRequest, type NowcastResponse, type NowcastSource, type ReadingJob, type ReadingResponse } from "./nowcast-view";
+import { NOWCAST_STEP_MIN, VIEW_MARGIN, type Grid, type NowcastJob, type NowcastRequest, type NowcastResponse, type NowcastSource, type ReadingJob, type ReadingResponse, type SeenLayer } from "./nowcast-view";
 import { kmPerPixel, motionFactor, tileUrl, tileZoom, tilesFor, wmsTileUrl, wmsUrl } from "./nowcast-tiles";
 import { fromMap, piecesFor, sheetOf, type Piece, type Worth } from "./from-map";
 import { readingGrid, readPicture } from "./reading";
@@ -143,7 +143,7 @@ function placeOf(wide: Grid, g: Grid) {
 }
 
 interface Layer {
-  layer: NowcastLayer;
+  layer: SeenLayer;
   newest: Scan;
   /** The newest scan of the wider area; null too when it didn't load. */
   around: Scan | null;
@@ -162,7 +162,7 @@ const RING_ALONE_MS = 3_000;
 const FINE_KM = 2.1;
 
 /** One radar's scans and the motion between them, or null when they didn't load. */
-async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, signal: AbortSignal): Promise<Layer | null> {
+async function follow(layer: SeenLayer, job: NowcastJob, wide: Grid | null, signal: AbortSignal): Promise<Layer | null> {
   const g = job.grid;
   let missed = false;
   const wider = async (src: NowcastSource) => {

@@ -34,6 +34,8 @@ import { clockIn } from "@/lib/weather/view";
 import { Button, IconButton } from "../ui/button";
 import { Row } from "../ui/figures";
 import { Segmented } from "../ui/segmented";
+import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
+import { onlyThis, stormSays } from "./storm-3d-clip";
 
 export interface ExportLoopProps {
   /** The MapLibre map the loop is drawn on (null until it has loaded). */
@@ -121,9 +123,13 @@ export function loopTo(loop: RadarLoop, to: PlaysTo | null): RadarLoop {
 }
 
 /** Mounted only while the dialog is open, so every open starts fresh. */
-function ExportPanel({ map, loop: whole, playsTo = null, shows, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
+function ExportPanel({ map, loop: live, playsTo = null, shows: showsFrame, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
   const t = useT();
-  const loop = useMemo(() => loopTo(whole, playsTo), [whole, playsTo]);
+  const cell = useStorm3d((s) => (standsAlone(s) ? s.cell : null));
+  const scanAt = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  const storm = useMemo(() => (cell && scanAt != null ? { cell, time: scanAt } : null), [cell, scanAt]);
+  const loop = useMemo(() => (storm ? onlyThis(live) : loopTo(live, playsTo)), [storm, live, playsTo]);
+  const shows: ExportLoopOptions["shows"] = (frame) => (storm ? stormSays(storm, t) : showsFrame(frame));
   const dialogRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   // The export steps the loop and reads it back as it changes; it needs the latest props, not the ones at click time.

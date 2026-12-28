@@ -81,7 +81,7 @@ describe("replaceWebNotification", () => {
     await replaceWebNotification(7, n, NaN);
     expect(made).toHaveLength(1);
     await replaceWebNotification(7, later, NaN);
-    expect(made[1]).toMatchObject({ title: n.title, body: later.body, options: { tag: "stormcentral-7", silent: true } });
+    expect(made[1]).toMatchObject({ title: n.title, body: later.body, options: { tag: "stormcentral-7-page", silent: true } });
     // The browser closes the one whose place it took; that isn't the end of the new one.
     made[0]!.close();
     await replaceWebNotification(7, null, Date.now() + 1);
@@ -170,5 +170,107 @@ describe("replaceWebNotification", () => {
     expect(showNotification).not.toHaveBeenCalled();
     (made[0] as unknown as { onclick: () => void }).onclick();
     expect(showWindow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a service worker that's late", () => {
+  type Shown = { title: string; body: string; tag: string; data: { at: number }; close: () => void };
+  /** `slow`: how long it takes for each. */
+  function late(page: boolean, slow: { registration?: number; show?: number; list?: number }) {
+    vi.useFakeTimers();
+    vi.resetModules();
+    const screen: Shown[] = [];
+    let asked = 0;
+    const after = (ms = 0) => (ms === Infinity ? new Promise<void>(() => {}) : ms ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+    const reg = {
+      showNotification: async (title: string, o: NotificationOptions) => {
+        asked++;
+        await after(slow.show);
+        const note: Shown = { title, body: o.body!, tag: o.tag!, data: o.data as Shown["data"], close: () => void (screen.includes(note) && screen.splice(screen.indexOf(note), 1)) };
+        screen.push(note);
+      },
+      getNotifications: async () => (await after(slow.list), [...screen]),
+    };
+    const made = browser("granted", page);
+    vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => (await after(slow.registration), reg) } });
+    const own = () => made.filter((m) => !m.closed).length;
+    return { screen, own, asked: () => asked, load: () => import("./notify-web") };
+  }
+  const within = async <T>(ms: number, p: Promise<T>) => (await vi.advanceTimersByTimeAsync(ms), p);
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([["the notification", { show: 5000 }], ["its registration", { registration: 90_000 }], ["the notification, for ever", { show: Infinity }], ["everything, for ever", { registration: Infinity }]])("with %s: the page shows its own, once, and it goes when the warning is over", async (_, slow) => {
+    const d = late(true, slow);
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    expect(await within(4000, show(n))).toBe(true);
+    expect(d.own()).toBe(1);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect([d.own(), d.screen.length]).toEqual([1, 0]);
+    // Taken down at once, and tried again while the worker says nothing: it may have one.
+    expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(!("registration" in slow));
+    expect(d.own()).toBe(0);
+    // What was still on its way doesn't bring it back.
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect([d.own(), d.screen.length]).toEqual([0, 0]);
+  });
+
+  it("takes down both, should there be one of each", async () => {
+    const d = late(true, { show: Infinity });
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    await within(4000, show(n));
+    d.screen.push({ title: n.title, body: n.body, tag: "stormcentral-7", data: { at: Date.now() }, close: () => void d.screen.pop() });
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(await replace(7, null, Date.now() + 1)).toBe(true);
+    expect([d.own(), d.screen.length]).toEqual([0, 0]);
+  });
+
+  it("leaves none behind that it showed before it fell silent", async () => {
+    const slow: { registration?: number } = { registration: 20 };
+    const d = late(true, slow);
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    await within(20, show(n));
+    expect([d.own(), d.screen.length]).toEqual([0, 1]);
+    slow.registration = Infinity;
+    await within(4000, show({ ...n, body: "Until 5:15 PM." }, true));
+    expect([d.own(), d.screen.length]).toEqual([1, 1]);
+    // It's over, first while the worker is silent, then once it's well: also within the minute after.
+    expect(await within(250, replace(7, null, Date.now() + 1))).toBe(false);
+    slow.registration = 20;
+    expect(await within(250, replace(7, null, Date.now() + 1))).toBe(true);
+    expect([d.own(), d.screen.length]).toEqual([0, 0]);
+  });
+
+  it("waits longer where only it can show one, and asks it once", async () => {
+    const d = late(false, { show: 9000 });
+    const { showWebNotification: show } = await d.load();
+    expect(await within(9000, show(n))).toBe(true);
+    expect([d.asked(), d.screen.length]).toEqual([1, 1]);
+  });
+
+  it("says that it doesn't know what's still up, and doesn't wait again for every one", async () => {
+    const d = late(true, { list: Infinity });
+    const { replaceWebNotification: replace } = await d.load();
+    expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(false);
+    expect(await within(250, replace(8, null, Date.now() + 1))).toBe(false);
+  });
+
+  it("doesn't ring a second time when it only gets to it once the page has shown its own", async () => {
+    const d = late(true, { list: 20_000 });
+    const { showWebNotification: show } = await d.load();
+    expect(await within(4000, show(n))).toBe(true);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect([d.own(), d.screen.length, d.asked()]).toEqual([1, 0, 0]);
+  });
+
+  it("isn't asked in the desktop apps, where it has none: a warning that's over is done with", async () => {
+    const d = late(true, { registration: Infinity });
+    Object.assign(window, { stormcentralDesktop: { platform: "win32", setTrayStatus: () => {}, showWindow: () => {}, getSettings: () => {}, setSettings: () => {} } });
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    expect(await within(0, show(n))).toBe(true);
+    expect(await within(0, replace(7, null, Date.now() + 1))).toBe(true);
+    expect(d.own()).toBe(0);
   });
 });

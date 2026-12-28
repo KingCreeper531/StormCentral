@@ -7,6 +7,7 @@ import { inEffect } from "@/lib/alerts";
 import { warnedByCanada } from "@/lib/canada";
 import { reportsNear } from "@/lib/aviation/now";
 import type { PageStorm } from "@/lib/radar/reading-storm";
+import { moreLater } from "@/lib/radar/rain-later";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { intlRadarsInView } from "@/lib/radar/intl";
@@ -117,6 +118,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   });
   const there = station?.(now, temp ?? null)?.say({ t, units, now });
   const elevM = forecast.data?.elevation;
+  const more = !!forecast.data && moreLater(forecast.data, now);
   const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon, elevM }, now), [airports.data, lat, lon, elevM, now]);
   // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
   const unnamed = timeZone === null && forecast.isLoading;
@@ -153,6 +155,6 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     // Without a map the loop has no pictures to call old: it only says that there's no connection.
     if (ageMin > (offline || loop.unavailable === "offline" ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
-    return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
+    return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, more, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, more, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
 }

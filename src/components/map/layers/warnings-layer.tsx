@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
+import { setTapped, tapped } from "@/lib/tapped";
 import { onPaint, thePainter } from "@/lib/zones/painter";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
@@ -39,11 +40,16 @@ export function WarningsLayer({
     for (const id of SELECTED) if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "id"], selectedId ?? ""]);
   }, [map, selectedId]);
 
+  // The opened warning names the others where it was tapped, as the map has them now, until it's closed.
+  useEffect(() => {
+    if (tapped.last) setTapped(selectedId ? { ...tapped.last, alerts, open: onSelect } : undefined);
+  }, [alerts, selectedId, onSelect]);
   useLayerClick(["warn-fill"], (e) => {
     // The topmost one: a storm-based warning wins over the watch or advisory under it.
-    const [top] = [...(e.features ?? [])].sort((a, b) => b.properties.order - a.properties.order);
-    const id = top?.properties.id;
-    if (typeof id === "string") onSelect(id);
+    const ids = [...(e.features ?? [])].sort((a, b) => b.properties.order - a.properties.order).map((f) => String(f.properties.id));
+    if (!ids[0]) return;
+    setTapped({ ids, at: e.lngLat, was: alerts, alerts, open: onSelect });
+    onSelect(ids[0]);
   });
   return null;
 }

@@ -7,11 +7,11 @@ import { useFeed } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useUsListTells } from "@/hooks/use-us-list";
 import { useMagnitude } from "@/hooks/use-magnitude";
+import { useFailure } from "@/hooks/use-failure";
 import { OFFICIAL_HOURS, useOfficialNear } from "@/hooks/use-official-near";
 import { CATEGORIES, type PostDto } from "@/lib/community";
 import { badgeFor, isGenericPlace, SEVERITY_LABELS } from "@/lib/spotter-rank";
-import { placeName } from "@/lib/feeds/report-words";
-import { reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
+import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
@@ -161,8 +161,9 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const all = nearbyReports(withoutConfirmed(official.data?.reports ?? [], posts), posts, loc, { radiusKm, now, hours: OFFICIAL_HOURS });
   const shown = worthShowing(all, open ? MANY : FEW, now);
   // Not `isLoading`: without a connection a question only waits, and that there are no reports isn't known then either.
-  const waiting = official.isPending || (COMMUNITY_ENABLED && feed.isPending);
-  const failed = [official.error && { error: official.error, what: "the NWS storm reports" }, feed.error && { error: feed.error, what: "the spotter posts" }].filter((x) => !!x);
+  const [officialFailed, feedFailed] = [useFailure("official", official), useFailure("feed", feed)];
+  const waiting = (official.isPending && !officialFailed) || (COMMUNITY_ENABLED && feed.isPending && !feedFailed);
+  const failed = [officialFailed && { error: officialFailed, what: "the NWS storm reports" }, feedFailed && { error: feedFailed, what: "the spotter posts" }].filter((x) => !!x);
 
   // With nothing from the last day: the latest there is, so that it can be seen that somebody looks, and when.
   const nearest = official.data?.nearest;

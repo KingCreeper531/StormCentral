@@ -142,7 +142,7 @@ export function DetailHeader({ active, onBack, children }: { active: ActiveSelec
       <IconButton label={t("Back to list")} onClick={onBack} className="pointer-fine:size-10">
         <ChevronLeft className="size-5" aria-hidden />
       </IconButton>
-      {active.kind === "alert" && <HazardSwatch color={active.alert.color} />}
+      {active.kind === "alert" && <HazardSwatch color={active.alert.color} event={active.alert.event} />}
       <h2 id={id} className="min-w-0 flex-1 basis-[6.5rem] text-sm leading-tight font-semibold break-words text-ink">
         {selectionTitle(active, t)}
       </h2>

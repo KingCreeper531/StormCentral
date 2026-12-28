@@ -1,22 +1,28 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useContext, useMemo } from "react";
 import { placeOf } from "@/lib/auto-outlook/words";
 import { useT } from "@/lib/i18n/use-t";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
+import type { LayerFor } from "@/lib/radar/layers-search";
 import { familiesAvailable } from "@/lib/radar/products";
 import { cn } from "@/lib/utils";
 import { issuedIn } from "@/lib/weather/view";
+import { Found, FoundContext } from "../ui/found";
 import { Toggle } from "../ui/toggle";
 import { SHORT_QUERY } from "./column-size";
 import { untilThere } from "@/lib/until-there";
 import { later } from "../ui/later";
+import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
+import { useHasNextHour } from "@/hooks/use-next-hour";
+import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapChoice, MapStyleControls } from "../map/map-style-controls";
 import { ArchivePicker } from "./archive-picker";
+import { LayersSearch } from "./layers-search";
 import { NextHour } from "./next-hour-parts";
 import { Group, RadarControls } from "./radar-controls";
 import type { SelectionKind } from "./radar-selection";
@@ -101,7 +107,9 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
   const t = useT();
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const setStyle = useMapStyleStore((s) => s.setStyle);
-  const first = short && {
+  // While somebody searches, every row stands once, in its own group.
+  const searched = !!useContext(FoundContext);
+  const first = short && !searched && {
     kind: <RadarKind data={d} />,
     look: (
       <div className="border-t border-line pt-2.5">
@@ -113,7 +121,7 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
   return (
     <>
       <RadarControls first={first || undefined} settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} nextHour={<PanelBoundary name="next-hour-part"><NextHour as="part" data={d} /></PanelBoundary>} autoAreas={onFocus && <PanelBoundary name="auto-outlook-list"><AutoAreas data={d} onFocus={onFocus} /></PanelBoundary>} />
-      <div className={short ? "border-t border-line" : "mt-5 border-t border-line pt-4"}>
+      <div className={cn("border-t border-line group-data-searched/layers:mt-5 group-data-searched/layers:pt-4 empty:hidden", !short && "mt-5 pt-4")}>
         <Group fold={short} title={t("Map style")}>
           <MapStyleControls zoom={d.zoom} onAir={onAir} />
         </Group>
@@ -122,6 +130,20 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
   );
 });
 
+/** Which rows are there, for the search above them: what this app has, and what Broadcast mode's picture leaves out. */
+export function useLayersHere(onAir = false): ReadonlySet<LayerFor> {
+  const chance = useHasNextHour();
+  const on = useAppStore((s) => s.radar.showNextHour);
+  return useMemo(() => {
+    const here = new Set<LayerFor>();
+    if (COMMUNITY_ENABLED) here.add("community");
+    if (onAir) return here;
+    here.add("live").add("archive");
+    if (chance || on) here.add("next-hour");
+    return here;
+  }, [chance, on, onAir]);
+}
+
 /** Everything the map can show, how it looks, and a past date to look back at. */
 export function LayersTab({ data: d, onEvent, onFocus }: { data: RadarData; onEvent: (e: ArchiveEvent) => void; onFocus: Focus }) {
   const t = useT();
@@ -129,20 +151,27 @@ export function LayersTab({ data: d, onEvent, onFocus }: { data: RadarData; onEv
   const desktop = useIsDesktop();
   const low = useMediaQuery(SHORT_QUERY);
   const phone = !desktop || low;
+  const here = useLayersHere();
   return (
     <div className="p-4 md:px-6">
       {d.archived && d.radar.source === "site" && <p className="mb-4 text-xs text-ink-3">{t("Looking back shows the national mosaic. Professional mode has each radar's own scans.")}</p>}
-      <LayerControls data={d} short={phone} onFocus={onFocus} />
-      <div className={phone ? "border-t border-line" : "mt-5 border-t border-line pt-4"}>
-        <Group fold={phone} title={t("Radar archive")}>
-          <ArchivePicker timeZone={d.timeZone} onEvent={onEvent} />
-          <div>
-            <Toggle label={t("Past tornadoes")} checked={past} onChange={useStormPathStore.getState().setPast} />
-            <p className="label">{t("Where tornadoes went since 2008, as thin brown lines close in. Not today's. Dashed: only the start and end are known.")}</p>
-            {past && <PanelBoundary name="past-in-view"><PastInView data={d} /></PanelBoundary>}
-          </div>
-        </Group>
-      </div>
+      <LayersSearch here={here}>
+        <LayerControls data={d} short={phone} onFocus={onFocus} />
+        <div className={cn("border-t border-line group-data-searched/layers:mt-5 group-data-searched/layers:pt-4 empty:hidden", !phone && "mt-5 pt-4")}>
+          <Group fold={phone} title={t("Radar archive")}>
+            <Found is="Radar archive">
+              <ArchivePicker timeZone={d.timeZone} onEvent={onEvent} />
+            </Found>
+            <Found is="Past tornadoes">
+              <div>
+                <Toggle label={t("Past tornadoes")} checked={past} onChange={useStormPathStore.getState().setPast} />
+                <p className="label">{t("Where tornadoes went since 2008, as thin brown lines close in. Not today's. Dashed: only the start and end are known.")}</p>
+                {past && <PanelBoundary name="past-in-view"><PastInView data={d} /></PanelBoundary>}
+              </div>
+            </Found>
+          </Group>
+        </div>
+      </LayersSearch>
     </div>
   );
 }

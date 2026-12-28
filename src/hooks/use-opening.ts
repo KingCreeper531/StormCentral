@@ -37,6 +37,8 @@ const NO_SPOTS: readonly LatLon[] = [];
 const NO_STORMS: TrackLine[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
 const TRACK_MS = 20 * 60_000;
+/** That what is overhead is no storm counts only from an answer as new as the storms': lightning can begin any minute. */
+const TRACK_FRESH_MS = 3 * 60_000;
 /** This near a warned area counts as in it when it's about saying there's no warning. */
 const EDGE_KM = 2;
 /** A page that shows the national list asks for it every minute: one this much older than the place's own answer was left behind by another. */
@@ -71,6 +73,8 @@ export interface OpeningModel {
   overhead: boolean;
   /** By an answer about now: when it was had, with one overhead, or 0. Null without such an answer. */
   overAt: number | null;
+  /** That is no storm, only a strong echo of rain or snow (lib/storm-word). */
+  rain?: boolean;
   /** A strong storm was here, near, or on its way when its radar stopped sending (lib/silent-radar). */
   lost: boolean;
   /** A strong storm is within 10 miles. */
@@ -114,14 +118,13 @@ export function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: r
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
-function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; over?: number; overAt?: readonly LatLon[]; near?: boolean; lost?: StormEtaResponse["lost"]; status: TrackStatus; asOf: number; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
+function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; over?: number; overAt?: readonly LatLon[]; /** What is over the place is no storm (lib/storm-word). */ rain?: boolean; near?: boolean; lost?: StormEtaResponse["lost"]; status: TrackStatus; asOf: number; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
   const mode = usePageMode();
   const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
   // Radar loads every storm cell for its map already: the same sums as the server's, on the same data. Where it
   // doesn't (the cells and the rotation triangles are off), it asks the server like Daily.
   const from = !wanted || archived ? "none" : mode === "severe" && loaded && ownTracks.of ? "cells" : mode === "severe" || mode === "daily" ? "server" : "none";
-  const eta = useIncomingStorms(from === "server");
   const cells = useStormCells(false);
   const lat = r2(place.lat);
   const lon = r2(place.lon);
@@ -134,6 +137,8 @@ function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canad
     () => (from === "cells" && cells.data ? ownTracks.of?.(cells.data.cells, { lat, lon }, cellsAt, warned) : undefined),
     [from, cells.data, cellsAt, lat, lon, warned],
   );
+  // Whether a strong echo is a storm, only the server can tell.
+  const eta = useIncomingStorms(from === "server" || !!own?.over);
   const q = from === "cells" ? cells : eta;
   const old = q.dataUpdatedAt > 0 && now - trueTime(q.dataUpdatedAt) > TRACK_MS;
   const answer = from === "cells" ? own : from === "server" ? eta.data : undefined;
@@ -143,7 +148,7 @@ function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canad
   const retry = useCallback(() => {
     if (from === "server") void refetch();
   }, [from, refetch]);
-  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing, turning: answer?.turning, over: answer?.over, overAt: answer?.overAt, near: answer?.near, lost: answer?.lost }), status, asOf, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
+  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing, turning: answer?.turning, over: answer?.over, overAt: answer?.overAt, rain: eta.data?.overRain && Math.abs(q.dataUpdatedAt - eta.dataUpdatedAt) <= TRACK_FRESH_MS, near: answer?.near, lost: answer?.lost }), status, asOf, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
 }
 
 /**
@@ -196,7 +201,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const say = useMemo<Speaking & { clock: number; rivers: unknown }>(() => ({ t, units, now, timeZone, clock, rivers }), [t, units, now, timeZone, clock, rivers]);
   const usList = listed(national, trueTime(knownAt(national)), now);
   const canadasList = listed(canadaList, trueTime(canadaList.dataUpdatedAt), now);
-  const { storms: arriving, passing, turning, over, overAt = NO_SPOTS, near, lost, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, usList, canadasList);
+  const { storms: arriving, passing, turning, over, overAt = NO_SPOTS, rain: echoes = false, near, lost, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, usList, canadasList);
 
   const unknown = usePlaceUnknown(local, answered, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
@@ -239,8 +244,12 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const overhead = overheadNow(answer, now);
   const recent = isRecent(answer, now);
   const known = useWasOver(place, now);
+  // What is over the place is no storm: said only where none is warned, while the server's answer is new, and not where an
+  // airport nearby reports thunder: near freezing the satellites miss some of the lightning (lib/storm-word).
+  const sky = forecast.data?.current;
+  const rain = echoes && !sky?.thunder && (sky?.code ?? 0) < 95 && !here.some((a) => PATH_EVENTS.has(a.event));
   // A new answer without it because its radar has stopped sending isn't one that it's gone (lib/silent-radar).
-  const wasOver = overhead || status === "off" ? 0 : over && !recent ? tracksAt : (lost?.over ?? (recent ? 0 : known));
+  const wasOver = overhead || status === "off" ? 0 : over && !recent ? (rain ? 0 : tracksAt) : (lost?.over ?? (recent ? 0 : known));
   const lostDue = overhead || wasOver || status === "off" ? undefined : lost?.due;
   // The radar loses a storm for a scan now and then: for some minutes after it was here no answer makes the day calm.
   const justHere = useJustHere(place, now);
@@ -256,9 +265,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
       const s = { ...told, onlyRain: undefined };
       if (!s.over) return [onlyRain(told) && !spins(s) ? { ...s, onlyRain: true } : s];
       const overhead = overheadNow({ tracksAt, failing, over: s.over }, now) === "surely";
-      return overhead ? [{ ...s, ...(spins(s) && { turns: true }) }] : [];
+      return overhead && !rain ? [{ ...s, ...(spins(s) && { turns: true }) }] : [];
     });
-  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown]);
+  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown, rain]);
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
   const opening = useMemo(
     () =>
@@ -294,7 +303,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     // The heading says it already.
     if (example || opening.storm?.here || status === "off") return [null, null];
     const line = overhead
-      ? overheadLine(overhead, another, say)
+      ? overheadLine(overhead, another, say, rain)
       : wasOver && (failing || tracksAt)
         ? lostLine(wasOver, say)
         : lostDue
@@ -302,8 +311,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
         : tracks.length
           ? null
           : dueLine(came, { tracksAt, failing, over, near }, say);
-    return [line && !aboutStorm ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say) : tracks.length ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
-  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, overhead]);
+    return [line && !aboutStorm && !rain ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say, rain) : tracks.length ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
+  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, overhead, rain]);
 
   // A storm that's here now is more than that: its own line says so.
   const arrived = tracks.some((l) => l.from === "arriving" && l.minutes < 1);
@@ -332,6 +341,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     tracksAsOf: asOf,
     overhead: !!overhead || wasOver > 0,
     overAt: overhead ? tracksAt : recent && !lost ? 0 : null,
+    rain,
     lost: status !== "off" && !!lost,
     near: !!near,
     trackNote: trackNote ?? null,

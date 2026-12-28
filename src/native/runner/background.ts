@@ -31,6 +31,7 @@ import { fetchGoogleForecast } from "../../lib/google-weather";
 import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../../lib/own-forecast";
+import { seaNear } from "../../lib/sea-near";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { haveOutline, in48 } from "../../lib/us-outline";
@@ -83,10 +84,19 @@ let off = 0;
 const answers = new Map<string, Promise<WarnedList>>();
 function askNws(lat: number, lon: number): Promise<WarnedList> {
   const key = `${lat},${lon}`;
-  const answer = answers.get(key) ?? loadNws(lat, lon);
+  const answer = answers.get(key) ?? loadNws(lat, lon).catch((err) => askOurs(lat, lon, err));
   answers.set(key, answer);
   answer.catch((err) => /^Error: HTTP 400 /.test(String(err)) || answers.delete(key));
   return answer;
+}
+
+/** The weather service doesn't answer: our server may still know of some warnings, and says itself whether that's all (AlertsWorker.askOurs). If not, it's as it was. */
+async function askOurs(lat: number, lon: number, err: unknown): Promise<WarnedList> {
+  const server = readConfig()?.server?.replace(/\/+$/, "");
+  if (/^Error: HTTP 400 /.test(String(err)) || !server || /^https?:\/\/localhost\b/.test(server)) throw err;
+  const list = (await getJson(`${server}/api/alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`).catch(() => null)) as AlertsResponse | null;
+  if (!Array.isArray(list?.alerts) || list.covered === false) throw err;
+  return list;
 }
 
 /** The weather service's list for a place. */
@@ -101,7 +111,7 @@ async function loadNws(lat: number, lon: number): Promise<WarnedList> {
   // Forecasts are read by the right time too: what is now, and which day is today.
   setClock(off, true);
   const { alerts, unread } = readAlerts(raw.features, io.now());
-  return { alerts, unread: unread.length };
+  return { alerts, unread: unread.length, listChanged: raw.updated };
 }
 
 const io: EngineIO = {
@@ -124,10 +134,11 @@ const io: EngineIO = {
     const server = readConfig()?.server?.replace(/\/+$/, "");
     // The bundled app has none of its own to ask: then only the page, which asks the weather service's map, knows of it.
     if (!server || /^https?:\/\/localhost\b/.test(server)) return { alerts: [] };
-    const sea = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)) as WaterAlertsResponse;
+    const sea = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)) as WaterAlertsResponse;
     if (!Array.isArray(sea?.alerts)) throw new Error("no list of alerts at sea");
     return sea;
   },
+  nearSea: seaNear,
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),
   kvGet,
@@ -262,6 +273,7 @@ async function check() {
   const cfg = readConfig();
   if (!cfg) return;
   answers.clear();
+  const began = Date.now();
   // App 0.4.3+ notifies about warnings natively (AlertsWorker.java); then this only gathers them for the widget.
   const native = kvGet("native-last-run") != null || kvGet("nativeAlerts") === "1";
   const { alerts } = await checkWarnings(native ? { ...cfg, settings: { ...cfg.settings, enabled: false } } : cfg, io);
@@ -279,7 +291,11 @@ async function check() {
   const now = io.now();
   const note = carryNote(prev, place, now);
   const warnings = says === "nobody" ? null : says === "all" ? { at: new Date(own - (list!.old ?? 0) * 1000).toISOString() } : { at: null, unsure: true as const };
-  const got = { alerts: says !== "some" };
+  // One of the weather service's servers can be behind the others: its list is as old as it says, and none is newer than the question.
+  const changed = Date.parse(list?.listChanged ?? "") - (now - own);
+  const got = { alerts: says !== "some", listAt: changed < began ? changed : began };
+  // Android's own check and our server's messages may have put a warning there since this check began.
+  const put = (s: WidgetSnapshot, forecast: boolean) => CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(s, now, own), storedWidget(), { forecast, ...got }, Date.now())));
 
   // Google chosen: its forecast over the model one, hourly at most; in between, keep the last forecast and refresh only the warning.
   const key = kvGet("forecastSource") === "google" ? kvGet("googleKey") : null;
@@ -287,7 +303,7 @@ async function check() {
     const last = Number(kvGet("widgetGoogleAt") ?? 0);
     if (prev?.now && samePlace(prev.place, place) && own - last < GOOGLE_EVERY_MS) {
       const fresh = { ...widgetSnapshot(place, prev.unit, null, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
-      CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(fresh, now, own), prev, { forecast: false, ...got }, own)));
+      put(fresh, false);
       await storeHome(cfg, place, cache.forecasts);
       return;
     }
@@ -304,7 +320,7 @@ async function check() {
   if (f) store(STORED_KEY, place, f);
   const snapshot = { ...widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
   // A failed download (no network while the phone dozes) keeps the last forecast and warning rather than blanking the widget.
-  CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(snapshot, now, own), prev, { forecast: f != null, ...got }, own)));
+  put(snapshot, f != null);
   await storeHome(cfg, place, cache.forecasts);
 }
 

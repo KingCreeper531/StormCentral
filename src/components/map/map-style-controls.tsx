@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useEffect, useId } from "react";
+import { useContext, useEffect, useId } from "react";
 import { useProSatellite } from "@/hooks/use-pro-satellite";
 import { colorName } from "@/lib/color-names";
 import { useT } from "@/lib/i18n/use-t";
@@ -13,6 +13,7 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
 import { PhotoChoice } from "./photo-choice";
+import { Found, FoundContext } from "../ui/found";
 import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 
@@ -89,7 +90,9 @@ function LineDetails({ id, name, line, onChange }: { id: string; name: string; l
   );
 }
 
+/** Not between the few rows a search has found. */
 function Heading({ children }: { children: React.ReactNode }) {
+  if (useContext(FoundContext)) return null;
   return <h4 className="pt-1 text-[12px] font-semibold text-ink-2">{children}</h4>;
 }
 
@@ -133,6 +136,7 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   const style = useMapStyleStore((s) => s.style);
   const set = useMapStyleStore((s) => s.setStyle);
   const reset = useMapStyleStore((s) => s.reset);
+  const searched = !!useContext(FoundContext);
   // The satellite map hides the basemap's own land, water, parks and buildings.
   const onRadar = useAppStore((s) => s.radar.satelliteMap);
   const onPanel = useProSatellite();
@@ -151,17 +155,22 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
 
   return (
     <div className="space-y-4">
-      <MapPresets />
-      <BasemapChoice />
+      {!searched && <MapPresets />}
+      <Found is="Basemap">
+        <BasemapChoice />
+      </Found>
 
       {/* Never on air. Its place is kept until it's here. */}
+      <Found is="Living map">
       {onAir || (
         <div className="min-h-16">
           <LivingSwitch covered={covered} />
         </div>
       )}
+      </Found>
 
       <Heading>{t("Terrain")}</Heading>
+      <Found is="Terrain shading">
       <Slider
         id="map-hillshade"
         label={t("Terrain shading")}
@@ -173,6 +182,8 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         onChange={(hillshade) => set({ hillshade })}
       />
       {style.terrain3d && style.hillshade <= LEAST_SHADE_IN_3D && <p className="label -mt-3">{t("3D terrain needs some shading to be seen.")}</p>}
+      </Found>
+      <Found is="3D terrain">
       <div>
         <Toggle label={t("3D terrain")} checked={style.terrain3d} onChange={(terrain3d) => set({ terrain3d })} />
         <p className="label">
@@ -195,25 +206,35 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
           </div>
         )}
       </div>
+      </Found>
 
+      <Found is="3D buildings">
       <div className="-mt-2">
         <Toggle label={t("3D buildings")} checked={style.buildings3d} onChange={(buildings3d) => set({ buildings3d })} />
         <p className="label">{t("On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated.")}</p>
       </div>
+      </Found>
 
+      <Found is="Buttons to move the map">
       {!onAir && (
         <div className="-mt-2">
           <Toggle label={t("Buttons to move the map")} checked={moveButtons} onChange={(on) => setRadar({ moveButtons: on })} />
           <p className="label">{t("Four arrows on the radar map, so nobody has to drag it. With a keyboard: Tab to the map, then the arrow keys, + and −.")}</p>
         </div>
       )}
+      </Found>
 
       <Heading>{t("Borders")}</Heading>
       <div className="-mt-2">
+        <Found is="Countries">
         <Toggle label={t("Countries")} checked={style.countries.show} onChange={(show) => line("countries")({ show })} />
         {style.countries.show && <LineDetails id="map-countries" name={t("Countries")} line={style.countries} onChange={line("countries")} />}
+        </Found>
+        <Found is="States and provinces">
         <Toggle label={t("States and provinces")} checked={style.states.show} onChange={(show) => line("states")({ show })} />
         {style.states.show && <LineDetails id="map-states" name={t("States and provinces")} line={style.states} onChange={line("states")} />}
+        </Found>
+        <Found is="Counties">
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 pointer-coarse:min-h-11">
           <span className="text-[13px] text-ink-2">{t("Counties")}</span>
           <Segmented<CountyMode>
@@ -232,9 +253,11 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         {style.counties.show !== "off" && (
           <LineDetails id="map-counties" name={t("Counties")} line={style.counties} onChange={(patch) => set({ counties: changeCounties(style.counties, patch, zoom?.() ?? null) })} />
         )}
+        </Found>
       </div>
 
       <Heading>{t("Roads")}</Heading>
+      <Found is="Roads">
       <Segmented<RoadMode>
         ariaLabel={t("Roads")}
         size="sm"
@@ -248,13 +271,16 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         ]}
       />
       {style.roads !== "off" && <ColorChoice label={t("Road color")} value={style.roadColor} presets={ROAD_COLORS} onChange={(roadColor) => set({ roadColor })} />}
+      </Found>
 
+      <Found is="Streets and houses through the radar">
       <div className="-mt-1">
         <Toggle label={t("Streets and houses through the radar")} checked={style.streetLines} onChange={(streetLines) => set({ streetLines })} />
         <p className="label">{t("See which streets are under the storm: thin lines over the radar when you zoom in.")}</p>
       </div>
+      </Found>
 
-      {covered && (
+      {covered && !searched && (
         <>
           <Heading>{t("Satellite map")}</Heading>
           <PhotoChoice />
@@ -268,11 +294,20 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         </p>
       )}
       <div className="-mt-2">
+        <Found is="Cities and places">
         <Toggle label={t("Cities and places")} checked={style.placeLabels} onChange={(placeLabels) => set({ placeLabels })} />
+        </Found>
+        <Found is="Road names">
         <Toggle label={t("Road names")} checked={style.roadLabels} onChange={(roadLabels) => set({ roadLabels })} {...left} />
+        </Found>
+        <Found is="Rivers, lakes and seas">
         <Toggle label={t("Rivers, lakes and seas")} checked={style.waterLabels} onChange={(waterLabels) => set({ waterLabels })} {...left} />
+        </Found>
+        <Found is="Airports, parks and peaks">
         <Toggle label={t("Airports, parks and peaks")} checked={style.poiLabels} onChange={(poiLabels) => set({ poiLabels })} {...left} />
+        </Found>
       </div>
+      <Found is="Label size">
       {!onAir && (
         <Slider
           id="map-label-size"
@@ -285,9 +320,10 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
           onChange={(labelSize) => set({ labelSize })}
         />
       )}
+      </Found>
 
       <Heading>{t("Land and water")}</Heading>
-      {covered && (
+      {covered && !searched && (
         <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
           <p className="label min-w-0 flex-1">{t("The satellite map covers these.")}</p>
           <Button size="sm" onClick={() => setRadar({ satelliteMap: false })}>
@@ -295,20 +331,28 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
           </Button>
         </div>
       )}
+      <Found is="Water color">
       <div className="space-y-1.5">
         <p className="label">{t("Water")}</p>
         <ColorChoice label={t("Water color")} value={style.water} presets={WATER_COLORS} onChange={(water) => set({ water })} />
       </div>
+      </Found>
+      <Found is="Land color">
       <div className="space-y-1.5">
         <p className="label">{t("Land")}</p>
         <ColorChoice label={t("Land color")} value={style.land} presets={LAND_COLORS} onChange={(land) => set({ land })} />
       </div>
+      </Found>
       <div className="-mt-1">
+        <Found is="Parks, woods and land use">
         <Toggle label={t("Parks, woods and land use")} checked={style.landcover} onChange={(landcover) => set({ landcover })} />
+        </Found>
+        <Found is="Buildings">
         <Toggle label={t("Buildings")} checked={style.buildings} onChange={(buildings) => set({ buildings })} {...left} />
+        </Found>
       </div>
 
-      {!isDefaultStyle(style) && (
+      {!searched && !isDefaultStyle(style) && (
         <Button size="sm" onClick={reset}>
           <RotateCcw className="size-3.5" aria-hidden />
           {t("Reset the map style")}

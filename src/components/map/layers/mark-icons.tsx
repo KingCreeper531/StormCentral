@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
-import { GLYPHS, type GlyphId } from "@/lib/map-glyphs";
 import type { StormMarkKind } from "@/lib/map-marks";
+import { STORM_GLYPHS } from "@/lib/storm-glyphs";
 import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-shape";
 
 /**
@@ -11,29 +11,20 @@ import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-shape";
 export type MarkProps = Omit<SVGProps<SVGSVGElement>, "name" | "children"> & { /** In px at the normal text size; it grows with the text beside it. */ size?: number };
 export const rem = (px: number) => `${px / 16}rem`;
 
-export const Strokes = ({ id, scale, color = "currentColor", width = 2.2 }: { id: GlyphId; scale: number; color?: string; width?: number }) => (
+export const Strokes = ({ paths, scale, color = "currentColor", width = 2.2 }: { paths: readonly string[]; scale: number; color?: string; width?: number }) => (
   <g transform={`scale(${scale}) translate(-12 -12)`} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
-    {GLYPHS[id].map((d) => (
+    {paths.map((d) => (
       <path key={d} d={d} />
     ))}
   </g>
 );
-
-/** One sign on its own, as on the time bar. */
-export function MarkGlyph({ id, size = 18, ...rest }: MarkProps & { id: GlyphId }) {
-  return (
-    <svg width={rem(size)} height={rem(size)} viewBox="-12 -12 24 24" aria-hidden {...rest}>
-      <Strokes id={id} scale={1} />
-    </svg>
-  );
-}
 
 /** A storm's round sign: ring and sign in the text colour. */
 export function StormMarkIcon({ kind, size = 26, ...rest }: MarkProps & { kind: StormMarkKind }) {
   return (
     <svg width={rem(size)} height={rem(size)} viewBox="-13 -13 26 26" aria-hidden {...rest}>
       <circle r={12.1} fill="none" stroke="currentColor" strokeWidth={1.7} />
-      <Strokes id={kind} scale={16 / 24} />
+      <Strokes paths={STORM_GLYPHS[kind]} scale={16 / 24} />
     </svg>
   );
 }

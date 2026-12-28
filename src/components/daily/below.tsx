@@ -9,6 +9,9 @@ import { InSpanish } from "./in-spanish";
 import { Arranged, Chapters, PageFoot, type PanelContext } from "./panels";
 
 export { stayPut } from "@/lib/stay-put";
+/** The first screen has these too, once this file is here: in files of their own they came over the line twice. */
+export { ForecastSource } from "./forecast-source";
+export { TenDays } from "./ten-days";
 
 export interface BelowProps {
   page: ReturnType<typeof dailyPage>;

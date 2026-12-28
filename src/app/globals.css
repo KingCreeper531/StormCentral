@@ -185,14 +185,14 @@
   --safe-l: env(safe-area-inset-left, 0px);
 }
 
-@media (width < 48rem) {
+@media (width < 48rem) and (min-height: 26.26rem), (width < 40rem) {
   :root {
     --topbar-h: calc(52px + env(safe-area-inset-top, 0px));
     --tabbar-h: calc(60px + max(4px, env(safe-area-inset-bottom, 0px)));
   }
 }
-/* A phone on its side that is still under 768 px wide. */
-@media (width < 48rem) and (max-height: 420px) {
+/* A narrow phone on its side: from 40rem on it has the wide page. */
+@media (width < 40rem) and (max-height: 420px) {
   :root {
     --topbar-h: calc(48px + env(safe-area-inset-top, 0px));
     --tabbar-h: calc(48px + max(4px, env(safe-area-inset-bottom, 0px)));
@@ -203,7 +203,7 @@
     --place-h: 48px;
   }
 }
-@media (min-width: 48rem) {
+@media (min-width: 48rem), (min-width: 40rem) and (max-height: 26.25rem) {
   :root:has([data-rail]) {
     --rail-w: calc(84px + env(safe-area-inset-left, 0px));
     --safe-l: 0px;
@@ -213,14 +213,26 @@
   }
 }
 /* The rail without its labels: the same heights as the `rail-short` variant. */
-@media (min-width: 48rem) and (max-height: 551px), (min-width: 48rem) and (pointer: coarse) and (max-height: 617px) {
+@media (min-width: 40rem) and (max-height: 26.25rem), (min-width: 48rem) and (max-height: 551px), (min-width: 48rem) and (pointer: coarse) and (max-height: 617px) {
   :root:has([data-rail]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
   }
 }
-@media (min-width: 48rem) and (max-height: 605px), (min-width: 48rem) and (pointer: coarse) and (max-height: 671px) {
+@media (min-width: 40rem) and (max-height: 26.25rem), (min-width: 48rem) and (max-height: 605px), (min-width: 48rem) and (pointer: coarse) and (max-height: 671px) {
   :root:has([data-rail="6"]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
+  }
+}
+
+/* The wide page: from 768 px on, and on a phone held sideways from 640 px (hooks/use-media-query: WIDE_PAGE). */
+@custom-variant md {
+  @media (min-width: 48rem), (min-width: 40rem) and (max-height: 26.25rem) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) and (min-height: 26.26rem), (width < 40rem) {
+    @slot;
   }
 }
 
@@ -620,6 +632,31 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
 
 /* `vivid:bg-transparent` applies only with the live sky behind the page. */
 @custom-variant vivid (&:where([data-sky="vivid"] *));
+
+/*
+ * The low slab of a warning on a phone held sideways, on the wide page: what to do has a line of its own, at least 18 px
+ * high and as large as it fits ("--ems": its width in letters' size), and the buttons stand under it. The second of them,
+ * the whole text, is only there: elsewhere it has its words, or no room.
+ */
+@utility slab-line {
+  @media (min-width: 40rem) and (max-height: 26.25rem) {
+    @container (width < 36rem) {
+      flex-basis: 100%;
+      font-size: max(1.125rem, min(1.75rem, calc((100cqi - 3.25rem) / var(--ems)))) !important;
+    }
+  }
+}
+@utility slab-do {
+  & > :nth-child(2) {
+    display: none;
+  }
+  @media (min-width: 40rem) and (max-height: 26.25rem) {
+    width: 100%;
+    & > :nth-child(2) {
+      display: inline-flex;
+    }
+  }
+}
 
 /* One question at a time at the foot of the map: this one waits while the 3D button says something (radar/three-d). */
 @utility map-hint {
@@ -1084,7 +1121,7 @@ html[data-over] .fixed.inset-0:has(> [aria-modal="true"]),
 html[data-over] dialog[open]:not([data-practice], [data-real-warning]) {
   top: var(--over-h, 0px);
 }
-@media (max-width: 47.99rem) {
+@media (width < 48rem) and (min-height: 26.26rem), (width < 40rem) {
   html[data-over] .fixed.inset-0 > [aria-modal="true"] {
     max-height: 100%;
   }
@@ -1151,4 +1188,56 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::before {
   inset: calc(50% + 1.5rem) 1rem auto;
   text-align: center;
   animation: air-in 0.3s var(--opening-slow-in, 8s) both;
+}
+
+/*
+ * The place search (shell/command-palette) in a window as low as a phone held sideways, or lower: with a keyboard up some
+ * 175 px are left of it. It starts at the top and scrolls as a whole under its field, the sources at its end, so that a
+ * result is in sight. The field has 16 px letters, or iOS zooms the page. Here and not as classes: every page starts with
+ * the search's code, and none had room for them.
+ */
+@media (max-height: 26.25rem) {
+  div:has(> div > div > [aria-controls="palette-list"]) {
+    padding-top: 0;
+  }
+  div:has(> div > [aria-controls="palette-list"]) {
+    flex: 1 1 0%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  div:has(> [aria-controls="palette-list"]) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface-1);
+  }
+  [aria-controls="palette-list"] {
+    font-size: 1rem;
+  }
+  [role="status"]:has(+ #palette-list) {
+    min-height: 1.25rem;
+    padding-block: 0;
+  }
+  #palette-list {
+    flex: none;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  #palette-list > [role="presentation"] {
+    display: none;
+  }
+  #palette-list > [role="option"] {
+    scroll-margin-top: 3.5rem;
+  }
+}
+/* Radar's column on such a phone: the place's name needs the room, and the time bar has the time. */
+@container (width <= 19.5em) {
+  [data-place-name="header"] + time:has(~ * [data-panel-toggle]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

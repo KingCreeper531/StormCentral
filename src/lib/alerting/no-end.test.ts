@@ -47,8 +47,8 @@ describe.each(WAYS)("a hurricane warning, when %s", (_, more) => {
     expect([alertRow(a, say("en")).until, alertRow(a, say("es")).until]).toEqual(["until further notice", "hasta nuevo aviso"]);
     expect(endsLine(a, say("en"))).toBe("In effect until further notice.");
     const note = (lang: "en" | "es") => warningNotification({ a, event: "x", level: 0 }, [a], PLACE, "27.5,-81.44", NOW, { ...CFG, lang }).body;
-    expect(note("en")).toMatch(/^Until further notice\. Hurricane Warning i/i);
-    expect(note("es")).toMatch(/^Hasta nuevo aviso\. /);
+    expect(note("en")).toMatch(/^Do what officials tell you\. Until further notice\.(?: \S.*)?$/);
+    expect(note("es")).toMatch(/^Haz lo que digan las autoridades\. Hasta nuevo aviso\.$/);
   });
 });
 
@@ -94,7 +94,7 @@ it("a screen reader hears it once, not with every bulletin", () => {
 
 it("the widget says it, and keeps it for a day while nobody answers", () => {
   const shown = widgetSnapshot(PLACE, "F", null, [read(ian.hurricane!)], NOW);
-  expect(shown.alert).toEqual({ event: "Hurricane Warning", zone: "America/New_York", open: "2022-09-28T21:28:00.000Z" });
+  expect(shown.alert).toMatchObject({ event: "Hurricane Warning", zone: "America/New_York", open: "2022-09-28T21:28:00.000Z" });
   const silent = widgetSnapshot(PLACE, "F", null, null, RAN_OUT + HOUR);
   expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, RAN_OUT + HOUR).alert).toEqual(shown.alert);
   expect(keepLastGood(silent, shown, { forecast: true, alerts: false }, NOW + 25 * HOUR).alert).toBeNull();

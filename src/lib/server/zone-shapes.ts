@@ -5,7 +5,10 @@ import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { upstreamJson } from "../feeds/upstream";
 import { setZoneFinder, type ZoneFinder } from "../feeds/zone-finder";
+import type { WeatherAlert } from "../api/types";
+import type { PolygonalGeometry } from "../geo";
 import { outlineOf, reader, readShapes } from "../zones/format";
+import { partsOf, together } from "../zones/parts";
 import type { ZoneBook } from "../zones/pack";
 
 /**
@@ -32,6 +35,8 @@ interface Head {
 export interface Zones extends ZoneBook {
   names: readonly string[];
   find: ZoneFinder["find"];
+  /** A zone's exact outline, out of the files for close up. */
+  close(zone: number): PolygonalGeometry | null;
   /** What the service's map is made of now: a layer made from another file than ours only counts where the outline is the very same. */
   now(sources: Record<string, string>): boolean;
 }
@@ -149,6 +154,10 @@ export function zonesFrom(bytes: Uint8Array, close: (build: string, file: number
     names: head.names,
     shapes,
     fileOf: (z) => head.chunkOf[z]!,
+    close(zone) {
+      const near = readShapes(reader(close(head.build, head.chunkOf[zone]!)));
+      return outlineOf(near, near.zones.get(zone)!);
+    },
     find(g) {
       const key = outlineKey(g);
       let zone = byKey.has(key) ? byKey.get(key) : found.get(key);
@@ -225,4 +234,15 @@ export function keepZones(): void {
     setTimeout(() => void look(), next).unref?.();
   };
   setTimeout(() => void look(), 30_000).unref?.();
+}
+
+/** The exact outlines of the zones an alert is for (the files for close up); null when it isn't all made of zones we know. */
+export function exactOf(alert: WeatherAlert): PolygonalGeometry | null {
+  const [book, parts] = [zoneBook(), partsOf(alert)];
+  if (!book || !parts || parts.rest || parts.build !== book.build) return null;
+  try {
+    return together(parts.zones.map((zone) => book.close(zone)));
+  } catch {
+    return null; // a file that isn't there
+  }
 }

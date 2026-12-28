@@ -33,7 +33,7 @@ import { type PathTown } from "@/lib/storm-path";
 import { thePainter } from "@/lib/zones/painter";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
-import { isFlood, isSurge } from "@/lib/surge/when";
+import { isSurge, readForDams } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { withArticle } from "@/lib/weather/say-time";
@@ -45,11 +45,12 @@ import { LayerPart } from "../map/layers/layer-part";
 import { IconButton } from "../ui/button";
 import Link from "../ui/link";
 import { AlertTag, HazardSwatch } from "./alert-list";
+import { AlsoHere } from "./also-here";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
-import { placeName, reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
-import { sourceLabel } from "@/lib/feeds/report-words-more";
+import { reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
+import { placeName, sourceLabel } from "@/lib/feeds/report-words-more";
 import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -270,7 +271,7 @@ export function AlertDetail({
         <div>{issued}</div>
       ) : (
         <div className="flex items-start gap-3">
-          <HazardSwatch color={a.color} className="mt-2" />
+          <HazardSwatch color={a.color} event={a.event} className="mt-2" />
           <div className="min-w-0 flex-1">
             <h3 className="text-base leading-6 font-semibold text-ink">{event}</h3>
             <div className="mt-0.5">{issued}</div>
@@ -290,7 +291,7 @@ export function AlertDetail({
 
       {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, text: `${a.headline ?? ""} ${a.description}`, now, timeZone }} />}
 
-      {!over && !replaced && isFlood(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
+      {!over && !replaced && readForDams(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
@@ -311,6 +312,9 @@ export function AlertDetail({
           </p>
         </div>
       )}
+
+      {/* Under what to do and what's coming, which nothing pushes down. */}
+      {!whole && <AlsoHere alert={a} now={now} timeZone={timeZone} />}
 
       {gauge && (
         <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">

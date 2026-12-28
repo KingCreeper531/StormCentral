@@ -2,7 +2,8 @@
 
 import type { GeoJSONSource } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
-import { DRAW_COLORS, shapesToGeoJSON, type Shape } from "@/lib/draw/shapes";
+import { shapesToGeoJSON } from "@/lib/draw/features";
+import { DRAW_COLORS, type Shape } from "@/lib/draw/shapes";
 import { useAirShared, type AirShared } from "../broadcast/air-shared";
 import { mapAlive, useMapContext } from "../map/map-view";
 

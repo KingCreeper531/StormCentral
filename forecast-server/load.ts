@@ -11,7 +11,7 @@ import { type FileHandle, mkdir, open, readdir, rename, rm, writeFile } from "no
 import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { deflateRawSync } from "node:zlib";
-import { FIELDS, HRRR_FIELDS, LAST, lineFor, type Field } from "./fields";
+import { DRIVE_FIELDS, FIELDS, HRRR_FIELDS, LAST, lineFor, type Field } from "./fields";
 import { COLS, HRRR_NX, HRRR_NY, keptSquares, NX, NY, onHrrr, POINTS, SIDE } from "./grid";
 import { MISSING, readGrib2 } from "./grib2";
 import { readIndex, type Range } from "./index-file";
@@ -21,6 +21,10 @@ const HRRR_BUCKET = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com";
 const HRRR_LAST = 48;
 /** What a point without a value is kept as. */
 export const NONE = -32768;
+/** Also what the weather along a drive needs (fields.ts). */
+const DRIVES = process.env.FORECAST_DRIVE === "1";
+/** All of them together: a finished forecast doesn't wait longer for what only drives need. */
+const DRIVES_MS = 300_000;
 /** One is enough: a run then takes some minutes of one core. */
 const WORKERS = Math.max(1, Number(process.env.FORECAST_WORKERS) || 1);
 /** Requests at a time for each worker: enough to keep it busy while others are on their way. */
@@ -33,6 +37,8 @@ export interface FieldInfo {
   unit: number;
   /** The hours of the run it has. */
   hours: number[];
+  /** Only for a drive (fields.ts). */
+  drive?: true;
 }
 export interface RunInfo {
   /** When the run began and when it was loaded (epoch ms). */
@@ -41,6 +47,8 @@ export interface RunInfo {
   /** What it took to download. */
   megabytes?: number;
   fields: FieldInfo[];
+  /** Of the fields for drives, those that are missing or lack hours, and how many hours they have. */
+  gaps?: Record<string, number>;
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -156,7 +164,7 @@ function placeHrrr(b: Uint8Array, field: Field, out: Int16Array) {
       out[p] = NONE;
       continue;
     }
-    const [x, y] = [right[p]!, up[p]!];
+    const [x, y] = field.nearest ? [Math.round(right[p]!), Math.round(up[p]!)] : [right[p]!, up[p]!];
     const v = (numbers[k]! * (1 - x) + numbers[k + 1]! * x) * (1 - y) + (numbers[k + nx]! * (1 - x) + numbers[k + nx + 1]! * x) * y;
     const kept = plus + v * size * by;
     if (!(kept >= least && kept <= most)) throw damaged(field, kept);
@@ -325,8 +333,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
     const fields: FieldInfo[] = [];
     const firsts: FieldInfo[] = [];
     let total = 0;
-    for (const field of hrrrIndexes.size ? [...FIELDS, ...HRRR_FIELDS] : FIELDS) {
-      if (field.whole && kind === "update") continue;
+    const load = async (field: Field) => {
       const t0 = performance.now();
       const jobs: Omit<Job, "step">[] = [];
       const hours: number[] = [];
@@ -334,6 +341,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
         if (hour > field.until || !onThe(began, hour, field.every)) continue;
         const range = (field.hrrr ? hrrrIndexes : indexes).get(hour)?.get(lineFor(field, hour));
         if (!range) {
+          if (field.drive) continue;
           // Never left out of a whole file (seen in four days of them): what isn't in the index isn't out, or the index is damaged.
           if (field.every === 1) throw new Error(`Hour ${hour} has no ${field.id}`);
           continue;
@@ -341,7 +349,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
         hours.push(hour);
         jobs.push({ url: fileOf(began, hour, field.hrrr), range });
       }
-      if (!hours.length && kind !== "run") continue;
+      if (!hours.length && (field.drive || kind !== "run")) return;
       if (!hours.length) throw new Error(`Nothing of ${field.id} in the run`);
       const steps = hours.length;
       const done = await Promise.all(
@@ -352,9 +360,9 @@ export async function loadRun(began: number, dir: string, script: string, log: (
         }),
       );
       const t1 = performance.now();
-      const early = hours.filter((h) => h <= FIRST_HOURS);
+      const early = field.drive ? [] : hours.filter((h) => h <= FIRST_HOURS);
       const whole = await SquareFile.make(path.join(tmp, field.id), squares.length);
-      const first = await SquareFile.make(path.join(tmp, FIRST, field.id), squares.length);
+      const first = field.drive ? null : await SquareFile.make(path.join(tmp, FIRST, field.id), squares.length);
       for (let from = 0; from < squares.length; from += SLICE * WORKERS) {
         const packed = await Promise.all(
           workers.map((w, k) => {
@@ -366,17 +374,38 @@ export async function loadRun(began: number, dir: string, script: string, log: (
         );
         for (const p of packed) {
           await whole.add(p.run);
-          await first.add(p.first);
+          await first?.add(p.first);
         }
       }
-      const kept = (await whole.done()) + (await first.done());
+      const kept = (await whole.done()) + ((await first?.done()) ?? 0);
       if (early.length) firsts.push({ id: field.id, unit: field.unit, hours: early });
-      fields.push({ id: field.id, unit: field.unit, hours });
+      fields.push({ id: field.id, unit: field.unit, hours, ...(field.drive && { drive: true }) });
       const bytes = done.reduce((n, d) => n + d.bytes, 0);
       total += bytes;
       log(`${field.id}: ${steps} steps, ${(bytes / 1e6).toFixed(0)} MB, read ${((t1 - t0) / 1000).toFixed(1)} s (unpacking ${(done.reduce((n, d) => n + d.ms, 0) / 1000).toFixed(1)} s), kept ${(kept / 1e6).toFixed(1)} MB in ${((performance.now() - t1) / 1000).toFixed(1)} s`);
+    };
+    for (const field of hrrrIndexes.size ? [...FIELDS, ...HRRR_FIELDS] : FIELDS) if (!field.whole || kind !== "update") await load(field);
+    // Last, because nothing may be loaded after one that failed or takes too long: parts of it may still be on their way.
+    const gaps: Record<string, number> = {};
+    if (DRIVES && kind !== "first") {
+      let over = false;
+      let why = "";
+      const all = (async () => {
+        for (const field of DRIVE_FIELDS) if (!over && (!field.hrrr || hrrrIndexes.size)) await load(field);
+      })();
+      let timer: NodeJS.Timeout | undefined;
+      const limit = new Promise((_, no) => (timer = setTimeout(() => no(new Error(`not done after ${DRIVES_MS / 1000} s`)), DRIVES_MS)));
+      await Promise.race([all, limit]).catch((err) => (why = `: ${String(err)}`));
+      over = true;
+      clearTimeout(timer);
+      all.catch(() => {});
+      for (const f of DRIVE_FIELDS) {
+        const has = fields.find((g) => g.id === f.id)?.hours.length ?? 0;
+        if (has < (f.hrrr ? hrrrLast : allHours.filter((h) => h <= f.until).length)) gaps[f.id] = has;
+      }
+      if (Object.keys(gaps).length) log(`${name} for drives lacks hours of ${Object.entries(gaps).map(([id, n]) => `${id} (has ${n})`).join(", ")}${why}`);
     }
-    const info: RunInfo = { began, loaded: Date.now(), megabytes: Math.round(total / 1e6), fields };
+    const info: RunInfo = { began, loaded: Date.now(), megabytes: Math.round(total / 1e6), fields: [...fields], ...(Object.keys(gaps).length && { gaps }) };
     await rm(scratch);
     await writeFile(path.join(tmp, FIRST, "run.json"), JSON.stringify({ ...info, fields: firsts } satisfies RunInfo));
     if (kind === "first") for (const f of await readdir(tmp)) if (f !== FIRST) await rm(path.join(tmp, f));

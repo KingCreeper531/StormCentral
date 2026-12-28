@@ -9,5 +9,3 @@ export const UNANSWERED = -1;
 /** Only a warning of rain or snow for a later day is listed: what is said of today may stand, nothing dry is said of the days ahead. */
 export const LATER = -2;
 export const Doubt = createContext<number | null>(null);
-/** That, and until when an airport's report of rain or snow that the forecast doesn't have keeps the page from saying "dry": it holds today, whatever is listed for later. */
-export const withReport = (doubt: number | null, until: number | null | undefined): number | null => (doubt === null || doubt < 0 ? (until ?? doubt) : doubt);

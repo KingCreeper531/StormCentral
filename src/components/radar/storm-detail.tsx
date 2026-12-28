@@ -14,8 +14,8 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-path";
 import { CELL_OLD_MS, MESO_RANK } from "@/lib/feeds/cell-track";
 import { HAIL_RANGE_KM, hailUnseen } from "@/lib/feeds/hail-unseen";
-import { placeName, reportTitle, type ReportGroup } from "@/lib/feeds/report-words";
-import { reportCounty, REPORT_GROUPS, reportGroup, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
+import { reportTitle, type ReportGroup } from "@/lib/feeds/report-words";
+import { placeName, REPORT_GROUPS, reportCounty, reportGroup, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -233,6 +233,7 @@ export function StormCellDetail({
   onClose,
   hideTitle = false,
   className,
+  more,
 }: {
   cell: StormCell;
   /** It was opened as a rotation, and the newest scan no longer shows one. */
@@ -244,6 +245,8 @@ export function StormCellDetail({
   cells?: readonly StormCell[];
   /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
   warned: Warned;
+  /** What else can be done with this storm (seeing it in 3D), under its numbers. */
+  more?: React.ReactNode;
   /** The official warnings at the storm's own place (lib/storm-course `atStorm`): whether it may calm about the rotation. */
   at: AtStorm;
   /** Where it stands in the sky (lib/where-to-look). */
@@ -325,6 +328,7 @@ export function StormCellDetail({
         {/* A word, not a depth: "1.77 in" would read as the rain that falls here. */}
         <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && (tooFar ? t("Too far from the radar to tell.") : `VIL ${Math.round(c.vil)}\u00a0kg/m²`)}>{c.vil == null ? "—" : tooFar ? t("Not known") : t(waterWord(c.vil))}</Fact>
       </dl>
+      {more}
       <p className="label">{t("Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.")}</p>
     </div>
   );
@@ -462,6 +466,7 @@ export function StormCellList({
   timeZone,
   location,
   rotationsOnly = false,
+  rain = false,
   abroad = false,
   selectedId,
   waits,
@@ -485,6 +490,8 @@ export function StormCellList({
   location: LatLon & { name: string };
   /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
   rotationsOnly?: boolean;
+  /** What is over the place is no storm (lib/storm-word). */
+  rain?: boolean;
   /** The place is outside the lower 48 states, or the National Weather Service doesn't cover it: storms a continent away wait behind a button. */
   abroad?: boolean;
   selectedId: string | null;
@@ -507,7 +514,7 @@ export function StormCellList({
   const none = coming.is === "none";
   const weather = useWeatherHere();
   const here = useMemo(() => fallsHere(known ?? cells, location, now, weather), [known, cells, location, now, weather]);
-  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly, here);
+  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly, here, rain);
   const answer = said && (
     <div className="px-4 pt-0.5 pb-2.5">
       <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{said.line}</p>

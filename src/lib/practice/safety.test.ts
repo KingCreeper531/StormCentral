@@ -238,7 +238,7 @@ describe("7. a real warning is shown as real", () => {
     expect(host).not.toContain("setReal(null)");
   });
   it("says where to go in the sentences of the app's red bar", () => {
-    expect(notice).toContain("bothAdvice(alert, others, t)?.text ?? creditLine(shortInstruction(alert, t), t)");
+    expect(notice).toContain("bothAdvice(alert, others, t)?.text ?? creditLine(shortInstruction(alert, t, others), t)");
     expect(notice).toContain('kind === "other"');
   });
   it("takes no press and no Escape that was meant for the practice", () => {
