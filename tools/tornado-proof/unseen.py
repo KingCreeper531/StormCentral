@@ -26,6 +26,15 @@ ends = lambda d: dt.datetime.combine(D(d) + day, dt.time(12), dt.timezone.utc)
 said = subprocess.run([sys.executable, os.path.join(folder, "freeze.py"), net, "check"], capture_output=True, text=True, check=True).stdout.strip()
 if said != "all the same":
     raise SystemExit(f"not the files of frozen.json: {said}")
+# Two files version 1 runs on that its frozen.json leaves out (LEDGER.md, 2026-12-28).
+ALSO = {
+    "run.py": "64b3f31c7a62a4e45e1cc0109f2f83d7ead2778293a74d9a167e78dd646c48f2",
+    "v2/surroundings.json": "d4e8a48a961d4a5a14e904aaba97f503c8afc901ec2b00b8df02465af8eece3d",
+}
+if os.path.basename(os.path.normpath(folder)) == "both-places":
+    for name, want in ALSO.items():
+        if hashlib.sha256(open(os.path.join(folder, "..", "..", "tornado-look", name), "rb").read()).hexdigest() != want:
+            raise SystemExit(f"{name} has changed since the freeze")
 have = {r["day"] for r in csv.DictReader(open(book))} if os.path.exists(book) else set()
 if test:
     days = open(test).read().split()
