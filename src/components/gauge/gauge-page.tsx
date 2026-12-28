@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useGaugePost } from "@/hooks/later-queries";
+import { useGaugePost } from "@/hooks/use-gauge-post";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";

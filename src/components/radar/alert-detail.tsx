@@ -37,7 +37,7 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
-import Link from "../ui/link";
+import Link from "next/link";
 import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
@@ -271,7 +271,7 @@ export function AlertDetail({
         </dl>
       )}
       {GAUGE_POST_ON && gauge && gaugeHref(a, rivers?.riverOf(a)) && (
-        <Link href={gaugeHref(a, rivers?.riverOf(a))!} className="mt-2.5 inline-block text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
+        <Link prefetch={false} href={gaugeHref(a, rivers?.riverOf(a))!} className="mt-2.5 inline-block text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
           {t("See this gauge as a post in 3D")}
         </Link>
       )}

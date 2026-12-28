@@ -18,7 +18,6 @@ import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { OutlookRecord } from "@/lib/auto-outlook/record-file";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
-import type { GaugeFacts } from "@/lib/gauge-post/post";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
@@ -261,18 +260,6 @@ export function useOutlookRecord() {
     queryFn: ({ signal }) => getJson<OutlookRecord>("/api/outlook-record", { signal }),
     staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,
-    retry: 1,
-  });
-}
-
-/** One river gauge for its post (/gauge). `query`: the page's own address, which says which. */
-export function useGaugePost(query: string) {
-  return useQuery({
-    queryKey: ["gauge-post", query] as const,
-    queryFn: ({ signal }) => getJson<GaugeFacts>(`/api/gauge?${query}`, { signal, timeoutMs: 45_000 }),
-    enabled: !!query,
-    refetchInterval: 10 * 60_000,
-    staleTime: 5 * 60_000,
     retry: 1,
   });
 }
