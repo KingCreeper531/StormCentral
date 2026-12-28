@@ -1,0 +1,1267 @@
+{"counted": "2026-12-28 20:37 UTC",
+ "block": "block 1",
+ "rows": {
+  "version-1": "43bf87781ac945d0397a979fca067a792a92a31e1d0a3a00bd01720728e8ef7e",
+  "version-2": "dd42fb73e36b1288bc5e1b1ef364b99fe3e93bf788f274c00186ced0263b28dd"
+ },
+ "versions": {
+  "version-1": {
+   "levels": {
+    "strong": 0.25,
+    "weaker": 0.189
+   },
+   "all four limits": true,
+   "limits": {
+    "1 right: at least 25 of 100, low end at least 18": true,
+    "2 found: at least 20 of 100, and 40 of EF2 and stronger": true,
+    "3 more right marks than ProbTor (both ways) and TVS at the same number": true,
+    "4 at least 10% of the right marks before a warning or without one": true
+   },
+   "all days": {
+    "days": 170,
+    "days_with_ProbSevere": 168,
+    "tornadoes": 700,
+    "ef2_and_stronger": 45,
+    "table": {
+     "Candidate, strong": {
+      "marks_a_day": 2.32,
+      "marks": 395,
+      "right": 40.0,
+      "right_range": [
+       34.5,
+       44.0
+      ],
+      "found": 25.9,
+      "found_range": [
+       18.8,
+       31.9
+      ],
+      "ef2_found": 80.0,
+      "ef2": "36 of 45",
+      "minutes_ahead": 1.1,
+      "right_marks_before_or_without_a_warning": [
+       21,
+       158
+      ]
+     },
+     "Candidate, weaker": {
+      "marks_a_day": 3.47,
+      "marks": 590,
+      "right": 32.2,
+      "right_range": [
+       27.7,
+       35.2
+      ],
+      "found": 30.6,
+      "found_range": [
+       22.3,
+       37.4
+      ],
+      "ef2_found": 84.4,
+      "ef2": "38 of 45",
+      "minutes_ahead": 2.0,
+      "right_marks_before_or_without_a_warning": [
+       34,
+       190
+      ]
+     },
+     "ProbTor at 55%, about as many marks as strong": {
+      "marks_a_day": 2.53,
+      "marks": 425,
+      "right": 10.6,
+      "right_range": [
+       6.1,
+       15.6
+      ],
+      "found": 6.7,
+      "found_range": [
+       3.9,
+       9.1
+      ],
+      "ef2_found": 26.7,
+      "ef2": "12 of 45",
+      "minutes_ahead": 3.5,
+      "right_marks_before_or_without_a_warning": [
+       7,
+       45
+      ]
+     },
+     "ProbTor at 50%, about as many marks as weaker": {
+      "marks_a_day": 3.34,
+      "marks": 561,
+      "right": 9.4,
+      "right_range": [
+       5.8,
+       13.0
+      ],
+      "found": 8.0,
+      "found_range": [
+       4.7,
+       10.7
+      ],
+      "ef2_found": 31.1,
+      "ef2": "14 of 45",
+      "minutes_ahead": 3.5,
+      "right_marks_before_or_without_a_warning": [
+       7,
+       53
+      ]
+     },
+     "ProbTor at 30%, all its storms": {
+      "marks_a_day": 10.28,
+      "marks": 1727,
+      "right": 5.2,
+      "right_range": [
+       3.2,
+       7.0
+      ],
+      "found": 12.9,
+      "found_range": [
+       8.7,
+       16.3
+      ],
+      "ef2_found": 40.0,
+      "ef2": "18 of 45",
+      "minutes_ahead": 1.0,
+      "right_marks_before_or_without_a_warning": [
+       19,
+       89
+      ]
+     },
+     "ProbTor at 30%, listed storms": {
+      "marks_a_day": 9.66,
+      "marks": 1623,
+      "right": 13.1,
+      "right_range": [
+       9.8,
+       15.1
+      ],
+      "found": 30.7,
+      "found_range": [
+       20.4,
+       38.8
+      ],
+      "ef2_found": 73.3,
+      "ef2": "33 of 45",
+      "minutes_ahead": 7.5,
+      "right_marks_before_or_without_a_warning": [
+       51,
+       213
+      ]
+     },
+     "TVS": {
+      "marks_a_day": 23.66,
+      "marks": 4022,
+      "right": 4.1,
+      "right_range": [
+       2.4,
+       5.5
+      ],
+      "found": 27.3,
+      "found_range": [
+       19.9,
+       32.6
+      ],
+      "ef2_found": 60.0,
+      "ef2": "27 of 45",
+      "minutes_ahead": 5.5,
+      "right_marks_before_or_without_a_warning": [
+       45,
+       164
+      ]
+     },
+     "Tornado warnings": {
+      "marks_a_day": 5.97,
+      "marks": 1015,
+      "right": 28.9,
+      "right_range": [
+       25.9,
+       31.1
+      ],
+      "found": 45.7,
+      "found_range": [
+       37.9,
+       51.3
+      ],
+      "ef2_found": 86.7,
+      "ef2": "39 of 45",
+      "minutes_ahead": 7.5,
+      "right_marks_before_or_without_a_warning": null
+     }
+    },
+    "at_the_same_number_of_marks": {
+     "strong": {
+      "ProbTor, all its storms": {
+       "marks": [
+        395.0,
+        395.0
+       ],
+       "right_marks": [
+        158.0,
+        40.9
+       ],
+       "difference_a_day": 0.697,
+       "range": [
+        0.4,
+        1.01
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        395.0,
+        395.0
+       ],
+       "right_marks": [
+        158.0,
+        86.7
+       ],
+       "difference_a_day": 0.425,
+       "range": [
+        0.234,
+        0.62
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        4022.0,
+        4022.0
+       ],
+       "right_marks": [
+        350.4,
+        164.0
+       ],
+       "difference_a_day": 1.097,
+       "range": [
+        0.671,
+        1.551
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        1015.0,
+        1015.0
+       ],
+       "right_marks": [
+        251.1,
+        293.0
+       ],
+       "difference_a_day": -0.246,
+       "range": [
+        -0.444,
+        -0.066
+       ],
+       "comparable": true
+      }
+     },
+     "weaker": {
+      "ProbTor, all its storms": {
+       "marks": [
+        590.0,
+        590.0
+       ],
+       "right_marks": [
+        190.0,
+        53.9
+       ],
+       "difference_a_day": 0.81,
+       "range": [
+        0.465,
+        1.174
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        590.0,
+        590.0
+       ],
+       "right_marks": [
+        190.0,
+        115.9
+       ],
+       "difference_a_day": 0.441,
+       "range": [
+        0.264,
+        0.629
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        4022.0,
+        4022.0
+       ],
+       "right_marks": [
+        350.4,
+        164.0
+       ],
+       "difference_a_day": 1.097,
+       "range": [
+        0.671,
+        1.551
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        1015.0,
+        1015.0
+       ],
+       "right_marks": [
+        251.1,
+        293.0
+       ],
+       "difference_a_day": -0.246,
+       "range": [
+        -0.444,
+        -0.066
+       ],
+       "comparable": true
+      }
+     }
+    }
+   },
+   "days of 2026": {
+    "days": 104,
+    "days_with_ProbSevere": 102,
+    "tornadoes": 432,
+    "ef2_and_stronger": 18,
+    "table": {
+     "Candidate, strong": {
+      "marks_a_day": 2.01,
+      "marks": 209,
+      "right": 39.7,
+      "right_range": [
+       30.2,
+       45.7
+      ],
+      "found": 22.5,
+      "found_range": [
+       13.1,
+       29.9
+      ],
+      "ef2_found": 77.8,
+      "ef2": "14 of 18",
+      "minutes_ahead": 1.9,
+      "right_marks_before_or_without_a_warning": [
+       9,
+       83
+      ]
+     },
+     "Candidate, weaker": {
+      "marks_a_day": 3.17,
+      "marks": 330,
+      "right": 32.1,
+      "right_range": [
+       25.3,
+       35.7
+      ],
+      "found": 27.5,
+      "found_range": [
+       16.3,
+       36.0
+      ],
+      "ef2_found": 83.3,
+      "ef2": "15 of 18",
+      "minutes_ahead": 3.0,
+      "right_marks_before_or_without_a_warning": [
+       13,
+       106
+      ]
+     },
+     "ProbTor at 50%, about as many marks as strong": {
+      "marks_a_day": 1.81,
+      "marks": 185,
+      "right": 12.4,
+      "right_range": [
+       4.5,
+       15.9
+      ],
+      "found": 5.6,
+      "found_range": [
+       1.2,
+       9.4
+      ],
+      "ef2_found": 33.3,
+      "ef2": "6 of 18",
+      "minutes_ahead": 7.2,
+      "right_marks_before_or_without_a_warning": [
+       3,
+       23
+      ]
+     },
+     "ProbTor at 45%, about as many marks as weaker": {
+      "marks_a_day": 2.75,
+      "marks": 280,
+      "right": 9.3,
+      "right_range": [
+       4.4,
+       11.9
+      ],
+      "found": 6.5,
+      "found_range": [
+       1.9,
+       10.4
+      ],
+      "ef2_found": 38.9,
+      "ef2": "7 of 18",
+      "minutes_ahead": 6.8,
+      "right_marks_before_or_without_a_warning": [
+       4,
+       26
+      ]
+     },
+     "ProbTor at 30%, all its storms": {
+      "marks_a_day": 9.09,
+      "marks": 927,
+      "right": 4.5,
+      "right_range": [
+       1.5,
+       6.6
+      ],
+      "found": 8.6,
+      "found_range": [
+       3.3,
+       12.5
+      ],
+      "ef2_found": 38.9,
+      "ef2": "7 of 18",
+      "minutes_ahead": 7.4,
+      "right_marks_before_or_without_a_warning": [
+       10,
+       42
+      ]
+     },
+     "ProbTor at 30%, listed storms": {
+      "marks_a_day": 9.87,
+      "marks": 1007,
+      "right": 13.1,
+      "right_range": [
+       8.7,
+       15.2
+      ],
+      "found": 30.8,
+      "found_range": [
+       15.8,
+       40.6
+      ],
+      "ef2_found": 66.7,
+      "ef2": "12 of 18",
+      "minutes_ahead": 7.8,
+      "right_marks_before_or_without_a_warning": [
+       38,
+       132
+      ]
+     },
+     "TVS": {
+      "marks_a_day": 22.22,
+      "marks": 2311,
+      "right": 4.3,
+      "right_range": [
+       1.9,
+       6.4
+      ],
+      "found": 25.9,
+      "found_range": [
+       14.9,
+       33.4
+      ],
+      "ef2_found": 55.6,
+      "ef2": "10 of 18",
+      "minutes_ahead": 8.5,
+      "right_marks_before_or_without_a_warning": [
+       25,
+       99
+      ]
+     },
+     "Tornado warnings": {
+      "marks_a_day": 6.14,
+      "marks": 639,
+      "right": 27.5,
+      "right_range": [
+       23.1,
+       30.2
+      ],
+      "found": 43.5,
+      "found_range": [
+       32.5,
+       50.3
+      ],
+      "ef2_found": 72.2,
+      "ef2": "13 of 18",
+      "minutes_ahead": 8.5,
+      "right_marks_before_or_without_a_warning": null
+     }
+    },
+    "at_the_same_number_of_marks": {
+     "strong": {
+      "ProbTor, all its storms": {
+       "marks": [
+        209.0,
+        209.0
+       ],
+       "right_marks": [
+        83.0,
+        23.8
+       ],
+       "difference_a_day": 0.581,
+       "range": [
+        0.281,
+        0.954
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        209.0,
+        209.0
+       ],
+       "right_marks": [
+        83.0,
+        50.6
+       ],
+       "difference_a_day": 0.317,
+       "range": [
+        0.183,
+        0.463
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        2311.0,
+        2311.0
+       ],
+       "right_marks": [
+        207.0,
+        99.0
+       ],
+       "difference_a_day": 1.039,
+       "range": [
+        0.501,
+        1.675
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        639.0,
+        639.0
+       ],
+       "right_marks": [
+        147.8,
+        176.0
+       ],
+       "difference_a_day": -0.271,
+       "range": [
+        -0.553,
+        -0.025
+       ],
+       "comparable": true
+      }
+     },
+     "weaker": {
+      "ProbTor, all its storms": {
+       "marks": [
+        330.0,
+        330.0
+       ],
+       "right_marks": [
+        106.0,
+        26.8
+       ],
+       "difference_a_day": 0.777,
+       "range": [
+        0.358,
+        1.283
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        330.0,
+        330.0
+       ],
+       "right_marks": [
+        106.0,
+        70.1
+       ],
+       "difference_a_day": 0.352,
+       "range": [
+        0.198,
+        0.517
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        2311.0,
+        2311.0
+       ],
+       "right_marks": [
+        207.0,
+        99.0
+       ],
+       "difference_a_day": 1.039,
+       "range": [
+        0.501,
+        1.675
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        639.0,
+        639.0
+       ],
+       "right_marks": [
+        147.8,
+        176.0
+       ],
+       "difference_a_day": -0.271,
+       "range": [
+        -0.553,
+        -0.025
+       ],
+       "comparable": true
+      }
+     }
+    }
+   }
+  },
+  "version-2": {
+   "levels": {
+    "strong": 0.279,
+    "weaker": 0.214
+   },
+   "all four limits": true,
+   "limits": {
+    "1 right: at least 25 of 100, low end at least 18": true,
+    "2 found: at least 20 of 100, and 40 of EF2 and stronger": true,
+    "3 more right marks than ProbTor (both ways) and TVS at the same number": true,
+    "4 at least 10% of the right marks before a warning or without one": true
+   },
+   "all days": {
+    "days": 170,
+    "days_with_ProbSevere": 168,
+    "tornadoes": 700,
+    "ef2_and_stronger": 45,
+    "table": {
+     "Candidate, strong": {
+      "marks_a_day": 2.35,
+      "marks": 399,
+      "right": 41.6,
+      "right_range": [
+       37.3,
+       46.3
+      ],
+      "found": 25.0,
+      "found_range": [
+       16.7,
+       31.9
+      ],
+      "ef2_found": 80.0,
+      "ef2": "36 of 45",
+      "minutes_ahead": 5.0,
+      "right_marks_before_or_without_a_warning": [
+       26,
+       166
+      ]
+     },
+     "Candidate, weaker": {
+      "marks_a_day": 3.31,
+      "marks": 562,
+      "right": 36.8,
+      "right_range": [
+       32.2,
+       41.0
+      ],
+      "found": 29.6,
+      "found_range": [
+       21.2,
+       36.8
+      ],
+      "ef2_found": 82.2,
+      "ef2": "37 of 45",
+      "minutes_ahead": 5.1,
+      "right_marks_before_or_without_a_warning": [
+       35,
+       207
+      ]
+     },
+     "ProbTor at 55%, about as many marks as strong": {
+      "marks_a_day": 2.53,
+      "marks": 425,
+      "right": 10.6,
+      "right_range": [
+       6.1,
+       15.6
+      ],
+      "found": 6.7,
+      "found_range": [
+       3.9,
+       9.1
+      ],
+      "ef2_found": 26.7,
+      "ef2": "12 of 45",
+      "minutes_ahead": 3.5,
+      "right_marks_before_or_without_a_warning": [
+       7,
+       45
+      ]
+     },
+     "ProbTor at 50%, about as many marks as weaker": {
+      "marks_a_day": 3.34,
+      "marks": 561,
+      "right": 9.4,
+      "right_range": [
+       5.8,
+       13.0
+      ],
+      "found": 8.0,
+      "found_range": [
+       4.7,
+       10.7
+      ],
+      "ef2_found": 31.1,
+      "ef2": "14 of 45",
+      "minutes_ahead": 3.5,
+      "right_marks_before_or_without_a_warning": [
+       7,
+       53
+      ]
+     },
+     "ProbTor at 30%, all its storms": {
+      "marks_a_day": 10.28,
+      "marks": 1727,
+      "right": 5.2,
+      "right_range": [
+       3.2,
+       7.0
+      ],
+      "found": 12.9,
+      "found_range": [
+       8.7,
+       16.3
+      ],
+      "ef2_found": 40.0,
+      "ef2": "18 of 45",
+      "minutes_ahead": 1.0,
+      "right_marks_before_or_without_a_warning": [
+       19,
+       89
+      ]
+     },
+     "ProbTor at 30%, listed storms": {
+      "marks_a_day": 9.66,
+      "marks": 1623,
+      "right": 13.1,
+      "right_range": [
+       9.8,
+       15.1
+      ],
+      "found": 30.7,
+      "found_range": [
+       20.4,
+       38.8
+      ],
+      "ef2_found": 73.3,
+      "ef2": "33 of 45",
+      "minutes_ahead": 7.5,
+      "right_marks_before_or_without_a_warning": [
+       51,
+       213
+      ]
+     },
+     "TVS": {
+      "marks_a_day": 23.66,
+      "marks": 4022,
+      "right": 4.1,
+      "right_range": [
+       2.4,
+       5.5
+      ],
+      "found": 27.3,
+      "found_range": [
+       19.9,
+       32.6
+      ],
+      "ef2_found": 60.0,
+      "ef2": "27 of 45",
+      "minutes_ahead": 5.5,
+      "right_marks_before_or_without_a_warning": [
+       45,
+       164
+      ]
+     },
+     "Tornado warnings": {
+      "marks_a_day": 5.97,
+      "marks": 1015,
+      "right": 28.9,
+      "right_range": [
+       25.9,
+       31.1
+      ],
+      "found": 45.7,
+      "found_range": [
+       37.9,
+       51.3
+      ],
+      "ef2_found": 86.7,
+      "ef2": "39 of 45",
+      "minutes_ahead": 7.5,
+      "right_marks_before_or_without_a_warning": null
+     }
+    },
+    "at_the_same_number_of_marks": {
+     "strong": {
+      "ProbTor, all its storms": {
+       "marks": [
+        399.0,
+        399.0
+       ],
+       "right_marks": [
+        166.0,
+        41.4
+       ],
+       "difference_a_day": 0.741,
+       "range": [
+        0.389,
+        1.111
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        399.0,
+        399.0
+       ],
+       "right_marks": [
+        166.0,
+        87.4
+       ],
+       "difference_a_day": 0.468,
+       "range": [
+        0.276,
+        0.674
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        4022.0,
+        4022.0
+       ],
+       "right_marks": [
+        454.4,
+        164.0
+       ],
+       "difference_a_day": 1.708,
+       "range": [
+        0.998,
+        2.501
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        1015.0,
+        1015.0
+       ],
+       "right_marks": [
+        278.7,
+        293.0
+       ],
+       "difference_a_day": -0.084,
+       "range": [
+        -0.251,
+        0.072
+       ],
+       "comparable": true
+      }
+     },
+     "weaker": {
+      "ProbTor, all its storms": {
+       "marks": [
+        562.0,
+        562.0
+       ],
+       "right_marks": [
+        207.0,
+        53.0
+       ],
+       "difference_a_day": 0.916,
+       "range": [
+        0.485,
+        1.376
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        562.0,
+        562.0
+       ],
+       "right_marks": [
+        207.0,
+        112.9
+       ],
+       "difference_a_day": 0.56,
+       "range": [
+        0.328,
+        0.804
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        4022.0,
+        4022.0
+       ],
+       "right_marks": [
+        454.4,
+        164.0
+       ],
+       "difference_a_day": 1.708,
+       "range": [
+        0.998,
+        2.501
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        1015.0,
+        1015.0
+       ],
+       "right_marks": [
+        278.7,
+        293.0
+       ],
+       "difference_a_day": -0.084,
+       "range": [
+        -0.251,
+        0.072
+       ],
+       "comparable": true
+      }
+     }
+    }
+   },
+   "days of 2026": {
+    "days": 104,
+    "days_with_ProbSevere": 102,
+    "tornadoes": 432,
+    "ef2_and_stronger": 18,
+    "table": {
+     "Candidate, strong": {
+      "marks_a_day": 1.99,
+      "marks": 207,
+      "right": 44.0,
+      "right_range": [
+       36.7,
+       51.5
+      ],
+      "found": 23.4,
+      "found_range": [
+       13.3,
+       31.1
+      ],
+      "ef2_found": 77.8,
+      "ef2": "14 of 18",
+      "minutes_ahead": 4.8,
+      "right_marks_before_or_without_a_warning": [
+       13,
+       91
+      ]
+     },
+     "Candidate, weaker": {
+      "marks_a_day": 2.92,
+      "marks": 304,
+      "right": 38.8,
+      "right_range": [
+       29.8,
+       44.9
+      ],
+      "found": 27.5,
+      "found_range": [
+       16.4,
+       35.8
+      ],
+      "ef2_found": 77.8,
+      "ef2": "14 of 18",
+      "minutes_ahead": 5.4,
+      "right_marks_before_or_without_a_warning": [
+       18,
+       118
+      ]
+     },
+     "ProbTor at 50%, about as many marks as strong": {
+      "marks_a_day": 1.81,
+      "marks": 185,
+      "right": 12.4,
+      "right_range": [
+       4.5,
+       15.9
+      ],
+      "found": 5.6,
+      "found_range": [
+       1.2,
+       9.4
+      ],
+      "ef2_found": 33.3,
+      "ef2": "6 of 18",
+      "minutes_ahead": 7.2,
+      "right_marks_before_or_without_a_warning": [
+       3,
+       23
+      ]
+     },
+     "ProbTor at 45%, about as many marks as weaker": {
+      "marks_a_day": 2.75,
+      "marks": 280,
+      "right": 9.3,
+      "right_range": [
+       4.4,
+       11.9
+      ],
+      "found": 6.5,
+      "found_range": [
+       1.9,
+       10.4
+      ],
+      "ef2_found": 38.9,
+      "ef2": "7 of 18",
+      "minutes_ahead": 6.8,
+      "right_marks_before_or_without_a_warning": [
+       4,
+       26
+      ]
+     },
+     "ProbTor at 30%, all its storms": {
+      "marks_a_day": 9.09,
+      "marks": 927,
+      "right": 4.5,
+      "right_range": [
+       1.5,
+       6.6
+      ],
+      "found": 8.6,
+      "found_range": [
+       3.3,
+       12.5
+      ],
+      "ef2_found": 38.9,
+      "ef2": "7 of 18",
+      "minutes_ahead": 7.4,
+      "right_marks_before_or_without_a_warning": [
+       10,
+       42
+      ]
+     },
+     "ProbTor at 30%, listed storms": {
+      "marks_a_day": 9.87,
+      "marks": 1007,
+      "right": 13.1,
+      "right_range": [
+       8.7,
+       15.2
+      ],
+      "found": 30.8,
+      "found_range": [
+       15.8,
+       40.6
+      ],
+      "ef2_found": 66.7,
+      "ef2": "12 of 18",
+      "minutes_ahead": 7.8,
+      "right_marks_before_or_without_a_warning": [
+       38,
+       132
+      ]
+     },
+     "TVS": {
+      "marks_a_day": 22.22,
+      "marks": 2311,
+      "right": 4.3,
+      "right_range": [
+       1.9,
+       6.4
+      ],
+      "found": 25.9,
+      "found_range": [
+       14.9,
+       33.4
+      ],
+      "ef2_found": 55.6,
+      "ef2": "10 of 18",
+      "minutes_ahead": 8.5,
+      "right_marks_before_or_without_a_warning": [
+       25,
+       99
+      ]
+     },
+     "Tornado warnings": {
+      "marks_a_day": 6.14,
+      "marks": 639,
+      "right": 27.5,
+      "right_range": [
+       23.1,
+       30.2
+      ],
+      "found": 43.5,
+      "found_range": [
+       32.5,
+       50.3
+      ],
+      "ef2_found": 72.2,
+      "ef2": "13 of 18",
+      "minutes_ahead": 8.5,
+      "right_marks_before_or_without_a_warning": null
+     }
+    },
+    "at_the_same_number_of_marks": {
+     "strong": {
+      "ProbTor, all its storms": {
+       "marks": [
+        207.0,
+        207.0
+       ],
+       "right_marks": [
+        91.0,
+        23.7
+       ],
+       "difference_a_day": 0.66,
+       "range": [
+        0.31,
+        1.083
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        207.0,
+        207.0
+       ],
+       "right_marks": [
+        91.0,
+        50.3
+       ],
+       "difference_a_day": 0.399,
+       "range": [
+        0.206,
+        0.614
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        2311.0,
+        2311.0
+       ],
+       "right_marks": [
+        285.1,
+        99.0
+       ],
+       "difference_a_day": 1.789,
+       "range": [
+        0.805,
+        2.925
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        639.0,
+        639.0
+       ],
+       "right_marks": [
+        176.7,
+        176.0
+       ],
+       "difference_a_day": 0.006,
+       "range": [
+        -0.184,
+        0.19
+       ],
+       "comparable": true
+      }
+     },
+     "weaker": {
+      "ProbTor, all its storms": {
+       "marks": [
+        304.0,
+        304.0
+       ],
+       "right_marks": [
+        118.0,
+        26.4
+       ],
+       "difference_a_day": 0.898,
+       "range": [
+        0.389,
+        1.541
+       ],
+       "comparable": true
+      },
+      "ProbTor, listed storms": {
+       "marks": [
+        304.0,
+        304.0
+       ],
+       "right_marks": [
+        118.0,
+        66.3
+       ],
+       "difference_a_day": 0.507,
+       "range": [
+        0.247,
+        0.802
+       ],
+       "comparable": true
+      },
+      "TVS": {
+       "marks": [
+        2311.0,
+        2311.0
+       ],
+       "right_marks": [
+        285.1,
+        99.0
+       ],
+       "difference_a_day": 1.789,
+       "range": [
+        0.805,
+        2.925
+       ],
+       "comparable": true
+      },
+      "Tornado warnings": {
+       "marks": [
+        639.0,
+        639.0
+       ],
+       "right_marks": [
+        176.7,
+        176.0
+       ],
+       "difference_a_day": 0.006,
+       "range": [
+        -0.184,
+        0.19
+       ],
+       "comparable": true
+      }
+     }
+    }
+   }
+  }
+ },
+ "first look": {
+  "5 marks a day": "old: level 0.1399, 5.00 marks a day, right 236 (27.8 of 100): to come 139, on ground 65, over 32; before a warning or without one 50; tornadoes found 249 of 700\nnew: level 0.1529, 5.00 marks a day, right 255 (30.0 of 100): to come 153, on ground 66, over 36; before a warning or without one 46; tornadoes found 252 of 700\n\n170 days, 700 tornadoes; the three biggest: <day>, <day>, <day>\nnew minus old, in all [99.5%] [99%] [95%] [90%]; without the three biggest days [90%]\n  right        +19 [-18 to +67] [-16 to +64] [-8 to +51] [-4 to +45];    +9 [-10 to +29]\n  to come      +14 [-13 to +50] [-12 to +46] [-6 to +37] [-3 to +33];    +3 [-10 to +17]\n  on ground     +1 [-12 to +14] [-11 to +13] [-8 to +10] [-7 to +8];    +5 [-5 to +16]\n  over          +4 [-8 to +18] [-7 to +16] [-4 to +13] [-3 to +12];    +1 [-5 to +6]\n  early         -4 [-22 to +12] [-20 to +11] [-16 to +8] [-14 to +6];    -5 [-12 to +2]\n  found         +3 [-37 to +49] [-34 to +43] [-25 to +34] [-20 to +29];    -6 [-25 to +13]\n",
+  "2.7 marks a day": "old: level 0.2294, 2.70 marks a day, right 167 (36.4 of 100): to come 93, on ground 55, over 19; before a warning or without one 24; tornadoes found 187 of 700\nnew: level 0.2551, 2.70 marks a day, right 176 (38.3 of 100): to come 101, on ground 56, over 19; before a warning or without one 30; tornadoes found 185 of 700\n\n170 days, 700 tornadoes; the three biggest: <day>, <day>, <day>\nnew minus old, in all [99.5%] [99%] [95%] [90%]; without the three biggest days [90%]\n  right         +9 [-17 to +39] [-15 to +36] [-10 to +30] [-7 to +26];    +7 [-9 to +25]\n  to come       +8 [-9 to +28] [-7 to +26] [-4 to +22] [-2 to +19];    +8 [-2 to +19]\n  on ground     +1 [-19 to +22] [-18 to +21] [-13 to +16] [-11 to +13];    +0 [-12 to +12]\n  over          +0 [-13 to +14] [-12 to +12] [-9 to +9] [-8 to +8];    -1 [-8 to +6]\n  early         +6 [-6 to +19] [-5 to +17] [-2 to +14] [-1 to +13];    +4 [-2 to +11]\n  found         -2 [-29 to +26] [-28 to +24] [-22 to +18] [-18 to +14];    -5 [-20 to +11]\n"
+ }
+}
