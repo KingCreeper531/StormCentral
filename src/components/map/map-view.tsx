@@ -20,7 +20,7 @@ import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyl
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { BasemapStyle } from "./basemap-style";
+import { BasemapStyle, loadTerrain } from "./basemap-style";
 import type { AddonsParts } from "@/store/addons-store";
 import { ADDONS } from "@/store/late";
 import { useFrom, useLate } from "@/store/late-store";
@@ -208,6 +208,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       workerConfigured = true;
     }
     const tilted = allow3d && interactive && tilts(useMapStyleStore.getState().style);
+    if (tilted && useMapStyleStore.getState().style.terrain3d) loadTerrain().catch(() => {});
     const view = lastView.current;
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
     const noTiles = !!ownLang && ownGone.current;
