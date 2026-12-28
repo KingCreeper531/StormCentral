@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { translator, type Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { frameLabel } from "@/lib/radar/frames";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { cn } from "@/lib/utils";
@@ -79,6 +80,7 @@ export function RadarTimeline({
   const frame = loop.frames[loop.index];
   const fmt = clock(timeZone, t.locale);
   const n = loop.frames.length;
+  const canDraw = useCanDraw();
   const timeLabel = frameTimeLabel(loop, timeZone, t) ?? noTimeLabel(loop, t);
   // Narrow bars: the clock time alone ("5:00 PM", "+15 min" for nowcast frames).
   const shortLabel = !frame
@@ -111,7 +113,7 @@ export function RadarTimeline({
               label={loop.playing ? t("Pause radar loop") : t("Play radar loop")}
               variant="primary"
               onClick={loop.toggle}
-              disabled={n < 2}
+              disabled={!canDraw || n < 2}
               className={compact ? "size-8" : "size-10"}
             >
               {loop.playing ? <Pause className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}

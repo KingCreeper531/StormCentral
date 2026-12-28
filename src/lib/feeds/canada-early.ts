@@ -2,9 +2,10 @@
  * What Environment Canada's files have that its list doesn't yet (canada-cap.ts). The list stays the truth: a file only
  * brings a warning earlier, the higher color of one that got worse, or the newer words of one that goes on: with those a
  * warning that got more regions stays one, for whoever has it open. No file ends, shortens or lowers what the list has,
- * and what the list doesn't confirm within two hours goes again. A region that a newer file doesn't name isn't taken for
- * over there: a file says "ended" or "transitioned_out" of one that is. One warning can be in two files at once, each with
- * other regions (seen once: Ontario's winter storm of December 24, 2026, 10:42 UTC, 6 regions and 3).
+ * and what the list doesn't confirm within two hours goes again, or after two lists without it if the list had it
+ * before. A region that a newer file doesn't name isn't taken for over there: a file says "ended" or "transitioned_out"
+ * of one that is. One warning can be in two files at once, each with other regions (seen once: Ontario's winter storm of
+ * December 24, 2026, 10:42 UTC, 6 regions and 3).
  *
  * Only for a region that Canada's own table knows, by its number and its name: with that table's outline, which is the
  * list's, and the number that the list's entry will have. So nobody next door is warned, and nobody is told twice. That
@@ -45,10 +46,14 @@ interface Held {
   at: number;
   /** The list had it there before, in other words. */
   known?: true;
+  /** And in force. Should it go from there, Canada took it back, and the file that says so didn't get here. */
+  inForce?: true;
+  /** The first list since then without it. */
+  missing?: string;
 }
 /** What a restart mustn't lose, or a warning would be taken back and told again. Without outlines: those are the table's. */
 export interface Kept {
-  held: { id: string; clc: string; at: number; known?: true; properties: EcccFeature["properties"] }[];
+  held: { id: string; clc: string; at: number; known?: true; inForce?: true; properties: EcccFeature["properties"] }[];
   ended: [id: string, at: number][];
 }
 
@@ -121,8 +126,14 @@ export function earlyOnes(regionOf: (clc: string) => Region | null, caught: (c: 
         const p = feature.properties;
         if (isThere) caught({ event: id.split("_")[0]!, name: p.alert_name_en ?? "", color: p.risk_colour_en ?? null, area: p.feature_name_en ?? "", sent: sentAt(feature), file: one.at, list: now, isNew: !one.known });
         else if (known && !one.known) news = one.known = true;
-        if (isThere || now - sentAt(feature) >= HOLD_MS || endOf(feature) <= now) news = held.delete(id);
-        else if (!known) more.push({ ...feature, file: "new" });
+        if (known) {
+          delete one.missing;
+          if (!over(known) && !one.inForce) news = one.inForce = true;
+        }
+        // Twice in a row, as everywhere: a list can lack one between two versions of it. One it never had may take its time.
+        const goneThere = !known && one.inForce && !list.partial && list.asOf !== (one.missing ??= list.asOf);
+        if (goneThere || isThere || now - sentAt(feature) >= HOLD_MS || endOf(feature) <= now) news = held.delete(id);
+        else if (!known) more.push({ ...feature, file: one.inForce ? "on" : "new" });
         else if (over(known)) raised.set(known, { ...feature, file: "new", geometry: known.geometry });
         else if (level(feature) > level(known) || (level(feature) === level(known) && p.alert_type === known.properties.alert_type && same(p.alert_name_en, known.properties.alert_name_en ?? ""))) {
           // Only what is as bad as the list has it or worse, where the list has it, and never with an earlier end.
@@ -138,13 +149,13 @@ export function earlyOnes(regionOf: (clc: string) => Region | null, caught: (c: 
         }
       return more.length || raised.size ? { ...list, features: [...list.features.map((f) => raised.get(f) ?? f), ...more] } : list;
     },
-    kept: () => ({ held: [...held].map(([id, { feature, clc, at, known }]) => ({ id, clc, at, known, properties: feature.properties })), ended: [...ended] }),
+    kept: () => ({ held: [...held].map(([id, { feature, clc, at, known, inForce }]) => ({ id, clc, at, known, inForce, properties: feature.properties })), ended: [...ended] }),
     restore(kept, now) {
       for (const [id, at] of kept.ended) if (typeof id === "string" && now - at <= HOLD_MS && at - now <= AHEAD_MS) ended.set(id, at);
-      for (const { id, clc, at, known, properties } of kept.held) {
+      for (const { id, clc, at, known, inForce, properties } of kept.held) {
         const region = regionOf(clc);
         const sent = Date.parse(properties.published ?? "");
-        if (fits(region, properties.feature_name_en, sent, now, HOLD_MS) && id.endsWith(`_${region.number}`)) held.set(id, { feature: { id, geometry: region.geometry(), properties }, clc, at, ...(known && { known }) });
+        if (fits(region, properties.feature_name_en, sent, now, HOLD_MS) && id.endsWith(`_${region.number}`)) held.set(id, { feature: { id, geometry: region.geometry(), properties }, clc, at, ...(known && { known }), ...(inForce && { inForce }) });
       }
     },
   };

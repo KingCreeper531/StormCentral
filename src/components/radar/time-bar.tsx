@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { useCanDraw } from "@/lib/map/can-draw";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
@@ -55,7 +56,7 @@ export function PlayButton({ loop, className, iconClass = "size-[calc(24*var(--u
       aria-label={loop.playing ? t("Pause radar loop") : t("Play radar loop")}
       title={loop.playing ? t("Pause radar loop") : t("Play radar loop")}
       onClick={loop.toggle}
-      disabled={loop.frames.length < 2}
+      disabled={!useCanDraw() || loop.frames.length < 2}
       className={cn("grid shrink-0 place-items-center rounded-[max(10px,var(--radius-control))] bg-ink text-canvas transition-opacity hover:opacity-90 disabled:opacity-40", className)}
     >
       <Icon className={iconClass} strokeWidth={2.2} aria-hidden />

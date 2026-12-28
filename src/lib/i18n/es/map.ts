@@ -2,8 +2,7 @@
 export const MAP: Record<string, string> = {
   Map: "Mapa",
   "The map stopped working. Forecasts and warnings still work.": "El mapa dejó de funcionar. Los pronósticos y los avisos siguen funcionando.",
-  "The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.":
-    "El mapa necesita WebGL 2, que no está disponible en este dispositivo. Los pronósticos y los avisos siguen funcionando.",
+  "This device can't draw the map. Forecasts and warnings still work.": "Este dispositivo no puede dibujar el mapa. Los pronósticos y los avisos siguen funcionando.",
 
   // layers/wide-view-button.tsx
   "Wide view": "Vista amplia",
@@ -39,7 +38,7 @@ export const MAP: Record<string, string> = {
   "The satellite map covers it.": "El mapa satelital lo tapa.",
   "Off on this device for now: it saves data, or its battery is low.": "Apagado por ahora en este dispositivo: ahorra datos o le queda poca batería.",
   "Snow on the ground: {time}": "Nieve en el suelo: {time}",
-  "Rain of the 6 hours until {time}": "Lluvia de las 6 horas hasta: {time}",
+  "Rain of the 6 hours until {time}": "Lluvia de las 6 horas hasta {time}",
   "Plants: the 8 days until {day}": "Vegetación: los 8 días hasta el {day}",
   "Terrain shading": "Sombreado del relieve",
   "3D terrain": "Relieve en 3D",

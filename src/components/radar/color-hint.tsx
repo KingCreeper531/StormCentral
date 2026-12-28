@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
+import { focusMap } from "@/lib/map/can-draw";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -79,7 +80,7 @@ export function ColorLine({ data: d, moved, inKey = false }: { data: RadarData; 
           onClick={(e) => {
             done("closed");
             // From a keyboard: on to the map, not back to the top of the page.
-            if (!e.detail) document.querySelector<HTMLElement>(".maplibregl-canvas")?.focus({ preventScroll: true });
+            if (!e.detail) focusMap();
           }}
           className="shrink-0"
         >

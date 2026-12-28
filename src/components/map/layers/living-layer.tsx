@@ -104,6 +104,10 @@ export function LivingLayer({ d }: { d: RadarData }) {
   );
 }
 
+const NEVER = { moving: false, in3d: false };
+/** Where this device couldn't keep up, for as long as the page is open: a new map mustn't try all over again. */
+const gaveUp = { ...NEVER };
+
 function Living({ timeZone, ...props }: Props & { timeZone: PlaceZone }) {
   const { map, baseLayers } = useMapContext();
   const [saves, setSaves] = useState<boolean | null>(null);
@@ -121,8 +125,23 @@ function Living({ timeZone, ...props }: Props & { timeZone: PlaceZone }) {
   }, []);
   useEffect(() => useLivingStore.setState({ timeZone }), [timeZone]);
   // A map that jerks gives this up before anything that tells of weather. It goes on listening, so that it may come back.
-  const [slow, setSlow] = useState(false);
-  useEffect(() => (map ? frameBudget(map).join("living-map", (level) => setSlow(level === "least")) : undefined), [map]);
+  const [slow, setSlow] = useState(() => gaveUp.moving);
+  useEffect(() => {
+    if (!map) return;
+    let first = true;
+    return frameBudget(map).join("living-map", (level) => {
+      // A new map begins anew. That is no sign that the device has become quicker.
+      if (!first || level === "least") setSlow((gaveUp.moving = level === "least"));
+      first = false;
+    });
+  }, [map]);
+  // The automatic change of theme brings a new map: only somebody's own hand on the switch forgets that it was too much.
+  useEffect(
+    () => () => {
+      if (!useMapStyleStore.getState().style.living) Object.assign(gaveUp, NEVER);
+    },
+    [],
+  );
   const [begun, setBegun] = useState(false);
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -136,10 +155,13 @@ function Living({ timeZone, ...props }: Props & { timeZone: PlaceZone }) {
   }, [map]);
   const on = begun && saves === false && !slow;
   // In 3D every picture of the loop draws the ground anew: there a map can be too slow without being moved.
-  const [stuck, setStuck] = useState(false);
+  const [stuck, setStuck] = useState(() => gaveUp.in3d);
   const terrain = useMapStyleStore((s) => s.style.terrain3d);
-  useEffect(() => (on && terrain ? watchPictures(() => setStuck(true)) : undefined), [on, terrain]);
-  useEffect(() => () => setStuck(false), [terrain]);
+  if (stuck && !terrain) setStuck(false);
+  useEffect(() => {
+    if (!terrain) gaveUp.in3d = false;
+    return on && terrain && !gaveUp.in3d ? watchPictures(() => setStuck((gaveUp.in3d = true))) : undefined;
+  }, [on, terrain]);
   const paused = slow || (stuck && terrain);
   useEffect(() => useLivingStore.setState(paused ? { slow: true, drawn: null, view: null } : { slow: false }), [paused]);
   if (!map || !on || paused) return null;
@@ -327,10 +349,10 @@ function Ground({ map, underLand, alerts, drawn, cells, radar, grays, field }: P
 
   // For the settings' lines and the key: what is really drawn, of when, and what of it is in view.
   const tried = !!now || isError;
-  const [snowAt, wetAt, greenAt, riversAt] = [snowThere ? times.snow : null, wetThere ? times.wet : null, greenThere ? times.green : null, rivers?.oldest ?? null];
+  const [snowAt, wetAt, greenAt, riversAt] = [drawnAt(snowThere, times.snow), drawnAt(wetThere, times.wet), drawnAt(greenThere, times.green), rivers?.oldest ?? null];
   useEffect(() => {
     if (!tried) return;
-    const works = !!ground?.works;
+    const works = ground?.works !== false;
     useLivingStore.setState({ drawn: { snow: works ? snowAt : null, wet: works ? wetAt : null, green: works ? greenAt : null, rivers: riversAt } });
   }, [tried, ground, snowAt, wetAt, greenAt, riversAt, time]);
   useEffect(() => {
@@ -373,9 +395,11 @@ function UnderWarnings({ alerts, land }: { alerts: readonly WeatherAlert[]; land
   return null;
 }
 
-/** Loads a picture of the whole country and hands it to the ground; none while `url` is null. True while one is drawn. */
-function usePicture(ground: GroundLayers | null, kind: PictureKind, url: string | null): boolean {
-  const [shown, setShown] = useState<GroundLayers | null>(null);
+const drawnAt = (there: boolean | undefined, time: number | null) => (there ? time : there === undefined ? undefined : null);
+/** Loads a picture of the whole country and hands it to the ground; none while `url` is null. True while one is drawn, undefined while it's on its way. */
+function usePicture(ground: GroundLayers | null, kind: PictureKind, url: string | null): boolean | undefined {
+  const [last, setLast] = useState<{ ground: GroundLayers; url: string; there: boolean } | null>(null);
+  if (!url && last) setLast(null);
   useEffect(() => {
     if (!ground || !url) return;
     const stop = new AbortController();
@@ -385,12 +409,12 @@ function usePicture(ground: GroundLayers | null, kind: PictureKind, url: string 
         if (stop.signal.aborted) return image?.close();
         if (image) {
           ground.setPicture(kind, image);
-          return setShown(ground);
+          return setLast({ ground, url, there: true });
         }
         // The one before it isn't true any more.
         if (tried === AGAIN_MS.length) {
           ground.setPicture(kind, null);
-          setShown(null);
+          setLast({ ground, url, there: false });
         }
         await new Promise((r) => setTimeout(r, AGAIN_MS[tried] ?? THEN_MS));
       }
@@ -402,5 +426,8 @@ function usePicture(ground: GroundLayers | null, kind: PictureKind, url: string 
   useEffect(() => {
     if (ground && gone) ground.setPicture(kind, null);
   }, [ground, kind, gone]);
-  return !gone && !!ground && shown === ground;
+  if (gone) return false;
+  if (!ground) return undefined;
+  const mine = last?.ground === ground ? last : null;
+  return mine?.there || (mine?.url === url ? false : undefined);
 }

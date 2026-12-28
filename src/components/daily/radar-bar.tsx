@@ -4,6 +4,7 @@ import type { PlaceZone } from "@/lib/clock";
 import { Info, Maximize2, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useT } from "@/lib/i18n/use-t";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ export function PlayButton({ loop, className, iconClass }: { loop: RadarLoop; cl
     <button
       type="button"
       onClick={loop.toggle}
-      disabled={loop.frames.length < 2}
+      disabled={!useCanDraw() || loop.frames.length < 2}
       aria-label={loop.playing ? t("Pause radar loop") : t("Play radar loop")}
       className={cn("grid shrink-0 place-items-center rounded-[var(--radius-control)] bg-ink text-surface-1 transition-opacity hover:opacity-90 disabled:opacity-40", className)}
     >
