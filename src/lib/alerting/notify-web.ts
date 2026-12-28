@@ -78,6 +78,9 @@ const about = (note: Notification) => (note.data as { tag?: string; at?: number 
 const inWorker = async (reg: ServiceWorkerRegistration | undefined, id: number) => ((await reg?.getNotifications?.()) ?? []).filter((note) => (about(note).tag ?? note.tag) === tagOf(id));
 const registration = async () => navigator.serviceWorker?.getRegistration().catch(() => undefined);
 
+/** Not in the desktop apps, unless our server wakes them: there the worker has none, and mustn't be waited for. */
+const byWorker = () => wasSwitchedOn() || !desktopBridge();
+
 /** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. False when it isn't allowed or nothing can show it. */
 export async function showWebNotification(n: AppNotification, silent = false): Promise<boolean> {
   if (webPermission() !== "granted") return false;
@@ -100,7 +103,7 @@ export async function showWebNotification(n: AppNotification, silent = false): P
     const at = Date.now();
     // One this page showed itself, before the worker was there: it isn't in the worker's list, and would stay beside the new one.
     showing.get(n.id)?.note.close();
-    const done = await showNote(reg, { title: n.title, body: n.body, silent, stay: n.kind === "warning", data: { tag: tagOf(n.id), at } }).then(() => true, () => false);
+    const done = await showNote(reg, { title: n.title, body: n.body, silent, stay: n.kind === "warning", data: { tag: tagOf(n.id), at } }, () => !shown).then(() => true, () => false);
     if (shown) for (const note of await inWorker(reg, n.id).catch(() => [])) if (about(note).at === at) note.close();
     return done;
   };
@@ -108,7 +111,7 @@ export async function showWebNotification(n: AppNotification, silent = false): P
   // page is loaded again nobody else knows of one from before. Not in the desktop apps: there a click has to bring back the
   // hidden window. (With our server waking this browser, always.)
   // One that doesn't answer in time mustn't cost the warning.
-  const asked = wasSwitchedOn() || !desktopBridge() ? show() : null;
+  const asked = byWorker() ? show() : null;
   if (asked && (await inTime(asked, false))) return true;
   try {
     const note = new Notification(n.title, options);
@@ -137,7 +140,7 @@ export async function showWebNotification(n: AppNotification, silent = false): P
 export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<boolean> {
   const mine = showing.get(id);
   // Both: the worker may have one from before the page was loaded, or that came up late.
-  const theirs = await inTime(registration().then((reg) => inWorker(reg, id)), null);
+  const theirs = byWorker() ? await inTime(registration().then((reg) => inWorker(reg, id)), null) : [];
   // Nobody can say whether it's still up.
   if (!mine && !theirs) return false;
   const up = [...(mine ? [mine] : []), ...(theirs ?? []).map((note) => ({ note, since: about(note).at ?? (note as { timestamp?: number }).timestamp ?? 0 }))];

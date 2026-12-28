@@ -256,4 +256,21 @@ describe("a service worker that's late", () => {
     expect(await within(4000, replace(7, null, Date.now() + 1))).toBe(false);
     expect(await within(250, replace(8, null, Date.now() + 1))).toBe(false);
   });
+
+  it("doesn't ring a second time when it only gets to it once the page has shown its own", async () => {
+    const d = late(true, { list: 20_000 });
+    const { showWebNotification: show } = await d.load();
+    expect(await within(4000, show(n))).toBe(true);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect([d.own(), d.screen.length, d.asked()]).toEqual([1, 0, 0]);
+  });
+
+  it("isn't asked in the desktop apps, where it has none: a warning that's over is done with", async () => {
+    const d = late(true, { registration: Infinity });
+    Object.assign(window, { stormcentralDesktop: { platform: "win32", setTrayStatus: () => {}, showWindow: () => {}, getSettings: () => {}, setSettings: () => {} } });
+    const { showWebNotification: show, replaceWebNotification: replace } = await d.load();
+    expect(await within(0, show(n))).toBe(true);
+    expect(await within(0, replace(7, null, Date.now() + 1))).toBe(true);
+    expect(d.own()).toBe(0);
+  });
 });
