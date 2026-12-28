@@ -25,7 +25,7 @@ import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../
 import { homePlace } from "../../lib/alerting/watch";
 import { BLEND_RUN_URL, parseBlendRun, unlikePlace, type Forecast } from "../../lib/api/forecast-shape";
 import { withDayChances } from "../../lib/day-chance";
-import { hasForecastData } from "../../lib/forecast-sources";
+import { hasForecastData } from "../../lib/forecast-source-ids";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";

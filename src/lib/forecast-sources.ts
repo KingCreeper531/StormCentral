@@ -4,6 +4,8 @@
  * national or AI model through Open-Meteo, or Google with the person's own key.
  */
 
+import type { ForecastSourceId } from "./forecast-source-ids";
+
 export const FORECAST_SOURCES = [
   { id: "auto", label: "Best match", short: "Open-Meteo", model: null, note: "In the 48 states, NOAA's National Blend mixed with its HRRR and GFS models and corrected by how far off they have been. Elsewhere, Open-Meteo's blend of the best national models." },
   { id: "own", label: "Storm Central (test)", short: "Storm Central", model: null, note: "Our own forecast, made from NOAA's files. Still being tested.", region: "US" },
@@ -18,9 +20,7 @@ export const FORECAST_SOURCES = [
   { id: "ukmo", label: "UK Met Office", short: "Met Office", model: "ukmo_seamless", note: "The UK Met Office's global and UK models." },
   { id: "meteofrance", label: "Météo-France", short: "Météo-France", model: "meteofrance_seamless", note: "Météo-France's ARPEGE and AROME models." },
   { id: "jma", label: "JMA (Japan)", short: "JMA", model: "jma_seamless", note: "The Japan Meteorological Agency's model." },
-] as const;
-
-export type ForecastSourceId = (typeof FORECAST_SOURCES)[number]["id"];
+] as const satisfies readonly { id: ForecastSourceId; [more: string]: unknown }[];
 
 export interface ForecastSource {
   id: ForecastSourceId;
@@ -33,18 +33,4 @@ export interface ForecastSource {
   region?: string;
 }
 
-export const DEFAULT_FORECAST_SOURCE: ForecastSourceId = "auto";
-
-export const isForecastSourceId = (v: unknown): v is ForecastSourceId => FORECAST_SOURCES.some((s) => s.id === v);
-
 export const forecastSource = (id: ForecastSourceId): ForecastSource => FORECAST_SOURCES.find((s) => s.id === id) as ForecastSource;
-
-/** Whether a forecast has temperatures for the next day (regional models return nulls outside their area). */
-export function hasForecastData(hourly: { time: number[]; temp: (number | null)[] }, nowMs: number): boolean {
-  let count = 0;
-  for (let i = 0; i < hourly.time.length; i++) {
-    const t = hourly.time[i]! * 1000;
-    if (t >= nowMs && t < nowMs + 24 * 3_600_000 && hourly.temp[i] != null) count++;
-  }
-  return count >= 12;
-}

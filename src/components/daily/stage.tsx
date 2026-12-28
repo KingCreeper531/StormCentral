@@ -29,7 +29,7 @@ import { PanelBoundary } from "../ui/panel-boundary";
 import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section-title";
 import { Doubt, UNANSWERED } from "./doubt";
-import { ForecastSource } from "./forecast-source";
+import { ForecastSource } from "./source-part";
 import { NowBlock, NowLine, QuietHero, QuietWords, RainLine, useSay } from "./now";
 import { rainAhead, RainSection } from "./rain-section";
 

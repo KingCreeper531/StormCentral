@@ -1,8 +1,8 @@
-import { getJson, HttpError, withTimeout } from "./api/http";
+import { getJson, HttpError } from "./api/http";
 import { parseBlend, unlikePlace } from "./api/forecast-shape";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
-import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
+import type { ForecastSourceId } from "./forecast-source-ids";
 import { translator, type Translator } from "./i18n/core";
 import { nwsPoint } from "./nws-point";
 import { dataFrom } from "./own-age";
@@ -11,8 +11,6 @@ import type { Blend } from "./us-mix";
 import { in48, knownIn48 } from "./us-outline";
 import { inTime } from "./in-time";
 
-/** Few people have a key of their own: this code only loads for them. */
-const googleCode = inTime(() => import("./google-weather"));
 /** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
 const nwsCode = inTime(() => import("./nws-forecast"));
 /** That code with what reads the answer: asked for ahead, so an outage of ours too finds both here. */
@@ -81,7 +79,7 @@ export function firstAnswer<T>(tries: readonly Try<T>[], signal?: AbortSignal): 
 export const standsIn = (f: Pick<Forecast, "source">): boolean => f.source === "nws" || f.source === "own" || f.source === "eccc";
 
 /** Open-Meteo, asked a second time when the first request is slow. */
-const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forecast>[] => [
+export const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forecast>[] => [
   { after: 0, run: (s) => fetchForecast(lat, lon, s, model) },
   // Not from the browser's cache: there, the same request would wait for the first one.
   { after: AGAIN_MS, run: (s) => fetchForecast(lat, lon, s, model, "no-store"), onlyIfSlow: true },
@@ -174,7 +172,7 @@ function blendRun(): Promise<number | null> {
  * the page shows what is there once: a Blend that's late never changes a forecast somebody is reading. It is still
  * waited for behind the page, for the next refresh; on a slow phone it would otherwise never arrive.
  */
-async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
+export async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
   // Where the outline has to say it and isn't here yet, the Blend is asked for all the same: nothing waits for it.
   if (in48(lat, lon) === false) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
@@ -222,6 +220,9 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
 export const fetchOwn = (lat: number, lon: number, signal: AbortSignal | undefined, other: (signal: AbortSignal) => Promise<Forecast>) =>
   firstAnswer<Forecast>([{ after: 0, run: (s) => askOwn(lat, lon, s) }, { after: OWN_WAIT_MS, run: other }], signal);
 
+/** Few people pick a source of their own: what asks those comes then. */
+const chosenCode = inTime(() => import("./forecast-chosen"));
+
 /**
  * The forecast from the chosen source. When that source can't serve this
  * place (a regional model elsewhere, a missing or rejected Google key, a
@@ -236,55 +237,14 @@ export async function loadForecast(
   signal?: AbortSignal,
   t: Translator = translator("en"),
 ): Promise<Forecast> {
-  const src = forecastSource(id);
-  const nothingHere = () => fallback(t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }));
-  const steady = () => fetchSteady(lat, lon, signal, t);
-  // The NWS standing in for Open-Meteo says so itself; that matters more than why the chosen source isn't here.
-  const fallback = async (notice: string) => {
-    const f = await steady();
-    return standsIn(f) ? f : { ...f, notice };
-  };
-
-  if (src.model) {
-    try {
-      const f = await firstAnswer(askOpenMeteo(lat, lon, src.model), withTimeout(signal, 8_000));
-      if (hasForecastData(f.hourly, trueNow())) return { ...f, source: id };
-      return nothingHere();
-    } catch (err) {
-      if (signal?.aborted) throw err;
-      // How Open-Meteo refuses a place outside the model's area.
-      if (err instanceof HttpError && err.status === 400) return nothingHere();
-      return fallback(t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.label) }));
-    }
+  if (id === "auto") {
+    const mixed = (s = signal) => fetchMixed(lat, lon, s, t);
+    return ownServes(id, lat, lon) ? fetchOwn(lat, lon, signal, mixed) : mixed();
   }
-
-  if (id === "own" || id === "auto") {
-    const mixed = () => fetchMixed(lat, lon, signal, t);
-    if (!ownServes(id, lat, lon)) return id === "own" ? { ...(await mixed()), notice: t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }) } : mixed();
-    return fetchOwn(lat, lon, signal, async (s) => {
-      const f = await fetchMixed(lat, lon, s, t);
-      return id === "auto" || standsIn(f) ? f : { ...f, notice: t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.label) }) };
-    });
-  }
-  const base = await steady();
-  if (id !== "google") return base;
-  if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
-  const google = await googleCode();
-  try {
-    if (!google) throw new Error("no connection");
-    return await google.fetchGoogleForecast(googleKey, base, withTimeout(signal, 20_000));
-  } catch (err) {
-    if (signal?.aborted) throw err;
-    return {
-      ...base,
-      notice:
-        google && err instanceof google.GoogleKeyError
-          ? err.quoted
-            ? t("Google: {message}", { message: err.message })
-            : t(err.message)
-          : t("Couldn't reach Google right now, so this is Open-Meteo's best match."),
-    };
-  }
+  const code = await chosenCode();
+  if (code) return code.loadChosen(lat, lon, id, googleKey, signal, t);
+  const f = await fetchMixed(lat, lon, signal, t);
+  return standsIn(f) ? f : { ...f, notice: t("Couldn't load the forecast source you chose right now, so this is Open-Meteo's best match.") };
 }
 
 /** A short hash, so a changed key refetches without the key itself sitting in the query cache. */

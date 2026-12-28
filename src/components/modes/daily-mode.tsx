@@ -18,7 +18,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { nwsReady } from "@/lib/forecast-load";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
-import { ForecastSource } from "../daily/forecast-source";
+import { ForecastSource } from "../daily/source-part";
 import { Doubt } from "../daily/doubt";
 import type { PanelContext } from "../daily/panels";
 import { rainAhead } from "../daily/rain-section";
