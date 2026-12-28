@@ -6,15 +6,13 @@
  * told of as what it is, a report from there.
  */
 import type { Forecast } from "../api/forecast-shape";
-import type { NowWord, Reported } from "../aviation/word";
+import type { NowWord } from "../aviation/word";
 import { isIce, isSnow, isStorm } from "../day-chance";
 import { intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
 import { measuredNow } from "./day-view";
 
 const isWet = (code: number | null | undefined): code is number => code != null && code >= 51;
 const OLDEST_MS = 3_600_000;
-/** What an airport reports is told with its age, until its next hourly report is here (as `OLDEST_AGED_MS` in lib/aviation/now). */
-export const REPORT_MS = 75 * 60_000;
 /** Everything heavy, and the word without "heavy". */
 const LESS: Record<number, number> = { 55: 53, 57: 56, 65: 63, 67: 66, 75: 73, 82: 81, 86: 85 };
 
@@ -39,15 +37,8 @@ const CLOUDS = 20;
 /** Whether an airport is worth asking: something falls by the forecast, or its sky has the clouds for it. */
 export const mayFall = (f: Forecast, now: number): boolean => fallsNow(f, now) || (f.current.cloud ?? 100) >= CLOUDS;
 
-/** The forecast with the word for now that everything on the page agrees on; `current.falls` says that it falls. `reported`: by an airport nearby, for a dry forecast. */
-export function withNowWord(f: Forecast, now: number, airport: NowWord | null | undefined, reported?: Reported | null): Forecast {
-  const named = wordFor(f, now, airport);
-  // The word of Environment Canada's own forecast is that station's: it's said whose.
-  if (!reported || now - reported.at > REPORT_MS || (named.current.falls && f.source !== "eccc") || (named === f && fallsNow(f, now))) return named;
-  return { ...named, current: { ...named.current, reported } };
-}
-
-function wordFor(f: Forecast, now: number, airport: NowWord | null | undefined): Forecast {
+/** The forecast with the word for now that everything on the page agrees on; `current.falls` says that it falls. */
+export function withNowWord(f: Forecast, now: number, airport: NowWord | null | undefined): Forecast {
   const { code, temp, cloud, time } = f.current;
   const mm = amountNow(f, now);
   if (!measuredNow(time, now)) return f;

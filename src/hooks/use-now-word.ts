@@ -16,5 +16,8 @@ export function useNowWord(f: Forecast | undefined, now: number): Forecast | und
     staleTime: 4 * 60_000,
     refetchInterval: 5 * 60_000,
   });
-  return useMemo(() => f && withNowWord(f, now, data?.word, data?.reported), [f, now, data]);
+  return useMemo(() => {
+    const named = f && withNowWord(f, now, data?.word);
+    return named && data ? data.onto(named, f, now) : named;
+  }, [f, now, data]);
 }

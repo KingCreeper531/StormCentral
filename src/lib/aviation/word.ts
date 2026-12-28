@@ -3,13 +3,16 @@ import type { StationNow } from "../canada-station";
 import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
 import type { LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
-import { REPORT_MS } from "../weather/now-word";
+import type { Forecast } from "../api/forecast-shape";
+import { fallsNow } from "../weather/now-word";
 import { precipKind } from "../weather/rain-outlook";
 import { convertDistanceKm, type UnitPrefs } from "../weather/units";
 import { describeCode } from "../weather/wmo";
 import { isIce, reportsNear, type AirportsNowResponse, type NearestReport } from "./now";
 import type { WxGroup } from "./weather";
 
+/** What an airport reports is told with its age, until its next hourly report is here (as `OLDEST_AGED_MS` in lib/aviation/now). */
+const REPORT_MS = 75 * 60_000;
 /** Thunder is heard about 10 miles away, and up to there it's time to go inside. */
 const HEARD_KM = 16.1;
 /** 33 °F: from here down rain can freeze where it lands. */
@@ -30,6 +33,8 @@ export interface Reported {
   what: string;
   /** When it was reported, epoch ms. */
   at: number;
+  /** So long it counts. */
+  until: number;
   /** An airport's town; null when it isn't known. */
   town: string | null;
   /** The name of a Canadian station that is no airport. */
@@ -40,8 +45,9 @@ export interface Reported {
 }
 
 /** "Light snow at Harrisburg airport, 6 mi away, 18 min ago." */
-const told = (r: Omit<Reported, "say">): Reported => ({
+const told = (r: Omit<Reported, "say" | "until">): Reported => ({
   ...r,
+  until: r.at + REPORT_MS,
   say({ t, units, now }) {
     const v = { what: t(r.what), town: r.town ?? "", station: r.station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(r.km, units.distance)))}\u00a0${units.distance}`, n: Math.max(1, Math.round((now - r.at) / 60_000)) };
     if (r.station) return t("{what} at {station}, {distance} away, {n} min ago.", v);
@@ -111,4 +117,16 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
   if (falls.descriptor === "TS" || hail) return nearest.km <= HEARD_KM ? { code: hail ? 96 : 95, at } : town ? { code: null, at, thunder: { town, km: nearest.km, deg: nearest.deg } } : null;
   const code = codeOf(falls);
   return code == null ? null : { code, at };
+}
+
+/**
+ * `named` (`withNowWord`), which is `f` or has its word for now, with what is reported nearby, if nothing falls by the
+ * forecast. The hour we're in, which the chart calls "Now", has a cloud then, not a sun. In a module that only comes with an answer.
+ */
+export function withReported(named: Forecast, f: Forecast, now: number, reported: Reported | null | undefined): Forecast {
+  // The word of Environment Canada's own forecast is that station's: it's said whose.
+  if (!reported || now > reported.until || (named.current.falls && f.source !== "eccc") || (named === f && fallsNow(f, now))) return named;
+  const at = f.hourly.time.findIndex((t) => t * 1000 > now);
+  const { code } = named.hourly;
+  return { ...named, current: { ...named.current, reported }, hourly: { ...named.hourly, code: (code[at] ?? 3) < 3 ? code.map((c, i) => (i === at ? 3 : c)) : code } };
 }

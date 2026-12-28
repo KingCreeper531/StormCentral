@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Forecast } from "../api/forecast-shape";
 import type { AirportNow } from "../aviation/now";
-import { nearer, nowWord, reportedNear, stationNear, stationWord } from "../aviation/word";
+import { nearer, nowWord, reportedNear, stationNear, stationWord, withReported, type NowWord, type Reported } from "../aviation/word";
 import { translator } from "../i18n/core";
 import "../i18n/all";
 import { withReading } from "./day-view";
@@ -25,7 +25,8 @@ const dry = (temp = -1, over: { cloud?: number; chance?: (i: number) => number; 
   }) as unknown as Forecast;
 /** So many miles to the east. */
 const airport = (falls: string, { minutes = 18, miles = 6, town = "Harrisburg" as string | null } = {}): AirportNow => ({ id: `K${miles}`, town, lat: PLACE.lat, lon: PLACE.lon + (miles * 1.609) / (111.195 * Math.cos((PLACE.lat * Math.PI) / 180)), at: NOW - minutes * 60_000, falls });
-const page = (f: Forecast, airports: AirportNow[], now = NOW) => withNowWord(f, now, nowWord(airports, PLACE, now, f.current.temp), reportedNear(airports, PLACE, now, f.current.temp));
+const both = (f: Forecast, now: number, word: NowWord | null, reported: Reported | null) => withReported(withNowWord(f, now, word), f, now, reported);
+const page = (f: Forecast, airports: AirportNow[], now = NOW) => both(f, now, nowWord(airports, PLACE, now, f.current.temp), reportedNear(airports, PLACE, now, f.current.temp));
 const say = (lang: "en" | "es" = "en", now = NOW) => ({ t: translator(lang), units: lang === "en" ? UNIT_PRESETS.imperial : UNIT_PRESETS.metric, now });
 const heading = (f: Forecast, airports: AirportNow[], lang: "en" | "es" = "en") => quietHeading(page(f, airports), say(lang))?.replace(/\s/g, " ");
 
@@ -55,7 +56,7 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     // The report ages while the page stands open.
     expect(quietHeading(page(dry(), [airport("-SN", { minutes: 30 })], NOW + 31 * 60_000), say("en", NOW + 31 * 60_000))).toMatch(/, 61 min ago\./);
     expect(quietHeading(page(dry(), [airport("-SN", { minutes: 30 })]), say("en", NOW))).toMatch(/, 30 min ago\./);
-    expect(quietHeading(withNowWord(dry(), NOW + 46 * 60_000, null, reportedNear([airport("-SN", { minutes: 30 })], PLACE, NOW, -1)), say("en", NOW + 46 * 60_000))).toMatch(/^Dry and/);
+    expect(quietHeading(both(dry(), NOW + 46 * 60_000, null, reportedNear([airport("-SN", { minutes: 30 })], PLACE, NOW, -1)), say("en", NOW + 46 * 60_000))).toMatch(/^Dry and/);
   });
   it("a nearer airport with nothing falling proves nothing", () => {
     expect(heading(dry(), [airport("", { miles: 3, town: "Capital City" }), airport("-SN", { miles: 9 }), airport("SN", { miles: 15 })])).toMatch(/^Light snow at Harrisburg airport, 9 mi away/);
@@ -96,7 +97,7 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
   });
   it("says the same of a Canadian station, and names one that is no airport", () => {
     const station = { what: "Light snow", code: 71, name: "Deer Lake Airport", km: 4, at: NOW - 14 * 60_000 };
-    const said = (over: Partial<typeof station> = {}, lang: "en" | "es" = "en", temp = -1) => quietHeading(withNowWord(dry(temp), NOW, null, stationNear({ ...station, ...over }, NOW, temp)), say(lang))?.replace(/\s/g, " ");
+    const said = (over: Partial<typeof station> = {}, lang: "en" | "es" = "en", temp = -1) => quietHeading(both(dry(temp), NOW, null, stationNear({ ...station, ...over }, NOW, temp)), say(lang))?.replace(/\s/g, " ");
     expect(said({}, "es")).toMatch(/^Nieve ligera en el aeropuerto de Deer Lake, a 4 km, hace 14 min\. /);
     expect(said()).toMatch(/^Light snow at Deer Lake airport, 2 mi away, 14 min ago\. /);
     expect(said({ name: "Halifax Dockyard" })).toMatch(/^Light snow at Halifax Dockyard, 2 mi away, 14 min ago\. /);
@@ -105,7 +106,7 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     expect(said({}, "en", 8)).toMatch(/^Dry and/);
     // Its own forecast stands in, which has that word and no amounts: it's said whose it is.
     const own = { ...dry(-1, { now: 71, mm: () => null as unknown as number }), source: "eccc" } as Forecast;
-    expect(quietHeading(withNowWord(own, NOW, stationWord(station), stationNear(station, NOW, -1)), say())?.replace(/\s/g, " ")).toMatch(/^Light snow at Deer Lake airport, 2 mi away/);
+    expect(quietHeading(both(own, NOW, stationWord(station), stationNear(station, NOW, -1)), say())?.replace(/\s/g, " ")).toMatch(/^Light snow at Deer Lake airport, 2 mi away/);
     // Of an airport over the border and a station the nearer one counts; and its word where the forecast is wet.
     const over = reportedNear([airport("-RA", { miles: 1 })], PLACE, NOW, 1);
     expect(nearer(over, stationNear(station, NOW, 1))?.what).toBe("Light rain");
