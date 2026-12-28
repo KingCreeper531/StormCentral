@@ -286,6 +286,7 @@ export const RADAR: Record<string, string> = {
   "middle about {time}": "el centro pasa a eso de {time}",
   "any minute": "en cualquier momento",
   "Everywhere in the warned area can be hit, not only in these places.": "La tormenta puede afectar a cualquier lugar de la zona del aviso, no solo a estos.",
+  "Blue on the map: the river it names. The water can go far beyond the line.": "En azul en el mapa: el río que nombra el aviso. El agua puede llegar mucho más allá de la línea.",
   "In the path": "En la trayectoria",
   "Max hail": "Granizo máximo",
   "Max wind": "Viento máximo",
