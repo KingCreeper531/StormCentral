@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { hrrrFrames } from "@/lib/radar/hrrr";
+import { hrrrInit } from "@/lib/radar/hrrr-when";
 import { deviceFrameBudget, framesFromScans, iemSiteId, listMinutes, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, framesTo, LEFT_MS, LOOK_AGAIN_MS, newestIsIn, nextIndexTo, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopFrames, type LoopPlace, type PlaysTo, type Speed } from "@/lib/radar/playback";
 import { useNowcast, viewOf, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
-import { useIntlTimes, useNoaaTimes, useRadarScans } from "./radar-queries";
+import { useIntlTimes, useNoaaTimes, useRadarScans, useHrrrRun } from "./radar-queries";
 import { leaving, PageMode } from "./poll-as";
 import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
@@ -85,6 +85,8 @@ export interface RadarLoop {
   missing: MosaicAreaId[];
   /** Why there's no estimate of the next hour, where one was asked for; null while there is, or it's being worked out. */
   gap: NowcastGap | null;
+  /** Why the model's hours, asked for, have no frames: its run is being looked for, or IEM has none right now. */
+  noModel: "coming" | "missing" | null;
   /** The radars on the map that the estimate leaves out: NOAA's other areas and other countries. */
   without: readonly string[];
   playing: boolean;
@@ -306,10 +308,12 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const ahead = useMemo(() => (past ? [] : extrapolated.filter((f) => f.time > lastLive)), [past, extrapolated, lastLive]);
   // The model forecast picks up where future radar ends, or will end.
   const lastAhead = ahead.at(-1)?.time ?? (estimateComing ? lastLive + NOWCAST_LEADS.at(-1)! * 60_000 : lastLive);
-  const future = useMemo(
-    () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
-    [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead],
-  );
+  const modeled = isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive > 0;
+  // On a weak line its run, too, is only looked for once a first scan is in.
+  const [asksRun, setAsksRun] = useState(false);
+  if (!asksRun && !(weak && bare)) setAsksRun(true);
+  const run = useHrrrRun(modeled && asksRun ? hrrrInit(lastLive) : null);
+  const future = useMemo(() => (modeled && run ? run.frames(lastAhead, lastLive, futureHours, run.init) : []), [modeled, run, futureHours, lastLive, lastAhead]);
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
   const [wanted, setPlaying] = useState(autoplay && !saves);
@@ -511,6 +515,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     beside,
     missing,
     gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few" || extrapolated.length) ? "failed" : gap) : null,
+    noModel: named && modeled && !future.length ? (run === null && asksRun ? "missing" : "coming") : null,
     without,
     playing: playing && !unavailable,
     newestOnly,

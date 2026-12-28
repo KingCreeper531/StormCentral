@@ -892,6 +892,7 @@ export const RADAR: Record<string, string> = {
   "Next hour": "Próxima hora",
   Later: "Después",
   "forecast, HRRR": "pronóstico, HRRR",
+  "forecast, HRRR from {time}": "pronóstico, HRRR de las {time}",
   "Show all": "Ver todo",
   "NOAA {source} mosaic, with Environment and Climate Change Canada's radars": "Mosaico {source} de la NOAA, con los radares de Environment and Climate Change Canada",
   "NOAA and Environment Canada": "NOAA y Environment Canada",
@@ -904,6 +905,9 @@ export const RADAR: Record<string, string> = {
   "Too little rain": "Muy poca lluvia",
   "Not worked out": "Sin calcular",
   "No estimate": "Sin estimación",
+  "The forecast isn't there right now": "El pronóstico no está disponible ahora",
+  "Not there right now": "No disponible ahora",
+  "Not there": "No disponible",
   "Now {time}": "Ahora {time}",
   "Triangle: rotation the radar detected at {time} (TVS). Not a warning": "Triángulo: rotación que detectó el radar a {time} (TVS). No es un aviso",
   "Triangles: rotation the radar detected from {from} to {to} (TVS). Not a warning":
