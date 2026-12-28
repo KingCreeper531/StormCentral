@@ -249,6 +249,32 @@ describe("hazardsFeed", () => {
     }
   });
 
+  it("carries Environment Canada's own sentence of what to do with a warning for the coast, beside its whole text", async () => {
+    vi.useFakeTimers({ now: NOW + 2 * 86_400_000 }); // past what other tests have loaded
+    try {
+      const at = Date.now();
+      const own = "Do not attempt to travel across flooded roads as even shallow, fast-moving water can sweep a vehicle away.";
+      // British Columbia, December 26, 2026, in orange: as its list writes it.
+      const alert_text_en = [
+        "This warning is in effect for parts of the coast due to the following hazard(s): \n- High storm surge\n- Large waves\n- Very high tides\n- Higher than normal water levels",
+        "Unsafe driving conditions due to flooded roads and/or debris, such as driftwood and rocks, is likely. Coastal erosion is likely in sensitive areas, such as tidal flats, estuaries, dunes, beaches or barrier islands.",
+        own,
+        "Please continue to monitor alerts and forecasts issued by Environment Canada. To report severe weather, send an email to BCstorm@ec.gc.ca or post reports on social media using #BCStorm.",
+      ].join("\n\n");
+      const entry = (alert_name_en: string, x: number, risk_colour_en = "orange") => ({ geometry: { type: "Polygon", coordinates: square(x, 50) }, properties: { alert_code: `x${x}`, alert_type: "warning", alert_name_en, alert_text_en, risk_colour_en, province: "BC", publication_datetime: new Date(at).toISOString(), event_end_datetime: new Date(at + 86_400_000).toISOString() } });
+      setUpstreamTransport(async () => ({ features: [entry("coastal flooding warning", -125), entry("storm surge warning", -127), entry("wind warning", -129)] }));
+      const { alerts } = await hazardsFeed.load(new URLSearchParams("sources=eccc"));
+      const of = (event: string) => alerts.find((a) => a.event === event)!;
+      for (const event of ["Coastal Flooding Warning", "Storm Surge Warning"]) {
+        expect(of(event).advice, event).toMatchObject({ level: "orange", action: "Do what officials tell you", own });
+        expect(of(event).description).toBe(alert_text_en);
+      }
+      expect(of("Wind Warning").advice).not.toHaveProperty("own");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives the very same answer until a source has something new", async () => {
     setUpstreamTransport(async () => ({ features: [] }));
     const sp = new URLSearchParams("sources=wpc,dwd");
