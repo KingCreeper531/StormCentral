@@ -87,6 +87,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     }),
   );
 
+  const [Old, setOld] = useState<React.ComponentType>();
   useLayoutEffect(restoreBootTheme, []);
   useLayoutEffect(() => window.__started?.(), []); // lib/not-started
 
@@ -104,7 +105,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
     // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
     let stop = () => {};
-    const start = setTimeout(() => void import("@/lib/open-page").then((m) => (stop = m.watchOpenPage(queryClient)), () => {}), 10_000);
+    const start = setTimeout(() => {
+      void import("@/lib/open-page").then(
+        (m) => {
+          stop = m.watchOpenPage(queryClient);
+          setOld(() => m.OldPage);
+        },
+        () => {},
+      );
+    }, 10_000);
     return () => {
       clearTimeout(start);
       stop();
@@ -220,6 +229,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ClockWatcher />
       <DesktopTraySync />
       <LocationFollower />
+      {Old && <Old />}
       {COMMUNITY_ENABLED && <ChaserBeaconWhenSharing />}
     </PersistQueryClientProvider>
   );
