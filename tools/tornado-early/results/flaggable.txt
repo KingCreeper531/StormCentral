@@ -1,0 +1,24 @@
+1743 tornadoes, 1412 lost by the join, 1457 by path 1; of the join's 212 found late
+kind                        all  lost  lost of 100        of the lost: warned 5+ min | on the screen | nothing     warned, clean   EF2+ lost (warned)
+tropical                    102    87   85 [81 to 95]       44 =  51 [36 to 57] |   23 =  26 [20 to 44] |   20 =  23 [13 to 32]     17     14 (10)
+landspout, waterspout        78    72   92 [87 to 98]        7 =  10 [5 to 14] |    7 =  10 [4 to 16] |   58 =  81 [74 to 87]      4      2 (0)
+line                        966   779   81 [77 to 85]      280 =  36 [32 to 39] |  214 =  27 [24 to 31] |  285 =  37 [33 to 41]     92     94 (39)
+far, single                 245   198   81 [75 to 87]       73 =  37 [30 to 43] |   37 =  19 [14 to 24] |   88 =  44 [37 to 53]     30     23 (13)
+short and weak, single      136   114   84 [78 to 91]       36 =  32 [24 to 39] |   38 =  33 [27 to 40] |   40 =  35 [26 to 45]     12      0 (0)
+other single                216   162   75 [69 to 81]       52 =  32 [24 to 40] |   52 =  32 [25 to 39] |   58 =  36 [30 to 43]     19     25 (12)
+all                        1743  1412   81 [78 to 84]      492 =  35 [31 to 38] |  371 =  26 [23 to 29] |  549 =  39 [36 to 43]    174    158 (74)
+
+over each other, among the lost: landspouts in a line 23 | tropical in a line 30 | lines farther than 100 km 205 | short and weak in lines 150 | lines by the text alone 185
+line by the rain alone: 781, lost  81 [78 to 86]; of the lost warned  35 [31 to 39], on the screen  29 [26 to 33]
+line by the rain or the tornado's own text: 795, lost  82 [78 to 86]; of the lost warned  35 [30 to 39], on the screen  29 [25 to 33]
+
+warned 5 minutes or more, lost by the join: what this path had at best before touchdown
+  tropical                    44  chance 0.12  rotation 10.1  STP 0.32  shear 0-6 km 25  hour by the sun 14  lead 18 min  another tornado before 61 of 100
+  landspout, waterspout        7  chance 0.06  rotation 8.6  STP 0.45  shear 0-6 km 17  hour by the sun 16  lead 11 min  another tornado before 43 of 100
+  line                       280  chance 0.15  rotation 10.5  STP 0.57  shear 0-6 km 26  hour by the sun 18  lead 15 min  another tornado before 66 of 100
+  far, single                 73  chance 0.13  rotation 8.9  STP 0.75  shear 0-6 km 27  hour by the sun 17  lead 18 min  another tornado before 58 of 100
+  short and weak, single      36  chance 0.11  rotation 9.9  STP 0.56  shear 0-6 km 25  hour by the sun 17  lead 14 min  another tornado before 61 of 100
+  other single                52  chance 0.23  rotation 11.0  STP 0.73  shear 0-6 km 26  hour by the sun 18  lead 16 min  another tornado before 60 of 100
+
+two radars: 767 tornadoes on its days, 243 with both; they disagree at  15 [9 to 18] of those; among the lost  11 [6 to 15] (19), found before  22 [12 to 30]
+  the second one sees more: 11 of the lost, 6 of the found | the nearest under 18.5 and the second over it, lost: 27 | of the lost that disagree, warned 5+: 6
