@@ -70,7 +70,8 @@ function keepShown(client: QueryClient, loc: LatLon) {
   // As new as the newest of them: a list from before that one mustn't take it away.
   const { listChanged } = own.data;
   const changed = listChanged && here.reduce((last, { sent }) => (Date.parse(sent) > Date.parse(last) ? sent : last), listChanged);
-  keepWarnings(key, knownAt(own), { ...own.data, alerts: here, ...(changed && { listChanged: changed }) });
+  // A list from after now, by a clock put right since, would never be read again.
+  keepWarnings(key, Math.min(knownAt(own), Date.now()), { ...own.data, alerts: here, ...(changed && { listChanged: changed }) });
 }
 
 export function askSooner(client: QueryClient): () => void {

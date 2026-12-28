@@ -317,3 +317,26 @@ it.each([1, 5, -5])("has the warning in every minute after a clock %d hours fast
   clearInterval(looks);
   clock.stop();
 });
+
+it.each([1, 5])("doesn't lose a nearby place's newer warning when a clock %d hours fast is put right on the way home, without a signal", async (hours) => {
+  vi.setSystemTime(NOW + hours * 3_600_000);
+  nws = (pt) => ({ ms: 200, body: pt.startsWith("35.240") ? TOR : NONE });
+  server = oursWith();
+  const clock = watchClock(() => void client.invalidateQueries());
+  const looks = setInterval(clock.look, 2000);
+  for (const place of [A, NEAR, FAR]) {
+    open(place);
+    await run(8);
+  }
+  stopSoon = askSooner(client);
+  nws = server = failing;
+  vi.setSystemTime(Date.now() - hours * 3_600_000);
+  await run(5);
+  open(A);
+  for (let min = 1; min <= 25; min++) {
+    await run(60);
+    expect([min, shown(A), reopened(A)]).toEqual([min, "Tornado Warning", "Tornado Warning"]);
+  }
+  clearInterval(looks);
+  clock.stop();
+});

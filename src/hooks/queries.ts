@@ -256,14 +256,15 @@ export function useKnownAlerts({ data, dataUpdatedAt }: OwnAnswer): KnownAlerts 
 }
 
 export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | undefined = client.getQueryState<AlertsResponse>(qk.localAlerts(loc))): KnownAlerts {
+  // None is from after now: a clock that was fast is put right, and the next answers would count as older than it.
+  const upToNow = (at: number) => Math.min(at, Date.now());
   const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
   const answers = cached.map(({ queryKey, state }): SpotAnswer => {
     const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
-    // None is from after now: a clock that was fast is put right, and the next answers would count as older than it.
-    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: Math.min(knownAt(state as OwnAnswer), Date.now()) };
+    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: upToNow(knownAt(state as OwnAnswer)) };
   });
   const last = lastAnswers.get(client);
-  return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });
+  return lastKnown(last ? [...answers, { ...last, at: upToNow(last.at) }] : answers, loc, own?.data && { ...own.data, asked: loc, at: upToNow(knownAt(own)) });
 }
 
 /** Storm-based warnings from our server's copy of the country's list, while the weather service is slow to answer for the place (./early-warnings). */
