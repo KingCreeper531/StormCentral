@@ -5,7 +5,7 @@ name: Off Electron
 on:
   push:
     branches: [desktop-shells]
-    paths-ignore: ["shell-cpp/**", "shell/test/where.mjs", ".github/workflows/off-electron-where.yml", "desktop/**", ".github/workflows/off-electron-rest.yml", ".github/workflows/off-electron-memory.yml", ".github/workflows/off-electron-cpp.yml", "tools/shell-contest/**", "**.md"]
+    paths-ignore: ["shell-cpp/**", "shell/test/where.mjs", "shell/test/refused.mjs", ".github/workflows/off-electron-refused.yml", ".github/workflows/off-electron-contest.yml", "shell/test/start.mjs", ".github/workflows/off-electron-where.yml", "desktop/**", ".github/workflows/off-electron-rest.yml", ".github/workflows/off-electron-memory.yml", ".github/workflows/off-electron-cpp.yml", "tools/shell-contest/**", "**.md"]
 permissions:
   contents: read
 concurrency:

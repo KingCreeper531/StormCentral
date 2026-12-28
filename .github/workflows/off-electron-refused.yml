@@ -1,0 +1,36 @@
+# What a page and the app hear of a notification that Windows won't show (shell/test/refused.mjs). Only on this branch.
+# It ends green whatever comes out: it's in the log after ##.
+name: Off Electron, refused
+on:
+  push:
+    branches: [desktop-shells]
+    paths: [".github/workflows/off-electron-refused.yml", "shell/test/refused.mjs"]
+permissions:
+  contents: read
+jobs:
+  refused:
+    name: ${{ matrix.app }}
+    strategy: { fail-fast: false, matrix: { app: [electron, edge, rust, cpp] } }
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        continue-on-error: true
+      - name: Try it
+        continue-on-error: true
+        run: |
+          case ${{ matrix.app }} in
+            electron)
+              curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+              powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+              node scripts/build-watcher.mjs desktop/watch.js && node shell/test/with-ours.mjs "$LOCALAPPDATA/Programs/stormcentral-desktop"
+              node shell/test/refused.mjs electron "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" --away ;;
+            edge) node shell/test/refused.mjs edge "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --edge ;;
+            rust) SKIP_MSIX=1 node scripts/shell-build.mjs --probe && node shell/test/refused.mjs rust dist/shell/StormCentral.exe --away ;;
+            cpp) SKIP_MSIX=1 node shell-cpp/build.mjs --probe && node shell/test/refused.mjs cpp dist/shell-cpp/StormCentral.exe --away ;;
+          esac
