@@ -1,0 +1,59 @@
+# The desktop app with the system's own web view (shell/), built and tried on Windows and macOS. Only on this branch; nothing is
+# published.
+name: Off Electron
+on:
+  push:
+    branches: [off-electron]
+    paths-ignore: ["shell/trial/**", ".github/workflows/off-electron-trial.yml", "**.md"]
+permissions:
+  contents: read
+concurrency:
+  group: off-electron-${{ github.sha }}
+env:
+  OLD: https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0
+jobs:
+  core:
+    name: Decisions
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: shell } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test --locked -p storm-core
+
+  windows:
+    name: Windows, ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [try, handover, watch]
+    runs-on: windows-latest
+    timeout-minutes: 100
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Unit tests
+        if: matrix.part == 'try'
+        working-directory: shell
+        run: cargo test --locked -p storm-core -p storm-install -p storm-central --features storm-central/tests
+      - name: Build it for tests
+        if: matrix.part != 'handover'
+        run: node scripts/shell-build.mjs --tests
+      - name: Try it
+        if: matrix.part == 'try'
+        run: node shell/test/shell.mjs dist/shell/StormCentral.exe
+      - name: Out of sight for an hour
+        if: matrix.part == 'watch'
+        run: node shell/test/watch.mjs dist/shell/StormCentral.exe 60
+      - name: Build the installers
+        if: matrix.part == 'handover'
+        run: |
+          mkdir -p "$RUNNER_TEMP/i"
+          for v in 0.11.0 0.12.0; do STORM_VERSION=$v node scripts/shell-build.mjs; ls -la dist/shell; cp dist/shell/StormCentral-Setup-$v.exe "$RUNNER_TEMP/i/"; done
+          # One whose app doesn't start here: some other program is in it.
+          cd shell && STORM_VERSION=0.10.9 STORM_APP='C:\Windows\System32\where.exe' cargo build --release --locked -p storm-setup && cp target/release/storm-setup.exe "$RUNNER_TEMP/i/StormCentral-Setup-0.10.9.exe"
+          curl -sfL -o "$RUNNER_TEMP/i/old.exe" "$OLD/StormCentral-Setup-0.10.0.exe"
+      - name: From the real 0.10.0 to it
+        if: matrix.part == 'handover'
+        run: cd "$RUNNER_TEMP/i" && node "$GITHUB_WORKSPACE/shell/test/handover.mjs" old.exe StormCentral-Setup-0.11.0.exe StormCentral-Setup-0.12.0.exe StormCentral-Setup-0.10.9.exe

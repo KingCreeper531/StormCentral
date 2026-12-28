@@ -83,6 +83,20 @@ impl OldApp {
         [self.dir.join("Network").join("Cookies"), self.dir.join("Cookies")].into_iter().find(|f| f.is_file())
     }
 
+    /// Takes away what the old app's browser left. Its copies of pages at once, the rest (`all`) once nobody will go back.
+    /// By name: the folder has the app's own files too (settings, places of windows, a local database, logs).
+    pub fn forget(&self, all: bool) {
+        const COPIES: [&str; 12] = ["Cache", "Code Cache", "GPUCache", "GPUPersistentCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "Service Worker", "Shared Dictionary", "blob_storage", "Crashpad", "component_crx_cache"];
+        const REST: [&str; 22] = [
+            "Local Storage", "Session Storage", "IndexedDB", "WebStorage", "Network", "Cookies", "Cookies-journal", "Trust Tokens", "Trust Tokens-journal", "DIPS", "DIPS-wal", "DIPS-shm", "SharedStorage", "Preferences", "Local State", "Network Persistent State",
+            "TransportSecurity", "Dictionaries", "declarative_performance_observer.db", "declarative_performance_observer.db-journal", "lockfile", "DevToolsActivePort",
+        ];
+        for name in COPIES.iter().chain(if all { REST.iter() } else { [].iter() }) {
+            let f = self.dir.join(name);
+            let _ = if f.is_dir() { fs::remove_dir_all(&f) } else { fs::remove_file(&f) };
+        }
+    }
+
     /// Everything one address has kept, and nothing of any other. `origin` as in "https://app.stormcentralwx.com"; `temp` is a
     /// folder of the app's own for the copy.
     pub fn storage(&self, origin: &str, temp: &Path) -> Kept<Vec<(String, String)>> {
@@ -275,6 +289,22 @@ mod tests {
         assert!(!format!("{all:?}").contains("token"));
         assert!(matches!(app.cookies("https://locked.example", &d.0), Kept::Lost(_)));
         assert_eq!(app.cookies("https://nobody.example", &d.0), Kept::Nothing);
+    }
+
+    #[test]
+    fn forgets_the_browser_and_not_the_app() {
+        let d = Dir::new();
+        let app = old(&d);
+        fs::create_dir_all(app.dir.join("Cache")).unwrap();
+        for f in ["settings.json", "window-state.json", "popout-p1.json", "stormcentral.db", "Preferences"] {
+            fs::write(app.dir.join(f), "x").unwrap();
+        }
+        app.forget(false);
+        assert!(!app.dir.join("Cache").exists() && app.is_there());
+        app.forget(true);
+        let mut left: Vec<_> = fs::read_dir(&app.dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+        left.sort();
+        assert_eq!(left, ["popout-p1.json", "settings.json", "stormcentral.db", "window-state.json"]);
     }
 
     #[test]

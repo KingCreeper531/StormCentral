@@ -7,4 +7,5 @@ pub mod pages;
 pub mod places;
 pub mod releases;
 pub mod settings;
+pub mod swap;
 pub mod tray;

@@ -10,8 +10,14 @@ repository.workspace = true
 [dependencies]
 base64 = "0.22"
 rusty-leveldb = { version = "4.0.2", default-features = false, features = ["fs"] }
-rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 url = "2"
+
+# A Mac has SQLite itself.
+[target.'cfg(target_os = "macos")'.dependencies]
+rusqlite = "0.37"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+rusqlite = { version = "0.37", features = ["bundled"] }

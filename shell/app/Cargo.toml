@@ -1,0 +1,53 @@
+[package]
+name = "storm-central"
+description = "Storm Central's window on Windows and macOS, with the system's own web view."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "StormCentral"
+path = "src/main.rs"
+
+[features]
+# Lets a test talk to the page (system/tests.rs). Never in what people get.
+tests = []
+
+[dependencies]
+storm-core = { path = "../core" }
+getrandom = "0.3"
+interprocess = "2"
+png = "0.18"
+serde_json = "1"
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+tray-icon = { version = "0.29", default-features = false }
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+wry = { version = "0.58.2", features = ["devtools"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Storage_Packaging_Appx", "Win32_System_Com", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+storm-install = { path = "../install" }
+windows-registry = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-core-location = "0.3"
+objc2-foundation = "0.3"
+objc2-service-management = "0.3"
+objc2-user-notifications = "0.3"
+objc2-web-kit = "0.3"
+
+# Linux people have the Electron app (ARCHITECTURE.md says why). This one runs there for whoever works on it.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+tao = { version = "0.38", default-features = false, features = ["rwh_06", "x11"] }
+tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
+webkit2gtk = "3"
+
+[build-dependencies]
+winresource = "0.1"

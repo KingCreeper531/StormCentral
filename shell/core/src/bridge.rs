@@ -48,6 +48,9 @@ pub enum Ask {
     OpenOutside(Option<OutsideRequest>),
     Notify(Note),
     CloseNote(u64),
+    /// The page's clocks still run: said every half minute, also while nobody sees the window.
+    Alive,
+    Print,
     /// Where this computer is, for a Mac's web view, which can't ask the system itself.
     Place,
     /// What the old app kept is in the page's storage now: how many entries, and which there was no room for.
@@ -96,11 +99,35 @@ pub fn hear(message: &str, from: &str, token: &str, home: &Home) -> Result<(u64,
         "outside" => Ask::OpenOutside(address::outside_request(w)),
         "notify" => Ask::Notify(Note { id: raw.id, title: cut(&w["title"], 200), body: cut(&w["body"], 1000), tag: cut(&w["tag"], 64), silent: w["silent"] == true, stays: w["stays"] == true }),
         "closeNote" => Ask::CloseNote(w.as_u64().ok_or(wrong("Invalid notification"))?),
+        "alive" => Ask::Alive,
+        "print" => Ask::Print,
         "place" => Ask::Place,
         "moved" => Ask::Moved { n: w["n"].as_i64().unwrap_or(0), lost: w["lost"].as_array().map(|l| l.iter().map(|k| cut(k, 80)).take(100).collect()).unwrap_or_default() },
         _ => return Err(wrong("Unknown")),
     };
     Ok((raw.id, ask))
+}
+
+/// pane.js, for a pop-out: no way into the shell but closing its own window and coming to the front.
+pub fn pane_script(token: &str) -> String {
+    include_str!("pane.js").replace("$TOKEN", &serde_json::to_string(token).unwrap_or_default())
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum PaneAsk {
+    Close,
+    Front,
+}
+
+pub fn hear_pane(message: &str, from: &str, token: &str, home: &Home) -> Option<PaneAsk> {
+    if !home.has(from) || message.len() > 200 {
+        return None;
+    }
+    match message.strip_prefix(token)? {
+        " close" => Some(PaneAsk::Close),
+        " front" => Some(PaneAsk::Front),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -138,6 +165,15 @@ mod tests {
         assert_eq!(ask("run", json!("calc.exe")), Err(Refused::Wrong(7, "Unknown")));
         let Ok(Ask::Notify(n)) = ask("notify", json!({"title":"T\u{0}".repeat(300),"body":"a\nb","tag":"stormcentral-5","stays":true})) else { panic!() };
         assert_eq!((n.title.len(), n.body.as_str(), n.silent, n.stays), (200, "a\nb", false, true));
+    }
+
+    #[test]
+    fn a_popout_can_close_and_come_forward_and_nothing_else() {
+        assert_eq!(hear_pane("t close", APP, "t", &home()), Some(PaneAsk::Close));
+        assert_eq!(hear_pane("t front", APP, "t", &home()), Some(PaneAsk::Front));
+        for (m, from) in [("t close", "https://evil.example/"), ("x close", APP), ("t quit", APP), (&say("show", json!(null)) as &str, APP)] {
+            assert_eq!(hear_pane(m, from, "t", &home()), None, "{m}");
+        }
     }
 
     #[test]

@@ -93,6 +93,13 @@
     }) });
   }
 
+  // window.print() does nothing in a Mac's web view (system/macos.rs prints).
+  if ($PLATFORM === "darwin") window.print = () => { send("print"); };
+
+  // So that the shell notices a page whose clocks stand still: it would warn nobody.
+  send("alive");
+  setInterval(() => send("alive"), 30000);
+
   // What came from the old app is in the storage (moving.rs, just before this).
   if (window.__stormMoved) send("moved", window.__stormMoved);
   if ($TESTS) define(window, "__stormTests", { notes });
