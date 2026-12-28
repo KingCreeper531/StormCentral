@@ -233,6 +233,7 @@ export function StormCellDetail({
   onClose,
   hideTitle = false,
   className,
+  more,
 }: {
   cell: StormCell;
   /** It was opened as a rotation, and the newest scan no longer shows one. */
@@ -244,6 +245,8 @@ export function StormCellDetail({
   cells?: readonly StormCell[];
   /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
   warned: Warned;
+  /** What else can be done with this storm (seeing it in 3D), under its numbers. */
+  more?: React.ReactNode;
   /** The official warnings at the storm's own place (lib/storm-course `atStorm`): whether it may calm about the rotation. */
   at: AtStorm;
   /** Where it stands in the sky (lib/where-to-look). */
@@ -325,6 +328,7 @@ export function StormCellDetail({
         {/* A word, not a depth: "1.77 in" would read as the rain that falls here. */}
         <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && (tooFar ? t("Too far from the radar to tell.") : `VIL ${Math.round(c.vil)}\u00a0kg/m²`)}>{c.vil == null ? "—" : tooFar ? t("Not known") : t(waterWord(c.vil))}</Fact>
       </dl>
+      {more}
       <p className="label">{t("Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.")}</p>
     </div>
   );

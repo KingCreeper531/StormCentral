@@ -14,6 +14,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
+import { closeStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
@@ -61,7 +62,9 @@ function Page(props: React.ComponentProps<"div">) {
 /** The loop's keys: Space plays and pauses, the arrows step. */
 function LoopKeys() {
   const { loop } = useLoop();
-  useHotkeys({
+  // A storm in 3D is one scan: the loop waits.
+  const still = useStorm3d(standsAlone);
+  useHotkeys(still ? {} : {
     " ": (e) => {
       e.preventDefault();
       loop.toggle();
@@ -174,6 +177,13 @@ export function SevereMode() {
   const hidden = desktop && !panelOpen;
   const large = useMediaQuery(VERY_LARGE);
   const hasFloat = floating && !!active;
+  // A phone's sheet makes room for the storm in 3D.
+  const on3d = useStorm3d((s) => s.cell?.id);
+  const [had3d, setHad3d] = useState(on3d);
+  if (had3d !== on3d) {
+    setHad3d(on3d);
+    if (on3d && !desktop) setDetent("peek");
+  }
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
   const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
@@ -269,6 +279,7 @@ export function SevereMode() {
       else if (tools.key) tools.setKey(false);
       else if (tools.archive) tools.setArchive(false);
       else if (tools.measuring || tools.drawing) return;
+      else if (on3d) closeStorm3d();
       else clearSelection();
     },
   });
@@ -468,10 +479,12 @@ export function SevereMode() {
         </div>
 
         {desktop && !short ? (
-          <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
+          <div data-time-bar className="relative z-20 shrink-0">
+            <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
+          </div>
         ) : (
           // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).
-          <div ref={barRef} inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
+          <div ref={barRef} data-time-bar inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
             <PhoneTimeBar {...bar} more={barMore} onMore={onMore} row={desktop} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
           </div>
         )}

@@ -392,6 +392,8 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     },
     read: readMessages,
     skipDamaged: () => void damaged++,
+    /** Each turn of the antenna by the scan pattern: its angle, and in how many records (or real-time chunks) it comes. */
+    turns: () => cuts.map((c, i) => ({ angle: c.angle, pieces: scans[i]?.fine ? 6 : 3 })),
     /**
      * Whether a record that holds only these elevation numbers' radials (`elevationsIn`) needn't be read. Radials are
      * matched on the scan pattern's angle for their cut, so this knows without looking at them.
@@ -446,6 +448,24 @@ export function elevationsIn(rec: Uint8Array): number[] | null {
     p += bytes;
   }
   return [...found];
+}
+
+/** Which turn a record's radials belong to (its elevation number) and which way the first and the last of them look; null without any, or when they're of two turns. */
+export function wayOf(rec: Uint8Array): { turn: number; from: number; till: number } | null {
+  const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
+  let [turn, from, till] = [0, 0, 0];
+  for (let p = 0; p + CTM + 16 + 32 <= rec.length; ) {
+    const { type, bytes } = messageAt(dv, p);
+    if (type === 31) {
+      const o = p + CTM + 16;
+      const here = dv.getUint8(o + 22);
+      till = dv.getFloat32(o + 12);
+      if (!turn) [turn, from] = [here, till];
+      else if (turn !== here) return null;
+    }
+    p += bytes;
+  }
+  return turn ? { turn, from, till } : null;
 }
 
 /** The message at `p`: its type (0 for an empty frame) and how far it is to the next. */

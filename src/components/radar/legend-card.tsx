@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { isStriped } from "@/lib/radar/frames";
 import { useOwnMap } from "@/store/own-map-store";
+import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { EstimateArrowIcon, TvsIcon } from "../map/layers/mark-icons";
 import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -28,8 +29,7 @@ import { calmSigns } from "@/lib/radar/calm";
 import { SignsInKey } from "../map/layers/signs";
 import { PlaceCreditsButton } from "./place-credits";
 import { useLoop } from "./loop-context";
-import { ownMapCaption } from "./own-map";
-import { OwnMapNote } from "./own-map-parts";
+import { OwnMapCaption, OwnMapNote } from "./own-map-parts";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
@@ -175,10 +175,10 @@ export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop,
 function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZone): string {
   const t = useT();
   const { loop } = useLoop();
-  const own = useOwnMap();
   const f = loop.frames[loop.index];
-  const ours = ownMapCaption(own, now, t);
-  if (ours) return ours;
+  // A storm in 3D is one radar's, and hides the flat map.
+  const storm = useStorm3d((s) => standsAlone(s) && s.says);
+  if (storm) return storm;
   const from = radarSource(product, loop, t);
   if (!f) return from;
   if (f.nowcast) return t(isStriped(f) ? "Our estimate, {when}. Striped: unknown" : "Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
@@ -188,11 +188,13 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
 
 function Caption({ data }: { data: RadarData }) {
   const text = useCaption(data.product, data.now, data.timeZone);
+  const storm = useStorm3d(standsAlone);
+  const own = useOwnMap((s) => s.state === "shown" && s.times.length > 0) && !storm;
   return (
     // Always two lines high (of 1.3 em): a scan's words take two and an estimate's one, and a card that grew and shrank with every round
     // of the loop would move the map under it.
-    <span className="flex min-h-[2.6em] min-w-0 flex-[1_1_10em] items-center tabular" title={text}>
-      <span className="line-clamp-2">{text}</span>
+    <span className="flex min-h-[2.6em] min-w-0 flex-[1_1_10em] items-center tabular" title={own ? undefined : text}>
+      <span className="line-clamp-2">{own ? <OwnMapCaption now={data.now} /> : text}</span>
     </span>
   );
 }

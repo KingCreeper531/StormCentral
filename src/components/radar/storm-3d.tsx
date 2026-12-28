@@ -1,0 +1,477 @@
+"use client";
+
+/**
+ * One storm's radar volume in the map's own space, at its true height, for whoever pressed "See it in 3D over the map"
+ * (see-in-3d.tsx): the map's part and the card that says what's seen. Both come in this file only then.
+ */
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { CircleAlert, Info, X } from "lucide-react";
+import type { PlaceZone } from "@/lib/clock";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useFormat } from "@/hooks/use-format";
+import { useCanRecolor, useSafeColors } from "@/hooks/use-safe-colors";
+import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "@/lib/geo";
+import { useT } from "@/lib/i18n/use-t";
+import { placeInSentence } from "@/lib/opening";
+import { skyFor } from "@/lib/map/sky";
+import { MAX_PITCH, TERRAIN_SOURCE } from "@/lib/map/style";
+import { stormScanOffThread } from "@/lib/pro/isosurface-client";
+import { finishedInPieces, volumeName, type Level2Volume } from "@/lib/pro/nexrad/aws";
+import { decodeVolume } from "@/lib/pro/nexrad/client";
+import type { Toward } from "@/lib/pro/nexrad/sector";
+import { DECODED_SCALES } from "@/lib/pro/scales";
+import { slowConnection } from "@/lib/connection";
+import { mercator } from "@/lib/pro/volume-over-map";
+import type { Map as MlMap } from "maplibre-gl";
+import { legendOf } from "@/lib/radar/safe-colors";
+import { radarSite, radarTown } from "@/lib/radar/site-utils";
+import { cn } from "@/lib/utils";
+import { atSide } from "@/lib/weather/say-time";
+import { clockIn } from "@/lib/weather/view";
+import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
+import { Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
+import { endsBy, inPicture, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { useLoop } from "./loop-context";
+import type { OpeningModel } from "@/hooks/use-opening";
+import type { RadarData } from "./use-radar-data";
+import type { RadarLoop } from "@/hooks/use-radar-loop";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
+import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { Button, IconButton } from "../ui/button";
+import { Segmented } from "../ui/segmented";
+
+/** How far around the storm's middle the scan is shown. */
+const RADIUS_KM = 30;
+/** Weaker echo than this is left out. */
+const LEAST_DBZ = 20;
+/** So many cells along each side of the block the storm is drawn from: 470 and 310 meters each. A radar's own are 250 by about 500 meters. */
+const ACROSS = { phone: 128, computer: 192 };
+/** From outside and low, as one sees a storm over the land: all of it, with its top and its edges, and the sky around it. */
+const PITCH = 76;
+/** So much of the map's width what's shown of the storm takes at first. A phone's is narrow: more, or it would be a stripe. */
+const WIDTH = { wide: 0.72, narrow: 0.95 };
+const HIGHEST_PITCH = 82;
+/** From this height over the ground on it's worth a word how high the lowest beam passes. */
+const BLIND_KM = 0.6;
+/** Someone this near looks at it from where they are. */
+const FROM_HERE_KM = 90;
+const LAYER = "storm-3d";
+
+/** Of a live scan only the pieces looking this way are loaded (lib/pro/nexrad/sector.ts); in 72 tries on six radars that saved 46 to 71%, 60% in the mean, and the storm was the same. */
+const LIVE_SHARE = 0.5;
+const cost = (v: Level2Volume) => (v.bytes / 1e6) * ("urls" in v.files ? LIVE_SHARE : 1);
+
+/** Which way the storm is from its radar, and how wide what's shown of it is from there. */
+function toward(radar: LatLon | undefined, storm: LatLon): Toward {
+  const km = radar ? haversineKm(radar, storm) : 0;
+  return { az: radar ? bearingDeg(radar, storm) : 0, half: km > RADIUS_KM * 1.05 ? (Math.asin(RADIUS_KM / km) * 180) / Math.PI + 2 : 180 };
+}
+
+const WARNINGS_FIRST_MS = 10_000;
+/** While warnings are being asked for, this much bigger download waits; not for ever, should they not come. */
+async function afterWarnings(client: QueryClient) {
+  for (const until = Date.now() + WARNINGS_FIRST_MS; client.isFetching({ queryKey: ["alerts"] }) && Date.now() < until; ) await new Promise((r) => setTimeout(r, 200));
+}
+
+
+/** The ground's height at a place, km over the sea, from one of the pictures 3D terrain is made of. */
+async function groundUnder({ lat, lon }: LatLon): Promise<number> {
+  const at = mercator({ lat, lon });
+  const n = 2 ** GROUND_ZOOM;
+  const [x, y] = [at.x * n, at.y * n];
+  const r = await fetch(TERRAIN_SOURCE.tiles[0]!.replace("{z}", String(GROUND_ZOOM)).replace("{x}", String(Math.floor(x))).replace("{y}", String(Math.floor(y))));
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const picture = await createImageBitmap(await r.blob());
+  const c = new OffscreenCanvas(1, 1).getContext("2d")!;
+  c.drawImage(picture, -Math.floor((x % 1) * picture.width), -Math.floor((y % 1) * picture.height));
+  const [red, green, blue] = c.getImageData(0, 0, 1, 1).data;
+  return Math.max(0, red! * 256 + green! + blue! / 256 - 32768) / 1000;
+}
+const GROUND_ZOOM = 9;
+
+/** The warnings' outlines once more, over the storm: it never covers an official warning. */
+const OVER = "-over-storm";
+function warningsOver(map: MlMap) {
+  for (const l of map.getStyle().layers)
+    if (l.type === "line" && l.source === WARNINGS && !l.id.endsWith(OVER) && !map.getLayer(l.id + OVER) && map.getLayer(LAYER)) map.addLayer({ ...l, id: l.id + OVER }, SLOTS.tracks);
+}
+function withoutWarningsOver(map: MlMap) {
+  for (const l of map.getStyle().layers) if (l.id.endsWith(OVER)) map.removeLayer(l.id);
+}
+
+/** About how far a name of so many letters reaches from its middle, in pixels: what it hides under may be a little more. */
+const reach = (name: string) => ({ wide: 6 + name.length * 3.6, tall: 11 });
+const NAMES_MS = 1_500;
+/** At rest a name that the storm would cut through is gone as a whole. `gone`: which ones were before. Gives back which are now. */
+function hideNames(map: MlMap, layers: readonly string[], storm: Storm3dLayer, gone: string): string {
+  const hides = storm.hides();
+  const behind = new Set<string>();
+  if (hides)
+    for (const f of map.queryRenderedFeatures({ layers: [...layers] })) {
+      const name: unknown = f.properties.name;
+      if (f.geometry.type !== "Point" || typeof name !== "string") continue;
+      const { x, y } = map.project(f.geometry.coordinates as [number, number]);
+      const { wide, tall } = reach(name);
+      if (hides([x - wide, y - tall, x + wide, y + tall])) behind.add(name);
+    }
+  const now = JSON.stringify([...behind].sort());
+  if (now !== gone) for (const id of layers) for (const what of ["text-opacity", "icon-opacity"] as const) map.setPaintProperty(id, what, behind.size ? ["case", ["in", ["get", "name"], ["literal", [...behind]]], 0, 1] : undefined);
+  return now;
+}
+
+/** "#141b29" in parts of 1. */
+const colorOf = (hex: unknown) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16) / 255) as [number, number, number];
+
+const touch = () => window.matchMedia("(pointer: coarse)").matches;
+
+const toNewest = (loop: RadarLoop) => loop.setIndex(Math.max(0, loop.liveCount - 1));
+
+export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data: RadarData; opening: OpeningModel | null }) {
+  const lead = opening?.opening.warning;
+  const now: Around = { place: data.loc, red: lead?.level === "red" ? lead.alert.id : null, archived: data.archived };
+  const { timeZone } = data;
+  const t = useT();
+  const { place } = now;
+  const client = useQueryClient();
+  const { map, dark, basemap } = useMapContext();
+  const safe = useSafeColors();
+  const wanted = useStorm3d((s) => s.wanted);
+  const broken = useStorm3d((s) => s.broken);
+  const list = useQuery({ queryKey: ["storm-3d-list", cell.icao], queryFn: ({ signal }) => finishedInPieces(cell.icao, 30, signal), refetchInterval: 120_000, staleTime: 60_000, retry: 1 });
+  const newest = list.data?.at(-1) ?? null;
+  // The first one there is stays until a newer one is asked for: each is many megabytes. A phone, and a connection that costs, ask before the first too.
+  useEffect(() => {
+    if (newest && wanted == null && !touch() && !slowConnection()) useStorm3d.setState({ wanted: newest.time });
+  }, [newest, wanted]);
+  const file = list.data?.find((v) => v.time === wanted) ?? null;
+  const name = file && volumeName(file.files);
+  const scan = useQuery({
+    queryKey: ["storm-3d", name, cell.lat, cell.lon, safe],
+    queryFn: async () => {
+      await afterWarnings(client);
+      const { sweeps } = await decodeVolume(file!.files, "REF", undefined, toward(radarSite(cell.icao), cell));
+      const scale = safe ? { ...DECODED_SCALES.ref, stops: [...legendOf("reflectivity", "safe")] } : DECODED_SCALES.ref;
+      return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, across: touch() ? ACROSS.phone : ACROSS.computer });
+    },
+    enabled: !!file,
+    staleTime: Infinity,
+    gcTime: 30_000,
+    retry: 1,
+  });
+  const storm = scan.data;
+  // Something came up that ends it (storm-3d-rules).
+  const [opened] = useState(now);
+  const leaves = useRef(false);
+  const atOnce = useRef(false);
+  const end = endsBy(opened, now);
+  useEffect(() => {
+    leaves.current = end === "place";
+    atOnce.current = end === "warning";
+    if (end) closeStorm3d();
+  }, [end]);
+  // The loop waits at the newest scan, and goes on from there.
+  const { loop } = useLoop();
+  const alone = useStorm3d(standsAlone);
+  const bar = useRef(loop);
+  useEffect(() => void (bar.current = loop));
+  const played = useRef(false);
+  useEffect(() => {
+    if (!alone) return;
+    played.current = bar.current.playing;
+    return () => {
+      toNewest(bar.current);
+      if (played.current) bar.current.play();
+    };
+  }, [alone]);
+  useEffect(() => {
+    if (alone) toNewest(bar.current);
+  }, [alone, loop.liveCount]);
+  // The ground under the storm; the radar's own until that's known, and where it can't be.
+  const canRead = useCanRecolor();
+  const groundKm = useQuery({ queryKey: ["storm-3d-ground", cell.lat, cell.lon], queryFn: () => groundUnder(cell), enabled: canRead, staleTime: Infinity, retry: 1 }).data ?? null;
+  const groundNow = useRef(groundKm);
+  const filled = useStorm3d((s) => s.filled);
+  const layer = useRef<Storm3dLayer | null>(null);
+
+  // The map tilts for as long as the storm stands there, by the same rule as for all that stands on it (map/basemap-style).
+  useEffect(() => {
+    if (!map) return;
+    useStorm3d.setState({ map });
+    return () => useStorm3d.setState({ map: undefined });
+  }, [map]);
+  const in3d = useStorm3d((s) => s.map === map);
+
+  useEffect(() => {
+    if (!map || !in3d || !mapAlive(map)) return;
+    const now = { pitch: map.getPitch(), bearing: map.getBearing(), center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding() };
+    const before = (useStorm3d.getState().before as typeof now | undefined) ?? now;
+    useStorm3d.setState({ before });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // From the person's place towards the storm, or from the southeast. The map's middle is a little on this side of it.
+    const near = haversineKm(place, cell) <= FROM_HERE_KM && haversineKm(place, cell) > 2;
+    const bearing = near ? bearingDeg(place, cell) : -30;
+    const highest = map.getMaxPitch();
+    map.setMaxPitch(HIGHEST_PITCH);
+    // Tilted this far, one sees past the last of the ground there is: that's the sky's own lowest color, and not a stripe.
+    const canvas = map.getCanvas();
+    canvas.style.background = String(skyFor(dark)["horizon-color"]);
+    // On a wide screen the card lies over the foot of the map: the land under the storm stays above it.
+    const { clientHeight: tall, clientWidth: wide } = map.getContainer();
+    const middle = destination(cell, (bearing + 180) % 360, 6);
+    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: Math.log2((WIDTH[wide < 700 ? "narrow" : "wide"] * wide) / (2 * RADIUS_KM * 1000 * mercator(cell).perM * 512)), padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, wide < 700 ? tall * 0.3 : 0), bottom: Math.max(before.padding.bottom ?? 0, wide < 700 ? 0 : tall * 0.28) }, duration: reduced ? 0 : 1500 });
+    return () => {
+      canvas.style.background = "";
+      if (!mapAlive(map)) return void (useStorm3d.getState().cell || useStorm3d.setState({ before: undefined }));
+      map.setMaxPitch(Math.max(MAX_PITCH, highest));
+      // Another look of the map, or another storm: it's still open.
+      if (useStorm3d.getState().cell) return;
+      useStorm3d.setState({ before: undefined });
+      // The map is on its way to the other place already.
+      if (leaves.current) return void map.setPadding(before.padding);
+      // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that. Under a red
+      // warning at once: its bar moves the map's edges a moment later, and the way back would end there, far from the place.
+      setTimeout(() => {
+        if (mapAlive(map)) map.easeTo({ ...viewBack(before, map.dragRotate.isEnabled()), duration: reduced || atOnce.current ? 0 : 700 });
+      }, 60);
+    };
+    // The place as it was when the storm was opened: a GPS fix shouldn't turn the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, in3d, cell, dark]);
+
+  useEffect(() => {
+    if (!map || !storm || !mapAlive(map)) return;
+    const over = () => warningsOver(map);
+    const signs = map.getLayersOrder().filter((id, i, all) => i > all.indexOf(SLOTS.warnings) && map.getLayer(id)?.type === "symbol");
+    const names = signs.filter((id) => basemap.has(id));
+    let gone = "[]";
+    let looked = 0;
+    // Not on "idle": a map with something moving on it is hardly ever that.
+    const look = () => {
+      if (map.isMoving() || performance.now() - looked < NAMES_MS || !layer.current) return;
+      looked = performance.now();
+      gone = hideNames(map, names, layer.current, gone);
+    };
+    const made = new Storm3dLayer(storm, storm.groundKm * 1000, colorOf(skyFor(dark)["horizon-color"]), colorOf(skyFor(dark)["sky-color"]), LAYER);
+    made.setFilled(useStorm3d.getState().filled);
+    if (groundNow.current != null) made.setGround(groundNow.current * 1000);
+    try {
+      map.addLayer(made, map.getLayer(SLOTS.tracks) ? SLOTS.tracks : undefined);
+      if (signs[0]) map.addLayer(made.under, signs[0]);
+      layer.current = made;
+      warningsOver(map);
+      map.on("idle", over);
+      map.on("render", look);
+    } catch {
+      // Graphics that can't: the flat map stays, and the card says so.
+      useStorm3d.setState({ broken: true });
+    }
+    return () => {
+      layer.current = null;
+      map.off("idle", over);
+      map.off("render", look);
+      if (mapAlive(map)) {
+        withoutWarningsOver(map);
+        for (const id of names) for (const what of ["text-opacity", "icon-opacity"] as const) if (gone !== "[]" && map.getLayer(id)) map.setPaintProperty(id, what, undefined);
+      }
+      for (const id of [UNDER_NAMES, LAYER]) if (mapAlive(map) && map.getLayer(id)) map.removeLayer(id);
+    };
+  }, [map, storm, dark, basemap]);
+  useEffect(() => layer.current?.setFilled(filled), [filled]);
+  const inView = useStorm3d((s) => s.inView);
+  useEffect(() => layer.current?.setShown(inView), [inView, storm, map, dark]);
+  useEffect(() => {
+    groundNow.current = groundKm;
+    if (groundKm != null) layer.current?.setGround(groundKm * 1000);
+  }, [groundKm]);
+
+  useEffect(() => {
+    if (!map || !mapAlive(map)) return;
+    const look = () => {
+      const inView = inPicture(map, cell);
+      if (useStorm3d.getState().inView !== inView) useStorm3d.setState({ inView });
+    };
+    look();
+    map.on("move", look);
+    return () => {
+      map.off("move", look);
+    };
+  }, [map, cell]);
+
+  const state = useMemo<Storm3dState>(() => {
+    if (broken) return { is: "failed" };
+    if (scan.data && file) {
+      const ground = groundKm ?? scan.data.groundKm;
+      return { is: "shown", time: file.time, heightKm: scan.data.top.km - ground, heavyKm: scan.data.heavyKm == null ? null : scan.data.heavyKm - ground, more: scan.data.top.more, awayKm: scan.data.awayKm, blindKm: scan.data.lowestKm + scan.data.groundKm - ground, newer: newest && newest.time > file.time ? newest.time : null };
+    }
+    if (list.isError || scan.isError) return { is: "failed" };
+    if (list.isLoading) return { is: "looking" };
+    if (!newest) return { is: "none" };
+    const about = { mb: cost(file ?? newest), time: (file ?? newest).time };
+    return { is: scan.data === null ? "empty" : file ? "loading" : "asking", ...about };
+  }, [broken, groundKm, scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
+  const says = state.is === "shown" ? t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: cell.icao }), time: clockIn(timeZone, state.time, t.locale) }) : "";
+  useEffect(() => useStorm3d.setState({ state, says }), [state, says]);
+  // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
+  useEffect(() => () => useStorm3d.setState({ state: { is: "looking" } }), []);
+  const [notes] = useState(() => document.querySelector("[data-map-notes]"));
+  // The offer of other colours stands right over the notes: on a small map there isn't room for both.
+  useEffect(() => {
+    const offer = document.querySelector("[data-map-notes]")?.previousElementSibling;
+    offer?.toggleAttribute("hidden", true);
+    return () => void offer?.toggleAttribute("hidden", false);
+  }, []);
+  const [top] = useState(() => notes?.closest<HTMLElement>(".isolate") ?? null);
+  const brief = (map?.getContainer().clientWidth ?? 0) < 700;
+  const card = <Storm3dCard now={data.now} timeZone={timeZone} brief={brief} place={data.loc} />;
+  return (
+    <>
+      {alone && <StormTime timeZone={timeZone} />}
+      {notes && !brief && createPortal(card, notes)}
+      {top &&
+        brief &&
+        createPortal(
+          // A phone's sheet can reach over the foot of the map: at its top, under the warnings' bar, the way out is always free.
+          <div {...MAP_OVERLAY} data-chrome className="on-frame map-cards absolute top-[calc(var(--slab-h,0px)+10px)] left-[10px] z-[33] max-w-[calc(100%-20px)] [&>.overlay]:rounded-[9px]">
+            {card}
+          </div>,
+          top,
+        )}
+    </>
+  );
+}
+
+/**
+ * One line and one button over the map; what's seen in words, how to read it and what it can't show are behind the line
+ * (open from the start where there's room). Before that, what it will cost to load.
+ */
+function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: PlaceZone; /** A phone's map is small. */ brief: boolean; place: LatLon & { name: string } }) {
+  const t = useT();
+  const { cell, state: s, filled, inView } = useStorm3d();
+  const [open, setOpen] = useState(!brief);
+  const box = useRef<HTMLElement>(null);
+  const load = (time: number) => useStorm3d.setState({ wanted: time });
+  if (!cell) return null;
+  const shown = s.is === "shown";
+  const time = "time" in s ? clockIn(timeZone, s.time, t.locale) : "";
+  const line = s.is === "looking"
+      ? t("Looking for the radar's newest full scan")
+      : s.is === "none"
+        ? t("{radar} has no full scan from the last half hour.", { radar: radarTown(cell.icao) })
+        : s.is === "failed"
+          ? t("The 3D storm couldn't be loaded.")
+          : s.is === "asking"
+            ? t("The radar's full scan from {time}", { time })
+            : s.is === "loading"
+              ? t("Loading the full scan from {time}, {n} MB", { time, n: Math.max(1, Math.round(s.mb)) })
+              : s.is === "empty"
+                ? t("The scan from {time} has no storm here anymore.", { time })
+                : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : brief ? "3D, {time}, {n} min ago" : "Only this storm: scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
+  return (
+    <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-[min(0.75rem,12px)] py-[min(0.5rem,8px)] text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
+      <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !(brief && shown) && "flex-wrap")}>
+        {shown ? (
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 min-w-0 flex-[1_1_9em] items-center gap-1.5 text-left font-semibold text-ink pointer-coarse:min-h-[44px]">
+            <span role="status">{line}</span>
+            <Info className="size-[min(1rem,20px)] shrink-0" aria-hidden />
+          </button>
+        ) : (
+          <p role="status" className="flex min-w-0 flex-[1_1_9em] items-start gap-1.5 text-ink">
+            {(s.is === "failed" || s.is === "none") && <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />}
+            {line}
+          </p>
+        )}
+        <span className="flex flex-wrap gap-2">
+          {s.is === "asking" && (
+            <Button size="sm" variant="primary" onClick={() => load(s.time)}>
+              {t("Load {n} MB", { n: Math.max(1, Math.round(s.mb)) })}
+            </Button>
+          )}
+          {brief && shown ? (
+            <IconButton label={t("Close 3D")} onClick={closeStorm3d} className="size-[44px]! min-h-0! min-w-0! shrink-0">
+              <X className="size-[20px]" aria-hidden />
+            </IconButton>
+          ) : (
+            <Button size="sm" onClick={closeStorm3d}>
+              {t("Close 3D")}
+            </Button>
+          )}
+        </span>
+      </div>
+      {shown && (
+        // For those who don't see the picture the words are there also while they're folded away.
+        <div className={cn(open ? "mt-1.5 min-h-0 space-y-2 overflow-y-auto overscroll-contain text-[min(0.75rem,17px)]" : "sr-only")}>
+          <InWords s={s} cell={cell} place={place} filled={filled} />
+          {open && (
+            <Segmented
+              size="sm"
+              ariaLabel={t("Between the beams")}
+              value={filled ? "filled" : "seen"}
+              onChange={(v) => useStorm3d.setState({ filled: v === "filled" })}
+              options={[
+                { value: "filled", label: t("Filled in") },
+                { value: "seen", label: t("Only what the radar saw") },
+              ]}
+            />
+          )}
+          {open && s.newer && (
+            <Button size="sm" onClick={() => load(s.newer!)}>
+              {t("Newer scan, {time}", { time: clockIn(timeZone, s.newer, t.locale) })}
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const FT = 304.8;
+/** Thousands of feet, down: "at least" has to hold. */
+const down = (km: number) => Math.floor((km * 1000) / FT) * FT;
+
+/** The picture in words, from the numbers it's drawn from. */
+function InWords({ s, cell, place, filled }: { s: Extract<Storm3dState, { is: "shown" }>; cell: Storm3dCell; place: LatLon & { name: string }; filled: boolean }) {
+  const t = useT();
+  const fmt = useFormat();
+  const height = fmt.height(down(s.heightKm));
+  const where = { distance: fmt.distanceKm(haversineKm(place, cell)), side: atSide(t(compassWord(bearingDeg(place, cell))), t), place: placeInSentence(place.name) ?? t("your place") };
+  return (
+    <>
+      <p className="text-ink">
+        {t(s.more ? "Storm {distance} {side} of {place}, at least {height} tall: the radar looked no higher there." : "Storm {distance} {side} of {place}, about {height} tall.", { ...where, height })}
+        {s.heavyKm != null && s.heavyKm > 0.3 && ` ${t("Its heaviest rain reaches up to {height}.", { height: fmt.height(down(s.heavyKm)) })}`}
+      </p>
+      <p>
+        {t("Real height, not stretched. Only this storm is shown, {distance} around its middle.", { distance: fmt.distanceKm(RADIUS_KM) })}{" "}
+        {t(filled ? "The radar looks in bands. Between them it's worked out, and drawn softer. Wide gaps stay open: they aren't clear air." : "The radar looks in bands. Between them it didn't look: gaps aren't clear air.")}
+        {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} over the ground there.", { distance: fmt.distanceKm(s.awayKm), height: fmt.height(Math.round((s.blindKm * 1000) / 152.4) * 152.4) })}`}
+      </p>
+    </>
+  );
+}
+
+/** In the place of the time bar while the storm stands alone: its scan's own time. The bar keeps its height, so the map doesn't move, and can't be pressed or reached. */
+function StormTime({ timeZone }: { timeZone: PlaceZone }) {
+  const t = useT();
+  const time = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  // On a phone the colour scale is the bar's first row: that stays in sight.
+  const [place] = useState(() => {
+    const at = document.querySelector<HTMLElement>("[data-time-bar]");
+    const scale = at && at.clientWidth < 700 ? (at.firstElementChild?.firstElementChild as HTMLElement | null) : null;
+    return at && { at, from: scale?.offsetHeight ?? 0 };
+  });
+  useEffect(() => {
+    const bar = document.querySelector("[data-time-bar] > *");
+    bar?.toggleAttribute("inert", true);
+    return () => void bar?.toggleAttribute("inert", false);
+  }, []);
+  if (time == null || !place) return null;
+  return createPortal(
+    <div data-chrome className={cn("on-frame absolute inset-x-0 bottom-0 z-20 flex flex-col justify-center overflow-y-auto bg-frame px-3 text-[min(0.875rem,16px)] leading-[1.35] text-ink-2 tabular", !place.from && "border-t border-line")} style={{ top: place.from }}>
+      <p className={cn("flex-none", !place.from && "px-2")}>
+        <span className="font-semibold text-ink">{t("3D scan from {time}, only this storm.", { time: clockIn(timeZone, time, t.locale) })}</span> {t("The loop waits while 3D is open.")}
+      </p>
+    </div>,
+    place.at,
+  );
+}

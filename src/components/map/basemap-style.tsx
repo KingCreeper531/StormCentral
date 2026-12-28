@@ -13,13 +13,13 @@ import {
   isPlain,
   MAX_PITCH,
   placeNamesOfOurOwn,
-  skyFor,
   START_PITCH,
   tilts,
   type MapStyle,
 } from "@/lib/map/style";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { elevationSource } from "./elevation-protocol";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
@@ -172,7 +172,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     map.touchZoomRotate.disableRotation();
   }, [map]);
   // The ground first, so that a map that begins to tilt has its mountains.
-  const terrain = allow3d && style.terrain3d;
+  const storm = useStorm3d((s) => s.map === map);
+  const terrain = allow3d && style.terrain3d && !storm;
   useEffect(() => {
     if (!mapAlive(map) || !terrain) return;
     map.addSource(DEM_3D, elevationSource());
@@ -192,7 +193,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   }, [map, terrain]);
   // The map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while something stands on it. The page
   // has the button that lays it flat again (hooks/use-map-tilt).
-  const tilting = allow3d && tilts(style);
+  const tilting = allow3d && (tilts(style) || storm);
   const begun = useRef<MlMap | null>(null);
   /** The map that is on its way back to flat. */
   const flattening = useRef<MlMap | null>(null);
@@ -234,7 +235,14 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     };
   }, [map, tilting]);
   useEffect(() => {
-    if (mapAlive(map) && tilting) map.setSky(skyFor(dark) as SkySpecification);
+    if (!tilting) return;
+    let on = true;
+    // Without it (no connection just now) the map tilts all the same, under a plain background.
+    import("@/lib/map/sky").then(
+      ({ skyFor }) => on && mapAlive(map) && map.setSky(skyFor(dark) as SkySpecification),
+      () => {},
+    );
+    return () => void (on = false);
   }, [map, tilting, dark]);
   const exaggeration = style.exaggeration;
   useEffect(() => {
