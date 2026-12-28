@@ -31,6 +31,7 @@ def scans(last, minutes):
     for m in minutes:
         s = min(have, key=lambda s: abs(s - last - 60 * m), default=None)
         try: yield C.shrink(*mrms.packed(mrms.get(mrms.S3 + have[s]))) if s is not None and abs(s - last - 60 * m) <= 60 else None
+        except gzip.BadGzipFile: yield None  # (an OSError as well, but asking again brings the same file)
         except OSError: raise  # not to be had now: the next hour asks again
         except Exception: yield None  # cut off or damaged, in whatever way
 
