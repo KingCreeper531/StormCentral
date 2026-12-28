@@ -79,6 +79,7 @@ export function plainSpotterAlert(w: SpotterWarningDto): WeatherAlert {
     motion: null,
     geometry: w.polygon.length >= 4 ? { type: "Polygon", coordinates: [w.polygon] } : null,
     source: "spotter",
+    short: w.kind === "SPS" ? "SWA" : w.kind,
     category: "warning",
   };
 }

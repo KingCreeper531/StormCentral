@@ -111,22 +111,22 @@ export type Coverage = "inside" | "outside" | "area" | "unknown";
 /**
  * `applies`: it's one of the place's own alerts (the NWS lists it for this
  * point), so being just off the drawn edge isn't "outside" (positions are
- * rounded), and having no drawn area isn't "unknown".
+ * rounded), and having no drawn area isn't "unknown". `holds`: what's known more
+ * exactly than by the outline (the map's zones, `Painter.holds`); null is right at a border.
  */
-export function coverageOf(a: Pick<WeatherAlert, "geometry" | "area">, place: LatLon, applies = false): Coverage {
-  const holds = geometryContains(a.geometry, place);
+export function coverageOf(a: Pick<WeatherAlert, "geometry" | "area">, place: LatLon, applies = false, holds: boolean | null = geometryContains(a.geometry, place)): Coverage {
   if (holds) return a.area ? "area" : "inside";
   if (applies) return "area";
-  return a.geometry ? "outside" : "unknown";
+  return a.geometry && holds != null ? "outside" : "unknown";
 }
 
 const isWarning = (a: Pick<WeatherAlert, "event" | "category">) => (a.category ?? alertCategory(a.event)) === "warning";
 
 /** "Norman is inside the warning area.", and honestly less for an alert issued for a whole county or region; null when there's no telling. */
-export function insideLine(a: Pick<WeatherAlert, "geometry" | "area" | "source" | "event" | "category">, place: Place, t: Translator, applies = false): string | null {
+export function insideLine(a: Pick<WeatherAlert, "geometry" | "area" | "source" | "event" | "category">, place: Place, t: Translator, applies = false, holds?: boolean | null): string | null {
   const name = placeInSentence(place.name);
   const warning = isWarning(a);
-  switch (coverageOf(a, place, applies)) {
+  switch (coverageOf(a, place, applies, holds)) {
     case "inside":
       if (!warning) return name ? t("{place} is inside the area it covers.", { place: name }) : t("Your area is inside the area it covers.");
       return name ? t("{place} is inside the warning area.", { place: name }) : t("Your area is inside the warning area.");
