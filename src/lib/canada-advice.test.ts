@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canadaAdvice, canadaSeverity } from "./canada-advice";
 import { parseEccc } from "./feeds/hazards";
 import { EVENTS } from "./i18n/es/events";
+import { NOTIFY } from "./i18n/es/notify";
 import { OPENING } from "./i18n/es/opening";
 import { translator } from "./i18n/core";
 import { openingState } from "./opening";
@@ -92,7 +93,7 @@ describe("Canada's colors", () => {
     expect(shown("storm surge warning", null)).toEqual(["orange", "Leave now if you are told to"]);
   });
   it("have every word in Spanish too", () => {
-    const words = { ...EVENTS, ...OPENING } as Record<string, string>;
+    const words = { ...EVENTS, ...NOTIFY, ...OPENING } as Record<string, string>;
     const names = "tornado,thunderstorm,storm surge,hurricane,freezing rain,blizzard,rainfall,dust storm,fog,wind,extreme cold,heat,air quality,other".split(",");
     for (const n of names)
       for (const severity of ["Moderate", "Severe", "Extreme"]) {
