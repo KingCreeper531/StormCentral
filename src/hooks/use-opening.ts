@@ -118,7 +118,7 @@ export function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: r
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
-function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; over?: number; overAt?: readonly LatLon[]; /** What is over the place is no storm (lib/storm-word). */ rain?: boolean; /** Nor are these, on their way. */ echoes?: string; near?: boolean; lost?: StormEtaResponse["lost"]; status: TrackStatus; asOf: number; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
+function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; over?: number; overAt?: readonly LatLon[]; /** What is over the place is no storm (lib/storm-word). */ rain?: boolean; /** Nor are these, on their way. */ echoes?: string | false; near?: boolean; lost?: StormEtaResponse["lost"]; status: TrackStatus; asOf: number; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
   const mode = usePageMode();
   const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
@@ -145,7 +145,8 @@ function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canad
   const status: TrackStatus = from === "none" ? "off" : answer && !old ? "ready" : q.isError || q.fetchStatus === "paused" || old ? "failed" : "loading";
   const asOf = status === "ready" ? Date.parse(q.data?.updated ?? "") || trueTime(q.dataUpdatedAt) : 0;
   const fresh = Math.abs(q.dataUpdatedAt - eta.dataUpdatedAt) <= TRACK_FRESH_MS;
-  const echoes = useMemo(() => (fresh ? eta.data?.storms?.flatMap((s) => (s.echo ? [s.id, s.also] : [])).join() : ""), [fresh, eta.data]);
+  // One string: the same storms are the same to what is worked out from it.
+  const echoes = fresh && eta.data?.storms?.flatMap((s) => (s.echo ? [s.id, s.also] : [])).join();
   const refetch = eta.refetch;
   const retry = useCallback(() => {
     if (from === "server") void refetch();

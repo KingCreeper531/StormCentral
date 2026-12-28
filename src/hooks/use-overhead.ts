@@ -102,7 +102,7 @@ export const lookAtStorms = (place: LatLon, coming: readonly { at: number; from:
     // A list from the future was dated by a wrong clock.
     const older = made < asOf && asOf - now < SOON_MS;
     const known = !older && now - made <= NONE_MS.cells;
-    return { asOf: older ? asOf : made, wet: [...wet.filter((at) => !coming.some((s) => s.at === at)), ...coming.filter((s) => s.storm?.echo).map((s) => s.at)].filter((at) => !gone(at + HOUR_MS)), times: [...new Set([...coming.filter((s) => !older || s.from === "warning").map((s) => s.at), ...times.filter((at) => !known || at - now < SOON_MS)])] };
+    return { asOf: older ? asOf : made, wet: [...wet.filter((at) => !coming.some((s) => s.at === at)), ...coming.flatMap((s) => (s.storm?.echo ? s.at : []))].filter((at) => !gone(at + HOUR_MS)), times: [...new Set([...coming.filter((s) => !older || s.from === "warning").map((s) => s.at), ...times.filter((at) => !known || at - now < SOON_MS)])] };
   });
 };
 

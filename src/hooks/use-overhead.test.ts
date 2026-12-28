@@ -649,6 +649,15 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
     expect(await title(echo), String(at)).toMatch(says);
   }
   client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 71 } });
+  // Behind it a storm comes: that one leads, and what is only rain or snow stands in the list.
+  const both = async (o: object) => {
+    const key = ["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100];
+    client.setQueryData(key, { storms: [{ ...storm, ...echo, arrivesAt: NOW + 8 * MIN }, { ...storm, id: "TLX-C", stormId: "C", arrivesAt: NOW + 14 * MIN, ...o }], passing: [], turning: [], updated: new Date(NOW).toISOString() });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return [m.opening.storm!.title, ...m.tracks.map((l) => l.title)];
+  };
+  expect(await both({ level: 2, maxHailIn: 1.5, maxDbz: 64 })).toEqual([expect.stringMatching(/^Rain and hail about \d/), "Rain or snow", "Heaviest rain and hail"]);
+  expect((await both({ onlyRain: true }))[0]).toMatch(/^Storm with rain near you about \d/);
   // The page's own warnings know better than an answer from before.
   expect(await title(echo, [warning])).toMatch(/^Strong storm about \d/);
   await act(async () => root.unmount());

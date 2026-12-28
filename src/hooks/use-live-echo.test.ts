@@ -30,14 +30,15 @@ it("on Radar what is rain or snow by our server is a storm again once the page's
   const Page = () => ((m = useOpening()), null);
   const iso = new Date(NOW).toISOString();
   const cell = { id: "TLX-B1", radar: "TLX", stormId: "B1", lat: HERE.lat, lon: HERE.lon - 0.25, time: iso, hailProb: 0, severeHailProb: 0, maxHailIn: 0, meso: null, tvs: null, vil: 3, maxDbz: 52, topKft: 12, motion: { fromDeg: 270, speedKt: 30 } };
+  let over = {};
   const title = async (...cells: object[]) => {
     client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: iso });
     client.setQueryData(qk.nationalAlerts, { alerts: [], updated: iso });
     client.setQueryData(["stormCells"], { cells, updated: iso });
-    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ id: "TLX-B1", etaMin: 24, onlyRain: true, echo: true }], passing: [], turning: [], updated: iso });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ id: "TLX-B1", etaMin: 24, onlyRain: true, echo: true }], passing: [], turning: [], updated: iso, ...over });
     await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "severe" }, createElement(Page)))));
     await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
-    return m.opening.storm!.title;
+    return m.opening.storm?.title ?? m.trackNote;
   };
   expect(await title(cell)).toMatch(/^Rain or snow near you/);
   expect(await title({ ...cell, vil: 40, maxDbz: 63, topKft: 38 })).not.toMatch(/Rain or snow/);
@@ -47,6 +48,13 @@ it("on Radar what is rain or snow by our server is a storm again once the page's
   expect(await title(cell, { ...other, vil: 45, maxDbz: 64 })).not.toMatch(/Rain or snow/);
   expect(await title(cell, { ...other, maxHailIn: null })).not.toMatch(/Rain or snow/);
   expect(await title(cell, other)).toMatch(/^Rain or snow near you/);
+  // Nor with hail in its own numbers now, whatever the liquid says.
+  for (const hail of [{ severeHailProb: 40 }, { maxHailIn: 0.5 }]) expect(await title({ ...cell, ...hail }), JSON.stringify(hail)).not.toMatch(/Rain or snow/);
+  // The same for one overhead.
+  over = { storms: [], over: NOW, overRain: true };
+  const here = { ...cell, lat: HERE.lat, lon: HERE.lon, motion: null };
+  expect(await title(here)).toBe("Rain or snow may be over you now, by the radar.");
+  for (const more of [{ maxHailIn: 1, topKft: 14 }, { topKft: 30 }, { severeHailProb: null }]) expect(await title({ ...here, ...more }), JSON.stringify(more)).not.toMatch(/Rain or snow/);
   await act(async () => root.unmount());
   client.clear();
 });

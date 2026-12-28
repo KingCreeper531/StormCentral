@@ -834,7 +834,8 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
     .map((a) => ({ a, eta: stormEta(a.motion!, input.place, 12, now) }))
     .filter((x): x is { a: WeatherAlert; eta: number } => x.eta != null && x.eta <= PATH_MINUTES)
     .sort((x, y) => levelRank(y.a) - levelRank(x.a) || x.eta - y.eta)[0];
-  const coming = (input.storms ?? []).filter(stillComing(now)).sort((a, b) => a.arrivesAt - b.arrivesAt);
+  // One that is only rain or snow leads where nothing else comes: it hid the hail storm behind it.
+  const coming = (input.storms ?? []).filter(stillComing(now)).sort((a, b) => +!!a.echo - +!!b.echo || a.arrivesAt - b.arrivesAt);
   const passing = (input.passing ?? []).filter(stillPassing(now)).sort((a, b) => a.passesAt - b.passesAt);
   if (approaching) {
     const { a, eta } = approaching;

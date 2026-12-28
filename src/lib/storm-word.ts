@@ -25,7 +25,7 @@ export const FLASH_KM = 16.1;
 
 type Seen = Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb">;
 /** No rotation and no hail. Hail that isn't known isn't none: the radars don't look for it farther out (lib/feeds/hail-unseen). */
-const plain = (c: Seen): boolean => !isRotating(c) && c.maxHailIn != null && c.maxHailIn < 0.5 && c.severeHailProb != null && c.severeHailProb < 30;
+const plain = (c: Seen): boolean => !isRotating(c) && (c.maxHailIn ?? 1) < 0.5 && (c.severeHailProb ?? 100) < 30;
 
 /** By what the radar's list says of it alone, it may be no storm: nothing but a strong echo with a low top. */
 export const mayBeNone = (c: Seen & Pick<StormCell, "topKft">): boolean => plain(c) && c.topKft != null && c.topKft < LOW_TOP_KFT;
@@ -53,6 +53,7 @@ export const STORM_FLASH_KM = 32.2;
 
 /** What may be done with a storm on its way, by all radars' entries of it alone. Lightning and the temperature are still to be asked. */
 export function lowLiquid(entries: readonly (Seen & Pick<StormCell, "vil">)[]): "least" | "little" | null {
-  if (!entries.length || !entries.every((c) => plain(c) && c.vil != null && c.vil < QUIET_LIQUID)) return null;
-  return entries.every((c) => c.vil! < ECHO_LIQUID) ? "least" : "little";
+  // Without entries, or with one that says or lacks too much, it's endless.
+  const most = entries.length ? Math.max(...entries.map((c) => (plain(c) ? (c.vil ?? Infinity) : Infinity))) : Infinity;
+  return most < ECHO_LIQUID ? "least" : most < QUIET_LIQUID ? "little" : null;
 }
