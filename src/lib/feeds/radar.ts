@@ -1,5 +1,5 @@
 import type { ProductsResponse, ScansResponse } from "../api/types";
-import { gridTimes, INTL_RADARS, isIntlRadarId, JMA_TIMES_URL, parseJmaTimes, type IntlRadarId } from "../radar/intl";
+import { gridTimes, INTL_RADARS, isIntlRadarId, JMA_TIMES_URL, nextFrameIn, parseJmaTimes, type IntlRadarId } from "../radar/intl";
 import { noaaCapabilitiesUrl, parseTimeDimension } from "../radar/noaa";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import { alternateProducts } from "../radar/products";
@@ -97,10 +97,18 @@ export interface IntlTimesResponse {
   times: string[];
 }
 
+/** The newest lists of times, for as long as no newer one can be there. */
+const listed = new Map<IntlRadarId, string[]>();
+
 /** `src=eccc&minutes=180`: the times another country's radar composite has (lib/radar/intl). */
 export const intlTimesFeed: Feed<IntlTimesResponse> = {
   path: "/api/radar/intl",
-  maxAge: 60,
+  // Never past the moment the next frame can be there: Canada's picture was up to five minutes older than it had to be.
+  maxAge: (_, data) => {
+    const { src, times } = data as IntlTimesResponse;
+    const next = nextFrameIn(src, times.at(-1), trueNow());
+    return next ? Math.min(60, Math.max(10, Math.ceil(next.due / 1000))) : 60;
+  },
   async load(sp) {
     const src = sp.get("src");
     if (!isIntlRadarId(src)) throw badParams("invalid src");
@@ -110,7 +118,14 @@ export const intlTimesFeed: Feed<IntlTimesResponse> = {
     let all: string[];
     if (r.times === "grid") all = gridTimes(r, now, 250);
     else if (r.times === "jma") all = await cached("intl:jma", 60_000, async () => parseJmaTimes(await upstreamJson<{ basetime?: string; validtime?: string }[]>(JMA_TIMES_URL)));
-    else all = await cached(`intl:${src}`, 120_000, async () => parseTimeDimension(await upstreamText(r.capsUrl!, { timeoutMs: 15_000 })));
+    else {
+      const next = nextFrameIn(src, listed.get(src)?.at(-1), now);
+      if (next?.due) all = listed.get(src)!;
+      else {
+        all = await cached(`intl:${src}`, next?.every ?? 120_000, async () => parseTimeDimension(await upstreamText(r.capsUrl!, { timeoutMs: 15_000 })));
+        listed.set(src, all);
+      }
+    }
     // Capabilities can list nowcast steps past the present: observed frames only.
     const past = all.filter((t) => Date.parse(t) <= now + 60_000);
     const newest = Date.parse(past.at(-1) ?? "");
