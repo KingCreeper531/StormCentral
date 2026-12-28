@@ -4,13 +4,16 @@ import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
-import { clockAt, clockFromIso, dayKeyAt, endFromIso, hashId, untilFromIso } from "./format";
+import { clockAt, clockFromIso, dayKeyAt, endBy, hashId, untilBy } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { Told } from "./told";
 import type { AppNotification, WatchConfig } from "./types";
 import stories from "./warning-checks.json";
 import { translator } from "../i18n/core";
 import { warningName } from "../opening";
+
+// A phone on the place's own time, as most are.
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
 
 const NOW = Date.parse("2026-05-20T21:00:00Z");
 
@@ -102,9 +105,9 @@ describe("checkWarnings", () => {
     expect((await checkWarnings(cfg(), fakeIO({ "35.22": [flood] }).io)).sent[0]!.body).toMatch(/^From Fri 11 AM\. /);
     const place = cfg().places[0]!;
     const today = { ...wind, id: "today", onset: undefined, ends: "2026-05-20T23:00:00-05:00" };
-    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toEqual({ event: "High Wind Warning", until: today.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toEqual({ event: "High Wind Warning", from: wind.onset, until: wind.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toEqual({ event: "High Wind Warning", until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: today.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", from: wind.onset, until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: wind.ends });
   });
 
   it("stays quiet when disabled but still reports alerts, and skips expired ones", async () => {
@@ -825,23 +828,20 @@ describe("format and metrics", () => {
   it("formats clock times at a UTC offset without Intl", () => {
     expect(clockAt(NOW, -5 * 3600)).toBe("4 PM");
     expect(dayKeyAt(Date.parse("2026-05-21T03:00:00Z"), -5 * 3600)).toBe(dayKeyAt(NOW, -5 * 3600));
-    expect(clockFromIso("2026-05-20T16:45:00-05:00")).toBe("4:45 PM");
-    expect(clockFromIso("2026-05-20T09:00:00-05:00", "es")).toBe("9 a. m.");
-    expect(clockFromIso("2026-05-20T21:00:00Z", "es")).toBe("9 p. m. UTC");
     expect(clockAt(NOW, -5 * 3600, "en", true)).toBe("16:00");
-    expect(clockFromIso("2026-05-20T01:05:00-05:00", "es", true)).toBe("01:05");
-    // A watch that ends on another day says which, by the issuing office's calendar.
+    // A watch that ends on another day says which, by that clock's calendar.
     const issued = Date.parse("2026-12-21T23:30:00-08:00");
-    expect(untilFromIso("2026-12-21T23:45:00-08:00", issued)).toBe("11:45 PM");
-    expect(untilFromIso("2026-12-23T12:00:00-08:00", issued)).toBe("Wed 12 PM");
-    expect(untilFromIso("2026-12-23T12:00:00-08:00", issued, "es")).toBe("el mié a las 12 p. m.");
-    expect(untilFromIso("2026-12-21T13:00:00-08:00", issued, "es")).toBe("la 1 p. m.");
-    expect(untilFromIso("2027-01-04T12:00:00-08:00", issued)).toBe("Jan 4 12 PM");
+    const until = (iso: string, lang?: "en" | "es") => untilBy((ms) => ({ off: clockFromIso(iso)(ms, "en").off, name: "" }), Date.parse(iso), issued, lang);
+    expect(until("2026-12-21T23:45:00-08:00")).toBe("11:45 PM");
+    expect(until("2026-12-23T12:00:00-08:00")).toBe("Wed 12 PM");
+    expect(until("2026-12-23T12:00:00-08:00", "es")).toBe("el mié a las 12 p. m.");
+    expect(until("2026-12-21T13:00:00-08:00", "es")).toBe("la 1 p. m.");
+    expect(until("2027-01-04T12:00:00-08:00")).toBe("Jan 4 12 PM");
   });
 
   it("names an end at midnight by the day that ends with it", () => {
     const monday = Date.parse("2026-12-21T18:00:00-08:00");
-    const end = (iso: string, lang: "en" | "es" = "en", from?: number) => endFromIso(iso, monday, lang, false, from);
+    const end = (iso: string, lang: "en" | "es" = "en", from?: number) => endBy((ms) => ({ off: clockFromIso(iso)(ms, "en").off, name: "" }), Date.parse(iso), monday, lang, false, from);
     expect(end("2026-12-22T00:00:00-08:00")).toBe("midnight tonight");
     expect(end("2026-12-22T00:00:00-08:00", "es")).toBe("la medianoche de hoy");
     expect(end("2026-12-26T00:00:00-08:00")).toBe("midnight Friday");

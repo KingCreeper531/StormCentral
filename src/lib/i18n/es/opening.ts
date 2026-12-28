@@ -429,6 +429,10 @@ export const OPENING: Record<string, string> = {
   "There may be other warnings here.": "Puede haber otros avisos aquí.",
   "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
   "Leave right away.": "Sal de inmediato.",
+  "Take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there.":
+    "Refúgiate en un cuarto interior pequeño, un armario o un pasillo del piso más bajo que siga seco. Si entra agua, sube a un piso más alto, pero no a un ático cerrado: el agua que sube puede atraparte allí.",
+  "During the storm, take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there.":
+    "Durante la tormenta, refúgiate en un cuarto interior pequeño, un armario o un pasillo del piso más bajo que siga seco. Si entra agua, sube a un piso más alto, pero no a un ático cerrado: el agua que sube puede atraparte allí.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":
     "Durante la tormenta, refúgiate en un cuarto interior pequeño, un armario o un pasillo en el nivel más bajo. Pon tantas paredes como puedas entre tú y el exterior.",
 };

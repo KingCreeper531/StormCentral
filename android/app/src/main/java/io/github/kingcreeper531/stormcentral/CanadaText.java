@@ -120,10 +120,10 @@ final class CanadaText {
         long start = startOf(props, now);
         boolean ahead = start != IsoTime.NONE;
         // No end that can be read: it goes on.
-        if (WarningRules.endOf(props) == IsoTime.NONE) return !ahead ? "" : oneStop((es ? "Desde " : "From ") + WarningText.until(start, now, WarningText.zone(WarningRules.str(props, "onset")), es, h24));
-        String end = WarningText.end(WarningRules.endOf(props), now, ahead ? start : now, WarningText.zone(WarningRules.endText(props)), es, h24);
+        if (WarningRules.endOf(props) == IsoTime.NONE) return !ahead ? "" : oneStop((es ? "Desde " : "From ") + WarningText.until(start, now, PlaceClock.written(WarningRules.str(props, "onset")), es, h24));
+        String end = WarningText.end(WarningRules.endOf(props), now, ahead ? start : now, PlaceClock.written(WarningRules.endText(props)), es, h24);
         String text = ahead
-                ? (es ? "Desde " : "From ") + WarningText.until(start, now, WarningText.zone(WarningRules.str(props, "onset")), es, h24) + (es ? " hasta " : " until ") + end
+                ? (es ? "Desde " : "From ") + WarningText.until(start, now, PlaceClock.written(WarningRules.str(props, "onset")), es, h24) + (es ? " hasta " : " until ") + end
                 : (es ? "Hasta " : "Until ") + end;
         return oneStop(text);
     }
@@ -141,12 +141,14 @@ final class CanadaText {
 
     /** "16 h", "16 h 5", and with the day when it isn't today: "jeudi à 16 h", "4 janvier à 16 h". */
     static String frenchTime(String iso, long now) {
-        TimeZone zone = WarningText.zone(iso);
+        PlaceClock written = PlaceClock.written(iso);
+        TimeZone zone = written.zone;
         long ms = IsoTime.parse(iso);
+        String name = written.name(ms, "heure locale");
         Calendar c = Calendar.getInstance(zone, Locale.US);
         c.setTimeInMillis(ms);
         int min = c.get(Calendar.MINUTE);
-        String clock = c.get(Calendar.HOUR_OF_DAY) + NB + "h" + (min > 0 ? NB + min : "");
+        String clock = c.get(Calendar.HOUR_OF_DAY) + NB + "h" + (min > 0 ? NB + min : "") + (name.isEmpty() ? "" : " (" + name + ")");
         Calendar today = Calendar.getInstance(zone, Locale.US);
         today.setTimeInMillis(now);
         if (c.get(Calendar.YEAR) == today.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) return clock;

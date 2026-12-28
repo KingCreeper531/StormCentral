@@ -29,7 +29,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TimeZone;
 
 /**
  * Storm Central's notifications on Android, done natively.
@@ -638,7 +637,7 @@ public final class AlertsWorker extends Worker {
     }
 
     private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, Place p, List<JSONObject> all, long now) {
-        return WarningText.body(props, all, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx), p.example);
+        return WarningText.body(props, all, now, PlaceClock.at(p.lat, p.lon), Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx), p.example);
     }
 
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */
@@ -1017,9 +1016,11 @@ public final class AlertsWorker extends Worker {
                 titleEs = "Tormenta fuerte se dirige a {place}";
             }
             long arrives = s.optLong("arrivesAt", now);
+            // Where it isn't said that it's in the US, it may be across the border, and is mostly "My location".
+            PlaceClock there = "US".equals(p.country) ? PlaceClock.at(p.lat, p.lon) : PlaceClock.own();
             int eta = Math.max(1, s.optInt("etaMin", 1));
             StringBuilder body = new StringBuilder(StormRules.vague(s) ? StormRules.maybeSoon(s) ? Lang.pick(es, "Near you within the hour, maybe soon.", "Cerca de ti en menos de una hora, quizá pronto.") : Lang.pick(es, "Near you within the hour.", "Cerca de ti en menos de una hora.") : Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
-                    "time", WarningText.clock(arrives, TimeZone.getDefault(), es, h24), "n", roundMinutes(eta)));
+                    "time", WarningText.clock(arrives, there, es, h24), "n", roundMinutes(eta)));
             appendHail(body, s, hail, cfg, es);
             double kt = s.optDouble("speedKt", 0);
             if (kt >= 3) {
@@ -1039,7 +1040,7 @@ public final class AlertsWorker extends Worker {
                         : StormRules.vague(first) && StormRules.maybeSoon(first) ? Lang.pick(es, "A strong storm comes first, within the hour, maybe soon.", "Antes llega una tormenta fuerte, en menos de una hora, quizá pronto.")
                         : StormRules.vague(first) ? Lang.pick(es, "A strong storm comes first, within the hour.", "Antes llega una tormenta fuerte, en menos de una hora.")
                         : Lang.pick(es, "A strong storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta fuerte, cerca de las {time} (en unos {n} min).");
-                body.append(" ").append(Lang.fill(line, "time", WarningText.clock(first.optLong("arrivesAt", now), TimeZone.getDefault(), es, h24), "n", roundMinutes(Math.max(1, first.optInt("etaMin", 1)))));
+                body.append(" ").append(Lang.fill(line, "time", WarningText.clock(first.optLong("arrivesAt", now), there, es, h24), "n", roundMinutes(Math.max(1, first.optInt("etaMin", 1)))));
                 appendHail(body, first, firstHail, cfg, es);
                 if (first.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
             }

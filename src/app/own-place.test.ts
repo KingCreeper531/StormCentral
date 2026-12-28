@@ -7,6 +7,9 @@ import type { AppNotification, WatchConfig } from "@/lib/alerting/types";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { useAppStore as App } from "@/store/app-store";
 
+// A phone on the place's own time, as most are.
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
+
 const saved = vi.hoisted(() => {
   const saved = new Map<string, string>();
   const localStorage = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) };

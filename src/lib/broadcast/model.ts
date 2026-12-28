@@ -311,7 +311,7 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
     left: until?.time && begins == null ? leftText(end, now, t) : "",
     pct: until?.time && begins == null ? timeLeftPct(a, now) : null,
     // Only the kinds with a fixed line in the NWS's words get one.
-    advice: known && (a.source ?? "nws") === "nws" ? airAdvice(a, t, i.warnings.some((x) => x.event === "Flash Flood Warning" && meets(a, x))) : null,
+    advice: known && (a.source ?? "nws") === "nws" ? airAdvice(a, t, i.warnings.some((x) => /^(Flash Flood|Storm Surge) Warning$/.test(x.event) && meets(a, x))) : null,
   };
 }
 

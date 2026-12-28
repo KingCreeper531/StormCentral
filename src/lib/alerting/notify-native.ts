@@ -12,14 +12,13 @@ import type { AppNotification } from "./types";
 const WARNINGS_CHANNEL = "warnings";
 const ALERTS_CHANNEL = "alerts";
 
-async function plugin() {
-  return (await import("@capacitor/local-notifications")).LocalNotifications;
-}
+/** Its module, never the plugin itself: a plugin has an answer to every name, `then` too, and whoever waits for one waits forever. */
+const plugin = () => import("@capacitor/local-notifications");
 
 let channels: Promise<void> | null = null;
 function ensureChannels() {
   channels ??= plugin()
-    .then(async (ln) => {
+    .then(async ({ LocalNotifications: ln }) => {
       await ln.createChannel({ id: WARNINGS_CHANNEL, name: "Weather warnings", description: "NWS warnings for your places", importance: 5, visibility: 1, vibration: true });
       await ln.createChannel({ id: ALERTS_CHANNEL, name: "Custom alerts", description: "Your custom weather alerts", importance: 4, visibility: 1 });
     })
@@ -32,15 +31,33 @@ function ensureChannels() {
 export type NativePermission = "granted" | "denied" | "default";
 
 export async function nativePermission(request: boolean): Promise<NativePermission> {
-  const ln = await plugin();
+  const { LocalNotifications: ln } = await plugin();
   const s = request ? await ln.requestPermissions() : await ln.checkPermissions();
   return s.display === "granted" ? "granted" : s.display === "denied" ? "denied" : "default";
+}
+
+const ASKED_KEY = "stormcentral:alerts:asked";
+/**
+ * For whoever switched notifications on while Android's question never came: asks by itself, once. Never after a no: Android
+ * says "prompt" only as long as nobody has answered. True when there is an answer to go by now.
+ */
+export async function askIfNeverAsked(): Promise<boolean> {
+  const { LocalNotifications: ln } = await plugin();
+  if ((await ln.checkPermissions()).display !== "prompt") return false;
+  try {
+    if (localStorage.getItem(ASKED_KEY)) return false;
+    localStorage.setItem(ASKED_KEY, "1");
+  } catch {
+    return false; // it couldn't remember having asked, and would each time
+  }
+  await ln.requestPermissions();
+  return true;
 }
 
 export async function showNativeNotification(n: AppNotification) {
   if (n.kind === "warning") sayTold();
   await ensureChannels();
-  const ln = await plugin();
+  const { LocalNotifications: ln } = await plugin();
   await ln.schedule({
     notifications: [
       {

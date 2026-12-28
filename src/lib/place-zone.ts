@@ -4,6 +4,7 @@
  */
 import type { WeatherAlert } from "./api/types";
 import { haversineKm, type LatLon } from "./geo";
+import { zoneByPlace } from "./zone-by-place";
 
 const inCaribbean = ({ lat, lon }: LatLon) => lat < 20 && lon > -70;
 
@@ -12,11 +13,18 @@ const inCaribbean = ({ lat, lon }: LatLon) => lat < 20 && lon > -70;
  * - The Aleutians west of 169.5° W keep Hawaii's time with daylight saving ("America/Adak"). It says "America/Anchorage"
  *   there and writes its warnings by it, its office's own clock: an hour ahead of who lives there.
  * - Off Puerto Rico and in San Juan's harbor, where the city's point ends up when it's rounded, it says "America/New_York".
+ * - Where it lies tells better (lib/us-clocks): it names California's for West Wendover, Arizona's for the Navajo Nation in
+ *   Arizona and Chicago's for Phenix City. One whose clock shows the same all year keeps its name: Indiana's own past is in it.
  */
 export function ownZone(zone: string | undefined, place: LatLon): string | undefined {
   if (zone === "America/Anchorage" && place.lat < 56 && (place.lon < -169.5 || place.lon > 170)) return "America/Adak";
-  return zone === "America/New_York" && inCaribbean(place) ? "America/Puerto_Rico" : zone;
+  if (zone === "America/New_York" && inCaribbean(place)) return "America/Puerto_Rico";
+  const here = zone && zoneByPlace(place);
+  return here && SEASONS.some((at) => reads(here, at) !== reads(zone, at)) ? here : zone;
 }
+
+/** A day in winter and one in summer. */
+const SEASONS = [Date.UTC(2026, 0, 15), Date.UTC(2026, 6, 15)];
 
 /** Where the NWS warns, except the two below. */
 const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "Pacific/Guam", "Pacific/Pago_Pago"];

@@ -188,6 +188,11 @@ final class WarningRules {
         return (floodEmergency(props) && !event.contains("Tornado")) || "Flash Flood Warning".equals(event) ? "flood" : "";
     }
 
+    /** Whether it's a storm surge warning: the sea comes in, and what's low is no shelter (isFlooding in src/lib/warning-advice.ts). */
+    static boolean surge(JSONObject props) {
+        return "Storm Surge Warning".equals(str(props, "event"));
+    }
+
     private static final Pattern ACT_NOW = Pattern.compile("(?i)tornado|extreme wind|special marine|thunderstorm|flash flood|snow ?squall|dust storm|tsunami|storm surge|^(hurricane|typhoon) warning|evacuation|shelter in place|civil (danger|emergency)|nuclear|radiological|hazardous materials|law enforcement|^fire warning");
 
     /** Whether it's one of those that lead the app's page, red or orange (slabLevel in src/lib/warning-advice.ts). */

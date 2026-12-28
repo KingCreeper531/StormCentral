@@ -26,7 +26,7 @@ export interface AdviceStep {
   /** English text, also the translation key. */
   title: string;
   text: string;
-  /** Instead of `text` while a flash flood warning covers the place too: nobody is sent to a basement then. */
+  /** Instead of `text` while a flash flood or storm surge warning covers the place too: nobody is sent to a basement then, nor to the lowest level where the sea comes in. In Hurricane Ian it was 12 to 18 feet, and the weather service said to go up. */
   flooding?: string;
 }
 
@@ -64,7 +64,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     action: "Take cover now",
     short: "Take shelter right away in the inside part of a well-built building. Stay away from windows.",
     steps: [
-      { id: "building", title: "In a building", text: "Take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside." },
+      { id: "building", title: "In a building", text: "Take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.", flooding: "Take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there." },
       { id: "windows", title: "Stay away from windows", text: "Keep away from skylights and glass doors too." },
     ],
   },
@@ -132,7 +132,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     short: "Follow instructions from local officials, and leave right away if you are ordered to.",
     steps: [
       { id: "leave", title: "If officials tell you to leave", text: "Leave right away." },
-      { id: "building", title: "If you stay", text: "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside." },
+      { id: "building", title: "If you stay", text: "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.", flooding: "During the storm, take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there." },
       { id: "windows", title: "Stay away from windows", text: "Keep away from skylights and glass doors too." },
     ],
   },
@@ -280,13 +280,13 @@ export const byDanger = (a: Named & { rank: number }, b: Named & { rank: number 
 /** The same as a number. (No rank comes near a thousand.) */
 export const dangerRank = (a: Named & { rank: number }) => (isTornadoNow(a) ? 1_000 : 0) + a.rank;
 
-/** A flash flood warning or emergency is among these alerts. */
-export const isFlashFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && warningKind(a) === "flashFlood");
+/** Water that rises fast is among these alerts: a flash flood warning or emergency, or a storm surge warning. */
+export const isFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && ["flashFlood", "surge"].includes(warningKind(a)));
 
-/** The tornado warning and the flash flood warning among a place's alerts (most urgent first), when it has both. */
+/** The tornado warning and the flash flood warning, or else the storm surge warning, among a place's alerts (most urgent first), when it has both. */
 export function bothDangers(alerts: readonly WeatherAlert[]): { tornado: WeatherAlert; flood: WeatherAlert } | null {
   const first = (kind: WarningKind) => alerts.find((a) => slabLevel(a) && warningKind(a) === kind);
-  const [tornado, flood] = [first("tornado"), first("flashFlood")];
+  const [tornado, flood] = [first("tornado"), first("flashFlood") ?? first("surge")];
   return tornado && flood ? { tornado, flood } : null;
 }
 

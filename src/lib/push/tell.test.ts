@@ -370,6 +370,17 @@ describe("what a browser shows", () => {
     const es = device({ ...CONFIG, lang: "es" });
     es.at(50);
     expect(await es.push(text)).toEqual(["Llegó tarde: Aviso de tornado para Home | Estuvo vigente hasta las 4:45 p. m. Abre Storm Central para ver qué está vigente ahora."]);
+    // By Home's clock, on a device that shows another.
+    process.env.TZ = "America/New_York";
+    try {
+      for (const [cfg, says] of [[CONFIG, over.replace("4:45 PM", "4:45 PM CDT")], [{ ...CONFIG, lang: "es" as const }, "Llegó tarde: Aviso de tornado para Home | Estuvo vigente hasta las 4:45 p. m. CDT. Abre Storm Central para ver qué está vigente ahora."]] as const) {
+        const away = device(cfg);
+        away.at(50);
+        expect(await away.push(text)).toEqual([says]);
+      }
+    } finally {
+      process.env.TZ = "America/Chicago";
+    }
   });
 
   it("a late one that is still on the weather service's list, also with a clock that's fast", async () => {

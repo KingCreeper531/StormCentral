@@ -7,7 +7,7 @@ import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
-import { isFlashFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
+import { isFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
 import { openWarningText, openWhatToDo } from "./sheet-store";
 
@@ -118,7 +118,7 @@ export function OtherAlerts({
   // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
   // Of a tornado what matters most stands there without the press.
   const cover = (r: Row) => {
-    const outside = outsideLine(r.alert, "", isFlashFlooding(o.alerts), t);
+    const outside = outsideLine(r.alert, "", isFlooding(o.alerts), t);
     return outside && `${t("If you're there: take cover now.")} ${outside}`;
   };
   const act = (r: Row) => o.example && slabLevel(r.alert) && { urgent: cover(r), meaning: t("Are you there? See what to do"), onPress: () => openWhatToDo(r.alert), pressLabel: t("What to do now") };

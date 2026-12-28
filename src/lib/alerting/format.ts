@@ -4,7 +4,10 @@
  * provides neither.
  */
 import type { TempUnit, WindUnit } from "../weather/units";
+import type { LatLon } from "../geo";
 import { midnightWords } from "../midnight";
+import { zoneInUS } from "../us-clocks";
+import { clockInZone } from "../us-hours";
 
 const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
 
@@ -30,17 +33,45 @@ export function dayKeyAt(epochMs: number, utcOffsetSec: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
+/** What a clock shows at an instant: its offset from UTC (seconds), and what to call it where that isn't what this device's shows, else "". */
+export type Clock = (epochMs: number, lang: "en" | "es" | "fr") => { off: number; name: string };
+
 /**
- * Clock time from an ISO timestamp with its own offset ("2026-10-07T15:12:00-05:00"),
- * shown in that offset: NWS alert times carry the issuing office's local offset.
- * "3:12 PM" (Spanish: "3:12 p. m.", 24-hour: "15:12").
+ * The clock of a place in the US. Not the one its warnings are written by: that is their office's, an hour off for
+ * Panama City, Dothan or Phenix City. Near the border of two zones where it lies doesn't tell, and it's this device's.
  */
-export function clockFromIso(iso: string, lang: "en" | "es" = "en", h24 = false): string {
-  const m = /T(\d{2}):(\d{2})/.exec(iso);
-  const ms = Date.parse(iso);
-  const off = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
-  if (m && off) return clockText(Number(m[1]), Number(m[2]), lang, h24);
-  return Number.isFinite(ms) ? clockAt(ms, 0, lang, h24) + " UTC" : iso;
+export function clockOf(place: LatLon): Clock {
+  const zone = zoneInUS(place);
+  return (ms) => {
+    const own = deviceOffsetSec(ms);
+    if (!zone) return { off: own, name: "" };
+    const { off, letters } = clockInZone(zone, ms);
+    // Also in the hour that comes twice when summer time ends, as the page does (weather/view).
+    const twice = clockInZone(zone, ms - 3_600_000).off > off || clockInZone(zone, ms + 3_600_000).off < off;
+    return { off, name: off !== own || twice ? letters : "" };
+  };
+}
+
+const LOCAL_TIME = { en: "local time", es: "hora local", fr: "heure locale" } as const;
+/** A clock that is known by its offset alone, which has no name. */
+export const clockWith =
+  (off: number): Clock =>
+  (ms, lang) => ({ off, name: off !== deviceOffsetSec(ms) ? LOCAL_TIME[lang] : "" });
+/** The one a time is written by ("2026-10-07T15:12:00-05:00"): Canada's are in the place's own. This device's for one without. */
+export function clockFromIso(iso: string): Clock {
+  const m = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
+  return m ? clockWith((m[1] === "-" ? -1 : 1) * (Number(m[2]) * 3600 + Number(m[3]) * 60)) : (ms) => ({ off: deviceOffsetSec(ms), name: "" });
+}
+/**
+ * The clock of any place there is a forecast for or a storm on its way to: by where it lies, once it's sure to be in the
+ * US, else by the forecast's offset, else this device's (mostly "My location", whose country isn't said).
+ */
+export const clockAround = (place: LatLon & { country?: string }, off?: number): Clock => (place.country === "US" && zoneInUS(place) ? clockOf(place) : off == null ? clockFromIso("") : clockWith(off));
+const named = (text: string, name: string) => (name ? `${text} ${name}` : text);
+/** "3:12 PM" (Spanish: "3:12 p. m.", 24-hour: "15:12"), by another clock than this device's "3:12 PM CST". */
+export function clockBy(clock: Clock, epochMs: number, lang: "en" | "es" = "en", h24 = false): string {
+  const { off, name } = clock(epochMs, lang);
+  return named(clockAt(epochMs, off, lang, h24), name);
 }
 
 const WEEKDAYS = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"] } as const;
@@ -54,20 +85,17 @@ const MONTHS = {
 } as const;
 
 /**
- * When something ends, to go after "until": `clockFromIso`, and the day too
- * when that isn't today at the office ("Wed 12 PM", or "Jan 4 12 PM" from a
+ * When something ends, to go after "until": `clockBy`, and the day too
+ * when that isn't today there ("Wed 12 PM", or "Jan 4 12 PM" from a
  * week away on). In Spanish with its article, "las 12 p. m.",
  * "el mié a las 12 p. m.". The page's own version is untilIn (weather/view).
  */
-export function untilFromIso(iso: string, now: number, lang: "en" | "es" = "en", h24 = false): string {
-  const clock = clockFromIso(iso, lang, h24);
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return clock;
-  const off = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
-  const offsetSec = off ? (off[1] === "-" ? -1 : 1) * (Number(off[2]) * 3600 + Number(off[3]) * 60) : 0;
-  const d = new Date(ms + offsetSec * 1000);
+export function untilBy(clock: Clock, ms: number, now: number, lang: "en" | "es" = "en", h24 = false): string {
+  const { off } = clock(ms, lang);
+  const time = clockBy(clock, ms, lang, h24);
+  const d = new Date(ms + off * 1000);
   const day =
-    dayKeyAt(ms, offsetSec) === dayKeyAt(now, offsetSec)
+    dayKeyAt(ms, off) === dayKeyAt(now, clock(now, lang).off)
       ? null
       : Math.abs(ms - now) < 6 * 86_400_000
         ? WEEKDAYS[lang][d.getUTCDay()]!
@@ -75,25 +103,24 @@ export function untilFromIso(iso: string, now: number, lang: "en" | "es" = "en",
           ? `${d.getUTCDate()} ${MONTHS.es[d.getUTCMonth()]}`
           : `${MONTHS.en[d.getUTCMonth()]} ${d.getUTCDate()}`;
   if (lang === "es") {
-    const at = `${/^0?1\D/.test(clock) ? "la" : "las"} ${clock}`;
+    const at = `${/^0?1\D/.test(time) ? "la" : "las"} ${time}`;
     return day ? `el ${day} a ${at}` : at;
   }
-  return day ? `${day} ${clock}` : clock;
+  return day ? `${day} ${time}` : time;
 }
 
 /**
- * `untilFromIso` for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (lib/midnight).
+ * `untilBy` for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (lib/midnight).
  * `from`: when it begins, if that's still ahead.
  */
-export function endFromIso(iso: string, now: number, lang: "en" | "es" = "en", h24 = false, from = now): string {
-  const off = /T00:00(?::00)?(?:\.0+)?([+-])(\d{2}):?(\d{2})$/.exec(iso);
-  if (!off) return untilFromIso(iso, from, lang, h24);
-  const offsetSec = (off[1] === "-" ? -1 : 1) * (Number(off[2]) * 3600 + Number(off[3]) * 60);
-  const eve = Date.parse(iso) - 1;
-  const on = dayKeyAt(eve, offsetSec);
-  const d = new Date(eve + offsetSec * 1000);
-  const day = on === dayKeyAt(now, offsetSec) ? "today" : on === dayKeyAt(from, offsetSec) ? null : Math.abs(eve - from) < 6 * 86_400_000 ? LONG_DAYS[lang][d.getUTCDay()]! : lang === "es" ? `${d.getUTCDate()} ${MONTHS.es[d.getUTCMonth()]}` : `${MONTHS.en[d.getUTCMonth()]} ${d.getUTCDate()}`;
-  return midnightWords(day, lang);
+export function endBy(clock: Clock, ms: number, now: number, lang: "en" | "es" = "en", h24 = false, from = now): string {
+  const { off, name } = clock(ms, lang);
+  if ((ms / 1000 + off) % 86_400 >= 60) return untilBy(clock, ms, from, lang, h24);
+  const eve = ms - 1;
+  const on = dayKeyAt(eve, off);
+  const d = new Date(eve + off * 1000);
+  const day = on === dayKeyAt(now, clock(now, lang).off) ? "today" : on === dayKeyAt(from, clock(from, lang).off) ? null : Math.abs(eve - from) < 6 * 86_400_000 ? LONG_DAYS[lang][d.getUTCDay()]! : lang === "es" ? `${d.getUTCDate()} ${MONTHS.es[d.getUTCMonth()]}` : `${MONTHS.en[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  return named(midnightWords(day, lang), name);
 }
 
 export function formatTemp(c: number, unit: TempUnit): string {

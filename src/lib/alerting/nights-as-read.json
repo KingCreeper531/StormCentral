@@ -2100,5 +2100,555 @@
     "over": true
    }
   ]
+ },
+ "FortMyersBeach": {
+  "place": {
+   "name": "Fort Myers Beach, FL",
+   "lat": 26.45,
+   "lon": -81.95
+  },
+  "zone": "America/New_York",
+  "from": "2022-09-26T12:00:00-04:00",
+  "to": "2022-09-29T18:00:00-04:00",
+  "bulletins": [
+   {
+    "sent": "2022-09-26T17:10:00-04:00",
+    "expires": "2022-09-27T01:15:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.NEW.KTBW.SS.W.1009.220926T2110Z-000000T0000Z/"
+     },
+     {
+      "event": "Tropical Storm Warning",
+      "vtec": "/O.NEW.KTBW.TR.W.1009.220926T2110Z-000000T0000Z/"
+     }
+    ],
+    "description": "...STORM SURGE WARNING IN EFFECT...\n...TROPICAL STORM WARNING IN EFFECT...\n...HURRICANE WATCH IN EFFECT...\n\nA Hurricane Watch means hurricane-force winds are possible somewhere \nwithin this area within the next 48 hours\n\nA Storm Surge Warning means there is a danger of life-threatening \ninundation, from rising water moving inland from the coastline, \nsomewhere within this area within the next 36 hours\n\nA Tropical Storm Warning means tropical storm-force winds are \nexpected somewhere within this area within the next 36 hours\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 40-50 mph with gusts to 85 mph\n        - Window for Tropical Storm force winds: Tuesday evening \n          until Thursday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Remaining efforts to protect life and property \n          should be urgently completed. Prepare for catastrophic wind \n          damage.\n        - ACT: Move to safe shelter before the wind becomes hazardous.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Structural damage to sturdy buildings, some with complete \n          roof and wall failures. Complete destruction of mobile \n          homes. Damage greatly accentuated by large airborne \n          projectiles. Locations may be uninhabitable for weeks or \n          months.\n        - Numerous large trees snapped or uprooted along with fences \n          and roadway signs blown over.\n        - Many roads impassable from large debris, and more within \n          urban or heavily wooded places. Many bridges, causeways, \n          and access routes impassable.\n        - Widespread power and communications outages.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 5-8 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins early Wednesday morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 6 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for life-threatening storm surge flooding of \n          greater than 6 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Extensive\n        - Large areas of deep inundation with storm surge flooding \n          accentuated by battering waves. Structural damage to \n          buildings, with several washing away. Damage compounded by \n          floating debris. Locations may be uninhabitable for an \n          extended period.\n        - Large sections of near-shore escape routes and secondary \n          roads washed out or severely flooded. Flood control systems \n          and barriers may become stressed.\n        - Severe beach erosion with significant dune loss.\n        - Major damage to marinas, docks, boardwalks, and piers. Many \n          small craft broken away from moorings, especially in \n          unprotected anchorages with some lifted onshore and \n          stranded.",
+    "parameters": {
+     "NWSheadline": [
+      "STORM SURGE WARNING IN EFFECT... ...TROPICAL STORM WARNING IN EFFECT... ...HURRICANE WATCH IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-26T23:15:00-04:00",
+    "expires": "2022-09-27T07:15:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Tropical Storm Warning",
+      "vtec": "/O.CON.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...STORM SURGE WARNING REMAINS IN EFFECT...\n...TROPICAL STORM WARNING REMAINS IN EFFECT...\n...HURRICANE WATCH REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 45-55 mph with gusts to 85 mph\n        - Window for Tropical Storm force winds: Tuesday evening \n          until Thursday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Remaining efforts to protect life and property \n          should be urgently completed. Prepare for catastrophic wind \n          damage.\n        - ACT: Move to safe shelter before the wind becomes hazardous.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Structural damage to sturdy buildings, some with complete \n          roof and wall failures. Complete destruction of mobile \n          homes. Damage greatly accentuated by large airborne \n          projectiles. Locations may be uninhabitable for weeks or \n          months.\n        - Numerous large trees snapped or uprooted along with fences \n          and roadway signs blown over.\n        - Many roads impassable from large debris, and more within \n          urban or heavily wooded places. Many bridges, causeways, \n          and access routes impassable.\n        - Widespread power and communications outages.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 4-7 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins early Wednesday morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 6 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for life-threatening storm surge flooding of \n          greater than 6 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Extensive\n        - Large areas of deep inundation with storm surge flooding \n          accentuated by battering waves. Structural damage to \n          buildings, with several washing away. Damage compounded by \n          floating debris. Locations may be uninhabitable for an \n          extended period.\n        - Large sections of near-shore escape routes and secondary \n          roads washed out or severely flooded. Flood control systems \n          and barriers may become stressed.\n        - Severe beach erosion with significant dune loss.\n        - Major damage to marinas, docks, boardwalks, and piers. Many \n          small craft broken away from moorings, especially in \n          unprotected anchorages with some lifted onshore and \n          stranded.",
+    "parameters": {
+     "NWSheadline": [
+      "STORM SURGE WARNING REMAINS IN EFFECT... ...TROPICAL STORM WARNING REMAINS IN EFFECT... ...HURRICANE WATCH REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-27T05:08:00-04:00",
+    "expires": "2022-09-27T13:15:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.EXA.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Tropical Storm Warning",
+      "vtec": "/O.UPG.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/",
+      "over": true
+     }
+    ],
+    "description": "...HURRICANE WARNING IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\nA Hurricane Warning means hurricane-force winds are expected \nsomewhere within this area within the next 36 hours\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Strong Tropical Storm force \n      wind\n        - Peak Wind Forecast: 45-60 mph with gusts to 85 mph\n        - Window for Tropical Storm force winds: early this evening \n          until Thursday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Remaining efforts to protect life and property \n          should be urgently completed. Prepare for catastrophic wind \n          damage.\n        - ACT: Move to safe shelter before the wind becomes hazardous.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Structural damage to sturdy buildings, some with complete \n          roof and wall failures. Complete destruction of mobile \n          homes. Damage greatly accentuated by large airborne \n          projectiles. Locations may be uninhabitable for weeks or \n          months.\n        - Numerous large trees snapped or uprooted along with fences \n          and roadway signs blown over.\n        - Many roads impassable from large debris, and more within \n          urban or heavily wooded places. Many bridges, causeways, \n          and access routes impassable.\n        - Widespread power and communications outages.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 4-7 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins early Wednesday morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 6 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for life-threatening storm surge flooding of \n          greater than 6 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Extensive\n        - Large areas of deep inundation with storm surge flooding \n          accentuated by battering waves. Structural damage to \n          buildings, with several washing away. Damage compounded by \n          floating debris. Locations may be uninhabitable for an \n          extended period.\n        - Large sections of near-shore escape routes and secondary \n          roads washed out or severely flooded. Flood control systems \n          and barriers may become stressed.\n        - Severe beach erosion with significant dune loss.\n        - Major damage to marinas, docks, boardwalks, and piers. Many \n          small craft broken away from moorings, especially in \n          unprotected anchorages with some lifted onshore and \n          stranded.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-27T08:06:00-04:00",
+    "expires": "2022-09-27T16:15:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Strong Tropical Storm force \n      wind\n        - Peak Wind Forecast: 45-60 mph with gusts to 85 mph\n        - Window for Tropical Storm force winds: early this evening \n          until Thursday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Remaining efforts to protect life and property \n          should be urgently completed. Prepare for catastrophic wind \n          damage.\n        - ACT: Move to safe shelter before the wind becomes hazardous.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Structural damage to sturdy buildings, some with complete \n          roof and wall failures. Complete destruction of mobile \n          homes. Damage greatly accentuated by large airborne \n          projectiles. Locations may be uninhabitable for weeks or \n          months.\n        - Numerous large trees snapped or uprooted along with fences \n          and roadway signs blown over.\n        - Many roads impassable from large debris, and more within \n          urban or heavily wooded places. Many bridges, causeways, \n          and access routes impassable.\n        - Widespread power and communications outages.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 7-10 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins this evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has increased from the previous \n          assessment.\n        - PLAN: Plan for extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - 3 FT surge above high tide floods beaches in barrier \n          islands.\n        - 4 FT surge above high tide floods Matlacha and cuts off \n          causeway to Pine Island.\n        - 4 FT surge above high tide cuts off the causeway to Sanibel.\n        - 4 FT surge above high tide floods much of Bokeelia and ST \n          James City.\n        - 5 FT surge above high tide begins to submerge Cape Coral \n          and Fort Myers west of U.S. 41 and south of Daniels Parkway.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-27T11:16:00-04:00",
+    "expires": "2022-09-27T19:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 1 Hurricane force wind\n        - Peak Wind Forecast: 55-75 mph with gusts to 90 mph\n        - Window for Tropical Storm force winds: early this evening \n          until Thursday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Remaining efforts to protect life and property \n          should be urgently completed. Prepare for catastrophic wind \n          damage.\n        - ACT: Move to safe shelter before the wind becomes hazardous.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Structural damage to sturdy buildings, some with complete \n          roof and wall failures. Complete destruction of mobile \n          homes. Damage greatly accentuated by large airborne \n          projectiles. Locations may be uninhabitable for weeks or \n          months.\n        - Numerous large trees snapped or uprooted along with fences \n          and roadway signs blown over.\n        - Many roads impassable from large debris, and more within \n          urban or heavily wooded places. Many bridges, causeways, \n          and access routes impassable.\n        - Widespread power and communications outages.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 8-12 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins this evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has increased from the previous \n          assessment.\n        - PLAN: Plan for extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - 3 FT surge above high tide floods beaches in barrier \n          islands.\n        - 4 FT surge above high tide floods Matlacha and cuts off \n          causeway to Pine Island.\n        - 4 FT surge above high tide cuts off the causeway to Sanibel.\n        - 4 FT surge above high tide floods much of Bokeelia and ST \n          James City.\n        - 5 FT surge above high tide begins to submerge Cape Coral \n          and Fort Myers west of U.S. 41 and south of Daniels Parkway.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-27T14:16:00-04:00",
+    "expires": "2022-09-27T22:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 1 Hurricane force wind\n        - Peak Wind Forecast: 55-75 mph with gusts to 90 mph\n        - Window for Tropical Storm force winds: early this evening \n          until Thursday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 8-12 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins this evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - 3 FT surge above high tide floods beaches in barrier \n          islands.\n        - 4 FT surge above high tide floods Matlacha and cuts off \n          causeway to Pine Island.\n        - 4 FT surge above high tide cuts off the causeway to Sanibel.\n        - 4 FT surge above high tide floods much of Bokeelia and ST \n          James City.\n        - 5 FT surge above high tide begins to submerge Cape Coral \n          and Fort Myers west of U.S. 41 and south of Daniels Parkway.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-27T17:27:00-04:00",
+    "expires": "2022-09-28T02:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 2 Hurricane force wind\n        - Peak Wind Forecast: 90-110 mph with gusts to 135 mph\n        - Window for Tropical Storm force winds: until Thursday \n          afternoon\n        - Window for Hurricane force winds: Wednesday morning until \n          early Thursday morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has increased from the previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 8-12 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins this evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - 3 FT surge above high tide floods beaches in barrier \n          islands.\n        - 4 FT surge above high tide floods Matlacha and cuts off \n          causeway to Pine Island.\n        - 4 FT surge above high tide cuts off the causeway to Sanibel.\n        - 4 FT surge above high tide floods much of Bokeelia and ST \n          James City.\n        - 5 FT surge above high tide begins to submerge Cape Coral \n          and Fort Myers west of U.S. 41 and south of Daniels Parkway.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-27T18:57:00-04:00",
+    "expires": "2022-09-28T03:00:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 2 Hurricane force wind\n        - Peak Wind Forecast: 90-110 mph with gusts to 135 mph\n        - Window for Tropical Storm force winds: until Thursday \n          afternoon\n        - Window for Hurricane force winds: Wednesday morning until \n          early Thursday morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has increased from the previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 8-12 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins this evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Widespread deep inundation, with storm surge flooding \n          greatly accentuated by powerful battering waves. Structural \n          damage to buildings, with many washing away. Damage greatly \n          compounded from considerable floating debris. Locations may \n          be uninhabitable for an extended period.\n        - Near-shore escape routes and secondary roads washed out or \n          severely flooded. Flood control systems and barriers may \n          become stressed.\n        - Extreme beach erosion. New shoreline cuts possible.\n        - Massive damage to marinas, docks, boardwalks, and piers. \n          Numerous small craft broken away from moorings with many \n          lifted onshore and stranded.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-27T23:18:00-04:00",
+    "expires": "2022-09-28T07:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 3 Hurricane force wind\n        - Peak Wind Forecast: 100-120 mph with gusts to 150 mph\n        - Window for Tropical Storm force winds: until Thursday \n          afternoon\n        - Window for Hurricane force winds: Wednesday morning until \n          early Thursday morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has increased from the previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n      - LATEST LOCAL FORECAST: Life-threatening and historic storm \n        surge possible\n        - Peak Storm Surge Inundation: The potential for 8-12 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Begins this evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: Evacuation efforts should soon be brought to \n          completion before driving conditions become unsafe.\n        - ACT: Leave immediately if evacuation orders are given for \n          your area to avoid being cut off from emergency services or \n          needlessly risk lives.\n\n    - POTENTIAL IMPACTS: Devastating to Catastrophic\n        - Widespread deep inundation, with storm surge flooding \n          greatly accentuated by powerful battering waves. Structural \n          damage to buildings, with many washing away. Damage greatly \n          compounded from considerable floating debris. Locations may \n          be uninhabitable for an extended period.\n        - Near-shore escape routes and secondary roads washed out or \n          severely flooded. Flood control systems and barriers may \n          become stressed.\n        - Extreme beach erosion. New shoreline cuts possible.\n        - Massive damage to marinas, docks, boardwalks, and piers. \n          Numerous small craft broken away from moorings with many \n          lifted onshore and stranded.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-28T05:27:00-04:00",
+    "expires": "2022-09-28T13:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 2 Hurricane force wind\n        - Peak Wind Forecast: 90-110 mph with gusts to 135 mph\n        - Window for Tropical Storm force winds: until Thursday \n          afternoon\n        - Window for Hurricane force winds: until early Thursday \n          morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 8-12 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Shelter against extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: All ordered evacuations should be complete. \n          Evacuees should be in shelters well away from storm surge \n          flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside. Move to upper floors to escape rising water if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-28T07:07:00-04:00",
+    "expires": "2022-09-28T15:15:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 2 Hurricane force wind\n        - Peak Wind Forecast: 90-110 mph with gusts to 135 mph\n        - Window for Tropical Storm force winds: until Thursday \n          afternoon\n        - Window for Hurricane force winds: until early Thursday \n          morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 12-16 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has increased from the previous \n          assessment.\n        - PLAN: Shelter against extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: All ordered evacuations should be complete. \n          Evacuees should be in shelters well away from storm surge \n          flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside. Move to upper floors to escape rising water if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-28T09:19:00-04:00",
+    "expires": "2022-09-28T17:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 2 Hurricane force wind\n        - Peak Wind Forecast: 90-110 mph with gusts to 135 mph\n        - Window for Tropical Storm force winds: until Thursday \n          afternoon\n        - Window for Hurricane force winds: until early Thursday \n          morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 12-18 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has increased from the previous \n          assessment.\n        - PLAN: Shelter against extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: All ordered evacuations should be complete. \n          Evacuees should be in shelters well away from storm surge \n          flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside. Move to upper floors to escape rising water if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-28T10:46:00-04:00",
+    "event": "Extreme Wind Warning",
+    "vtec": "/O.NEW.KTBW.EW.W.0001.220928T1446Z-220928T1645Z/",
+    "onset": "2022-09-28T10:46:00-04:00",
+    "expires": "2022-09-28T12:45:00-04:00",
+    "ends": "2022-09-28T12:45:00-04:00",
+    "headline": "Extreme Wind Warning issued September 28 at 10:46AM EDT until September 28 at 12:45PM EDT by NWS Tampa Bay Ruskin FL",
+    "description": "* Extreme Wind Warning for...\n  Central Lee County in southwestern Florida...\n\n* Until 1245 PM EDT.\n\n* At 1045 AM EDT, National Weather Service Doppler radar indicated\n  extreme winds, associated with a broad area of intense\n  thunderstorms, located 7 miles south of St. James City, or 14 miles\n  southwest of Cape Coral, moving north at 5 mph. THIS IS AN\n  EXTREMELY DANGEROUS AND LIFE-THREATENING SITUATION!",
+    "parameters": {},
+    "outline": [
+     [
+      26.4,
+      -81.99
+     ],
+     [
+      26.43,
+      -82.17
+     ],
+     [
+      26.7,
+      -82.29
+     ],
+     [
+      26.78,
+      -82.3
+     ],
+     [
+      26.77,
+      -81.94
+     ],
+     [
+      26.34,
+      -81.74
+     ],
+     [
+      26.31,
+      -81.89
+     ]
+    ]
+   },
+   {
+    "sent": "2022-09-28T11:21:00-04:00",
+    "expires": "2022-09-28T19:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 4 Hurricane force wind\n        - Peak Wind Forecast: 120-140 mph with gusts to 175 mph\n        - Window for Tropical Storm force winds: until Thursday \n          morning\n        - Window for Hurricane force winds: until early Thursday \n          morning\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has increased from the previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 12-18 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Shelter against extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: All ordered evacuations should be complete. \n          Evacuees should be in shelters well away from storm surge \n          flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside. Move to upper floors to escape rising water if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-28T15:03:00-04:00",
+    "event": "Extreme Wind Warning",
+    "vtec": "/O.NEW.KTBW.EW.W.0003.220928T1903Z-220928T2200Z/",
+    "onset": "2022-09-28T15:03:00-04:00",
+    "expires": "2022-09-28T18:00:00-04:00",
+    "ends": "2022-09-28T18:00:00-04:00",
+    "headline": "Extreme Wind Warning issued September 28 at 3:03PM EDT until September 28 at 6:00PM EDT by NWS Tampa Bay Ruskin FL",
+    "description": "* Extreme Wind Warning for...\n  Southeastern Manatee County in west central Florida...\n  Charlotte County in southwestern Florida...\n  Western DeSoto County in south central Florida...\n  Lee County in southwestern Florida...\n  Sarasota County in west central Florida...\n\n* Until 600 PM EDT.\n\n* At 303 PM EDT, National Weather Service Doppler radar indicated \n  extreme winds, associated with the eyewall of Hurricane Ian, were \n  moving onshore near North Port, moving northeast at 5 mph.\n  THIS IS AN EXTREMELY DANGEROUS AND LIFE-THREATENING SITUATION!",
+    "parameters": {},
+    "outline": [
+     [
+      26.32,
+      -81.95
+     ],
+     [
+      26.41,
+      -82.17
+     ],
+     [
+      27.35,
+      -82.62
+     ],
+     [
+      27.32,
+      -81.89
+     ],
+     [
+      26.98,
+      -81.67
+     ],
+     [
+      26.77,
+      -81.57
+     ],
+     [
+      26.42,
+      -81.56
+     ],
+     [
+      26.42,
+      -81.66
+     ],
+     [
+      26.32,
+      -81.66
+     ],
+     [
+      26.31,
+      -81.69
+     ],
+     [
+      26.32,
+      -81.82
+     ],
+     [
+      26.33,
+      -81.82
+     ],
+     [
+      26.33,
+      -81.85
+     ],
+     [
+      26.31,
+      -81.89
+     ]
+    ]
+   },
+   {
+    "sent": "2022-09-28T17:49:00-04:00",
+    "expires": "2022-09-29T02:00:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Cat 2 Hurricane force wind\n        - Peak Wind Forecast: 80-100 mph with gusts to 125 mph\n        - Window for Tropical Storm force winds: until Thursday \n          morning\n        - Window for Hurricane force winds: until early this evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening and historic storm \n      surge possible\n        - Peak Storm Surge Inundation: The potential for 12-18 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Shelter against extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: All ordered evacuations should be complete. \n          Evacuees should be in shelters well away from storm surge \n          flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside. Move to upper floors to escape rising water if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-28T23:13:00-04:00",
+    "expires": "2022-09-29T07:15:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 35-45 mph with gusts to 70 mph\n        - Window for Tropical Storm force winds: through the next few \n          hours\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 8-10 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 9 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Shelter against extreme life-threatening storm surge \n          flooding greater than 9 feet above ground.\n        - PREPARE: All ordered evacuations should be complete. \n          Evacuees should be in shelters well away from storm surge \n          flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside. Move to upper floors to escape rising water if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-29T02:25:00-04:00",
+    "expires": "2022-09-29T10:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 30-40 mph with gusts to 60 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind \n      greater than 110 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for extreme wind of equivalent CAT 3 hurricane \n          force or higher.\n        - PREPARE: Last minute efforts should solely focus on \n          protecting life. The area remains subject to catastrophic \n          wind damage.\n        - ACT: Now is the time to shelter from life-threatening wind. \n          Be ready to move to the safest place inside your shelter if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 5-8 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday evening\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 6 feet above ground\n        - The storm surge threat has decreased from the previous \n          assessment.\n        - PLAN: Shelter against life-threatening storm surge flooding \n          of greater than 6 feet above ground.\n        - PREPARE: All ordered evacuations should be complete. \n          Evacuees should be in shelters well away from storm surge \n          flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside. Move to upper floors to escape rising water if \n          necessary.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "HURRICANE WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-29T05:10:00-04:00",
+    "expires": "2022-09-29T13:15:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Tropical Storm Warning",
+      "vtec": "/O.EXA.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Hurricane Warning",
+      "vtec": "/O.CAN.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/",
+      "over": true
+     }
+    ],
+    "description": "...TROPICAL STORM WARNING IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n...HURRICANE WARNING IS CANCELLED...\n\nA Tropical Storm Warning means tropical storm-force winds are \nexpected somewhere within this area within the next 36 hours\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 45 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has decreased from the previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Last minute efforts to protect property should now \n          be complete. The area remains subject to limited wind \n          damage.\n        - ACT: Now is the time to shelter from hazardous wind.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 4-6 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday afternoon\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 3 feet above ground\n        - The storm surge threat has decreased from the previous \n          assessment.\n        - PLAN: Shelter against life-threatening storm surge of \n          greater than 3 feet above ground.\n        - PREPARE: Flood preparations and ordered evacuations should \n          be complete. Evacuees should be in shelters well away from \n          storm surge flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT... ...HURRICANE WARNING IS CANCELLED"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-29T05:38:00-04:00",
+    "expires": "2022-09-29T13:45:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CON.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Tropical Storm Warning",
+      "vtec": "/O.CON.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/"
+     }
+    ],
+    "description": "...TROPICAL STORM WARNING IN EFFECT...\n...STORM SURGE WARNING REMAINS IN EFFECT...\n...HURRICANE WARNING IS CANCELLED...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 45 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Last minute efforts to protect property should now \n          be complete. The area remains subject to limited wind \n          damage.\n        - ACT: Now is the time to shelter from hazardous wind.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Life-threatening storm surge possible\n        - Peak Storm Surge Inundation: The potential for 4-6 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: through Friday afternoon\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 3 feet above ground\n        - The storm surge threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Shelter against life-threatening storm surge of \n          greater than 3 feet above ground.\n        - PREPARE: Flood preparations and ordered evacuations should \n          be complete. Evacuees should be in shelters well away from \n          storm surge flooding.\n        - ACT: Remain sheltered in a safe location. Do not venture \n          outside.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT... ...HURRICANE WARNING IS CANCELLED"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-29T08:25:00-04:00",
+    "expires": "2022-09-29T16:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Tropical Storm Warning",
+      "vtec": "/O.CON.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/"
+     },
+     {
+      "event": "Storm Surge Warning",
+      "vtec": "/O.CAN.KTBW.SS.W.1009.000000T0000Z-000000T0000Z/",
+      "over": true
+     }
+    ],
+    "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n...STORM SURGE WARNING IS CANCELLED...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 20-30 mph with gusts to 45 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for wind 39 \n      to 57 mph\n        - The wind threat has remained nearly steady from the \n          previous assessment.\n        - PLAN: Plan for hazardous wind of equivalent tropical storm \n          force.\n        - PREPARE: Last minute efforts to protect property should now \n          be complete. The area remains subject to limited wind \n          damage.\n        - ACT: Now is the time to shelter from hazardous wind.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main wind event are unfolding.\n\n* STORM SURGE\n    - LATEST LOCAL FORECAST: Localized storm surge possible\n        - Peak Storm Surge Inundation: The potential for 1-3 feet \n          above ground somewhere within surge prone areas\n        - Window of concern: Around high tide\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Potential for storm \n      surge flooding greater than 1 foot above ground\n        - The storm surge threat has decreased from the previous \n          assessment.\n        - PLAN: Shelter against storm surge flooding greater than 1 \n          foot above ground.\n        - PREPARE: All flood preparations should be complete. Expect \n          flooding of low-lying roads and property.\n        - ACT: Stay away from storm surge prone areas. Continue to \n          follow the instructions of local officials.\n\n    - POTENTIAL IMPACTS: Unfolding\n        - Potential impacts from the main surge event are unfolding.",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING REMAINS IN EFFECT... ...STORM SURGE WARNING IS CANCELLED"
+     ]
+    }
+   },
+   {
+    "sent": "2022-09-29T11:30:00-04:00",
+    "expires": "2022-09-29T12:30:00-04:00",
+    "ends": null,
+    "events": [
+     {
+      "event": "Tropical Storm Warning",
+      "vtec": "/O.CAN.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/",
+      "over": true
+     }
+    ],
+    "description": "...TROPICAL STORM WARNING IS CANCELLED...\n\n* LOCATIONS AFFECTED\n    - Cape Coral\n    - Captiva\n    - Sanibel\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 15-25 mph with gusts to 35 mph\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Wind less than 39 mph\n        - The wind threat has decreased from the previous assessment.\n        - PLAN: The threat of hazardous wind has subsided.\n        - PREPARE: Heed instructions from local officials when moving \n          about. Avoid restricted areas.\n        - ACT: Dial 9 1 1 if you have a life-threatening emergency. \n          Practice safety when moving about.\n\n    - REALIZED IMPACTS: Being Assessed\n        - Little to no additional wind impacts expected. Community \n          officials are now assessing the extent of actual wind \n          impacts accordingly.\n\n* STORM SURGE\n    - No storm surge inundation forecast\n\n    - THREAT TO LIFE AND PROPERTY THAT INCLUDES TYPICAL FORECAST \n      UNCERTAINTY IN TRACK, SIZE AND INTENSITY: Little to no storm \n      surge flooding\n        - The storm surge threat has decreased from the previous \n          assessment.\n        - PLAN: The threat of life-threatening storm surge is \n          diminishing as flood waters recede.\n        - PREPARE: Do not return to evacuated areas until flood \n          waters completely recede and the all-clear is given by \n          local officials.\n        - ACT: Failure to practice safety may result in serious \n          injury or loss of life. If you have a life-threatening \n          emergency, dial 9 1 1.\n\n    - REALIZED IMPACTS: Being Assessed\n        - Little to no additional surge impacts expected. Community \n          officials are now assessing the extent of actual surge \n          impacts accordingly.",
+    "parameters": {
+     "NWSheadline": [
+      "TROPICAL STORM WARNING IS CANCELLED"
+     ]
+    }
+   }
+  ]
  }
 }

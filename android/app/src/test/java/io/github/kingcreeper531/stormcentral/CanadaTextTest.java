@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.junit.After;
 import org.junit.Test;
 
 import java.io.File;
@@ -15,11 +16,19 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
 
 /** Environment Canada's warnings on Android, on the same list the page's tests run (src/lib/feeds/canada-alerts.test.ts). */
 public class CanadaTextTest {
 
     private static final long MINUTE = 60_000L;
+
+    private final TimeZone machine = TimeZone.getDefault();
+
+    @After
+    public void machineAgain() {
+        TimeZone.setDefault(machine);
+    }
 
     private static JSONArray cases() throws IOException, JSONException {
         return checks().getJSONArray("cases");
@@ -48,9 +57,11 @@ public class CanadaTextTest {
             JSONObject c = cases.getJSONObject(i);
             JSONObject alert = c.getJSONObject("alert");
             long at = IsoTime.parse(c.getString("at"));
+            // On a phone there.
+            TimeZone.setDefault(IsoTime.zone(alert.getString("sent")));
             assertEquals(c.getString("title"), CanadaText.title(alert, c.getString("place")));
-            assertEquals(c.getString("en"), WarningText.body(alert, new ArrayList<JSONObject>(), at, false, true));
-            assertEquals(c.getString("es"), WarningText.body(alert, new ArrayList<JSONObject>(), at, true, true));
+            assertEquals(c.getString("en"), WarningText.body(alert, new ArrayList<JSONObject>(), at, PlaceClock.written(WarningRules.endText(alert)), false, true));
+            assertEquals(c.getString("es"), WarningText.body(alert, new ArrayList<JSONObject>(), at, PlaceClock.written(WarningRules.endText(alert)), true, true));
             assertEquals(c.getDouble("level"), WarningRules.dangerLevel(alert), 0);
             JSONObject only = new JSONObject();
             for (String kind : new String[] {"tornado", "tropical", "severe", "flood", "fire", "winter", "heat", "wind", "other"}) only.put(kind, kind.equals(c.getString("category")));
@@ -58,6 +69,18 @@ public class CanadaTextTest {
             only.put(c.getString("category"), false);
             assertFalse(alert.getString("event"), WarningRules.wanted(alert, new JSONObject().put("categories", only)));
         }
+    }
+
+    /** On a phone from elsewhere it says whose time it is. */
+    @Test
+    public void namesTheClockOfAnotherPlace() throws Exception {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Vancouver"));
+        JSONObject c = cases().getJSONObject(0);
+        JSONObject alert = c.getJSONObject("alert");
+        long at = IsoTime.parse(c.getString("at"));
+        assertTrue(WarningText.body(alert, new ArrayList<JSONObject>(), at, PlaceClock.own(), false, true).startsWith("Orange. Until Sat 01:00 local time. "));
+        assertTrue(WarningText.body(alert, new ArrayList<JSONObject>(), at, PlaceClock.own(), true, true).startsWith("Orange. Hasta el sáb a la 01:00 hora local. "));
+        assertEquals("samedi à 1\u00a0h (heure locale)", CanadaText.frenchTime(alert.getString("ends"), at));
     }
 
     /** An alert keeps its number in a region however often it's published anew. */

@@ -24,7 +24,7 @@ import { fallsIn } from "../weather/hour-row";
 import { isStormWatch, slabLevel } from "../warning-advice";
 import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
-import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
+import { clockAt, clockAround, clockBy, formatTemp, formatWind, hashId } from "./format";
 import { isOver } from "./told";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
@@ -343,7 +343,7 @@ export async function checkRainSoon(cfg: WatchConfig, io: ExtrasIO): Promise<App
 
 /** Title by what the radar sees; body with arrival time, hail and motion. `first`: one that gets here before it and wasn't told yet. */
 export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm, first?: IncomingStorm): AppNotification {
-  const when = (x: IncomingStorm) => ({ time: clock(cfg, x.arrivesAt, deviceOffsetSec(x.arrivesAt)), n: roundMinutes(Math.max(1, x.etaMin)) });
+  const when = (x: IncomingStorm) => ({ time: clockBy(clockAround(place), x.arrivesAt, lang(cfg), cfg.clock === "24"), n: roundMinutes(Math.max(1, x.etaMin)) });
   const vars = { place: place.name };
   const title = s.tvs
     ? tr(cfg, "Storm with rotation heading for {place}", vars)

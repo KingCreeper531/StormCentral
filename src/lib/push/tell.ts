@@ -14,7 +14,7 @@
  * It never says that a warning is over: what says so can be about another part of it. Each notification names its end.
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
-import { clockFromIso, hashId } from "../alerting/format";
+import { clockBy, clockOf, hashId } from "../alerting/format";
 import { endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
 import { forget } from "../alerting/told-more";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
@@ -173,7 +173,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const on = here.filter((x) => !isOver(x.a, now));
   if (!on.length) {
     const ended = here[0]!.a.ends ?? here[0]!.a.expires;
-    const time = /T00:00/.test(ended) ? midnightWords(null, t.lang) : clockFromIso(ended, t.lang, cfg.clock === "24");
+    const time = clockBy(clockOf(here[0]!.place), Date.parse(ended), t.lang, cfg.clock === "24").replace(/^(12 AM|12 a\. m\.|00:00)/, midnightWords(null, t.lang));
     // "4:45 p. m.." in Spanish.
     return past(t("It was in effect until {time}. Open Storm Central to see what is on now.", { time }).replace("..", "."));
   }
