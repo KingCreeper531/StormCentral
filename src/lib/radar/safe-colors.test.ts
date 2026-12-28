@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HAZARD_COLORS } from "../alerts";
 import { BUILTIN_PALETTES } from "../pro/palettes";
 import { NOAA_REFLECTIVITY } from "../pro/scales";
+import { apart, lab, rgb, type Eyes, type Rgb } from "./eyes.fixture";
 import { FAMILIES } from "./products";
 import measured from "../pro/noaa-colors.json";
 import { scaleOf } from "./picture-colors";

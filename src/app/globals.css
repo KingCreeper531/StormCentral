@@ -621,6 +621,14 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
 /* `vivid:bg-transparent` applies only with the live sky behind the page. */
 @custom-variant vivid (&:where([data-sky="vivid"] *));
 
+/* One question at a time at the foot of the map: this one waits while the 3D button says something (radar/three-d). */
+@utility map-hint {
+  display: contents;
+  body:has([data-says]) & {
+    display: none;
+  }
+}
+
 /* A card over the map in the frame's colours; needs `on-frame` for what's in it. */
 @utility map-card {
   background: var(--map-card) !important;
