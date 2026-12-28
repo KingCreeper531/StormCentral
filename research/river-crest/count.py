@@ -10,7 +10,7 @@ RC = os.environ["RC"]
 NAMES = ["up to 50", "50 to 100", "100 to 250", "250 to 500", "500 to 1,000", "1,000 to 2,000"]
 LEVEL = 1 - 0.05 / 3
 Y2021 = 359424
-assert np.datetime64("1980-01-01T00") + Y2021 == np.datetime64("2021-01-01T00")
+assert np.datetime64("1980-01-01T00") + np.timedelta64(Y2021, "h") == np.datetime64("2021-01-01T00")
 
 
 def load(half):
@@ -150,7 +150,7 @@ def judge(num, q, title):
 
 
 def season(crest):
-    m = (np.datetime64("1980-01-01T00") + crest.to_numpy()).astype("datetime64[M]").astype(int) % 12
+    m = (np.datetime64("1980-01-01T00") + crest.to_numpy().astype("timedelta64[h]")).astype("datetime64[M]").astype(int) % 12
     return np.array(["Dec-Feb", "Mar-May", "Jun-Aug", "Sep-Nov"])[(m + 1) % 12 // 3]
 
 

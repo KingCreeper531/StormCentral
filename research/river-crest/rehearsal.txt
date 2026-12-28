@@ -1,0 +1,18 @@
+gauges: {'used': np.int64(632), 'crests without rain': np.int64(58), 'fewer than 6': np.int64(9)} rain unknown throughout: 0
+
+== rehearsal: numbers from 2018 to 2020, judged on 2021: 416 floods at 222 gauges; 415 with 10 mm or more, at 221 gauges, on 56 blocks of days
+1. own number right: 63.1  by days 55.6 to 70.0, by gauges 56.7 to 69.6, without the biggest block (38) 61.8
+   -> UNDECIDED
+   size's number right: 34.7
+2. own minus size's: 28.4  by days 19.5 to 37.6, by gauges 19.9 to 37.5, without the biggest block (38) 27.6
+   -> YES
+   picked gauges: 160 of 632 (25%), 111 floods at 61
+3. right at picked gauges: 75.7  by days 64.5 to 85.5, by gauges 65.1 to 85.1, without the biggest block (13) 75.5
+   -> UNDECIDED
+   own minus size's at picked gauges: 36.9  by days 22.9 to 50.5, by gauges 17.3 to 53.9, without the biggest block (13) 36.7
+every gauge weighing the same: 63.2
+size: up to 50 81 vs 78 (32); 50 to 100 67 vs 33 (60); 100 to 250 56 vs 30 (73); 250 to 500 58 vs 30 (106); 500 to 1,000 62 vs 22 (68); 1,000 to 2,000 68 vs 39 (76)
+region: 01 72 vs 34 (96); 02 54 vs 28 (61); 03 66 vs 38 (73); 04 60 vs 40 (10); 05 50 vs 28 (32); 06 59 vs 27 (22); 07 76 vs 43 (49); 08 69 vs 38 (48); 09 0 vs 0 (2); 11 57 vs 43 (7); 12 17 vs 0 (6); 14 22 vs 56 (9)
+season: Dec-Feb 51 vs 51 (39); Jun-Aug 56 vs 31 (124); Mar-May 66 vs 35 (145); Sep-Nov 72 vs 32 (107)
+other high waters: own 58.4, size 32.1 (1004)
+fake, numbers dealt out within a size: minus size's -6.1 (-11.1 to -1.0)
