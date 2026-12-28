@@ -1,17 +1,23 @@
 import type { Map as MlMap } from "maplibre-gl";
-import type { ElevationTiles, Pixels } from "@/lib/map/elevation-tiles";
+import { cleanElevation } from "@/lib/map/elevation";
+import { ElevationTiles, type Pixels } from "@/lib/map/elevation-tiles";
 import { GroundFirst, part } from "@/lib/map/ground-first";
 import { GROUND_MAX_ZOOM, OwnGround } from "@/lib/map/own-ground";
+import { TERRAIN_SOURCE } from "@/lib/map/style";
+import { OWN_MAP_URL, ownGroundOn } from "@/lib/own-map/switch";
+import { EXACT, freeTile } from "./elevation-protocol";
+
+const SIZE = TERRAIN_SOURCE.tileSize;
 
 /** The zoom the free tiles end at. */
 const FREE_MAX_ZOOM = GROUND_MAX_ZOOM - 1;
 const NOTE_KEY = "stormcentral:own-ground-note";
 
-/** Our own heights of the US, with the browser's own ways to fetch and unpack. The address is handed in: imported here too, it would become a file of its own that every page starts with. */
+/** Our own heights of the US, with the browser's own ways to fetch and unpack. */
 let ground: OwnGround | null = null;
-const open = (base: string) =>
+const open = () =>
   new OwnGround({
-    base,
+    base: OWN_MAP_URL,
     fetch: (url, init) => fetch(url, init),
     unzip: async (data) => new Uint8Array(await new Response(new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()),
     kept: {
@@ -26,17 +32,42 @@ const open = (base: string) =>
     },
   });
 
-/** The heights of a tile from our own ground, cleaned already; null where the free tile is the one to ask for. */
-export async function ownHeights(base: string, z: number, x: number, y: number, signal: AbortSignal, read: (picture: Blob) => Promise<Pixels>, tiles: ElevationTiles): Promise<Pixels | null> {
-  const own = await (ground ??= open(base)).tile(z, x, y, signal);
-  if (own instanceof Uint8Array) {
-    const px = await read(new Blob([own as BlobPart], { type: "image/webp" })).catch(() => null);
-    if (px) return px;
+async function heights(picture: Blob, canvas: OffscreenCanvasRenderingContext2D): Promise<Pixels> {
+  const image = await createImageBitmap(picture, EXACT);
+  if (image.width !== SIZE || image.height !== SIZE) throw new Error("Not a tile of heights");
+  canvas.drawImage(image, 0, 0);
+  image.close();
+  return canvas.getImageData(0, 0, SIZE, SIZE).data as Pixels;
+}
+
+/** A tile's heights: our own, cleaned already, or the free source's. */
+async function load(key: string, signal: AbortSignal, tiles: ElevationTiles, canvas: OffscreenCanvasRenderingContext2D): Promise<Pixels> {
+  const [z, x, y] = key.split("/").map(Number) as [number, number, number];
+  if (ownGroundOn()) {
+    const own = await (ground ??= open()).tile(z, x, y, signal);
+    if (own instanceof Uint8Array) {
+      const px = await heights(new Blob([own as BlobPart], { type: "image/webp" }), canvas).catch(() => null);
+      if (px) return px;
+    }
+    // The free tiles are asked for up to the zoom before: closer in, outside the US and on flat ground, that one is drawn larger.
+    if (z > FREE_MAX_ZOOM) return part(await tiles.get(`${z - 1}/${x >> 1}/${y >> 1}`, signal), SIZE, 1, x, y);
   }
-  // The free tiles are asked for up to the zoom before: closer in, outside the US and on flat ground, that one is drawn larger.
-  if (z <= FREE_MAX_ZOOM) return null;
-  const px = await tiles.get(`${z - 1}/${x >> 1}/${y >> 1}`, signal);
-  return part(px, Math.sqrt(px.length / 4), 1, x, y);
+  const res = await fetch(freeTile(key), { signal });
+  if (!res.ok) throw new Error(`Elevation tile ${key}: ${res.status}`);
+  const px = await heights(await res.blob(), canvas);
+  cleanElevation(px, SIZE, { z, x, y });
+  return px;
+}
+
+/** 256 KB each: 24 MB at most, half of that on a small phone. */
+const keep = () => (((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4 ? 48 : 96);
+let tiles: ElevationTiles | null = null;
+
+/** A tile for a source, ready for MapLibre. A new picture each time: it's handed on to a worker. `canvas`: one that gives back what was drawn, to the last bit. */
+export async function picture(places: Places, tag: string, key: string, signal: AbortSignal, canvas: OffscreenCanvasRenderingContext2D): Promise<ImageBitmap> {
+  const all: ElevationTiles = (tiles ??= new ElevationTiles((k, s) => load(k, s, all, canvas), keep()));
+  const px = await (ownGroundOn() ? heightsNow(places, tag, key, signal, all) : all.get(key, signal));
+  return createImageBitmap(new ImageData(px, SIZE, SIZE), EXACT);
 }
 
 /** Which source of which map asks. */
@@ -59,7 +90,7 @@ function inView(map: MlMap, key: string): boolean {
 }
 
 /** The heights of a tile, coarse ones first where it takes its time (lib/map/ground-first). `tag`: this source's name in its tiles' address and in `places`, which forgets it when it's gone. */
-export function heightsNow(places: Places, tag: string, key: string, signal: AbortSignal, tiles: ElevationTiles): Promise<Pixels> {
+function heightsNow(places: Places, tag: string, key: string, signal: AbortSignal, tiles: ElevationTiles): Promise<Pixels> {
   first ??= new GroundFirst({
     tiles,
     again: (tag, keys) => {

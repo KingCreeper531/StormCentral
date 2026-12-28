@@ -29,7 +29,7 @@ import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAbove
  * components/map/layers/buildings-3d-layer.tsx, mounted by basemap-style.tsx, is the example.
  * On 3D terrain, fills and lines are laid onto the ground, and whatever stands there and was drawn before them hides them.
  * What stands up has to go over the last of them there, whatever slot that is in, and be thin enough to show it (buildings3dBefore).
- * All of them share one budget of drawing time (./frame-budget). The map tilts while `tilts` (./style) says so.
+ * All of them share one budget of drawing time (./frame-budget); 3D terrain gives way first. The map tilts while `tilts` (./style) says so.
  */
 export const SLOTS = {
   /** Plugin imagery that stands in for the basemap, under the GOES clouds. */

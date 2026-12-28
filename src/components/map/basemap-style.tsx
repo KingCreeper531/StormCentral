@@ -1,8 +1,7 @@
 "use client";
 
 import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
-import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   basemapOps,
   countyLineColor,
@@ -20,20 +19,20 @@ import {
 } from "@/lib/map/style";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { elevationSource } from "./elevation-protocol";
+import { DEM_SHADE, elevationSource, HILLSHADE } from "./elevation-protocol";
+import { LayerPart } from "./layers/layer-part";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
-// Its code comes with the switch.
-const Buildings3dLayer = dynamic(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer), { ssr: false });
+// Their code comes with their switches, through LayerPart: a file that doesn't come must never take the page with it.
+export const loadTerrain = () => import("./layers/terrain-3d-layer").then((m) => m.Terrain3dLayer);
+const loadBuildings = () => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer);
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
 
-const HILLSHADE = "terrain-shade";
-const DEM_SHADE = "terrain-dem-shade";
-// Terrain and hillshade read the same tiles through separate sources: MapLibre renders both better that way.
-const DEM_3D = "terrain-dem-3d";
 const COUNTIES = "county-lines";
+/** The shading goes on without the ground in 3D after this. */
+const GROUND_LATE_MS = 5_000;
 
 /** Our county lines for zoomed-out views, fetched once (scripts/vendor-county-lines.mjs). */
 let countyLines: Promise<GeoJSONSourceSpecification["data"] | null> | null = null;
@@ -107,9 +106,22 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
 
   // Terrain shading.
   const shade = style.hillshade;
-  const ground = groundOf({ satellite, land: style.land, dark });
+  const terrain = allow3d && style.terrain3d;
+  const own = groundOf({ satellite, land: style.land, dark });
+  // In 3D the ground of a dark map has colors of its own, unless the person picked one.
+  const relief = terrain && own === "dark" && !style.land;
+  const ground = relief ? "relief" : own;
   // The layer stays while only its strength or colours change.
-  const shading = shade > 0;
+  // On a map that opens in 3D it waits for the ground: without that, its tiles would come as fine out to the horizon.
+  const [grounded, setGrounded] = useState(!terrain);
+  if (!terrain && !grounded) setGrounded(true);
+  // Not for ever: its file may be late, or not come at all.
+  useEffect(() => {
+    if (grounded) return;
+    const late = setTimeout(setGrounded, GROUND_LATE_MS, true);
+    return () => clearTimeout(late);
+  }, [grounded]);
+  const shading = shade > 0 && grounded;
   const paint = useRef<Record<string, unknown>>({});
   useEffect(() => {
     paint.current = hillshadePaint(shade, ground);
@@ -171,25 +183,6 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     map.keyboard.disableRotation();
     map.touchZoomRotate.disableRotation();
   }, [map]);
-  // The ground first, so that a map that begins to tilt has its mountains.
-  const terrain = allow3d && style.terrain3d;
-  useEffect(() => {
-    if (!mapAlive(map) || !terrain) return;
-    map.addSource(DEM_3D, elevationSource(map, DEM_3D));
-    map.setTerrain({ source: DEM_3D, exaggeration: latest.current.exaggeration });
-    // In 3D, MapLibre keeps the ground as pictures. It paints them anew when a value is set but not while the value
-    // fades, so they would stay as they were when the fade began: another radar scan, or the old colors.
-    const fading = () => {
-      if (map.style.hasTransitions()) map.terrain?.tileManager.releaseAllRTT();
-    };
-    map.on("render", fading);
-    return () => {
-      map.off("render", fading);
-      if (!mapAlive(map)) return;
-      map.setTerrain(null);
-      removeSource(map, DEM_3D);
-    };
-  }, [map, terrain]);
   // The map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while something stands on it. The page
   // has the button that lays it flat again (hooks/use-map-tilt).
   const tilting = allow3d && tilts(style);
@@ -236,10 +229,10 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   useEffect(() => {
     if (mapAlive(map) && tilting) map.setSky(skyFor(dark) as SkySpecification);
   }, [map, tilting, dark]);
-  const exaggeration = style.exaggeration;
-  useEffect(() => {
-    if (mapAlive(map) && map.getTerrain()) map.setTerrain({ source: DEM_3D, exaggeration });
-  }, [map, exaggeration]);
-
-  return allow3d && style.buildings3d ? <Buildings3dLayer terrain={terrain} /> : null;
+  return (
+    <>
+      <LayerPart load={loadTerrain} on={terrain} props={{ exaggeration: style.exaggeration, relief, onGround: setGrounded }} />
+      <LayerPart load={loadBuildings} on={allow3d && style.buildings3d} props={{ terrain }} />
+    </>
+  );
 }
