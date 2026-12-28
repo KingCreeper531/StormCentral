@@ -73,3 +73,24 @@ describe("the chance for the next hour", () => {
     expect(shown(null, true)).toBe(true);
   });
 });
+
+describe("a phone's list", () => {
+  const list = (patch: Partial<RadarSettings> = {}) => {
+    const first = { kind: "KIND", look: "LOOK" };
+    const controls = createElement(RadarControls, { first, settings: { ...DEFAULT_RADAR, ...patch }, onChange: () => {}, site: null, available: null, location: { lat: 40.2, lon: -100.8 }, archived: false });
+    return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, controls));
+  };
+  it("begins with what a storm needs, and has the rest in groups that are closed", () => {
+    const html = list();
+    const order = ["KIND", "Projected storm tracks", "Lightning (last 15 min)", "NWS storm reports", "LOOK", "Color-blind safe colors", "Radar source"].map((x) => html.indexOf(x));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(html).not.toContain("Range rings");
+    expect(html.split('aria-expanded="false"').length - 1).toBeGreaterThan(5);
+  });
+  it("says on a closed group how much in it is on", () => {
+    const count = (html: string) => Number(/Satellite and snow<\/span><span[^>]*>(\d+) on/.exec(html)?.[1] ?? 0);
+    expect(count(list({ satellite: "off", satelliteMap: false, snow: "off" }))).toBe(0);
+    expect(count(list({ satellite: "infrared", satelliteMap: true, snow: "off" }))).toBe(2);
+  });
+});

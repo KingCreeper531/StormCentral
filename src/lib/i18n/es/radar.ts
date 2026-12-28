@@ -166,6 +166,13 @@ export const RADAR: Record<string, string> = {
   "Cloud-free pictures of the ground in place of the plain map, under the radar. Borders, roads and place names stay on top.":
     "Imágenes del terreno sin nubes en lugar del mapa simple, debajo del radar. Las fronteras, las carreteras y los nombres de lugares quedan encima.",
   Overlays: "Capas",
+  "In a storm": "En una tormenta",
+  "Loop and colors": "Animación y colores",
+  "Future radar": "Radar futuro",
+  "Satellite and snow": "Satélite y nieve",
+  "Warnings and storms": "Avisos y tormentas",
+  "More on the map": "Más en el mapa",
+  "{n} on": "{n} activas",
   "Projected storm tracks": "Trayectorias proyectadas de tormentas",
   "Lightning (last 15 min)": "Rayos (últimos 15 min)",
   "Radar storm cells": "Celdas de tormenta del radar",
