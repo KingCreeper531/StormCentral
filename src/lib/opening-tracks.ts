@@ -184,7 +184,7 @@ export interface Said extends Told {
 }
 
 /** How serious a warning reads: red above orange, whatever it's called, then its danger. */
-const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
+export const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
 
 /**
  * The sentences for the warnings to act on now that haven't been said yet,

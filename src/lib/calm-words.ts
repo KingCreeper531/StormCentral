@@ -1,10 +1,10 @@
 /** What a screen reader is told of a warning more quietly than the warning itself: that it lasts longer, and that it's over. Loads after the page (components/opening/calm-voice). */
 import type { WeatherAlert } from "./api/types";
-import { isOver, namesOf } from "./alerting/told";
+import { endOf, isOver, namesOf } from "./alerting/told";
 import { inEffect } from "./alerts";
 import { deviceByName } from "./clock";
 import { describeWarning, placeInSentence, warningName, type Place, type Speaking } from "./opening";
-import { noteUntil, UNSAID, untilOf, type Said } from "./opening-tracks";
+import { noteUntil, seriousness, UNSAID, untilOf, type Said } from "./opening-tracks";
 import { slabLevel } from "./warning-advice";
 import { oneStop } from "./weather/say-time";
 
@@ -32,25 +32,83 @@ export function announceLonger(alerts: readonly WeatherAlert[], said: Said, plac
   return out.length ? oneStop(out.join(" ")) : null;
 }
 
-/** The kinds of warnings to act on that were in effect, each with its name as last seen. */
-export type Held = Map<string, string>;
+/** What is known of one agency's list: when the answer that stands in was made (epoch ms), and whether it's one that can say "there's none": all of it, and from the agency itself. */
+export interface ListState {
+  at: number;
+  whole: boolean;
+}
+export type Lists = Partial<Record<NonNullable<WeatherAlert["source"]>, ListState>>;
+
+/** A kind of warning to act on that was in effect, as last seen. */
+interface Kept {
+  name: string;
+  level: number;
+  /** When it ends by itself. */
+  until: number;
+  /** What `said` knows its messages by. */
+  names: Set<string>;
+  /** The lists that had it, and of what time each was then. */
+  seen: Map<string, number>;
+}
+export type Held = Map<string, Kept>;
 
 /**
- * That a warning is over, for whoever can't see its slab go: once, and only by an answer about now (`answered`), for a
- * list that couldn't be had says nothing of it. By kind, not by message: while a second tornado warning holds, nothing
- * here may sound as if the danger were gone. What else to act on goes on is said with it. `red`: a page that tells of
- * nothing but red ones.
+ * That a warning is over, for whoever can't see its slab go: once. Only when the very list that had it was asked again
+ * since, is whole and lacks it; one that ran out by the clock, once a list from after its end is here. A list that can't
+ * be had says nothing of an end, and neither does this.
+ *
+ * By kind, not by message: while a second tornado warning holds, nothing here may sound as if the danger were gone. What
+ * else to act on goes on is said with it, and `beside`, the line of one right beside the place. An emergency that is a
+ * plain warning now is told as that. What was told as over or lowered is news again when it comes back (`said`).
+ *
+ * `red`: on a page that shows nothing but red ones only these are remembered; whether they're over is asked of all.
  */
-export function announceOver(alerts: readonly WeatherAlert[], answered: boolean, held: Held, place: Place, say: Speaking, red = false): string | null {
-  if (!answered) return null;
-  const now = new Map(inEffect([...alerts], say.now).flatMap((a) => (red ? slabLevel(a) === "red" : slabLevel(a)) ? [[a.event, warningName(a, say.t)] as const] : []));
-  const over = [...held].filter(([kind]) => !now.has(kind)).map(([, name]) => name);
-  held.clear();
-  for (const [kind, name] of now) held.set(kind, name);
-  if (!over.length) return null;
+export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held: Held, said: Said, place: Place, say: Speaking, { red = false, beside = null }: { red?: boolean; beside?: string | null } = {}): string | null {
   const { t } = say;
+  const now = new Map<string, WeatherAlert[]>();
+  for (const a of inEffect([...alerts], say.now)) if (slabLevel(a)) now.set(a.event, [...(now.get(a.event) ?? []), a]);
+  const worst = (list: WeatherAlert[]) => list.reduce((a, b) => (seriousness(b) > seriousness(a) ? b : a));
+  const over: string[] = [];
+  for (const [kind, was] of held) {
+    const on = now.get(kind);
+    if (on) {
+      const a = worst(on);
+      if (seriousness(a) >= was.level || warningName(a, t) === was.name) continue;
+      over.push(was.name);
+      for (const b of on) for (const name of namesOf(b, said, "")) if (said.levels[`${name}@`] != null) said.levels[`${name}@`] = seriousness(b);
+      continue;
+    }
+    const sure = [...was.seen].every(([source, seen]) => {
+      const list = lists[source as keyof Lists];
+      return !!list?.whole && list.at > seen && (say.now < was.until || list.at >= was.until);
+    });
+    if (!sure) continue;
+    over.push(was.name);
+    held.delete(kind);
+    for (const name of was.names) {
+      delete said.ends[`${name}@`];
+      delete said.levels[`${name}@`];
+    }
+  }
+  for (const [kind, on] of now) {
+    if (red && !held.has(kind) && !on.some((a) => slabLevel(a) === "red")) continue;
+    const a = worst(on);
+    held.set(kind, {
+      name: warningName(a, t),
+      level: seriousness(a),
+      until: Math.max(...on.map((b) => endOf(b, say.now))),
+      names: new Set(on.flatMap((b) => namesOf(b, said, ""))),
+      seen: new Map(on.map((b) => [b.source ?? "nws", lists[b.source ?? "nws"]?.at ?? 0])),
+    });
+  }
+  if (!over.length) return null;
   const names = (list: Iterable<string>) => new Intl.ListFormat(t.locale).format(new Set(list));
   const at = placeInSentence(place.name);
-  const gone = at ? t("No longer in effect for {place}: {warnings}.", { place: at, warnings: names(over) }) : t("No longer in effect for your area: {warnings}.", { warnings: names(over) });
-  return now.size ? `${gone} ${t("Still in effect: {warnings}.", { warnings: names(now.values()) })}` : gone;
+  return [
+    at ? t("No longer in effect for {place}: {warnings}.", { place: at, warnings: names(over) }) : t("No longer in effect for your area: {warnings}.", { warnings: names(over) }),
+    now.size > 0 && t("Still in effect: {warnings}.", { warnings: names([...now.values()].map((on) => warningName(worst(on), t))) }),
+    beside && `${beside}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
