@@ -85,6 +85,6 @@ no more than "rain or snow", and from 2 to 3 °C under 20 km it says that too in
 What the page says since `snow-by-the-airport` is as careful as this or more so. It could say "snow" for an older report too, up to 1 °C.
 
 **Found after looking, by a reader:** from 20 km on, a forecast above 3 °C. In the first two winters 62 and 42 of 100 were snow there at 3 to 4 °C and 13 and 42 above, though the airport had up to
-1 °C. The page goes by it (nothing from the airport's own air there). What 2022/23 says of it stands at the end of `fresh.txt`. The first count's 86 and 79 come mostly from forecasts of 1 to 3 °C.
+1 °C. The page goes by it: "rain or snow" at most at 3 to 4 °C, above that the forecast's word. What 2022/23 says of it stands at the end of `fresh.txt`. The first count's 86 and 79 come mostly from forecasts of 1 to 3 °C.
 
 Not shown, though the rule promised it: whether two reports of snow in a row are right more often.
