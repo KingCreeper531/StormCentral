@@ -98,6 +98,19 @@ December to February of 2021 and 2022, six months, looked at every 15 minutes. R
 
 **So in the north the winter's false notifications stay for now:** 10 of 357 were real, and most came below 50 °F. That's what the rule for March is for. The limit that would have ended them lost half of Boston's 8 real ones.
 
+### Told without a sound?
+
+Asked afterwards, not used: what the limit would have held back in the cold comes without a sound instead.
+
+| | Boston | Buffalo | Seattle |
+|---|---|---|---|
+| without a sound, a month | 18.2 | 14.8 | 15.5 |
+| the same, one at most in three hours | 6.7 | 8.5 | 9.3 |
+| still ringing, a month | 6.7 | 1.7 | 2.7 |
+| real ones that would have come without a sound | 4 of 8 | 0 of 2 | none were real |
+
+Each of Boston's four had a single flash within 10 miles, on two mornings (January 16 and December 11, 2021). By its track, three of the four storms would have had a flash within 20 miles at the next look 15 minutes later, and rung then, before they were due. The fourth wouldn't: its flash came 2 minutes after it was due.
+
 ## Weak spots
 
 - **The satellites are a judge and part of the limit.** That flatters it: a storm with a flash seen is kept and is most likely real by the same eyes. By airports and reports alone the losses are about the same.
