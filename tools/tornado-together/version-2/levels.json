@@ -1,4 +1,8 @@
 {
  "strong": 0.279,
- "weaker": 0.21434
+ "weaker": 0.214,
+ "version 1": {
+  "strong": 0.25,
+  "weaker": 0.189
+ }
 }

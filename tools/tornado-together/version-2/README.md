@@ -19,12 +19,12 @@ python compare.py <rows.csv> <rows.csv>          two runs, row for row
 - Columns as version 1's: day, t, lat, lon, east, north, score, id. The id says which path a row is from ("one …", "two …"). No tornado, report or warning is read.
 
 ## The levels
-`levels.json`: strong 0.279, weaker 0.21434. Version 2 makes as many marks there as version 1 at its own levels, on the 420 days that path 2 has read since 2023 (the keeper's rule, `../levels.py`). Only marks were counted, no tornado.
+`levels.json`: strong 0.279, weaker 0.214, and version 1's own beside them. Version 2 makes as many marks there as version 1 at its levels, to three decimals, on the 420 days that path 2 has read since 2023 (the keeper's rule, `../levels.py`). Only marks were counted, no tornado.
 
 | | version 1 | version 2 | marks on 420 days | a day |
 |---|---|---|---|---|
-| strong | 0.25 | 0.279 | 1,714 each | 4.1 |
-| weaker | 0.189 | 0.21434 | 2,372 each | 5.6 |
+| strong | 0.25 | 0.279 | 1,714 and 1,714 | 4.1 |
+| weaker | 0.189 | 0.214 | 2,372 and 2,375 | 5.6 |
 
 232 of these days were picked because path 2 had read them, many of them stormy. Ordinary days have fewer marks.
 
