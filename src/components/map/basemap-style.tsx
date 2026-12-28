@@ -1,7 +1,6 @@
 "use client";
 
 import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
 import {
   basemapOps,
@@ -18,13 +17,15 @@ import {
   tilts,
   type MapStyle,
 } from "@/lib/map/style";
+import { COUNTY_OVER_ZOOM } from "@/lib/map/street-lines";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { elevationSource } from "./elevation-protocol";
+import { LayerPart } from "./layers/layer-part";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
 // Its code comes with the switch.
-const Buildings3dLayer = dynamic(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer), { ssr: false });
+const buildings3d = () => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer);
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
@@ -60,7 +61,7 @@ function removeSource(map: MlMap, id: string) {
  * looks (broadcast mode).
  */
 export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?: (style: MapStyle, dark: boolean) => MapStyle }) {
-  const { map, baseLayers, dark, satellite, font } = useMapContext();
+  const { map, baseLayers, dark, satellite, font, countiesOver } = useMapContext();
   const chosen = useMapStyleStore((s) => s.style);
   const style = useMemo(() => restyle?.(chosen, dark || satellite) ?? chosen, [restyle, chosen, dark, satellite]);
   // For what is drawn a moment later, in the colours of then.
@@ -73,13 +74,13 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   // The basemap's own layers.
   useEffect(() => {
     if (!mapAlive(map)) return;
-    for (const op of basemapOps(baseLayers, style, { dark, satellite })) {
+    for (const op of basemapOps(baseLayers, style, { dark, satellite, countiesOver })) {
       if (!map.getLayer(op.id)) continue;
       if (op.filter) map.setFilter(op.id, op.filter as FilterSpecification);
       for (const [prop, value] of Object.entries(op.layout)) map.setLayoutProperty(op.id, prop as LayoutProp, value as never);
       for (const [prop, value] of Object.entries(op.paint)) map.setPaintProperty(op.id, prop as PaintProp, value as never);
     }
-  }, [map, baseLayers, style, dark, satellite]);
+  }, [map, baseLayers, style, dark, satellite, countiesOver]);
 
   // Names of airports and peaks, on basemaps without them.
   const { poiLabels, labelSize, roadLabels, streetLines } = style;
@@ -143,7 +144,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
           type: "line",
           source: COUNTIES,
           minzoom: 3.5,
-          maxzoom: points.countyMinzoom,
+          maxzoom: countiesOver ? Math.min(COUNTY_OVER_ZOOM, points.countyMinzoom) : points.countyMinzoom,
           layout: { "line-join": "round" },
           paint: { "line-color": countyLineColor(baseLayers, latest.current, dark), "line-width": countyLineWidth(latest.current.counties.width) as never },
         },
@@ -156,7 +157,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
       removeLayer(map, COUNTIES);
       removeSource(map, COUNTIES);
     };
-  }, [map, allCounties, points, baseLayers, dark]);
+  }, [map, allCounties, points, baseLayers, dark, countiesOver]);
   const countyColor = countyLineColor(baseLayers, style, dark);
   const countyWidth = style.counties.width;
   useEffect(() => {
@@ -241,5 +242,5 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     if (mapAlive(map) && map.getTerrain()) map.setTerrain({ source: DEM_3D, exaggeration });
   }, [map, exaggeration]);
 
-  return allow3d && style.buildings3d ? <Buildings3dLayer terrain={terrain} /> : null;
+  return <LayerPart load={buildings3d} on={allow3d && style.buildings3d} props={{ terrain }} />;
 }

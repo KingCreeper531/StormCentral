@@ -54,12 +54,15 @@ interface MapCtx {
   /** The satellite map stands in for the basemap's area fills (set by SatelliteMapLayer). */
   satellite: boolean;
   setSatellite: (on: boolean) => void;
+  /** The county lines are drawn over the radar in place of the basemap's (set by StreetLinesLayer). */
+  countiesOver: boolean;
+  setCountiesOver: (on: boolean) => void;
 }
 
 type LoadedMap = Pick<MapCtx, "map" | "font" | "basemap" | "baseLayers" | "dark">;
 const NO_LAYERS: ReadonlySet<string> = new Set();
 const UNLOADED: LoadedMap = { map: null, font: [], basemap: NO_LAYERS, baseLayers: [], dark: true };
-const Ctx = createContext<MapCtx>({ ...UNLOADED, satellite: false, setSatellite: () => {} });
+const Ctx = createContext<MapCtx>({ ...UNLOADED, satellite: false, setSatellite: () => {}, countiesOver: false, setCountiesOver: () => {} });
 
 /**
  * True while the map still has a style. React may run the MapView's cleanup
@@ -150,7 +153,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
   const [satellite, setSatellite] = useState(false);
-  const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite }), [loaded, satellite]);
+  const [countiesOver, setCountiesOver] = useState(() => !!streets?.includes("county"));
+  const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite, countiesOver, setCountiesOver }), [loaded, satellite, countiesOver]);
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
   const drawn = useDrawn();

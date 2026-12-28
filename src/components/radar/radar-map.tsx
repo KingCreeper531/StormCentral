@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { qk } from "@/hooks/queries";
@@ -44,7 +43,6 @@ import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
-import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
@@ -256,7 +254,10 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
   );
 }
 
-const AirMarks = dynamic(() => import("../broadcast/air-marks").then((m) => m.AirMarks), { ssr: false });
+// Its code comes with its switch. A file that doesn't come must never take the map and its warnings along: LayerPart, not next/dynamic.
+const NO_PROPS = {};
+const satelliteMap = () => import("../map/layers/satellite-map-layer").then((m) => m.SatelliteMapLayer);
+const airMarks = () => import("../broadcast/air-marks").then((m) => m.AirMarks);
 /** What the on-air marks draw themselves. */
 const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
 
@@ -353,7 +354,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       onReady={onReady}
       onMap={onMap}
     >
-      {radar.satelliteMap && <SatelliteMapLayer />}
+      <LayerPart load={satelliteMap} on={radar.satelliteMap} props={NO_PROPS} />
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
@@ -396,7 +397,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
-      {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
+      <LayerPart load={airMarks} on={broadcasting} urgent props={{ others: radar.showWarnings, rotations: layers.showTvs }} />
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (
         <PathsNow on={hasPath(d.alerts.national.data?.alerts ?? [])} alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
       )}
