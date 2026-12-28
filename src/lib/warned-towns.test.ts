@@ -70,6 +70,18 @@ it("shows both Kansas Cities when both are in the area, else the one that's mean
   expect(await shown(["Kansas City", "Kansas City Kansas"], around(-94.9, -94.6))).toEqual(["Kansas City, MO MO", "Kansas City, KS KS"]);
 });
 
+it("never shows the one in a state that isn't warned", async () => {
+  // Kansas City's flash flood warning of July 16, 2026 is for Jackson County, Missouri alone.
+  const area = { type: "Polygon" as const, coordinates: [[[-94.59, 39.06], [-94.42, 39.07], [-94.3, 38.89], [-94.41, 38.89], [-94.59, 39.06]]] };
+  const names = ["Kansas City", "Raytown"];
+  const found = await placesNamed(names, boxAround(area, WIDEST)!);
+  const shown = (states: string[]) => townsOnMap(names, found, area, states).map((t) => t.label ?? t.name);
+  expect(shown(["MO"])).toEqual(["Kansas City", "Raytown"]);
+  expect(shown(["MO", "KS"])).toEqual(["Kansas City, MO", "Kansas City, KS", "Raytown"]);
+  const kansas = townsOnMap(["Kansas City"], found, area, ["KS"]);
+  expect(kansas.map((t) => t.state)).toEqual(["KS"]);
+});
+
 it("takes a town that ends in a state's name for itself", async () => {
   const area = { type: "Polygon" as const, coordinates: [[[-85.8, 37.9], [-85.4, 37.9], [-85.4, 38.2], [-85.8, 38.2], [-85.8, 37.9]]] };
   const names = ["Mount Washington"];
