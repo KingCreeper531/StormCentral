@@ -64,7 +64,8 @@ export function heightsNow(places: Places, tag: string, key: string, signal: Abo
     tiles,
     again: (tag, keys) => {
       const p = places.get(tag);
-      if (p?.map.getSource(p.source))
+      // Painting the ground anew mustn't fall into a movement.
+      if (p?.map.getSource(p.source) && !p.map.isMoving())
         p.map.refreshTiles(
           p.source,
           keys.map((k) => {

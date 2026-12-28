@@ -10,6 +10,8 @@ import type { ElevationTiles, Pixels } from "./elevation-tiles";
 const AHEAD = 3;
 /** The farthest zoom that is answered this way: before it, a tile AHEAD is as big as a continent. */
 const FROM_ZOOM = 7;
+/** On a thin line all share it, so the few coarse ones go first: the fine ones wait for them, but not longer than this (ms). */
+const HEAD_START_MS = 400;
 /** A tile this close behind the coarse one isn't worth drawing twice (ms). */
 const GRACE_MS = 80;
 /** Fine ones that come together are asked for together (ms). */
@@ -45,8 +47,8 @@ export function part(px: Uint8ClampedArray, size: number, zooms: number, x: numb
 }
 
 interface Setup {
-  tiles: Pick<ElevationTiles, "get">;
-  /** Asks for these tiles ("z/x/y") of a source once more; what is drawn of them stays until then. */
+  tiles: { get: ElevationTiles["get"]; kept: Pick<ReadonlyMap<string, Pixels>, "has"> };
+  /** Asks for these tiles ("z/x/y") of a source once more; what is drawn of them stays until then. While the map moves it may do nothing: `rest` asks again. */
   again: (source: string, keys: string[]) => void;
   wait?: (ms: number) => Promise<void>;
 }
@@ -71,13 +73,20 @@ export class GroundFirst {
   async get(source: string, key: string, signal: AbortSignal): Promise<Pixels> {
     const [z, x, y] = key.split("/").map(Number) as [number, number, number];
     const { tiles } = this.setup;
-    if (z < FROM_ZOOM) return tiles.get(key, signal);
+    if (z < FROM_ZOOM || tiles.kept.has(key)) {
+      this.owed.get(source)?.delete(key);
+      return tiles.get(key, signal);
+    }
     const [fine, coarse] = [new AbortController(), new AbortController()];
     const leave = () => [fine, coarse].forEach((c) => c.abort());
     if (signal.aborted) leave();
     signal.addEventListener("abort", leave, { once: true });
-    const mine = tiles.get(key, fine.signal);
-    const soon = tiles.get(`${z - AHEAD}/${x >> AHEAD}/${y >> AHEAD}`, coarse.signal).then(async (px) => {
+    const far = tiles.get(`${z - AHEAD}/${x >> AHEAD}/${y >> AHEAD}`, coarse.signal);
+    const mine = Promise.race([far.then(() => {}, () => {}), this.wait(HEAD_START_MS)]).then(() => {
+      fine.signal.throwIfAborted();
+      return tiles.get(key, fine.signal);
+    });
+    const soon = far.then(async (px) => {
       await this.wait(GRACE_MS);
       return px;
     });

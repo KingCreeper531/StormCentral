@@ -73,14 +73,19 @@ describe("ground that is still on its way", () => {
 
   it("stops both when nobody wants the tile before anything came", async () => {
     const stop = new AbortController();
-    const tiles = new ElevationTiles((_, signal) => new Promise((__, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), 9);
+    const asked: string[] = [];
+    const tiles = new ElevationTiles((key, signal) => {
+      asked.push(key);
+      return new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("stopped"))));
+    }, 9);
     const got = new GroundFirst({ tiles, again: () => {} }).get("shade", "12/776/1504", stop.signal);
     stop.abort();
-    await expect(got).rejects.toThrow("stopped");
+    await expect(got).rejects.toThrow();
+    expect(asked).toEqual(["9/97/188"]);
   });
 
   it("fails only when neither comes", async () => {
-    const tiles = { get: () => Promise.reject(new Error("offline")) };
+    const tiles = { kept: new Map(), get: () => Promise.reject(new Error("offline")) };
     await expect(new GroundFirst({ tiles, again: () => {} }).get("shade", "12/1/1", never)).rejects.toThrow("offline");
   });
 
