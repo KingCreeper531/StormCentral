@@ -8,7 +8,7 @@
  * radars they are. So: their name, a link to the license, and that we changed it. No key, no written limit.
  *
  * A picture is put together from scans up to a quarter of an hour older than its time. Behind hills some radars have dark
- * rays (Canguçu has three): the files don't mark them, so they look dry.
+ * rays (Canguçu has three): the files don't mark them, so they look dry, and the note on the map says that hills can hide rain.
  * At 3 km up rain from low clouds is missed, also close to a radar. As these pictures are always 20 minutes old and more, a
  * place is never called dry by them (OLD_MIN in nowcast-view.ts).
  */

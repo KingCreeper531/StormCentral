@@ -46,6 +46,8 @@ function When({ data: d, r, state }: { data: RadarData; r: (typeof INTL_RADARS)[
   return (
     <p className={NOTE}>
       {!when ? t("Radar in {place}: no picture for this time.", { place }) : old ? t("Radar in {place}: {time}, {ago}. That is old: rain has moved since.", when) : t("Radar in {place}: {time}, {ago}. Striped: no radar sees it.", when)}
+      {/* INPE's files don't mark what a hill hides, so the map can't stripe it. */}
+      {when && r.id === "brazil" && ` ${t("Hills can hide rain from these radars.")}`}
     </p>
   );
 }
