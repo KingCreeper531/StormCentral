@@ -281,6 +281,16 @@ const areaOf = (r: Line) => {
   for (let i = 1; i < r.length; i++) sum += (r[i - 1]![0] - r[0]![0]) * (r[i]![1] - r[0]![1]) - (r[i]![0] - r[0]![0]) * (r[i - 1]![1] - r[0]![1]);
   return sum / 2;
 };
+const boxOf = (r: Line) => {
+  let [w, e, b, t] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const [x, y] of r) {
+    if (x < w) w = x;
+    if (x > e) e = x;
+    if (y < b) b = y;
+    if (y > t) t = y;
+  }
+  return [w, e, b, t] as const;
+};
 const holds = (r: Line, [x, y]: readonly [number, number]) => {
   let inside = false;
   for (let i = 1; i < r.length; i++) {
@@ -331,11 +341,15 @@ export function outlineOf(s: Shapes, cells: Iterable<number>): PolygonalGeometry
   const way = Math.sign(sized.reduce((most, r) => (Math.abs(r.area) > Math.abs(most.area) ? r : most)).area);
   const outer = sized.filter((r) => Math.sign(r.area) === way).sort((a, b) => Math.abs(a.area) - Math.abs(b.area));
   const polygons = outer.map((r) => [r.ring]);
+  const boxes: ReturnType<typeof boxOf>[] = [];
   for (const hole of sized.filter((r) => Math.sign(r.area) !== way)) {
     const middle = hole.ring[0]!;
     const next = hole.ring[1]!;
     const on = [(middle[0] + next[0]) / 2, (middle[1] + next[1]) / 2] as const;
-    const i = outer.findIndex((r) => Math.abs(r.area) > Math.abs(hole.area) && (holds(r.ring, on) || holds(r.ring, middle)));
+    const i = outer.findIndex((r, n) => {
+      const [w, e, b, t] = (boxes[n] ??= boxOf(r.ring));
+      return on[0] >= w && on[0] <= e && on[1] >= b && on[1] <= t && Math.abs(r.area) > Math.abs(hole.area) && (holds(r.ring, on) || holds(r.ring, middle));
+    });
     if (i >= 0) polygons[i]!.push(hole.ring);
   }
   const degrees = (r: Line): Ring => r.map(([x, y]) => [x / s.scale, y / s.scale]);
