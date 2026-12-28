@@ -23,6 +23,8 @@ export const NEAR_KM = 2;
 const PIECE_KM = 1;
 /** Shorter bridges aren't told from a road beside the water: our line and the outline are each right to some 100 m. */
 const OVER_KM = 2;
+/** For those pieces this short: by whole kilometres a bridge of 2.1 is measured as 1 or as 3, by where the way begins. */
+const OVER_PIECE_KM = 0.1;
 /** A stretch goes on over a gap as short as this. */
 const GAP_KM = 5;
 const KM_PER_DEG = 111.2;
@@ -93,14 +95,14 @@ interface Piece {
   km2: number;
 }
 
-function piecesOf(line: readonly DrivePoint[]): Piece[] {
+function piecesOf(line: readonly DrivePoint[], most: number): Piece[] {
   const out: Piece[] = [];
   // One place alone is a piece without length.
   if (line.length === 1) line = [line[0]!, line[0]!];
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1]!, line[i]!];
     const x = (b[1] - a[1]) * Math.cos(((a[0] + b[0]) / 2) * (Math.PI / 180));
-    const n = Math.max(1, Math.ceil((Math.hypot(x, b[0] - a[0]) * KM_PER_DEG) / PIECE_KM));
+    const n = Math.max(1, Math.ceil((Math.hypot(x, b[0] - a[0]) * KM_PER_DEG) / most));
     const on = (k: 0 | 1 | 2 | 3, f: number) => a[k] + (b[k] - a[k]) * f;
     for (let j = 0; j < n; j++) {
       const [f, g] = [j / n, (j + 1) / n];
@@ -170,11 +172,11 @@ export const slackMs = (seconds: number) => Math.max(30 * 60_000, seconds * 1000
 
 /**
  * The alerts over the way that are in effect when somebody who left at `leave` (epoch ms) is there, each with its
- * stretches, in the order of the way. `over`: only where the way lies inside an exact outline for `OVER_KM` or more, as a
- * long bridge does in a zone of the sea; a road along the shore doesn't.
+ * stretches, in the order of the way. `over`: only where the way lies inside exact outlines for `OVER_KM` or more, as a
+ * long bridge does in the zones of the sea; a road along the shore doesn't.
  */
 export function alertsAlong(line: readonly DrivePoint[], leave: number, alerts: readonly WeatherAlert[], over = false): AlertAlong[] {
-  const pieces = piecesOf(line);
+  const pieces = piecesOf(line, over ? OVER_PIECE_KM : PIECE_KM);
   // Sixteen pieces at a time first: most alerts are nowhere near.
   const groups: { from: number; box: [number, number, number, number] }[] = [];
   const pad = (NEAR_KM / KM_PER_DEG) * 2.5;
@@ -206,8 +208,18 @@ export function alertsAlong(line: readonly DrivePoint[], leave: number, alerts: 
         else parts.push({ from: p.km1, to: p.km2 });
       }
     }
-    const long = over ? parts.filter((p) => p.to - p.from >= OVER_KM) : parts;
-    if (long.length) out.push({ alert, parts: long });
+    if (parts.length) out.push({ alert, parts });
   }
-  return out.sort((a, b) => a.parts[0]!.from - b.parts[0]!.from);
+  if (over) {
+    // By all of them together: the border between two zones of the sea crosses many a bridge.
+    const water: AlertAlong["parts"] = [];
+    for (const p of out.flatMap((x) => x.parts).sort((a, b) => a.from - b.from)) {
+      const last = water.at(-1);
+      if (last && p.from - last.to <= OVER_PIECE_KM) last.to = Math.max(last.to, p.to);
+      else water.push({ ...p });
+    }
+    const long = water.filter((w) => w.to - w.from >= OVER_KM - OVER_PIECE_KM);
+    for (const x of out) x.parts = x.parts.filter((p) => long.some((w) => p.from >= w.from && p.to <= w.to));
+  }
+  return out.filter((x) => x.parts.length).sort((a, b) => a.parts[0]!.from - b.parts[0]!.from);
 }

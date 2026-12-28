@@ -245,6 +245,10 @@ describe("a trip", () => {
     expect(await events(() => shape(1.5, 1.56))).toEqual(["High Wind Warning"]);
     expect(await events(() => null)).toEqual(["High Wind Warning"]);
     expect(await events()).toEqual(["High Wind Warning"]);
+    // Then it may be on the way all the same, and the page can't say that there's none; not so far from here.
+    expect([(await trip(() => shape(1.5, 1.56))).incomplete, (await trip(() => null)).incomplete, (await trip()).incomplete]).toEqual([false, true, true]);
+    const inland = alert("Storm Warning", 40, 42, { category: "marine" });
+    expect((await makeTrip(a, doors(a), LEAVE, { alerts: [inland], incomplete: false, checked: LEAVE, exact: () => null }, town)).incomplete).toBe(false);
     const bridge = (await trip(() => shape(1.5, 2.5))).warnings.find((w) => w.event === "Gale Warning")!;
     expect(bridge.parts).toHaveLength(1);
     expect(bridge.parts[0]!.from).toBeCloseTo(24, 0);
