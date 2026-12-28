@@ -1,6 +1,6 @@
 # Does the air a storm runs into say whether it makes a tornado?
 
-**Draft, December 28, 2026. The number of pairs comes first: "First gate" at the end, written before anything was counted.** It becomes the rule when the open points at the end are filled from build days, a fresh reader has read it and the keeper of the days has given days.
+**Ended at its first gate, December 28, 2026: too few pairs. Nothing about the air was ever worked out, so nothing here says whether the idea is right or wrong.** The 309 closed days set aside for it went back unread. How it ended: at the end of this page.
 
 **The question.** Two storms of the same day rotate alike and stand in like air. Is the low-level shear stronger where the one that makes a tornado is going, in the next 30 to 60 minutes?
 
@@ -88,3 +88,12 @@ On the 254 `teach` days whose lists we have, with 2,021 tornadoes (32 tornado da
 
 Carried over to 1,679 tornadoes: **about 405, more than 292.** So this gate doesn't end it by its own rule, and the losses are counted next. It's a limit from above, not a promise: with the losses named beforehand it may still fall short.
 Two things were made more generous while writing the program, before its first run: a second radar nearer than 25 km doesn't throw a storm out, and a cell without a motion of its own gets the middle one of its list.
+
+### The end
+The question starts with August 23, 2016, when the model's second version came (written in the draft before the count). The keeper of the days gave one number, the sum of tornadoes on the 216 closed days from then on: **1,183.**
+That makes at most 487 / 2,021 × 1,183 = **285 pairs, where 292 are needed.** So it ends here, by the limit written before either number was known.
+
+- It's close, but 285 is a limit from above: unlike rotation, unlike air, false rotation and storms of one spell would still come off.
+- The two sides were counted from different records (ours joins pieces of a tornado over county lines). With the Storm Prediction Center's record on both sides it's 268 (the keeper's count).
+- **What stays:** 20 minutes before their tornado, 822 of 2,021 tornadoes (41 of 100) had no storm on the radars' lists that had been there 20 minutes earlier too. Whoever starts from those lists can't say anything about them.
+- **What would change it:** more years with a good model, or a question that doesn't need pairs of one day. The archive grows by about a year each year; nothing to do now.
