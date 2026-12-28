@@ -329,6 +329,59 @@ async function comesAndGoes(browser) {
   await p.close();
 }
 
+/** What somebody reads further down on Daily, while the opening above it changes for a warning, and back. */
+async function reading(browser) {
+  const sky = { warned: false };
+  const p = await open(browser, "Reading while a warning comes", { sky, clock: true });
+  const { page, check, comes } = p;
+  const slab = page.getByRole("region", { name: "Official warning: Tornado Warning" });
+  await comes("the page", page.getByText(/^No warnings for Wichita/));
+  await comes("its lower part", page.getByRole("heading", { name: "More detail" }));
+  await page.waitForTimeout(1500);
+  // A low screen: the made-up page is short, and at its end nothing can be held.
+  await page.setViewportSize({ width: 412, height: 560 });
+  for (const part of [0.25, 0.75])
+    for (const warned of [true, false]) {
+      // Between where the opening is out of sight and where the page would end too soon.
+      const y = await page.evaluate((part) => {
+        const from = document.querySelector("[data-block=lead]").getBoundingClientRect().bottom + scrollY;
+        const to = document.documentElement.scrollHeight - innerHeight - 450;
+        const y = Math.round(from + part * Math.max(0, to - from));
+        scrollTo(0, y);
+        return y;
+      }, part);
+      await page.waitForTimeout(300);
+      // The part under the reader's eyes, by its name: some are made anew.
+      const at = () =>
+        page.evaluate(() => {
+          const name = (e) => e.getAttribute("data-block") ?? e.getAttribute("aria-label") ?? e.getAttribute("aria-labelledby") ?? e.querySelector("h2, h3, [role=heading]")?.textContent;
+          window.read ??= name(document.elementFromPoint(innerWidth * 0.6, innerHeight * 0.4).closest("main section, main [data-block]"));
+          const part = [...document.querySelectorAll("main section, main [data-block]")].find((e) => name(e) === window.read && e.getClientRects().length);
+          return part ? Math.round(part.getBoundingClientRect().top) : null;
+        });
+      await page.evaluate(() => (window.read = undefined));
+      const before = await at();
+      sky.warned = warned;
+      for (let i = 0; i < 30 && (await slab.count()) > 0 !== warned; i++) {
+        await page.clock.fastForward(5000);
+        await page.waitForTimeout(150);
+      }
+      await page.waitForTimeout(2500);
+      const after = await at();
+      check(`scrolled to ${y}, as it ${warned ? "comes" : "goes"}, the page stays where it is`, before != null && after != null && Math.abs(after - before) <= 2, `${await page.evaluate(() => window.read)}: ${before} to ${after}`);
+    }
+  // Whoever scrolls on meanwhile isn't pulled back.
+  sky.warned = true;
+  for (let i = 0; i < 30 && !(await slab.count()); i++) {
+    await page.clock.fastForward(5000);
+    await page.waitForTimeout(100);
+  }
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.waitForTimeout(1200);
+  check("who scrolls on isn't pulled back", (await page.evaluate(() => scrollY)) === 900, String(await page.evaluate(() => scrollY)));
+  await p.close();
+}
+
 /** An old storm, chosen with the arrow keys alone, and the way back. */
 async function archive(browser) {
   const p = await open(browser, "Archive", { sky: { warned: false }, mode: "severe" });
@@ -373,7 +426,7 @@ let browser;
 try {
   if (!(await until(() => fetch(BASE).then((r) => r.ok, () => false), 30_000))) throw new Error(`Nothing answers at ${BASE}. Was it built (npm run build)?`);
   browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => spanish(browser)];
+  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => reading(browser), () => spanish(browser)];
   // Three at a time: more, and a slow computer isn't in time.
   await Promise.all([0, 1, 2].map(async () => {
     for (let way; (way = ways.shift()); )

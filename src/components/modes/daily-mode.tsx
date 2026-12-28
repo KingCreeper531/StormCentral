@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useAirQuality } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
@@ -33,8 +33,24 @@ import { PartFailed } from "../ui/part-failed";
 /** What the page's drawings are coloured with: rain, a range from low to high, the temperature's curve, and warmer than normal. */
 const COLORS = "[--curve:color-mix(in_srgb,var(--color-series-1)_26%,var(--color-ink))] in-data-[theme=dark]:[--curve:color-mix(in_srgb,var(--color-series-1)_14%,var(--color-ink))] [--range:color-mix(in_srgb,var(--color-series-1)_38%,var(--color-ink-2))] [--rain:var(--color-series-1)] [--rain-text:var(--rain)] in-data-[theme=dark]:[--rain-text:color-mix(in_srgb,var(--rain)_72%,var(--color-ink))] [--warm:var(--color-series-2)]";
 
-const loadBelow = () => import("../daily/below").then((m) => m.Below);
+/** Comes with the lower part of the page: without that nobody has scrolled. */
+let stayPut: (typeof import("../daily/below"))["stayPut"] | undefined;
+const loadBelow = () =>
+  import("../daily/below").then((m) => ((stayPut = m.stayPut), m.Below));
 const loadEditor = () => import("../daily/editor").then((m) => m.Editor);
+
+/** What somebody reads further down stays where it is when a warning comes or goes (`storm`) and the page changes around it (lib/stay-put). A class: only that can look right before the page changes. */
+class Still extends Component<{ storm: boolean; children: React.ReactNode }> {
+  getSnapshotBeforeUpdate(was: { storm: boolean }) {
+    return (was.storm !== this.props.storm && stayPut?.()) || null;
+  }
+  componentDidUpdate(_: unknown, __: unknown, putBack: (() => void) | null) {
+    putBack?.();
+  }
+  render() {
+    return this.props.children;
+  }
+}
 
 /**
  * The day at a place. What matters most leads: a warning with the live map
@@ -107,47 +123,49 @@ export function DailyMode() {
 
   return (
     <Doubt value={unsure}>
-      <div className={COLORS} aria-busy={!f && !failed}>
-        <Stage
-          model={model}
-          f={f}
-          air={air.data}
-          airFailed={air.isError}
-          now={now}
-          width={width}
-          top={page.top}
-          failed={failed ? forecast : null}
-          spotters={c.spotters}
-          details={page.designed?.has("conditions") ?? false}
-          resetKey={resetKey}
-        />
-        {!phone && outlook && !failed && (
-          <section aria-labelledby="ten-days" className="vivid:bg-surface-1">
-            <h2 id="ten-days" className="sr-only">
-              {t("10-day forecast")}
-            </h2>
-            <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
-          </section>
-        )}
-        {Below ? (
-          <Below
-            page={page}
+      <Still storm={storm}>
+        <div className={COLORS} aria-busy={!f && !failed}>
+          <Stage
+            model={model}
+            f={f}
+            air={air.data}
+            airFailed={air.isError}
+            now={now}
             width={width}
-            columns={columns}
-            c={c}
-            quiet={!storm}
-            outlook={phone && outlook}
-            underDays={underDays}
-            source={!underRain && !underDays && !withHero}
-            onCustomize={() => setEditing(true)}
+            top={page.top}
+            failed={failed ? forecast : null}
+            spotters={c.spotters}
+            details={page.designed?.has("conditions") ?? false}
+            resetKey={resetKey}
           />
-        ) : belowFailed ? (
-          <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("More detail") })} gone={belowGone} onRetry={retryBelow} className="min-h-64" />
-        ) : (
-          <Skeleton className="mx-4 my-4 h-96 md:mx-6" />
-        )}
-        {customizing && <DialogWaits name={t("Customize this page")} text={t("This couldn't be loaded. Check your connection.")} failed={editorFailed} gone={editorGone} onRetry={retryEditor} onClose={() => setEditing(false)} />}
-      </div>
+          {!phone && outlook && !failed && (
+            <section aria-labelledby="ten-days" className="vivid:bg-surface-1">
+              <h2 id="ten-days" className="sr-only">
+                {t("10-day forecast")}
+              </h2>
+              <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
+            </section>
+          )}
+          {Below ? (
+            <Below
+              page={page}
+              width={width}
+              columns={columns}
+              c={c}
+              quiet={!storm}
+              outlook={phone && outlook}
+              underDays={underDays}
+              source={!underRain && !underDays && !withHero}
+              onCustomize={() => setEditing(true)}
+            />
+          ) : belowFailed ? (
+            <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("More detail") })} gone={belowGone} onRetry={retryBelow} className="min-h-64" />
+          ) : (
+            <Skeleton className="mx-4 my-4 h-96 md:mx-6" />
+          )}
+          {customizing && <DialogWaits name={t("Customize this page")} text={t("This couldn't be loaded. Check your connection.")} failed={editorFailed} gone={editorGone} onRetry={retryEditor} onClose={() => setEditing(false)} />}
+        </div>
+      </Still>
     </Doubt>
   );
 }
