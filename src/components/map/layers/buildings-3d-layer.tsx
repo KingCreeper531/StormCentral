@@ -1,14 +1,16 @@
 "use client";
 
 import type { AddLayerObject, FilterSpecification, Map as MlMap } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
-import { BUILDINGS_3D_ID, buildings3dBefore, buildings3dFilter, buildings3dFrom, buildings3dLayer, buildings3dPaint } from "@/lib/map/buildings-3d";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { BUILDINGS_3D_ID, buildings3dBefore, buildings3dFilter, buildings3dFrom, buildings3dLayer, buildings3dPaint, type HouseColors } from "@/lib/map/buildings-3d";
 import { frameBudget, type FrameLevel } from "@/lib/map/frame-budget";
 import { HOUSES_SOURCE } from "@/lib/own-map/style";
 import { mapAlive, useMapContext } from "../map-view";
 import { loadOwnMap } from "../own-map-code";
 
 const MAX_ZOOM = 24;
+/** Around a map whose buildings have colors of their own. */
+export const OwnHouseColors = createContext<HouseColors | null>(null);
 
 const layersOf = (map: MlMap) => map.getLayersOrder().map((id) => ({ id, type: map.getLayer(id)?.type ?? "" }));
 /** Puts them where they belong now. Does nothing when they are there. */
@@ -21,10 +23,13 @@ function place(map: MlMap, terrain: boolean) {
 /** The buildings standing up (lib/map/buildings-3d). Mounted while they're on; they need no tiles the flat ones haven't loaded. */
 export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   const { map, baseLayers, dark, satellite } = useMapContext();
-  const [level, setLevel] = useState<FrameLevel>("full");
-  const look = useRef({ dark, satellite, terrain, level });
+  const own = useContext(OwnHouseColors);
+  const [measured, setLevel] = useState<FrameLevel>("full");
+  // Where they are what one came to see, all of them stand, also on a slow phone: that map has nothing else to draw.
+  const level = own ? "full" : measured;
+  const look = useRef({ dark, satellite, terrain, level, own });
   useEffect(() => {
-    look.current = { dark, satellite, terrain, level };
+    look.current = { dark, satellite, terrain, level, own };
   });
   useEffect(() => (map ? frameBudget(map).join(BUILDINGS_3D_ID, setLevel) : undefined), [map]);
 
@@ -51,8 +56,8 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   useEffect(() => {
     if (!mapAlive(map) || !map.getLayer(BUILDINGS_3D_ID)) return;
     place(map, terrain);
-    for (const [prop, value] of Object.entries(buildings3dPaint({ dark, satellite, terrain }))) map.setPaintProperty(BUILDINGS_3D_ID, prop as "fill-extrusion-color", value as never);
-  }, [map, baseLayers, dark, satellite, terrain]);
+    for (const [prop, value] of Object.entries(buildings3dPaint({ dark, satellite, terrain, own }))) map.setPaintProperty(BUILDINGS_3D_ID, prop as "fill-extrusion-color", value as never);
+  }, [map, baseLayers, dark, satellite, terrain, own]);
   // On terrain a line that comes later (a storm's path one taps, a measured way) has to be under them too.
   useEffect(() => {
     if (!map || !terrain) return;
