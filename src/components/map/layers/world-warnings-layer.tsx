@@ -77,7 +77,7 @@ export function WorldWarningsLayer() {
   const features = useMemo(() => worldFeatures(warnings, new Map(shapes.flatMap((m) => [...m])), now, dark), [warnings, shapes, now, dark]);
   useGeoJsonLayers(WORLD_SRC, features, worldLayers, SLOTS.warnings);
   const [open, setOpen] = useState<readonly string[]>([]);
-  useLayerClick(["world-fill"], (e) => {
+  useLayerClick(["world-fill", "world-dot"], (e) => {
     const ids = [...new Set((e.features ?? []).map((f) => String(f.properties.id)))];
     if (!ids.length) return false;
     setOpen(ids);
