@@ -6,6 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { CELL_ZOOM, SINGLE_ZOOM, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, type Feature } from "../../src/lib/own-map/mvt";
 import { tileOf } from "../../src/lib/own-map/pmtiles";
+import { linesOf, shapeOf, type Point } from "../../src/lib/own-map/shapes";
 import type { SourceTile } from "./source";
 import type { Store } from "./store";
 
@@ -14,7 +15,6 @@ export const CREEKS_FOLDER = "creeks-1";
 export type Creek = [name: string, km: number, ...steps: number[]];
 /** By square of zoom 10, "x-y". */
 export type Creeks = Record<string, Creek[]>;
-type Point = [x: number, y: number];
 
 const SIDE = 32_768;
 const EXTENT = 4096;
@@ -32,54 +32,6 @@ const OFF = 3;
 export async function creeksIn(store: Pick<Store, "get">, [x, y]: Cell): Promise<Creeks> {
   const data = await store.get(`${CREEKS_FOLDER}/${x >> (CELL_ZOOM - SINGLE_ZOOM)}-${y >> (CELL_ZOOM - SINGLE_ZOOM)}.json.gz`);
   return data ? (JSON.parse(new TextDecoder().decode(data[0] === 0x1f && data[1] === 0x8b ? gunzipSync(data) : data)) as Creeks) : {};
-}
-
-/** The lines of a shape. */
-export function linesOf(shape: Uint8Array): Point[][] {
-  const out: Point[][] = [];
-  let [i, x, y] = [0, 0, 0];
-  const int = () => {
-    for (let [v, k] = [0, 1]; ; k *= 128) {
-      const b = shape[i++]!;
-      v += (b & 127) * k;
-      if (b < 128) return v;
-    }
-  };
-  const step = () => {
-    const n = int();
-    return n % 2 ? -(n + 1) / 2 : n / 2;
-  };
-  while (i < shape.length) {
-    const command = int();
-    if ((command & 7) === 7) continue;
-    for (let n = command >> 3; n > 0; n--) {
-      x += step();
-      y += step();
-      if ((command & 7) === 1) out.push([[x, y]]);
-      else out.at(-1)!.push([x, y]);
-    }
-  }
-  return out;
-}
-
-export function shapeOf(lines: readonly Point[][]): Uint8Array {
-  const out: number[] = [];
-  let [x, y] = [0, 0];
-  const int = (n: number) => {
-    for (; n > 127; n = Math.floor(n / 128)) out.push((n % 128) + 128);
-    out.push(n);
-  };
-  const to = (p: Point) => {
-    for (const d of [p[0] - x, p[1] - y]) int(d < 0 ? -d * 2 - 1 : d * 2);
-    [x, y] = p;
-  };
-  for (const line of lines) {
-    int(9);
-    to(line[0]!);
-    int((line.length - 1) * 8 + 2);
-    line.slice(1).forEach(to);
-  }
-  return Uint8Array.from(out);
 }
 
 const SHORT: Record<string, string> = { ck: "creek", cr: "creek", crk: "creek", br: "branch", fk: "fork", r: "river", riv: "river" };

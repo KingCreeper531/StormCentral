@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Feature, type Props } from "../../src/lib/own-map/mvt";
 import { tileId } from "../../src/lib/own-map/pmtiles";
-import { creeksIn, linesOf, shapeOf, unnamed, withCreeks, type Creek } from "./creeks";
+import { linesOf, shapeOf } from "../../src/lib/own-map/shapes";
+import { creeksIn, unnamed, withCreeks, type Creek } from "./creeks";
 import { pack } from "./pack";
 
 const CELL: Cell = [265, 398];

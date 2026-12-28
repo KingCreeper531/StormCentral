@@ -2,6 +2,7 @@ import { createExpression, featureFilter, latest } from "@maplibre/maplibre-gl-s
 import { describe, expect, it } from "vitest";
 import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, placeNamesOfOurOwn, type BaseLayer } from "../map/style";
 import { pointAt, pointOf, readTile, writeTile, type Feature, type Kind, type Props } from "./mvt";
+import { shapeOf } from "./shapes";
 import { GREENS, OWN_LOOKS, ownStyle } from "./style";
 import { isFree, numberOf, trimHouses, trimTile } from "./trim";
 
@@ -185,5 +186,20 @@ describe("open country and towns", () => {
     expect(spots(10)).toEqual(["Harold Interlocking", "Sunnyside"]);
     expect(spots(300)).toEqual(["Sunnyside"]);
     expect([spots(60, 15), spots(10, 15).length, spots(0, 13)]).toEqual([["Sunnyside"], 2, ["Sunnyside"]]);
+  });
+});
+
+describe("heights nobody knows", () => {
+  /** A square house of `size` steps, a meter each. */
+  const house = (x: number, size: number, height?: number): Feature => ({ type: 3, props: { ...(height && { height }) }, shape: shapeOf([[[x, 0], [x + size, 0], [x + size, size], [x, size]]]) });
+  const heights = (features: Feature[], side?: number) => readTile(trimHouses(writeTile([{ name: "building", extent: 4096, features }]), null, side).tile)[0]!.features.map((f) => `${f.props.h ?? "none"}${f.props.g ? " guessed" : ""}`);
+  it("are those of houses like it nearby, else the usual for its size, and marked", () => {
+    const street = [house(0, 12, 8), house(20, 12, 9), house(40, 12, 9)];
+    expect(heights([...street, house(60, 12)], 4096)).toEqual(["8", "9", "9", "9 guessed"]);
+    // A shed among them isn't as high, nor a house of the same size on the other side of town.
+    expect(heights([...street, house(60, 5), house(900, 12), house(1500, 70)], 4096).slice(3)).toEqual(["3.5 guessed", "5 guessed", "7 guessed"]);
+  });
+  it("stay unknown where nobody says how big a tile is", () => {
+    expect(heights([house(0, 12)])).toEqual(["none"]);
   });
 });

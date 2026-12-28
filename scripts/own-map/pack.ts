@@ -30,6 +30,12 @@ export interface Packed {
 
 export const TOWN_HOUSES = 100;
 
+/** How wide a tile is on the ground, m. */
+function sideOf(id: number): number {
+  const [z, , y] = tileOf(id);
+  return 40_075_017 / 2 ** z / Math.cosh(Math.PI * (1 - (2 * (y + 0.5)) / 2 ** z));
+}
+
 const zip = (b: Uint8Array) => gzipSync(b, { level: 9 });
 const same = (b: Uint8Array) => createHash("sha1").update(b).digest("base64");
 
@@ -79,7 +85,7 @@ export function pack(job: Job): Packed {
   const apart: SourceTile[] = [];
   for (const id of [...new Set([...buildings.keys(), ...addresses.keys()])].sort((a, b) => a - b)) {
     const [b, a] = [buildings.get(id), addresses.get(id)];
-    const { tile, numberTile, houses, numbers, left } = trimHouses(b ? gunzipSync(b) : null, a ? gunzipSync(a) : null);
+    const { tile, numberTile, houses, numbers, left } = trimHouses(b ? gunzipSync(b) : null, a ? gunzipSync(a) : null, sideOf(id));
     if (houses >= TOWN_HOUSES) (out.towns ??= []).push(id);
     out.houses += houses;
     out.numbers += numbers;

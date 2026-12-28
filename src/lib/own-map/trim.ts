@@ -4,6 +4,7 @@
  * CARTO's tiles, which stand in for ours, have all of it, so the same style draws both.
  */
 import { pointAt, pointOf, readTile, writeTile, type Feature, type Layer, type Props } from "./mvt";
+import { linesOf } from "./shapes";
 import { BIG_GREENS, GREENS, OPEN, SIGHTS, TOWNS } from "./style";
 
 const greens = new Set(GREENS);
@@ -168,20 +169,56 @@ export function isFree(sources: unknown): boolean {
 const FLOOR_M = 3.3;
 /** Whole meters, half ones for houses; none where it isn't known or can't be. */
 const meters = (v: number) => (v > 0 && v < 1000 ? (v < 10 ? Math.max(1, Math.round(v * 2) / 2) : Math.round(v)) : 0);
-/** `h`, how high it reaches, and `m`, where it begins when that isn't the ground. What isn't known isn't guessed here: the style does. */
+/** `h`, how high it reaches, and `m`, where it begins when that isn't the ground. What isn't known is guessed by guessHeights. */
 function heights(p: Props): Props {
   const h = meters(Number(p.height ?? 0) || Number(p.num_floors ?? 0) * FLOOR_M);
   const m = meters(Number(p.min_height ?? 0) || Number(p.min_floor ?? 0) * FLOOR_M);
   return { ...(h && { h }), ...(h && m && m < h && { m }) };
 }
 
+/** The usual height (m) of houses up to so many square meters, from 2.7 million in the US whose height is known. */
+const USUAL: [upTo: number, height: number][] = [[60, 3.5], [400, 5], [800, 6], [6000, 7], [15_000, 7.5], [Infinity, 8.5]];
+/** Houses this close (m) and between half and twice as big say more: 1.3 m off on average, where the size alone is 1.7. */
+const NEAR_M = 150;
+const ENOUGH = 3;
+
+/** Gives the houses nobody knows the height of one, and says so (`g`). `side`: a tile's, m. */
+function guessHeights(houses: Layer, side: number) {
+  const scale = side / houses.extent;
+  const key = (x: number, y: number) => `${Math.floor(x / NEAR_M)} ${Math.floor(y / NEAR_M)}`;
+  const known = new Map<string, { x: number; y: number; area: number; h: number }[]>();
+  const open: { f: Feature; x: number; y: number; area: number }[] = [];
+  for (const f of houses.features) {
+    const ring = linesOf(f.shape)[0];
+    if (!ring) continue;
+    let [area, x, y] = [0, 0, 0];
+    ring.forEach(([ax, ay], i) => {
+      const [bx, by] = ring[(i + 1) % ring.length]!;
+      area += ax * by - bx * ay;
+      x += (ax * scale) / ring.length;
+      y += (ay * scale) / ring.length;
+    });
+    const house = { x, y, area: (Math.abs(area) / 2) * scale * scale };
+    // One in parts is drawn by its parts.
+    if (f.props.p && !f.props.h) continue;
+    if (!f.props.h) open.push({ ...house, f });
+    else known.set(key(x, y), [...(known.get(key(x, y)) ?? []), { ...house, h: Number(f.props.h) }]);
+  }
+  for (const { f, x, y, area } of open) {
+    const like: number[] = [];
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const n of known.get(key(x + dx * NEAR_M, y + dy * NEAR_M)) ?? []) if (n.area > area / 2 && n.area < area * 2 && Math.hypot(n.x - x, n.y - y) < NEAR_M) like.push(n.h);
+    const h = like.length >= ENOUGH ? like.sort((a, b) => a - b)[like.length >> 1]! : USUAL.find(([upTo]) => area < upTo)![1];
+    f.props = { ...f.props, h, g: 1 };
+  }
+}
+
 /**
  * A square's houses with what is known of their heights, and its house numbers, in a tile each. One that is mapped in parts is there
  * twice: whole for the flat map (`p`: it has parts), and its parts, which only the map in 3D draws. The style before that
  * leaves them out by their `kind`, as it does CARTO's. A number is only taken if its license is public domain; `left`
- * counts those that aren't.
+ * counts those that aren't. `side`, a tile's in meters, has the heights nobody knows guessed.
  */
-export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null): { tile: Uint8Array; numberTile: Uint8Array; houses: number; numbers: number; left: number } {
+export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null, side?: number): { tile: Uint8Array; numberTile: Uint8Array; houses: number; numbers: number; left: number } {
   const houses: Layer = { name: "buildings", extent: 4096, features: [] };
   const numbers: Layer = { name: "housenumber", extent: 4096, features: [] };
   let left = 0;
@@ -196,6 +233,7 @@ export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array |
       else parts.push({ type: 3, shape: f.shape, props: { ...props, kind: "building_part" } });
     }
   }
+  if (side) guessHeights(houses, side);
   const count = houses.features.length;
   houses.features.push(...parts);
   for (const l of addresses ? readTile(addresses) : []) {
