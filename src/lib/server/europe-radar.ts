@@ -8,26 +8,26 @@ import { pictureOf, tidy, tileOf, type Picture } from "./europe-picture";
  * looks at Europe at once: each picture is fetched and worked out one time, when the first of them asks for it.
  * Nothing runs while nobody looks, and nothing is written to the disk.
  *
- * Measured on ten of OPERA's own files (November 4, 2026; ARCHITECTURE.md, "Europe's radar"): 1.8 MB to fetch, 0.45 s of
- * one core in turns of at most some 30 ms, 0.8 MB kept.
+ * Measured (ARCHITECTURE.md, "Europe's radar"): on a wet day 2.7 MB to fetch, 0.65 to 0.9 s of one core in turns of at most
+ * some 35 ms, and 1.4 MB kept.
  */
 
 /** The store and its twin, which gets its own copy of everything: each is tried on its own. */
 const STORES = ["https://s3.r1.cloud.eumetsat.int/openradar-24h", "https://object-store.os-api.cci1.ecmwf.int/openradar-24h-backup"] as const;
 const HEADERS = { "User-Agent": "StormCentral radar" };
 
-/** So long a list stands. A new picture comes every 5 minutes, some 5 to 10 minutes after its time. */
+/** So long a list stands. A new picture comes every 5 minutes, 4 to 7 minutes after its time. */
 const LIST_MS = 45_000;
 /** A list that couldn't be had is asked for again after this long; until then, and this long at most, the old one stands. */
 const AGAIN_MS = 30_000;
 const LIST_OLD_MS = 60 * 60_000;
 const LIST_WAIT_MS = 10_000;
 const FILE_WAIT_MS = 30_000;
-/** Files are about 2 MB. */
+/** Files are 2 to 3 MB. */
 const MAX_FILE = 12 << 20;
 /** The longest loop has 26 pictures; and never more than this in all. */
 const KEEP = 28;
-const KEEP_BYTES = 40 << 20;
+const KEEP_BYTES = 48 << 20;
 /** After this long without anybody looking, everything goes. */
 const IDLE_MS = 15 * 60_000;
 /** A picture that failed isn't tried again sooner. */

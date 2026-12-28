@@ -66,8 +66,8 @@ interface Scan {
   whole: boolean;
   /** A tile is missing from it: its ground is `UNKNOWN`. */
   holed: boolean;
-  /** Europe's picture: 1 where no radar looked. */
-  blind?: Uint8Array;
+  /** Europe's picture: where no radar looks, or only one far away (europe/stripes.ts). */
+  marks?: Uint8Array;
 }
 
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. `view`: what the map shows, whose tiles are here. */
@@ -81,11 +81,11 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   const scan = (): Scan => {
     const picture = ctx.getImageData(0, 0, g.width, g.height);
     if (canada) recolor(picture.data, "canada", "noaa");
-    const blind = isEurope(src.template) ? liftStripes(picture.data) : undefined;
+    const marks = isEurope(src.template) ? liftStripes(picture.data) : undefined;
     const echoes = echoIntensity(picture.data, g.width, g.height);
     // As on the map (recolor.worker.ts): only where NOAA's end, and in NOAA's colours.
     if (canada) keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);
-    return { picture, echoes, whole: canada, holed: false, blind };
+    return { picture, echoes, whole: canada, holed: false, marks };
   };
   /** One picture of it all. */
   const whole = async () => {
@@ -365,9 +365,9 @@ async function read(job: ReadingJob, signal: AbortSignal): Promise<ReadingRespon
   const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
   const perMin = m && { ...m, u: m.u.map((x) => x / job.gapMin), v: m.v.map((x) => x / job.gapMin) };
   // Its server has a picture for every tile: one that's missing would read as dry.
-  if (newer.blind && (newer.holed || older.holed)) return { id: job.id, reading: null };
+  if (newer.marks && (newer.holed || older.holed)) return { id: job.id, reading: null };
   const reading = readPicture(dbzOf(newer.picture.data), g.width, perMin);
-  return { id: job.id, reading: newer.blind ? { ...reading, unseen: unseenAround(newer.blind, g.width) } : reading };
+  return { id: job.id, reading: newer.marks ? { ...reading, unseen: unseenAround(newer.marks, g.width) } : reading };
 }
 
 self.onmessage = (e: MessageEvent<NowcastRequest>) => {

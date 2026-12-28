@@ -12,7 +12,7 @@ const EUROPE = ["opera"] as const;
 /** From here on Europe's picture is told to be old. */
 const OLD_MS = 20 * 60_000;
 
-/** Which moment Europe's radar on the map is of, and what its stripes mean: it comes 5 to 10 minutes after its time, and the loop runs on NOAA's times. */
+/** Which moment Europe's radar on the map is of, and what its stripes mean: it comes 4 to 7 minutes after its time, and the loop runs on NOAA's times. */
 export function EuropeNote({ data: d }: { data: RadarData }) {
   const { bbox } = d;
   return bbox && intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]).some((r) => r.id === "opera") ? <When data={d} /> : null;

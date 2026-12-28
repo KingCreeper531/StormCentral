@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as tileRoute } from "@/app/api/radar/europe/[time]/[z]/[x]/[y]/route";
 import { GET as timesRoute } from "@/app/api/radar/intl/route";
 import { cleaning } from "../radar/europe/clean";
-import { CLEAR, EU_WIDTH, levelOf, toPicture, UNSEEN } from "../radar/europe/grid";
+import { CLEAR, EU_WIDTH, FAR_CLEAR, levelOf, toPicture, UNSEEN } from "../radar/europe/grid";
 import { liftStripes } from "../radar/europe/stripes";
 import { NOAA_DBZ } from "../radar/noaa-dbz";
 import { dbzOf } from "../radar/recolor";
@@ -14,8 +14,8 @@ import { decodePng } from "./png";
 
 /** Made up: one block of the 30, over France, in the shape of OPERA's files. Nobody looks in its west; there's a storm over Paris, and what has to go. */
 const file = new Uint8Array(readFileSync(path.join(import.meta.dirname, "__fixtures__/europe-made-up.h5")));
-const clean = (px: Uint8Array, w: number) => {
-  const steps = cleaning(px, w);
+const clean = (px: Uint8Array, w: number, radars: [number, number][]) => {
+  const steps = cleaning(px, w, radars);
   while (!steps.next().done);
 };
 const at = (row: number, col: number) => row * EU_WIDTH + col;
@@ -45,10 +45,10 @@ describe("a picture", () => {
 
   it("loses specks, faint echoes and rays, keeps the storm, and calls a speck far from every radar unseen", async () => {
     const px = await readCirrus(file);
-    clean(px, EU_WIDTH);
+    clean(px, EU_WIDTH, [[1330, 2700], [1560, 2400], [1520, 2900]]);
     expect(px[at(2740, 1380)]).toBe(levelOf(40));
-    expect([px[at(2380, 1580)], px[at(2400, 1482)], px[at(2600, 1200)], px[at(2910, 1511)]]).toEqual([CLEAR, CLEAR, CLEAR, CLEAR]);
-    expect(px[at(2881, 1101)]).toBe(UNSEEN);
+    expect([px[at(2380, 1580)], px[at(2580, 1190)], px[at(2600, 1200)], px[at(2910, 1511)]]).toEqual([CLEAR, CLEAR, CLEAR, CLEAR]);
+    expect([px[at(2881, 1101)], px[at(2900, 1130)], px[at(2700, 1500)], px[at(2285, 1250)]]).toEqual([UNSEEN, FAR_CLEAR, CLEAR, FAR_CLEAR]);
   });
 
   it("keeps a rain band that is long and narrow but not a ruler's line", () => {
@@ -56,7 +56,7 @@ describe("a picture", () => {
     const px = new Uint8Array(w * w).fill(CLEAR);
     for (let i = 0; i < 100; i++) for (let k = 0; k < 4; k++) px[(60 + Math.round(12 * Math.sin(i / 12)) + k) * w + 50 + i] = levelOf(30);
     const before = px.slice();
-    clean(px, w);
+    clean(px, w, [[100, 100]]);
     expect(px).toEqual(before);
   });
 

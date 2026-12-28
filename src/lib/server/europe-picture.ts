@@ -3,8 +3,9 @@ import { promisify } from "node:util";
 import { deflate, deflateRawSync, inflate, inflateRawSync } from "node:zlib";
 import * as hdf5 from "jsfive";
 import { cleaning } from "../radar/europe/clean";
-import { CLEAR, dbzOfLevel, EU_HEIGHT, EU_PROJ, EU_WIDTH, levelOf, toPicture, UNSEEN } from "../radar/europe/grid";
-import { EU_TILE } from "../radar/europe/tiles";
+import { CLEAR, dbzOfLevel, EU_HEIGHT, EU_PROJ, EU_WIDTH, FAR_CLEAR, levelOf, toPicture, UNSEEN } from "../radar/europe/grid";
+import { EUROPE_SITES } from "../radar/europe/sites";
+import { EU_FAR, EU_TILE } from "../radar/europe/tiles";
 import { NOAA_DBZ } from "../radar/noaa-dbz";
 
 /**
@@ -108,6 +109,15 @@ export async function readCirrus(bytes: Uint8Array<ArrayBuffer>, px = new Uint8A
   return px;
 }
 
+/** Where the radars of a file stand on the picture. One we have no place for doesn't count: around it "far away" is said too often, never too seldom. */
+export function radarsIn(bytes: Uint8Array<ArrayBuffer>): (readonly [number, number])[] {
+  const nodes = text(new hdf5.File(bytes.byteOffset || bytes.byteLength !== bytes.buffer.byteLength ? bytes.slice().buffer : bytes.buffer, "cirrus.h5").get("how").attrs.nodes);
+  return [...nodes.matchAll(/[a-z]{5}/g)].flatMap(([name]) => {
+    const site = EUROPE_SITES.get(name);
+    return site ? [[...toPicture(...site)] as unknown as readonly [number, number]] : [];
+  });
+}
+
 const BLOCK = 256;
 /** What a zoomed-out map is drawn from: 1, 2, 4, 8 km a pixel. */
 const STEPS = 4;
@@ -142,7 +152,7 @@ function halved(px: Uint8Array, w: number, h: number): Uint8Array {
         continue;
       }
       const most = Math.max(a, b, c, d);
-      out[y * W + x] = most > CLEAR ? most : +(a > 0) + +(b > 0) + +(c > 0) + +(d > 0) >= 2 ? CLEAR : UNSEEN;
+      out[y * W + x] = most > FAR_CLEAR || +(a > 0) + +(b > 0) + +(c > 0) + +(d > 0) >= 2 ? most : UNSEEN;
     }
   return out;
 }
@@ -176,7 +186,7 @@ export const tidy = () => void (room = null);
 export async function pictureOf(bytes: Uint8Array<ArrayBuffer>): Promise<Picture> {
   room = room?.fill(UNSEEN) ?? new Uint8Array(EU_WIDTH * EU_HEIGHT);
   let px: Uint8Array = await readCirrus(bytes, room);
-  const clean = cleaning(px, EU_WIDTH);
+  const clean = cleaning(px, EU_WIDTH, radarsIn(bytes));
   while (!clean.next().done) await turn();
   let [w, h] = [EU_WIDTH, EU_HEIGHT];
   const sheets: Sheet[] = [];
@@ -195,7 +205,7 @@ export async function pictureOf(bytes: Uint8Array<ArrayBuffer>): Promise<Picture
 const MESH = 16;
 
 /** Gray stripes, the next hour's estimate has the same for what nobody knows (`hatch` in nowcast.ts). How see-through they are tells them from echoes (EU_SOLID). */
-const [NONE, STRIPE, BETWEEN] = [0, 1, 2];
+const [NONE, STRIPE, BETWEEN, FAR] = [0, 1, 2, 3];
 const GRAY = 0x88929c;
 
 /** A byte of the picture is the number of its color: NOAA's, for the same dBZ. */
@@ -205,10 +215,12 @@ const COLORS = (() => {
   alpha[NONE] = 0;
   alpha[STRIPE] = 0xb0;
   alpha[BETWEEN] = 0x28;
+  // Nobody can see it; the words read it (stripes.ts).
+  alpha[FAR] = EU_FAR;
   rgb.writeUIntBE(GRAY, STRIPE * 3, 3);
   rgb.writeUIntBE(GRAY, BETWEEN * 3, 3);
-  // The cleaning leaves nothing as faint as these two would be.
-  for (let level = 3; level < 256; level++) {
+  // The cleaning leaves nothing as faint as these would be.
+  for (let level = 4; level < 256; level++) {
     const stop = NOAA_DBZ[Math.max(0, Math.min(NOAA_DBZ.length - 1, Math.round(dbzOfLevel(level) - NOAA_DBZ[0]!.value)))]!;
     rgb.writeUIntBE(parseInt(stop.color.slice(1), 16), level * 3, 3);
   }
@@ -296,7 +308,7 @@ export async function tileOf(picture: Picture, z: number, x: number, y: number):
         if (v === CLEAR) continue;
         const px = i * MESH + k;
         // Counted over the whole map, so that they go on from one tile to the next.
-        raw[row + px] = v === UNSEEN ? ((px + py + (((x + y) * EU_TILE) % 9)) % 9 < 2 ? STRIPE : BETWEEN) : v;
+        raw[row + px] = v === UNSEEN ? ((px + py + (((x + y) * EU_TILE) % 9)) % 9 < 2 ? STRIPE : BETWEEN) : v === FAR_CLEAR ? FAR : v;
         any = true;
       }
     }

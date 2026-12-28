@@ -9,18 +9,19 @@ const W = 320;
 const t = ((s: string, v: Record<string, unknown> = {}) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k]))) as unknown as Translator;
 const about = { ageMin: 8, highest: true, km: (d: number) => `${Math.round(d / 1.609)} mi`, t, clock: () => "", temp: 12, code: 3 };
 const blindFrom = (km: number) => Uint8Array.from({ length: W * W }, (_, i) => +((i % W) - W / 2 >= km));
+const farAway = new Uint8Array(W * W).fill(2);
 const dry = readPicture(new Float32Array(W * W).fill(NaN), W, null);
-const say = (km: number) => {
-  const u = unseenAround(blindFrom(km), W);
+const say = (marks: Uint8Array) => {
+  const u = unseenAround(marks, W);
   return { u, text: readingWords(dry, { ...about, far: u.near, part: u.part }).text };
 };
 
 describe("Europe's radar in words", () => {
   it("says dry only for what a radar sees", () => {
-    expect(say(150).text).toBe("Radar shows nothing within 60 mi.");
-    expect(say(70).text).toBe("Radar shows nothing within 60 mi. No radar sees part of that area.");
-    expect(say(20).text).toBe("Radar shows nothing within 60 mi, but the nearest radar is far away: rain and snow can be missing.");
-    expect([say(20).u.here, say(-10).u.here]).toEqual([false, true]);
+    expect(say(blindFrom(150)).text).toBe("Radar shows nothing within 60 mi.");
+    expect(say(blindFrom(70)).text).toBe("Radar shows nothing within 60 mi. No radar sees part of that area.");
+    expect(say(farAway).text).toBe("Radar shows nothing within 60 mi, but the nearest radar is far away: rain and snow can be missing.");
+    expect([say(farAway).u.here, say(farAway).u.part, say(blindFrom(-10)).u.here]).toEqual([false, false, true]);
   });
 
   it("isn't sure of light rain, which may only be high up", () => {

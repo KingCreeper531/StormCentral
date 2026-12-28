@@ -32,3 +32,5 @@ export const europeTimesUrl = (minutes: number) => (FROM ? `${FROM}/api/radar/in
 export const isEurope = (url: string) => url.includes("/api/radar/europe/");
 /** Echoes are solid. Anything a picture shows more see-through than this is a stripe. */
 export const EU_SOLID = 200;
+/** So see-through is what's dry, but seen from far away only. */
+export const EU_FAR = 1;

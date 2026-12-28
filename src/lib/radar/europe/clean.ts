@@ -7,32 +7,32 @@
  *    straight as a ruler (RAY_KM long, RAY_WIDE km to either side of its line) is a wider ray;
  *  - an echo smaller than MIN_KM2 is a speck, the limit the words about the radar have too (MIN_ECHO_KM2 in reading.ts).
  *
- * What goes turns to CLEAR, but to UNSEEN where no radar looks well: within EDGE_KM of the end of all radars' sight the
- * beam is some 4 km up, and a speck there can be the top of a shower.
+ * What goes turns to CLEAR, but to UNSEEN where no radar looks well: FAR_KM from the nearest one the beam is some 4 km up,
+ * and a speck there can be the top of a shower. What's dry there turns to FAR_CLEAR.
  *
  * It works in steps (a generator): whoever runs it can let others have their turn in between.
  */
-import { CLEAR, levelOf, UNSEEN } from "./grid";
+import { CLEAR, FAR_CLEAR, levelOf, UNSEEN } from "./grid";
 
 export const FAINT_DBZ = 5;
 export const MIN_KM2 = 12;
 export const CORE_KM = 3;
 export const RAY_KM = 20;
 export const RAY_WIDE = 1.1;
-/** A radar sees 240 to 250 km far here; from 200 km on (FAR_KM in areas.ts) it can miss rain and snow. */
-export const EDGE_KM = 50;
+/** From here on a radar can miss rain and snow, as in areas.ts. Here they see 240 to 250 km far. */
+export const FAR_KM = 200;
 
 const ROWS = 160;
 
-/** Cleans `px` (levels, `w` wide) in place. */
-export function* cleaning(px: Uint8Array, w: number): Generator<void, void> {
+/** Cleans `px` (levels, `w` wide) in place. `radars`: where those stand that it was made from, in its own columns and rows. */
+export function* cleaning(px: Uint8Array, w: number, radars: readonly (readonly [x: number, y: number])[]): Generator<void, void> {
   const h = px.length / w;
   const faint = levelOf(FAINT_DBZ);
   // A bit for each pixel: a byte would be 17 MB.
   const seen = new Uint8Array((px.length >> 3) + 1);
   const isSeen = (i: number) => (seen[i >> 3]! >> (i & 7)) & 1;
   const see = (i: number) => void (seen[i >> 3]! |= 1 << (i & 7));
-  const edge = edgeOf(px, w);
+  const far = farFrom(radars, w, h);
   yield;
   const todo: number[] = [];
   let work = 0;
@@ -42,7 +42,7 @@ export function* cleaning(px: Uint8Array, w: number): Generator<void, void> {
     const v = px[i]!;
     if (v <= CLEAR || isSeen(i)) continue;
     if (v < faint) {
-      px[i] = edge(i) ? UNSEEN : CLEAR;
+      px[i] = far(i) ? UNSEEN : CLEAR;
       continue;
     }
     see(i);
@@ -67,7 +67,14 @@ export function* cleaning(px: Uint8Array, w: number): Generator<void, void> {
       if (++work % 100_000 === 0) yield;
     }
     if (core && todo.length >= MIN_KM2 && !isRay(todo, w)) continue;
-    for (const j of todo) px[j] = edge(j) ? UNSEEN : CLEAR;
+    for (const j of todo) px[j] = far(j) ? UNSEEN : CLEAR;
+  }
+  for (let r = 0; r * BLOCK < h; r++) {
+    if (r % 16 === 0) yield;
+    for (let c = 0; c * BLOCK < w; c++) {
+      if (!far(r * BLOCK * w + c * BLOCK)) continue;
+      for (let y = r * BLOCK; y < Math.min(h, (r + 1) * BLOCK); y++) for (let i = y * w + c * BLOCK; i < y * w + Math.min(w, (c + 1) * BLOCK); i++) if (px[i] === CLEAR) px[i] = FAR_CLEAR;
+    }
   }
 }
 
@@ -95,24 +102,16 @@ function isRay(pixels: readonly number[], w: number): boolean {
   return along >= RAY_KM ** 2 / 12 && across <= RAY_WIDE ** 2;
 }
 
-/** Whether a pixel is within EDGE_KM of where no radar looks, by blocks of 10 km. */
-function edgeOf(px: Uint8Array, w: number): (i: number) => boolean {
-  const B = 10;
-  const h = px.length / w;
-  const cols = Math.ceil(w / B);
-  const rows = Math.ceil(h / B);
-  let near = new Uint8Array(cols * rows);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) near[r * cols + c] = px[Math.min(h - 1, r * B + B / 2) * w + Math.min(w - 1, c * B + B / 2)] === UNSEEN ? 1 : 0;
-  // Widened one block at a time, so about round.
-  for (let n = 0; n < EDGE_KM / B; n++) {
-    const next = near.slice();
-    for (let r = 0; r < rows; r++)
-      for (let c = 0; c < cols; c++) {
-        if (near[r * cols + c]) continue;
-        const at = (rr: number, cc: number) => rr < 0 || cc < 0 || rr >= rows || cc >= cols || near[rr * cols + cc] === 1;
-        if (at(r - 1, c) || at(r + 1, c) || at(r, c - 1) || at(r, c + 1) || (n % 2 === 1 && (at(r - 1, c - 1) || at(r - 1, c + 1) || at(r + 1, c - 1) || at(r + 1, c + 1)))) next[r * cols + c] = 1;
-      }
-    near = next;
+const BLOCK = 10;
+/** Whether a pixel is further than FAR_KM from each of these radars (columns and rows of the picture, in km), by blocks of 10 km. */
+function farFrom(radars: readonly (readonly [x: number, y: number])[], w: number, h: number): (i: number) => boolean {
+  const cols = Math.ceil(w / BLOCK);
+  const far = new Uint8Array(cols * Math.ceil(h / BLOCK)).fill(1);
+  const reach = Math.ceil(FAR_KM / BLOCK);
+  for (const [x, y] of radars) {
+    const [c0, r0] = [Math.floor(x / BLOCK), Math.floor(y / BLOCK)];
+    for (let r = Math.max(0, r0 - reach); r <= r0 + reach && r * BLOCK < h; r++)
+      for (let c = Math.max(0, c0 - reach); c <= Math.min(cols - 1, c0 + reach); c++) if (Math.hypot((c + 0.5) * BLOCK - x, (r + 0.5) * BLOCK - y) <= FAR_KM) far[r * cols + c] = 0;
   }
-  return (i) => near[Math.floor(Math.floor(i / w) / B) * cols + Math.floor((i % w) / B)] === 1;
+  return (i) => far[Math.floor(Math.floor(i / w) / BLOCK) * cols + Math.floor((i % w) / BLOCK)] === 1;
 }
