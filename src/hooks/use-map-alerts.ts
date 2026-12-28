@@ -56,6 +56,7 @@ async function askNationalNow(client: QueryClient): Promise<void> {
  * they couldn't be loaded (or are old), so an empty list proves nothing.
  * `drawn` are those and the ones the place's own list names, so that what leads the page is
  * on the map with it (also in `all`); `warnings` stays the country's alone.
+ * `listed` are the hazard map's whatever kinds are drawn, and `list` the state of the U.S. ones: null while they're switched off.
  * `shown` says whether the caller draws them at all, when that isn't the
  * radar page's own switch (Professional mode's panels have theirs).
  */
@@ -108,13 +109,13 @@ export function useMapAlerts(shown?: boolean) {
   const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
   // The country's own list, when it can tell what is over: here, new, from the weather service, and read whole.
   const says = archiveAt == null && live.data && !live.data.from && !live.data.unread && !warningsFailed && !liveOld ? live.data : undefined;
-  const hazards = useMemo(() => {
+  const listed = useMemo(() => {
     if (!hazardsOn) return NONE;
     const all = inEffect(hazardsQ.data?.alerts ?? NONE, now);
     // While the map's service is silent its last areas stay: not those of a storm's warning that has been cancelled since.
-    const left = hazardsQ.data?.kept?.nws && says ? all.filter((a) => !cancelledSince(a, says)) : all;
-    return visibleHazards(left, drawn, alertKinds, intlAlerts);
-  }, [hazardsQ.data, says, drawn, now, hazardsOn, alertKinds, intlAlerts]);
+    return hazardsQ.data?.kept?.nws && says ? all.filter((a) => !cancelledSince(a, says)) : all;
+  }, [hazardsQ.data, says, now, hazardsOn]);
+  const hazards = useMemo(() => visibleHazards(listed, drawn, alertKinds, intlAlerts), [listed, drawn, alertKinds, intlAlerts]);
   // The first load usually takes a few seconds: only a longer one is worth a word.
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
@@ -125,5 +126,5 @@ export function useMapAlerts(shown?: boolean) {
   const words = useQuery({ ...spotterWordsQuery(true), enabled: spotters.length > 0 }).data ?? plain;
   const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
-  return { national, warnings, drawn, noOutline, lacking, warningsFailed, warningsOld, hazards, hazardsFailed, spotter, all };
+  return { national, warnings, drawn, noOutline, lacking, warningsFailed, warningsOld, hazards, listed, list: hazardsOn && alertKinds.length ? hazardsQ : null, hazardsFailed, spotter, all };
 }
