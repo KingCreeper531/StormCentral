@@ -53,6 +53,8 @@ Measured as in the branch named, nothing tuned again.
 - In blocks of 14 days; three blocks in a row always go one to each, so each set has every season of every year.
 - **Nobody loads a tornado record, a report or a warning for `first`, `second` or `held`.** The scripts refuse these days. The numbers of tornadoes above are all that is told.
 - 2013 and 2014 have no hourly model until August 2014, so the ZDR column can't be measured there as it is.
+- **309 of the held days are set aside for another question** (`held-air-ahead.txt`, 2026-12-28 10:34 UTC): of two storms of a day that rotate alike, does the air ahead tell which one makes a tornado? Asked by the session of the storm twins. They are the held days from August 2014 on that this session, too, had kept shut. Whatever becomes of it, version 3 never uses them. 1,135 days (2,622 tornadoes) stay for later.
+- **"Nobody has seen them" is too strong, corrected 2026-12-28 10:34 UTC.** Two studies for the Discoveries page (storm twins, swirls in lines) had already used some days of 2013 to 2020: the storm twins alone 135 of `first`, 165 of `second` and 264 of `held`, with their tornado records and part of their scans. I hadn't checked that when I drew. What holds: none of the 31 ideas here, no setting and no weight was found or chosen on any of these days, and whoever builds the two lists hasn't loaded their tornadoes. So the test stays fair. From now on all of `first`, `second` and `held` are shut for those studies too.
 
 ## The order
 1. **Trial:** 40 days. Told: rows, megabytes and seconds a day, and what all of it would take on how many machines. For the 8 days of `first` the rows are kept, unseen.

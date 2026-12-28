@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "94c78fe41dd27d24343a4b70c57cccd5ac46e26cb395ab27e0d19fd0a83bb1fd",
+  "RULES.md": "84fe4a15d787f0b2cdbd146fc6873142c1c8e5e8aac9cfd71b1dd567ab1bd168",
   "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
@@ -28,7 +28,8 @@
   "radar-only-days/first.txt": "46a27e7674da3659114a349c6b38d1665a3c32dbe76ec6cca49c383b6c98f867",
   "radar-only-days/second.txt": "c87da7ddf419fd35279cb4b5a7cd2262ed802c178ee1fe21ee7264cd34bafb9c",
   "radar-only-days/held.txt": "21ee943dfc3125b4712b925920b2bca772efc8406fd32d3ed3a7956f26956094",
-  "radar-only-days/trial.txt": "00603687bf9c7754d39eab7ebef35cc6b06539bf6e3550903df70167c8ae8e12"
+  "radar-only-days/trial.txt": "00603687bf9c7754d39eab7ebef35cc6b06539bf6e3550903df70167c8ae8e12",
+  "radar-only-days/held-air-ahead.txt": "5581c510b2e70dff61c0597f92d0783b2b8542c83628fbe20b5050185f12f43f"
  },
  "version": 5,
  "changes": [
@@ -46,6 +47,7 @@
   "Still version 5, 2026-12-25 10:55 UTC, before any block: TORP.md names January 31, 2027 as the last day on which block 1's list may stay secret for a count against the real TORP. Nothing that counts marks changed.",
   "Still version 5, 2026-12-25 13:03 UTC, before any block: RULES.md lets a session that builds no storm model read airports' daily highs and lows, and the forecasts of them, for January to November 2026. Nothing that counts marks changed.",
   "Still version 5, 2026-12-28 09:22 UTC, before any block: RULES.md names two more kinds of days, those from 2013 to October 2020 (RADAR-ONLY.md) and how frozen versions are tested from December 24, 2026 on (UNSEEN.md). Nothing that counts marks changed, and nothing has to be counted again.",
-  "Still version 5, 2026-12-28 09:51 UTC, before any block: RULES.md lets version 2 speak on block 1 beside version 1, if it is frozen and checked before the opening. Nothing that counts marks changed."
+  "Still version 5, 2026-12-28 09:51 UTC, before any block: RULES.md lets version 2 speak on block 1 beside version 1, if it is frozen and checked before the opening. Nothing that counts marks changed.",
+  "Still version 5, 2026-12-28 10:34 UTC, before any block: RULES.md says more carefully what the days of 2013 to October 2020 were used for, and 309 of the held days are set aside for another question. Nothing that counts marks changed."
  ]
 }
