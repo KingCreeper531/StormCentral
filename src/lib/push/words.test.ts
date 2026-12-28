@@ -1,7 +1,8 @@
 import { expect, it, vi } from "vitest";
 import type { WeatherAlert } from "../api/types";
 import { EVENTS } from "../i18n/es/events";
-import { DO_SO, TOLD_TO } from "../alerting/said";
+import { DO_SO } from "../hurricane-says";
+import { TOLD_TO } from "./message";
 import { fillEs } from "../i18n/es/fill";
 
 /** The device's time zone, wherever the tests run: not the place's. */

@@ -54,7 +54,7 @@ final class WarningText {
         parts.add(when(props, now, clock, es, h24));
         if (!act.isEmpty()) parts.add(lead);
         // To a reader of Spanish what to do, as the bulletin's words are English; or those with a word before them.
-        String own = !es ? "" : also != null || !act.isEmpty() ? " " : OwnAdvice.line(event(props), WarningRules.dangerousSituation(props) || WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE"), WarningRules.floodEmergency(props));
+        String own = !es ? "" : also != null || !act.isEmpty() ? " " : hurricane(props) ? whatToDo(props, all, now, true) : OwnAdvice.line(event(props), WarningRules.dangerousSituation(props) || WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE"), WarningRules.floodEmergency(props));
         if (example && (also == null || also[1].isEmpty()) && on(props, now)) {
             if (es && !danger.isEmpty()) own = " ";
             if (danger.equals("tornado")) parts.add(es ? "Si estás ahí: refúgiate ahora." : "If you're there: take cover now.");

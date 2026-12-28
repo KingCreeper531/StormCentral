@@ -10,6 +10,7 @@
  * from; change the words only together with the page (read December 2026).
  */
 import { alertCategory, isUnknownDanger } from "./alerts";
+import { DO_SO, newestTells } from "./hurricane-says";
 import type { WeatherAlert } from "./api/types";
 import type { Translator } from "./i18n/core";
 
@@ -270,13 +271,23 @@ export const dayAhead = (now: number, offset: number): number => now + Math.max(
 /** Whether it warns of rain or snow that begins by then: a forecast without any may have missed it, and nothing promises dry weather. */
 export const warnsOfWet = (a: Pick<WeatherAlert, "event"> & Partial<Pick<WeatherAlert, "onset">>, by: number): boolean => WET_WARNING.test(a.event) && !(Date.parse(a.onset!) > by);
 
+/** With the alerts that are out for the place: a hurricane's advice goes by the newest bulletin, and in the core's wind nobody leaves. */
+type Hurricane = Named & Partial<Pick<WeatherAlert, "description" | "sent">>;
 /** Canada's come with their own, by its colors. */
-const adviceOf = (a: Named): Advice => a.advice ?? ADVICE[warningKind(a)];
+function adviceOf(a: Hurricane, alerts: readonly WeatherAlert[] = []): Advice {
+  const kind = warningKind(a);
+  const own = a.advice ?? ADVICE[kind];
+  if (a.advice || !["hurricane", "surge"].includes(kind)) return own;
+  const tells = alerts.some((o) => warningKind(o) === "wind") ? 3 : newestTells({ ...a, description: a.description ?? "", sent: a.sent ?? "" }, alerts);
+  if (tells === 1) return own;
+  const { short, steps } = ADVICE.official;
+  return { action: DO_SO[tells]!, short, steps: [...own.steps.flatMap((s) => (s.id === "leave" ? [] : [{ ...s, text: (tells && s.flooding) || s.text }])), ...steps] };
+}
 
 /** What to do, in a few words: "Take cover now", "Move indoors now". Red warnings about wind, hail or tornadoes all say to take cover. */
-export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, t: Translator): string {
+export function actionFor(a: Hurricane & Pick<WeatherAlert, "source" | "severity">, t: Translator, alerts?: readonly WeatherAlert[]): string {
   if (warningKind(a) === "thunderstorm" && slabLevel(a) === "red") return t(ADVICE.tornado.action);
-  return t(adviceOf(a).action);
+  return t(adviceOf(a, alerts).action);
 }
 
 /** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
@@ -423,10 +434,12 @@ export interface Instruction {
  * The one or two sentences under the headline: the warning's own when it has
  * a clear instruction in the reader's language, else the reviewed ones.
  */
-export function shortInstruction(a: WeatherAlert, t: Translator): Instruction {
+export function shortInstruction(a: WeatherAlert, t: Translator, alerts?: readonly WeatherAlert[]): Instruction {
   const kind = warningKind(a);
-  const ours: Instruction = { text: t(adviceOf(a).short), credit: null };
-  if (!readable(a, t)) return ours;
+  const advice = adviceOf(a, alerts);
+  const ours: Instruction = { text: t(advice.short), credit: null };
+  // (In a hurricane, once it's no longer to leave: a sentence of its instruction may still say it.)
+  if (!readable(a, t) || (advice !== a.advice && advice !== ADVICE[kind])) return ours;
   const action = bare(actionFor(a, t));
   const all = officialText(a.instruction)
     .flat()
@@ -472,8 +485,8 @@ export interface WhatToDoStep extends Instruction {
  * has some for that situation (credited), else the reviewed ones; each official
  * sentence appears once, in the most particular step it fits.
  */
-export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): WhatToDoStep[] {
-  const { steps } = adviceOf(a);
+export function stepsFor(a: WeatherAlert, t: Translator, flooding = false, alerts?: readonly WeatherAlert[]): WhatToDoStep[] {
+  const { steps } = adviceOf(a, alerts);
   const said = readable(a, t)
     ? officialText(a.instruction)
         .flat()

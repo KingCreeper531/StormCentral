@@ -32,7 +32,8 @@ import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { ownLine } from "../own-advice";
 import { zoneInUS } from "../us-clocks";
-import { cutTo, detailOf, isMilder, DO_SO, nearAt, surgeIn, surgeSays, tellsIn } from "./said";
+import { cutTo, detailOf, isMilder, nearAt, surgeIn, surgeSays } from "./said";
+import { DO_SO, newestTells } from "../hurricane-says";
 import { hasRisen, noteSurge } from "./surge-again";
 import { isQuietFlood, noteRang } from "./quiet-floods";
 import { ASK, namedAction, namedTitle } from "./named-place";
@@ -143,7 +144,7 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
   const on = listed.filter((o) => !isOver(o, now) && startsAt(o, now) == null).sort((x, y) => dangerLevel(y) - dangerLevel(x));
   const first = (kind: string) => on.find((o) => slabLevel(o) && warningKind(o) === kind);
   const kind = on.includes(a) && slabLevel(a) ? warningKind(a) : null;
-  const says = (event: string, where: string) => ({ other: translate(lang, "{event} also in effect.", { event: eventName(lang, event) }), where: where && translate(lang, where) });
+  const says = (event: string, where: string) => ({ other: translate(lang, "{event} also in effect.", { event: eventName(lang, event) }), where: where && translate(lang, where).replace(/([^.])$/, "$1.") });
   if (kind === "tornado" || kind === "wind") {
     const flood = first("flashFlood") ?? first("surge");
     return flood ? says(flood.tags.includes("FLASH FLOOD EMERGENCY") ? "Flash Flood Emergency" : warningKind(flood) === "surge" ? "Storm Surge Warning" : "Flash Flood Warning", BOTH_ADVICE.tornadoShort) : null;
@@ -168,8 +169,7 @@ function whatToDo(a: WeatherAlert, listed: readonly WeatherAlert[], now: number,
   if (a.event === "Blizzard Warning") return translate(lang, "Stay inside. Don't drive.");
   const kind = warningKind(a);
   if (HURRICANE.has(kind) && !a.advice) {
-    const newest = [a, ...listed.filter((o) => !isOver(o, now))].filter(tellsIn).sort((x, y) => Date.parse(y.sent) - Date.parse(x.sent))[0];
-    return translate(lang, DO_SO[newest ? tellsIn(newest) : 0]!);
+    return `${translate(lang, DO_SO[newestTells(a, listed.filter((o) => !isOver(o, now)))]!)}.`;
   }
   return (ACT_FIRST.has(kind) && slabLevel(a)) || (kind === "thunderstorm" && slabLevel(a) === "red") ? `${actionFor(a, translator(lang))}.` : "";
 }
@@ -209,7 +209,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const near = act && warningKind(a) === "tornado" ? nearAt(a, place.name, now) : null;
   const passes = near ? translate(lang, near.tornado ? "Tornado around {time} near {place}." : "Storm around {time} near {place}.", { place: place.name.split(",")[0]!.trim(), time: untilBy(clock, near.at, near.at, lang, h24) }) : "";
   // The bulletin's own words are English: to others, what to do in theirs, and only what we have none for with a word before it.
-  const own = both || action || act ? " " : ownLine(a, translator(lang));
+  const own = both || action || act ? " " : lang !== "en" && HURRICANE.has(warningKind(a)) && !a.advice ? whatToDo(a, listed, now, lang) : ownLine(a, translator(lang));
   const said = detailOf(a);
   const surge = surgeIn(a);
   const water = surge ? translate(lang, surgeSays(surge), surge) : "";
