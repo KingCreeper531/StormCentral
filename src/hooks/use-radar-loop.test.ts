@@ -55,7 +55,7 @@ const at = () => loop.drawn.frames[loop.drawn.index]!;
 const status = (ready: (f: RadarFrame, i: number) => boolean) =>
   act(async () => {
     const list = loop.drawn.frames.map(ready);
-    loop.onStatus({ ready: list, failed: list.map(() => false), holed: [], loaded: list.filter(Boolean).length, total: list.length, pictures: true });
+    loop.onStatus({ ready: list, failed: list.map(() => false), holed: [], pictured: [], loaded: list.filter(Boolean).length, total: list.length, pictures: true });
   });
 const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`, time: NOW + (i + 1) * 10 * MIN, tileUrl: "", maxzoom: 9, forecast: true, nowcast: true, leadMinutes: (i + 1) * 10, image: { url: `blob:${i}`, coordinates: [] } }));
 
@@ -288,7 +288,7 @@ it("stands on the newest scan where data is saved, and plays with the older ones
   expect(loop).toMatchObject({ going: -1, index: 5 });
   // One that fails doesn't leave an empty map either.
   await act(async () => loop.setIndex(0));
-  await act(async () => loop.onStatus({ ready: loop.drawn.frames.map(newest), failed: loop.drawn.frames.map((_, i) => i === 0), holed: [], loaded: 1, total: loop.drawn.frames.length, pictures: true }));
+  await act(async () => loop.onStatus({ ready: loop.drawn.frames.map(newest), failed: loop.drawn.frames.map((_, i) => i === 0), holed: [], pictured: [], loaded: 1, total: loop.drawn.frames.length, pictures: true }));
   expect(loop).toMatchObject({ going: 0, goingFailed: true, index: 5 });
   await act(async () => loop.toggle());
   expect(loop).toMatchObject({ playing: true, newestOnly: false, going: -1 });

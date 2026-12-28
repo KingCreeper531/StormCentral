@@ -28,6 +28,8 @@ const LIST_MS = 45_000;
 const AGAIN_MS = 30_000;
 const LIST_OLD_MS = 60 * 60_000;
 const FILE_WAIT_MS = 30_000;
+/** All of a picture's files have this long together: the other countries wait in the same line. */
+const PICTURE_MS = 20_000;
 /** The largest files are some 5 MB. */
 const MAX_FILE = 12 << 20;
 /** The longest loop has 26 pictures; and never more than this in all, for all countries together. */
@@ -81,6 +83,8 @@ interface State {
   making: boolean;
   /** How much of a processor the last pictures took, ms. The least counts: the rest was others' work. */
   cpu: number[];
+  /** The country whose picture failed last. */
+  trouble: OwnSourceId | null;
   /** The room pictures are worked on in, used again for the next one. Given back once nobody looks. */
   room: Uint8Array<ArrayBuffer> | null;
   /** Tiles are drawn one after the other. */
@@ -88,13 +92,15 @@ interface State {
 }
 /** One per process: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralOwnRadar?: State };
-const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(), failed: new Map(), wanted: new Map(), making: false, cpu: [], room: null, line: Promise.resolve() });
+const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(), failed: new Map(), wanted: new Map(), making: false, cpu: [], trouble: null, room: null, line: Promise.resolve() });
 
 const fail = (what: string) => new Error(`Own radar: ${what}`);
 const keyOf = (src: OwnSourceId, time: number) => `${src} ${time}`;
 
-const get: Get = async (url, ms = FILE_WAIT_MS) => {
-  const res = await fetch(url, { cache: "no-store", headers: HEADERS, signal: AbortSignal.timeout(ms) });
+const getFor =
+  (whole?: AbortSignal): Get =>
+  async (url, ms = FILE_WAIT_MS) => {
+  const res = await fetch(url, { cache: "no-store", headers: HEADERS, signal: whole ? AbortSignal.any([whole, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms) });
   if (!res.ok) throw new HttpError(`Own radar: ${res.status} from ${new URL(url).host}`, res.status, url);
   if (Number(res.headers.get("content-length") ?? 0) > MAX_FILE) throw fail("too big a file");
   // Counted while it comes: the server that sends it needn't say how long it is, and the warnings live in this memory too.
@@ -138,7 +144,7 @@ export async function ownTimes(src: OwnSourceId, minutes: number): Promise<numbe
     const now = trueNow();
     const from = now - BACK_MS - source.loopMs;
     w.asking ??= source
-      .list(now, from, get)
+      .list(now, from, getFor())
       .then((all) => {
         const times = [...new Set(all)].filter((t) => t >= from && t <= now + 60_000).sort((a, b) => a - b);
         if (!times.length) throw fail("no pictures");
@@ -183,7 +189,9 @@ async function make() {
   if (s.making) return;
   s.making = true;
   while (s.wanted.size) {
-    const [key, one] = [...s.wanted].reduce((a, b) => (b[1].time > a[1].time ? b : a));
+    // The newest first; but a country whose last picture failed lets the others go before it.
+    const rank = (w: Wanted) => w.time - (w.src === s.trouble ? 1e12 : 0);
+    const [key, one] = [...s.wanted].reduce((a, b) => (rank(b[1]) > rank(a[1]) ? b : a));
     s.wanted.delete(key);
     const { width, height, read } = SOURCES[one.src];
     let took = 0;
@@ -197,7 +205,7 @@ async function make() {
       const size = width * height;
       if (!s.room || s.room.length < size) s.room = new Uint8Array(size);
       const px = s.room.subarray(0, size).fill(UNSEEN);
-      const radars = await read(one.time, px, get);
+      const radars = await read(one.time, px, getFor(AbortSignal.timeout(PICTURE_MS)));
       const from = performance.now();
       const picture = await pictureOf(SOURCES[one.src], px, radars);
       took = performance.now() - from;
@@ -206,10 +214,12 @@ async function make() {
       const entry = s.pictures.get(key);
       if (entry) entry.size = picture.size;
       s.failed.delete(key);
+      if (s.trouble === one.src) s.trouble = null;
       one.done(picture);
     } catch (err) {
       s.pictures.delete(key);
       s.failed.set(key, Date.now());
+      s.trouble = one.src;
       if (s.failed.size > 100) s.failed.delete(s.failed.keys().next().value!);
       one.fail(err);
     }
@@ -271,4 +281,5 @@ export function forgetOwnRadar() {
   s.failed.clear();
   s.wanted.clear();
   s.cpu = [];
+  s.trouble = null;
 }

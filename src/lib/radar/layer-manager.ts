@@ -107,6 +107,8 @@ export interface BufferStatus {
   failed: boolean[];
   /** Per frame: some of its tiles came back as errors. There it's empty. */
   holed: boolean[];
+  /** Per frame: a tile of it really came. Our own server has one for every place, so a frame of its that is loaded without any is empty, not dry. (Others answer 404 for a dry one.) */
+  pictured: boolean[];
   loaded: number;
   total: number;
   /** Whether any scan's picture is in: false once those that finished only failed, null while there's no telling (or nothing to load here). */
@@ -681,12 +683,13 @@ export class RadarLayerManager {
     const loaded = this.frames.map((f) => this.settled(f));
     const failed = this.frames.map((f, i) => loaded[i]! && this.onlyFailed(f.id));
     const holed = this.frames.map((f) => this.failed.has(f.id));
+    const pictured = this.frames.map((f) => this.pictured.has(f.id));
     const ready = loaded.map((l, i) => l && !failed[i]);
     this.buffer();
     const pictures = this.hasPictures(loaded);
-    const key = `${pictures}${ready.map((r, i) => +r + (failed[i] ? 2 : 0) + (holed[i] ? 4 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
+    const key = `${pictures}${ready.map((r, i) => +r + (failed[i] ? 2 : 0) + (holed[i] ? 4 : 0) + (pictured[i] ? 8 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
-    this.opts.onStatus?.({ ready, failed, holed, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
+    this.opts.onStatus?.({ ready, failed, holed, pictured, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
   }
 }

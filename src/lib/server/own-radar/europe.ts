@@ -16,7 +16,7 @@ let first = 0;
 export const mainFirst = () => void (first = 0);
 /** So long one of them has for an answer before the other is asked too. A list takes under a second, a file one or two. */
 const LIST_MS = 5_000;
-const FILE_MS = 10_000;
+const FILE_MS = 9_000;
 /** A list whose newest picture is older than this may be of a store that stands still: pictures come 4 to 7 minutes after their time. */
 const STANDS_STILL_MS = 15 * 60_000;
 

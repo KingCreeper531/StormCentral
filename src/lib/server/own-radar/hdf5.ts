@@ -24,6 +24,8 @@ interface Layout {
 
 export interface Hdf5 {
   attrs(path: string): Record<string, unknown>;
+  /** A short row of numbers, such as the latitudes. */
+  numbers(path: string): ArrayLike<number>;
   dataset(path: string): { shape: number[]; dtype: string; block: number[]; /** Each block and where it starts. `wanted`: which ones; `part`: only so many numbers of each, from the one at `from`. */ blocks(wanted?: (at: number[]) => boolean, part?: { from: number; count: number }): AsyncGenerator<{ at: number[]; values: Float64Array }> };
 }
 
@@ -44,6 +46,7 @@ export function openHdf5(bytes: Uint8Array<ArrayBuffer>): Hdf5 {
   orError(() => (file = new hdf5.File(whole.buffer, "radar.h5")));
   return {
     attrs: (path) => orError(() => file.get(path).attrs),
+    numbers: (path) => orError(() => (file.get(path) as hdf5.Dataset).value),
     dataset: (path) =>
       orError(() => {
         const data = file.get(path) as hdf5.Dataset;

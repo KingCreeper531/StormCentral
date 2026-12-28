@@ -24,7 +24,7 @@ export function AbroadWord({ frames, status }: { frames: readonly RadarFrame[]; 
   const beyond = useSyncExternalStore(sync.subscribe, past, () => false);
   const frame = frames[i];
   if (!frame) return null;
-  const failed = status?.failed[i] || status?.holed[i];
+  const failed = status?.failed[i] || status?.holed[i] || (isOwnPicture(frame.tileUrl) && status?.ready[i] && !status.pictured[i]);
   const text = beyond ? t("This radar doesn't reach here.") : failed ? t("The radar picture couldn't be loaded.") : !status?.ready[i] ? t("Loading radar") : isOwnPicture(frame.tileUrl) ? t("Striped: no radar sees it.") : null;
   return text && <p className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", failed || beyond ? "text-caution" : "text-ink-2")}>{text}</p>;
 }

@@ -15,6 +15,11 @@ function plainFile(): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(1_009_052);
   const v = new DataView(bytes.buffer);
   v.setUint32(0, 0x43444602);
+  // Round the radar of Gama, a kilometer apart.
+  for (let i = 0; i < 500; i++) {
+    v.setFloat64(9052 - 8 - 8000 + i * 8, -48.03 + ((i - 249.5) * 1) / (111.32 * Math.cos((15.95 * Math.PI) / 180)));
+    v.setFloat64(9052 - 8 - 4000 + i * 8, -15.95 + (i - 249.5) / 110.6);
+  }
   for (let y = 0; y < 500; y++) for (let x = 0; x < 500; x++) v.setFloat32(9052 + (y * 500 + x) * 4, y >= 340 && y < 360 && x >= 240 && x < 260 ? 40 : -9999.9);
   return bytes;
 }
@@ -40,7 +45,7 @@ it("lays a scan where it belongs: its echo north of the radar, dry around it, un
   const scan = await readScan(plainFile(), false);
   const px = new Uint8Array(BR_WIDTH * BR_HEIGHT);
   const gama = BRAZIL_SITES["decea/gama"];
-  lay(scan, gama, px);
+  lay(scan, gama.km, px);
   const at = (lat: number, lon: number) => {
     const [x, y] = toBrazil(lat, lon) as [number, number];
     return px[Math.floor(y) * BR_WIDTH + Math.floor(x)];
@@ -49,7 +54,7 @@ it("lays a scan where it belongs: its echo north of the radar, dry around it, un
   expect([at(gama.lat + deg(100), gama.lon), at(gama.lat - deg(100), gama.lon), at(gama.lat + deg(150), gama.lon), at(gama.lat + deg(245), gama.lon)]).toEqual([levelOf(40), CLEAR, CLEAR, UNSEEN]);
   // A radar that sees less far: past that it's unseen, but for an echo.
   px.fill(UNSEEN);
-  lay(scan, { ...gama, km: 90 }, px);
+  lay(scan, 90, px);
   expect([at(gama.lat + deg(100), gama.lon), at(gama.lat - deg(80), gama.lon), at(gama.lat - deg(100), gama.lon)]).toEqual([levelOf(40), CLEAR, UNSEEN]);
   await expect(readScan(new Uint8Array(2000), false)).rejects.toThrow();
 });
@@ -63,10 +68,12 @@ it("makes a picture of what can be had, and none of nothing", async () => {
     return plainFile();
   };
   const px = () => new Uint8Array(BR_WIDTH * BR_HEIGHT);
-  const radars = await BRAZIL.read(T, px(), get([item("decea/gama", 0, plain(1)), item("inea/macae", 5, plain(2))]));
-  expect(radars).toEqual([toBrazil(-15.95, -48.03)]);
-  expect(decodeURIComponent(asked[0]!)).toContain("datetime=2026-12-28T19:40:00Z/2026-12-28T20:00:00Z");
-  await expect(BRAZIL.read(T, px(), get([]))).rejects.toThrow("no radar");
+  const radars = await BRAZIL.read(T, px(), get([item("decea/gama", 0, plain(1)), item("decea/saoroque", 0, plain(1)), item("cemaden/salvador", 0, plain(1)), item("inea/macae", 5, plain(2))]));
+  expect(radars).toEqual([toBrazil(-15.95, -48.03), toBrazil(-23.57, -47.1), toBrazil(-12.88, -38.32)]);
+  // Half of them gone: rather none for now.
+  await expect(BRAZIL.read(T, px(), get([item("decea/gama", 0, plain(1)), item("inea/macae", 5, plain(2))]))).rejects.toThrow("most of");
+  expect(decodeURIComponent(asked[0]!)).toContain("datetime=2026-12-28T19:45:00Z/2026-12-28T20:00:00Z");
+  await expect(BRAZIL.read(T, px(), get([]))).rejects.toThrow("most of");
 });
 
 it("offers a moment only when most of the working radars are in it, and stays with the one before while the catalogue stands still", async () => {

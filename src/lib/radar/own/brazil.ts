@@ -7,6 +7,8 @@
  * 2026) names its license as "Creative Commons Attribution 4.0 International", and as owners INPE and the services whose
  * radars they are. So: their name, a link to the license, and that we changed it. No key, no written limit.
  *
+ * A picture is put together from scans up to a quarter of an hour older than its time. Behind hills some radars have dark
+ * rays (Canguçu has three): the files don't mark them, so they look dry.
  * At 3 km up rain from low clouds is missed, also close to a radar. As these pictures are always 20 minutes old and more, a
  * place is never called dry by them (OLD_MIN in nowcast-view.ts).
  */

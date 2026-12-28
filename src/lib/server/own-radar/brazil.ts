@@ -1,6 +1,6 @@
 import "server-only";
 import { retryOnce } from "@/lib/api/http";
-import { BR_HEIGHT, BR_PER_DEGREE, BR_WIDTH, BRAZIL_RADARS, toBrazil } from "@/lib/radar/own/brazil";
+import { BR_HEIGHT, BR_NORTH, BR_PER_DEGREE, BR_WEST, BR_WIDTH, BRAZIL_RADARS, toBrazil } from "@/lib/radar/own/brazil";
 import { CLEAR, levelOf, UNSEEN } from "@/lib/radar/own/levels";
 import { OWN_BOXES } from "@/lib/radar/own/tiles";
 import { openHdf5 } from "./hdf5";
@@ -17,7 +17,7 @@ const STEP_MS = 10 * 60_000;
 /** By then all but Maceió's newest scans are mostly there. */
 const READY_MS = 22 * 60_000;
 /** The oldest scan that still goes into a picture: some come later than others, and a few not at all. */
-const SCAN_AGE_MS = 20 * 60_000;
+const SCAN_AGE_MS = 15 * 60_000;
 /** The radars that sent anything for so long before count as working. */
 const WORKING_MS = 100 * 60_000;
 /** When the catalogue has stood still for longer, there's nothing to show, only to say. */
@@ -27,6 +27,8 @@ const ENOUGH = 0.7;
 /** Five blocks of many heights can be larger than the one height we want. */
 const PACKED_MAX = 900_000;
 const AT_ONCE = 4;
+/** So long a file has. */
+const FILE_MS = 8_000;
 const SIDE = 500;
 /** The second of the heights: 3 km. */
 const HEIGHT = 1;
@@ -53,46 +55,69 @@ export function newestScans(items: readonly Item[]): { site: keyof typeof BRAZIL
   });
 }
 
-/** A radar's echoes 3 km up: 500 by 500 numbers in dBZ, from the north. */
-export async function readScan(bytes: Uint8Array<ArrayBuffer>, packed: boolean): Promise<ArrayLike<number>> {
+/** A radar's echoes 3 km up: 500 by 500 numbers in dBZ, from the north and the west, and where the first of them is and how far on the next, in degrees. */
+export interface Scan {
+  dbz: Float32Array;
+  north: number;
+  west: number;
+  down: number;
+  right: number;
+}
+
+export async function readScan(bytes: Uint8Array<ArrayBuffer>, packed: boolean): Promise<Scan> {
   const out = new Float32Array(SIDE * SIDE).fill(-99);
+  /** The latitudes and longitudes are in the file, evenly apart, in either direction. */
+  const placed = (lat: ArrayLike<number>, lon: ArrayLike<number>): Scan => {
+    const scan = { dbz: out, north: Math.max(lat[0]!, lat[SIDE - 1]!), west: lon[0]!, down: Math.abs(lat[SIDE - 1]! - lat[0]!) / (SIDE - 1), right: (lon[SIDE - 1]! - lon[0]!) / (SIDE - 1) };
+    // Some 500 km to each side.
+    if (!(lat.length === SIDE && lon.length === SIDE && scan.down > 0.008 && scan.down < 0.01 && scan.right > 0.008 && scan.right < 0.013)) throw new Error("another map than we know");
+    return scan;
+  };
   if (!packed) {
-    // The other files are netCDF of the old kind, always laid out alike: the numbers are the last thing in them, from the south, highest byte first.
+    // The other files are netCDF of the old kind, always laid out alike: longitudes, latitudes, the time and the numbers are the last things in them, from the south, highest byte first.
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const from = bytes.length - SIDE * SIDE * 4;
     if (from < 8000 || from > 10_000 || view.getUint32(0) !== 0x43444602) throw new Error("not a radar's picture");
     for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) out[(SIDE - 1 - y) * SIDE + x] = view.getFloat32(from + (y * SIDE + x) * 4);
-    return out;
+    const row = (at: number) => Array.from({ length: SIDE }, (_, i) => view.getFloat64(at + i * 8));
+    return placed(row(from - 8 - SIDE * 8), row(from - 8 - SIDE * 16));
   }
-  const data = openHdf5(bytes).dataset("dbz");
+  const file = openHdf5(bytes);
+  const data = file.dataset("dbz");
   const [, , rows, cols] = data.block as [number, number, number, number];
   if (data.shape.join() !== `1,15,${SIDE},${SIDE}`) throw new Error("another picture than we know");
   for await (const { at, values } of data.blocks((b) => b[1] === 0, { from: HEIGHT * rows * cols, count: rows * cols })) {
     const [, , row, col] = at as [number, number, number, number];
     for (let y = 0; y < Math.min(rows, SIDE - row); y++) for (let x = 0; x < Math.min(cols, SIDE - col); x++) out[(row + y) * SIDE + col + x] = values[y * cols + x]!;
   }
-  return out;
+  const lat = file.numbers("lat");
+  if (!(lat[0]! > lat[SIDE - 1]!)) throw new Error("another picture than we know");
+  return placed(lat, file.numbers("lon"));
 }
 
-/** Puts a radar's scan on the picture: the stronger echo where two of them look. */
-export function lay(scan: ArrayLike<number>, { lat, lon, km }: { lat: number; lon: number; km: number }, px: Uint8Array) {
-  const kmLon = 111.32 * Math.cos((lat * Math.PI) / 180);
+/** Puts a radar's scan on the picture, where its own numbers say it is: the stronger echo where two of them look. `km`: how far this radar sees. */
+export function lay(scan: Scan, km: number, px: Uint8Array) {
+  const [south, east] = [scan.north - scan.down * (SIDE - 1), scan.west + scan.right * (SIDE - 1)];
+  // The radar stands in the middle.
+  const [lat0, lon0] = [(scan.north + south) / 2, (scan.west + east) / 2];
+  const kmLon = 111.32 * Math.cos((lat0 * Math.PI) / 180);
   const kmLat = 110.6;
-  const [cx, cy] = toBrazil(lat, lon) as [number, number];
-  // All of the scan: an echo further out than the radar usually sees is there all the same.
-  const reach = Math.ceil((SIDE / 2 / kmLat) * BR_PER_DEGREE);
-  const wide = Math.ceil((SIDE / 2 / kmLon) * BR_PER_DEGREE);
-  for (let y = Math.max(0, Math.floor(cy - reach)); y <= Math.min(BR_HEIGHT - 1, cy + reach); y++)
-    for (let x = Math.max(0, Math.floor(cx - wide)); x <= Math.min(BR_WIDTH - 1, cx + wide); x++) {
-      const east = ((x + 0.5 - cx) / BR_PER_DEGREE) * kmLon;
-      const south = ((y + 0.5 - cy) / BR_PER_DEGREE) * kmLat;
-      const [row, col] = [Math.floor(south + SIDE / 2), Math.floor(east + SIDE / 2)];
-      if (row < 0 || col < 0 || row >= SIDE || col >= SIDE) continue;
-      const d = scan[row * SIDE + col]!;
-      const level = d > -90 && d < 200 ? levelOf(d) : Math.hypot(east, south) <= km ? CLEAR : UNSEEN;
+  const [x0, y0] = toBrazil(scan.north, scan.west) as [number, number];
+  const [x1, y1] = toBrazil(south, east) as [number, number];
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(BR_HEIGHT - 1, y1); y++) {
+    const lat = BR_NORTH - (y + 0.5) / BR_PER_DEGREE;
+    const row = Math.round((scan.north - lat) / scan.down);
+    if (row < 0 || row >= SIDE) continue;
+    for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(BR_WIDTH - 1, x1); x++) {
+      const lon = BR_WEST + (x + 0.5) / BR_PER_DEGREE;
+      const col = Math.round((lon - scan.west) / scan.right);
+      if (col < 0 || col >= SIDE) continue;
+      const d = scan.dbz[row * SIDE + col]!;
+      const level = d > -90 && d < 200 ? levelOf(d) : Math.hypot((lat - lat0) * kmLat, (lon - lon0) * kmLon) <= km ? CLEAR : UNSEEN;
       const at = y * BR_WIDTH + x;
       if (level > px[at]!) px[at] = level;
     }
+  }
 }
 
 const stamp = (time: number) => new Date(time).toISOString().replace(/\.\d+Z/, "Z");
@@ -123,21 +148,23 @@ export const BRAZIL: OwnSource = {
   },
   async read(time, px, get: Get) {
     const scans = newestScans(await itemsBetween(time - SCAN_AGE_MS, time, get));
+    const all = scans.length;
     const seen: (keyof typeof BRAZIL_SITES)[] = [];
     const next = async () => {
       for (let one = scans.shift(); one; one = scans.shift()) {
         // A radar whose file can't be had isn't seen, and its place is striped.
         // A dropped connection gets a second try: a picture is made once, and what's missing from it stays missing.
-        const scan = await retryOnce(() => get(one.url))
+        const scan = await retryOnce(() => get(one.url, FILE_MS))
           .then((bytes) => readScan(bytes, one.packed))
           .catch(() => null);
         if (!scan) continue;
-        lay(scan, BRAZIL_SITES[one.site], px);
+        lay(scan, BRAZIL_SITES[one.site].km, px);
         seen.push(one.site);
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
-    if (!seen.length) throw new Error("no radar of Brazil's has a picture");
+    // A server in trouble: rather no picture for now than one that stays without most radars.
+    if (!seen.length || seen.length < ENOUGH * all) throw new Error("most of Brazil's radars can't be had");
     return seen.map((s) => toBrazil(BRAZIL_SITES[s].lat, BRAZIL_SITES[s].lon) as [number, number]);
   },
 };

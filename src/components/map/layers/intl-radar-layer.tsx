@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
+import { isOwnPicture } from "@/lib/radar/own/tiles";
 import { RadarLayerManager, type RadarMap } from "@/lib/radar/layer-manager";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -20,7 +21,7 @@ export interface MatchedProps {
   shownOnly?: boolean;
   going?: number;
   onWait?: RadarLoop["onWait"];
-  /** After every change: the frame that shows, the one that should, and those that are in, or failed or have holes (true). */
+  /** After every change: the frame that shows, the one that should, and those that are in, or failed, have holes or never got a tile (true). */
   onDrawn?: (m: RadarLayerManager, now: RadarFrame | undefined, due: RadarFrame | undefined, done: ReadonlyMap<string, boolean>) => void;
 }
 
@@ -30,7 +31,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
   const me = useId();
   const mgr = useRef<RadarLayerManager | null>(null);
   const alone = usePageHidden(RELEASE_HIDDEN_MS) || shownOnly;
-  /** The frames whose pictures are in, or failed or have holes (true). */
+  /** The frames whose pictures are in, or failed, have holes or never got a tile (true). */
   const done = useRef(new Map<string, boolean>());
   const shown = useRef<RadarFrame | null>(null);
   const draw = useRef(() => {});
@@ -40,7 +41,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
     const m: RadarLayerManager = new RadarLayerManager(map as unknown as RadarMap, {
       beforeId: () => SLOTS.heat,
       onStatus: (s) => {
-        done.current = new Map(m.frameList.flatMap((f, i) => (s.ready[i] || s.failed[i] ? [[f.id, s.holed[i]!]] : [])));
+        done.current = new Map(m.frameList.flatMap((f, i) => (s.ready[i] || s.failed[i] ? [[f.id, s.holed[i]! || (isOwnPicture(f.tileUrl) && !s.pictured[i])]] : [])));
         draw.current();
       },
     });
