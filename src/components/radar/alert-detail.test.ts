@@ -12,7 +12,7 @@ import * as rivers from "@/lib/rivers";
 import type { PathTown } from "@/lib/storm-path";
 import { DEFAULT_LOCATION } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
-import { AlertDetail } from "./alert-detail";
+import { AlertDetail, Areas } from "./alert-detail";
 
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
@@ -289,4 +289,10 @@ describe("a river's flood, opened", () => {
     expect(words({ whole: true }, { ...alert, headline: "FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE FOR THE PASSAIC RIVER" })).toContain("FOR THE PASSAIC RIVER");
     vi.useRealTimers();
   });
+});
+
+it("puts a long list of counties behind its number, and leaves a short one as it is", () => {
+  const areas = (n: number) => renderToStaticMarkup(createElement(Areas, { text: Array.from({ length: n }, (_, i) => `County ${i}`).join("; ") }));
+  expect(areas(12)).not.toContain("<details");
+  expect(areas(82)).toMatch(/<summary[^>]*>For 82 counties or areas<\/summary><p[^>]*>County 0; .*County 81</);
 });

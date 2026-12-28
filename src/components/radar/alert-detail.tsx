@@ -15,6 +15,7 @@ import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
 import { canadaLangOf, canadaPage, canadaVersion, type CanadaFrench } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
+import { GAUGE_POST_ON, gaugeHref } from "@/lib/gauge-post/switch";
 import { floodMeaning, useRivers, withRiver } from "@/lib/flood-part";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
@@ -24,7 +25,8 @@ import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
 import { everywhere, townsIntro } from "@/lib/path-list-words";
-import { anyMinute, isSoon, nearestFirst, townTime } from "@/lib/path-words";
+import { anyMinute, isSoon } from "@/lib/path-words";
+import { nearestFirst, townTime } from "@/lib/path-towns";
 import { type PathTown } from "@/lib/storm-path";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
@@ -36,6 +38,7 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
+import Link from "../ui/link";
 import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
@@ -124,6 +127,26 @@ function CanadasLanguage({ why, at }: { why: "only" | "late"; at: LatLon }) {
         </a>
       )}
     </p>
+  );
+}
+
+/** So many names are read at a glance; a flood watch for half a coast has eighty, and what to know stood under all of them. */
+const FEW_AREAS = 12;
+/** The counties or areas an alert is for; many of them behind their number. */
+export function Areas({ text, lang }: { text: string; lang?: string }) {
+  const t = useT();
+  const n = text.split(";").length;
+  const names = (
+    <p lang={lang} className="mt-1 text-xs text-ink-3">
+      {text}
+    </p>
+  );
+  if (n <= FEW_AREAS) return names;
+  return (
+    <details className="mt-1 text-xs text-ink-2">
+      <summary className="cursor-pointer pointer-coarse:py-3">{t("For {n} counties or areas", { n })}</summary>
+      {names}
+    </details>
   );
 }
 
@@ -268,6 +291,11 @@ export function AlertDetail({
           {gauge.floods && <Fact label={t("Flooding begins at")}>{feet(gauge.floods)}</Fact>}
         </dl>
       )}
+      {GAUGE_POST_ON && gauge && gaugeHref(a, rivers?.riverOf(a)) && (
+        <Link href={gaugeHref(a, rivers?.riverOf(a))!} className="mt-2.5 inline-block text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
+          {t("The gauge on a map, and in 3D")}
+        </Link>
+      )}
 
       {lit && <p className="mt-2.5 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t("Blue on the map: the river it names. The water can go far beyond the line.")}</p>}
 
@@ -310,9 +338,7 @@ export function AlertDetail({
           </p>
         )}
         {a.areaDesc && (whole || (a.source && a.source !== "nws")) && (
-          <p lang={lang} className="mt-1 text-xs text-ink-3">
-            {french?.areaDesc ?? a.areaDesc}
-          </p>
+          <Areas text={french?.areaDesc ?? a.areaDesc} lang={lang} />
         )}
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}

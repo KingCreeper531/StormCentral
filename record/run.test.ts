@@ -56,7 +56,10 @@ describe("a run", () => {
     const { tools, calls, warnings } = net();
     const r = await runOnce(stations, empty(), tools);
     expect(Object.keys(r.forecasts!.ours)).toHaveLength(30);
-    expect(r.forecasts!.ours.A00).toHaveLength(7);
+    // Ours nine days ahead, from the same answers; the Weather Service's seven.
+    expect(r.forecasts!.ours.A00).toHaveLength(9);
+    expect(r.forecasts!.ours.A00!.every(Boolean)).toBe(true);
+    expect(r.forecasts!.nws.A00).toHaveLength(7);
     expect(r.forecasts!.nws.A00![0]).toEqual([41, 41, 10]);
     expect(r.forecasts!.calls).toBe(61);
     expect(calls()).toBe(61);
@@ -65,6 +68,21 @@ describe("a run", () => {
     expect(r.forecasts).not.toHaveProperty("trouble");
     expect(r.forecasts!.formula).toBe(MIX_FORMULA);
     expect(CHANGES[MIX_FORMULA]).toBeTruthy();
+  });
+
+  it("days 8 and 9 are saved, not counted", async () => {
+    const said = (n: number, high: number) => Array.from({ length: n }, (_, i): [number, number, number] => [i < 7 ? 41 : high, 39, 0]);
+    const store = (n: number): Store => ({ saved: Array.from({ length: 12 }, (_, i) => ({ ...savedOn(addDays(TODAY, i - 12)), ours: { A00: said(n, 99) }, nws: { A00: said(7, 41) } })), measured: [] });
+    const [seven, nine] = [await runOnce(stations, store(7), net().tools), await runOnce(stations, store(9), net().tools)];
+    expect(nine.record.airports[0]!.leads).toHaveLength(7);
+    expect(nine.record).toEqual({ ...seven.record, updated: nine.record.updated });
+    expect(nine.record.airports[0]!.leads.every((l) => l.n > 0)).toBe(true);
+  });
+
+  it("asks again when only days 8 and 9 came", async () => {
+    const holes = { ...place, daily: { ...place.daily, temperature_2m_max: days.map((_, i) => (i > 8 ? 5 : null)) }, hourly: { ...place.hourly, temperature_2m: hours.map(() => null) } };
+    const { tools } = net({ meteo: (url) => each(url.searchParams.get("latitude")!.split(","), holes) });
+    expect((await runOnce(stations, empty(), tools)).forecasts!.ours).toEqual({});
   });
 
   it("the second run adds only what is missing, and nothing when all is there", async () => {

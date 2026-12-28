@@ -18,7 +18,7 @@ import { useBroadcastStore } from "@/store/broadcast-store";
 import { useForecast, useSession } from "@/hooks/queries";
 import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { preloadPart, usePart } from "@/hooks/use-part";
-import { useSyncOn } from "@/hooks/use-settings-sync";
+import { useSyncOn } from "@/hooks/use-sync-on";
 import { useSoon } from "@/hooks/use-soon";
 import { MIN_MOVE_KM } from "@/lib/device-position";
 import { Button, buttonClass, TEXT_LINK } from "../ui/button";

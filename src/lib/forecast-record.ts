@@ -7,6 +7,8 @@ import { haversineKm, type LatLon } from "./geo";
 
 /** Days ahead: 1 is tomorrow. */
 export const LEADS = 7;
+/** Of ours days 8 and 9 are saved too: neither counted nor shown, until enough of them are measured (record/README.md). */
+export const SAVED_LEADS = 9;
 /** The Weather Service's forecast reaches the seventh day only at some places: that one is ours alone. */
 export const NWS_LEADS = 6;
 /** "Within 3°" is in whole °F, as the app shows them. */
@@ -39,7 +41,7 @@ export const CHANGES: Readonly<Record<number, string>> = {
   2: "From {day} on, our lows in mountains and valleys are worked out in a new way. The count goes on.",
 };
 
-/** What was said on one day, for each airport: days 1 to 7 ahead. */
+/** What was said on one day, for each airport: days 1 to 7 ahead, ours since December 2026 to 9 (`SAVED_LEADS`). */
 export interface SavedDay {
   day: string;
   /** When (ISO); more than once when a second run had to add what the first one missed. */

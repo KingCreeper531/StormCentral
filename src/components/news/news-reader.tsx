@@ -3,7 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useSearchParams } from "next/navigation";
-import { useNews } from "@/hooks/queries";
+import { useNews } from "@/hooks/use-news";
 import { useNewsStory } from "@/hooks/later-queries";
 import { useNow } from "@/hooks/use-now";
 import { withClock } from "@/lib/clock";

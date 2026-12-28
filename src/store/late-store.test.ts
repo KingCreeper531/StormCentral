@@ -2,7 +2,8 @@ import { act, createElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Root } from "react-dom/client";
 import { barePage } from "@/hooks/test-page";
-import { arrived, useFrom, useLate, type Late } from "./late-store";
+import { ADDONS } from "./late";
+import { arrived, isComing, useFrom, useLate, type Late } from "./late-store";
 
 const store = () => {
   let state = { hydrated: false, on: false };
@@ -64,4 +65,23 @@ it("follows the store from when it arrives, with whatever brought it", async () 
   expect(s.getState().hydrated).toBe(true);
   await act(async () => s.setState({ on: true }));
   expect(seen.at(-1)).toBe(true);
+});
+
+it("says that a store's code is still to come only where somebody needs it", async () => {
+  const it = late(async () => {});
+  expect(isComing(it)).toBe(false);
+  saved = "off";
+  expect(isComing(it)).toBe(false);
+  saved = "on";
+  expect(isComing(it)).toBe(true);
+  const s = store();
+  await act(async () => arrived(it.name, s, s));
+  expect(isComing(it)).toBe(false);
+});
+
+it("needs the add-ons' code with a theme or a plugin, not with the empty lists that everybody has", () => {
+  const as = (state: object) => JSON.stringify({ state: { themes: [], activeTheme: null, plugins: [], ...state }, version: 1 });
+  expect(ADDONS.needed(as({}))).toBe(false);
+  expect(ADDONS.needed(as({ themes: [{ id: "x", type: "theme", base: "dark", colors: {} }] }))).toBe(true);
+  expect(ADDONS.needed(as({ plugins: [{ id: "y", type: "plugin", layers: [] }] }))).toBe(true);
 });
