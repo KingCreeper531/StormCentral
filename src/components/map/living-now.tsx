@@ -9,7 +9,7 @@ import { Toggle } from "../ui/toggle";
 
 /** Also in the key (radar/living-key). */
 export const PAUSED = "The living map is paused: this device couldn't draw it fast enough.";
-export const GRAYS = "The ground is plain while the radar's colors are grays: snow and city lights could be taken for them.";
+export const GRAYS = "The ground is plain while the radar shows grays: snow and city lights could be taken for them.";
 
 export function LivingSwitch({ covered }: { covered: boolean }) {
   const t = useT();
