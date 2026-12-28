@@ -66,6 +66,20 @@ describe("what is out for the water beside a town", () => {
     const ask = (now: object) => ((held.now = now), waterAlertsFeed.load(new URLSearchParams({ lat: "36.6", lon: "-121.894" })));
     const alerts = [alert("Small Craft Advisory", 0.9)];
     expect((await ask({ alerts, missing: [] })).alerts).toHaveLength(1);
-    for (const now of [{ alerts: [], missing: null }, { alerts: [], missing: ["a", "b"] }, { alerts, missing: ["a"] }, { alerts, missing: [], asOf: Date.now() - 11 * 60_000 }]) await expect(ask(now), JSON.stringify(now).slice(0, 40)).rejects.toThrow();
+    for (const now of [{ alerts: [], missing: null }, { alerts, missing: [], asOf: Date.now() - 11 * 60_000 }]) await expect(ask(now), JSON.stringify(now).slice(0, 40)).rejects.toThrow();
+  });
+  it("says that one may be missing while its outline is, where it can be the place's", async () => {
+    const ask = async (unseen: object[], at = MONTEREY) => ((held.now = { alerts: [alert("Small Craft Advisory", 0.9)], missing: ["x"], unseen }), (await waterAlertsFeed.load(new URLSearchParams({ lat: `${at.lat}`, lon: `${at.lon}` }))).partial);
+    const gale = { event: "Gale Warning", office: "MTR" };
+    expect(await ask([gale])).toBe(true);
+    expect(await ask([{ event: "Dense Fog Advisory", office: "MTR", atSea: true }])).toBe(true);
+    expect(await ask([{ ...gale, office: "" }])).toBe(true);
+    // Another coast's, the land's, or an office's without waters.
+    for (const other of [{ ...gale, office: "BOX" }, { event: "Heat Advisory", office: "MTR" }, { event: "Tropical Storm Warning", office: "RAH" }]) expect(await ask([other]), other.office).toBeUndefined();
+    expect(await ask([gale], { lat: 35.22, lon: -97.44 })).toBeUndefined();
+    // Over the date line, and in the offices' longer names.
+    expect(await ask([{ ...gale, office: "AFC" }], { lat: 52.84, lon: 173.18 })).toBe(true);
+    expect(await ask([{ ...gale, office: "TJSJ" }], { lat: 18.47, lon: -66.11 })).toBe(true);
+    expect(await ask([{ ...gale, office: "NSTU" }], { lat: -14.28, lon: -170.7 })).toBe(true);
   });
 });

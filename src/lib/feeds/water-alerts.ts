@@ -4,6 +4,7 @@ import { HttpError } from "../api/http-error";
 import type { WeatherAlert } from "../api/types";
 import { distanceToGeometryKm, type LatLon } from "../geo";
 import { seaNear } from "../sea-near";
+import { SEA_OFFICES } from "../sea-offices-data";
 import { knownIn48 } from "../us-outline";
 import { cached } from "./cache";
 import { trueNow } from "./true-time";
@@ -20,8 +21,10 @@ export interface WaterAlertsResponse {
   alerts: WeatherAlert[];
   /** Which of them (ids) are out for a zone behind the nearest. */
   farther: string[];
-  /** Whether Environment Canada's are in it: false when its list couldn't be had or is old, null where it has no area or looks after none now. */
+  /** Whether Environment Canada's are in it: false when its list couldn't be had or is old, null where nobody looks after its area now. */
   canada?: boolean | null;
+  /** One for the water that may be this place's is out and can't be placed yet. */
+  partial?: true;
 }
 
 /** Five miles. */
@@ -42,13 +45,21 @@ const byCanada = ({ lat, lon }: LatLon) => lat > 43.2 || (lat > 41.3 && lon > -8
  * one may be for the land next door as well, whose people are told to leave the water too; the place's own is said once.
  * A statement or low water says nothing of being out there; a thunderstorm at sea is a storm's own outline.
  */
-const AT_SEA = ({ event, atSea }: WeatherAlert) => !!atSea || event === "Special Marine Warning" || /^(Tropical Storm|Hurricane|Typhoon) (Warning|Watch)$/.test(event) || (alertCategory(event) === "marine" && !/Statement$|^Low Water/.test(event));
+const AT_SEA = ({ event, atSea }: Pick<WeatherAlert, "event" | "atSea">) => !!atSea || event === "Special Marine Warning" || /^(Tropical Storm|Hurricane|Typhoon) (Warning|Watch)$/.test(event) || (alertCategory(event) === "marine" && !/Statement$|^Low Water/.test(event));
 /** How bad a warning at sea is; 0 for what is less than one. */
 const badness = ({ event }: WeatherAlert) => (!/Warning$/.test(event) || /^(Strong Wind|Special Ice)/.test(event) ? 0 : /^(Hurricane|Typhoon)/.test(event) ? 3 : /^(Tropical )?Storm/.test(event) ? 2 : 1);
 
 const begins = (a: WeatherAlert) => Date.parse(a.onset ?? "") || 0;
 /** Without an end that can be read it goes on. */
 const ends = (a: WeatherAlert) => endsAt(a) || Infinity;
+
+/** Whether that office's waters may be near. One without waters warns the land, of a tropical storm for instance; without a name it may be anybody's. */
+function warnsNear(office: string, { lat, lon }: LatLon): boolean {
+  // Samoa's is "NSTU".
+  const box = SEA_OFFICES[office] ?? SEA_OFFICES[office.slice(-3)];
+  const x = (lon + 230) % 360;
+  return !office || (!!box && x > box[0] - 0.3 && x < box[2] + 0.3 && lat > box[1] - 0.1 && lat < box[3] + 0.1);
+}
 
 /** Whether any corner is near enough at all, before the sums: most of the country's outlines are far away. */
 function maybeNear({ geometry }: WeatherAlert, p: LatLon): boolean {
@@ -106,9 +117,10 @@ export const waterAlertsFeed: Feed<WaterAlertsResponse> = {
     if (!p) throw badParams("lat/lon required");
     const hazards = await import("./hazards");
     if (typeof window !== "undefined") return cached(`water-alerts:${p.lat},${p.lon}`, 120_000, async () => withCanada(await hazards.wwaNear(p, NEAR_KM), p));
-    const { alerts, missing, asOf } = await hazards.loadNws();
-    // Not while many of its outlines are still coming in, as just after our server's start: that isn't "none".
-    if (!missing || missing.length > alerts.length / 20 || (asOf && trueNow() - asOf > OLD_MS)) throw new HttpError("The map of warnings can't be had at the moment", 503);
-    return withCanada(alerts, p);
+    const { alerts, missing, unseen, asOf } = await hazards.loadNws();
+    if (!missing || (asOf && trueNow() - asOf > OLD_MS)) throw new HttpError("The map of warnings can't be had at the moment", 503);
+    const answer = await withCanada(alerts, p);
+    // One whose outline is still to come isn't "none"; of the land's, or another coast's, nothing need be said.
+    return seaNear(p) && unseen?.some((a) => AT_SEA(a) && warnsNear(a.office, p)) ? { ...answer, partial: true } : answer;
   },
 };

@@ -9,4 +9,5 @@ export const waterTempsQuery = (loc: LatLon) => ({
   queryFn: ({ signal }: { signal: AbortSignal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
 });
 
-export const waterAlertsUrl = ({ lat, lon }: LatLon) => `/api/water-alerts?lat=${r2(lat)}&lon=${r2(lon)}`;
+/** To a hundred meters: two decimals moved Somerset, Maryland, 7.8 km from the Potomac, out of its Storm Warning's reach. */
+export const waterAlertsUrl = ({ lat, lon }: LatLon) => `/api/water-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;

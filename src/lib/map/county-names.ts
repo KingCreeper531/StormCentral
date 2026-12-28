@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, Point } from "geojson";
 import type { WeatherAlert } from "../api/types";
 import { countiesOf } from "../broadcast/places";
+import { haversineKm, type LatLon } from "../geo";
 import { nameKey } from "../place-search/text";
 import { US_STATES } from "../us-states";
 
@@ -59,6 +60,21 @@ function codesIn(text: string): Set<number> {
     }
   }
   return out;
+}
+
+/** Of an official warning's list of counties ("Ashe, NC; Watauga, NC") the one whose middle is nearest, as the list has it; null where it names other areas. */
+export function nearestIn(areaDesc: string, counties: FeatureCollection<Point>, near: LatLon): string | null {
+  const listed = new Map(areaDesc.split(";").flatMap((z) => {
+    const m = /^\s*(.+), ([A-Z]{2})\s*$/.exec(z);
+    return m && numberOf.has(m[2]!) ? [[`${numberOf.get(m[2]!)} ${plain(m[1]!)}`, z.trim()] as const] : [];
+  }));
+  let best: { zone: string; km: number } | null = null;
+  for (const { properties: p, geometry: g } of listed.size ? counties.features : []) {
+    const zone = listed.get(`${Math.floor(p!.id / 1000)} ${plain(p!.name)}`);
+    const km = zone ? haversineKm(near, { lon: g.coordinates[0]!, lat: g.coordinates[1]! }) : Infinity;
+    if (zone && (!best || km < best.km)) best = { zone, km };
+  }
+  return best?.zone ?? null;
 }
 
 /** The Census writes "LaSalle", the weather service "La Salle". */

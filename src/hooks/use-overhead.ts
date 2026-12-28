@@ -119,13 +119,13 @@ export const useOverhead = (place: LatLon, now: number) =>
   });
 
 /** The model's storms, as `lookAtStorms` wants them, and one that is here by the tracking. On Daily and on Radar: whoever has one of them open knows later what was due. */
-export function useStormsSeen({ tracks, unshown, opening: { storm }, place, say: { now }, tracksAsOf, overAt }: OpeningModel) {
+export function useStormsSeen({ tracks, unshown, opening: { storm }, place, say: { now }, tracksAsOf, overAt, rain }: OpeningModel) {
   useEffect(() => {
     const coming = [...tracks, ...unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
     lookAtStorms(place, coming, now, tracksAsOf);
     // Only an answer about now takes it away again, and none that is older than what another tab went by.
-    if (overAt != null) change(place, ({ until, over, asOf }) => (overAt ? { until: Math.max(until, now + HOUR_MS), over: overAt, had: overAt } : { over: tracksAsOf < asOf ? over : 0 }));
-  }, [tracks, unshown, storm, place, now, tracksAsOf, overAt]);
+    if (overAt != null) change(place, ({ until, over, asOf }) => (overAt ? { until: Math.max(until, now + HOUR_MS), over: rain ? 0 : overAt, had: overAt } : { over: tracksAsOf < asOf ? over : 0 }));
+  }, [tracks, unshown, storm, place, now, tracksAsOf, overAt, rain]);
 }
 
 /** When a storm that Daily or Radar saw on its way was due here, the last one whose time has passed; 0 for none (lib/opening `noArrivalLine`). */

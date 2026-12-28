@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { haversineKm } from "../geo";
-import { circleRing, cleanShapes, screenBearing, shapesToGeoJSON, type Shape } from "./shapes";
+import { circleRing, screenBearing, shapesToGeoJSON } from "./features";
+import { cleanShapes, type Shape } from "./shapes";
 import { simplify } from "./simplify";
 
 describe("drawings", () => {

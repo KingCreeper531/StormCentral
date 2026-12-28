@@ -205,7 +205,7 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
   const out = news.map((n) => {
     remember(said, n);
     noteUntil(said, [n.event, n.a.id], timeless ? UNSAID : untilOf(n.a, say.now));
-    const w = describeWarning(n.a, place, say, { applies: true });
+    const w = describeWarning(n.a, place, say, { applies: true, alerts });
     const joint = !!bothAdvice(n.a, alerts, say.t);
     both ||= joint;
     return [`${[w.name, !timeless && w.until].filter(Boolean).join(" ")}.`, (!joint || n.a.id === lead?.id) && `${w.action}.`, w.inside].filter(Boolean).join(" ");

@@ -22,7 +22,7 @@ describe("when a warning ends, by the clock people there live by", () => {
     const a = { id: "x", event: "Tornado Warning", sent: c.now, expires: c.ends, ends: c.ends, tags: [], headline: "As it came.", description: "", areaDesc: "" } as unknown as WeatherAlert;
     const place = { id: "home", name: "Home", lat: c.lat, lon: c.lon } as SavedPlace;
     const says = warningNotification({ a, event: "x", level: 0 }, [a], place, "home", now, { settings: {}, clock: "12" } as unknown as WatchConfig);
-    expect(says.body).toBe(`Until ${c.en}. As it came.`);
+    expect(says.body).toBe(`Take cover now. Until ${c.en}. As it came.`);
     expect(widgetSnapshot(place, "F", null, [a], now).alert!.zone).toBe(zoneInUS(c));
   });
 

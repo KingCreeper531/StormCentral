@@ -16,7 +16,7 @@ import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
 import { endsAt, NEVER_ENDS } from "../alerting/told";
-import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
+import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, readAlerts, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { LatLon, PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
@@ -196,6 +196,10 @@ type WwaFacts = Pick<WeatherAlert, "id" | "event" | "sent" | "effective" | "expi
 const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, url, geometry, atSea }: WwaFacts): WeatherAlert =>
   alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry, ...(atSea && { atSea }) });
 
+/** "BOX" of "KBOX". */
+const officeOf = ({ wfo }: WwaProps) => (wfo ?? "").replace(/^[KP](?=[A-Z]{3}$)/, "");
+const isAtSea = ({ phenom }: WwaProps) => (/^M[FS]$/.test(phenom ?? "") ? { atSea: true as const } : {});
+
 /** When it's over, by the map service's list: a warning until further notice has only the time its message runs out there. */
 const endOf = (p: WwaProps) => endsAt({ lean: true, event: p.prod_type ?? "", description: "", headline: null, ends: NEVER_ENDS.test(p.prod_type ?? "") ? null : p.ends?.trim() || null, expires: p.expiration ?? "" });
 
@@ -219,10 +223,10 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
         // Without an end it's taken to go on.
         expires: iso(p.expiration) ?? iso(p.ends) ?? "",
         ends: NEVER_ENDS.test(p.prod_type!) ? null : iso(p.ends),
-        sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
+        sender: p.wfo ? `NWS ${officeOf(p)}` : "National Weather Service",
         url: p.url ?? null,
         geometry,
-        ...(/^M[FS]$/.test(p.phenom ?? "") && { atSea: true as const }),
+        ...isAtSea(p),
       }),
     ];
   });
@@ -238,7 +242,7 @@ const STORM_EVENTS = [...POLYGON_EVENTS, "Flood Warning", "Flood Advisory"];
  */
 let says: { made: number; vtec: Map<string, string> } = { made: 0, vtec: new Map() };
 export const wwaSays = () => says;
-const MORE_FIELDS = typeof window === "undefined" ? ",phenom,wfo,event,sig,idp_ingestdate" : "";
+const MORE_FIELDS = typeof window === "undefined" ? ",event,sig,idp_ingestdate" : "";
 
 /** Every alert on the NWS map, without its shape (one row per zone). */
 async function listWwa(): Promise<ListedAlert[]> {
@@ -247,7 +251,7 @@ async function listWwa(): Promise<ListedAlert[]> {
   let made = 0;
   for (let offset = 0, more = true; more; offset += WWA_PAGE) {
     const page = await upstreamJson<{ features?: { attributes: WwaProps }[]; exceededTransferLimit?: boolean }>(
-      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,issuance,expiration,ends${MORE_FIELDS}&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
+      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,phenom,wfo,issuance,expiration,ends${MORE_FIELDS}&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
       { timeoutMs: 20_000 },
     );
     const rows = featuresOf(page);
@@ -264,6 +268,7 @@ async function listWwa(): Promise<ListedAlert[]> {
           id: p.cap_id,
           zones: 1,
           rank: baseRank(p.prod_type),
+          what: { event: p.prod_type, office: officeOf(p), ...isAtSea(p) },
           end: endOf(p) || Infinity,
           ...(STORM_EVENTS.includes(p.prod_type) && { issued: Date.parse(p.issuance ?? "") || Infinity }),
         });
@@ -660,12 +665,22 @@ async function storms() {
   return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next || !features.every((f) => readable(f)) ? [] : out.filter((id) => id !== undefined)) };
 }
 
+/** What was cancelled or replaced: the weather service marks its messages as past. Some 25 KB, where the whole list has 4 MB. */
+async function gone(): Promise<ReadonlySet<string>> {
+  const answer = await upstreamJson<{ features?: RawAlertFeature[]; pagination?: { next?: string } }>("https://api.weather.gov/alerts/active?status=actual&urgency=Past", { headers: { Accept: "application/geo+json" }, timeoutMs: 8_000 });
+  const read = readAlerts(featuresOf(answer));
+  if (answer.pagination?.next || read.unread.length) throw new Error("not the whole list of what is past");
+  return new Set(read.gone);
+}
+
 /** The US map alone: what is out, as drawn. */
 export const loadNws = heldShapes(
   {
     list: listWwa,
     shapes: wwaShapes,
     storms,
+    // A phone without our server spares itself the question.
+    ...(typeof window === "undefined" && { gone }),
   },
   { ahead: typeof window === "undefined" },
 );

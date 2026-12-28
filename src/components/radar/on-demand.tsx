@@ -7,7 +7,6 @@ import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { AskedFrom } from "@/hooks/use-panel-focus";
 import { usePart } from "@/hooks/use-part";
-import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { floodClipNote } from "@/lib/flood-zones/clip-note";
