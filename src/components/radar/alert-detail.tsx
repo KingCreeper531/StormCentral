@@ -50,7 +50,7 @@ import { usePart } from "@/hooks/use-part";
 import { keyOfAlert, type WarningKey } from "@/lib/what-came-key";
 import { timeAgo } from "@/lib/time";
 
-const surgeHere = () => import("./surge-here").then((m) => m.SurgeHere);
+const surgeHere = () => import("./surge-parts").then((m) => m.SurgeHere);
 
 /** Whether the warning holds for the person's place, and what its outline is: some took it for the storm. */
 function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Place; own: boolean; past: boolean }) {
@@ -252,7 +252,7 @@ export function AlertDetail({
 
       {!whole && <Covers alert={a} place={loc} own={own} past={over} />}
 
-      {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, now, timeZone }} />}
+      {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, text: `${a.headline ?? ""} ${a.description}`, now, timeZone }} />}
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 

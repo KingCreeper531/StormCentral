@@ -9,8 +9,8 @@ const EARTH_M = 40_075_016.686;
 export interface Near {
   /** The highest within NEAR_M. */
   highest: Surge;
-  /** The spot itself is behind a levee. */
-  levee: boolean;
+  /** Behind a levee, where no height is worked out: the spot itself, or some ground within NEAR_M. */
+  levee: "here" | "beside" | null;
 }
 
 /** `square`: its heights, or null where no map reaches. */
@@ -22,7 +22,7 @@ export async function surgeNear({ lat, lon }: LatLon, square: (tile: Tile) => Pr
   const tiles: Tile[] = [];
   for (let x = Math.floor((cx - reach) / SQUARE); x <= Math.floor((cx + reach) / SQUARE); x++) for (let y = Math.floor((cy - reach) / SQUARE); y <= Math.floor((cy + reach) / SQUARE); y++) tiles.push({ z: Z, x, y });
   let highest: Surge = SURGE.none;
-  let levee = false;
+  let levee: Near["levee"] = null;
   await Promise.all(
     tiles.map(async (t) => {
       const cells = await square(t);
@@ -31,7 +31,7 @@ export async function surgeNear({ lat, lon }: LatLon, square: (tile: Tile) => Pr
         for (let x = Math.max(cx - reach, t.x * SQUARE); x <= Math.min(cx + reach, (t.x + 1) * SQUARE - 1); x++) {
           if ((x - cx) ** 2 + (y - cy) ** 2 > reach ** 2) continue;
           const is = cells[(y - t.y * SQUARE) * SQUARE + x - t.x * SQUARE] as Surge;
-          if (is === SURGE.levee) levee ||= x === cx && y === cy;
+          if (is === SURGE.levee) levee = levee === "here" || (x === cx && y === cy) ? "here" : "beside";
           else if (is > highest) highest = is;
         }
       }

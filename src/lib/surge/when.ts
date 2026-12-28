@@ -4,7 +4,13 @@
 export type SurgeMap = "auto" | "off" | "1" | "2" | "3" | "4" | "5";
 export const SURGE_MAPS: readonly SurgeMap[] = ["auto", "1", "2", "3", "4", "5", "off"];
 
+/** The saved choice; the forecast for whoever chose nothing, or has one from another version of the app. */
+export const surgeChoice = (saved: unknown): SurgeMap => (/^([1-5]|off)$/.test(String(saved)) ? (saved as SurgeMap) : "auto");
+
 export const isSurge = (event: string) => event.startsWith("Storm Surge W");
 
 /** While a storm surge watch or warning is open the forecast is shown and no risk map: one chosen last summer would be taken for it. */
-export const surgeShown = (chosen: SurgeMap, alerts: readonly { event: string }[]): SurgeMap => (chosen !== "off" && alerts.some((a) => isSurge(a.event)) ? "auto" : chosen);
+export const surgeShown = (saved: unknown, alerts: readonly { event: string }[]): SurgeMap => {
+  const chosen = surgeChoice(saved);
+  return chosen !== "off" && alerts.some((a) => isSurge(a.event)) ? "auto" : chosen;
+};

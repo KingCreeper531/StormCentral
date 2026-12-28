@@ -1,4 +1,4 @@
-import type { BBox } from "../geo";
+import { type BBox, type LatLon, pointInRing } from "../geo";
 import type { SurgeMap } from "./when";
 
 /**
@@ -12,7 +12,7 @@ const RISK = `${TROPICAL}/StormSurgeRisk/MapServer`;
 
 /** What a spot of the map says. */
 export const SURGE = {
-  /** No water from the sea on this map, or less than a foot, which NOAA leaves out. Never "dry". */
+  /** Nothing on this map: no water from the sea, less than a foot (NOAA leaves that out), or not worked out here at all. Never "dry". */
   none: 0,
   to3: 1,
   to6: 2,
@@ -43,8 +43,11 @@ export const SURGE_MIN_ZOOM = 5;
 /** Here a pixel is some 17 m, about as fine as NOAA's own. Closer in, this one is enlarged. */
 export const SURGE_MAX_ZOOM = 12;
 
-/** Atlantic storms' places on the server: the outline with its date, and the picture. The other oceans' have no surge watches. */
-export const SLOTS = [24, 50, 76, 102, 128].map((outline) => ({ outline, picture: outline + 1 }));
+/**
+ * The storms' places on the server, by the Hurricane Center's own names for them: the outline with its date, and the
+ * picture. Hawaii has surge watches too, and a storm that comes to it may keep its East Pacific place.
+ */
+export const SLOTS = ["AT", "EP", "CP"].flatMap((ocean, o) => [0, 1, 2, 3, 4].map((i) => ({ bin: `${ocean}${i + 1}`, outline: 24 + 26 * (5 * o + i), picture: 25 + 26 * (5 * o + i) })));
 
 /** A storm the Hurricane Center has a surge map for. */
 export interface SurgeStorm {
@@ -53,29 +56,42 @@ export interface SurgeStorm {
   /** When NOAA's file is from (ISO). */
   at: string;
   bounds: BBox;
+  /** The area the map is of. In its box, but outside of it, nothing is known. */
+  area: [number, number][][];
+  /** The storm's place, "AT1", and its name by the Hurricane Center's list; null when that can't be told. */
+  bin: string;
+  name: string | null;
+  /** The list has no other storm in that ocean: a surge warning there can only be this one's. */
+  only: boolean;
 }
 export interface SurgeStatus {
   storms: SurgeStorm[];
 }
+/** The storms there are, with a surge map or without. */
+export type NamedStorm = { name: string; bin: string | null };
 
 /** New maps come with each full advisory, every six hours. One that missed two of them says nothing about now. */
 export const TOO_OLD_MS = 13 * 3_600_000;
 
 export const outlineUrl = (layer: number) =>
-  `${FORECAST}/${layer}/query?${new URLSearchParams({ where: "1=1", outFields: "name,idp_filedate", returnGeometry: "true", outSR: "4326", maxAllowableOffset: "0.05", f: "json" })}`;
+  `${FORECAST}/${layer}/query?${new URLSearchParams({ where: "1=1", outFields: "name,idp_filedate", returnGeometry: "true", outSR: "4326", maxAllowableOffset: "0.01", f: "json" })}`;
 
 /** The storm in one place of the server, or null when it's empty. Throws on an answer that isn't one: ArcGIS sends its errors with status 200. */
-export function parseOutline(raw: unknown, layer: number, now: number): SurgeStorm | null {
+export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: string; picture: number }, now: number, storms: readonly NamedStorm[] | null): SurgeStorm | null {
   const { features } = raw as { features?: { attributes?: { idp_filedate?: unknown }; geometry?: { rings?: [number, number][][] } }[] };
   if (!Array.isArray(features)) throw new Error("NOAA's surge map gave no list");
   let at = 0;
   const b = { west: 180, south: 90, east: -180, north: -90 };
+  const area: [number, number][][] = [];
   for (const f of features) {
     const time = f.attributes?.idp_filedate;
-    const points = f.geometry?.rings?.flat() ?? [];
+    const rings = f.geometry?.rings ?? [];
+    const points = rings.flat();
     if (typeof time !== "number" || !points.length) throw new Error("NOAA's surge map has no date or outline");
     if (now - time > TOO_OLD_MS) continue;
-    at = Math.max(at, time);
+    // Pictures of two times in one: the older one's counts, for its age.
+    at = at ? Math.min(at, time) : time;
+    area.push(...rings);
     for (const [lon, lat] of points) {
       b.west = Math.min(b.west, lon);
       b.east = Math.max(b.east, lon);
@@ -83,20 +99,40 @@ export function parseOutline(raw: unknown, layer: number, now: number): SurgeSto
       b.north = Math.max(b.north, lat);
     }
   }
-  return at ? { layer, at: new Date(at).toISOString(), bounds: b } : null;
+  if (!at) return null;
+  const ocean = storms?.filter((s) => s.bin?.slice(0, 2) === bin.slice(0, 2));
+  // One without a place could be anywhere.
+  const only = ocean?.length === 1 && ocean[0]!.bin === bin && storms!.every((s) => s.bin);
+  return { layer, at: new Date(at).toISOString(), bounds: b, area, bin, name: storms?.find((s) => s.bin === bin)?.name ?? null, only };
+}
+
+/** Those that are recent enough to say something about now. A page without a connection keeps its last list. */
+export const stillGood = (storms: readonly SurgeStorm[], now: number) => storms.filter((s) => now - Date.parse(s.at) <= TOO_OLD_MS);
+
+const plain = (s: string) => ` ${s.toLowerCase().replace(/[^a-z]+/g, " ")} `;
+export type Reach = /** The map of this warning's own storm is of this place. */ "own" | /** A map is of this place; whose storm the warning is about isn't known. */ "some" | "none";
+/** Whether a map says anything about a place whose surge warning reads `text`. */
+export function reachOf(storms: readonly SurgeStorm[], { lat, lon }: LatLon, text: string): Reach {
+  // By every ring together, as ArcGIS means them: a hole is outside.
+  const here = storms.filter((s) => s.area.filter((r) => pointInRing(lon, lat, r)).length % 2 === 1);
+  if (!here.length) return "none";
+  const words = plain(text);
+  const named = (s: SurgeStorm) => s.name !== null && words.includes(plain(s.name));
+  return here.some((s) => named(s) || (s.only && !storms.some(named))) ? "own" : "some";
 }
 
 /** One map: the forecast as it is now, or a category's. */
 export interface SurgeSource {
-  /** In our addresses. A new forecast has another one, so a kept square is never an old forecast's. */
+  /** In our addresses. A new forecast of any of its storms has another one, so a kept square is never an old forecast's. */
   id: string;
   /** The layers of each picture; where two storms' maps overlap the higher water counts. */
   pictures: { server: string; layers: readonly number[]; bounds: readonly BBox[] }[];
 }
 
-export function forecastSource({ storms }: SurgeStatus): SurgeSource | null {
+export const FORECAST_ID = /^now(-\d{2,3}\.[0-9a-z]{6,8}){1,15}$/;
+export function forecastSource({ storms }: Pick<SurgeStatus, "storms">): SurgeSource | null {
   if (!storms.length) return null;
-  return { id: `now-${Math.max(...storms.map((s) => Date.parse(s.at)))}`, pictures: storms.map((s) => ({ server: FORECAST, layers: [s.layer], bounds: [s.bounds] })) };
+  return { id: `now${storms.map((s) => `-${s.layer}.${Math.floor(Date.parse(s.at) / 1000).toString(36)}`).join("")}`, pictures: storms.map((s) => ({ server: FORECAST, layers: [s.layer], bounds: [s.bounds] })) };
 }
 
 const box = (west: number, south: number, east: number, north: number): BBox => ({ west, south, east, north });
@@ -165,8 +201,8 @@ function classOf(r: number, g: number, b: number): Surge | null {
 }
 
 /** One picture's heights. Throws on colors NOAA didn't have so far: guessed at, 9 feet could turn into 3. */
-export function readSurge({ width, height, rgba }: Pixels): Uint8Array {
-  if (width !== SQUARE || height !== SQUARE) throw new Error("NOAA's surge picture has the wrong size");
+export function readSurge({ width, height, rgba }: Pixels, side = SQUARE): Uint8Array {
+  if (width !== side || height !== side) throw new Error("NOAA's surge picture has the wrong size");
   const out = new Uint8Array(width * height);
   const known = new Map<number, Surge | null>();
   let strange = 0;
@@ -185,6 +221,40 @@ export function readSurge({ width, height, rgba }: Pixels): Uint8Array {
 /** Higher water counts, and any height more than "behind a levee". */
 const RANK = [0, 2, 3, 4, 5, 1];
 export const higher = (a: number, b: number) => (RANK[b]! > RANK[a]! ? b : a);
+
+const PROOF = 1024;
+const mercator = (lat: number) => (R * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / Math.PI;
+/** Each picture of a map at once, small. */
+export const proofUrls = (source: SurgeSource) =>
+  source.pictures.map(({ server, layers, bounds: [b] }) => `${server}/export?${new URLSearchParams({ bbox: [(b!.west * R) / 180, mercator(b!.south), (b!.east * R) / 180, mercator(b!.north)].join(), bboxSR: "3857", imageSR: "3857", size: `${PROOF},${PROOF}`, format: "png32", transparent: "true", f: "image", layers: `show:${layers.join()}` })}`);
+
+/**
+ * Whether there is anything in a map at all. NOAA's server answers with an empty picture, status 200, for a layer that
+ * has no data yet and for one that doesn't exist: taken for a forecast, a whole coast would read "no water".
+ * Throws until each of its pictures has some water.
+ */
+export async function proveSurge(source: SurgeSource, pixels: (url: string) => Promise<Pixels>): Promise<void> {
+  await Promise.all(
+    proofUrls(source).map(async (url) => {
+      if (!readSurge(await pixels(url), PROOF).some((c) => c !== SURGE.none && c !== SURGE.levee)) throw new Error("NOAA's surge map is empty");
+    }),
+  );
+}
+
+/** Asks for the proof once for each map, and again a while after it failed. */
+export function prover(pixels: (url: string) => Promise<Pixels>, now = Date.now) {
+  const asked = new Map<string, { proof: Promise<void>; until: number }>();
+  return (source: SurgeSource): Promise<void> => {
+    const had = asked.get(source.id);
+    if (had && had.until > now()) return had.proof;
+    const entry = { proof: proveSurge(source, pixels), until: Infinity };
+    entry.proof.catch(() => (entry.until = now() + PROVE_AGAIN_MS));
+    if (asked.size > 20) asked.delete(asked.keys().next().value!);
+    asked.set(source.id, entry);
+    return entry.proof;
+  };
+}
+const PROVE_AGAIN_MS = 60_000;
 
 /** A square's heights, one byte each. Null: no map reaches here. */
 export async function askSurge(source: SurgeSource, tile: Tile, pixels: (url: string) => Promise<Pixels>): Promise<Uint8Array | null> {

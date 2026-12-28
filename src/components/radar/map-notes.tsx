@@ -50,7 +50,7 @@ export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line
   return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
 }
 
-const surgeKey = () => import("./surge-key").then((m) => m.SurgeKey);
+const surgeKey = () => import("./surge-parts").then((m) => m.SurgeKey);
 
 /** What the storm surge map's colors mean (surge-key), while there is one. */
 export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) {

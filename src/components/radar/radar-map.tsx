@@ -124,11 +124,11 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 }
 
 /** The river an open flood warning names. */
-const autoOutlook = () => import("../map/layers/auto-outlook-layer").then((m) => m.AutoOutlookLayer);
-const satelliteLayer = () => import("../map/layers/satellite-layer").then((m) => m.SatelliteLayer);
-const crossings = () => import("../map/layers/crossings-layer").then((m) => m.CrossingsLayer);
-const dams = () => import("../map/layers/dams-layer").then((m) => m.DamsLayer);
-const surgeLayer = () => import("../map/layers/surge-layer").then((m) => m.SurgeLayer);
+const autoOutlook = () => import("../map/layers/few-parts").then((m) => m.AutoOutlookLayer);
+const satelliteLayer = () => import("../map/layers/few-parts").then((m) => m.SatelliteLayer);
+const crossings = () => import("../map/layers/few-parts").then((m) => m.CrossingsLayer);
+const dams = () => import("../map/layers/few-parts").then((m) => m.DamsLayer);
+const surgeLayer = () => import("./surge-parts").then((m) => m.SurgeLayer);
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);

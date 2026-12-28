@@ -2,20 +2,22 @@
 
 import { CircleAlert } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { useFormat } from "@/hooks/use-format";
 import { useSurge } from "@/hooks/use-surge";
 import { useT } from "@/lib/i18n/use-t";
-import { css, inView, SURGE, SURGE_MIN_ZOOM } from "@/lib/surge/model";
+import { css, inView, reachOf, SURGE, SURGE_MIN_ZOOM } from "@/lib/surge/model";
 import { onSurgeFailed, surgeFailed } from "@/lib/surge/shown";
 import { isSurge, type SurgeMap } from "@/lib/surge/when";
+import { inMeters } from "@/lib/surge/words";
 import { cn } from "@/lib/utils";
 import { issuedIn } from "@/lib/weather/view";
 import type { RadarData } from "./use-radar-data";
 
 const HEIGHTS = [
-  { is: SURGE.to3, name: "Up to 3 feet", short: "to 3 ft" },
-  { is: SURGE.to6, name: "3 to 6 feet", short: "3–6" },
-  { is: SURGE.to9, name: "6 to 9 feet", short: "6–9" },
-  { is: SURGE.over9, name: "More than 9 feet", short: "over 9 ft" },
+  { is: SURGE.to3, name: "Up to 3 feet", short: "to 3 ft", meters: "to {a} m", from: 3, to: 3 },
+  { is: SURGE.to6, name: "3 to 6 feet", short: "3–6", meters: "{a}–{b} m", from: 3, to: 6 },
+  { is: SURGE.to9, name: "6 to 9 feet", short: "6–9", meters: "{a}–{b} m", from: 6, to: 9 },
+  { is: SURGE.over9, name: "More than 9 feet", short: "over 9 ft", meters: "over {a} m", from: 9, to: 9 },
 ] as const;
 
 function Swatch({ is }: { is: (typeof HEIGHTS)[number]["is"] | typeof SURGE.levee }) {
@@ -25,19 +27,27 @@ function Swatch({ is }: { is: (typeof HEIGHTS)[number]["is"] | typeof SURGE.leve
 /** What the surge map's colors mean, whether it's a forecast, and what it leaves out. `line`: a phone's map; `key`: the whole of it in the phone's Key. */
 export function SurgeKey({ data: d, kind, variant = "card" }: { data: RadarData; kind: SurgeMap; variant?: "card" | "line" | "key" }) {
   const t = useT();
-  const { source, at, loading, failed } = useSurge(kind);
+  const { units } = useFormat();
+  const { source, storms, at, loading, failed } = useSurge(kind);
   const missing = useSyncExternalStore(onSurgeFailed, surgeFailed, () => 0);
   const live = kind === "auto";
   const line = variant === "line";
   if (loading) return null;
   // A hurricane at another coast is none of this view's business; that a forecast is missing concerns who is warned.
-  if (source ? d.bbox && !inView(source, d.bbox) : !d.alerts.ranked.some((r) => r.inside && isSurge(r.alert.event))) return null;
+  const warned = d.alerts.ranked.some((r) => r.inside && isSurge(r.alert.event));
+  /** There is a map, but not of the place that is warned: maybe only another storm's. */
+  const missed = live && !!source && warned && reachOf(storms, d.loc, "") === "none";
+  if (source ? !missed && d.bbox && !inView(source, d.bbox) : !warned) return null;
+  const metric = units.height === "m";
+  const meters = (h: (typeof HEIGHTS)[number]) => t(h.meters, { a: inMeters(h.from, t.locale), b: inMeters(h.to, t.locale) });
   const title = live ? t("Storm surge forecast") : t("If a category {n} hits", { n: kind });
   const problem = failed
     ? t("The storm surge forecast couldn't be loaded. Trying again.")
     : live && !source
-      ? t("The National Hurricane Center has no map yet of how high the water may get. Go by the warning.")
-      : missing
+      ? t("The National Hurricane Center has no map yet of how high the water may get here. Go by the warning.")
+      : missed
+        ? t("No map yet for {place}. Go by the warning.", { place: d.placeName })
+        : missing
         ? t("Part of the storm surge map didn't load. Trying again.")
         : null;
   const what = live
@@ -62,7 +72,7 @@ export function SurgeKey({ data: d, kind, variant = "card" }: { data: RadarData;
               {HEIGHTS.map((h) => (
                 <span key={h.is} className="flex items-center gap-1">
                   <Swatch is={h.is} />
-                  {t(h.short)}
+                  {metric ? meters(h) : t(h.short)}
                 </span>
               ))}
             </span>
@@ -88,14 +98,15 @@ export function SurgeKey({ data: d, kind, variant = "card" }: { data: RadarData;
         <>
           <p className="mt-1">{what}</p>
           {far && <p className="mt-1 text-ink">{far}</p>}
-          <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-ink">
+          <ul className={cn("mt-1.5 grid gap-x-2 gap-y-1 text-ink", !metric && "grid-cols-2")}>
             {HEIGHTS.map((h) => (
               <li key={h.is} className="flex items-center gap-1.5">
                 <Swatch is={h.is} />
                 {t(h.name)}
+                {metric && ` (${meters(h)})`}
               </li>
             ))}
-            <li className="col-span-2 flex items-center gap-1.5">
+            <li className="col-span-full flex items-center gap-1.5">
               <Swatch is={SURGE.levee} />
               {t("Behind a levee: height not worked out")}
             </li>

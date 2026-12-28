@@ -15,6 +15,7 @@ import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields/scales";
+import { surgeChoice } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -392,7 +393,7 @@ export function RadarControls({
             <Toggle label={t("Flood zones (FEMA)")} blocked={quiet} checked={settings.showFlood} onChange={(showFlood) => onChange({ showFlood })} />
             <p className="label">{t("Where FEMA's map has a high flood risk, as stripes over the radar when you zoom in close. Not today's flood.")}</p>
           </div>
-          <SurgeField value={settings.surge} blocked={past || quiet} className={INPUT} onChange={(surge) => onChange({ surge })} />
+          <SurgeField value={surgeChoice(settings.surge)} blocked={past || quiet} className={INPUT} onChange={(surge) => onChange({ surge })} />
           <Toggle label={t("Radar sites")} waiting={past} checked={settings.showSites} onChange={(showSites) => onChange({ showSites })} />
           <Toggle label={t("Range rings")} checked={settings.showRings} onChange={(showRings) => onChange({ showRings })} />
           {settings.showRings && (
