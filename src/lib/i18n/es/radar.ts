@@ -6,6 +6,7 @@
 export const RADAR: Record<string, string> = {
   // ─── radar-controls.tsx ────────────────────────────────────────────────────
   Source: "Fuente",
+  "Close panel, bring back zoom buttons": "Cerrar el panel y recuperar los botones de zoom",
   "Radar source": "Fuente del radar",
   "National mosaic": "Mosaico nacional",
   "Single site": "Radar individual",
