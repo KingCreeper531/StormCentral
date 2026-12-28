@@ -1,61 +1,67 @@
 # Readers' findings: flat-map
 
-Verdict: NOT YET
+Verdict: READY
 
-## 1. (must) Satellite map on + its code doesn't load = the whole page is gone, warnings included
+## 1. (small) Dust Storm Warning's pale outline and the white freeways look nearly alike to color-blind eyes from zoom 11 on
 
-Proven in the production build of 212e4f893. Input: Radar open at Boston with a High Wind Warning in the list, the network drops new code files (as on a weak signal), then the switch "Satellite map (no clouds)" is turned on. Output: the page is replaced by "This page couldn't load. Reload to try again, or go back.", with 0 maps and no warning text. Browser error: "Failed to load chunk /_next/static/chunks/0lgzspcgk1_vd.js". Cause: src/components/radar/radar-map.tsx now loads SatelliteMapLayer with a bare dynamic(() => import(...)) and nothing around it catches a failure. In b3c8f86a9 it was a plain import, so there was no separate file that could be missing (read in the diff, the old version was not built). The switch had already been saved as on, so Radar needs that file again at every opening. With the network back, a reload worked. Unproven but likely: the same happens offline with the kept app, or after an update, when that file was never fetched.
+Computed from the layer colors, NOT seen in a picture (unproven on a real map). Color distance (CIEDE2000) between the outline and a freeway, usual eyes / worst color-blind eyes. Dark look, zoom 11, over 20 dBZ rain: 20/5, in 22a29b46c 28/12. Over 35 dBZ: 11/4, before 16/12. Streets look, zoom 11, over 35 dBZ: 10/2, before 13/6. A road is curved and thin and the outline is straight, and a dust storm rarely has rain in it, so this is rare. At zoom 11 the tornado, severe thunderstorm and high wind outlines are well apart (22 or more for color-blind eyes).
 
-**What to change:** Load it through LayerPart (layer-part.tsx), which other optional layers already use and which tries again, or put a PanelBoundary around it that draws nothing. Or go back to the plain import. Add a test in which the import fails and the map and warnings stay. AirMarks a line below has the same bare pattern; it was there before this branch.
+**What to change:** Give the pale outlines (Dust Storm) a dark edge line from zoom 11, or let the freeways be a little weaker over radar there. Add the Dust Storm outline to the color test in street-lines.test.ts for the color-blind case too.
 
-## 2. (should) Streets look: freeways now have nearly the color of a High Wind Warning's outline
+## 2. (small) When the satellite map's file doesn't come, nobody is told
 
-Seen today at Boston, zoom 9, Streets look, next to the live app: there freeways are white with a dark edge and the gold warning line stands out. On the branch they are #ffd980 and run beside and across the #daa520 outline as if they were part of it (I-95/Route 128 west and south of Boston). Computed color distance (CIEDE2000, radar at 85%, zoom 9) between freeway and High Wind Warning outline: over 20 dBZ rain 28 before, 11 now; over 25 dBZ 24 before, 10 now; over 35 dBZ 26 before, 9 now; for red-green color-blind eyes 20 to 25 before, 6 to 9 now. Wind Advisory: 13 to 18 before, 8 now. A Severe Thunderstorm Warning's orange over green rain: 35 before, 27 now, but for red-green color-blind eyes 20 to 22 before, 6 to 8 now (that outline is thicker and has a dark casing). The order is right: warnings lie above the roads. Only the color confuses.
+Phone 412x915, dark, made-up tornado warning at Moore, satellite map switched on, its script file held back in my browser. The map, the red banner and the outline stayed (cured), and the photos came by themselves within 10 s once the file was let through. But while it was missing, the plain dark map stood there with no word, although the switch was on. In radar-map.tsx this LayerPart has no `says`; the flood key and the map key have one. Pictures: /tmp/claude-0/s/321482972071/scratchpad/fm2-second-look/pics/file-missing.png and /tmp/claude-0/s/321482972071/scratchpad/fm2-second-look/pics/file-came.png
 
-**What to change:** Over the radar keep the white freeway with the dark edge in the Streets look too, or take a color no warning and no palette uses. A test could hold road colors a minimum distance away from the warning colors, also for color-blind eyes.
+**What to change:** Give the satellite map's LayerPart a `says` with a short line such as "Satellite photos didn't load. Trying again.", in English and Spanish.
 
-## 3. (should) From afar (zoom 4 to 4.5) the new names push away lightning marks and a hurricane's name
+## 3. (small) Detroit has no name at zoom 3; it had one in 22a29b46c
 
-The state names (place_state) sit directly under the warnings and therefore above slot-tropical, where lightning and hurricane names are drawn. MapLibre places higher layers first, and lightning-bolts and trop-names are not allowed to overlap. Lightning, 943 test bolts at zoom 4.2: over the Plains 875 shown before, 693 now (790 with state names off); over the Southeast 861 before, 717 now (791 with state names off). Hurricane name, a test storm at 42 spots around the Carolinas at zoom 4.3: name missing at 2 spots before, 19 now, for example at 30.4,-81.6 (Jacksonville), 32.8,-81.6 (near Savannah) and 27.9,-81.6 (central Florida). Gulf and Florida: 9 before, 12 now. The hurricane's circle and cone stay, only the name goes. From zoom 5 on, old and new are about equal, except around Puerto Rico, where the new sea label takes a few spots (zoom 6.3: 3 before, 6 now).
+Dark look, bare map, 1000x700, zoom 3, centers 39/-98, 50/-100 and 25/-95, and again at 700x460 around 41/-85: the old map names Detroit, the new one doesn't. Chicago's name now stands to the right of its dot, toward Lake Michigan and Detroit. From zoom 3.5 on Detroit is there. Picture (top row, old left, new right): /tmp/claude-0/s/321482972071/scratchpad/fm2-second-look/pics/names.png
 
-**What to change:** Put place_state under the storm layers instead of between them and the warnings. Tried by moving it before slot-streets: the hurricane name is then missing at 11 instead of 19 spots (Carolinas) and 10 instead of 12 (Gulf). For the rest, let the current storm's name (trop-names) overlap or place it above the city names.
+**What to change:** Let Chicago's name go to the left first at this zoom, or place Detroit before Charlotte, Austin and Oklahoma City in the far list.
 
-## 4. (small) San Francisco has no name between zoom 4 and just under 5; San Jose stands there instead
+## 4. (small) In Spanish, Los Angeles changes its spelling between zoom 4.4 and 5.5
 
-Center 37.8,-122.4, zoom 4, 4.4 and 4.8, both 1000x700 and 390x460: b3c8f86a9 shows San Francisco; 212e4f893 shows San Jose (and Fresno from 4.4) and no San Francisco. It is there at 3.5 and again at 5. Also Saint Louis is gone at zoom 3 to 3.5 and Detroit at zoom 3, where the old one had them. In return many cities that were missing now show (Boston, Philadelphia, Nashville, San Diego, San Juan, Honolulu side, Fairbanks, Juneau).
+Spanish, 34/-118.2: at zoom 3.5 and 4.4 the name is "Los Angeles" (from the hand-made far list), at 5.5, 6.5, 7.5 and 9 it is "Los Ángeles" (from the map tiles). FAR_IN_SPANISH has only New York and Saint Louis. Picture (middle row): /tmp/claude-0/s/321482972071/scratchpad/fm2-second-look/pics/names.png
 
-**What to change:** Put San Francisco in FAR_CITIES until zoom 5, or rank it ahead of San Jose there.
+**What to change:** Add "Los Angeles": "Los Ángeles" to FAR_IN_SPANISH in src/lib/own-map/style.ts, and compare the other far cities with the tiles' Spanish names once.
 
-## 5. (small) Satellite map: in the country the ground turns nearly black when you zoom in past 16.3
+## 5. (small) Some big or important places still have no name (the same in 22a29b46c, so not made worse)
 
-Photos fade to about a third between zoom 16.3 and 17 because "our own houses and streets take over". Rural Oklahoma (34.93,-97.94): at zoom 16 a clear photo with trees, tracks and a pond, at 17.5 an almost black picture without a single house or road. Downtown Norman at 17.5 shows only two or three buildings on the dimmed photo. Someone looking at their own farm loses the picture.
+Montréal (4.3 million) has no name below zoom 5, while the smaller Ottawa and Québec do; Halifax too below 5. Ciudad Juárez (1.5 million) has no name at zoom 7, 8, 9, 10 and 10.95, only from 11: beside El Paso there is a large nameless city. Newcastle, Oklahoma, named in the archive's tornado report of May 20, 2013, is only named from zoom 11. Picture (bottom row, Montréal left, Juárez right): /tmp/claude-0/s/321482972071/scratchpad/fm2-second-look/pics/names.png
 
-**What to change:** Leave the photos at full strength, or much stronger than 0.2 each, at least where the sharp US pictures (USGS) are shown.
-
-## 6. (small) Spanish: some far cities stay English next to Spanish ones
-
-Language Spanish, zoom 3.5 to 4.9: "New York" stands next to "Nueva Orleans", "Filadelfia", "San Luis" and the state name "Nueva York"; from zoom 5 the same city is "Nueva York". The far list (place_city_far) shows its fixed English name only.
-
-**What to change:** Give the far list a Spanish name where there is one (Nueva York) and use it when the language is Spanish.
+**What to change:** Put Montréal and Halifax in the far list until zoom 5 and Ciudad Juárez until 11. Newcastle would need a look at why the zoom 10 tile gives it no name.
 
 ## Checked
 
-Code: the whole diff of 212e4f893 against b3c8f86a9 and the order of all layers (light, dark, satellite, streets, Professional, Broadcast), in the code and in the running map. Warning outlines, storm marks, rotation marks, reports, your own place's dot and name and the radar's meaning on the dark and light look are not covered: roads and county lines lie over the radar but under every warning, and all names lie under storm marks and reports.
+THE FIRST READER'S SIX FINDINGS
+1. A missing file takes the page down: cured. Tried in the browser with the satellite map's file held back: map and tornado warning stayed, and the photos came by themselves within 10 s once the file was let through. A test forbids the old way of loading, and I found none left.
+2. Yellow freeways: cured, white in every look. High Wind outline against freeway in the streets look over 20 dBZ, usual / color-blind eyes: 32/12 at zoom 7 (22a29b46c: 30/19), 29/23 at zoom 11. I also looked at today's real High Wind Warning at Boston (computer, streets look, zoom 9.3), also as color-blind eyes see it: the freeways can be told from the gold outline (/tmp/claude-0/s/321482972071/scratchpad/fm2-second-look/pics/sim-boston-neu.png, sim-boston-old.png in the same folder).
+3. State names pushing away lightning and a hurricane's name: cured. With 260 made-up flashes the phone showed 25, 95, 77 and 7 bolts at zoom 5, 6.5, 8 and 9.5; old: 19, 90, 78, 7. Two made-up hurricanes close together were both named at 3.5, 5 and 6.5 (m-trop.png).
+4. San Francisco: cured, named in every view checked from 3.5 to 5.95. Saint Louis is back too.
+5. Satellite nearly black when close: cured. Rural Oklahoma on the phone at zoom 14, 16 and 17.5: fields and trees can be seen (m-sat.png).
+6. Spanish names: Nueva York and San Luis at every zoom checked. Los Angeles is left (finding).
 
-Tests: 5 test files, 91 tests passed. One production build passed.
+FRESH LOOK
+- Names collected from the bare map, old against new, dark, 1000x700: 125 views at zoom 3 to 6.5 and 123 views at zoom 5 to 16 (New York, Boston, Los Angeles, Moore, Miami, Washington, San Juan, Honolulu, Montréal, El Paso, San Diego, San Francisco, Monterrey, Guadalajara). Big cities without a name at zoom 3 to 6.5: 430 times new, 668 old, out of 1424. Newly missing are only Detroit at zoom 3 and Tijuana at 5 to 6.5 (on purpose, for San Diego). No town stood on another's place and none was named twice close by. Alaska, Hawaii and Puerto Rico are named; New York's boroughs stand from zoom 10.
+- Spanish at phone width: 60 views at zoom 3.5 to 9. Tilted 60 degrees: 15 views at zoom 5 to 12, no fewer names than before apart from one or two at zoom 7 and 9.
+- Made-up tornado warning at Moore, old beside new: phone, dark and light, zoom 7, 9 and 10.5; computer, dark, zoom 9. No name covers the person's dot, the rotation mark, the storm's path or the red text. "Oklahoma City" crosses the outline in both versions.
+- Archive, Moore 2013, computer, dark: Oklahoma City at every zoom; Norman, Mustang and Moore from zoom 8; Del City and Midwest City from 9.5. When the person's own place is Moore, the name stands at their dot. The radar over it can be read (archive-9.5-neu.png, archkc-10.5-neu.png).
+- Running radar loop over Boston and New York: names, roads and outlines can be read in the pictures taken while it played.
+- Street and county lines switched off (New York, phone, light): the lines are gone, warnings, names and radar stay.
+- Load and speed on the phone size, plain map: the same 29 map files, 401 kB in both. Moving the map: new 152 and 155 frames, middle 37 and 40 ms; old 152 and 153 frames, middle 35 and 37 ms. Satellite: 92 frames at 64 ms against 98 at 63 ms. No slower that I can measure. Memory was no higher.
+- Tests: 11 files, 170 passed.
+- All pictures are in /tmp/claude-0/s/321482972071/scratchpad/fm2-second-look/pics/
 
-Names: 55 places in the US and Canada, zoom 3 to 14.5 in half steps, old against new. No city stood twice at one spot, except state and city of the same name (New York) and two real Kansas Cities. A neighborhood and a hill with the same name at zoom 13 to 14.5 was already there before. No name in the wrong state seen. Boroughs of New York are right, and a place saved as \"The Bronx\" is not doubled (our search uses that name). Puerto Rico, Hawaii, Alaska, Quebec and Halifax looked right. At zoom 6, New Jersey and Massachusetts lose their state names to city names.
-
-County lines: in real tiles for Kansas, Georgia, Alberta, Ontario, Puerto Rico, Alaska, Louisiana and Virginia drawn once from zoom 8, no gap and no double line.
-
-When something is missing: own map server blocked (the map still came with names, streets and warnings), all map tiles blocked (plain map with county lines at every zoom, radar, warnings and own place), fonts blocked (browser letters step in). Satellite tiles that fail first and come later: the holes close by themselves after 2 to 6 seconds, no page errors.
-
-Speed: names per picture are about equal from zoom 5 on (zoom 7: 97 before, 88 now; zoom 8: 94 and 97). At zoom 4.3 there are 66 instead of 13. Time per step about the same on a busy machine.
-
-Looked at, with today's nor'easter: New York, Philadelphia, Halifax, Chicago, Norman, Denver, Miami, San Juan, Honolulu and Anchorage, three zooms each, on a phone and a computer, each place in dark on one and light on the other (52 of the 60 pictures looked at). Plus Boston in dark, light, streets and gray satellite, Broadcast (dark) and Professional, and color satellite near Norman and in Red Deer, Alberta.
-
-Already so before this branch, seen on the live app too: at San Juan, zoom 11, hospital marks push away the names of Bayamon, Guaynabo and Carolina.
+Not faults of the branch: two of my browser pages with the new version crashed early on; the kernel's log shows the shared machine was out of memory then, and later runs were fine. In some later runs my own script didn't find the map; the page itself stood there complete and answered, and 15 further opens had the map in 2 to 3.5 s.
 
 ## Not checked
 
-No real hurricane and little real lightning over land today: both were tested with made-up points in the same layers. Color distances and color-blind eyes were computed, not tried with people, and only for the NOAA palette and the yellows of the color-blind-safe one. The Streets look over the radar was only looked at around Boston. Not every place was seen in both light and dark on both devices, and 8 of the 60 pictures were taken but not looked at one by one. Broadcast in light was taken, not looked at. The size of the first load against the old version was not measured in the app, because only one build was allowed; a test bundle with all map code was 8 KB bigger (1,505 against 1,497 KB, not compressed). The page crash was made by blocking the files in the browser, not on a real weak phone, offline or after a real update, and the old version was read, not built. Only Chromium with software graphics was used, no Safari, Firefox or real phone. River gauge data and one other data source were blocked or rate-limited here, so those layers were partly empty.
+- No real phone, no production build, no real slow connection, and not without a connection: all on a dev server with a software-drawn browser on a busy machine. The speed numbers only compare old with new.
+- Of the files that can go missing I held back only the satellite map's. Air marks, 3D buildings and the live sky I only read in the code. Photo tiles that fail and are asked for again: only the tests, not in the browser.
+- Tilted views: only which names stand there, on the bare map. My tilted pictures of the whole app didn't come out.
+- The light and streets looks were not swept for names; I looked at single places only (Moore, New York, Boston). Satellite was seen on the phone only, and not with rain or a warning outline over it.
+- Color-blind values are computed for all looks but looked at only for Boston in the streets look. The Dust Storm case was not seen in a picture.
+- Hurricane names were tried only in the new version; that the old one lost them I take from the first reader's report.
+- The new version asked our own server for warnings 26 to 30 times where the old one asked 19 or 20 times, with nearly the same amount of data (155 to 157 kB against 151 to 152 kB). The branch changes nothing in that code, and the two test servers each cut their own packs, which is the likely reason, but I didn't prove it.
+- Took about 50 minutes instead of 40. Both worktrees, servers and scripts are removed; only the pictures are left. Two or three of my own scripts I stopped by their exact command line instead of by pid. Nothing was changed on the branch.
