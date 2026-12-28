@@ -1,0 +1,52 @@
+# The contest's numbers (tools/shell-contest/RULES.md): Electron, the Rust and the C++ shell one after the other on one computer,
+# three times. Only on this branch. It ends green whatever comes out: what failed is in the summary, and in the log after FAILED.
+name: Off Electron, contest
+on:
+  push:
+    branches: [desktop-shells]
+    paths: [".github/workflows/off-electron-contest.yml"]
+permissions:
+  contents: read
+jobs:
+  contest:
+    name: Round ${{ matrix.round }}
+    strategy: { fail-fast: false, matrix: { round: [1, 2, 3] } }
+    runs-on: windows-2022
+    timeout-minutes: 240
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        continue-on-error: true
+      - name: What people would download
+        continue-on-error: true
+        run: |
+          SKIP_MSIX=1 node scripts/shell-build.mjs && ls -l dist/shell/*Setup*.exe dist/shell/StormCentral.exe | awk '{ print "## rust | download and program: " $5 " " $NF }'
+          SKIP_MSIX=1 node shell-cpp/build.mjs && ls -l dist/shell-cpp/*Setup*.exe dist/shell-cpp/StormCentral.exe | awk '{ print "## cpp | download and program: " $5 " " $NF }'
+      - name: Build them to be measured
+        continue-on-error: true
+        run: |
+          SKIP_MSIX=1 node scripts/shell-build.mjs --probe && mkdir -p "$RUNNER_TEMP/rust" && cp dist/shell/StormCentral.exe "$RUNNER_TEMP/rust/"
+          SKIP_MSIX=1 node shell-cpp/build.mjs --probe && mkdir -p "$RUNNER_TEMP/cpp" && cp dist/shell-cpp/StormCentral.exe "$RUNNER_TEMP/cpp/"
+          curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+          node scripts/build-watcher.mjs desktop/watch.js && node shell/test/with-ours.mjs "$LOCALAPPDATA/Programs/stormcentral-desktop"
+      # Each begins with nothing of the others, in another order each round.
+      - name: Measure
+        continue-on-error: true
+        # As the ones that ship do when nobody sees them.
+        env: { STORM_LOW: "1" }
+        run: |
+          order=(electron rust cpp); r=${{ matrix.round }}
+          for i in 0 1 2; do
+            app=${order[$(( (i + r) % 3 ))]}
+            taskkill //F //T //IM StormCentral.exe > /dev/null 2>&1 || true; sleep 3
+            rm -rf "$APPDATA/StormCentral" "$LOCALAPPDATA/StormCentral"
+            if [ $app = electron ]; then exe="$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe"; more=--electron; else exe="$RUNNER_TEMP/$app/StormCentral.exe"; more=; fi
+            node shell/test/memory.mjs $app "$exe" $more --note --minutes 10 || echo "FAILED: $app, memory"
+            taskkill //F //T //IM StormCentral.exe > /dev/null 2>&1 || true; sleep 3
+            node shell/test/start.mjs $app "$exe" || echo "FAILED: $app, start"
+          done
