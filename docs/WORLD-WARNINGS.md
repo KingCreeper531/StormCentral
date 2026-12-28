@@ -38,7 +38,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 
 `server/world/places.test.ts` has 69 towns on coasts, islands and borders.
 
-**The apps.** Android's has no server and the desktop's doesn't gather these: both ask our website. While an answer can't be had, there or on the website itself, Radar draws Germany's by the old way (`OLD_GERMANY` in `hooks/queries.ts`), as it did before; `/api/hazards` keeps them for versions that are installed already.
+**The apps.** Android's has no server and the desktop's doesn't gather these: both ask our website. While an answer can't be had, there or on the website itself, Radar draws Germany's by the old way (`OLD_GERMANY` in `hooks/radar-queries.ts`), as it did before; `/api/hazards` keeps them for versions that are installed already.
 
 ## Language
 

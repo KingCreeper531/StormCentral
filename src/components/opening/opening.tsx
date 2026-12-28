@@ -57,19 +57,22 @@ export function OpeningLead({
   const as = bar ? "bar" : "full";
   const o = m.opening;
   const { Part: Near } = usePart(loadNear, useQuiet());
+  // Abroad the country's own come first; under a warning of the NWS's that reaches over the border, right after it.
+  const world = o.world && <WorldPart is="first" model={m} bar={bar} />;
   const press = bar ? { onPress, pressLabel } : {};
   return (
     <>
       <WarningsAge model={m} />
-      {/* Abroad a red or violet warning of the country's own stands first, whether the NWS answers or not. */}
-      {(o.notice?.world || o.kind === "unknown") && <WorldPart is="first" unanswered={o.kind === "unknown"} />}
+      {!o.warning && world}
       {o.warning ? (
         <WarningSlab warning={o.warning} place={m.place} size={as} stale={o.stale} onRetry={m.retry} retrying={m.retrying} more={more} {...press} />
       ) : o.kind === "unknown" ? (
-        <UnknownNote model={m} size={as} />
+        // Abroad the country's own don't depend on whether the NWS answers.
+        <WorldPart is="place" model={m} bar={bar} otherwise={<UnknownNote model={m} size={as} />} />
       ) : o.kind === "storm" ? (
         <StormLead model={m} size={as} mapped={mapped} {...press} />
       ) : null}
+      {o.warning && world}
       {others ?? <OtherAlerts opening={o} say={m.say} show={bar ? 1 : 2} inline={bar} {...(!o.warning && o.kind !== "storm" && press)} />}
       {o.storm && o.kind !== "storm" && <ApproachingRow storm={o.storm} />}
       {!bar && Near && <Near model={m} Row={AlertRow} />}

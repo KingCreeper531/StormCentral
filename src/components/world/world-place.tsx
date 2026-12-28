@@ -1,15 +1,20 @@
 "use client";
 
 import { Globe, TriangleAlert } from "lucide-react";
+import type { OpeningModel } from "@/hooks/use-opening";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldPlace, useWorldWords } from "@/hooks/use-world-warnings";
 
 import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
+import type { WeatherAlert } from "@/lib/api/types";
+import { nameInFull } from "@/lib/i18n/alert-name";
+import { warningArrival } from "@/lib/opening";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
 import { useAppStore } from "@/store/app-store";
+import { warningsBeside } from "../opening/near-warning";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
 import { SourceCredit, WorldWarningItem } from "./warning-item";
 
@@ -17,7 +22,7 @@ import { SourceCredit, WorldWarningItem } from "./warning-item";
  * At a place abroad: that country's own warnings, or what can be said without any. `otherwise`: the line that stands there
  * for every country whose warnings we don't have, and while nothing is known.
  */
-export function WorldPlace({ className, unanswered = false, otherwise }: { className?: string; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered?: boolean; otherwise: React.ReactNode }) {
+function WorldPlace({ className, unanswered, otherwise }: { className?: string; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered: boolean; otherwise: React.ReactNode }) {
   const t = useT();
   const now = useNow(60_000);
   const loc = useAppStore((s) => s.location);
@@ -104,7 +109,7 @@ function useHere(unanswered: boolean) {
  * First on the page: a warning of a level that its country's entry says leads (Germany's red and violet), in the
  * issuer's words. Never "take cover" by a judgment of ours.
  */
-export function WorldLead({ unanswered = false }: { unanswered?: boolean }) {
+function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
   const t = useT();
   const { now, here, sources } = useHere(unanswered);
   // What has begun before what hasn't, else its own order.
@@ -115,30 +120,36 @@ export function WorldLead({ unanswered = false }: { unanswered?: boolean }) {
   const lang = bestLang(Object.keys(lead.names), t)!;
   const text = words?.find((w) => w.lang === lang);
   return (
-    <section aria-label={text?.headline ?? lead.names[lang]} className="border-b border-line px-4 py-4 md:px-6" style={{ borderLeft: `10px solid ${lead.level!.color}` }}>
+    <section aria-label={text?.headline ?? lead.names[lang]} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={{ borderLeft: `10px solid ${lead.level!.color}` }}>
       <p className="font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
-      <h1 lang={lang} dir="auto" className="my-1 text-[1.625rem] leading-[1.15] font-bold tracking-[-0.02em] break-words">
+      <h1 lang={lang} dir="auto" className={cn("font-bold break-words", bar ? "text-base leading-5" : "my-1 text-[1.625rem] leading-[1.15] tracking-[-0.02em]")}>
         {text?.headline ?? lead.names[lang]}
       </h1>
       <p className="font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
       {lead.maybeWithdrawn && <p>{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}
-      {text && (
+      {!bar && text && (
         <div lang={lang} dir="auto" className="mt-1.5 space-y-1.5 text-[0.90625rem] leading-[1.3125rem] break-words whitespace-pre-line">
           <p>{text.description}</p>
           {text.instruction && <p>{text.instruction}</p>}
         </div>
       )}
-      <p className="mt-1.5 text-[0.8125rem] text-ink-2">{issuedOf(lead, source.issuer, source.zone, now, t)}</p>
+      <p className={cn("text-[0.8125rem] text-ink-2", !bar && "mt-1.5")}>{issuedOf(lead, source.issuer, source.zone, now, t)}</p>
     </section>
   );
 }
 
+type NwsNearby = { alert: WeatherAlert; distanceKm: number };
+/** A tornado's or a flash flood's of the NWS's this near that moves here stays before all else. */
+const COMES_KM = 8;
+const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km <= COMES_KM && /^(Tornado|Flash Flood) Warning$/.test(a.event) && warningArrival(a, place, say.now) != null;
+
 /** The one line of the phone's closed sheet: that there is a warning, and which. `otherwise`: with none here, or none known. */
-export function WorldPeek({ unanswered = false, onPress, otherwise }: { unanswered?: boolean; onPress: () => void; otherwise: React.ReactNode }) {
+function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /** The NWS's nearby, that would stand here without one of the country's own. */ also?: NwsNearby; onPress: () => void; otherwise: React.ReactNode }) {
   const t = useT();
+  const unanswered = model.opening.kind === "unknown";
   const { now, here, sources } = useHere(unanswered);
   const top = here[0];
-  if (!top) return otherwise;
+  if (!top || (also && comes(also.alert, also.distanceKm, model))) return otherwise;
   const source = sources.find((s) => s.id === top.source)!;
   const { lang, name, own } = leadsWith(top, source, t);
   const level = levelOf(top, source.issuer, t);
@@ -151,15 +162,58 @@ export function WorldPeek({ unanswered = false, onPress, otherwise }: { unanswer
           {level && ` · ${level}`}
         </span>
         <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>
+        {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("Nearby, from the US weather service: {name}", { name: nameInFull(also.alert, t) })}</span>}
       </span>
       {here.length > 1 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(here.length - 1, "and {n} more", "and {n} more")}</span>}
     </button>
   );
 }
 
-/** Any of the three, for pages that only have this name in their first code (opening/world-part). */
-export function WorldPart({ is, ...props }: { is: "first" | "line" | "place"; className?: string; unanswered?: boolean; onPress?: () => void; otherwise?: React.ReactNode }) {
-  if (is === "first") return <WorldLead unanswered={props.unanswered} />;
-  if (is === "line") return <WorldPeek unanswered={props.unanswered} onPress={props.onPress!} otherwise={props.otherwise} />;
-  return <WorldPlace className={props.className} unanswered={props.unanswered} otherwise={props.otherwise} />;
+/** Whether the country's own stand above what the NWS has nearby: they hold the place, that one doesn't. */
+function useBefore(model: OpeningModel): boolean {
+  const { here } = useHere(model.opening.kind === "unknown");
+  const beside = warningsBeside(model);
+  return here.length > 0 && beside.length > 0 && !beside.some((n) => comes(n.alert, n.km, model));
+}
+
+/** The first on the page: one that leads, and the others too where the NWS has a warning nearby. In a bar over the map there's room for the leading one's name alone. */
+function WorldFirst({ model, bar }: { model: OpeningModel; bar: boolean }) {
+  const t = useT();
+  const before = useBefore(model);
+  const nws = model.opening.warning;
+  if (!nws)
+    return (
+      <>
+        <WorldLead bar={bar} unanswered={false} />
+        {before && !bar && <WorldPlace className="px-4 md:px-6" unanswered={false} otherwise={null} />}
+      </>
+    );
+  // The NWS's shape reaches over the border (Tijuana): whose it is, and the country's own under it.
+  if ((nws.alert.source ?? "nws") !== "nws") return null;
+  return (
+    <>
+      <p className="on-frame border-t border-line px-4 py-2 text-[0.84375rem] leading-[1.125rem] md:px-6">{t("This warning is from the US National Weather Service, for its side of the border. Its area reaches here.")}</p>
+      {!bar && <WorldPlace className="px-4 md:px-6" unanswered={false} otherwise={null} />}
+    </>
+  );
+}
+
+/** The foot of the page, unless they stand above already; or in the place of "we can't check warnings", which is only about the NWS. */
+function WorldFoot({ model, bar, className, otherwise }: { model: OpeningModel; bar: boolean; className?: string; otherwise: React.ReactNode }) {
+  const before = useBefore(model);
+  const unanswered = model.opening.kind === "unknown";
+  if (before && !bar && !unanswered) return null;
+  return (
+    <>
+      {unanswered && <WorldLead bar={bar} unanswered />}
+      <WorldPlace className={unanswered ? "px-4 md:px-6" : className} unanswered={unanswered} otherwise={otherwise} />
+    </>
+  );
+}
+
+/** Any of them, for pages that only have this name in their first code (opening/world-part). */
+export function WorldPart({ is, model, bar = false, className, also, onPress, otherwise }: { is: "first" | "line" | "place"; model: OpeningModel; bar?: boolean; className?: string; also?: NwsNearby; onPress?: () => void; otherwise?: React.ReactNode }) {
+  if (is === "first") return <WorldFirst model={model} bar={bar} />;
+  if (is === "line") return <WorldPeek model={model} also={also} onPress={onPress!} otherwise={otherwise} />;
+  return <WorldFoot model={model} bar={bar} className={className} otherwise={otherwise} />;
 }

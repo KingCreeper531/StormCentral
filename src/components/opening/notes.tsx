@@ -36,13 +36,8 @@ function CheckedDetail({ detail }: { detail: string }) {
   );
 }
 
-/** Abroad that country's own warnings don't depend on whether the NWS answers: they stand in the place of its note. */
-export function UnknownNote(props: Parameters<typeof NwsNote>[0]) {
-  return <WorldPart is="place" unanswered className={cn(PAD, props.className)} otherwise={<NwsNote {...props} />} />;
-}
-
 /** Warnings couldn't be loaded: never looks calm, says how old the last answer is, and where else to look. */
-function NwsNote({ model: m, size = "full", className }: { model: Model; size?: "full" | "bar"; className?: string }) {
+export function UnknownNote({ model: m, size = "full", className }: { model: Model; size?: "full" | "bar"; className?: string }) {
   const t = useT();
   const n = m.opening.notice;
   if (!n) return null;
@@ -222,7 +217,7 @@ export function StormLead({
  * place the National Weather Service doesn't cover. Nothing when a warning or
  * "we can't check warnings" already leads, or a watch is shown.
  */
-export function CheckLine({ model: m, className }: { model: Pick<Model, "opening">; className?: string }) {
+export function CheckLine({ model: m, className, bar }: { model: Model; className?: string; /** What leads is only a bar on this page: the rest of it is here. */ bar?: boolean }) {
   const { noWarnings, notice, kind, official } = m.opening;
   // Said beside the storm that leads (officialNow).
   if (kind === "storm" && (noWarnings || official?.is === "ran")) return null;
@@ -244,5 +239,5 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
     </div>
   );
   // Abroad that country's own warnings take the line's place, as soon as they and their code are here.
-  return !noWarnings && notice?.world ? <WorldPart is="place" className={className} otherwise={lines} /> : lines;
+  return !noWarnings && m.opening.world ? <WorldPart is="place" model={m} bar={bar} className={className} otherwise={lines} /> : lines;
 }

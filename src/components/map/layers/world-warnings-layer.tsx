@@ -5,9 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useLasting } from "@/hooks/use-lasting";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldMap, worldPack } from "@/hooks/use-world-warnings";
+import { nobodyWarns } from "@/lib/abroad-words";
+import { SOURCES } from "@/lib/world/sources";
 import type { PolygonalGeometry } from "@/lib/geo";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
-import { OLD_GERMANY } from "@/hooks/queries";
+import { OLD_GERMANY } from "@/hooks/radar-queries";
 import { useT } from "@/lib/i18n/use-t";
 import { tellsText } from "@/lib/world/words";
 import { WorldWarningItem } from "../../world/warning-item";
@@ -23,6 +25,23 @@ const NONE: ReadonlyMap<string, PolygonalGeometry> = new Map();
 const FROM_ZOOM = 2.5;
 const LATE_MS = 6_000;
 
+const WARNED = SOURCES.filter((s) => s.compared).map((s) => s.within);
+/**
+ * Whether a view has a country in it whose warnings we have, by our own list: a new entry there is all it takes. By points
+ * across the view, a tenth of it apart, that lie in no other country's hands than the US's and Canada's. Those that can't
+ * be told yet (at the border, before the outline is here) are asked again the next minute.
+ */
+export function touchesWarned(v: { west: number; south: number; east: number; north: number }): boolean {
+  for (let i = 0; i <= 10; i++)
+    for (let j = 0; j <= 10; j++) {
+      const lat = v.south + ((v.north - v.south) * i) / 10;
+      // A map can be turned past the date line.
+      const lon = ((((v.west + ((v.east - v.west) * j) / 10 + 180) % 360) + 360) % 360) - 180;
+      if (WARNED.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n) && nobodyWarns({ lat, lon })) return true;
+    }
+  return false;
+}
+
 /** Other countries' official warnings on the map. Nothing is loaded while only the US and Canada are in view. */
 export function WorldWarningsLayer() {
   const t = useT();
@@ -30,17 +49,21 @@ export function WorldWarningsLayer() {
   const client = useQueryClient();
   const now = useNow(60_000);
   const view = useViewFrom(FROM_ZOOM);
-  const abroad = !!view && (view.east > -50 || view.west < -170 || view.south < 23);
+  const abroad = useMemo(() => !!view && now > 0 && touchesWarned(view), [view, now]);
   const { data, dataUpdatedAt, isError } = useWorldMap(abroad);
   const fresh = now - trueTime(dataUpdatedAt) <= TOO_OLD_MS;
-  // Germany's by the old way (hooks/queries) while this one fails, or takes its time.
+  // Germany's by the old way (hooks/radar-queries) while this one fails, or takes its time.
   const germany = data?.sources.find((s) => s.id === "de")?.tells.is;
   const has = fresh && (germany === "whole" || germany === "partial");
   const late = useLasting(abroad && !has, LATE_MS);
   const old = !has && (late || (abroad && isError));
   useEffect(() => {
     client.setQueryData(OLD_GERMANY, old);
-    return () => void client.setQueryData(OLD_GERMANY, false);
+    return () => {
+      client.setQueryData(OLD_GERMANY, false);
+      // The other pages take what lies there for current.
+      client.removeQueries({ queryKey: ["hazards", "dwd"] });
+    };
   }, [client, old]);
   const sources = useMemo(() => {
     if (!data || !view || !fresh) return [];

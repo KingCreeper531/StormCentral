@@ -45,7 +45,7 @@ export const LAYERS_INDEX: readonly LayerEntry[] = [
   { group: "Your layers", label: "Your layers", words: "placefile kml geojson import add own custom file link gis importar agregar propias archivo enlace capa" },
 
   { ...OVER, label: "NWS warnings", words: "polygons watches advisories tornado severe flood alerts polígonos vigilancias avisos alertas inundación" },
-  { ...OVER, label: "Warnings of other countries", words: "world abroad europe germany norway international mundo extranjero europa alemania noruega avisos" },
+  { ...OVER, label: "Warnings of other countries", words: "abroad europe world extranjero europa mundo avisos" },
   { ...OVER, label: "Spotter network warnings (unofficial)", words: "warngen community polygons comunidad observadores avisos", only: "community" },
   { ...OVER, label: "Projected storm tracks", words: "path direction arrival cone moving trayectoria dirección camino" },
   { ...OVER, label: "Lightning (last 15 min)", words: "strikes bolts thunder lightening glm rayos relámpagos truenos" },

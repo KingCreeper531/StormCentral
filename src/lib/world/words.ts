@@ -69,7 +69,7 @@ export function leadsWith(w: Pick<WorldWarning, "danger" | "names">, source: Pic
   return { lang, name, own: !!name && (!!source.ownTitle || w.danger === "other" || (t.lang === "es" && /^es\b/i.test(lang!))) };
 }
 /** Under the issuer's own name: what it's about, without a second word for "warning". */
-export const aboutOf = (w: Pick<WorldWarning, "danger">, issuer: string, t: Translator) => (w.danger === "other" ? t("Official warning of {issuer}", { issuer }) : t("Danger: {what}", { what: t(DANGER[w.danger]) }));
+export const aboutOf = (w: Pick<WorldWarning, "danger">, t: Translator) => (w.danger === "other" ? t(DANGER_WARNING.other) : t("Danger: {what}", { what: t(DANGER[w.danger]) }));
 export const levelOf = (w: Pick<WorldWarning, "level" | "severity">, issuer: string, t: Translator): string | null => {
   const word = w.level ? LEVEL[w.level.word] : SEVERITY[w.severity];
   return word ? t(word, { issuer }) : null;

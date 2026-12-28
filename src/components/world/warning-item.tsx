@@ -44,7 +44,8 @@ export function WorldWarningItem({ warning: w, source, now }: { warning: WorldWa
           </h3>
           {level && <p className="font-medium text-ink">{level}</p>}
           {own ? (
-            <p>{source.ownTitle ? source.issuer : aboutOf(w, source.issuer, t)}</p>
+            // (Whose it is stands with its time.)
+            !source.ownTitle && w.danger !== "other" && <p>{aboutOf(w, t)}</p>
           ) : (
             name && (
               <p lang={nameLang} dir="auto" className="break-words">
