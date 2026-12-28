@@ -1,10 +1,13 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { hazeOf, HORIZON_PITCH, maxPitchAt, horizonSky } from "./horizon";
+import { hazeOf, maxPitchAt, horizonSky } from "./horizon";
+import { HORIZON_PITCH, MAX_PITCH } from "./style";
 
 describe("the horizon", () => {
   it("is only reached close in, without a jump on the way", () => {
-    expect([4, 11, 12, 13, 18].map(maxPitchAt)).toEqual([60, 60, 65, HORIZON_PITCH, HORIZON_PITCH]);
+    expect([4, 11, 12, 13, 18].map(maxPitchAt)).toEqual([MAX_PITCH, MAX_PITCH, (MAX_PITCH + HORIZON_PITCH) / 2, HORIZON_PITCH, HORIZON_PITCH]);
+    // At 60 and below MapLibre loads far tiles as fine as near ones.
+    expect(MAX_PITCH).toBeGreaterThan(60);
   });
   it("has haze over the ground only where that's asked for", () => {
     for (const look of [{ dark: true, satellite: false }, { dark: false, satellite: false }, { dark: true, satellite: true }]) {

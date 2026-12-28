@@ -37,10 +37,13 @@ export function HorizonLayer() {
     };
     map.on("render", drawn);
     map.on("idle", look);
+    // A loop that plays never lets the map go idle, and a jump may have brought its rain into view.
+    map.on("moveend", look);
     if (map.loaded()) look();
     return () => {
       map.off("render", drawn);
       map.off("idle", look);
+      map.off("moveend", look);
     };
   }, [map, basemap]);
 

@@ -2,11 +2,13 @@
 
 import type { Map as MlMap, SkySpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { HORIZON_PITCH, maxPitchAt } from "@/lib/map/horizon";
+import { maxPitchAt } from "@/lib/map/horizon";
+import { fewerFarTiles } from "@/lib/map/far-tiles";
 import { trueBounds } from "@/lib/map/ground-in-view";
 import { skyFor, stands } from "@/lib/map/stands";
-import { MAX_PITCH, START_PITCH, type MapStyle } from "@/lib/map/style";
+import { HORIZON_PITCH, MAX_PITCH, START_PITCH, type MapStyle } from "@/lib/map/style";
 import { untilThere } from "@/lib/until-there";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { later } from "../../ui/later";
 import { mapAlive, useMapContext } from "../map-view";
 
@@ -66,16 +68,19 @@ export function TiltLayer({ style, horizon }: { style: MapStyle; horizon: boolea
   }, [map]);
   // Down to the horizon.
   useEffect(() => {
-    if (!mapAlive(map) || !far) return;
+    if (!mapAlive(map)) return;
+    // A new map is open that far until this is known, for the view it comes back to. A storm in 3D that is just opened takes the view from here.
+    if (!far) return void (!useStorm3d.getState().cell && map.getMaxPitch() === HORIZON_PITCH && map.setMaxPitch(MAX_PITCH));
     map.setMaxPitch(HORIZON_PITCH);
     map.setTransformCameraUpdate(({ zoom, pitch }) => (pitch > maxPitchAt(zoom) ? { pitch: maxPitchAt(zoom) } : {}));
+    const allTiles = fewerFarTiles(map);
     return () => {
       if (!mapAlive(map)) return;
       map.setTransformCameraUpdate(null);
-      // On its way to flat it goes on from where it is. For a storm in 3D it's opened further right after this (radar/storm-3d).
-      if (map.dragRotate.isEnabled()) map.setMaxPitch(MAX_PITCH);
+      allTiles();
     };
-  }, [map, far]);
+    // `horizon` also says that a storm in 3D has gone: 3D terrain may have been switched on meanwhile.
+  }, [map, far, horizon]);
   // Also for a storm in 3D, which is looked at from lower down (radar/storm-3d).
   useEffect(() => (mapAlive(map) ? trueBounds(map) : undefined), [map]);
   // Mountains come to a map that could tilt already, for its buildings, and lies flat far out.

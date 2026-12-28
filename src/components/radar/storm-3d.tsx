@@ -139,7 +139,7 @@ function withoutWarningsOver(map: MlMap) {
 
 /** The way back to the view from before. What comes back with the flat map (its ground, its room beside the cards) can cut a movement short, and nobody could turn the map back then: so it's looked at once more at the end, unless somebody moves it or a storm is open again. */
 function backTo(map: MlMap, before: NonNullable<ReturnType<typeof useStorm3d.getState>["before"]>, ms: number, again = 2) {
-  const to = viewBack(before, map.dragRotate.isEnabled());
+  const to = viewBack(before, map.dragRotate.isEnabled() ? map.getMaxPitch() : 0);
   let taken = false;
   const theirs = (e: { originalEvent?: unknown }) => void (taken ||= !!e.originalEvent);
   map.on("movestart", theirs);

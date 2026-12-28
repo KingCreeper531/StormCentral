@@ -1,11 +1,13 @@
 /** The horizon of the tilted map, and the haze before it. Pure; components/map/layers/horizon-layer.tsx puts it on the map. */
 
-/** The map tilts this far close in: to the horizon. */
-export const HORIZON_PITCH = 70;
+import { HORIZON_PITCH, MAX_PITCH } from "./style";
+
 const [FAR, CLOSE] = [11, 13];
-const LEAST = 60;
-/** Farther out the horizon would be half a country away, and every feed would be asked for all of it: less there, and more bit by bit closer in. */
-export const maxPitchAt = (zoom: number): number => LEAST + (HORIZON_PITCH - LEAST) * Math.min(1, Math.max(0, (zoom - FAR) / (CLOSE - FAR)));
+/**
+ * Farther out the horizon would be half a country away, and every feed would be asked for all of it: less there, and more bit by bit closer in.
+ * Never less than MAX_PITCH: at 60 and below MapLibre takes no coarser tiles far away, and loads three times as many.
+ */
+export const maxPitchAt = (zoom: number): number => MAX_PITCH + (HORIZON_PITCH - MAX_PITCH) * Math.min(1, Math.max(0, (zoom - FAR) / (CLOSE - FAR)));
 
 interface Look {
   dark: boolean;

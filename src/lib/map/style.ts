@@ -204,6 +204,8 @@ export const TERRAIN_SOURCE = {
 export const tilts = (s: Pick<MapStyle, "terrain3d" | "buildings3d">) => s.terrain3d || s.buildings3d;
 /** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area; a little over 60, MapLibre takes coarser tiles far away, up to 60 % fewer. Down to the horizon: ./horizon. */
 export const MAX_PITCH = 60.5;
+/** And that far close in, with a mouse: to the horizon (./horizon). */
+export const HORIZON_PITCH = 70;
 /** The tilt 3D starts at, so turning it on shows something. */
 export const START_PITCH = 50;
 
