@@ -74,3 +74,18 @@ A lost notification is less bad than it sounds, since official warnings are neve
 ## Words
 
 Below the limit the page says what the radar shows: rain or snow on its way, with the time as today, never "storm". The phone stays silent.
+
+# Added before any judging (December 28, 18:25 UTC)
+
+**Two more counts, which decide nothing:**
+
+- **Of the lost real ones, how many places had an official warning or advisory of any kind out** between the look and 30 minutes after the arrival (Iowa State's list for that point: thunderstorm, flood, winter, wind and others). Then nothing is lost for the person.
+- **How often the same storm made more than one notification for one place.** The radars give a storm new names, and each radar its own. Two notifications for one place within 90 minutes are of the same storm if the later one, carried back along its own track to the time of the earlier, lies within 8 km of where that one was then (8 km is what the app itself takes for one storm, `lib/one-each`). In a band of many cells that can also join two neighbors, so it's rather too high.
+
+**Said more exactly:**
+
+- *The line on the page* is the soonest storm on its way at a place that has none over it. Each such place is one case.
+- *A notification that names two storms* is judged by both: real if one of them is.
+- *A storm that several radars list* stays a storm if one of its entries does.
+- *Official reports* are Iowa State's local storm reports of tornadoes, funnel clouds, waterspouts, hail, thunderstorm wind (gust or damage) and lightning.
+- *The airports* within 10 miles of the place. A place without one there can't be judged by them, and stands with the other two.

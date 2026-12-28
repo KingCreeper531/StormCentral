@@ -60,6 +60,34 @@ def iem(F, G):
     print("storms and reports done", flush=True)
 
 
+def airports(F, G, half):
+    """Reports of the airports within 10 miles of the cases' places, for each block's time."""
+    W = json.load(open(f"{F}/way-{half}.json"))
+    S, P = pd.read_csv(f"{G}/airports.csv"), np.array(W["places"])
+    os.makedirs(f"{F}/asos", exist_ok=True)
+    by = {}
+    for b in W["blocks"]:
+        x = by.setdefault(b["day"], dict(t=[], s=set()))
+        x["t"].append(pd.Timestamp(b["t"]))
+        for i in {c["i"] for k in ("told", "lines") for c in b[k]}:
+            d = 111.195 * np.hypot(S.lat - P[i][0], (S.lon - P[i][1]) * np.cos(np.radians(P[i][0])))
+            x["s"] |= set(S.station[d <= 16.1])
+    for d, x in sorted(by.items()):
+        p = f"{F}/asos/{d}.csv.gz"
+        if os.path.exists(p):
+            continue
+        a, z = min(x["t"]) - pd.Timedelta(minutes=80), max(x["t"]) + pd.Timedelta(minutes=BLOCK + AFTER)
+        parts, s = [], sorted(x["s"])
+        for k in range(0, len(s), 300):
+            parts.append(first.ask(f"{IEM}/cgi-bin/request/asos.py?" + "&".join(f"station={q}" for q in s[k:k + 300]) + f"&data=tmpf&data=wxcodes&sts={a:%Y-%m-%dT%H:%M}Z&ets={z:%Y-%m-%dT%H:%M}Z&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=empty&report_type=3&report_type=4").decode())
+            time.sleep(5)
+        head = "station,valid,lon,lat,tmpf,wxcodes\n"
+        with gzip.open(p + ".part", "wt") as f:
+            f.write(head + "".join(q.split("\n", 1)[1] for q in parts if "\n" in q))
+        os.replace(p + ".part", p)
+    print("airports", half, "done", flush=True)
+
+
 def flashes(F, b):
     """All good flashes from 15 minutes before the block to 30 minutes after its latest arrival: lat, lon, minutes from the block's beginning."""
     import h5py
@@ -96,6 +124,8 @@ if __name__ == "__main__":
         days(F, G)
     elif what == "iem":
         iem(F, G)
+    elif what == "airports":
+        airports(F, G, sys.argv[4])
     else:
         os.makedirs(f"{F}/{what}", exist_ok=True)
         B = json.load(open(f"{F}/blocks.json"))
