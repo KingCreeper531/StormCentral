@@ -52,7 +52,7 @@ def where_in_time(hour):
     return int(year), k // T, k % T
 
 
-COUNT = ("shape", "chunks", "dtype", "scale_factor", "add_offset", "fill_value", "_FillValue", "missing_value", "units", "order", "filters", "dimension_separator")
+COUNT = ("shape", "chunks", "dtype", "scale_factor", "add_offset", "missing", "units", "order", "filters", "dimension_separator")
 
 
 def same_files(years):
@@ -63,6 +63,8 @@ def same_files(years):
             d.update(json.loads(get(f"{yr}.zarr/APCP_surface/{f}")))
         assert d["shape"][0] == hours_of(yr), (yr, d["shape"])
         d["shape"] = d["shape"][1:]
+        # The missing value is noted in up to three fields, not the same ones in every year: what counts is the value.
+        d["missing"] = sorted({d[k] for k in ("fill_value", "_FillValue", "missing_value") if d.get(k) is not None})
         return d
     want = of(2021)
     for yr in years:

@@ -1,0 +1,4 @@
+rain files of 2022 built like those of 2021 
+rain files of 2023 built like those of 2021 
+Traceback (most recent call last):
+AssertionError: (2024, {'compressor': ({'checksum': False, 'id': 'zstd', 'level': 9}, {'checksum': False, 'id': 'zstd', 'level': 3}), '_FillValue': (None, -32767), 'fill_value': (-32767, None)})

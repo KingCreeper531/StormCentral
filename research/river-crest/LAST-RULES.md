@@ -27,6 +27,7 @@ Rehearsal, numbers from 2018 to 2020 judged on the 415 floods of 2021: question 
 
 ## What will be done, in this order
 1. `python3 rain.py 2022 2023 2024`: are the rain files built like those of 2021? It stops at another size, block, number type, factor, missing value, unit or number of hours. Any other difference is only printed.
+   - **It stopped at its first run, before any level was opened** (`closed-files-first.txt`): the files of 2024 note the missing value, -32767 as in the other years, in a different field, and they're packed more tightly. The script had compared the fields one by one. Now it compares the value itself, as the rule says. The reading of the rain is unchanged.
 2. `python3 closed.py open-them`: levels of 2022 to 2024 for the 642 gauges and their crests. High-water level and flood stage are those of the open years. It names the gauges that are left out, says how many have no levels, and counts by size the crests that the slip rule and gaps threw out.
 3. `python3 fetch.py closed`: the rain for them, at most 4 downloads at a time. `python3 lags.py closed`.
 4. `python3 count.py closed`: once.
