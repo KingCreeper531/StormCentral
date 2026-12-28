@@ -173,7 +173,7 @@ const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Where Task Manager keeps what somebody switched off.
 const SWITCHED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 /// The Electron app's name for it, so that its entry is ours.
-const ENTRY: &str = "electron.app.StormCentral";
+const ENTRY: &str = APP_ID;
 
 /// The Store's version can't add itself.
 pub fn login_supported() -> bool {

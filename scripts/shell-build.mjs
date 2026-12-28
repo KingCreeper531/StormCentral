@@ -78,8 +78,8 @@ function storePackage(app) {
   writeFileSync(config, readFileSync(config, "utf8").replace(/<packaging>[\s\S]*?<\/packaging>/, ""));
   tool("makepri.exe", "new", "/pr", stage, "/cf", config, "/mn", path.join(stage, "AppxManifest.xml"), "/of", path.join(stage, "resources.pri"), "/o");
   tool("makeappx.exe", "pack", "/o", "/d", stage, "/p", path.join(out, `StormCentral-${version}-store.appx`));
-  rmSync(stage, { recursive: true });
   rmSync(config);
+  rmSync(stage, { recursive: true });
 }
 
 rmSync(out, { recursive: true, force: true });

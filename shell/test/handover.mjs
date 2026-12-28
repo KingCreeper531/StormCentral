@@ -43,7 +43,7 @@ async function page(port) {
 }
 
 console.log("The Electron app of an earlier release");
-check(spawnSync(old, ["/S"]).status === 0 && isElectron(), "it's installed");
+check(spawnSync(old, ["/S"], { stdio: "ignore" }).status === 0 && isElectron(), "it's installed");
 console.log(`  ${mb(dir)} MB on the disk`);
 // Its own updater, with a feed of this computer's in place of GitHub's.
 /** @type {string} */
@@ -138,7 +138,8 @@ console.log(log().trim().split("\n").slice(-14).join("\n").replace(/^/gm, "  | "
 console.log("\nThe update after that, with the app in the tray");
 if (p) { await p.say(`localStorage.setItem("stormcentral:later", "kept")`); p.close(); }
 await wait(7000);
-const r = spawnSync(newer, ["--updated", "/S", "--force-run"], { encoding: "utf8" });
+// Without pipes: the app it starts would hold them, and this would wait for the app to end.
+const r = spawnSync(newer, ["--updated", "/S", "--force-run"], { stdio: "ignore" });
 check(r.status === 0, "it goes in", [r.status, log().split("\n").slice(-6)]);
 p = await page(9444);
 check(p && (await p.say(`localStorage.getItem("stormcentral:later")`)) === "kept" && JSON.parse(await p.say(`localStorage.getItem("stormcentral:v1")`)).state.location.name === place.name, "everything is still there");
@@ -157,14 +158,14 @@ check(createHash("sha256").update(readFileSync(exe)).digest("hex") === before, "
 check(Number(running()) > 0, "and runs");
 
 console.log("\nTaking it off");
-spawnSync(exe, ["--uninstall", "/S"]);
+spawnSync(exe, ["--uninstall", "/S"], { stdio: "ignore" });
 await until(async () => existsSync(dir), (is) => !is, 30);
 check(!existsSync(dir) && !existsSync(`${dir}.previous`), "its folders are gone");
 check(links.every((l) => !existsSync(l)) && !/StormCentral/i.test(reg(RUN)) && !reg(`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${PRODUCT}`), "its shortcuts and entries too");
 check(existsSync(path.join(roaming, "settings.json")), "settings stay for the next time");
 
 console.log("\nOn a PC that never had it");
-check(spawnSync(newer, ["/S"]).status === 0 && existsSync(exe) && links.every(existsSync), "it's installed, with shortcuts");
+check(spawnSync(newer, ["/S"], { stdio: "ignore" }).status === 0 && existsSync(exe) && links.every(existsSync), "it's installed, with shortcuts");
 server.close();
 console.log(failures() ? `\n${failures()} failed` : "\nAll of it works.");
 process.exit(failures() ? 1 : 0);
