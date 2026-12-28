@@ -64,6 +64,30 @@ describe("a real file of each kind", () => {
     expect(read("mg-wind-with-rain-code").warnings[0]!.warning.danger).toBe("other");
   });
 
+  it("Iceland's marks a snowstorm to come as all clear; it's shown all the same", () => {
+    expect(holds(["is-snowstorm-allclear"], "is")).toMatchObject([{ danger: "snow", level: { word: "Yellow" }, begins: "2026-12-29T23:00:00.000Z" }]);
+  });
+
+  it("Finland's, Algeria's and Mexico's: levels, languages, and an end in August that is a mistake", () => {
+    expect(holds(["fi-sea-wind"], "fi")).toMatchObject([{ danger: "wind", level: { word: "Yellow" } }]);
+    expect(holds(["dz-rain"], "dz")).toMatchObject([{ danger: "rain", level: null, severity: "Severe", names: { "fr-FR": "PLUIE", "en-US": "Rain", "ar-AR": "أمطار" } }]);
+    expect(holds(["mx-ends-in-august"], "mx")).toMatchObject([{ ends: null, endUnclear: true }]);
+    expect(JSON.stringify(read("mx-ends-in-august"))).not.toContain("Private Name");
+  });
+
+  it("New Zealand's watch keeps its own name and shade: it's no warning", () => {
+    expect(holds(["nz-watch"], "nz")).toMatchObject([{ names: { "en-US": "Severe Thunderstorm Watch" }, level: { word: "Yellow", color: "#ffeb18" } }]);
+    expect(sourceOf("nz")!.ownTitle).toBe(true);
+  });
+
+  it("only Germany's red and violet lead a page, not its heat's color nor a pre-warning, and no other country's Extreme", () => {
+    const de = (severity: string, rest: [string, string][] = []) => readCap(rest.reduce((x, [a, b]) => x.replaceAll(a, b), file("de-gusts-update").replaceAll("<severity>Moderate", `<severity>${severity}`)), sourceOf("de")!).warnings[0]!.warning;
+    expect(["Minor", "Moderate", "Severe", "Extreme"].map((x) => [de(x).level?.word, !!de(x).leads])).toEqual([["Yellow", false], ["Orange", false], ["Red", true], ["Violet", true]]);
+    expect(de("Severe", [["STURMBÖEN", "EXTREME HITZE"]]).leads).toBeUndefined();
+    expect(de("Severe", [["<urgency>Immediate", "<urgency>Future"]]).leads).toBeUndefined();
+    expect(holds(["ec-extreme-rain"], "ec")[0]!.leads).toBeUndefined();
+  });
+
   it("never passes on a forecaster's name or address", () => {
     expect(JSON.stringify(read("tc-private-name"))).not.toMatch(/Private Name|forecaster@|@/);
   });

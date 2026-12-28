@@ -76,5 +76,6 @@ export const WORLD: Record<string, string> = {
   "The list couldn't be loaded.": "No se pudo cargar la lista.",
   "Floods are warned of by the states, not here.": "De las inundaciones avisan los estados federados, no este servicio.",
   "Floods, landslides and avalanches come from varsom.no, not from here.": "Lo de inundaciones, deslizamientos y avalanchas viene de varsom.no, no de aquí.",
+  "Warnings for the sea aren't in its list.": "Los avisos para el mar no están en su lista.",
   "{n} warnings here": "{n} avisos aquí",
 };

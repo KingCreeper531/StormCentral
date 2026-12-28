@@ -96,6 +96,29 @@ describe("one source", () => {
     expect(asked).not.toContain("https://elsewhere.example/c");
   });
 
+  it("an Atom list: by the link to the file, only what's recent; and one that says there's nothing", async () => {
+    const mx = sourceOf("mx") as WorldSource;
+    const url = (mx.feed as { urls: readonly string[] }).urls[0]!;
+    const entry = (file: string, at: string) => `<entry><id>x</id><updated>${at}</updated><link rel="alternate" type="application/cap+xml" href="${file}"/></entry>`;
+    const [a, old] = ["https://smn.conagua.gob.mx/a.xml", "https://smn.conagua.gob.mx/old.xml"];
+    const { how, asked } = from({ [url]: Buffer.from(`<feed xmlns="http://www.w3.org/2005/Atom">${entry(a, "2026-12-27T22:00:00-06:00")}${entry(old, "2026-10-01T00:00:00Z")}</feed>`), [a]: fixture("mx-ends-in-august") });
+    const got = await gather(mx, newMemory(), NOW, how);
+    expect([got.out.length, got.read.unread, got.read.newestAt]).toEqual([1, 0, Date.parse("2026-12-28T04:00:00Z")]);
+    expect(asked).toEqual([url, a]);
+    const nothing = await gather(mx, newMemory(), NOW, from({ [url]: Buffer.from(`<feed><entry><updated>2026-12-28T20:00:00Z</updated><link href="${url}"/></entry></feed>`) }).how);
+    expect([nothing.out.length, nothing.read.unread]).toEqual([0, 0]);
+  });
+
+  it("a page in a file's place is asked for again, and counted until it's the file", async () => {
+    const web: Record<string, Buffer> = { [LIST]: rss(A), [A]: Buffer.from("<!DOCTYPE html><html></html>") };
+    const memory = newMemory();
+    const { how } = from(web);
+    expect((await gather(no, memory, NOW, how)).read.unread).toBe(1);
+    web[A] = fixture("no-blowing-snow");
+    const again = await gather(no, memory, NOW, how);
+    expect([again.out.length, again.read.unread]).toEqual([1, 0]);
+  });
+
   it("Germany's zip: all in it, and one broken file doesn't take the rest along", async () => {
     const de = sourceOf("de") as WorldSource;
     const url = (de.feed as { url: string }).url;
@@ -109,6 +132,10 @@ describe("which country", () => {
     const at = { DE: [52.52, 13.4], NO: [59.91, 10.75], EC: [-0.18, -78.47], EG: [30.04, 31.24], US: [35.2, -97.4], CA: [45.42, -75.7], JP: [35.68, 139.7], XK: [42.66, 21.16] } as const;
     for (const [code, [lat, lon]] of Object.entries(at)) expect([code, countryAt({ lat, lon })]).toEqual([code, code]);
     expect(countryAt({ lat: 40, lon: -40 })).toBeNull();
+  });
+  it("on both sides of the date line, and not all the way around the globe between them", () => {
+    const at = { IS: [[65.68, -18.1], [66.07, -23.13]], NO: [[69.5, 25]], RU: [[66.5, 178], [66.2, -172], [55.75, 37.6]], FJ: [[-16.6, 179.2], [-16.85, -179.95]], CA: [[69.5, -110]], US: [[66.9, -157]], FI: [[68.9, 27]], NZ: [[-43.95, -176.55]] } as const;
+    for (const [code, places] of Object.entries(at)) for (const [lat, lon] of places) expect([code, lat, countryAt({ lat, lon })]).toEqual([code, lat, code]);
   });
   it("and which are near: at a border both, on a shore its land", () => {
     expect(countriesNear({ lat: 47.56, lon: 7.59 }).sort()).toEqual(["CH", "DE", "FR"]);

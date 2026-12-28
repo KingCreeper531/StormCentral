@@ -6,6 +6,8 @@
 export interface Node {
   tag: string;
   text: string;
+  /** Only of a <link>, as written: where an Atom list says its address. */
+  attrs?: string;
   kids: Node[];
 }
 
@@ -56,7 +58,7 @@ export function readXml(xml: string): Node {
         open.pop();
       } else {
         if (++nodes > NODES_MOST) throw new Error("too many tags");
-        const node: Node = { tag, text: "", kids: [] };
+        const node: Node = { tag, text: "", kids: [], ...(tag === "link" && { attrs: inside.slice(name.length, name.length + 2_000) }) };
         here.kids.push(node);
         if (!inside.endsWith("/")) {
           if (open.length > DEPTH_MOST) throw new Error("too deep");

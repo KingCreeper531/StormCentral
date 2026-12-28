@@ -39,8 +39,11 @@ export function WorldWarningItem({ warning: w, source, now }: { warning: WorldWa
       <div className="flex items-start gap-2.5">
         <span aria-hidden className="mt-1 size-3 shrink-0 rounded-[3px] border border-black/40" style={{ background: w.level?.color ?? NO_LEVEL }} />
         <div className="min-w-0 flex-1 text-[0.875rem] leading-[1.1875rem] text-ink-2">
-          <h3 className="font-semibold break-words text-ink">{[titleOf(w, t), level].filter(Boolean).join(" · ")}</h3>
-          {name && (
+          <h3 className="font-semibold break-words text-ink">
+            {source.ownTitle && name ? <span lang={lang}>{name}</span> : titleOf(w, t)}
+            {level && ` · ${level}`}
+          </h3>
+          {name && !source.ownTitle && (
             <p lang={lang} dir="auto" className="break-words">
               {name}
             </p>

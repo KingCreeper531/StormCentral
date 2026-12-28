@@ -33,8 +33,10 @@ function load(): Row[] {
 /** The country a point is in (ISO 3166-1, two letters), null at sea and where nobody's code stands for it. */
 export function countryAt({ lat, lon }: LatLon): string | null {
   rows ??= load();
-  const [x, y] = [lon * 1000, lat * 1000];
+  const y = lat * 1000;
   for (const { code, box, rings } of rows) {
+    // An outline over the date line goes on past 180, or before -180.
+    const x = lon * 1000 + (lon * 1000 < box[0] ? 360_000 : lon * 1000 > box[2] ? -360_000 : 0);
     if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
     let inside = false;
     for (const r of rings)

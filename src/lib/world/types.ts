@@ -36,6 +36,8 @@ export interface WorldWarning {
   danger: Danger;
   /** Null when the issuer gives none that we know: then no color of ours takes its place. */
   level: Level | null;
+  /** It stands first on a place's page (`leadsFrom` in ./sources). */
+  leads?: true;
   severity: Severity;
   urgency: Urgency;
   certainty: Certainty;

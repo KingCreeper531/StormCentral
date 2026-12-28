@@ -47,18 +47,29 @@ function thin(ring) {
   return out.length >= 4 ? out : ring;
 }
 
+/** Russia's and Fiji's outlines go over the date line: on past 180 instead of back around the globe, where they'd hold half of Iceland. */
+function unbroken(ring) {
+  let turn = 0;
+  return ring.map(([lon, lat], i) => {
+    const step = i ? lon - ring[i - 1][0] : 0;
+    if (Math.abs(step) > 180) turn -= Math.sign(step) * 360;
+    return [lon + turn, lat];
+  });
+}
+
 const out = {};
 let corners = 0;
 for (const f of feature(world, world.objects.countries).features) {
   const code = BY_NAME[f.properties.name] ?? (f.id && iso.whereNumeric(String(f.id))?.alpha2);
-  if (!code) continue;
+  // Antarctica lies around the pole: no ring on a map is that, and nobody warns there.
+  if (!code || code === "AQ") continue;
   const polygons = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
   for (const p of polygons)
     (out[code] ??= []).push(
       p.map((ring) => {
         const steps = [];
         let [x, y] = [0, 0];
-        for (const [lon, lat] of thin(ring)) {
+        for (const [lon, lat] of thin(unbroken(ring))) {
           const [a, b] = [Math.round(lon * SCALE), Math.round(lat * SCALE)];
           steps.push(a - x, b - y);
           [x, y] = [a, b];

@@ -7,6 +7,7 @@ import { useQuiet } from "@/hooks/use-soon";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { AlertRow, ApproachingRow, OtherAlerts } from "./alert-rows";
+import { WorldPart } from "./world-part";
 import { CheckLine, StormLead, UnknownNote } from "./notes";
 import { PAD } from "./parts";
 import type { Mapped } from "./rotation-key";
@@ -60,6 +61,8 @@ export function OpeningLead({
   return (
     <>
       <WarningsAge model={m} />
+      {/* Abroad a red or violet warning of the country's own stands first, whether the NWS answers or not. */}
+      {(o.notice?.world || o.kind === "unknown") && <WorldPart is="first" unanswered={o.kind === "unknown"} />}
       {o.warning ? (
         <WarningSlab warning={o.warning} place={m.place} size={as} stale={o.stale} onRetry={m.retry} retrying={m.retrying} more={more} {...press} />
       ) : o.kind === "unknown" ? (

@@ -94,12 +94,12 @@ const langOf = (info: Node, source: WorldSource) => {
   return source.lang ?? (/^[a-z]{2,3}(-[\w-]{1,20})?$/i.test(said) ? said : "und");
 };
 
-function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, place: string): Message["warnings"][number] | null {
+function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSource, place: string): Message["warnings"][number] | null {
   const info = group[0]!;
   const asks = kids(info, "responseType").map((r) => r.text.trim()) as ResponseType[];
   const urgency = one<Urgency>(textOf(info, "urgency"), ["Immediate", "Expected", "Future", "Past"], "Unknown");
   // Both say that it's over.
-  if (asks.includes("AllClear") || urgency === "Past") return null;
+  if ((asks.includes("AllClear") && !(source.clearsFalsely && type === "Alert")) || urgency === "Past") return null;
   const [begins, end] = [timeOf(textOf(info, "onset")) ?? timeOf(textOf(info, "effective")), timeOf(textOf(info, "expires"))];
   const endUnclear = textOf(info, "expires") !== "" && (end == null || end <= sent || (begins != null && end <= begins));
   const ends = endUnclear ? null : end;
@@ -123,14 +123,17 @@ function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, pl
     instruction: plain(textOf(g, "instruction"), WORDS_MOST) || null,
   }));
   const codes = [...kids(info, "eventCode"), ...kids(info, "parameter")].map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
+  const severity = one<Severity>(textOf(info, "severity"), ["Extreme", "Severe", "Moderate", "Minor"], "Unknown");
+  const level = source.level(codes, { severity, urgency, event: words[0]!.event });
   const web = textOf(info, "web");
   const where = [...new Set(areas.map((a) => plain(textOf(a, "areaDesc"), NAME_MOST)))].filter((w) => w && !source.emptyNames?.test(w));
   const warning: WorldWarning = {
     id: `${source.id}:${id}${place}`,
     source: source.id,
     danger: dangerOf(codes, words[0]!.event),
-    level: source.level(codes),
-    severity: one<Severity>(textOf(info, "severity"), ["Extreme", "Severe", "Moderate", "Minor"], "Unknown"),
+    level,
+    ...(source.leadsFrom && level && level.step >= source.leadsFrom && { leads: true as const }),
+    severity,
     urgency,
     certainty: one<Certainty>(textOf(info, "certainty"), ["Observed", "Likely", "Possible", "Unlikely"], "Unknown"),
     asks: asks.filter((a) => ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess"].includes(a)),
@@ -141,7 +144,7 @@ function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, pl
     ...(above >= 50 && { above }),
     where: where.slice(0, 200),
     area: geometry && { by: "drawn", geometry, ...(lacking && { lacking }) },
-    names: Object.fromEntries(words.map((w) => [w.lang, w.event])),
+    names: Object.fromEntries(words.map((w) => [w.lang, (source.ownTitle && w.headline) || w.event])),
     // Only a plain address of the web: never "javascript:".
     url: /^https?:\/\/[^\s"'<>]{1,500}$/i.test(web) ? web : null,
   };

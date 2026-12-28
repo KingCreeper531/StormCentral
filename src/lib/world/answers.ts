@@ -12,6 +12,8 @@ export interface WorldSourceNow {
   credit: string;
   license: { name: string; url: string | null };
   leavesOut?: string;
+  /** The names it gives are the titles; none of ours goes over them. */
+  ownTitle?: true;
   tells: CountryTells;
   /** How many are in effect or announced. */
   count: number;

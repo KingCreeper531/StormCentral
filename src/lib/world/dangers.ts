@@ -15,6 +15,8 @@ const TERMS: Record<string, Danger> = {
 };
 /** What Norway calls those that its awareness type puts under another roof: icing on ships isn't a coast's danger, nor is blowing snow rain. */
 const NORWAY: Record<string, Danger> = { blowingSnow: "snow", snow: "snow", icing: "ice", ice: "ice", gale: "wind", wind: "wind", rain: "rain", rainFlood: "flood", stormSurge: "coast", lightning: "thunderstorm", forestFire: "fire", polarLow: "wind" };
+/** Finland's event codes, Iceland's types, Algeria's and New Zealand's fixed names: each only as its real files write it. */
+const NAMED: Record<string, Danger> = { seaWind: "wind", "Snow storm": "snow", PLUIE: "rain", thunderstorm: "thunderstorm" };
 const GERMANY: readonly [RegExp, Danger][] = [
   [/GEWITTER/, "thunderstorm"], [/SCHNEE/, "snow"], [/REGEN/, "rain"], [/GLÄTTE|GLATTEIS/, "ice"], [/FROST/, "cold"], [/NEBEL/, "fog"], [/HITZE|WÄRMEBELASTUNG/, "heat"], [/BÖEN|WIND|STURM|ORKAN/, "wind"],
 ];
@@ -26,6 +28,8 @@ export function dangerOf(codes: readonly (readonly [name: string, value: string]
   const awareness = AWARENESS[/^\s*(\d{1,2})\s*;/.exec(get("awareness_type") ?? "")?.[1] ?? ""];
   if (awareness) return awareness;
   if (get("PROFILE_VERSION") && get("II")) return GERMANY.find(([re]) => re.test(event.toUpperCase()))?.[1] ?? "other";
+  const named = NAMED[codes.find(([n, v]) => (n === "alertType" || n.startsWith("profile:cap:https://alerts.fmi.fi/")) && NAMED[v])?.[1] ?? event];
+  if (named) return named;
   const term = codes.find(([n]) => /^OET:/.test(n))?.[1];
   const known = TERMS[term ?? ""];
   if (!known) return "other";

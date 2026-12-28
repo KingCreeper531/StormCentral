@@ -1,6 +1,6 @@
 # Official warnings of every country
 
-Shown: Germany, Norway, Ecuador, Costa Rica and Botswana. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini and Cameroon. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
+Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile and New Zealand. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini and Cameroon. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
 
 ## Apart from the US and Canada
 
@@ -44,7 +44,7 @@ The danger, the level, how sure, how soon and what to do come from codes, in our
 
 ## Levels
 
-Each country's own color and word. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
+Each country's own color and word. Only where its entry has a rule (`leadsFrom`: Germany's red and violet) does a warning stand first on a place's page, in the issuer's words. New Zealand's keep their own headline as the title (`ownTitle`), for it sends watches too. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
 
 ## Notifications
 
@@ -63,5 +63,9 @@ None. The settings say so for each saved place abroad. A country gets them after
 **Norway, the same evening**, with MET Norway's own JSON list, not with its page (this wasn't reachable): 39 of 39 by id, level, beginning and end, the 40th was cancelled. On a grid over the whole area 1,490 points in both, 2 only there.
 
 **Ecuador, Costa Rica and Botswana, Dec 28, 2026, 20:56 UTC**, with the WMO's Severe Weather Information Centre, not with the services' own pages: 7 of 7, 1 of 1 and 2 of 2, with the same ends. Areas and levels weren't compared (they send no level). The 12 others had none out in either, which proves nothing yet: they stay hidden until one has.
+
+**Mexico, Chile, Algeria, New Zealand, Iceland and Finland, Dec 28, 2026, 21:05 to 21:10 UTC**, with the same: Mexico 1 of 1, Chile 8 of 8, Algeria 23 of 23, New Zealand 1 of 1, Iceland 1 of 1, Finland 4 of 4, by id. Mexico's second one, with an end in August that is a mistake, and two of Finland's six for the sea aren't in the WMO's list; they are in the service's own.
+
+After a change to `src/lib/world` or `gather.ts` the reader has to be built anew: `node scripts/build-world-worker.mjs` (`npm ci` does it, `next build` doesn't).
 
 `research/world-warnings/look.ts` prints what the app would show of a country, for the next comparison.

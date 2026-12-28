@@ -1,7 +1,6 @@
 "use client";
 
 import { Clock, Globe, Info, RefreshCw, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
-import { useKeptPart } from "@/hooks/use-kept-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -14,6 +13,7 @@ import { useAppStore } from "@/store/app-store";
 import { StormMarkIcon } from "../map/layers/mark-icons";
 import { ArrowWords, COVER, fitWords, PAD, PlainHeading, slabButton } from "./parts";
 import { RotationKey, type Mapped } from "./rotation-key";
+import { WorldPart } from "./world-part";
 import { openWarningText } from "./sheet-store";
 
 type Model = OpeningModel;
@@ -36,15 +36,9 @@ function CheckedDetail({ detail }: { detail: string }) {
   );
 }
 
-const worldPlace = () => import("../world/world-place").then((m) => m.WorldPlace);
-function WorldPlace(props: { className?: string; unanswered?: boolean; otherwise: React.ReactNode }) {
-  const { Part } = useKeptPart(worldPlace, true, true);
-  return Part ? <Part {...props} /> : props.otherwise;
-}
-
 /** Abroad that country's own warnings don't depend on whether the NWS answers: they stand in the place of its note. */
 export function UnknownNote(props: Parameters<typeof NwsNote>[0]) {
-  return <WorldPlace unanswered className={cn(PAD, props.className)} otherwise={<NwsNote {...props} />} />;
+  return <WorldPart is="place" unanswered className={cn(PAD, props.className)} otherwise={<NwsNote {...props} />} />;
 }
 
 /** Warnings couldn't be loaded: never looks calm, says how old the last answer is, and where else to look. */
@@ -250,5 +244,5 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
     </div>
   );
   // Abroad that country's own warnings take the line's place, as soon as they and their code are here.
-  return !noWarnings && notice?.world ? <WorldPlace className={className} otherwise={lines} /> : lines;
+  return !noWarnings && notice?.world ? <WorldPart is="place" className={className} otherwise={lines} /> : lines;
 }

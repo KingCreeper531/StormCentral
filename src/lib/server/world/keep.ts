@@ -36,11 +36,13 @@ interface State {
   helper: ReturnType<typeof keptHelper>;
   busy: boolean;
   timer?: ReturnType<typeof setTimeout>;
+  /** Whose place somebody waits for. */
+  first: Set<string>;
   told: Set<string>;
 }
 /** One for the process: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralWorld?: State };
-const s: State = (g.__stormcentralWorld ??= { known: new Map(), packs: new Map(), due: new Map(), wantedAt: 0, helper: keptHelper(FILE, ROOM, PATIENCE_MS), busy: false, told: new Set() });
+const s: State = (g.__stormcentralWorld ??= { known: new Map(), packs: new Map(), due: new Map(), wantedAt: 0, helper: keptHelper(FILE, ROOM, PATIENCE_MS), busy: false, first: new Set(), told: new Set() });
 
 /** Those that are shown: compared with the issuer's own page. */
 export const shown = (): readonly WorldSource[] => SOURCES.filter((x) => x.compared);
@@ -54,9 +56,10 @@ function tell(what: string) {
   console.error(`[world] ${what}`);
 }
 
-/** Somebody looks. */
-export function want(): void {
+/** Somebody looks; at a place, `ids` are its sources: they're asked before the others when nothing is known of them. */
+export function want(ids: readonly string[] = []): void {
   s.wantedAt = Date.now();
+  for (const id of ids) if (!s.known.has(id)) s.first.add(id);
   if (!s.timer && !s.busy && kept()) next();
 }
 
@@ -70,7 +73,7 @@ function next(): void {
     s.helper.stop();
     return;
   }
-  const first = shown().map((x) => ({ x, at: s.due.get(x.id)?.at ?? 0 })).sort((a, b) => a.at - b.at)[0];
+  const first = shown().map((x) => ({ x, at: s.due.get(x.id)?.at ?? 0 })).sort((a, b) => Number(b.at <= now && s.first.has(b.x.id)) - Number(a.at <= now && s.first.has(a.x.id)) || a.at - b.at)[0];
   if (!first) return;
   // Never two within a second, so that the first look at all of them isn't one burst either.
   const wait = first.at > now ? first.at - now : 0;
@@ -83,6 +86,7 @@ function next(): void {
 }
 
 async function one(source: WorldSource): Promise<void> {
+  s.first.delete(source.id);
   s.busy = true;
   const got = await s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow() }).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
   s.busy = false;

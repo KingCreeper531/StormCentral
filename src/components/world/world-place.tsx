@@ -2,14 +2,15 @@
 
 import { Globe, TriangleAlert } from "lucide-react";
 import { useNow } from "@/hooks/use-now";
-import { TOO_OLD_MS, useWorldPlace } from "@/hooks/use-world-warnings";
+import { TOO_OLD_MS, useWorldPlace, useWorldWords } from "@/hooks/use-world-warnings";
 
 import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { tellsText } from "@/lib/world/words";
+import { bestLang, issuedOf, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
 import { useAppStore } from "@/store/app-store";
+import { NO_LEVEL } from "../map/layers/world-warnings-style";
 import { SourceCredit, WorldWarningItem } from "./warning-item";
 
 /**
@@ -70,4 +71,76 @@ export function WorldPlace({ className, unanswered = false, otherwise }: { class
       </div>
     </section>
   );
+}
+
+/** What holds at the place now or soon, as long as our server still says so. */
+function useHere(unanswered: boolean) {
+  const now = useNow(60_000);
+  const loc = useAppStore((s) => s.location);
+  const { data, dataUpdatedAt } = useWorldPlace(loc, !unanswered || nobodyWarns(loc));
+  const fresh = data && now - trueTime(dataUpdatedAt) <= TOO_OLD_MS ? data : undefined;
+  return { now, here: (fresh?.warnings ?? []).filter((w) => !w.near && (!w.ends || !isPast(Date.parse(w.ends), now))), sources: fresh?.sources ?? [] };
+}
+
+/**
+ * First on the page: a warning of a level that its country's entry says leads (Germany's red and violet), in the
+ * issuer's words. Never "take cover" by a judgment of ours.
+ */
+export function WorldLead({ unanswered = false }: { unanswered?: boolean }) {
+  const t = useT();
+  const { now, here, sources } = useHere(unanswered);
+  // What has begun before what hasn't, else its own order.
+  const lead = here.filter((w) => w.leads).sort((a, b) => Number(Date.parse(a.begins ?? "") > now) - Number(Date.parse(b.begins ?? "") > now))[0];
+  const words = useWorldWords(lead?.id ?? null).data?.words;
+  if (!lead) return null;
+  const source = sources.find((s) => s.id === lead.source)!;
+  const lang = bestLang(Object.keys(lead.names), t)!;
+  const text = words?.find((w) => w.lang === lang);
+  return (
+    <section aria-label={text?.headline ?? lead.names[lang]} className="border-b border-line px-4 py-4 md:px-6" style={{ borderLeft: `10px solid ${lead.level!.color}` }}>
+      <p className="font-semibold">{[titleOf(lead, t), levelOf(lead, t)].filter(Boolean).join(" · ")}</p>
+      <h1 lang={lang} dir="auto" className="my-1 text-[1.625rem] leading-[1.15] font-bold tracking-[-0.02em] break-words">
+        {text?.headline ?? lead.names[lang]}
+      </h1>
+      <p className="font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
+      {lead.maybeWithdrawn && <p>{t("It may have been withdrawn. Check with {issuer}.", { issuer: source.issuer })}</p>}
+      {text && (
+        <div lang={lang} dir="auto" className="mt-1.5 space-y-1.5 text-[0.90625rem] leading-[1.3125rem] break-words whitespace-pre-line">
+          <p>{text.description}</p>
+          {text.instruction && <p>{text.instruction}</p>}
+        </div>
+      )}
+      <p className="mt-1.5 text-[0.8125rem] text-ink-2">{issuedOf(lead, source.issuer, source.zone, now, t)}</p>
+    </section>
+  );
+}
+
+/** The one line of the phone's closed sheet: that there is a warning, and which. `otherwise`: with none here, or none known. */
+export function WorldPeek({ unanswered = false, onPress, otherwise }: { unanswered?: boolean; onPress: () => void; otherwise: React.ReactNode }) {
+  const t = useT();
+  const { now, here, sources } = useHere(unanswered);
+  const top = here[0];
+  if (!top) return otherwise;
+  const source = sources.find((s) => s.id === top.source)!;
+  const lang = bestLang(Object.keys(top.names), t);
+  return (
+    <button type="button" onClick={onPress} className="flex min-h-14 min-w-0 flex-1 items-center gap-x-2.5 pl-4 text-left">
+      <span aria-hidden className="mt-4 size-3 shrink-0 self-start rounded-[3px] border border-black/40" style={{ background: top.level?.color ?? NO_LEVEL }} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">
+          {source.ownTitle && lang ? <span lang={lang}>{top.names[lang]}</span> : titleOf(top, t)}
+          {levelOf(top, t) && ` · ${levelOf(top, t)}`}
+        </span>
+        <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>
+      </span>
+      {here.length > 1 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(here.length - 1, "and {n} more", "and {n} more")}</span>}
+    </button>
+  );
+}
+
+/** Any of the three, for pages that only have this name in their first code (opening/world-part). */
+export function WorldPart({ is, ...props }: { is: "first" | "line" | "place"; className?: string; unanswered?: boolean; onPress?: () => void; otherwise?: React.ReactNode }) {
+  if (is === "first") return <WorldLead unanswered={props.unanswered} />;
+  if (is === "line") return <WorldPeek unanswered={props.unanswered} onPress={props.onPress!} otherwise={props.otherwise} />;
+  return <WorldPlace className={props.className} unanswered={props.unanswered} otherwise={props.otherwise} />;
 }

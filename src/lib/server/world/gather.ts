@@ -6,7 +6,7 @@ import { CAP_MOST, readCap, type Message } from "../../world/cap";
 import { inEffect, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
 import type { CountryRead } from "../../world/types";
-import { kids, readXml, textOf } from "../../world/xml";
+import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
 import { unzip } from "./zip";
 
 export interface Got {
@@ -17,10 +17,12 @@ export interface Got {
 export interface Memory {
   /** By address. Null for one that can't be read, */
   files: Map<string, Message | null>;
+  /** how often one was no warning file, */
+  tries: Map<string, number>;
   /** and of a list: what it said, and when it was changed. */
   lists: Map<string, { body: Buffer; tag: string | null }>;
 }
-export const newMemory = (): Memory => ({ files: new Map(), lists: new Map() });
+export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map() });
 
 const LIST_MOST = 3_000_000;
 const ZIP_MOST = 12_000_000;
@@ -28,6 +30,7 @@ const UNZIPPED_MOST = 60_000_000;
 /** Newest first: what's older than the last so many files of a list has ended in every real one. */
 const FILES_MOST = 150;
 const AT_ONCE = 3;
+const TRIES = 4;
 const PATIENCE_MS = 20_000;
 /** A plain name and where the app is told of. Norway's service asks for that much, and nobody's address is in it. */
 export const NAME = "StormCentral (github.com/KingCreeper531/StormCentral)";
@@ -51,6 +54,16 @@ export const ask: Ask = async (url, most, since) => {
   return { body: Buffer.concat(parts), tag: res.headers.get("last-modified") };
 };
 
+/** In a list that keeps what's over (Mexico's has 500), what was sent before this has long ended. Longest so far: five days. */
+const OLD_MS = 14 * 86_400_000;
+/** RSS says it one way, Atom another. NaN without a time: then it's read. */
+const dateOf = (item: Node) => Date.parse(textOf(item, "pubDate") || textOf(item, "updated") || textOf(item, "published"));
+function linkOf(item: Node): string {
+  const links = kids(item, "link");
+  const href = (n: Node | undefined) => unescape(/\shref\s*=\s*["']([^"']{1,1000})["']/.exec(n?.attrs ?? "")?.[1] ?? "");
+  return links[0]?.text.trim() || href(links.find((l) => /cap\+xml/.test(l.attrs ?? "")) ?? links[0]);
+}
+
 const text = (b: Buffer) => new TextDecoder("utf-8").decode(b);
 
 /** Throws when the source's list can't be had whole: what was known before then stays, with its age. */
@@ -65,6 +78,7 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
   const messages: Message[] = [];
   let unread = 0;
   let madeAt: number | null = null;
+  let newest = 0;
   const take = (file: Buffer): Message | null => {
     try {
       return readCap(text(file), source);
@@ -86,27 +100,38 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
     const named = new Set<string>();
     for (const url of source.feed.urls) {
       const list = readXml(text(await get(url, LIST_MOST)));
-      const channel = kids(list, "channel")[0];
+      const channel = list.tag === "rss" ? kids(list, "channel")[0] : list.tag === "feed" ? list : undefined;
       // An error page that is well-formed isn't an empty list.
-      if (list.tag !== "rss" || !channel) throw new Error("not a list");
-      const items = kids(channel, "item");
-      if (source.lists === "in-effect" && items.length > FILES_MOST) unread += items.length - FILES_MOST;
+      if (!channel) throw new Error("not a list");
+      const all = [...kids(channel, "item"), ...kids(channel, "entry")];
+      for (const item of all) newest = Math.max(newest, dateOf(item) || 0);
+      const items = source.lists === "in-effect" ? all : all.filter((item) => !(now - dateOf(item) > OLD_MS));
+      // Of those that are left out nobody knows what they say.
+      unread += Math.max(0, items.length - FILES_MOST);
       for (const item of items.slice(0, FILES_MOST)) {
-        const link = textOf(item, "link");
+        const link = linkOf(item);
+        // Jamaica's says so by an entry that is the list itself.
+        if (link === url) continue;
         // Nowhere but where the list itself is.
         if (URL.canParse(link) && new URL(link).origin === new URL(url).origin) named.add(link);
         else unread++;
       }
     }
-    for (const url of memory.files.keys()) if (!named.has(url)) memory.files.delete(url);
+    for (const known of [memory.files, memory.tries]) for (const url of known.keys()) if (!named.has(url)) known.delete(url);
     const todo = [...named].filter((url) => !memory.files.has(url));
     let failed = 0;
     const next = async () => {
       for (let url = todo.shift(); url; url = todo.shift()) {
         const got = await how(url, CAP_MOST, null).catch(() => null);
-        if (got && got !== "same") memory.files.set(url, take(got.body));
+        const m = got && got !== "same" ? take(got.body) : undefined;
+        // Mexico's server gives a page of its own instead of the file now and then: only one that stays so counts as broken for good.
+        const tries = (memory.tries.get(url) ?? 0) + 1;
+        if (m || (m === null && tries >= TRIES)) memory.files.set(url, m);
         // Not had this time: asked for again the next time, and missing until then.
-        else failed++;
+        else {
+          failed++;
+          if (m === null) memory.tries.set(url, tries);
+        }
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
@@ -118,5 +143,5 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
     unread += failed;
   }
   const { out, undrawn } = inEffect(messages, source, now);
-  return { read: { readAt: now, madeAt, unread, undrawn, newestAt: messages.length ? Math.max(...messages.map((m) => m.sent)) : null }, out };
+  return { read: { readAt: now, madeAt, unread, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null }, out };
 }
