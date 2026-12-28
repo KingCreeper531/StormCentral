@@ -4,7 +4,7 @@ import { contrast } from "../map-mark-colors";
 import { blend, apart, EYES, rgb, type Eyes } from "../radar/eyes.fixture";
 import { NOAA_COLORS, NOAA_FROM } from "../radar/picture-colors";
 import { FAMILIES } from "../radar/products";
-import { between, lightsOf, NIGHT, NIGHT_LAND, NIGHT_LIGHT, NightLand, outside } from "./night-land";
+import { anyNear, between, clearOf, lightsOf, NIGHT, NIGHT_LAND, NIGHT_LIGHT, NightLand } from "./night-land";
 import { UNDER_ALL } from "../radar/joined-basics";
 import { SLOTS } from "./dress";
 import { DARK_LAND, DARK_WATER } from "./style";
@@ -40,12 +40,25 @@ describe("the dark map's night", () => {
     expect([x, y]).toEqual([0.5, 0.5]);
   });
 
-  it("has no light inside a warning", () => {
-    const town = (lon: number, lat: number) => ({ lon, lat, people: 5000 });
-    const square = (w: number, s: number) => [[[w, s], [w + 1, s], [w + 1, s + 1], [w, s + 1], [w, s]]];
-    const towns = [town(-97.5, 35.5), town(-95.5, 35.5), town(-90, 40)];
-    expect(outside(towns, [{ type: "Polygon", coordinates: square(-98, 35) }, { type: "MultiPolygon", coordinates: [square(-80, 30), square(-96, 35)] }])).toEqual([towns[2]]);
-    expect(outside(towns, [])).toEqual(towns);
+  it("has no light that touches a report's square: many are half see-through, and would look lit", () => {
+    const town = (lon: number, people = 20_000) => ({ lon, lat: 38, people });
+    const towns = [town(-90), town(-89.8), town(-85)];
+    const report = { lon: -90, lat: 38 };
+    expect(clearOf(towns, [report], 5)).toEqual([towns[2]]);
+    // From nearer by the one beside it is clear of it.
+    expect(clearOf(towns, [report], 7.5)).toEqual([towns[1], towns[2]]);
+    // A larger town's light reaches farther.
+    expect(clearOf([town(-89.8, 3_000_000)], [report], 7)).toEqual([]);
+    expect(clearOf(towns, [], 5)).toEqual(towns);
+  });
+
+  it("looks for warnings only where one is in view or could come into it with a move", () => {
+    const square = (w: number, s: number) => ({ type: "Polygon" as const, coordinates: [[[w, s], [w + 1, s], [w + 1, s + 1], [w, s + 1], [w, s]]] });
+    const view = { west: -100, south: 35, east: -96, north: 39 };
+    expect(anyNear([square(-98, 36)], view)).toBe(true);
+    expect(anyNear([square(-94, 36)], view)).toBe(true);
+    expect(anyNear([square(-80, 36), { type: "MultiPolygon", coordinates: [square(-120, 36).coordinates] }], view)).toBe(false);
+    expect(anyNear([], view)).toBe(false);
   });
 
   it("fades between two zooms", () => {

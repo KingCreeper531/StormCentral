@@ -12,21 +12,22 @@
  * could do that by itself: one that takes less than a tenth from the faintest colors can't be told from black.
  */
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from "maplibre-gl";
-import { geometryContains, type PolygonalGeometry } from "../geo";
+import type { BBox, LatLon, PolygonalGeometry } from "../geo";
 import { compiled, free, FULL, sized, type Copy, type Program } from "../living/gl";
 import { UNDER_ALL } from "../radar/joined-basics";
 import { DARK_LAND } from "./style";
 
 export const NIGHT_LAND = "#0d182b";
 export const NIGHT = { rain: "night-rain", clear: "night-clear", land: "night-land" } as const;
-/** Full until the first zoom, black from the second: close in, streets and houses lie on black as ever. */
-export const LAND_FADE = [9, 11] as const;
+/** Full until the first zoom, black from the second, where the lights end too: nobody who looks at a storm from near by pays for this. */
+export const LAND_FADE = [7, 8] as const;
 /** The lights come, are there, are still there, are gone. */
 export const LIGHTS_FADE = [4.4, 5, 7.2, 8] as const;
 /** Warm like lamps, and so dim that no place is as bright as the dot in its middle or passes for rain (night-land.test). */
 export const NIGHT_LIGHT = { color: "#ffc98c", most: 0.42 } as const;
 /** Tilted this far the land gets black again, long before the horizon comes in. */
 const TILT = [30, 50] as const;
+const COME_MS = 900;
 /** So far around an echo it stays black, in points of the screen. */
 const RIM = 2.5;
 
@@ -47,13 +48,13 @@ void main() {
 ${AROUND.map(([x, y]) => `  there = max(there, texture(u_drawn, at + u_rim * vec2(${x.toFixed(1)}, ${y.toFixed(1)})).a);`).join("\n")}
   color = vec4(there);
 }`;
-/** The warnings into the rain's picture. From afar an advisory's line is so thin and faint that it hardly covers anything, so it counts for more; the wash over an area, at most 0.1, for nothing. */
+/** The warnings into the rain's picture. From afar an advisory's line hardly covers anything, and the wash over an area a tenth: both count in full, so neither blue nor light gets into an area or changes its color. */
 const LINES = `#version 300 es
 precision mediump float;
 uniform sampler2D u_drawn;
 out vec4 color;
 void main() {
-  color = vec4((texture(u_drawn, gl_FragCoord.xy / vec2(textureSize(u_drawn, 0))).a - 0.12) * 5.0);
+  color = vec4((texture(u_drawn, gl_FragCoord.xy / vec2(textureSize(u_drawn, 0))).a - 0.02) * 10.0);
 }`;
 const LAND = `#version 300 es
 precision mediump float;
@@ -106,19 +107,39 @@ function boxOf(g: PolygonalGeometry): Box {
   }
   return box;
 }
-/** The towns outside of every one of these areas: in a warning's no light burns. */
-export const outside = (towns: readonly Town[], areas: readonly PolygonalGeometry[]): Town[] =>
-  towns.filter(({ lon, lat }) => !areas.some((g) => {
+/** Whether any of these areas is in the view, or as far away as the view is wide: a move gets no farther before it's asked again. */
+export function anyNear(areas: readonly PolygonalGeometry[], { west, south, east, north }: BBox): boolean {
+  const [x, y] = [east - west, north - south];
+  return areas.some((g) => {
     const [w, s, e, n] = boxOf(g);
-    return lon >= w && lon <= e && lat >= s && lat <= n && geometryContains(g, { lat, lon });
-  }));
+    return e >= west - x && w <= east + x && n >= south - y && s <= north + y;
+  });
+}
+
+const WORLD = 512;
+const across = (lon: number) => (lon + 180) / 360;
+const down = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
+/** How wide a town's light is at zoom 6, in points, and how that grows. */
+const widthOf = (people: number) => 8 + 13 * (Math.log10(Math.max(500, people)) - 2.7);
+const growth = (zoom: number) => 2 ** ((zoom - 6) * 0.75);
+/** Half of a report's square and a little. */
+const SIGN = 9;
+/** The towns whose light touches none of these signs at this zoom: many are half see-through, and would look lit. */
+export function clearOf(towns: readonly Town[], signs: readonly LatLon[], zoom: number): Town[] {
+  const size = WORLD * 2 ** zoom;
+  const at = signs.map((p) => [across(p.lon) * size, down(p.lat) * size] as const);
+  return towns.filter((t) => {
+    const [x, y, far] = [across(t.lon) * size, down(t.lat) * size, (widthOf(t.people) * growth(zoom)) / 2 + SIGN];
+    return !at.some(([u, v]) => Math.abs(u - x) < far && Math.abs(v - y) < far);
+  });
+}
 
 /** Per town: where (0 to 1 around the world), how wide its light is at zoom 6 in points, and how bright. */
 export function lightsOf(towns: readonly Town[]): Float32Array<ArrayBuffer> {
   return new Float32Array(
     towns.flatMap(({ lon, lat, people }) => {
       const size = Math.log10(Math.max(500, people)) - 2.7;
-      return [(lon + 180) / 360, (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2, 8 + 13 * size, NIGHT_LIGHT.most * Math.min(1, 0.45 + 0.2 * size)];
+      return [across(lon), down(lat), widthOf(people), NIGHT_LIGHT.most * Math.min(1, 0.45 + 0.2 * size)];
     }),
   );
 }
@@ -139,6 +160,8 @@ export class NightLand {
   private open = false;
   private failed = false;
   private opacity = 1;
+  private warned = true;
+  private since: number | null = null;
 
   /** `failed`: it can't be done here, and the land is black. */
   constructor(private readonly told: (failed: true) => void) {}
@@ -151,7 +174,7 @@ export class NightLand {
   };
   private readonly others: CustomLayerInterface[] = [
     { id: NIGHT.rain, type: "custom", render: (gl) => this.safely(() => this.keep(gl as WebGL2RenderingContext)) },
-    { id: NIGHT.clear, type: "custom", render: (gl) => this.safely(() => this.open && this.clear(gl as WebGL2RenderingContext)) },
+    { id: NIGHT.clear, type: "custom", render: (gl) => this.safely(() => this.open && this.warned && this.clear(gl as WebGL2RenderingContext)) },
     { id: NIGHT.land, type: "custom", render: (gl, args) => this.safely(() => this.end(gl as WebGL2RenderingContext, args)) },
   ];
 
@@ -197,6 +220,12 @@ export class NightLand {
     this.map?.triggerRepaint();
   }
 
+  /** Whether there are warnings to look for: without any, that part is left out. */
+  setWarned(warned: boolean) {
+    this.warned = warned;
+    this.map?.triggerRepaint();
+  }
+
   private readonly forget = () => {
     this.programs = this.rain = this.lines = this.half = this.there = this.buffer = this.array = null;
     this.open = false;
@@ -214,9 +243,12 @@ export class NightLand {
     }
   }
 
-  /** How blue, 0 to 1, by zoom and tilt. */
+  /** How blue, 0 to 1, by zoom and tilt, and coming up softly at first. */
   private strength() {
-    return (1 - between(this.map!.getZoom(), ...LAND_FADE)) * (1 - between(this.map!.getPitch(), ...TILT));
+    this.since ??= performance.now();
+    const come = between(performance.now() - this.since, 0, COME_MS);
+    if (come < 1) this.map!.triggerRepaint();
+    return Math.max(0.01, come) * (1 - between(this.map!.getZoom(), ...LAND_FADE)) * (1 - between(this.map!.getPitch(), ...TILT));
   }
 
   /** Everything that may fail is tried before the picture is changed. */
@@ -278,18 +310,20 @@ export class NightLand {
     for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.BLEND]) gl.disable(test);
     gl.bindVertexArray(null);
     const { rain } = this;
-    this.lines = this.small(gl, this.lines);
-    // Both in one: whichever covers more.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, rain.frame);
-    gl.viewport(0, 0, rain.width, rain.height);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.lines.texture);
-    gl.enable(gl.BLEND);
-    gl.blendEquation(gl.MAX);
-    gl.useProgram(lines.program);
-    gl.uniform1i(lines.loc("u_drawn"), 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disable(gl.BLEND);
+    if (this.warned) {
+      this.lines = this.small(gl, this.lines);
+      // Both in one: whichever covers more.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rain.frame);
+      gl.viewport(0, 0, rain.width, rain.height);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.lines.texture);
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.MAX);
+      gl.useProgram(lines.program);
+      gl.uniform1i(lines.loc("u_drawn"), 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.BLEND);
+    }
     const there = (this.there = sized(gl, this.there, rain.width, rain.height, true));
     gl.bindFramebuffer(gl.FRAMEBUFFER, there.frame);
     gl.viewport(0, 0, there.width, there.height);
@@ -330,7 +364,7 @@ export class NightLand {
         this.fresh = false;
       }
       gl.uniformMatrix4fv(lights.loc("u_matrix"), false, args.defaultProjectionData.mainMatrix as Float32Array);
-      gl.uniform1f(lights.loc("u_scale"), ratio * 2 ** ((zoom - 6) * 0.75));
+      gl.uniform1f(lights.loc("u_scale"), ratio * growth(zoom));
       gl.uniform1i(lights.loc("u_there"), 0);
       gl.uniform2f(lights.loc("u_size"), width, height);
       gl.uniform3f(lights.loc("u_light"), ...(rgb(NIGHT_LIGHT.color).map((v) => v * lit) as [number, number, number]));

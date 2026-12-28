@@ -3,16 +3,19 @@
 import type { Map as MlMap, MapSourceDataEvent } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import type { LatLon } from "@/lib/geo";
 import { frameBudget } from "@/lib/map/frame-budget";
-import { LIGHTS_FADE, NightLand, outside, type Town } from "@/lib/map/night-land";
+import { anyNear, clearOf, LAND_FADE, LIGHTS_FADE, NightLand, type Town } from "@/lib/map/night-land";
 import { useMapStyleStore } from "@/store/map-style-store";
 import type { RadarData } from "../../radar/use-radar-data";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { PanelBoundary } from "../../ui/panel-boundary";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
-/** The first radar and the warnings come before this. */
-const WAIT_MS = 6_000;
+/** The first radar, its loop and the warnings come before this: it's asked so often whether they're all there and the map rests. */
+const ASK_MS = 1_000;
+/** After that a resting map is enough: the forecast's hours can take half a minute to come. */
+const ASKED = 10;
 const SETTLED_MS = 800;
 
 /** A radar fainter than this can't be told from the edge of one. */
@@ -20,8 +23,8 @@ const FAINT = 0.5;
 
 /**
  * The dark map's own night (lib/map/night-land): blue land with the lights of its towns. It comes over the black map once
- * that is there, and gives way to black under every echo and along every warning's line, so rain and warnings lie on the
- * same ground as ever. Where that can't be done, where somebody wants less motion or more contrast, or where something
+ * that is there and rests, and gives way to black under every echo and wherever a warning draws, so both lie on the same
+ * ground as ever. Where that can't be done, where somebody wants less motion or more contrast, or where something
  * else lies over the whole map, the land stays black.
  */
 export function NightLayer({ d }: { d: RadarData }) {
@@ -48,13 +51,15 @@ function Night({ alerts, opacity }: { alerts: RadarData["alerts"]["map"]; opacit
   const [works, setWorks] = useState(true);
   useEffect(() => {
     if (!mapAlive(map)) return;
-    const begin = () => setBegun(true);
-    const timer = setTimeout(begin, WAIT_MS);
-    map.once("idle", begin);
-    return () => {
-      clearTimeout(timer);
-      map.off("idle", begin);
-    };
+    // A loop that plays never lets the map be "idle".
+    let asked = 0;
+    const timer = setInterval(() => {
+      asked++;
+      if (!mapAlive(map) || map.isMoving() || (asked < ASKED && !map.areTilesLoaded())) return;
+      clearInterval(timer);
+      setBegun(true);
+    }, ASK_MS);
+    return () => clearInterval(timer);
   }, [map]);
   // A map that jerks gives this up before anything that tells of weather.
   useEffect(() => (map ? frameBudget(map).join("night-land", (level) => setSlow((gaveUp ||= level === "least"))) : undefined), [map]);
@@ -70,17 +75,27 @@ function Ground({ alerts, opacity, broken }: { alerts: RadarData["alerts"]["map"
     return () => night.detach(mapAlive(map));
   }, [map, night]);
   useEffect(() => night.setOpacity(opacity), [night, opacity]);
-  /** What a light goes out for. */
-  const areas = useMemo(() => alerts.flatMap((a) => (a.geometry && /warning|emergency/i.test(a.event) ? [a.geometry] : [])), [alerts]);
+  const areas = useMemo(() => alerts.flatMap((a) => (a.geometry ? [a.geometry] : [])), [alerts]);
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    const look = () => {
+      if (map.getZoom() >= LAND_FADE[1]) return;
+      const b = map.getBounds();
+      night.setWarned(anyNear(areas, { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }));
+    };
+    look();
+    map.on("moveend", look);
+    return () => void map.off("moveend", look);
+  }, [map, night, areas]);
   const source = baseLayers.find((l) => l["source-layer"] === "places")?.source;
   useEffect(() => {
     if (!source || !mapAlive(map)) return;
     const see = () => {
       const zoom = map.getZoom();
-      if (zoom > LIGHTS_FADE[0] - 1 && zoom < LIGHTS_FADE[3]) night.setTowns(outside(townsIn(map, source), areas));
+      if (zoom > LIGHTS_FADE[0] - 1 && zoom < LIGHTS_FADE[3]) night.setTowns(clearOf(townsIn(map, source), signsOn(map), zoom));
     };
     const came = (e: MapSourceDataEvent) => {
-      if (e.sourceId === source && e.isSourceLoaded && e.sourceDataType !== "metadata" && !map.isMoving()) see();
+      if ((e.sourceId === source || SIGNS.test(e.sourceId)) && e.isSourceLoaded && e.sourceDataType !== "metadata" && !map.isMoving()) see();
     };
     // Right after a move the tiles of another zoom may still be among them, with more towns or fewer.
     let timer: ReturnType<typeof setTimeout>;
@@ -97,9 +112,14 @@ function Ground({ alerts, opacity, broken }: { alerts: RadarData["alerts"]["map"
       map.off("moveend", rested);
       map.off("sourcedata", came);
     };
-  }, [map, night, source, areas]);
+  }, [map, night, source]);
   return null;
 }
+
+/** Storm reports and spotters' (storm-reports-layer, reports-layer). */
+const SIGNS = /^(storm|spotter)-reports$/;
+const signsOn = (map: MlMap): LatLon[] =>
+  ["storm-reports", "spotter-reports"].flatMap((id) => (map.getSource(id) ? map.querySourceFeatures(id) : [])).flatMap(({ geometry }) => (geometry.type === "Point" ? [{ lon: geometry.coordinates[0]!, lat: geometry.coordinates[1]! }] : []));
 
 /** The towns in the tiles that are here, each once. */
 function townsIn(map: MlMap, source: string): Town[] {
