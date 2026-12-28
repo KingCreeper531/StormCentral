@@ -50,3 +50,5 @@ The voice comes as a parquet file with `row` and `chance`, for the rows in `coun
 Written 2026-12-25, 11:36 UTC, before a chance of any real voice was seen, so that nobody has to decide it afterwards. The 307 days then need a list of places for the voice, made the same way as the one for the 232 days: **every row where the frozen line of today (`version-2-line.json`) or one of the two paths has a chance of 0.02 or more.** Nothing else is added or left out. It is made only once the reserve is released, and by the same program for all 307 days.
 
 **What is looked at until version 2 is counted:** no warnings, reports or radar of 2023 to 2025 outside the 232 days, for no purpose, work on the app included. An example of a past storm comes from before 2023.
+
+**The place is no longer version 2's** (the parent session, 2026-12-28, 11:14 UTC; written here 11:15 UTC, before any chance of the voice was seen here). Version 2 is the line without the voice, whatever this count says. The rule and the bar above stay as they are, and the voice is still counted once: if it reaches the bar, it becomes part of version 3.

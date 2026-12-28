@@ -1,6 +1,8 @@
 # Version 2: both paths in one list, from the raw files
 
-**Draft, not frozen.** Marks where a tornado may come within half an hour. An experiment, never a warning; nothing here is in the app. Which list is version 2 is named in writing after one more idea (`../THIRD.md`) has been counted; this folder runs the list as it stands, the line of `../version2.py`. If the third voice took its place, its reading would have to come on top.
+Marks where a tornado may come within half an hour. An experiment, never a warning; nothing here is in the app. Whether it is frozen stands in `frozen.json` ("state").
+
+**Named on 2026-12-28, 11:14 UTC, by the parent session, before anybody had seen the third voice's count:** version 2 is the line of `../version2.py` without a third voice, SHA-256 191766f0bf05a1518c4fde07c0e49ab477a2bb67ef2cc6fd7684ccccb72ab6f8, and it goes into block 1 whatever that count says. If the voice wins its place, it becomes part of a version 3.
 
 ## Run it
 ```
@@ -15,7 +17,16 @@ python compare.py <rows.csv> <rows.csv>          two runs, row for row
 - **Days:** without `--open` only those of `open-days.txt`: open days since 2023, without the 307 days that wait for the count. `--open` is the keeper's.
 - **Read a day not before 15 UTC of the next one:** it reaches to 12:45 UTC.
 - Columns as version 1's: day, t, lat, lon, east, north, score, id. The id says which path a row is from ("one …", "two …"). No tornado, report or warning is read.
-- The levels aren't in here yet. The keeper sets them, by numbers of marks alone.
+
+## The levels
+`levels.json`: strong 0.279, weaker 0.21434. Version 2 makes as many marks there as version 1 at its own levels, on the 420 days that path 2 has read since 2023 (the keeper's rule, `../levels.py`). Only marks were counted, no tornado.
+
+| | version 1 | version 2 | marks on 420 days | a day |
+|---|---|---|---|---|
+| strong | 0.25 | 0.279 | 1,714 each | 4.1 |
+| weaker | 0.189 | 0.21434 | 2,372 each | 5.6 |
+
+232 of these days were picked because path 2 had read them, many of them stormy. Ordinary days have fewer marks.
 
 ## What is in it
 | | |
@@ -24,6 +35,7 @@ python compare.py <rows.csv> <rows.csv>          two runs, row for row
 | `path-2/` | the files of `tornado-early` (abb424070) that a reading needs, unchanged |
 | `early.py` | path 2 day by day: grids, places (without any truth), the weather model's air, the kept models of the day's own fold |
 | `joined.py`, `line.json` | the join and the frozen line (SHA-256 191766f0…). The same sums as `../join.py` and `../version2.py`; `test_joined.py` lays both beside each other: 505,960 rows of the 232 used days, no difference above 1e-16 |
+| `levels.json` | the strong and the weaker level |
 | `proof-days/` | the rows of six open days, version 1's three and path 2's three |
 
 Path 2's rows are rounded as in the table that the line was learned with (places to 0.001 degrees). Without that, 22 of 29,355 rows got another chance, because a neighbour at the edge of the 10 km fell to the other side.
