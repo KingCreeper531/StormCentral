@@ -58,7 +58,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
   // Further away there's no sentence about the picture; from 200 km on it says what can be missing (`far`).
   const abroadKnown = useFarRadars(area === null ? [lon, lat, lon, lat] : null);
-  const own = useMemo(() => (area === null ? intlRadarsInView([lon, lat, lon, lat]).find((r) => r.times === "own")?.id : undefined), [area, lat, lon, abroadKnown]);
+  const own = useMemo(() => (area === null && abroadKnown === "here" ? intlRadarsInView([lon, lat, lon, lat]).find((r) => r.times === "own")?.id : undefined), [area, lat, lon, abroadKnown]);
   const near = useMemo(() => !!own || areaAt({ lat, lon }, SEES_WELL_KM) !== null, [own, lat, lon]);
   const farUS = useMemo(() => !own && farFromRadar({ lat, lon }), [own, lat, lon]);
   const on = !archived && near && nowcastSupported();

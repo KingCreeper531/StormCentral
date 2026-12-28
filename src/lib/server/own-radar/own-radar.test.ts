@@ -11,7 +11,7 @@ import { liftStripes } from "@/lib/radar/own/stripes";
 import { NOAA_DBZ } from "@/lib/radar/noaa-dbz";
 import { dbzOf } from "@/lib/radar/recolor";
 import { decodePng } from "../png";
-import { EUROPE, readCirrus, timesIn } from "./europe";
+import { EUROPE, mainFirst, readCirrus, timesIn } from "./europe";
 import { pictureOf, tileOf } from "./picture";
 import { canHave, forgetOwnRadar, ownPicture, ownTimes } from "./service";
 
@@ -113,6 +113,7 @@ describe("Europe's radar on the server", () => {
     vi.stubEnv("OWN_RADAR", "opera,brazil");
     vi.mocked(loadavg).mockReturnValue([0, 0, 0]);
     forgetOwnRadar();
+    mainFirst();
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       asked.push(url);
       expect(init.headers).toEqual({ "User-Agent": "StormCentral radar" });
@@ -133,12 +134,6 @@ describe("Europe's radar on the server", () => {
     vi.restoreAllMocks();
   });
 
-  it("asks the twin when the store stands still, and takes the newer of the two", async () => {
-    stale = true;
-    expect(new Date((await ownTimes("opera", 60)).at(-1)!).toISOString()).toBe("2026-12-28T00:25:00.000Z");
-    expect(asked.filter((u) => u.includes("list-type")).map((u) => new URL(u).host)).toEqual(["s3.r1.cloud.eumetsat.int", "s3.r1.cloud.eumetsat.int", "object-store.os-api.cci1.ecmwf.int", "object-store.os-api.cci1.ecmwf.int"]);
-  });
-
   // First, while no picture before it is being rested from.
   it("makes no picture while the server has other things to do", async () => {
     vi.mocked(loadavg).mockReturnValue([99, 99, 99]);
@@ -147,6 +142,12 @@ describe("Europe's radar on the server", () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(await got).toContain("busy");
     expect(asked).toEqual([]);
+  });
+
+  it("asks the twin when the store stands still, and takes the newer of the two", async () => {
+    stale = true;
+    expect(new Date((await ownTimes("opera", 60)).at(-1)!).toISOString()).toBe("2026-12-28T00:25:00.000Z");
+    expect(asked.filter((u) => u.includes("list-type")).map((u) => new URL(u).host)).toEqual(["s3.r1.cloud.eumetsat.int", "s3.r1.cloud.eumetsat.int", "object-store.os-api.cci1.ecmwf.int", "object-store.os-api.cci1.ecmwf.int"]);
   });
 
   it("lists every other picture and the newest, across midnight", async () => {

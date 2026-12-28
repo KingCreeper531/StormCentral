@@ -12,6 +12,8 @@ import type { OwnSource } from "./source";
 const STORES = ["https://s3.r1.cloud.eumetsat.int/openradar-24h", "https://object-store.os-api.cci1.ecmwf.int/openradar-24h-backup"] as const;
 /** The one that did best last time is asked first. */
 let first = 0;
+/** For tests. */
+export const mainFirst = () => void (first = 0);
 /** So long one of them has for an answer before the other is asked too. A list takes under a second, a file one or two. */
 const LIST_MS = 5_000;
 const FILE_MS = 10_000;

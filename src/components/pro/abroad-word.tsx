@@ -13,14 +13,18 @@ import { usePro } from "./pro-context";
 export function AbroadWord({ frames, status }: { frames: readonly RadarFrame[]; status: BufferStatus | null }) {
   const t = useT();
   const { sync } = usePro();
-  const i = useSyncExternalStore(
-    sync.subscribe,
-    () => frameAt(frames.map((f) => f.time), syncTime(sync.getState())),
-    () => -1,
-  );
+  const index = () => frameAt(frames.map((f) => f.time), syncTime(sync.getState()));
+  /** Whether the middle of the map is past where this radar's pictures end. */
+  const past = () => {
+    const [w, s, e, n] = frames[index()]?.bounds ?? [-180, -90, 180, 90];
+    const { lng, lat } = sync.getState().camera;
+    return lng < w || lng > e || lat < s || lat > n;
+  };
+  const i = useSyncExternalStore(sync.subscribe, index, () => -1);
+  const beyond = useSyncExternalStore(sync.subscribe, past, () => false);
   const frame = frames[i];
   if (!frame) return null;
   const failed = status?.failed[i] || status?.holed[i];
-  const text = failed ? t("The radar picture couldn't be loaded.") : !status?.ready[i] ? t("Loading radar") : isOwnPicture(frame.tileUrl) ? t("Striped: no radar sees it.") : null;
-  return text && <p className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", failed ? "text-caution" : "text-ink-2")}>{text}</p>;
+  const text = beyond ? t("This radar doesn't reach here.") : failed ? t("The radar picture couldn't be loaded.") : !status?.ready[i] ? t("Loading radar") : isOwnPicture(frame.tileUrl) ? t("Striped: no radar sees it.") : null;
+  return text && <p className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", failed || beyond ? "text-caution" : "text-ink-2")}>{text}</p>;
 }
