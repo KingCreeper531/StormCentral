@@ -79,9 +79,9 @@ export function standsAgainst(alerts: readonly WeatherAlert[], known: boolean, f
 }
 
 const SOON_AFTER_MS = 3_600_000;
-/** The warning that takes over when this one ends, or soon after, and lasts longest: a gale's end is no end when a storm's begins there. */
+/** The warning that takes over when this one ends, or soon after, or is on already and goes on, and lasts longest: a gale's end is no end when a storm's begins there. */
 export function followedBy(alerts: readonly WeatherAlert[], first: WeatherAlert, now: number): WeatherAlert | undefined {
-  const next = alerts.filter((a) => a !== first && against(a, true) === "stop" && !isOver(a, now) && begins(a) > now && begins(a) <= endsAt(first) + SOON_AFTER_MS && endsAt(a) > endsAt(first));
+  const next = alerts.filter((a) => a !== first && against(a, true) === "stop" && !isOver(a, now) && !(begins(a) > endsAt(first) + SOON_AFTER_MS) && endsAt(a) > endsAt(first));
   return next.sort((a, b) => endsAt(b) - endsAt(a))[0];
 }
 

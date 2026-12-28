@@ -71,12 +71,13 @@ export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon, canadas
   const [storms, zones] = [near.filter(({ a }) => a.event === "Special Marine Warning"), near.filter(({ a }) => a.event !== "Special Marine Warning")];
   const nearest = Math.min(...zones.map(({ km }) => km)) + SAME_KM;
   const here = zones.filter(({ km }) => km <= nearest).map(({ a }) => a);
-  // Of two as bad the one that lasts longer comes first, and is named.
-  const gravest = (a: WeatherAlert, b: WeatherAlert) => badness(b) - badness(a) || (ends(a) === ends(b) ? 0 : ends(b) - ends(a));
+  // Of two as bad the one that lasts longer comes first, and is named; one of Canada's, without times, after those that have an end.
+  const gravest = (a: WeatherAlert, b: WeatherAlert) => badness(b) - badness(a) || known(b) - known(a);
+  const known = (a: WeatherAlert) => (ends(a) === Infinity ? 0 : ends(a));
   const farther: WeatherAlert[] = [];
   for (const a of zones.filter(({ a, km }) => km > nearest && (badness(a) > 0 || / Watch$/.test(a.event))).map(({ a }) => a).sort(gravest)) {
-    // Not when one that is said is as bad for as long. Canada's have no times: beside any as bad they say nothing more.
-    const covered = [...here, ...farther].some((b) => badness(b) >= badness(a) && (badness(b) > 0 || b.event === a.event) && begins(b) <= Math.max(begins(a), trueNow()) && (ends(b) >= ends(a) || ends(a) === Infinity));
+    // Not when one that is said is as bad for as long. Canada's have no times: beside one as bad that goes on for a day they say nothing more.
+    const covered = [...here, ...farther].some((b) => badness(b) >= badness(a) && (badness(b) > 0 || b.event === a.event) && begins(b) <= Math.max(begins(a), trueNow()) && ends(b) >= (ends(a) === Infinity ? trueNow() + 24 * 3_600_000 : ends(a)));
     if (!covered) farther.push(a);
   }
   return {
