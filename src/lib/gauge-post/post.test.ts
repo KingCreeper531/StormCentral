@@ -120,7 +120,7 @@ describe("the way to a gauge", () => {
     expect(gaugeHref(a, { river: "Passaic River", spot: { how: "at", place: "Pine Brook" } })).toBe("/gauge?river=Passaic+River&how=at&place=Pine+Brook&lat=40.84&lon=-74.32");
     expect([gaugeHref(a, { river: "Passaic River", spot: null }), gaugeHref({ geometry: null }, { river: "Passaic River", spot: { how: "at", place: "Pine Brook" } }), gaugeHref(a, null)]).toEqual([null, null, null]);
   });
-  it("is shut until somebody opens it", () => {
-    expect(GAUGE_POST_ON).toBe(false);
+  it("is on unless the app is built without it", () => {
+    expect(GAUGE_POST_ON).toBe(true);
   });
 });

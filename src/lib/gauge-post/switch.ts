@@ -1,11 +1,10 @@
 import type { PolygonalGeometry } from "../geo";
 
 /**
- * The river gauge as a post among the houses (/gauge): off until the owner has said yes. Off, its page and its data
- * answer "not found" and nothing links there. To turn it on for everybody: `!== "off"` here, or NEXT_PUBLIC_GAUGE_POST=on
- * when the app is built.
+ * The river gauge as a post among the houses (/gauge): on, unless the app is built with NEXT_PUBLIC_GAUGE_POST=off. Then its
+ * page and its data answer "not found" and nothing links there.
  */
-export const GAUGE_POST_ON = process.env.NEXT_PUBLIC_GAUGE_POST === "on";
+export const GAUGE_POST_ON = process.env.NEXT_PUBLIC_GAUGE_POST !== "off";
 
 /** The page of the gauge a flood warning names, asked for by the river and the place in it. Null where it names none. */
 export function gaugeHref(a: { geometry: PolygonalGeometry | null }, river: { river: string; spot: { how: string; place: string } | null } | null | undefined): string | null {
