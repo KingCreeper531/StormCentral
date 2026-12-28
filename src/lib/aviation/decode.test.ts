@@ -231,6 +231,15 @@ describe("weatherText", () => {
     expect(weatherText(wx("+FC"))).toBe("Tornado or waterspout");
   });
 
+  it("two in one, as some stations send them", () => {
+    // Greenville, Mississippi, in the ice storm of January 25, 2026.
+    expect(weatherText(wx("TSFZRA"))).toBe("Thunderstorm with freezing rain");
+    expect(weatherText(wx("-VCTSRA"))).toBe("Light rain and thunderstorm nearby");
+    expect(wx("-TSFZRA")).toMatchObject({ code: "-TSFZRA", intensity: "light", descriptor: "FZ", phenomena: ["RA"], thunder: "here" });
+    expect(weatherText(wx("-VCTSFZRA"))).toBe("Light freezing rain and thunderstorm nearby");
+    expect(weatherText(wx("VCTS"))).toBe("Thunderstorm nearby");
+  });
+
   it("in Spanish", () => {
     const es = translator("es");
     expect(weatherText(wx("-RA"), es)).toBe("Lluvia débil");

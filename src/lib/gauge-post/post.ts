@@ -35,8 +35,8 @@ export interface GaugePost extends Omit<GaugeFacts, "last" | "forecast" | "calle
   /** The last measured height on the gauge, in feet. Null: none from the last day. */
   now: (Point & { old: boolean; level: Level | null }) | null;
   /**
-   * The highest point still ahead in the official forecast. While the gauge is silent it counts from the last
-   * measurement: a highest that has just passed may have come (`past`). `made`: null when NOAA doesn't say.
+   * The highest point in the official forecast after the last measurement: one that has just passed may have come
+   * without anybody knowing yet (`past`). `made`: null when NOAA doesn't say.
    */
   crest: (Point & { made: number | null; past: boolean; stillHigh: boolean; level: Level | null }) | null;
   /** The weather service's own words for the highest it has written about at or below the higher of the two, word for word. */
@@ -67,10 +67,11 @@ export interface RawFlow {
 
 const HOUR = 3_600_000;
 /** NOAA's names for time zones, as browsers call them: with the old ones they write "GMT-5" instead of "EST". */
-const ZONES: Record<string, string> = { EST5EDT: "America/New_York", EST5: "America/Panama", CST6CDT: "America/Chicago", MST7MDT: "America/Denver", MST7: "America/Phoenix", PST8PDT: "America/Los_Angeles", CST6: "America/Regina", AKST9AKDT: "America/Anchorage", HST10: "Pacific/Honolulu", AST4: "America/Puerto_Rico", AST4ADT: "America/Halifax" };
-/** One a browser knows: any other would break every time on the page. */
+const ZONES: Record<string, string> = { EST5EDT: "America/New_York", EST5: "America/Panama", CST6CDT: "America/Chicago", MST7MDT: "America/Denver", MST7: "America/Phoenix", PST8PDT: "America/Los_Angeles", CST6: "America/Regina", MST7MST: "America/Phoenix", AST9ADT: "America/Anchorage", AKST9AKDT: "America/Anchorage", HST10: "Pacific/Honolulu", AST4: "America/Puerto_Rico", AST4ADT: "America/Halifax" };
+/** One a browser knows: any other would break every time on the page. One nobody has met yet keeps its hours ("GMT-11"). */
 function zoneOf(name: string | undefined): string {
-  const zone = ZONES[name ?? ""] ?? name;
+  const hours = Number(/^[A-Za-z]{3,4}(\d{1,2})/.exec(name ?? "")?.[1] ?? NaN);
+  const zone = ZONES[name ?? ""] ?? (hours <= 12 ? `Etc/GMT+${hours}` : name);
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: zone });
     return zone || "UTC";
@@ -141,10 +142,11 @@ export function postAt({ last, forecast, called, said, ...g }: GaugeFacts, today
   const theirs = called.now && last && Math.abs(called.now.time - last.time) <= (g.stages.length ? HOUR / 4 : 2 * HOUR) ? called.now.level : null;
   const now = last && today - last.time <= GONE ? { ...last, old, level: worse(stageAt(g, last.feet), theirs) } : null;
 
-  const from = old ? (last?.time ?? -Infinity) : today;
+  // What was forecast for the time since the last measurement may have come, however new that is. For its own hour the gauge has answered.
+  const since = last?.time ?? -Infinity;
   const all = forecast?.points ?? [];
   // One that ended more than a day ago is no forecast, whatever the gauge does.
-  const ahead = (all.at(-1)?.time ?? -Infinity) < (old ? today - GONE : today) ? [] : all.filter((p) => p.time >= from);
+  const ahead = (all.at(-1)?.time ?? -Infinity) < (old ? today - GONE : today) ? [] : all.filter((p) => p.time > since);
   const top = ahead.reduce<Point | null>((a, p) => (!a || p.feet > a.feet ? p : a), null);
   const crest = top && {
     ...top,

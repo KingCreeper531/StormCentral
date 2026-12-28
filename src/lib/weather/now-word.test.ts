@@ -91,6 +91,13 @@ it("an airport's thunder counts as far as it's heard, its freezing rain where it
   for (const lon of [off, far]) expect(at(lon)).toMatchObject({ code: 61, thunder: { town: "Boston" } });
   expect(Math.round(at(far).thunder!.km / 1.609)).toBe(20);
   expect([at(near, "FZRA", 1.5).code, at(far, "FZRA", 1.5).code, at(far, "FZRA", 0.5).code]).toEqual([66, 61, 66]);
+  // Thunder without rain at the airport, and freezing rain with thunder: both are told.
+  expect(at(near, "TS")).toMatchObject({ code: 61, thunder: { town: "Boston" } });
+  // Where nothing falls by the forecast's 15 minutes, thunder alone doesn't make it rain.
+  const dry = withNowWord(forecast(61, 0, 16), NOW, nowWord([airport("TS", 5, 42.36, near)], BOSTON, NOW, 16)).current;
+  expect(dry).toMatchObject({ falls: false, thunder: { town: "Boston" } });
+  expect(dry.code).toBeLessThan(4);
+  expect(at(near, "-TSFZRA", -1)).toMatchObject({ code: 66, thunder: { town: "Boston" } });
 });
 it("names what comes within these hours, if it isn't what falls now", () => {
   /** Rain or snow now, at 3:06 PM, and from the second hour on (5 PM) something else. */

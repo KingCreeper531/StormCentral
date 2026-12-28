@@ -86,12 +86,15 @@ export function doubt({ opening: { warning, storm, alerts, example }, tracks, un
   return acts.length || until > 0 || stormy.length ? until : unanswered ? UNANSWERED : null;
 }
 
-/** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
-export function useDoubt(m: OpeningModel): number | null {
+/**
+ * `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the
+ * place, and while an airport nearby reports thunder: "Dry and sunny for the rest of the day" beside that reads wrong.
+ */
+export function useDoubt(m: OpeningModel, f?: Forecast): number | null {
   const { now } = m.say;
   useStormsSeen(m);
   const here = useOverhead(m.place, now);
-  const asked = doubt(m);
+  const asked = doubt(m) ?? (f?.current.thunder ? 0 : null);
   // A strong storm near is reason enough, also when nobody saw it coming, and so is one lost from sight with its radar.
   const until = m.near || m.lost ? Math.max(asked ?? 0, now + HOUR_MS) : asked;
   return here || until != null ? Math.max(here || UNANSWERED, until ?? 0) : null;
