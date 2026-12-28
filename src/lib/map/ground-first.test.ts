@@ -61,6 +61,22 @@ describe("ground that is still on its way", () => {
     expect(again).toEqual([["3d", ["12/776/1504"]]]);
   });
 
+  it("gets the fine heights also onto a map that draws the coarse ones very late", async () => {
+    const { come, again, first } = setup();
+    await first.get("shade", "12/776/1504", never);
+    first.idle("shade");
+    expect(again).toEqual([]);
+    come.get("12/776/1504")!();
+    // Longer than it goes on asking by itself.
+    await soon(80);
+    const asked = again.length;
+    first.idle("shade");
+    expect(again).toHaveLength(asked + 1);
+    await first.get("shade", "12/776/1504", never);
+    first.idle("shade");
+    expect(again).toHaveLength(asked + 1);
+  });
+
   it("doesn't wait for what has left the view, and gets it when it's back", async () => {
     const { stopped, again, first } = setup();
     await first.get("shade", "12/776/1504", never);

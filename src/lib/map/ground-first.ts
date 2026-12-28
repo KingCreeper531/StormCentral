@@ -137,6 +137,12 @@ export class GroundFirst {
   }
   private keys = (source: string, which: (o: Owed, key: string) => boolean) => [...(this.owed.get(source) ?? [])].filter(([key, o]) => which(o, key)).map(([key]) => key);
 
+  /** Nothing is left to draw. On a slow phone a tile may be drawn only after the last time it was asked for: what is here goes on the map now. */
+  idle(source: string) {
+    const keys = this.keys(source, (o) => o.state === "here");
+    if (keys.length) this.setup.again(source, keys);
+  }
+
   /** The map has come to rest. Tiles back in view with their coarse heights get the fine ones, and those that left it aren't waited for. */
   rest(source: string, inView: (key: string) => boolean) {
     for (const [key, o] of this.owed.get(source) ?? []) if (o.state === "coming" && !inView(key)) o.stop.abort();

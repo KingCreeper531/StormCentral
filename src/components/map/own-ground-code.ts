@@ -113,13 +113,16 @@ function heightsNow(places: Places, tag: string, key: string, signal: AbortSigna
     const mine = () => (map.getSource(source) as { tiles?: string[] } | undefined)?.tiles?.[0]?.includes(`//${tag}/`);
     const forget = () => {
       map.off("moveend", rest);
+      map.off("idle", idle);
       map.off("remove", forget);
       places.delete(tag);
       heard.delete(tag);
       first?.drop(tag);
     };
     const rest = () => (mine() ? first!.rest(tag, (k) => inView(map, k)) : forget());
+    const idle = () => first!.idle(tag);
     map.on("moveend", rest);
+    map.on("idle", idle);
     map.on("remove", forget);
   }
   return first.get(tag, key, signal);
