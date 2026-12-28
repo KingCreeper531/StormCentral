@@ -136,7 +136,7 @@ export function ChaserStreams({
           <ul className="px-4 pb-1">
             {offline.map((c) => (
               <li key={c.url}>
-                <a href={c.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 py-1.5 text-[0.8125rem] text-ink-2 hover:text-ink">
+                <a href={c.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 py-1.5 pointer-coarse:min-h-11 text-[0.8125rem] text-ink-2 hover:text-ink">
                   <span className="truncate">{c.name}</span>
                   <ExternalLink className="size-3.5 shrink-0 text-ink-3" aria-hidden />
                 </a>

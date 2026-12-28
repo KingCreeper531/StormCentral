@@ -32,7 +32,7 @@ const AWC_SITE = "https://aviationweather.gov/";
 
 function Fact({ label, wide = false, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn("min-w-0", wide && "col-span-2")}>
+    <div className={cn("min-w-0", wide && "col-span-full")}>
       <dt className="label">{label}</dt>
       <dd className="mt-0.5 text-sm leading-5 font-medium break-words text-ink tabular">{children}</dd>
     </div>
