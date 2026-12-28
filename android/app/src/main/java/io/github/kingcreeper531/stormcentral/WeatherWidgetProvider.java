@@ -106,9 +106,8 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
                 && REFRESHING.compareAndSet(false, true)) {
             try {
                 double[] coordinates = WeatherWidgetData.coordinates(snapshot);
-                JSONObject merged = WeatherWidgetData.storeForecast(
+                WeatherWidgetData.storeForecast(
                         app, coordinates, WeatherWidgetData.fetchForecast(app, coordinates[0], coordinates[1]));
-                if (merged != null) snapshot = merged;
             } catch (Exception e) {
                 // Network or parse failure: keep showing the stored snapshot.
                 Log.w(TAG, "Widget refresh failed", e);
@@ -116,7 +115,8 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
                 REFRESHING.set(false);
             }
         }
-        renderAll(app, snapshot);
+        // What's stored by now: a warning may have come while the forecast was fetched.
+        renderAll(app, WeatherWidgetData.read(app));
     }
 
     /** Whether any Storm Central widget, of any style, is on the home screen, or the Glyph Toy is on the matrix. */
@@ -412,7 +412,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         if (from != WeatherWidgetData.NO_TIME && from > nowMs) {
             return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs, clock));
         }
-        if (open) return context.getString(R.string.widget_alert_open, event);
+        if (open) return alert.optBoolean("vague") ? event : context.getString(R.string.widget_alert_open, event);
         return context.getString(R.string.widget_alert_until,
                 event, WeatherWidgetData.formatWhen(context, until, nowMs, clock));
     }

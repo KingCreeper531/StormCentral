@@ -58,6 +58,7 @@ export const SENTENCES: Record<string, string> = {
   "{what} now, and on through the night": "{what} ahora, y durante toda la noche",
   "{what} until at least {time}": "{what} al menos hasta {time}",
   "{what} from {time}": "{what} desde {time}",
+  "{what} again from {time}": "{what} de nuevo desde {time}",
   "{what} for the rest of the day": "{what} el resto del día",
   "Dry until at least {time}": "Seco al menos hasta {time}",
   "Starts about {time}": "Empieza cerca de {time}",

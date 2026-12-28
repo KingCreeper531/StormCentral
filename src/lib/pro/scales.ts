@@ -21,7 +21,8 @@
  * mode's legends (lib/radar/products.ts) approximate.
  */
 import type { LegendStop } from "../radar/products";
-import { NOAA_COLORS, NOAA_FROM, scaleOf } from "../radar/picture-colors";
+import { scaleOf } from "../radar/picture-colors";
+import { NOAA_DBZ } from "../radar/noaa-dbz";
 import { FAMILIES, type ProductFamily } from "../radar/products";
 
 export interface ValueScale {
@@ -59,17 +60,7 @@ function ramp(colors: string, valueAt: (x: number) => number, fromX = 0): Legend
     .map((s) => ({ value: Math.round(valueAt(s.x) * 100) / 100, color: s.color }));
 }
 
-/** A stop for every dBZ, of colours 5 dBZ apart. */
-function everyDbz(colors: readonly string[], from: number): LegendStop[] {
-  const c = colors.map((x) => parseInt(x, 16));
-  return Array.from({ length: (c.length - 1) * 5 + 1 }, (_, i) => {
-    const [a, b] = [c[Math.floor(i / 5)]!, c[Math.ceil(i / 5)]!];
-    const mix = (shift: number) => Math.round((((a >> shift) & 255) * (5 - (i % 5)) + ((b >> shift) & 255) * (i % 5)) / 5) << shift;
-    return { value: from + i, color: `#${(mix(16) | mix(8) | mix(0)).toString(16).padStart(6, "0")}` };
-  });
-}
-
-export const NOAA_REFLECTIVITY: ValueScale = { stops: everyDbz(NOAA_COLORS, NOAA_FROM), unit: "dBZ", decimals: 0 };
+export const NOAA_REFLECTIVITY: ValueScale = { stops: NOAA_DBZ, unit: "dBZ", decimals: 0 };
 
 export const NOAA_ECHO_TOPS: ValueScale = { stops: ramp(EET_RAMP, (x) => 10 + ((x - 89) * 10) / 71.4), unit: "kft", decimals: 0 };
 

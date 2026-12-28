@@ -17,6 +17,7 @@
  * The words are ours, and stand under no agency's name. Each says which page it is from (read December 2026); the "may
  * happen" is from what 21 lists of Canada's alerts of December 24 and 25, 2026 say of the kind.
  */
+import { DO_SO } from "./hurricane-says";
 import { ADVICE, type Advice, type AdviceStep, type SlabLevel } from "./warning-advice";
 
 /** `level`: null for a row, which then has `meaning` under its name. In a list one that leads has what to do there, never the milder words for yellow. */
@@ -74,10 +75,17 @@ const AIR: Advice = {
   steps: [{ id: "any", title: "Wherever you are", text: "Put off hard work outside until the air is better. If you have to be out, an N95 mask keeps out smoke; a cloth one doesn't." }],
 };
 
+/**
+ * For a hurricane, a storm surge and coastal flooding: not to leave, which none of its texts of those was found to say (91
+ * files of December 26 to 28, 2026, one of them orange), and which nothing would take back once it's too late.
+ */
+const SEA: Advice = { ...ADVICE.official, action: DO_SO[0] };
+const HURRICANE: Advice = { ...SEA, steps: [...ADVICE.hurricane.steps.flatMap((s) => (s.id === "leave" ? [] : [{ ...s, text: s.flooding ?? s.text }])), ...SEA.steps] };
+
 /** By the first that fits its name. `meaning`: what may happen, and what to look out for. */
 const KINDS: readonly { is: RegExp; meaning: string; orange: Advice; red: Advice }[] = [
-  { is: /storm surge|flooding/i, meaning: "High water and waves can flood low shores. Stay back from the water.", orange: ADVICE.surge, red: ADVICE.surge },
-  { is: /^(hurricane|typhoon)(?! force)/i, meaning: "Strong wind and high water are possible. Be ready to leave if you are told to.", orange: ADVICE.hurricane, red: ADVICE.hurricane },
+  { is: /storm surge|flooding/i, meaning: "High water and waves can flood low shores. Stay back from the water.", orange: SEA, red: SEA },
+  { is: /^(hurricane|typhoon)(?! force)/i, meaning: "Strong wind and high water are possible. Do what officials tell you.", orange: HURRICANE, red: HURRICANE },
   { is: /cold|wind chill|arctic outflow/i, meaning: "This cold can harm you outside. Cover bare skin.", orange: COLD, red: COLD },
   { is: /freez|\bice\b/i, meaning: "Roads and walkways can become icy. Put off travel if you can.", orange: { action: PUT_OFF, ...ICE }, red: { action: STAY_OFF, ...ICE } },
   { is: /blizzard|squall|blowing snow/i, meaning: "You may suddenly see nothing of the road. Put off travel if you can.", orange: { action: PUT_OFF, ...SNOW }, red: { action: STAY_OFF, ...SNOW } },
@@ -116,9 +124,19 @@ export function canadaAdvice(event: string, type: string | null | undefined, sev
     return { ...THUNDER, action, level: color === "red" ? "red" : "orange", meaning: action };
   }
   const kind = KINDS.find(({ is }) => is.test(event))!;
-  const level = !warns ? null : color !== "yellow" ? color : kind.orange === ADVICE.hurricane ? "orange" : null;
+  const level = !warns ? null : color !== "yellow" ? color : kind.orange === HURRICANE ? "orange" : null;
   const says = level ? kind[level] : ADVICE.other;
   return { ...says, level, meaning: level ? says.action : kind.meaning, ...(level && /rainfall/i.test(event) && { kind: "flashFlood" as const }) };
+}
+
+/** Tells people to do something. Its texts are paragraphs, and the one with what to do holds nothing else. */
+const TELLS = /^(?:(?:do not|don't|never|please|be|stay|avoid|limit|move|go|seek|take|protect|prepare|secure|keep|leave|evacuate|follow|allow|consider|shelter|remain|turn|watch) )/i;
+const STANDING = /^please continue to monitor|report severe weather|https?:/i;
+
+/** What its own text tells people to do in a hurricane, a storm surge or coastal flooding, as it stands ("Don't drive through flooded roadways."); undefined for any other, and without such a paragraph. */
+export function canadaTells(event: string, text: string): string | undefined {
+  if (!/storm surge|coastal flooding|^hurricane(?! force)/i.test(event)) return undefined;
+  return text.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, " ").trim()).find((p) => TELLS.test(p) && !STANDING.test(p));
 }
 
 /**

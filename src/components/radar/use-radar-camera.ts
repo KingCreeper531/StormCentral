@@ -69,6 +69,7 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
   useEffect(() => {
     if (!map) return;
     let waiting: (() => void) | null = null;
+    let gone = false;
     const opening = padded.current !== map;
     // A map that has just come has nothing to glide from: it's right in the very frame it comes in, or the warnings that
     // are drawn on it already would jump. The same goes for what's measured later in that frame.
@@ -109,10 +110,16 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
         }
       };
       // A glide on its way (to the warning, to another place) carries its own padding: it isn't cut short.
-      if (map.isMoving()) map.once("moveend", (waiting = () => requestAnimationFrame(follow)));
-      else follow();
+      // One can follow right on another (the way back from a storm in 3D, after the map has laid itself flat): then on.
+      const whenStill = () => {
+        if (gone) return;
+        if (map.isMoving()) map.once("moveend", (waiting = () => requestAnimationFrame(whenStill)));
+        else follow();
+      };
+      whenStill();
     });
     return () => {
+      gone = true;
       cancelAnimationFrame(id);
       if (waiting) map.off("moveend", waiting);
     };

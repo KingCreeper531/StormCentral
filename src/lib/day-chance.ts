@@ -230,7 +230,7 @@ export function withDayChances<F extends Chances>(f: F, model: string | null = n
     // Rain that's over goes with its chance: no "heavy rain" beside "little chance of rain". A day's code is its severest hour's.
     const slight = slightIce(f, hours);
     const codes = hours.flatMap((i) => (slight.includes(i) ? [] : (f.hourly.code[i] ?? [])));
-    if (k === today && chance < SOME_CHANCE && (code[k] ?? 0) >= WET_CODE && codes.length && hours.every((i) => f.hourly.code[i] != null)) code[k] = Math.max(...codes);
+    if (k === today && chance < SOME_CHANCE && (code[k] ?? 0) >= WET_CODE && codes.length && hours.every((i) => f.hourly.code[i] != null)) code[k] = moreCloud(codes)!;
   }
   return skyWhereUnlikely({ ...f, daily: { ...f.daily, precipProbMax, code } }, now, own);
 }

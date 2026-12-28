@@ -7,11 +7,11 @@
  * are fetched and drawn in recolor.worker.ts.
  */
 import { valueFromColor } from "../pro/sample";
-import { NOAA_LEADS } from "./areas";
+import { NOAA_LEADS } from "./mosaics";
 import { CANADA_RAIN } from "./canada-colors";
-import { familyScale, NOAA_REFLECTIVITY } from "../pro/scales";
 import type { PictureScale } from "./picture-colors";
-import { safeColor } from "./safe-colors";
+import { NOAA_DBZ } from "./noaa-dbz";
+import { CLASSIC_REFLECTIVITY, safeColor } from "./reflectivity";
 
 /** The colours to paint in: NOAA's own (for Canada's pictures beside them), or the colour-blind safe ones. */
 export type Paint = "noaa" | "safe";
@@ -23,7 +23,7 @@ const MAX_KNOWN = 20_000;
 
 /** NOAA's colour for a value: one of its own steps, never a mix. */
 function noaaColor(dbz: number): [number, number, number] {
-  const { stops } = NOAA_REFLECTIVITY;
+  const stops = NOAA_DBZ;
   const n = parseInt(stops[Math.max(0, Math.min(stops.length - 1, Math.round(dbz - stops[0]!.value)))]!.color.slice(1), 16);
   return [n >> 16, (n >> 8) & 255, n & 255];
 }
@@ -32,7 +32,7 @@ function noaaColor(dbz: number): [number, number, number] {
 function lookUp(color: number, scale: PictureScale, paint: Paint, table: Map<number, number>): number {
   let to = table.get(color);
   if (to === undefined) {
-    const stops = scale === "canada" ? CANADA_RAIN : scale === "noaa" ? NOAA_REFLECTIVITY.stops : familyScale("reflectivity").stops;
+    const stops = scale === "canada" ? CANADA_RAIN : scale === "noaa" ? NOAA_DBZ : CLASSIC_REFLECTIVITY;
     const { value } = valueFromColor([color & 255, (color >> 8) & 255, (color >> 16) & 255], stops)!;
     const [r, g, b] = paint === "safe" ? safeColor(value) : noaaColor(value);
     to = r | (g << 8) | (b << 16);
@@ -73,7 +73,7 @@ export function dbzOf(rgba: Uint8ClampedArray): Float32Array {
     const color = p & 0xffffff;
     let v = values.get(color);
     if (v === undefined) {
-      v = valueFromColor([color & 255, (color >> 8) & 255, color >> 16], NOAA_REFLECTIVITY.stops)!.value;
+      v = valueFromColor([color & 255, (color >> 8) & 255, color >> 16], NOAA_DBZ)!.value;
       if (values.size >= MAX_KNOWN) values.clear();
       values.set(color, v);
     }

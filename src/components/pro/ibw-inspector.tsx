@@ -5,10 +5,12 @@ import { useT } from "@/lib/i18n/use-t";
 import type { WeatherAlert } from "@/lib/api/types";
 import { tagLabel } from "@/lib/alerts";
 import { endsAt } from "@/lib/alerting/told";
+import type { PlaceZone } from "@/lib/clock";
 import { ownLine } from "@/lib/own-advice";
 import { actionFor, inEnglish, slabLevel } from "@/lib/warning-advice";
 import { useNow } from "@/hooks/use-now";
 import { InSpanish } from "../daily/in-spanish";
+import { AlsoHere } from "../radar/also-here";
 import { ibwDetails, TIER_COLOR, type IbwTier } from "@/lib/pro/ibw";
 
 const TIER_LABEL: Record<IbwTier, string> = { base: "Base", considerable: "Considerable", destructive: "Destructive", catastrophic: "Catastrophic" };
@@ -23,7 +25,7 @@ const zulu = (iso: string) => {
  * threat, detection, hail and wind) and its HAZARD / SOURCE / IMPACT text,
  * under what the page itself says to do; not for one that is over (a replay's).
  */
-export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose: () => void }) {
+export function IbwInspector({ alert, at, timeZone, onClose }: { alert: WeatherAlert; /** The moment on the map: an archive's is long ago. */ at: number; timeZone: PlaceZone; onClose: () => void }) {
   const t = useT();
   const d = ibwDetails(alert);
   const now = useNow();
@@ -49,6 +51,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
           <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{action}</p>
         </div>
       )}
+      <AlsoHere alert={alert} now={at} timeZone={timeZone} />
       <div className="flex flex-wrap gap-1.5">
         <span className="rounded-sm px-1.5 py-0.5 font-semibold text-black" style={{ background: TIER_COLOR[d.tier] }}>
           {t("Damage threat: {tier}", { tier: t(TIER_LABEL[d.tier]) })}

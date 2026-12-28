@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { isModeId, MODES_WITH_ARCHIVE, type ModeId } from "@/modes/registry";
 import { archiveTime, isoMinute } from "@/lib/radar/archive";
 import { isExample } from "@/lib/first-visit";
-import { NAMELESS } from "@/lib/place-name";
+import { NAMELESS } from "@/lib/nameless";
 import { useAppStore, type AppLocation } from "@/store/app-store";
 
 /** Rounded as the query string holds it (-0 and 0 alike). */

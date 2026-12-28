@@ -6,10 +6,10 @@ import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-sto
 import { qk } from "./queries";
 import { useGeolocate } from "./use-geolocate";
 
-vi.mock("@/lib/api/open-meteo", async (real) => ({ ...(await real<typeof import("@/lib/api/open-meteo")>()), reverseGeocode: () => named }));
+vi.mock("@/lib/api/place-names", async (real) => ({ ...(await real<typeof import("@/lib/api/place-names")>()), reverseGeocode: () => named }));
 
 /** What names it comes with the tap: here it has come. */
-beforeAll(async () => void (await import("@/lib/api/open-meteo")));
+beforeAll(async () => void (await import("@/lib/api/place-names")));
 let named: Promise<string> = Promise.resolve("Norman, OK");
 
 const HERE: AppLocation = { lat: 35.22171, lon: -97.44512, name: "My location", source: "gps" };

@@ -212,6 +212,8 @@ export const MODES: Record<string, string> = {
   "Farther out off {place}, {warning}": "Más adentro frente a {place}, {warning}",
   "Farther out on the water, {warning}": "Más adentro en el agua, {warning}",
   "{warning}, then {next}": "{warning}, luego {next}",
+  "Some warnings for the water may be missing": "Es posible que falten algunos avisos para el agua",
+  "{warning}, no end given": "{warning}, sin hora de fin",
   "Checking the water's warnings.": "Comprobando los avisos para el agua.",
   "We can't check the warnings for the water right now.": "No podemos comprobar los avisos para el agua en este momento.",
   "We don't have Environment Canada's warnings for the water. Look there before you go out:": "No tenemos los avisos de Environment Canada para el agua. Consúltalos antes de salir:",
@@ -242,6 +244,8 @@ export const MODES: Record<string, string> = {
   Water: "Agua",
   "Gauge reading": "Lectura del medidor",
   "Water temperature": "Temperatura del agua",
+  "Water this cold takes your breath away. The first minutes are the most dangerous. Wear a life jacket.": "El agua tan fría corta la respiración. Los primeros minutos son los más peligrosos. Ponte un chaleco salvavidas.",
+  "Cold water, by the National Weather Service": "Agua fría, del Servicio Nacional de Meteorología (en inglés)",
   "Roughly estimated from the last day's air: about half the time it's off by {off} or more.":
     "Estimación aproximada según el aire del último día: cerca de la mitad de las veces falla por {off} o más.",
   "No gauge nearby reports the water's temperature.": "Ningún medidor cercano informa la temperatura del agua.",

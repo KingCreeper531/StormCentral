@@ -46,6 +46,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "Ground pictures from {from} to {to}, not of today": "Fotos del terreno de {from} a {to}, no de hoy",
 
   // warnings and signs: in-this-warning.tsx, place-detail.tsx
+  "Also where you tapped": "También donde tocaste",
   "In this warning": "En este aviso",
   "About {n} people lived here in the {year} Census": "Aquí vivían unas {n} personas según el censo de {year}",
   "Fewer than 100 people lived here in the {year} Census": "Aquí vivían menos de 100 personas según el censo de {year}",
@@ -92,6 +93,8 @@ export const MAP_DETAIL: Record<string, string> = {
   "No high-risk zone on FEMA's map in this view": "Ninguna zona de alto riesgo del mapa de FEMA en esta vista",
   "Zoom in to see FEMA's flood zones": "Acerca el mapa para ver las zonas inundables de FEMA",
   "Flood zones aren't shown in the distance": "Las zonas inundables no se muestran a lo lejos",
+  "Loading map layers": "Cargando capas del mapa",
+  "Some layers of the map didn't load. Trying again.": "Algunas capas del mapa no se cargaron. Se vuelve a intentar.",
   "Loading satellite photos": "Cargando fotos satelitales",
   "Satellite photos didn't load. Trying again.": "Las fotos satelitales no se cargaron. Se reintentará.",
   "Loading flood zones": "Cargando zonas inundables",

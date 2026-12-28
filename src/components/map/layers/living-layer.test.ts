@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { GroundLayers, LAND_LAYER, LIGHT_LAYER } from "@/lib/living/ground-layer";
 import { LOOKS } from "@/lib/living/looks";
 import { overRelief } from "@/lib/map/relief";
-import { OVER_ALL, PlainUnder } from "@/lib/living/plain-under";
+import { OVER_ALL, PlainUnder, UNDER_HOUSES } from "@/lib/living/plain-under";
 import { UNDER_ALL } from "@/lib/radar/joined-basics";
 import { SLOTS } from "../map-view";
 import { markTop, TOP, underLines, WARNED } from "./living-layer";
@@ -99,6 +99,31 @@ describe("plain ground under the radar", () => {
     under.detach(true);
     expect(map.ids).not.toContain(UNDER_ALL);
     expect(map.ids).not.toContain(OVER_ALL);
+  });
+  it("keeps a copy without the buildings in 3D, right over the living ground, whichever came first", () => {
+    const base = new Set(["water", "roads", SLOTS.base]);
+    const living = (map: ReturnType<typeof layered>) => {
+      markTop(map as unknown as MlMap, base);
+      new PlainUnder([0, 0, 0], () => {}).attach(map as unknown as MlMap, SLOTS.outlook, SLOTS.radar, TOP);
+    };
+    const buildings = (map: ReturnType<typeof layered>) => map.addLayer({ id: "buildings-3d" }, SLOTS.base);
+    for (const steps of [[buildings, living], [living, buildings]]) {
+      const map = layered("water", "roads", SLOTS.base, SLOTS.outlook, SLOTS.radar);
+      for (const step of steps) step(map);
+      expect(map.ids).toEqual(["water", "roads", TOP, UNDER_HOUSES, "buildings-3d", SLOTS.base, SLOTS.outlook, UNDER_ALL, SLOTS.radar, OVER_ALL]);
+    }
+  });
+  it("is drawn into the ground's tiles on 3D terrain with all else the living map adds: one layer that isn't would start new, empty tiles, and rain would shine on snow instead of covering it", () => {
+    const own: { id: string; type?: string; renderToTerrainTile?: unknown }[] = [];
+    const map = layered("water", "roads", SLOTS.base, SLOTS.outlook, SLOTS.radar);
+    const add = map.addLayer;
+    map.addLayer = (l, before) => (own.push(l), add(l, before));
+    markTop(map as unknown as MlMap, new Set(["water", "roads", SLOTS.base]));
+    new GroundLayers(LOOKS.dark, 0).attach(map as unknown as MlMap, "roads", () => underLines(map as unknown as MlMap));
+    new PlainUnder([0, 0, 0], () => {}).attach(map as unknown as MlMap, SLOTS.outlook, SLOTS.radar, TOP);
+    const custom = own.filter((l) => l.type === "custom");
+    expect(custom.map((l) => l.id).sort()).toEqual([LAND_LAYER, LIGHT_LAYER, OVER_ALL, UNDER_ALL, UNDER_HOUSES].sort());
+    for (const l of custom) expect(l.renderToTerrainTile, l.id).toBeTypeOf("function");
   });
   it("says so where it can't be done, before it has changed anything", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

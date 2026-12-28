@@ -15,6 +15,8 @@ import type { Theme } from "../theme";
 import type { Need } from "../needs";
 import { PHOTO_ENDS, PHOTO_GROUND, SATELLITE_MAP_LABELS, satelliteMapPlan } from "../radar/satellite-map";
 
+export { basemapUrl } from "./basemap-key";
+
 export type BasemapId = "auto" | "dark" | "light" | "streets";
 export const BASEMAPS: readonly BasemapId[] = ["auto", "dark", "light", "streets"];
 
@@ -161,13 +163,6 @@ export function resolveBasemap(id: BasemapId, theme: Theme): Exclude<BasemapId, 
 
 export const isDarkBasemap = (id: Exclude<BasemapId, "auto">) => id === "dark";
 
-/** Style URL: MapTiler's when a key is configured, otherwise CARTO's free basemaps. */
-export function basemapUrl(id: Exclude<BasemapId, "auto">, maptilerKey?: string): string {
-  if (maptilerKey) return `https://api.maptiler.com/maps/${id === "streets" ? "streets-v2" : `dataviz-${id}`}/style.json?key=${maptilerKey}`;
-  const name = id === "dark" ? "dark-matter" : id === "light" ? "positron" : "voyager";
-  return `https://basemaps.cartocdn.com/gl/${name}-gl-style/style.json`;
-}
-
 /**
  * The OLED pass on the dark basemap: the land pulled to near-black. The water stays a dark blue one can tell from it: people
  * find themselves by coasts, lakes and rivers first. Radar's lightest rain is a far lighter, grayer blue.
@@ -202,8 +197,8 @@ export const TERRAIN_SOURCE = {
 
 /** The map can be tilted and turned: there is something standing on it. */
 export const tilts = (s: Pick<MapStyle, "terrain3d" | "buildings3d">) => s.terrain3d || s.buildings3d;
-/** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area. */
-export const MAX_PITCH = 60;
+/** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area; a little over 60, MapLibre takes coarser tiles far away, up to 60 % fewer. */
+export const MAX_PITCH = 60.5;
 /** The tilt 3D starts at, so turning it on shows something. */
 export const START_PITCH = 50;
 
@@ -279,7 +274,7 @@ export function layerGroup(layer: BaseLayer): LayerGroup | null {
   const sl = layer["source-layer"] ?? "";
   if (layer.type === "background") return "land";
   if (layer.type === "symbol") {
-    if (sl === "place" || sl === "places" || layer.id === "place_city_far") return "placeLabels";
+    if (sl === "place" || sl === "places" || layer.id === "place_city_far" || layer.id === "place_island") return "placeLabels";
     if (sl === "transportation_name" || sl === "roads" || sl === "plates") return "roadLabels";
     if (sl === "water_name" || sl === "waterway" || sl === "water") return "waterLabels";
     if (["poi", "pois", "aerodrome_label", "housenumber", "buildings", "mountain_peak"].includes(sl) || layer.id === "poi_far") return "poiLabels";
@@ -450,6 +445,9 @@ const NAME_ON_LINE = {
   photo: { "text-color": "#ffffff", "text-halo-color": "#05070b", "text-halo-width": 2 },
 } as const;
 
+/** Places smaller than a town, by their layer: place_suburb, place_hamlet, place_neighbourhood. */
+const SMALL_PLACE = /suburb|neighbou?rhood|village|hamlet/i;
+
 /** Layer ids that tell a road's fill from its outline: road_mot_case_noramp goes with road_mot_fill_noramp. */
 const fillIdOf = (id: string) => id.replace(/_(case|casing)(?=_|$)/, "_fill");
 
@@ -498,6 +496,11 @@ function shown(group: LayerGroup | null, s: MapStyle): boolean {
   }
 }
 
+/** Meters over the ground, from where the buildings stand up on. */
+const ROOFS = ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 40];
+/** Where the tiles have the houses' numbers. */
+const NUMBERS = new Set(["housenumber", "buildings"]);
+
 /**
  * The layout and paint values for every basemap layer this module manages,
  * worked out from the basemap's original layers (as the style was loaded).
@@ -543,11 +546,14 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);
       for (const [prop, value] of Object.entries(SATELLITE_MAP_LABELS)) paint[prop] = ctx.satellite ? value : p[prop];
-      // The names of water and places close in: over a photo as over the rain.
-      if (ctx.satellite && (group === "waterLabels" || group === "poiLabels")) Object.assign(paint, NAME_ON_LINE.photo);
+      // The names of water and places close in, and the small ones of a city's districts, lost on its bright roofs: over a photo as over the rain.
+      if (ctx.satellite && (group === "waterLabels" || group === "poiLabels" || (group === "placeLabels" && SMALL_PLACE.test(layer.id)))) Object.assign(paint, NAME_ON_LINE.photo);
       if (group === "roadLabels" && s.streetLines) Object.assign(paint, NAME_ON_LINE[ctx.satellite ? "photo" : ctx.dark ? "dark" : "light"]);
     }
-    const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : layer.filter;
+    // With buildings in 3D a name of a part of town stands at roof height, and a house's number would lie across walls: none while the map is tilted.
+    if (group === "placeLabels" && layer.type === "symbol") layout["symbol-height-offset"] = s.buildings3d ? ROOFS : undefined;
+    const numbers = s.buildings3d && layer.type === "symbol" && NUMBERS.has(layer["source-layer"] ?? "");
+    const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : numbers ? ["all", ["<", ["pitch"], 20], ...(layer.filter ? [layer.filter] : [])] : layer.filter;
     ops.push({ id: layer.id, ...(filter !== layer.filter && { filter }), layout, paint });
   }
   return ops;

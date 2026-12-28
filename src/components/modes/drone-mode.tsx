@@ -14,7 +14,8 @@ import { warnedByCanada } from "@/lib/canada";
 import { seaNear } from "@/lib/sea-near";
 import { useT } from "@/lib/i18n/use-t";
 import { useForecast } from "@/hooks/queries";
-import { useGnss, useSpaceWeather, useWaterAlerts } from "@/hooks/later-queries";
+import { useGnss, useSpaceWeather } from "@/hooks/later-queries";
+import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { lastChecked } from "@/lib/opening";
 import { advisedBetween, doubtWords, isGaleAtSea, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { useOpening } from "@/hooks/use-opening";
@@ -129,13 +130,13 @@ function DroneMode() {
       const told = against?.alert ?? advisory;
       const words = told && (told === atSea ? ofWater(lasting(told, gales, say), loc.name, sea.farther.includes(told.id), t) : lasting(told, alerts, say));
       // What is known is told; with nothing, that nobody can say yet what is out on the water.
-      const unseen = !against && !advisory && (sea.asking || sea.unknown);
+      const unseen = !against && !advisory && (sea.asking || sea.unknown || sea.partial);
       const judged = against || advisory || unseen
         ? withFactor(scored, {
             key: "warnings",
             label: t("Official warnings"),
             status: against?.level === "stop" ? "no-go" : "caution",
-            detail: words ? words : unseen ? t(sea.asking ? "Checking the water's warnings." : "We can't check the warnings for the water right now.") : [doubt, checked].filter(Boolean).join(". "),
+            detail: words ? words : unseen ? (sea.asking || sea.unknown ? t(sea.asking ? "Checking the water's warnings." : "We can't check the warnings for the water right now.") : `${t("Some warnings for the water may be missing")}.`) : [doubt, checked].filter(Boolean).join(". "),
           })
         : scored;
       const result = {
@@ -152,7 +153,7 @@ function DroneMode() {
       };
       return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
     });
-  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, sea.asking, sea.unknown, loc.name]);
+  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, sea.asking, sea.unknown, sea.partial, loc.name]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)
@@ -206,7 +207,7 @@ function DroneMode() {
       {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
       {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
       {/* A gale off the beach would count here: silence isn't none. */}
-      {warnedByCanada(loc, f.timezone) && seaNear(loc) && !sea.asking && (sea.unknown || !sea.canada) ? <NoSeaWarnings /> : sea.unknown && <p className="mb-5 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">{t("We can't check the warnings for the water right now.")}</p>}
+      {warnedByCanada(loc, f.timezone) && seaNear(loc) && !sea.asking && (sea.unknown || !sea.canada) ? <NoSeaWarnings /> : (sea.unknown || sea.partial) && <p className="mb-5 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">{sea.unknown ? t("We can't check the warnings for the water right now.") : `${t("Some warnings for the water may be missing")}.`}</p>}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Section title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col">
           <div className="@container flex flex-1 flex-col">

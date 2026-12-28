@@ -20,6 +20,11 @@ let canada: () => Promise<{ alerts: object[]; failed: string[] }> = async () => 
 const askedCanada = vi.fn((sp: URLSearchParams) => (void sp, canada()));
 vi.mock("@/lib/feeds/hazards", () => ({ hazardsFeed: { load: (sp: URLSearchParams) => askedCanada(sp) } }));
 
+let freezing: number | null = null;
+let flash: boolean | null = null;
+vi.mock("@/lib/server/freezing-level", () => ({ freezingLevelM: async () => freezing }));
+vi.mock("@/lib/server/glm", () => ({ glmNear: async () => flash }));
+
 const get = async (q: string) => {
   const { GET } = await import("./route");
   return GET(new Request(`https://example.test/api/storm-eta?${q}`));
@@ -119,5 +124,27 @@ describe("GET /api/storm-eta", () => {
 
   it("still refuses a request without a place", async () => {
     expect((await get("lat=x&lon=1")).status).toBe(400);
+  });
+
+  it("takes the word storm from a strong echo only when all of it is known: low top, cold, no lightning, no warning", async () => {
+    const echo = { id: "TLX-E1", stormId: "E1", radar: "TLX", time: SCAN, ...HOME, meso: null, tvs: null, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 52, topKft: 11, motion: null } as unknown as StormCell;
+    const rain = async () => ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).overRain;
+    cells = [echo];
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    [freezing, flash] = [600, false];
+    expect(await rain()).toBe(true);
+    for (const [f, l] of [[null, false], [600, null], [600, true], [2500, false]] as const) {
+      [freezing, flash] = [f, l];
+      expect(await rain(), `${f} ${l}`).toBeUndefined();
+    }
+    [freezing, flash] = [600, false];
+    cells = [{ ...echo, topKft: 22 }];
+    expect(await rain()).toBeUndefined();
+    cells = [echo];
+    warnings = () => Promise.reject(new Error("down"));
+    expect(await rain()).toBeUndefined();
+    const box = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1]].map(([x, y]) => [HOME.lon + x!, HOME.lat + y!]);
+    warnings = async () => ({ alerts: [{ event: "Severe Thunderstorm Warning", geometry: { type: "Polygon", coordinates: [box] }, source: "nws", ends: "2023-04-20T01:00:00Z", expires: "2023-04-20T01:00:00Z" }], updated: SCAN });
+    expect(await rain()).toBeUndefined();
   });
 });

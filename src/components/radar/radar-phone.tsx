@@ -75,6 +75,8 @@ export interface PhoneSheetProps {
   detent: Detent;
   /** The time bar lies under the sheet at rest: its play button is here then. */
   barCovered: boolean;
+  /** Half open it leaves so little map that the zoom buttons are away: its handle takes it down again, and says so. */
+  zoomAway: boolean;
   onDetent: (d: Detent) => void;
   /** Opens the sheet on the tabs. */
   onOpen: (tab?: PanelTab) => void;
@@ -85,7 +87,7 @@ export interface PhoneSheetProps {
  * Phones: at rest the sheet shows the next two storm times (or the selection, the nearest warning, or that there's
  * none) and the Layers button; open, it has the tabs or the detail of what's selected.
  */
-export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, selection, detail, tabsInFront, onBack, actions, detent, barCovered, onDetent, onOpen, onLayout }: PhoneSheetProps) {
+export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, selection, detail, tabsInFront, onBack, actions, detent, barCovered, zoomAway, onDetent, onOpen, onLayout }: PhoneSheetProps) {
   const t = useT();
   const { loop } = useLoop();
   const coarse = useMediaQuery("(pointer: coarse)");
@@ -161,6 +163,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
       // At rest the time bar ends close above: its slider keeps its whole height, and the word "Now" can be pressed.
+      closes={zoomAway && t("Close panel, bring back zoom buttons")}
       handleReach={detent === "peek" && !barCovered ? 6 : undefined}
     >
       {showDetail && (
@@ -170,7 +173,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
       {/* An open list of warnings is one long warning line: the question where somebody lives lay on it, and none could be pressed. */}
-      <div hidden={!!showDetail} {...(tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE)}>
+      {/* A search gets the whole panel: the keyboard takes the lower half. */}
+      <div hidden={!!showDetail} onFocus={(e) => "needsRoom" in e.target.dataset && onDetent("full")} {...(tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE)}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && (opening.tracks.length > 0 || opening.trackNote) && (
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />

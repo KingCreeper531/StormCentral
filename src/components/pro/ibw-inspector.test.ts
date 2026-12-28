@@ -15,7 +15,7 @@ const alert = (event: string, tags: string[] = [], ends = "2026-05-20T21:45:00Z"
   ({ id: event, event, tags, headline: null, description: "HAZARD...Tornado.\n\nSOURCE...Radar.\n\nIMPACT...Danger.", instruction: null, severity: "Severe", areaDesc: "Cleveland, OK", sender: "NWS Norman", sent: "2026-05-20T20:50:00Z", effective: "2026-05-20T20:50:00Z", onset: null, expires: ends, ends, hazards: {}, color: "#f00", rank: 1, geometry: null }) as unknown as WeatherAlert;
 const text = (a: WeatherAlert, lang: Lang) => {
   page.lang = lang;
-  return renderToStaticMarkup(createElement(IbwInspector, { alert: a, onClose: () => {} }));
+  return renderToStaticMarkup(createElement(IbwInspector, { alert: a, at: NOW, timeZone: "America/Chicago", onClose: () => {} }));
 };
 
 describe("the warning inspector", () => {

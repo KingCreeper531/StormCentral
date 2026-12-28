@@ -37,7 +37,8 @@ import java.util.TimeZone;
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
  *   "alert": { "event": "Tornado Warning", "zone": "America/Chicago", "until": "2026-10-07T20:12:00Z" },   (no "zone" where only the phone's clock is known; and "from" while it's still ahead,
- *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there)
+ *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there; "vague" beside it where nobody can read the end;
+ *            "rank" and "id" to tell it from another; "at" by the phone's clock, in ms, when Android put it there, or the time of the list it's from: {@link WidgetWarning})
  *   "warnings": { "at": "2026-10-07T19:05:00Z", "unsure": true },   (when the list was last known in full, by the phone's clock; {@link WidgetDoubt})
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
@@ -213,6 +214,31 @@ final class WeatherWidgetData {
             return null;
         }
         prefs(context).edit().putString(KEY, latest.toString()).commit();
+        return latest;
+    }
+
+    /**
+     * Puts the warning Android itself knows of ({@link WidgetWarning}) into the snapshot of the same place. Returns that,
+     * or null when nothing changes that is seen. {@code alone}: others may be out that whoever told of this one doesn't say.
+     */
+    static synchronized JSONObject storeWarning(Context context, double lat, double lon, JSONObject alert, boolean alone) throws JSONException {
+        JSONObject latest = read(context);
+        double[] place = coordinates(latest);
+        if (alert == null || place == null || Math.abs(place[0] - lat) > 1e-4 || Math.abs(place[1] - lon) > 1e-4) return null;
+        JSONObject before = latest.optJSONObject("alert");
+        if (!WidgetWarning.givesWay(before, alert, alone, System.currentTimeMillis())) return null;
+        prefs(context).edit().putString(KEY, latest.put("alert", alert).toString()).commit();
+        return before != null && WidgetWarning.looksLike(before, alert) ? null : latest;
+    }
+
+    /** Takes a warning that was cancelled ({@code event}, its number) from the snapshot of the same place; null when another stands there, or none. */
+    static synchronized JSONObject clearWarning(Context context, double lat, double lon, String event) throws JSONException {
+        JSONObject latest = read(context);
+        double[] place = coordinates(latest);
+        if (place == null || Math.abs(place[0] - lat) > 1e-4 || Math.abs(place[1] - lon) > 1e-4) return null;
+        JSONObject alert = latest.optJSONObject("alert");
+        if (alert == null || !WidgetWarning.number(event).equals(alert.optString("id"))) return null;
+        prefs(context).edit().putString(KEY, latest.put("alert", JSONObject.NULL).toString()).commit();
         return latest;
     }
 

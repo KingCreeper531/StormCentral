@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { reverseGeocode } from "../api/open-meteo";
+import { reverseGeocode } from "../api/place-names";
 import { searchPlaces } from "../api/open-meteo-more";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

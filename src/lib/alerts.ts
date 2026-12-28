@@ -191,6 +191,9 @@ export const isUnknownDanger = (event: string): boolean => /warning|emergency/i.
 /** An event's place in the weather service's own order, for two of one rank: a storm warning comes before a gale warning. An unknown name's is last. */
 export const officialOrder = (event: string): number => [...Object.keys(HAZARD_COLORS), event].indexOf(event);
 
+/** Somebody has to leave, or stay inside, now, or do what the authorities say: whatever the weather is there. */
+export const isOrder = (event: string): boolean => /^(?:Evacuation Immediate|Civil (?:Emergency Message|Danger Warning)|Local Area Emergency|(?:Shelter In Place|Nuclear Power Plant|Radiological Hazard|Hazardous Materials|Law Enforcement|Fire) Warning)$/.test(event);
+
 /** Fallback colour by category for events missing from HAZARD_COLORS (and other countries' products). */
 export const CATEGORY_COLORS: Record<AlertCategory, string> = {
   warning: "#e5484d",
@@ -666,9 +669,10 @@ export function clockOff(listChanged: string | undefined, now: number): number {
 /** Not a real one: only a question that can't leave them out brings these. */
 const NOT_ACTUAL = /^(?:test|exercise|draft|system)$/i;
 
-/** A list's alerts, and the messages in it that say nothing of what they are (`unread`). None of them takes another with it. */
-export function readAlerts(features: readonly unknown[], now = trueNow()): { alerts: WeatherAlert[]; unread: unknown[] } {
+/** A list's alerts, the messages in it that say nothing of what they are (`unread`), and the ids of those that only say that theirs is over (`gone`). None of them takes another with it. */
+export function readAlerts(features: readonly unknown[], now = trueNow()): { alerts: WeatherAlert[]; unread: unknown[]; gone: string[] } {
   const unread: unknown[] = [];
+  const gone: string[] = [];
   const alerts = features.flatMap((f) => {
     try {
       const status = fields(fields(f).properties).status;
@@ -680,17 +684,19 @@ export function readAlerts(features: readonly unknown[], now = trueNow()): { ale
         if (!/^cancel/i.test(text(p.messageType) ?? "") && !(end && isPast(Date.parse(end), now))) unread.push(f);
         return [];
       }
-      let a: WeatherAlert;
+      const over = () => (gone.push(read.properties.id), []);
       // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
-      if (read.properties.messageType === "Cancel" || hasEnded((a = asAlert(read)), now)) return [];
+      if (read.properties.messageType === "Cancel") return over();
+      const a = asAlert(read);
+      if (hasEnded(a, now)) return [];
       // A watch that became a warning stays in the weather service's list until it would have ended, with a message that says so and has long run out.
-      return /^\/[A-Z]\.(?:CAN|UPG)\./.test(a.vtec ?? "") && isPast(Date.parse(a.expires), now) ? [] : a;
+      return /^\/[A-Z]\.(?:CAN|UPG)\./.test(a.vtec ?? "") && isPast(Date.parse(a.expires), now) ? over() : a;
     } catch {
       unread.push(f);
       return [];
     }
   });
-  return { alerts: alerts.sort((a, b) => b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent)), unread };
+  return { alerts: alerts.sort((a, b) => b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent)), unread, gone };
 }
 export const normalizeAlerts = (features: readonly unknown[], now?: number): WeatherAlert[] => readAlerts(features, now).alerts;
 
