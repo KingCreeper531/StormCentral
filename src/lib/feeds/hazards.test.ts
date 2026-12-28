@@ -366,10 +366,27 @@ describe("the US map", () => {
       expect((await other.loadNws()).alerts).toHaveLength(1);
       expect(state.urls).toHaveLength(asked);
       expect(other.wwaSays().made).toBe(1);
+      // The water's address, in a copy of its own.
+      vi.resetModules();
+      const { waterAlertsFeed } = await import("./water-alerts");
+      await waterAlertsFeed.load(new URLSearchParams({ lat: "36.6", lon: "-121.894" }));
+      expect(state.urls).toHaveLength(asked);
     } finally {
       vi.unstubAllEnvs();
       delete (globalThis as { __stormcentralUsMap?: unknown }).__stormcentralUsMap;
     }
+  });
+  it("is each copy's own in tests and while developing", async () => {
+    for (const mode of ["test", "development"]) {
+      vi.stubEnv("NODE_ENV", mode);
+      vi.resetModules();
+      const one = await import("./hazards");
+      vi.resetModules();
+      const other = await import("./hazards");
+      expect(other.loadNws, mode).not.toBe(one.loadNws);
+      expect(globalThis, mode).not.toHaveProperty("__stormcentralUsMap");
+    }
+    vi.unstubAllEnvs();
   });
 
   it("knows the kind and the office of one whose outline is missing", async () => {

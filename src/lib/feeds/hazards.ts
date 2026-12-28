@@ -11,7 +11,7 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
-import { canadaAdvice, canadaRank, canadaSeverity, canadaTells } from "../canada-advice";
+import { canadaAdvice, canadaRank, canadaSeverity } from "../canada-advice";
 import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
@@ -249,10 +249,10 @@ interface UsMap {
   load?: ReturnType<typeof makeNws>;
 }
 // One for the whole server: each of its addresses has a copy of this file of its own, and each would load the country's
-// map again. Not in tests, which load this file anew to begin with nothing.
+// map again. Not in tests or while developing, where this file is loaded anew to begin with nothing.
 const g = globalThis as typeof globalThis & { __stormcentralUsMap?: UsMap };
 const fresh = (): UsMap => ({ says: { made: 0, vtec: new Map() } });
-const usMap = typeof window === "undefined" && process.env.NODE_ENV !== "test" ? (g.__stormcentralUsMap ??= fresh()) : fresh();
+const usMap = typeof window === "undefined" && process.env.NODE_ENV === "production" ? (g.__stormcentralUsMap ??= fresh()) : fresh();
 export const wwaSays = () => usMap.says;
 const MORE_FIELDS = typeof window === "undefined" ? ",event,sig,idp_ingestdate" : "";
 
@@ -524,7 +524,6 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
     const event = titleCase(p.alert_name_en!.trim());
     const severity = canadaSeverity(p.risk_colour_en);
     const advice = canadaAdvice(event, p.alert_type, severity);
-    const own = canadaTells(event, ecccText(p));
     const category: AlertCategory = (["warning", "watch", "advisory"] as const).find((c) => c === p.alert_type) ?? "statement";
     return [
       alert({
@@ -539,7 +538,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
         description: ecccText(p),
         severity,
         rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
-        ...(advice && { advice: { ...advice, ...(own && { own }) } }),
+        ...(advice && { advice }),
         color: ECCC_RISK[severity] || hazardColor(event) || CATEGORY_COLORS[category],
         category,
         url: "https://weather.gc.ca/warnings/index_e.html",
