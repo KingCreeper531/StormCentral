@@ -105,7 +105,7 @@ Since bfcd4b04 it writes one chained and numbered file for every calculation, wi
 **Trying it out before.** The live stores can be tried on real weather without a proof day being lost, as long as nothing about the storms gets out: only times, sizes, delays, errors and memory may be stored or shown, no chance, place or mark. Days before a version's registration never count for it.
 
 ## 10. If a frozen version is shown live, as an experiment somebody switches on
-Written 2026-12-28 21:06 UTC as the keeper's answer to the joining session's plan (`tools/tornado-together/LIVE-PLAN.md`, ceba17eb0). A proposal until the parent session confirms it, and nothing starts without the owner's yes. Parts 1 to 9 are about a hidden run that is a proof. **This one is seen, so it proves nothing,** and the count stays the frozen program on the archives (`UNSEEN.md`).
+Written 2026-12-28 21:06 UTC as the keeper's answer to the joining session's plan (`tools/tornado-together/LIVE-PLAN.md`, ceba17eb0). Confirmed as it stands by the parent session on 2026-12-28, 21:08 UTC, which stays away from the live page itself. Nothing starts without the owner's yes; the machine is to be decided on in late February 2027, before the storm season. Parts 1 to 9 are about a hidden run that is a proof. **This one is seen, so it proves nothing,** and the count stays the frozen program on the archives (`UNSEEN.md`).
 
 **Does being seen spoil the days?**
 - **Not for the versions that are frozen.** They can't be bent any more, and neither can their last day (June 30, 2027), the limits or the way they are counted. Whatever is still open about October's count is fixed before the first day somebody sees a mark.
