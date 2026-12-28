@@ -24,7 +24,7 @@ FILES = "https://www.weather.gov/source/gis/Shapefiles"
 LAYERS = {8: ("Z", "WSOM", "STATE_ZONE"), 2: ("C", "County", "FIPS"), 9: ("F", "WSOM", "STATE_ZONE"), 5: ("M", "WSOM", "ID"), 6: ("M", "WSOM", "ID")}
 # As the hazard map's shapes are asked for (feeds/hazards.ts): what comes back is known by its corners.
 CUT = "returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson"
-FAR = dict(tolerance=0.006, scale=1000, islands=0.2)
+FAR = dict(tolerance=0.015, scale=250, islands=0.5)
 NEAR = dict(tolerance=0.0007, scale=10000, islands=0.02)
 KM2 = 111.2**2
 CHUNK = 60_000  # bytes, before they're compressed
@@ -138,6 +138,9 @@ def main():
     of, cells = without_slivers(names, of, cells)
     if not shapely.coverage_is_valid(cells):
         raise SystemExit("cells overlap")
+    # A zone's cells one after the other, so that many of them are said in a few numbers.
+    order = sorted(range(len(cells)), key=lambda i: (sorted((names[z][0] != "Z", z) for z in of[i]), -cells[i].area))
+    of, cells = [of[i] for i in order], cells[order]
     has = {n for x in of for n in x}
     if len(has) != len(names):
         raise SystemExit(f"without a cell: {[n for i, n in enumerate(names) if i not in has]}")
@@ -409,8 +412,8 @@ def shapes(names, wanted, number, of, arcs, rings, scale):
     wanted = sorted(wanted)
     want = set(wanted)
     cells = [i for i in range(len(of)) if want & set(of[i]) and rings[i]]
-    lines = sorted({a >> 1 for i in cells for r in rings[i] for a in r})
-    line = {a: k for k, a in enumerate(lines)}
+    walk = walked({a >> 1 for i in cells for r in rings[i] for a in r}, arcs)
+    place = {a: (k, back) for k, (a, back) in enumerate(walk)}
     out = bytearray()
 
     def count(n):
@@ -423,43 +426,73 @@ def shapes(names, wanted, number, of, arcs, rings, scale):
         count(2 * n if n >= 0 else -2 * n - 1)
 
     count(scale)
-    count(len(lines))
+    count(len(walk))
     x = y = 0
-    for a in lines:
-        count(len(arcs[a]))
-        for p in arcs[a]:
-            step(p[0] - x)
-            step(p[1] - y)
+    across, up = [], []
+    for a, back in walk:
+        line = arcs[a][::-1] if back else arcs[a]
+        on = line[0] == (x, y)
+        count(len(line) * 2 + on)
+        for p in line[on:]:
+            across.append(p[0] - x)
+            up.append(p[1] - y)
             x, y = p
+    for n in across + up:
+        step(n)
     count(len(cells))
-    last = 0
+    last = at = 0
     for i in cells:
-        count(number[i] - last)
+        # Runs of numbers: here always one, of one cell.
+        count(1)
+        step(number[i] - last)
+        count(1)
         last = number[i]
         count(len(rings[i]))
-        at = 0
         for r in rings[i]:
             count(len(r))
             for a in r:
-                k = line[a >> 1] * 2 + (a & 1)
+                k, back = place[a >> 1]
+                k = k * 2 + ((a & 1) ^ back)
                 step(k - at)
                 at = k
-    place = collections.defaultdict(list)
+    cells_of = collections.defaultdict(list)
     for k, i in enumerate(cells):
         for z in of[i]:
             if z in want:
-                place[z].append(k)
+                cells_of[z].append(k)
     count(len(wanted))
-    last = 0
+    last = at = 0
     for z in wanted:
         count(z - last)
         last = z
-        count(len(place[z]))
-        at = 0
-        for k in place[z]:
+        count(len(cells_of[z]))
+        for k in cells_of[z]:
             step(k - at)
             at = k
     return bytes(out)
+
+
+def walked(lines, arcs):
+    """The lines in an order in which most begin where the one before ended; and whether each is gone along backward."""
+    at = collections.defaultdict(list)
+    for a in sorted(lines):
+        at[arcs[a][0]].append(a)
+        if arcs[a][-1] != arcs[a][0]:
+            at[arcs[a][-1]].append(a)
+    left, out = set(lines), []
+    for start in sorted(lines, key=lambda a: arcs[a][0]):
+        while start in left:
+            here = arcs[start][0]
+            while True:
+                near = [a for a in at[here] if a in left]
+                if not near:
+                    break
+                a = max(near, key=lambda a: (len(arcs[a]), -a))
+                left.discard(a)
+                back = arcs[a][0] != here
+                out.append((a, back))
+                here = arcs[a][0] if back else arcs[a][-1]
+    return out
 
 
 def regions(names, office, whole, number, of, arcs, rings):

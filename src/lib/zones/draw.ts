@@ -65,9 +65,10 @@ function paint(alerts: readonly WeatherAlert[], plain: (a: WeatherAlert) => Feat
     const cells = new Map<Shapes, number[]>();
     for (const [zone, s] of of)
       for (const c of s.zones.get(zone)!) {
-        const { id } = s.cells[c]!;
-        if (taken.has(id)) continue;
-        taken.add(id);
+        const { ids } = s.cells[c]!;
+        // For the country one may be made of several, of which a newer alert has a part: then it's washed whole.
+        if (ids.every((id) => taken.has(id))) continue;
+        for (const id of ids) taken.add(id);
         cells.set(s, [...(cells.get(s) ?? []), c]);
       }
     const rest = of.length ? parts!.rest : a.geometry;

@@ -9,8 +9,8 @@ import type { PolygonalGeometry } from "../geo";
 /** Corners in whole steps of 1 / scale of a degree. */
 export type Line = readonly (readonly [x: number, y: number])[];
 export interface Cell {
-  /** The same at every level of one build. */
-  id: number;
+  /** The numbers of the build's cells it is made of, going up. One close up; for the country, those that no alert tells apart are one. */
+  ids: readonly number[];
   /** Its rings, as numbers of lines: 2n is line n as it is, 2n + 1 from its end to its start. */
   rings: readonly (readonly number[])[];
 }
@@ -52,22 +52,31 @@ const many = <T>(n: number, make: () => T): T[] => Array.from({ length: n }, mak
 
 export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "count" | "step">): Shapes {
   const scale = count();
-  let [x, y] = [0, 0];
-  const lines = many(count(), () => many(count(), () => [(x += step()), (y += step())] as const));
-  let id = 0;
-  const cells = many(count(), () => {
-    id += count();
-    let last = 0;
-    return { id, rings: many(count(), () => many(count(), () => (last += step()))) };
+  // How many corners each line has, and whether it begins where the one before ended; then all steps across, then all up.
+  const sizes = many(count(), count);
+  const steps = sizes.reduce((sum, n) => sum + (n >> 1) - (n & 1), 0);
+  const [across, up] = [many(steps, step), many(steps, step)];
+  let [x, y, i] = [0, 0, 0];
+  const lines = sizes.map((n) => {
+    const line: [number, number][] = n & 1 ? [[x, y]] : [];
+    while (line.length < n >> 1) {
+      x += across[i]!;
+      y += up[i++]!;
+      line.push([x, y]);
+    }
+    return line;
   });
-  let zone = 0;
-  const zones = new Map(
-    many(count(), () => {
-      zone += count();
-      let last = 0;
-      return [zone, many(count(), () => (last += step()))] as const;
-    }),
-  );
+  let [id, line, cell, zone] = [0, 0, 0, 0];
+  const cells = many(count(), () => {
+    const ids: number[] = [];
+    for (let runs = count(); runs > 0; runs--) {
+      id += step();
+      for (let n = count(); n > 0; n--) ids.push(id++);
+      id--;
+    }
+    return { ids, rings: many(count(), () => many(count(), () => (line += step()))) };
+  });
+  const zones = new Map(many(count(), () => [(zone += count()), many(count(), () => (cell += step()))] as const));
   return { scale, lines, cells, zones };
 }
 
@@ -75,54 +84,142 @@ export function writeShapes({ count, step }: Pick<ReturnType<typeof writer>, "co
   count(s.scale);
   count(s.lines.length);
   let [x, y] = [0, 0];
+  const [across, up]: [number[], number[]] = [[], []];
   for (const line of s.lines) {
-    count(line.length);
-    for (const [a, b] of line) {
-      step(a - x);
-      step(b - y);
+    const on = line[0]![0] === x && line[0]![1] === y;
+    count(line.length * 2 + (on ? 1 : 0));
+    for (const [a, b] of on ? line.slice(1) : line) {
+      across.push(a - x);
+      up.push(b - y);
       [x, y] = [a, b];
     }
   }
+  across.forEach(step);
+  up.forEach(step);
+  let [id, line, cell, zone] = [0, 0, 0, 0];
   count(s.cells.length);
-  let id = 0;
-  for (const cell of s.cells) {
-    count(cell.id - id);
-    id = cell.id;
-    count(cell.rings.length);
-    let last = 0;
-    for (const ring of cell.rings) {
+  for (const c of s.cells) {
+    const runs: [number, number][] = [];
+    for (const n of c.ids) {
+      const run = runs.at(-1);
+      if (run && run[0] + run[1] === n) run[1]++;
+      else runs.push([n, 1]);
+    }
+    count(runs.length);
+    for (const [from, n] of runs) {
+      step(from - id);
+      count(n);
+      id = from + n - 1;
+    }
+    count(c.rings.length);
+    for (const ring of c.rings) {
       count(ring.length);
       for (const l of ring) {
-        step(l - last);
-        last = l;
+        step(l - line);
+        line = l;
       }
     }
   }
   count(s.zones.size);
-  let zone = 0;
   for (const [z, cells] of s.zones) {
     count(z - zone);
     zone = z;
     count(cells.length);
-    let last = 0;
     for (const c of cells) {
-      step(c - last);
-      last = c;
+      step(c - cell);
+      cell = c;
     }
   }
 }
 
-/** Only these zones (numbers going up), with the cells and lines they need. */
-export function shapesOf(s: Shapes, zones: readonly number[]): Shapes {
-  const cells = [...new Set(zones.flatMap((z) => s.zones.get(z)!))].sort((a, b) => a - b);
-  const lines = [...new Set(cells.flatMap((c) => s.cells[c]!.rings.flatMap((r) => r.map((l) => l >> 1))))].sort((a, b) => a - b);
-  const [cellAt, lineAt] = [new Map(cells.map((c, i) => [c, i])), new Map(lines.map((l, i) => [l, i]))];
+/**
+ * Only these zones (numbers going up), with what they need. Cells that none of `apart` tells from each other become one
+ * and lose the borders between them, and lines that no longer meet a third are joined: nobody sees those.
+ */
+export function shapesOf(s: Shapes, zones: readonly number[], apart: ReadonlySet<number> = new Set(zones)): Shapes {
+  const wanted = new Set(zones);
+  const [own, tells] = [new Map<number, number[]>(), new Map<number, string>()];
+  for (const [z, cells] of s.zones) {
+    if (!wanted.has(z) && !apart.has(z)) continue;
+    for (const c of cells) {
+      if (wanted.has(z)) own.set(c, [...(own.get(c) ?? []), z]);
+      tells.set(c, `${tells.get(c) ?? ""},${z}`);
+    }
+  }
+  const groups = new Map<string, number[]>();
+  for (const c of [...own.keys()].sort((a, b) => a - b)) groups.set(tells.get(c)!, [...(groups.get(tells.get(c)!) ?? []), c]);
+  const joined = [...groups.values()].map((cells) => ({ ids: cells.flatMap((c) => s.cells[c]!.ids).sort((a, b) => a - b), zones: own.get(cells[0]!)!, rings: ringsAround(s, cells) }));
+
+  // Corners where more than one line goes on.
+  const key = (l: number, end: 0 | 1) => {
+    const line = s.lines[l]!;
+    return line[end ? line.length - 1 : 0]!.join();
+  };
+  const at = new Map<string, Set<number>>();
+  for (const l of new Set(joined.flatMap((c) => c.rings.flatMap((r) => r.map((x) => x >> 1))))) for (const end of [0, 1] as const) at.set(key(l, end), (at.get(key(l, end)) ?? new Set()).add(l));
+  const meets = (l: number) => at.get(key(l >> 1, l & 1 ? 0 : 1))!.size !== 2;
+  // Each ring in pieces from one such corner to the next: neighbors go along the same pieces.
+  const lines: Line[] = [];
+  const known = new Map<string, number>();
+  const cells = joined.map((c) => ({
+    ...c,
+    rings: c.rings.map((ring) => {
+      const cut = ring.findIndex(meets);
+      const turned = [...ring.slice(cut + 1), ...ring.slice(0, cut + 1)];
+      const pieces: number[][] = [[]];
+      for (const l of turned) {
+        pieces.at(-1)!.push(l);
+        if (cut >= 0 && meets(l)) pieces.push([]);
+      }
+      return pieces.flatMap((piece) => {
+        if (!piece.length) return [];
+        // A whole ring without such a corner: beginning at its lowest line, whoever goes along it.
+        const least = Math.min(...piece.map((l) => l >> 1));
+        const from = cut < 0 ? piece.findIndex((l) => l >> 1 === least) : 0;
+        const way = [...piece.slice(from), ...piece.slice(0, from)];
+        const back = cut < 0 ? [way[0]!, ...way.slice(1).reverse()].map((l) => l ^ 1) : way.toReversed().map((l) => l ^ 1);
+        const [there, other] = [way.join(), back.join()];
+        const as = known.get(there);
+        if (as !== undefined) return [as];
+        const reverse = known.get(other);
+        if (reverse !== undefined) return [reverse ^ 1];
+        known.set(there, lines.length * 2);
+        lines.push(way.flatMap((l, i) => pointsOf(s, l).slice(i ? 1 : 0)));
+        return [lines.length * 2 - 2];
+      });
+    }),
+  }));
+  const { order, place } = walked(lines);
+  const found = new Map<number, number[]>(zones.map((z) => [z, []]));
+  cells.forEach((c, i) => c.zones.forEach((z) => found.get(z)!.push(i)));
   return {
     scale: s.scale,
-    lines: lines.map((l) => s.lines[l]!),
-    cells: cells.map((c) => ({ id: s.cells[c]!.id, rings: s.cells[c]!.rings.map((r) => r.map((l) => lineAt.get(l >> 1)! * 2 + (l & 1))) })),
-    zones: new Map(zones.map((z) => [z, s.zones.get(z)!.map((c) => cellAt.get(c)!)])),
+    lines: order.map((l) => (l & 1 ? lines[l >> 1]!.toReversed() : lines[l >> 1]!)),
+    cells: cells.map(({ ids, rings }) => ({ ids, rings: rings.map((r) => r.map((l) => place.get(l >> 1)! ^ (l & 1))) })),
+    zones: found,
   };
+}
+
+/** Lines in an order in which most begin where the one before ended (`order`: 2n + 1 is line n backward), and where each came to be. */
+function walked(lines: readonly Line[]): { order: number[]; place: Map<number, number> } {
+  const at = new Map<string, number[]>();
+  lines.forEach((l, i) => new Set([l[0]!.join(), l.at(-1)!.join()]).forEach((p) => at.set(p, [...(at.get(p) ?? []), i])));
+  const place = new Map<number, number>();
+  const order: number[] = [];
+  const byStart = lines.map((_, i) => i).sort((a, b) => lines[a]![0]![0] - lines[b]![0]![0] || lines[a]![0]![1] - lines[b]![0]![1]);
+  for (const start of byStart)
+    while (!place.has(start)) {
+      for (let here = lines[start]![0]!.join(); ; ) {
+        const near = at.get(here)!.filter((l) => !place.has(l));
+        if (!near.length) break;
+        const l = near.reduce((a, b) => (lines[b]!.length > lines[a]!.length ? b : a));
+        const back = lines[l]![0]!.join() !== here ? 1 : 0;
+        place.set(l, order.length * 2 + back);
+        order.push(l * 2 + back);
+        here = (back ? lines[l]![0]! : lines[l]!.at(-1)!).join();
+      }
+    }
+  return { order, place };
 }
 
 type Position = [number, number];
@@ -151,34 +248,41 @@ const holds = (r: Line, [x, y]: readonly [number, number]) => {
   return inside;
 };
 
-/** The outline of some cells together, as GeoJSON; null when nothing of them is wide enough to have one. */
-export function outlineOf(s: Shapes, cells: Iterable<number>): PolygonalGeometry | null {
-  const from = new Map<string, Line[]>();
-  const rings: Line[] = [];
-  const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
+/** The rings around some cells together, as numbers of lines. */
+function ringsAround(s: Shapes, cells: Iterable<number>): number[][] {
+  const from = new Map<string, number[]>();
+  const rings: number[][] = [];
+  const end = (l: number, last: boolean) => {
+    const line = s.lines[l >> 1]!;
+    return line[(l & 1) === (last ? 1 : 0) ? 0 : line.length - 1]!.join();
+  };
   for (const l of around(s, cells)) {
-    const line = pointsOf(s, l);
-    const [a, b] = [key(line[0]!), key(line.at(-1)!)];
-    if (a === b) rings.push(line);
-    else from.set(a, [...(from.get(a) ?? []), line]);
+    const a = end(l, false);
+    if (a === end(l, true)) rings.push([l]);
+    else from.set(a, [...(from.get(a) ?? []), l]);
   }
   // From line to line until it's back at a corner it has been at: there a ring is done, so none crosses itself in a point.
-  for (const [start, first] of from) {
+  for (const [start, first] of from)
     while (first.length) {
-      let way: { at: string; line: Line }[] = [];
+      let way: { at: string; line: number }[] = [];
       let at = start;
       do {
         const line = from.get(at)?.pop();
-        if (!line) throw new Error("A zone's outline doesn't close");
+        if (line === undefined) throw new Error("A zone's outline doesn't close");
         way.push({ at, line });
-        at = key(line.at(-1)!);
+        at = end(line, true);
         const back = way.findIndex((w) => w.at === at);
         if (back < 0) continue;
-        rings.push([way[back]!.line[0]!, ...way.slice(back).flatMap((w) => w.line.slice(1))]);
+        rings.push(way.slice(back).map((w) => w.line));
         way = way.slice(0, back);
       } while (way.length);
     }
-  }
+  return rings;
+}
+
+/** The outline of some cells together, as GeoJSON; null when nothing of them is wide enough to have one. */
+export function outlineOf(s: Shapes, cells: Iterable<number>): PolygonalGeometry | null {
+  const rings = ringsAround(s, cells).map((ring): Line => ring.flatMap((l, i) => pointsOf(s, l).slice(i ? 1 : 0)));
   const sized = rings.map((ring) => ({ ring, area: areaOf(ring) })).filter((r) => r.area !== 0);
   if (!sized.length) return null;
   // Cells go one way around and their holes the other. The larger ones are outside.

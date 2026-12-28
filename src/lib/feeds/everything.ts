@@ -71,8 +71,8 @@ const everything = (): Promise<Everything> =>
     return { list: fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }), byZone, placed: !unread.length && alerts.every((a) => a.geometry || zones.get(a.id)?.length) };
   }, { ...STALE, behindMs: 60_000 });
 
-/** The map's outlines are simplified, by up to 1.1 km: this close to the edge one doesn't tell. */
-const EDGE_KM = 1.2;
+/** The map's outlines are simplified, by some 400 m: this close to the edge one doesn't tell. */
+const EDGE_KM = 1;
 type Shape = { id: string; geometry: PolygonalGeometry; west: number; south: number; east: number; north: number };
 /** The outlines on our map, county by county, with the box around each. Put together once for a crowd: an alert's outline hardly ever changes, they're read again every 15 seconds, and what is out the other list says. */
 const shapes = (): Promise<Shape[]> =>
