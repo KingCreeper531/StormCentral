@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCATION } from "@/store/app-store";
-import { computedToHex, paletteOf, sunTheme } from "./theme";
+import { sunTheme } from "./sun-theme";
+import { computedToHex, paletteOf } from "./theme";
 import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "./theme-boot";
 
 /** Runs the pre-paint boot script against a stand-in document and storage; returns <html>'s state. */

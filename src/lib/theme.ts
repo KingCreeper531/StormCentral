@@ -1,4 +1,3 @@
-import { sunPosition } from "@/lib/astro/sun";
 import { setSystemBars, watchSystemBarInsets } from "@/lib/native/system-bars";
 
 /** What the user picked in Settings. */
@@ -10,12 +9,6 @@ export function resolveTheme(pref: ThemePref | undefined): Theme {
   if (pref === "light" || pref === "dark") return pref;
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
-
-/** The sun's height (degrees) above which a theme that follows it is light: civil twilight still counts as day. */
-export const LIGHT_ABOVE = -6;
-
-/** Light or dark for a theme that follows the sun, at a place. */
-export const sunTheme = (at: number, lat: number, lon: number): Theme => (sunPosition(new Date(at), lat, lon).altitude > LIGHT_ABOVE ? "light" : "dark");
 
 /**
  * What a theme add-on's own colours are, whichever half of the day they're shown in: light text on dark, or dark text on
