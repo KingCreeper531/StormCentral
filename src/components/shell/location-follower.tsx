@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { isUsableFix, MIN_MOVE_KM } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
+import { isSameFix, NAMELESS } from "@/lib/place-name";
 import { useAppStore } from "@/store/app-store";
 
 /** The place is shown without its town's name after this long. */
@@ -57,7 +58,7 @@ export function followPhone(): () => void {
       busy = true;
       last = now;
       // No signal for the name lookup: the old town's name is only right for a short hop.
-      const without = km < KEEP_NAME_KM ? cur.name : "My location";
+      const without = km < KEEP_NAME_KM ? cur.name : NAMELESS;
       const naming = reverseGeocode(lat, lon, undefined, true).catch(() => without);
       // The place, and with it its warnings, doesn't wait long for a name: one that comes later follows.
       const name = await Promise.race([naming, new Promise<string>((r) => setTimeout(r, NAME_WAIT_MS, without))]);
@@ -66,7 +67,10 @@ export function followPhone(): () => void {
       if (!live || useAppStore.getState().location.source !== "gps") return;
       const here = { lat: round(lat), lon: round(lon), name, source: "gps" as const };
       useAppStore.getState().setLocation(here);
-      void naming.then((late) => late !== name && live && useAppStore.getState().location === here && useAppStore.getState().setLocation({ ...here, name: late }));
+      void naming.then((late) => {
+        const shown = useAppStore.getState().location;
+        if (late !== name && live && shown.name === name && isSameFix(shown, here)) useAppStore.getState().setLocation({ ...shown, name: late });
+      });
     },
     () => {
       /* permission revoked or no fix: keep the last known location */
