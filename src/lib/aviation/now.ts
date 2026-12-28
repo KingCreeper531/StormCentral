@@ -4,7 +4,6 @@
  * from snow, for the others say nothing about it.
  */
 import { bearingDeg, haversineKm, type LatLon } from "../geo";
-import { AGED_MIN } from "./aged";
 import { parseWeather, type WxGroup } from "./weather";
 
 export interface AirportNow extends LatLon {
@@ -39,6 +38,8 @@ export const AHEAD_MS = 10 * 60_000;
  * while it rains in Glenwood Springs (1,757 m), 9 miles off.
  */
 const OTHER_HEIGHT_M = 500;
+/** From so many minutes on a report is an old one: a dry one can give way to fresher ones (reportsNear), and its age is told. */
+export const AGED_MIN = 30;
 /** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */
 const ICE_OF = 3;
 
@@ -93,6 +94,9 @@ export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatL
   const ground = p.elevM || Math.min(...near.map((r) => r.airport.elevM ?? Infinity));
   const here = near.filter(({ airport }) => airport.elevM == null || Math.abs(airport.elevM - ground) <= OTHER_HEIGHT_M);
   const nearest = here.find((r) => now - r.airport.at <= OLDEST_MS) ?? null;
-  const fresher = nearest && !nearest.falls && nearest.minutes > AGED_MIN ? here.find((r) => r.falls && r.minutes <= AGED_MIN) : null;
-  return { nearest: fresher ?? nearest, ice: here.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? null };
+  // An old dry report gives way when two or more fresh ones have something and no fresh one is dry: then it really fell at
+  // the place 71 times in 100. With one of them, or a dry one among them, only 40 to 46 times (1,527 places, winters 2022 to 2026).
+  const fresh = nearest && !nearest.falls && nearest.minutes > AGED_MIN ? here.filter((r) => r.minutes <= AGED_MIN) : [];
+  const wetter = fresh.length > 1 && fresh.every((r) => r.falls) ? fresh[0] : null;
+  return { nearest: wetter ?? nearest, ice: here.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? null };
 }

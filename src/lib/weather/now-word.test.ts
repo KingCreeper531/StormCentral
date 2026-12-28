@@ -40,9 +40,10 @@ it("not from an old report, one too far, or one that can't be the place's", () =
   // Nothing falls there, or something without a word: the forecast's stays. Thunder and ice aren't talked away.
   expect([word(61, 0.4, [airport("")]), word(61, 0.4, [airport("UP")]), word(95, 0.4, [airport("RA")]), word(66, 0.4, [airport("RA")], 0)]).toEqual([61, 61, 95, 66]);
 });
-it("a report over half an hour old doesn't decide between rain and snow just above freezing, but says that it falls", () => {
+it("just above freezing a report decides between rain and snow only where it fits the place's heat, but says that it falls", () => {
   // Mount Pocono, December 28, 2026, 12:46 UTC: light snow at 11:53, rain since 11:59.
-  expect([word(61, 0.4, [airport("-SN", 53)], 1.7), word(61, 0.4, [airport("-SN", 20)], 1.7), word(61, 0.4, [airport("-SN", 53)], -1)]).toEqual([61, 71, 71]);
+  expect([word(61, 0.4, [airport("-SN")], 1.7), word(61, 0.4, [airport("-SN")], 0.8), word(61, 0.4, [airport("-SN", 53)], -1)]).toEqual([61, 71, 71]);
+  expect([word(71, 0.4, [airport("-RA")], 0.8), word(71, 0.4, [airport("-RA", 53)], 1.7)]).toEqual([71, 61]);
   expect([word(61, 0, [airport("-SN", 53)], 1.7), word(61, 0, [airport("", 20)], 1.7)]).toEqual([61, 3]);
   expect(word(61, 0.4, [airport("-FZRA", 53)], 0.4)).toBe(66);
 });

@@ -293,10 +293,10 @@ describe("readingWords", () => {
     expect([row("snow", { code: 71 }), row("rain", { code: 61 })]).toEqual([[0, 0, 0], [1, 1, 1]]);
     expect(at(5, "mix", { code: 71 })).toBe("Light snow here now.");
     expect(at(15, "mix", { code: 61 })).toBe("Light rain is probably falling here.");
-    expect(at(15, "mix", { code: 71, reports: "-RA" })).toBe("Light rain is probably falling here.");
-    // Just above freezing a report over half an hour old doesn't say which of the two.
-    expect(at(15, "mix", { reports: "-SN", minutes: 53 })).toMatch(/^Light rain or snow /);
-    expect(at(15, "mix", { reports: "-SN", minutes: 25 })).toMatch(/^Light snow /);
+    // Just above freezing a report says which of the two where it fits the place's own heat.
+    expect(at(15, "mix", { code: 71, reports: "-RA", temp: 1.5 })).toBe("Light rain is probably falling here.");
+    expect([at(15, "mix", { reports: "-SN", temp: 1.5 }), at(15, "mix", { reports: "-RA", temp: 0.5 })]).toEqual([expect.stringMatching(/^Light rain or snow /), expect.stringMatching(/^Light rain or snow /)]);
+    expect(at(15, "mix", { reports: "-SN", minutes: 53, temp: 0.5 })).toMatch(/^Light snow /);
     expect(at(15, "snow", { reports: "-SN", minutes: 53 })).toMatch(/^Light snow /);
     // What's near comes after that, and is more.
     expect(at(10, "snow", {}, { nearest })).toBe("Light snow is probably falling here. Heavier snow 40 mi northeast, hardly moving.");
