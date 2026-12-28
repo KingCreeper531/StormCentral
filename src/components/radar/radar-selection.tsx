@@ -73,7 +73,8 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
     const { layers } = d;
     switch (kind) {
       case "alert": {
-        const alert = d.alerts.all.find((a) => a.id === id);
+        // One from the list of all may be of a kind the map doesn't draw.
+        const alert = [...d.alerts.all, ...d.alerts.listed].find((a) => a.id === id);
         return alert ? { kind, id, alert } : null;
       }
       case "post": {

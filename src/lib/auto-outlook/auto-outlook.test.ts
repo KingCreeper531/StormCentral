@@ -233,7 +233,7 @@ describe("the words", () => {
     for (const now of ["2026-05-13T04:20:00Z", "2026-05-13T06:20:00Z"]) {
       const w = outlookWords(area({ radar: { strong: 3, hail: 0 } }), o, { t: translator("es"), fmt: { ...formatters(UNIT_PRESETS.imperial), units: UNIT_PRESETS.imperial }, zone: "America/Chicago", now: Date.parse(now) });
       for (const s of all(w)) expect(s).not.toMatch(/\b[dD]e el |\b[aA] el |\.\.|^Al /);
-      expect(w.measured[0]).toMatch(now < "2026-05-13T05" ? /^A las 11:10/ : /^El mar a las 11:10/);
+      expect(w.measured[0]).toMatch(now < "2026-05-13T05" ? /^A las 11:10/ : /^El martes a las 11:10/);
     }
   });
 

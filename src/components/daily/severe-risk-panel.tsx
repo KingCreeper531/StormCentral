@@ -8,16 +8,14 @@ import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { OutlookFeature, OutlookKind, OutlookResponse } from "@/lib/api/types";
-import type { PlaceZone } from "@/lib/clock";
 import { trueTime } from "@/lib/feeds/true-time";
 import { OUTLOOK_RADIUS_KM, SPC_CATEGORICAL, SPC_PROB_STEPS, type SpcCategory, type SpcHazard } from "@/lib/feeds/parse";
 import { geometryContains, type LatLon } from "@/lib/geo";
-import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { categoryAt } from "@/lib/storm-risk";
 import { oneStop } from "@/lib/weather/say-time";
-import { clockIn, fmtIn } from "@/lib/weather/view";
+import { untilIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { HATCH_SWATCH } from "../radar/outlook-legend";
 import { Skeleton } from "../ui/misc";
@@ -64,18 +62,6 @@ function hazardAt(features: OutlookFeature[], p: LatLon): HazardAt {
 function impliedLevel(kind: SpcHazard, pct: number): number {
   const steps = kind === "tornado" ? [2, 5, 10, 30, 45] : [5, 15, 30, 60, Infinity];
   return steps.filter((s) => pct >= s).length;
-}
-
-/** "7:00 AM", or "Thu 7:00 AM" when the outlook ends on another day there (Day 1 runs to 12Z tomorrow). */
-function untilLabel(expires: string, now: number, timeZone: PlaceZone, t: Translator): string {
-  const clock = clockIn(timeZone, expires, t.locale);
-  try {
-    const date = fmtIn(timeZone, { year: "numeric", month: "numeric", day: "numeric" }, t.locale);
-    if (date.format(new Date(expires)) === date.format(now)) return clock;
-    return `${fmtIn(timeZone, { weekday: "short" }, t.locale).format(new Date(expires))} ${clock}`;
-  } catch {
-    return clock; // unknown zone name: clockIn has already fallen back to the device clock
-  }
 }
 
 /** Today's SPC Day 1 outlook where the selected location is. "none": outside every risk area, "failed": SPC covers the place but can't be reached. */
@@ -170,7 +156,7 @@ export function SevereRiskPanel({ className }: { className?: string }) {
     }
   }
 
-  const until = expires ? untilLabel(expires, now, timeZone, t) : null;
+  const until = expires ? untilIn(timeZone, expires, now, t) : null;
 
   return (
     <Chapter

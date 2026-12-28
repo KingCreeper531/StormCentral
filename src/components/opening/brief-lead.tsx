@@ -1,13 +1,15 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
-import { alertRow, moreWords } from "@/lib/opening";
+import { alertRow, moreWords, warningName } from "@/lib/opening";
 import { cn } from "@/lib/utils";
+import { slabLevel } from "@/lib/warning-advice";
+import { SHORT_QUERY } from "../radar/column-size";
 import { AlertRow, ownRow, surfaceOf } from "./alert-rows";
 import { OpeningLead } from "./opening";
 import { COVER, fitWords, PlainHeading, PrintedText } from "./parts";
@@ -21,10 +23,14 @@ export const VERY_LARGE = "(max-width: 15rem), (max-height: 15rem)";
  * is what to do, its name and until when, a storm that leads is its title and whose estimate that is, never cut, and a
  * press opens the rest in its place. A second tornado warning and anything called an emergency keep their row.
  * Without either, a watch or an advisory is one line: on a phone held sideways its rows alone hid the map.
+ * Held sideways a watch or an advisory has no row under a tornado warning, only its name in the slab, which opens it: the
+ * row took what was left of the map, and the place with it. Another warning keeps its row.
  */
 export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: Mapped }) {
   const t = useT();
   const large = useMediaQuery(VERY_LARGE);
+  const short = useMediaQuery(SHORT_QUERY);
+  const list = useId();
   // Open for this one only: another warning starts with its first words again.
   const [openFor, setOpenFor] = useState<string | null>(null);
   const { warning: w, alerts, stale, kind, notice, example } = m.opening;
@@ -32,8 +38,34 @@ export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: M
   // Not where it isn't known whether there's a warning, nor beside a warned storm on its way: that stays in full.
   const calm = !w && !storm && !notice && !example && !m.opening.storm && alerts.length > 0 && !alerts.some((alert) => ownRow({ alert }));
   const id = w ? w.alert.id : storm ? storm.from : calm && alerts.map((a) => a.id).join();
-  if (!large || !id) return <OpeningLead model={m} size="bar" mapped={mapped} />;
   const open = openFor === id;
+  if (!large || !id) {
+    const rows = alerts.slice(1);
+    const [first] = rows;
+    if (!short || !first || w?.alert.event !== "Tornado Warning" || rows.some((alert) => slabLevel(alert) || ownRow({ alert }))) return <OpeningLead model={m} size="bar" mapped={mapped} />;
+    const words = moreWords(rows, t) ?? [warningName(first, t), rows.length > 1 && t.plural(rows.length - 1, "and {n} more", "and {n} more")].filter(Boolean).join(" ");
+    return (
+      <OpeningLead
+        model={m}
+        size="bar"
+        mapped={mapped}
+        more={
+          // Among the words, so it takes no line of its own; a finger gets 44 px.
+          <button type="button" aria-expanded={open} aria-controls={list} onClick={() => setOpenFor(open ? null : w.alert.id)} className="relative z-[1] inline-flex items-center gap-0.5 font-[650] whitespace-nowrap underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-[13px] before:content-[''] print:hidden">
+            {words}
+            <ChevronDown className={cn("size-4 shrink-0", open && "rotate-180")} aria-hidden />
+          </button>
+        }
+        others={
+          <div id={list} className={cn("[--focus-offset:-3px]", !open && "hidden print:block")}>
+            {rows.map((a) => (
+              <AlertRow key={a.id} row={alertRow(a, m.say, example)} inline />
+            ))}
+          </div>
+        }
+      />
+    );
+  }
   const surface = !w ? "on-frame" : w.level === "red" ? "on-warn" : "on-urgent";
   const press = { type: "button" as const, "aria-expanded": open, onClick: () => setOpenFor(open ? null : id) };
   const sign = <ChevronDown className={cn("size-[24px] shrink-0 print:hidden", open && "rotate-180")} aria-hidden />;

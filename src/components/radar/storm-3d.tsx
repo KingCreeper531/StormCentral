@@ -10,7 +10,7 @@ import type { PlaceZone } from "@/lib/clock";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFormat } from "@/hooks/use-format";
-import { useIsDesktop } from "@/hooks/use-media-query";
+import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useCanRecolor, useSafeColors } from "@/hooks/use-safe-colors";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
@@ -41,6 +41,7 @@ import { closeStorm3d, sameTime, standsAlone, useStorm3d, type Storm3dCell, type
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
 import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
+import { SHORT_QUERY } from "./column-size";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
@@ -273,8 +274,13 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   /** The same, for what's drawn beside it. */
   const [stands, setStands] = useState<Storm3dLayer | null>(null);
   const heightUnit = useFormat().units.height;
-  // By the page's layout, not by the map's width: beside the column the color key lies along the map's top.
-  const brief = !useIsDesktop();
+  // By the page's layout, not by the map's width: beside the column, and on a phone held sideways, the color key lies along the map's top.
+  const wide = useIsDesktop();
+  const lying = useMediaQuery(SHORT_QUERY);
+  const [notes] = useState(() => document.querySelector("[data-map-notes]"));
+  const [top] = useState(() => notes?.closest<HTMLElement>(".isolate") ?? null);
+  // Under a warning's bar the key isn't there, and the sheet reaches over the foot of what's left of the map.
+  const brief = !wide && !(lying && top?.style.getPropertyValue("--slab-h") === "0px");
   const cardOnTop = useRef(brief);
   useEffect(() => void (cardOnTop.current = brief));
   /** Goes to where all of it can be seen, and the place with it. Gone once somebody has moved the map. */
@@ -474,18 +480,16 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   useEffect(() => useStorm3d.setState({ state, says }), [state, says]);
   // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
   useEffect(() => () => useStorm3d.setState({ state: { is: "looking" } }), []);
-  const [notes] = useState(() => document.querySelector("[data-map-notes]"));
   // The offer of other colours stands right over the notes: on a small map there isn't room for both.
   useEffect(() => {
     const offer = document.querySelector("[data-map-notes]")?.previousElementSibling;
     offer?.toggleAttribute("hidden", true);
     return () => void offer?.toggleAttribute("hidden", false);
   }, []);
-  const [top] = useState(() => notes?.closest<HTMLElement>(".isolate") ?? null);
   const card = <Storm3dCard now={data.now} timeZone={timeZone} place={data.loc} newest={newest} load={load} />;
   return (
     <>
-      {alone && <StormTime timeZone={timeZone} phone={brief} />}
+      {alone && <StormTime timeZone={timeZone} />}
       {map && stands && storm && alone && top && createPortal(<Heights map={map} layer={stands} topM={(storm.highestKm - groundKm) * 1000} reachM={storm.reachM} dark={dark} />, top)}
       {notes && !brief && createPortal(card, notes)}
       {top &&
@@ -644,7 +648,7 @@ function InWords({ s, cell, place, filled, timeZone }: { s: Extract<Storm3dState
 }
 
 /** In the place of the time bar while the storm stands alone: its scan's own time. The bar keeps its height, so the map doesn't move, and can't be pressed or reached. */
-function StormTime({ timeZone, phone }: { timeZone: PlaceZone; phone: boolean }) {
+function StormTime({ timeZone }: { timeZone: PlaceZone }) {
   const t = useT();
   const time = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
   const replay = useStorm3d((s) => s.cell?.replay);
@@ -654,18 +658,24 @@ function StormTime({ timeZone, phone }: { timeZone: PlaceZone; phone: boolean })
     const look = () => {
       const at = document.querySelector<HTMLElement>("[data-time-bar]");
       const bar = at?.firstElementChild ?? null;
-      // On a phone the colour scale is the bar's first row: that stays in sight.
-      const from = phone ? ((bar?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) : 0;
+      // On a phone held upright the colour scale is the bar's first row: that stays in sight.
+      const from = at?.dataset.timeBar === "scale" ? ((bar?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) : 0;
       setPlace((was) => (was && was.at === at && was.bar === bar && was.from === from ? was : at && { at, bar, from }));
     };
     look();
-    const later = requestAnimationFrame(look);
-    window.addEventListener("resize", look);
+    // The page puts the other bar there a moment after the window has another size.
+    let later = requestAnimationFrame(look);
+    const resized = () => {
+      look();
+      cancelAnimationFrame(later);
+      later = requestAnimationFrame(look);
+    };
+    window.addEventListener("resize", resized);
     return () => {
       cancelAnimationFrame(later);
-      window.removeEventListener("resize", look);
+      window.removeEventListener("resize", resized);
     };
-  }, [phone]);
+  }, []);
   const bar = place?.bar;
   useEffect(() => {
     bar?.toggleAttribute("inert", true);

@@ -117,6 +117,8 @@ export function SevereMode() {
   const t = useT();
   const desktop = useIsDesktop();
   const short = useMediaQuery(SHORT_QUERY);
+  /** A phone, also held sideways where it has the desktop's page. */
+  const small = !desktop || short;
   const columnWidth = useColumnWidth();
   const float = useMediaQuery(FLOAT_QUERY);
   const tall = useMediaQuery(TALL_QUERY);
@@ -143,8 +145,11 @@ export function SevereMode() {
   const [line, setLine] = useState<HTMLElement | null>(null);
   const tools = useRadarTools();
 
+  const large = useMediaQuery(VERY_LARGE);
+  /** Held sideways a phone has the time bar in one row; also one too narrow for the desktop's page, unless something is in effect there: its slab and that bar would leave the map too low for the place. */
+  const oneRow = short && (desktop || (!large && !slabH));
   const barMore = useAppStore((s) => s.radar.barMore);
-  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
+  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || oneRow || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening();
   useStormsSeen(opening);
@@ -180,7 +185,6 @@ export function SevereMode() {
 
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
-  const large = useMediaQuery(VERY_LARGE);
   const hasFloat = floating && !!active;
   // A phone's sheet makes room for the storm in 3D.
   const on3d = useStorm3d((s) => s.cell?.id);
@@ -204,14 +208,17 @@ export function SevereMode() {
   const barCovered = over > gives;
   const padding = useMemo<Padding>(() => {
     // On the low map of very large text the place would lie under "Show all".
-    if (!desktop) return { top: 8 + slabH + (large && toggleAll ? 56 : 0), left: 8, right: 8, bottom: 8 + sheetOver };
+    // Where all of it is taller than the screen, the sheet at rest lies over the map's foot too. With hardly any map left in
+    // sight that doesn't count: the page scrolls, and the place mustn't lie under the slab then.
+    const under = over - barH;
+    if (!desktop) return { top: 8 + slabH + (large && toggleAll ? 56 : 0), left: 8, right: 8, bottom: 8 + Math.max(sheetOver, under < mapMinPx(large) - 28 ? under : 0) };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH, large, toggleAll]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH, large, toggleAll, over, barH]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
@@ -296,6 +303,14 @@ export function SevereMode() {
   });
 
   // ── The time bar ──────────────────────────────────────────────────────────
+  // Its other form has a menu of its own: left open, it would open by itself when the bar changes back.
+  const { setMenu } = tools;
+  const formed = useRef(oneRow);
+  useEffect(() => {
+    if (formed.current === oneRow) return;
+    formed.current = oneRow;
+    setMenu(false);
+  }, [oneRow, setMenu]);
   const pressed = useRef<{ button: HTMLElement; at: number } | null>(null);
   const openedNow = useRef(false);
   const onMore = useCallback(
@@ -396,7 +411,7 @@ export function SevereMode() {
             />
           )}
           <div
-            className={cn("relative isolate min-w-0 flex-1 overflow-hidden", desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
+            className={cn("relative isolate min-w-0 flex-1 overflow-hidden", !small ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
             // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
             style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
@@ -412,7 +427,7 @@ export function SevereMode() {
               measuring={tools.measuring}
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
-            <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={!desktop || short} />
+            <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={small} />
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (
@@ -440,6 +455,13 @@ export function SevereMode() {
               </>
             )}
 
+            {/* The bar in one row leaves the scale out: then it's on the map, as on wider phones held sideways. */}
+            {!desktop && oneRow && (
+              <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-none absolute top-[calc(var(--slab-h,0px)+10px)] left-2.5 z-[33] w-[260px] px-3 pt-2 pb-1.5">
+                {scale}
+              </div>
+            )}
+
             {toggleAll && !wanted && (
               <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
                 {all ? t("Show less") : t("Show all")}
@@ -448,7 +470,7 @@ export function SevereMode() {
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
             <div
-              className={cn("pointer-events-none absolute z-[33] flex flex-wrap items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
+              className={cn("pointer-events-none absolute z-[33] flex flex-wrap items-end justify-between gap-2", !small ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
@@ -456,10 +478,10 @@ export function SevereMode() {
               {!beside && says}
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
                 {beside && says}
-                {!sheetOver && !(large && barCovered) && <div className="map-hint"><ColorHint data={data} /></div>}
-                <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
+                {!sheetOver && !(large && barCovered) && <div className="map-hint"><ColorHint data={data} moved={small ? map : null} /></div>}
+                <MapNotes data={data} legends={!small} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
-              {(!desktop || short) && (
+              {small && (
                 <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
                   {Move && <Move map={map} onTouch={touched} className="pointer-events-auto" />}
                   {/* Not in the zoom box, which is away on a calm map. */}
@@ -478,18 +500,18 @@ export function SevereMode() {
               timeZone={timeZone}
               onEvent={actions.showEvent}
               onClose={() => tools.setArchive(false)}
-              className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
+              className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", !small ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
             />
             {tools.key && (
               <KeyPanel
                 data={data}
                 map={map}
-                phone={!desktop || short}
+                phone={small}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><SurgeMapKey data={data} variant="key" /><RoadsNote data={data} variant="key" /><FloodZonesKey data={data} variant="key" /></div>}
-                className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
-                style={desktop && !short ? { top: legendH + 24 } : undefined}
+                extra={small && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><SurgeMapKey data={data} variant="key" /><RoadsNote data={data} variant="key" /><FloodZonesKey data={data} variant="key" /></div>}
+                className={cn("absolute z-40", !small ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
+                style={!small ? { top: legendH + 24 } : undefined}
               />
             )}
 
@@ -508,14 +530,14 @@ export function SevereMode() {
           </div>
         </div>
 
-        {desktop && !short ? (
+        {!small ? (
           <div data-time-bar className="relative z-20 shrink-0">
             <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
           </div>
         ) : (
           // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).
-          <div ref={barRef} data-time-bar inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
-            <PhoneTimeBar {...bar} more={barMore} onMore={onMore} row={desktop} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
+          <div ref={barRef} data-time-bar={oneRow ? "" : "scale"} inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
+            <PhoneTimeBar {...bar} more={barMore} onMore={onMore} row={oneRow} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
           </div>
         )}
         {!desktop && (

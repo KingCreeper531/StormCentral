@@ -70,13 +70,8 @@ export function WarningSquares({
       {items.map((a) => {
         const r = reportsFor(a);
         const event = alertName(t.lang, a);
-        const facts = [
-          r.tornadoes ? t.plural(r.tornadoes, "{n} tornado", "{n} tornadoes") : null,
-          r.maxHailIn ? t("{size} hail", { size: fmt.precip(r.maxHailIn * 25.4) }) : null,
-          r.maxWindMph ? t("{speed} wind", { speed: fmt.wind(r.maxWindMph * 0.44704) }) : null,
-        ].filter(Boolean);
+        const worst = r.tornadoes ? t.plural(r.tornadoes, "{n} tornado", "{n} tornadoes") : r.maxHailIn ? t("{size} hail", { size: fmt.precip(r.maxHailIn * 25.4) }) : r.maxWindMph ? t("{speed} wind", { speed: fmt.wind(r.maxWindMph * 0.44704) }) : null;
         const selected = selectedId === a.id;
-        const reports = r.reports.length > 0;
         // Canada's color is its word for how bad it will be; a river's flood has its step.
         const [first] = tagsBeside(a);
         const tag = first ? tagLabel(first) : (canadaColor(a) ?? [null, "Moderate flooding", "Major flooding"][floodLevel(a)]);
@@ -100,12 +95,12 @@ export function WarningSquares({
               <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstPlace(a, near, t)}</span>
               {lacksOutline(a) && <span className="text-[0.6875rem] leading-[0.875rem] text-ink-2">{t("no outline")}</span>}
               <span className="text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular">{timeLeft(a, now, t, timeZone)}</span>
-              {reports && (
+              {r.reports.length > 0 && (
                 <span className="mt-0.5 flex min-w-0 items-start gap-1 text-[0.6875rem] leading-[0.875rem] font-medium text-ink tabular">
                   <Radio className="mt-px size-3 shrink-0 text-accent" aria-hidden />
                   <span>
                     {t.plural(r.reports.length, "{n} report", "{n} reports")}
-                    {facts.length ? `, ${facts[0]}` : ""}
+                    {worst && `, ${worst}`}
                   </span>
                 </span>
               )}

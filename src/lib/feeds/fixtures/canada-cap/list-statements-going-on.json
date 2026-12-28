@@ -1,0 +1,180 @@
+[
+ {
+  "event": "1451113601016684206202612270506",
+  "properties": {
+   "alert_code": "SPS",
+   "alert_type": "statement",
+   "alert_name_en": "special weather statement",
+   "alert_name_fr": "bulletin météorologique spécial",
+   "alert_short_name_en": "Special weather",
+   "alert_short_name_fr": "Météorologique spécial",
+   "publication_datetime": "2026-12-28T09:23:28.544Z",
+   "expiration_datetime": "2026-12-29T01:23:28.544Z",
+   "validity_datetime": "2026-12-29T04:00:00.000Z",
+   "event_end_datetime": "2026-12-30T10:00:00.000Z",
+   "alert_text_en": "Accumulating snowfall is expected, followed by ice pellets, freezing rain, rain and strong winds.\n\nLocations: northern New Brunswick.\n\nPotential snowfall: 5 to ",
+   "province": "NB"
+  },
+  "regions": [
+   [
+    "017700",
+    "Acadian Peninsula",
+    "ended"
+   ],
+   [
+    "017500",
+    "Bathurst and Chaleur Region",
+    "ended"
+   ],
+   [
+    "017400",
+    "Mount Carleton - Renous Highway",
+    "ended"
+   ],
+   [
+    "017220",
+    "Campbellton and eastern half of Restigouche County",
+    "continued"
+   ],
+   [
+    "017100",
+    "Edmundston and Madawaska County",
+    "continued"
+   ],
+   [
+    "017210",
+    "western half of Restigouche County",
+    "continued"
+   ]
+  ]
+ },
+ {
+  "event": "213229544211099962202612260504",
+  "properties": {
+   "alert_code": "SPS",
+   "alert_type": "statement",
+   "alert_name_en": "special weather statement",
+   "alert_name_fr": "bulletin météorologique spécial",
+   "alert_short_name_en": "Special weather",
+   "alert_short_name_fr": "Météorologique spécial",
+   "publication_datetime": "2026-12-28T11:00:26.458Z",
+   "expiration_datetime": "2026-12-29T03:00:26.458Z",
+   "validity_datetime": "2026-12-29T05:00:00.000Z",
+   "event_end_datetime": "2026-12-30T06:00:00.000Z",
+   "alert_text_en": "Winter system on its way\n\nWhat: Snow and ice pellets\n\nWhen: beginning overnight Monday and ending Tuesday evening\n\nAdditional information:\nGenerally, 15 to 25 c",
+   "province": "QC"
+  },
+  "regions": [
+   [
+    "034910",
+    "Apica Mountain area",
+    "ended"
+   ],
+   [
+    "036100",
+    "Baie-Comeau",
+    "ended"
+   ],
+   [
+    "036210",
+    "Baie-Trinité area",
+    "ended"
+   ],
+   [
+    "034710",
+    "Falardeau - Mont-Valin area",
+    "ended"
+   ],
+   [
+    "037630",
+    "Kamouraska area",
+    "ended"
+   ],
+   [
+    "034930",
+    "l'Étape area",
+    "ended"
+   ],
+   [
+    "037510",
+    "Montmagny - Saint-Jean-Port-Joli area",
+    "ended"
+   ],
+   [
+    "037620",
+    "Pohénégamook area",
+    "ended"
+   ],
+   [
+    "037640",
+    "Rivière-du-Loup area",
+    "ended"
+   ],
+   [
+    "034740",
+    "Rivière-Éternité - Petit-Saguenay area",
+    "ended"
+   ],
+   [
+    "037520",
+    "Saint-Fabien - Saint-Pamphile area",
+    "ended"
+   ],
+   [
+    "034720",
+    "Sainte-Rose-du-Nord area",
+    "ended"
+   ],
+   [
+    "037610",
+    "Trois-Pistoles area",
+    "ended"
+   ],
+   [
+    "034730",
+    "Ville de Saguenay area",
+    "ended"
+   ],
+   [
+    "034330",
+    "Alma - Desbiens area",
+    "continued"
+   ],
+   [
+    "034310",
+    "Ashuapmushuan Wildlife Reserve area",
+    "continued"
+   ],
+   [
+    "035120",
+    "Le Bic - Rimouski area",
+    "issued"
+   ],
+   [
+    "035110",
+    "Mont-Joli area",
+    "issued"
+   ],
+   [
+    "034320",
+    "Normandin - Péribonka area",
+    "continued"
+   ],
+   [
+    "035130",
+    "Rimouski Wildlife Reserve area",
+    "issued"
+   ],
+   [
+    "034340",
+    "Saint-Félicien - Roberval area",
+    "continued"
+   ],
+   [
+    "037700",
+    "Témiscouata",
+    "issued"
+   ]
+  ]
+ }
+]

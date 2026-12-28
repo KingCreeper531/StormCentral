@@ -3,11 +3,11 @@ import type { PlaceZone } from "@/lib/clock";
 import type { LookName } from "@/lib/living/looks";
 import type { Level } from "@/lib/living/now";
 
-/** What of the living map is really on the map, and of when. Null: it can't be had now, or what is there is too old. */
+/** What of the living map is really on the map, and of when. Null: it can't be had now, or what is there is too old. Undefined: it's on its way. */
 export interface Drawn {
-  snow: number | null;
-  wet: number | null;
-  green: number | null;
+  snow: number | null | undefined;
+  wet: number | null | undefined;
+  green: number | null | undefined;
   /** The oldest reading that is drawn. */
   rivers: number | null;
 }

@@ -6,7 +6,7 @@ import { FLOOD_COLOR, FLOOD_LABEL, RIVER_BANKS } from "@/lib/flood-looks";
 import { useT } from "@/lib/i18n/use-t";
 import { snowColor } from "@/lib/living/looks";
 import { REACH_MILES } from "@/lib/living/now";
-import { untilIn } from "@/lib/weather/view";
+import { issuedIn } from "@/lib/weather/view";
 import { GRAYS, PAUSED } from "../map/living-now";
 import { useLivingStore } from "@/store/living-store";
 
@@ -34,7 +34,7 @@ export function LivingKey() {
         <p>{t(GRAYS)}</p>
       ) : drawn.snow ? (
         <div>
-          <p>{t("Snow on the ground, NOAA's analysis of {time}. What fell or melted since isn't on it.", { time: untilIn(timeZone, drawn.snow, clock, t) })}</p>
+          <p>{t("Snow on the ground, NOAA's analysis of {time}. What fell or melted since isn't on it.", { time: issuedIn(timeZone, drawn.snow, clock, t) })}</p>
           <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
             {/* On light maps all snow is white. */}
             {dark ? depths.map((words, i) => <Step key={words} color={snowColor(view.look, STEPS[i]!, view.night)}>{words}</Step>) : <Step color={snowColor(view.look, STEPS[1], 0)}>{t("Snow")}</Step>}
@@ -43,7 +43,7 @@ export function LivingKey() {
           <p className="mt-1">{t(dark ? "No snow is drawn under rain or snow on the radar or near storm warnings, so that they stay clear. There can be snow there." : "No snow is drawn under rain or snow on the radar, so that it stays clear. There can be snow there.")}</p>
         </div>
       ) : (
-        <p>{t("Snow isn't available right now.")}</p>
+        drawn.snow === null && <p>{t("Snow isn't available right now.")}</p>
       )}
       {!drawn.rivers ? (
         <p>{t("River levels aren't available right now.")}</p>
@@ -66,7 +66,7 @@ export function LivingKey() {
         )
       )}
       {dark && !view.grays && (drawn.wet || drawn.green) && <p>{[drawn.wet && t("Darker ground: rain of the last 6 hours."), drawn.green && t("Greener: plants, the last 8 days.")].filter(Boolean).join(" ")}</p>}
-      {dark && !view.grays && !drawn.wet && <p>{t("Wet ground isn't available right now.")}</p>}
+      {dark && !view.grays && drawn.wet === null && <p>{t("Wet ground isn't available right now.")}</p>}
       {view.lights && <p>{t("City lights: NASA, 2016. Not live, so they don't show power cuts.")}</p>}
     </div>
   );

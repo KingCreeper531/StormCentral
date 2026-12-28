@@ -54,6 +54,8 @@ const NOWHERE_AT_FIRST = [
   /hooks\/later-queries/,
   /hooks\/new-alerts/,
   /lib\/abroad-words/,
+  /lib\/(all-warnings|us-state-at|us-states-data)/,
+  /radar\/all-warnings/,
   /lib\/alert-first-words/,
   /lib\/calm-words/,
   /lib\/sun-theme/,
@@ -171,7 +173,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
     /layers\/storm-path-layer/,
-    /radar\/storms-tab/,
+    /radar\/(storms|reports)-tab/,
     /radar\/three-d/,
     /lib\/map\/(ground|relief|three-d|frame-budget|buildings-3d)/,
     /layers\/(terrain|tilt|buildings-3d)/,
@@ -200,7 +202,7 @@ function packedSize(contents: Uint8Array): number {
 }
 
 const root = path.resolve(import.meta.dirname, "..");
-const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][] }>();
+const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][]; /** Also what comes later. */ ever: string[] }>();
 
 /** The files a page can't start without: its own and what they import, not what they import(). */
 function atStart(outputs: Metafile["outputs"], entry: string) {
@@ -239,7 +241,7 @@ beforeAll(async () => {
         bytes += packed;
         for (const [name, { bytesInOutput }] of Object.entries(outputs[file]!.inputs)) if (bytesInOutput) modules.set(name, (modules.get(name) ?? 0) + (bytesInOutput * packed) / contents.length / 1024);
       }
-      loads.set(page, { kb: bytes / 1024, modules: [...modules].sort((a, b) => b[1] - a[1]) });
+      loads.set(page, { kb: bytes / 1024, modules: [...modules].sort((a, b) => b[1] - a[1]), ever: Object.keys(result.metafile.inputs) });
     }),
   );
 }, 60_000);
@@ -254,5 +256,12 @@ describe("a page's first load", () => {
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
     const names = loads.get(page)!.modules.map(([name]) => name);
     expect(names.filter((name) => NOT_AT_FIRST[page].some((x) => x.test(name)))).toEqual([]);
+  });
+
+  it.each(NAMES)("%s never loads the line in which our server waits for its turn", (page) => {
+    const { ever } = loads.get(page)!;
+    expect(ever).toContain("src/lib/feeds/upstream.ts");
+    expect(ever).toContain("src/lib/feeds/turns.browser.ts");
+    expect(ever).not.toContain("src/lib/feeds/turns.ts");
   });
 });

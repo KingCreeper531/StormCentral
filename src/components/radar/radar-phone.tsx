@@ -2,7 +2,7 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import { Layers } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useHeight } from "@/hooks/use-height";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -17,6 +17,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { maybeSoon } from "@/lib/only-rain";
 import { moreWords } from "@/lib/opening";
 import { saidByLead } from "@/lib/opening-tracks";
+import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
 import { useExampleTitle } from "../shell/place-header";
@@ -53,6 +54,8 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; br
 const LARGE_TEXT = "(max-width: 13.5rem), (max-height: 13.5rem)";
 /** The sheet's one line at rest: a row to press (min-h-14). */
 const PEEK_LINE = 56;
+/** The sheet at rest, handle and all, when its line would only repeat the slab over the map. */
+const FOLDED = 44;
 /** What the sheet takes at rest until it has measured itself. It must be right at the usual text size, or the sheet and the time bar above it jump. */
 export const sheetAtRest = (coarse: boolean) => PEEK_LINE + HANDLE + (coarse ? TOUCH_HANDLE_EXTRA : 0);
 
@@ -99,17 +102,39 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     [peekRef],
   );
   const showDetail = detail && !tabsInFront;
+  const folded = !large && !barCovered && repeatsSlab(d, opening, detail);
+  const near = d.alerts.ranked.filter((r) => !r.inside).length;
+  // The line goes away when it folds, and with it the keyboard's place: that goes to the button beside it.
+  const focused = useRef(false);
+  useLayoutEffect(() => {
+    if (focused.current && document.activeElement === document.body) document.querySelector<HTMLElement>("[data-layers]")?.focus({ preventScroll: true });
+  }, [folded]);
   const peek = (
-    <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
-      <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
+    <div
+      ref={measure}
+      {...FIXED_WARNING_LINE}
+      onFocus={() => (focused.current = true)}
+      onBlur={() => (focused.current = false)}
+      // Folded, a press on the rest of the row stands in for the handle beside it.
+      onClick={folded ? () => onOpen() : undefined}
+      style={folded ? { marginTop: -handle } : undefined}
+      className={cn("flex items-center gap-1 [--spacing:4px] pr-2", folded && "h-[44px]")}
+    >
+      {/* The slab over the map names what holds at the place. What's near it is said here. */}
+      {folded ? (
+        <span className="flex-1 pl-4 text-xs text-ink-2 tabular">{!!near && t.plural(near, "{n} more warning nearby", "{n} more warnings nearby")}</span>
+      ) : (
+        <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
+      )}
       {/* Two of them are taller than the words with large text: they stand up beside the handle, which is in the middle. */}
       <div className={cn("flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2", large && barCovered && "-mt-6")}>
         {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
         <button
+          data-layers
           type="button"
           aria-label={t("Radar & layers")}
           onClick={() => onOpen("radar")}
-          className="flex min-h-14 min-w-[60px] flex-col items-center justify-center gap-1 rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3"
+          className={cn("flex min-w-[60px] items-center justify-center rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3", folded ? "h-[44px] gap-2 px-3" : "min-h-14 flex-col gap-1")}
         >
           <Layers className="size-[22px]" aria-hidden />
           {t("Layers")}
@@ -129,11 +154,10 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   );
   return (
     <Sheet
-      tone="frame"
       detent={detent}
       onDetentChange={onDetent}
       ariaLabel={t("Warnings and radar layers")}
-      peekHeight={(peekH || PEEK_LINE) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
+      peekHeight={(folded ? FOLDED : (peekH || PEEK_LINE) + handle) - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
       // At rest the time bar ends close above: its slider keeps its whole height, and the word "Now" can be pressed.
@@ -158,6 +182,17 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     </Sheet>
   );
 }
+
+/**
+ * The one line at rest would say what the slab over the map says: then the map has the room. Not with the play button in
+ * it, nor with large text, whose slab says less. Under a storm's warning not before its tracks have answered: they may
+ * have a line of their own.
+ */
+const repeatsSlab = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) => {
+  const lead = opening.opening.warning?.alert.id;
+  const event = opening.opening.warning?.alert.event ?? "";
+  return !!lead && !(PATH_EVENTS.has(event) && opening.trackStatus === "loading") && !detail && !d.archived && !stormsLead(d, opening, detail) && d.alerts.ranked[0]?.alert.id === lead;
+};
 
 /** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
 const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
@@ -223,25 +258,27 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   }
   // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
   const { notice } = opening.opening;
+  const within = t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName });
+  const toWarnings = () => onOpen("alerts");
   let line: { color?: string; title: string; sub?: string; estimate?: boolean; press: () => void };
-  if (named) line = { ...firstStorm(opening, t), press: () => onOpen("alerts") };
+  if (named) line = { ...firstStorm(opening, t), press: toWarnings };
   else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: detail.kind === "alert" ? withRiver(nameInFull(detail.alert, t), detail.alert, t) : selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: withRiver(nameInFull(top.alert, t), top.alert, t), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
-  else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
+  else if (d.archived && national.data && !warningsFailed) line = { title: t("No tornado, severe thunderstorm or flash flood warnings then"), sub: within, press: toWarnings };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
-  else if ((notice?.about === "uncovered" || notice?.about === "partial" || notice?.about === "beside" || (notice?.about === "ended" && opening.opening.kind !== "storm")) && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
-  else if (warningsFailed || notice?.about === "unknown" || notice?.about === "ended") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
-  else if (!national.data || warningsOld || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
-  else if (d.alerts.lacking) line = { title: t("The map may be missing some warnings."), press: () => onOpen("alerts") };
+  else if ((notice?.about === "uncovered" || notice?.about === "partial" || notice?.about === "beside" || (notice?.about === "ended" && opening.opening.kind !== "storm")) && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: toWarnings };
+  else if (warningsFailed || notice?.about === "unknown" || notice?.about === "ended") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: toWarnings };
+  else if (!national.data || warningsOld || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: toWarnings };
+  else if (d.alerts.lacking) line = { title: t("The map may be missing some warnings."), press: toWarnings };
   // Nor from an archive that stands in for the NWS's list.
-  else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
+  else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: toWarnings };
   // Beside the storm that leads stands whether a warning is out here: "none nearby" under it would play that down.
-  else if (opening.opening.kind === "storm") line = { title: t("Warnings and radar layers"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
-  else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
+  else if (opening.opening.kind === "storm") line = { title: t("Warnings and radar layers"), sub: within, press: () => onOpen() };
+  else line = { title: t(d.alerts.allAsked ? "No tornado or thunderstorm warnings nearby" : "No US tornado or thunderstorm warnings nearby"), sub: reading ?? within, press: () => onOpen() };
   return (
     <>
       <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">

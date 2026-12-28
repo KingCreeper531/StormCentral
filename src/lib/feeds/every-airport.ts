@@ -1,10 +1,11 @@
+import { inTurn } from "#turns";
 import { HttpError, withTimeout } from "../api/http";
 import type { AirportRow } from "../aviation";
 import { AHEAD_MS, type AirportNow } from "../aviation/now";
 import { gunzipIfNeeded } from "../pro/nexrad/gzip";
 import { cached } from "./cache";
 import { trueNow } from "./true-time";
-import { inTurn, unkept, USER_AGENT } from "./upstream";
+import { unkept, USER_AGENT } from "./upstream";
 
 /**
  * Every airport's newest report at once, for our server: the two files aviationweather.gov makes for those who ask often.
