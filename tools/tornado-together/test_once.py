@@ -28,6 +28,12 @@ def refused(**change):
     raise SystemExit(f"not refused: {change}")
 
 
+# On the 307 days themselves only the inputs' checksums are read here, no row and no truth.
+is_ = lambda f: O.sha(f.partition("#")[0])
+new = {"days": os.path.join(rows.HERE, "counted/version-2-days.txt"), "two_sha256": {os.path.basename(f): O.sha(f) for f in O.files(two)}, "one_sha256": is_(one), "real_sha256": is_(real)}
+json.dump(base | new, open(f"{out}/word.json", "w"))
+O.read(f"{out}/word.json")
+print("inputs refused:", refused(**new | {"one": real}), "|", refused(**new | {"real_sha256": is_(one), "real": one}), "|", refused(**new | {"one": one.partition("#")[0]}), "|", refused(**new | {"two_sha256": {}}), "|", refused(**new | {"list": "voice", "voice": {"counted": two + "/../days.txt", "real": two + "/../days.txt"}, "voice_sha256": {"counted": "0", "real": "0"}}))
 print("refused:", refused(word=" "), "|", refused(line_sha256="0"), "|", refused(), "|", refused(list="trees"))
 
 # The places made here are those the voice was asked about, but for some at the very edge: that list came from path 1's rounded chances.

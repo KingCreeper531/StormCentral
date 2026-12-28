@@ -10,7 +10,8 @@ Version 2's one count on its 307 days (tornado-proof/VERSION-2.md), ready to sta
 word.json is the parent session's written word, put into the repository before the count:
   {"word": "<their sentence>", "list": "line" or "voice", "line": "<file>", "line_sha256": "…", "days": "<file with the 307>",
    "one": "<as-counted.parquet#chance>", "real": "<real.parquet#chance>", "two": "<folder>", "two_sha256": {"<file>": "…"},
-   "voice": {"counted": "<row, chance>", "real": "<row, chance>"}}      the last only for a voice
+   "one_sha256": "…", "real_sha256": "…", "voice": {"counted": "<row, chance>", "real": "<row, chance>"}, "voice_sha256": {"counted": "…", "real": "…"}}
+The voice's two lines only for a voice, and for `places` not yet.
 """
 import glob
 import hashlib
@@ -30,6 +31,7 @@ LINE = "191766f0bf05a1518c4fde07c0e49ab477a2bb67ef2cc6fd7684ccccb72ab6f8"
 ASK = 0.02
 TWO = {"day", "t", "lat", "lon", "east", "north", "id", "blend"}
 sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest()
+OF_ONE = {"one": "8c4fc7e1c039", "real": "2dba2fd817a6"}  # storms/late-lists on tornado-tables, as the keeper named them
 lines_of = lambda f: open(f).read().split()
 used = lambda: lines_of(os.path.join(rows.HERE, "counted/days.txt"))
 files = lambda folder: sorted(glob.glob(f"{folder}/*.parquet"))
@@ -91,7 +93,7 @@ def freeze(work, one, two, voice, out):
     print(out, sha(out))
 
 
-def read(word, rehearsal=False):
+def read(word, rehearsal=False, answered=True):
     w = json.load(open(word)) if isinstance(word, str) else word
     days = lines_of(w["days"])
     assert w["word"].strip() and w["list"] in ("line", "voice"), "no written word"
@@ -101,6 +103,12 @@ def read(word, rehearsal=False):
     if not rehearsal:
         assert len(days) == 307 and not set(days) & set(used()), "not the 307 days"
         assert {os.path.basename(f): sha(f) for f in files(w["two"])} == w["two_sha256"], "path 2's table isn't the one handed over"
+        for k, begins in OF_ONE.items():
+            assert sha(w[k].partition("#")[0]) == w[f"{k}_sha256"] and w[f"{k}_sha256"].startswith(begins), f"another table of path 1 than the one named: {k}"
+            assert w[k].endswith("#chance"), f"another column than the frozen chance: {k}"
+        if w["list"] == "voice" and answered:
+            for k in ("counted", "real"):
+                assert sha(w["voice"][k]) == w["voice_sha256"][k], f"another file of the voice than the one named: {k}"
     return w, sorted(days)
 
 
@@ -115,7 +123,7 @@ asked = lambda q: np.flatnonzero((q.two_line >= ASK) | (q.score >= ASK))
 
 
 def places(word, out):
-    w, days = read(word)
+    w, days = read(word, answered=False)
     os.makedirs(out, exist_ok=True)
     for name, one in (("counted", w["one"]), ("real", w["real"])):
         q = said(w, days, one)
@@ -164,6 +172,7 @@ def count(work, word, out, rehearsal=False):
     import gain
 
     w, days = read(word, rehearsal)
+    print("word:", w["word"], "| word.json" if isinstance(word, str) else "", sha(word) if isinstance(word, str) else "")
     os.makedirs(out, exist_ok=True)
     assert not os.listdir(out), "there is something in the folder: it is counted once"
     line = w["list"] == "line"
@@ -201,6 +210,8 @@ def count(work, word, out, rehearsal=False):
         else:
             verdict[f"right marks at least 95 of 100{m}"] = d["right"][4] >= 0.95 * d["right"][3]
     print("\n" + "\n".join(f"- {k}: {'yes' if v else 'NO'}" for k, v in verdict.items()))
+    if isinstance(word, str):
+        print("\nword.json", sha(word))
     print("\nBy VERSION-2.md:", ("PASSED" if all(verdict.values()) else "not shown") + (" (a rehearsal on used days, worth nothing)" if rehearsal else ""))
 
 

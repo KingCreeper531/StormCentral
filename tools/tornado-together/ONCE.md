@@ -2,7 +2,7 @@
 
 Written 2026-12-28, 09:12 UTC, before anything was counted on the 307 days (`counted/version-2-days.txt`: 188 counting days and 119 reserve days) and before a chance of the third voice was seen. The rule is the keeper's `VERSION-2.md`; nothing here changes it. The program is `once.py`.
 
-**It doesn't start without the parent session's written word:** a file `word.json` with their sentence, which list is version 2, and its checksum (the form stands at the top of `once.py`). It refuses another line than the one named, other days than the 307, another table of path 2 than the one handed over, and a second count into the same folder.
+**It doesn't start without the parent session's written word:** a file `word.json` with their sentence, which list is version 2, and its checksum (the form stands at the top of `once.py`). It refuses another line than the one named, other days than the 307, another table of path 2 than the one handed over, other tables of path 1 or of the voice than those named, and a second count into the same folder. The checksum of `word.json` is printed with the result. (Path 1's and the voice's checksums: added on the keeper's word before the count.)
 
 1. **Path 2's table,** when it is handed over: `python once.py check <days> <folder>`. Its form only: the agreed columns and no other, so no truth; free days, none used; each row in its own day; the checksums. It reads no tornado list.
 2. **Only if a voice has won the place:** `freeze` learns the line with the voice on the 232 days, in the usual folds, and gives its checksum. `places` makes the lists the voice is asked about.
