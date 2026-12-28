@@ -35,8 +35,8 @@ import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
-import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
+import { intlRadarsInView } from "@/lib/radar/intl";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -70,6 +70,7 @@ import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 import { useStorm3d } from "@/store/storm-3d-store";
 
+const abroad = () => import("../map/layers/intl-radar-part").then((m) => m.IntlRadarLayers);
 const storm3d = () => import("./storm-3d").then((m) => m.Storm3dOnMap);
 /** A storm in 3D, once somebody asked for it: nobody else loads its code. */
 function Storm3d(props: { data: RadarData; opening: OpeningModel | null }) {
@@ -187,7 +188,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} going={loop.going} onWait={loop.onWait} />}
+      <LayerPart load={abroad} on={layers.intlRadar && intlRadarsInView(view).length > 0} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />
       <BesideRadarLayers loop={painted} opacity={opacity} />
       <RadarLayer
         frames={painted.drawn.frames}

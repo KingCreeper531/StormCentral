@@ -1,20 +1,29 @@
 /**
  * Radar from other countries' national weather services, for the parts of
- * the world NEXRAD doesn't cover. Every source here was checked to serve
- * tiles to browsers (CORS) without a key:
+ * the world NEXRAD doesn't cover. All but Europe's serve tiles to browsers
+ * (CORS) without a key:
  *  - Canada: ECCC GeoMet, the North American 1 km composite (precipitation rate);
- *  - Germany: DWD's precipitation radar composite;
- *  - Finland: FMI's reflectivity composite;
- *  - Netherlands: KNMI's precipitation radar;
- *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only).
+ *  - Europe: OPERA's composite of some 25 countries, which our own server turns
+ *    into tiles (europe/grid.ts has the terms, server/europe-radar.ts the rest);
+ *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only);
+ *  - Germany (DWD) and the Netherlands (KNMI): only as pictures of their own on
+ *    the Pro page (intl-pro.ts). On the map Europe's has the same radars, as fine
+ *    (1 km), in NOAA's colors and without a seam at the border.
+ * Finland's service (openwms.fmi.fi) isn't used: FMI allows its ready pictures
+ * only for trying them out. Its radars are in Europe's.
  * The WMS sources take a TIME parameter; JMA publishes XYZ tiles per time.
  */
 import { haversineKm, type LatLon } from "../geo";
 import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
+import { EUROPE_BOUNDS, europeSees } from "./europe/seen";
+import { EU_MAXZOOM, EU_MINZOOM, EU_TILE, europeTileUrl } from "./europe/tiles";
 import type { RadarFrame } from "./frames";
 
-export const INTL_RADAR_IDS = ["eccc", "dwd", "fmi", "knmi", "jma"] as const;
-export type IntlRadarId = (typeof INTL_RADAR_IDS)[number];
+/** The ones on the radar map. */
+export const INTL_RADAR_IDS = ["eccc", "opera", "jma"] as const;
+export type MapRadarId = (typeof INTL_RADAR_IDS)[number];
+/** With those only the Pro page has (intl-pro.ts). */
+export type IntlRadarId = MapRadarId | "dwd" | "knmi";
 
 export interface IntlRadar {
   id: IntlRadarId;
@@ -28,14 +37,18 @@ export interface IntlRadar {
   bounds: [number, number, number, number];
   /** On the radar map only where NOAA's mosaics end, in NOAA's colours: the radars that see something there, and how far. */
   beyondNoaa?: { radars: readonly LatLon[]; reachKm: number };
+  /** What it sees, where its box takes in a lot that no radar does. */
+  sees?: (view: readonly number[]) => boolean;
+  /** How many minutes older than a loop's picture its own may be and still go with it. By default two steps and a little; the map has to say how old it is where it's more. */
+  mayLag?: number;
   /** Minutes between frames. */
   stepMin: number;
   /** How long after its time a frame is reliably available (grid-timed sources). */
   latencyMin: number;
   /** The soonest a frame was ever listed after its time, in minutes, where that was measured: before the next one can be there nobody asks (`nextFrameIn`). */
   soonestMin?: number;
-  /** Where the times come from: the WMS capabilities, JMA's list, or the fixed grid. */
-  times: "caps" | "jma" | "grid";
+  /** Where the times come from: the WMS capabilities, JMA's list, the fixed grid, or our own server's list. */
+  times: "caps" | "jma" | "grid" | "own";
   maxzoom: number;
   minzoom?: number;
   tileSize: 256 | 512;
@@ -48,7 +61,7 @@ export interface IntlRadar {
   capsUrl?: string;
 }
 
-function wms(base: string, layer: string, style: string, iso: string, size: number, extra = ""): string {
+export function wms(base: string, layer: string, style: string, iso: string, size: number, extra = ""): string {
   const q = [
     "SERVICE=WMS",
     "VERSION=1.3.0",
@@ -69,7 +82,7 @@ function wms(base: string, layer: string, style: string, iso: string, size: numb
 /** `20261019172500` (JMA's UTC stamp) ↔ ISO. */
 export const jmaStamp = (iso: string) => iso.replace(/[-:T]/g, "").slice(0, 12) + "00";
 
-export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
+export const INTL_RADARS: Record<MapRadarId, IntlRadar & { id: MapRadarId }> = {
   eccc: {
     id: "eccc",
     country: "Canada",
@@ -103,52 +116,25 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
     tileUrl: (iso) => wms("https://geo.weather.gc.ca/geomet", "RADAR_1KM_RRAI", "", iso, 512),
     capsUrl: "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetCapabilities&layer=RADAR_1KM_RRAI",
   },
-  dwd: {
-    id: "dwd",
-    country: "Germany",
-    agency: "Deutscher Wetterdienst",
-    short: "DWD",
-    bounds: [1.5, 45.5, 17, 56.5],
-    stepMin: 5,
+  opera: {
+    id: "opera",
+    country: "Europe",
+    agency: "EUMETNET OPERA",
+    short: "OPERA",
+    bounds: EUROPE_BOUNDS,
+    sees: europeSees,
+    mayLag: 60,
+    // Every 5, but a loop takes every other one (europe/tiles.ts).
+    stepMin: 10,
     latencyMin: 10,
-    // DWD's capabilities take 10–20 s to build; its 5-minute grid is regular.
-    times: "grid",
-    maxzoom: 9,
-    tileSize: 512,
+    times: "own",
+    maxzoom: EU_MAXZOOM,
+    minzoom: EU_MINZOOM,
+    tileSize: EU_TILE,
     measures: "reflectivity",
-    attribution: "Radar: Deutscher Wetterdienst",
-    tileUrl: (iso) => wms("https://maps.dwd.de/geoserver/dwd/wms", "dwd:Niederschlagsradar", "", iso, 512),
-  },
-  fmi: {
-    id: "fmi",
-    country: "Finland",
-    agency: "Finnish Meteorological Institute",
-    short: "FMI",
-    bounds: [10, 56.5, 37.5, 71.5],
-    stepMin: 5,
-    latencyMin: 10,
-    times: "grid",
-    maxzoom: 9,
-    tileSize: 512,
-    measures: "reflectivity",
-    attribution: "Radar: Finnish Meteorological Institute",
-    tileUrl: (iso) => wms("https://openwms.fmi.fi/geoserver/Radar/wms", "suomi_dbz_eureffin", "", iso, 512),
-  },
-  knmi: {
-    id: "knmi",
-    country: "Netherlands",
-    agency: "Royal Netherlands Meteorological Institute",
-    short: "KNMI",
-    bounds: [0, 48.9, 10.9, 56],
-    stepMin: 5,
-    latencyMin: 8,
-    times: "caps",
-    maxzoom: 10,
-    tileSize: 512,
-    measures: "precipitation rate",
-    attribution: "Radar: KNMI",
-    tileUrl: (iso) => wms("https://geoservices.knmi.nl/adagucserver?dataset=RADAR", "RAD_NL25_PCP_CM", "radar/nearest", iso, 512),
-    capsUrl: "https://geoservices.knmi.nl/adagucserver?dataset=RADAR&service=WMS&version=1.3.0&request=GetCapabilities",
+    // CC BY 4.0: whose it is, the license, and that it was changed.
+    attribution: 'Radar in Europe: <a href="https://www.eumetnet.eu/observations/weather-radar-network/" target="_blank">EUMETNET OPERA</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, cleaned and recolored',
+    tileUrl: europeTileUrl,
   },
   jma: {
     id: "jma",
@@ -171,7 +157,7 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
   },
 };
 
-export const isIntlRadarId = (v: unknown): v is IntlRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
+export const isIntlRadarId = (v: unknown): v is MapRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
 
 /** From when a frame counts as late: then it's asked for more seldom, or a source that is down would be asked all day. */
 const OVERDUE_MS = 4 * 60_000;
@@ -180,6 +166,7 @@ const OVERDUE_MS = 4 * 60_000;
  * due, every two minutes when it's late. Null for a source whose delay nobody has measured.
  */
 export function nextFrameIn(src: IntlRadarId, newest: string | undefined, now: number): { due: number; every: number } | null {
+  if (!isIntlRadarId(src)) return null;
   const { stepMin, soonestMin } = INTL_RADARS[src];
   const at = Date.parse(newest ?? "");
   if (soonestMin == null || !Number.isFinite(at)) return null;
@@ -201,6 +188,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 /** Whether a source has something to add to the view: its box touches it, and where NOAA leads, one of its radars sees a part of the view beyond NOAA's picture. */
 function adds(r: IntlRadar, view: readonly number[]): boolean {
   if (!intersects(r.bounds, view)) return false;
+  if (r.sees) return r.sees(view);
   if (!r.beyondNoaa) return true;
   const [w, s, e, n] = view as [number, number, number, number];
   const [, , noaaE, noaaN] = MOSAIC_AREAS.conus.bounds;
@@ -211,7 +199,7 @@ function adds(r: IntlRadar, view: readonly number[]): boolean {
 }
 
 /** The sources that add something to the view [w, s, e, n]. */
-export function intlRadarsInView(view: readonly number[] | null): IntlRadar[] {
+export function intlRadarsInView(view: readonly number[] | null): (typeof INTL_RADARS)[MapRadarId][] {
   if (!view) return [];
   return INTL_RADAR_IDS.map((id) => INTL_RADARS[id]).filter((r) => adds(r, view));
 }

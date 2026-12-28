@@ -109,8 +109,8 @@ export const RADAR: Record<string, string> = {
   "Viewers see the usual colors.": "La audiencia ve los colores habituales.",
   "This browser doesn't let the app change the colors.": "Este navegador no permite que la app cambie los colores.",
   "On the map, flash flood warnings get ticks along the inside of their edge.": "En el mapa, los avisos de inundación repentina llevan rayitas por dentro de su borde.",
-  "Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, Finland, the Netherlands and Japan keeps its own colors.":
-    "Reflectividad de azul oscuro a amarillo claro, para distinguir la lluvia y los avisos sin el rojo y el verde. El radar de Alemania, Finlandia, los Países Bajos y Japón mantiene sus propios colores.",
+  "Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Japan keeps its own colors.":
+    "Reflectividad de azul oscuro a amarillo claro, para distinguir la lluvia y los avisos sin el rojo y el verde. El radar de Japón mantiene sus propios colores.",
   "Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.":
     "Mezcla los píxeles al acercar el mapa para una imagen más limpia. La velocidad y la polarización dual se mantienen nítidas.",
   "Smooth cross-fade": "Transición suave",
@@ -226,6 +226,7 @@ export const RADAR: Record<string, string> = {
   "No connection for the radar": "Sin conexión para el radar",
   Canada: "Canadá",
   Germany: "Alemania",
+  Europe: "Europa",
   Finland: "Finlandia",
   Netherlands: "Países Bajos",
   Japan: "Japón",
@@ -995,6 +996,12 @@ export const RADAR: Record<string, string> = {
   "More rain": "Más lluvia",
   "Heavier snow": "Nieve más fuerte",
   "Heavier rain or snow": "Lluvia o nieve más fuerte",
+  "Radar shows only faint echoes within {distance}.": "El radar solo muestra ecos débiles a menos de {distance}.",
+  "No radar sees part of that area.": "Una parte de esa zona no la cubre ningún radar.",
+  "Radar in Europe: {time}, {ago}. Striped: no radar sees it.": "Radar en Europa: {time}, {ago}. A rayas: ningún radar lo cubre.",
+  "Radar in Europe: {time}, {ago}. That is old: rain has moved since.": "Radar en Europa: {time}, {ago}. Es antiguo: la lluvia ya se ha movido.",
+  "Europe's shared radar (EUMETNET OPERA)": "Radar compartido de Europa (EUMETNET OPERA)",
+  "Radar in Europe: no picture for this time.": "Radar en Europa: no hay imagen de esta hora.",
   "Radar shows nothing within {distance}.": "El radar no muestra nada a menos de {distance}.",
   "No radar is near enough to tell what falls here.": "Ningún radar está lo bastante cerca para saber qué cae aquí.",
   "No radar reaches here.": "Aquí no llega ningún radar.",

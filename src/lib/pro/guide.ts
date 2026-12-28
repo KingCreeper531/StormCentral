@@ -46,7 +46,7 @@ const CC_READ =
 const ZDR_READ = "In dB. Near 0: round or tumbling targets (small drops, hail, dry snow). 1–4 dB: big, flattened raindrops. Very high values in weak echo: insects or birds.";
 
 const INTL: GuideTopic = {
-  what: "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), Finland (FMI), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.",
+  what: "Other countries' radar composites, matched to the loop's times: Canada (ECCC), Europe (EUMETNET OPERA, some 25 countries), Germany (DWD), the Netherlands (KNMI) and Japan (JMA).",
   read: "In that service's own colors and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's color bar shows the scale.",
 };
 
@@ -208,8 +208,8 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
     look: ["Compare storms across states at once."],
   },
   "intl-eccc": INTL,
+  "intl-opera": INTL,
   "intl-dwd": INTL,
-  "intl-fmi": INTL,
   "intl-knmi": INTL,
   "intl-jma": INTL,
   "sat-vis": {

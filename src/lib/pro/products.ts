@@ -12,12 +12,13 @@
  *    Dust and Fire Temperature RGBs), 10-minute slots;
  *  - GOES water vapor from NOAA nowCOAST (latest image only: no time
  *    dimension);
- *  - other countries' national radar composites (Canada, Germany, Finland,
- *    the Netherlands, Japan) from their weather services (lib/radar/intl).
+ *  - other countries' radar composites (Canada, Europe, Germany,
+ *    the Netherlands, Japan; lib/radar/intl).
  */
 import { FAMILIES, type ProductFamily } from "../radar/products";
 import type { NoaaLayer } from "../radar/noaa";
-import { INTL_RADARS, type IntlRadarId } from "../radar/intl";
+import type { IntlRadarId } from "../radar/intl";
+import { PRO_RADARS } from "../radar/intl-pro";
 import { DEFAULT_LATENCY_MIN, GIBS_WMS, gibsTime, SATELLITE_ATTRIBUTION, SLOT_MS, satelliteSlot, type GoesSat } from "../radar/satellite";
 import type { RadarFrame } from "../radar/frames";
 import { PRO_SERVER } from "./server";
@@ -50,8 +51,8 @@ export const PRO_PRODUCT_IDS = [
   "mrms-rotation",
   "mrms-vil",
   "intl-eccc",
+  "intl-opera",
   "intl-dwd",
-  "intl-fmi",
   "intl-knmi",
   "intl-jma",
   "sat-vis",
@@ -123,7 +124,7 @@ const intl = (id: ProProductId, source: IntlRadarId, short: string): ProProduct 
   kind: "intl",
   source,
   short,
-  label: `${INTL_RADARS[source].country} (${INTL_RADARS[source].short}, ${INTL_RADARS[source].measures})`,
+  label: `${PRO_RADARS[source].country} (${PRO_RADARS[source].short}, ${PRO_RADARS[source].measures})`,
   group: "Radar (other countries)",
 });
 
@@ -152,8 +153,8 @@ export const PRO_PRODUCTS: Record<ProProductId, ProProduct> = {
   "mrms-rotation": { id: "mrms-rotation", kind: "server", serverId: "mrms-rotation", label: "Rotation track, 60 min (MRMS)", short: "ROT", group: "Radar (national)" },
   "mrms-vil": { id: "mrms-vil", kind: "server", serverId: "mrms-vil", label: "VIL (MRMS)", short: "VIL", group: "Radar (national)" },
   "intl-eccc": intl("intl-eccc", "eccc", "CAN"),
+  "intl-opera": intl("intl-opera", "opera", "EUR"),
   "intl-dwd": intl("intl-dwd", "dwd", "DEU"),
-  "intl-fmi": intl("intl-fmi", "fmi", "FIN"),
   "intl-knmi": intl("intl-knmi", "knmi", "NLD"),
   "intl-jma": intl("intl-jma", "jma", "JPN"),
   "sat-vis": { id: "sat-vis", kind: "gibs", layer: "ABI_Band2_Red_Visible_1km", label: "Visible (ABI band 2)", short: "VIS", group: "Satellite", maxzoom: 8 },

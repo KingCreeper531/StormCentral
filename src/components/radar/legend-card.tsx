@@ -152,8 +152,9 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
 });
 
 /** The radar a frame came from, by its real name. */
-export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign" | "canada">, t: Translator): string {
+export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign" | "canada" | "europe">, t: Translator): string {
   if (product.site) return `${product.site.icao}, ${product.site.place}`;
+  if (loop.europe) return t("Europe's shared radar (EUMETNET OPERA)");
   if (loop.foreign) return t("Other countries' radar");
   if (loop.sourceLabel && loop.canada) return t("NOAA {source} mosaic, with Environment and Climate Change Canada's radars", { source: loop.sourceLabel });
   if (loop.sourceLabel) return t("NOAA {source} mosaic", { source: loop.sourceLabel });
@@ -170,6 +171,8 @@ export function useCaption(product: RadarData["product"], now: number, timeZone:
   if (storm) return storm;
   const from = radarSource(product, loop, t);
   if (!f) return from;
+  // The loop's time is NOAA's.
+  if (loop.europe) return from;
   if (f.nowcast) return t(isStriped(f) ? "Our estimate, {when}. Striped: unknown" : "Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   if (f.forecast) return t("HRRR forecast, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   return t("{source}. Scan from {time}", { source: from, time: `${f.approximate ? "~" : ""}${clockIn(timeZone, f.time, t.locale)}` });

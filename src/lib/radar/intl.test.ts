@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INTL_RADARS, intlFrame, intlRadarsInView, jmaStamp, intlMinutes, matchFrames } from "./intl";
+import { PRO_RADARS } from "./intl-pro";
 import { gridTimes, parseJmaTimes } from "./intl-times";
 
 it("asks for the same list of times while a loop's span changes by a few minutes with each scan", () => {
@@ -16,7 +17,7 @@ describe("international radar", () => {
     expect(url).toContain("LAYERS=RADAR_1KM_RRAI");
     expect(url).toContain("BBOX={bbox-epsg-3857}");
     expect(url).toContain("TIME=2026-10-19T17%3A18%3A00Z");
-    expect(INTL_RADARS.knmi.tileUrl("2026-10-19T17:20:00Z")).toMatch(/^https:\/\/geoservices\.knmi\.nl\/adagucserver\?dataset=RADAR&SERVICE=WMS/);
+    expect(PRO_RADARS.knmi.tileUrl("2026-10-19T17:20:00Z")).toMatch(/^https:\/\/geoservices\.knmi\.nl\/adagucserver\?dataset=RADAR&SERVICE=WMS/);
   });
 
   it("uses JMA's stamps for its XYZ tiles and keeps observed frames only", () => {
@@ -41,7 +42,10 @@ describe("international radar", () => {
 
   it("picks the sources in view", () => {
     expect(intlRadarsInView([-114, 54, -108, 58]).map((r) => r.id)).toEqual(["eccc"]);
-    expect(intlRadarsInView([3, 47, 12, 55]).map((r) => r.id)).toEqual(["dwd", "knmi"]);
+    // Germany's and the Netherlands' own are on the Pro page only: the shared picture has their radars.
+    expect(intlRadarsInView([3, 47, 12, 55]).map((r) => r.id)).toEqual(["opera"]);
+    // Athens, Ankara, Kyiv: in Europe's box, but none of its radars sees them.
+    for (const [lat, lon] of [[37.98, 23.73], [39.9, 32.9], [50.45, 30.5]] as const) expect(intlRadarsInView([lon, lat, lon, lat])).toEqual([]);
     expect(intlRadarsInView([130, 30, 140, 40]).map((r) => r.id)).toEqual(["jma"]);
     expect(intlRadarsInView(null)).toEqual([]);
   });

@@ -94,6 +94,8 @@ export interface Reading {
   over: Faint | null;
   /** Whether there was enough to measure motion by. */
   moving: boolean;
+  /** Where no radar looks, for a picture that says so (Europe's, `unseenAround`). */
+  unseen?: { here: boolean; /** Within EDGE_KM: whatever radar sees the place is far away. */ near: boolean; /** A part of what's within AROUND_KM that counts. */ part: boolean };
 }
 
 /** The grid a place is read from: `READING_KM` a side, a pixel per kilometer on the ground. */
@@ -101,6 +103,27 @@ export function readingGrid(lat: number, lon: number): Grid {
   const half = (READING_KM * 500) / Math.cos((lat * Math.PI) / 180);
   const [x, y] = [lonToX(lon), latToY(lat)];
   return { west: x - half, east: x + half, south: y - half, north: y + half, width: READING_KM, height: READING_KM };
+}
+
+/** How far in from the end of its sight a radar misses a lot (europe/clean.ts), and how much of the circle around a place takes words when nobody sees it. */
+const EDGE_KM = 50;
+const PART = 0.05;
+
+/** What a picture's stripes (`blind`, 1 where no radar looked) mean for the place in its middle. */
+export function unseenAround(blind: Uint8Array, w: number): NonNullable<Reading["unseen"]> {
+  const c = w / 2;
+  const n = { here: 0, near: 0, all: 0, part: 0 };
+  blind.forEach((v, i) => {
+    const km = Math.hypot((i % w) + 0.5 - c, Math.floor(i / w) + 0.5 - c);
+    if (km > AROUND_KM) return;
+    n.all++;
+    if (!v) return;
+    n.part++;
+    if (km <= EDGE_KM) n.near++;
+    if (km <= HERE_KM) n.here++;
+  });
+  // (A speck taken out far from any radar counts as unseen too: a few of those aren't the end of its sight.)
+  return { here: n.here > (Math.PI * HERE_KM ** 2) / 2, near: n.near >= 0.02 * Math.PI * EDGE_KM ** 2, part: n.part >= PART * n.all };
 }
 
 /** 1 for each pixel of an echo of at least `min` pixels that hang together, corners too. `on`: whether a value is part of one. */

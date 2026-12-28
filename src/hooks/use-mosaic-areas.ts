@@ -7,7 +7,7 @@ import type { NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { LatLon } from "@/lib/geo";
 import { areaAt, areaForLoop, areasInView, canadaInView, lower48InView, REACH_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { intlRadarsInView, matchTimes, type IntlRadarId } from "@/lib/radar/intl";
+import { intlRadarsInView, matchTimes, type MapRadarId } from "@/lib/radar/intl";
 import { noaaFrame, noaaLayerFor } from "@/lib/radar/noaa";
 import type { NowcastMap } from "./use-nowcast";
 
@@ -32,11 +32,11 @@ export interface MosaicAreas {
   /** Canada's radars, which that mosaic has in it too, see some of it. */
   canada: boolean;
   /** Other countries' radar that adds to it, when the map has that. */
-  abroad: readonly IntlRadarId[];
+  abroad: readonly MapRadarId[];
 }
 
 const NONE: readonly MosaicAreaId[] = [];
-const NO_COUNTRY: readonly IntlRadarId[] = [];
+const NO_COUNTRY: readonly MapRadarId[] = [];
 const LOWER_48: MosaicAreas = { area: "conus", seen: true, others: NONE, lower48: true, canada: false, abroad: NO_COUNTRY };
 
 /** NOAA's mosaics for what a map shows. Changes only when another area comes into view or leaves it. */
@@ -66,7 +66,7 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
   const area = areaForLoop(current, inView);
   if (area !== current) setCurrent(area);
   const intl = (over?.intl && at?.intl) || "";
-  const abroad = useMemo(() => (intl ? (intl.split(",") as IntlRadarId[]) : NO_COUNTRY), [intl]);
+  const abroad = useMemo(() => (intl ? (intl.split(",") as MapRadarId[]) : NO_COUNTRY), [intl]);
   const foreign = !area && abroad.length > 0;
   const { lat, lon } = over?.place ?? { lat: 0, lon: 0 };
   const lower48 = at ? at.lower48 : lower48InView([lon, lat, lon, lat]);

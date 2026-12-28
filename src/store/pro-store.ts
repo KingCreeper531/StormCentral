@@ -258,7 +258,8 @@ function normalizePanes(raw: unknown): PaneConfig[] {
     if (!p || typeof p !== "object") return d;
     return {
       id: d.id,
-      product: isProProductId(p.product) ? p.product : d.product,
+      // Finland has no pictures of its own any more (radar/intl.ts): it is in Europe's.
+      product: (p.product as string) === "intl-fmi" ? "intl-opera" : isProProductId(p.product) ? p.product : d.product,
       site: typeof p.site === "string" && /^[A-Z]{4}$/.test(p.site) ? p.site : null,
       tilt: typeof p.tilt === "string" && TILT_SET.has(p.tilt) ? (p.tilt as TiltPrefix) : d.tilt,
       elev: typeof p.elev === "number" && p.elev >= 0 && p.elev <= 20 ? p.elev : d.elev,

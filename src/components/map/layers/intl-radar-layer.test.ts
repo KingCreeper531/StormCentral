@@ -3,7 +3,8 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { barePage } from "@/hooks/test-page";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { IntlRadarLayers, MatchedFrames } from "./intl-radar-layer";
+import { MatchedFrames } from "./intl-radar-layer";
+import { IntlRadarLayers } from "./intl-radar-part";
 
 // Which frames of another country's radar are on the map, and which one shows, by a manager that only takes notes.
 const on = vi.hoisted(() => ({ list: [] as string[], shown: null as string | null, says: (() => {}) as (ready: string[]) => void }));

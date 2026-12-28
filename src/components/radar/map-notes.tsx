@@ -149,6 +149,9 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   );
 }
 
+/** Comes in one file with the other countries' pictures: when that can't be had, this says so. */
+const abroadNote = () => import("../map/layers/intl-radar-part").then((m) => m.EuropeNote);
+
 const HOUR_MS = 3_600_000;
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
 function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
@@ -164,6 +167,12 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} brief={!legends && led} />
+      <LayerPart
+        load={abroadNote}
+        on={layers.intlRadar && !d.archived && !!d.bbox && intlRadarsInView([d.bbox.west, d.bbox.south, d.bbox.east, d.bbox.north]).length > 0}
+        props={{ data: d }}
+        says={{ loading: t("Loading radar"), failed: t("The radar picture couldn't be loaded."), card: NOTE }}
+      />
       {d.cellsOld != null && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
