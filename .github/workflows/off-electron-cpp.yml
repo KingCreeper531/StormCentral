@@ -36,8 +36,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The hour, and ten minutes in each state for the memory, are for commits that say so.
-        part: ${{ fromJSON(contains(github.event.head_commit.message, 'hour') && (contains(github.event.head_commit.message, 'memory') && '["try", "handover", "watch", "memory"]' || '["try", "handover", "watch"]') || contains(github.event.head_commit.message, 'memory') && '["try", "handover", "memory"]' || '["try", "handover"]') }}
+        # The hour, ten minutes in each state for the memory, and Windows' switches for the place are for commits that say so.
+        part: ${{ fromJSON(format('["try", "handover"{0}{1}{2}]', contains(github.event.head_commit.message, 'hour') && ', "watch"' || '', contains(github.event.head_commit.message, 'memory') && ', "memory"' || '', contains(github.event.head_commit.message, 'the place') && ', "where"' || '')) }}
     runs-on: ${{ matrix.part == 'memory' && 'windows-2022' || 'windows-latest' }}
     timeout-minutes: 100
     defaults: { run: { shell: bash } }
@@ -122,3 +122,13 @@ jobs:
         run: |
           SKIP_MSIX=1 node shell-cpp/build.mjs --probe
           node shell/test/memory.mjs cpp-away dist/shell-cpp/StormCentral.exe --note
+      - name: What the page hears of the place, by Windows' switches
+        continue-on-error: true
+        if: matrix.part == 'where'
+        run: |
+          SKIP_MSIX=1 node shell-cpp/build.mjs --probe
+          node shell/test/where.mjs cpp dist/shell-cpp/StormCentral.exe 2 | tee where.txt
+          # Off is no refusal: 2, and never 1. And every switch has to have been tried.
+          [ "$(grep -c '^## ' where.txt)" = 10 ] || echo "FAILED: not every switch was tried"
+          ! grep '^## ' where.txt | grep 'code 1 ' || echo "FAILED: the page hears that somebody refused"
+          [ "$(grep -E '^## cpp \| off ' where.txt | grep -c 'code 2 ')" = 6 ] || echo "FAILED: off isn't always code 2"
