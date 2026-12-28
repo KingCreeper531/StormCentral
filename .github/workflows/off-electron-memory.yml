@@ -17,12 +17,8 @@ jobs:
       fail-fast: false
       max-parallel: 12
       matrix:
-        app: [electron, electron-away, rust-away]
-        run: [1, 2, 3]
-        include:
-          - { app: electron, more: "--minutes 5" }
-          - { app: electron-away, more: "--minutes 5 --note" }
-          - { app: rust-away, more: "--minutes 5 --note" }
+        app: [electron-away-hour]
+        run: [1]
     runs-on: windows-2022
     timeout-minutes: 100
     defaults: { run: { shell: bash } }

@@ -67,7 +67,7 @@ for (const s of [0, 45]) {
 const minutes = Number(process.env.MINUTES ?? 0);
 await wait(20_000 + minutes * 60_000);
 if (minutes) {
-  const at = logged().split("\n").filter((l) => l.includes("watch: looked for warnings")).map((l) => Date.parse(l));
+  const at = logged().split("\n").filter((l) => l.includes("watch: looked for warnings")).map((l) => Date.parse(l.split(" ")[0] ?? ""));
   const gap = Math.max(...[...at, Date.now()].slice(1).map((t, i) => t - (at[i] ?? 0)));
   console.log(`## Electron, the page put away for ${minutes} min: looked ${at.length} times, the longest pause ${Math.round(gap / 1000)} s`);
   check(gap < 150_000 && at.length >= minutes * 0.4, "it looked every two minutes, all the time");

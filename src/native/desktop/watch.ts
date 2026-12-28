@@ -39,7 +39,7 @@ const GOOGLE_MS = 30 * 60_000;
 /** After nobody answered. */
 const AGAIN_MS = 30_000;
 /** How often it's looked what is due. By the time of day, not by timers: those stand still while the computer sleeps. */
-const LOOK_MS = 5_000;
+const LOOK_MS = 2_000;
 
 const KV_PREFIX = "stormcentral:alerts:kv:";
 const WATER_FRESH_MS = 25 * 60_000;
