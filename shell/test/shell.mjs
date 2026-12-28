@@ -47,6 +47,12 @@ check((await a.later("navigator.permissions.query({ name: 'notifications' }).the
 await a.say("(n.close(), 1)");
 check((await until(() => a.say("seen"), (v) => v.includes("close"), 10)).includes("close"), "it goes when the page says so");
 
+console.log("The place");
+const at0 = await a.later("new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude }), (e) => ok({ code: e.code }), { timeout: 8000 }))");
+console.log(`  ${JSON.stringify(at0)}`);
+// A test computer mostly doesn't know where it is. Refused (1) would be the shell's doing on Windows; a Mac asks its person.
+check(at0?.v && (process.platform === "darwin" || at0.v.code !== 1), "the page may ask for it", at0);
+
 console.log("Pop-outs");
 await a.say(`(window.w1 = window.open("/pro-window?view=p2&ws=1", "stormcentral-pro-1-p2", "popup,width=960,height=720"), 1)`);
 let w = await until(a.windows, (w) => w.panes?.length === 1);
@@ -62,6 +68,7 @@ await a.say(`(window.pic = window.open("/broadcast?desk=abc", "picture", "popup,
 w = await until(a.windows, (w) => w.panes?.length === 2);
 const pic = w.panes?.find((/** @type {any} */ p) => p.picture);
 check(pic && (pic.at[3] > pic.at[2] || process.platform === "linux"), "the picture opens, in the shape that's asked for", w.panes);
+check((await until(a.windows, (w) => w.panes?.some((/** @type {any} */ p) => p.title === "/broadcast"), 5)).panes?.some((/** @type {any} */ p) => p.title === "/broadcast"), "a window has its page's name", w.panes);
 
 console.log("Out of sight");
 await a.ask({ do: "close" });

@@ -101,10 +101,13 @@ console.log(`  ${reg(`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninst
 async function take() {
   const said = await until(() => /** @type {any} */ (p).say("stormcentralDesktop.checkForUpdates()"), (s) => s?.state === "ready", 120);
   check(said?.state === "ready", "the running app has the update", said);
-  check((await /** @type {any} */ (p).say("stormcentralDesktop.installUpdate()")) === true, "and starts it");
+  // The answer can be cut off by the app's end.
+  check((await /** @type {any} */ (p).say("stormcentralDesktop.installUpdate()")) !== false, "and starts it");
   p?.close();
 }
 
+// The browser writes its storage down a few seconds later; ending the app before would lose the place in any app.
+await wait(8000);
 p.close();
 console.log(`## Electron: ${await speed(9333, "--remote-debugging-port=9333")}`);
 p = await page(9333);
@@ -180,6 +183,11 @@ check(Number(running()) > 0, "and runs");
 
 spawnSync(newer, ["--updated", "/S"], { stdio: "ignore" });
 console.log(`## WebView2: ${await speed(9444)}`);
+spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"]);
+await wait(2000);
+spawnSync("cmd", ["/c", "start", "", "stormcentral://open"], { stdio: "ignore" });
+check(await until(async () => Number(ps("@(Get-Process StormCentral -EA 0 | ? { $_.MainWindowHandle -ne 0 }).Count")) > 0, (is) => is, 30), "a stormcentral:// link opens it");
+
 console.log("\nTaking it off");
 spawnSync(exe, ["--uninstall", "/S"], { stdio: "ignore" });
 await until(async () => existsSync(dir), (is) => !is, 30);

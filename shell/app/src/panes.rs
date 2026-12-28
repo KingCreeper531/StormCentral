@@ -111,13 +111,14 @@ impl Panes {
         }
         let window = b.build(&self.target)?;
         let (id, token) = (window.id(), crate::token());
-        let (me, to, home) = (self.clone(), self.to.clone(), self.home.clone());
+        let (me, to, home, named) = (self.clone(), self.to.clone(), self.home.clone(), self.to.clone());
         let builder = WebViewBuilder::new()
             .with_background_color(pages::PAGE)
             .with_background_throttling(wry::BackgroundThrottlingPolicy::Disabled)
             .with_devtools(true)
             .with_hotkeys_zoom(true)
             .with_initialization_script_for_main_only(bridge::pane_script(&token), true)
+            .with_document_title_changed_handler(move |t| named.send(Go::Title(id, t)))
             .with_ipc_handler(move |m| {
                 if let Some(ask) = bridge::hear_pane(m.body(), &m.uri().to_string(), &token, &home) {
                     to.send(Go::Pane(id, ask));

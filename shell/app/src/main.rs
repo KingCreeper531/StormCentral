@@ -48,6 +48,8 @@ pub enum Go {
     Browser(String),
     FullScreen(WindowId, bool),
     Zoom(f64),
+    /// The page's own name for its window: a streaming program finds the picture by it.
+    Title(WindowId, String),
     Pane(WindowId, PaneAsk),
     PaneGone(WindowId),
     /// The page's own answer to whether its window may go.
@@ -234,9 +236,15 @@ impl App {
         system::follow_program(&self.log);
     }
 
+    /// Beside the new storage, since it says what that one has got: the Store's version and the installed one can see each
+    /// other's settings, and have a storage each.
+    fn moved_note(&self) -> PathBuf {
+        system::web_dir(&self.data).join("moved.json")
+    }
+
     /// The Electron app's places, settings and sign-in. Reads them once; tries again at the next start if they couldn't be read.
     fn bring_along(&mut self) {
-        let note = self.data.join("moved.json");
+        let note = self.moved_note();
         let mut said: Value = std::fs::read(&note).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({}));
         let old = OldApp { dir: self.data.clone() };
         if said["done"] == true {
@@ -295,7 +303,7 @@ impl App {
         let places = self.moving.lost_places || lost.iter().any(|k| k == "stormcentral:v1" || k == "stormcentral:alerts:v1");
         let sign_in = self.moving.lost_sign_in;
         if !places {
-            let _ = write_whole(&self.data.join("moved.json"), json!({ "done": true, "at": now(), "entries": n }).to_string().as_bytes());
+            let _ = write_whole(&self.moved_note(), json!({ "done": true, "at": now(), "entries": n }).to_string().as_bytes());
             OldApp { dir: self.data.clone() }.forget(false);
         }
         self.moving.script = None;
@@ -335,13 +343,14 @@ impl App {
         let window = b.build(&self.panes.target)?;
         let token = token();
         let origin = storm_core::address::origin(&self.home.url).unwrap_or_default();
-        let (heard, loaded, down) = (self.to.clone(), self.to.clone(), self.to.clone());
+        let (heard, loaded, down, named, id) = (self.to.clone(), self.to.clone(), self.to.clone(), self.to.clone(), window.id());
         let panes = self.panes.clone();
         let mut builder = WebViewBuilder::new_with_web_context(&mut self.web)
             .with_background_color(pages::FRAME)
             .with_background_throttling(wry::BackgroundThrottlingPolicy::Disabled)
             .with_devtools(true)
             .with_hotkeys_zoom(true)
+            .with_document_title_changed_handler(move |t| named.send(Go::Title(id, t)))
             .with_ipc_handler(move |m| heard.send(Go::Heard { from: m.uri().to_string(), text: m.into_body() }))
             .with_navigation_handler(self.panes.navigation())
             .with_new_window_req_handler(move |url, features| panes.asked(url, features))
@@ -355,7 +364,7 @@ impl App {
         }
         builder = builder.with_initialization_script_for_main_only(bridge::script(system::PLATFORM, &token, &origin, system::SEES_PLACE, cfg!(feature = "tests")), true);
         let view = system::build_main(builder, &window)?;
-        let (to, id) = (self.to.clone(), window.id());
+        let to = self.to.clone();
         system::dress(&view, &self.home, Rc::new(move |seen| to.send(match seen {
             Seen::Failed { url, why } => Go::Failed { url, why },
             Seen::Gone { all, why } => Go::Gone { all, why },
@@ -532,6 +541,14 @@ impl App {
                 }
             }
             Go::Zoom(z) => { let _ = std::fs::write(self.data.join("zoom"), z.to_string()); }
+            Go::Title(id, title) => {
+                let title: String = title.chars().filter(|c| !c.is_control()).take(120).collect();
+                let title = if title.trim().is_empty() { "Storm Central" } else { &title };
+                match &self.main {
+                    Some(m) if m.window.id() == id => m.window.set_title(title),
+                    _ => { self.panes.with(id, |p| p.window.set_title(title)); }
+                }
+            }
             Go::Pane(id, PaneAsk::Close) => self.panes.close(id),
             Go::Pane(id, PaneAsk::Front) => {
                 self.panes.with(id, |p| {

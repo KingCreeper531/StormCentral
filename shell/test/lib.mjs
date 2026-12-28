@@ -25,14 +25,14 @@ export async function until(ask, is, seconds = 15) {
 
 /** A small site in the app's place, and one that isn't the app. */
 export async function site() {
-  const page = (/** @type {string} */ body) => `<!doctype html><meta charset="utf-8"><title>Test</title>${body}`;
+  const page = (/** @type {string} */ body) => `<!doctype html><meta charset="utf-8">${body.startsWith("<title>") ? "" : "<title>Test</title>"}${body}`;
   let stranger = "";
   const serve = () =>
     http.createServer((q, r) => {
       const u = new URL(q.url ?? "/", "http://x");
       r.setHeader("content-type", "text/html");
       if (u.pathname === "/frame") return void r.end(page(`<script>parent.postMessage({ from: "frame", bridge: typeof window.stormcentralDesktop, ipc: typeof window.ipc }, "*"); try { window.ipc?.postMessage(JSON.stringify({ token: "x", id: 1, ask: "setSettings", with: { closeToTray: false } })) } catch {} try { window.webkit?.messageHandlers?.ipc?.postMessage(JSON.stringify({ token: "x", id: 1, ask: "setSettings", with: { closeToTray: false } })) } catch {}</script>`));
-      if (u.pathname === "/pro-window" || u.pathname === "/broadcast") return void r.end(page(`<h1>${u.search}</h1><script>window.onair = false; addEventListener("beforeunload", (e) => { if (window.onair) e.preventDefault(); }); new BroadcastChannel("t").onmessage = (e) => { if (e.data === "who") new BroadcastChannel("t").postMessage({ bridge: typeof window.stormcentralDesktop, opener: !!window.opener, inner: [innerWidth, innerHeight] }) }</script>`));
+      if (u.pathname === "/pro-window" || u.pathname === "/broadcast") return void r.end(page(`<title>${u.pathname}</title><h1>${u.search}</h1><script>window.onair = false; addEventListener("beforeunload", (e) => { if (window.onair) e.preventDefault(); }); new BroadcastChannel("t").onmessage = (e) => { if (e.data === "who") new BroadcastChannel("t").postMessage({ bridge: typeof window.stormcentralDesktop, opener: !!window.opener, inner: [innerWidth, innerHeight] }) }</script>`));
       r.end(page(`<h1>App</h1><script>window.heard = []; addEventListener("message", (e) => heard.push(e.data)); window.said = []; new BroadcastChannel("t").onmessage = (e) => said.push(e.data);</script><iframe src="${stranger}/frame"></iframe>`));
     });
   const listen = (/** @type {http.Server} */ s, port = 0) => new Promise((ok) => s.listen(port, "127.0.0.1", () => ok(/** @type {net.AddressInfo} */ (s.address()).port)));

@@ -43,7 +43,7 @@ check((await a.say("document.cookie.includes('sc_session')")) === false, "script
 const jar = await a.ask({ do: "cookies", url: `${SITE}/` });
 const c = Array.isArray(jar) ? jar.find((/** @type {any} */ c) => c.name === "__Host-sc_session") : null;
 check(c?.value === "pretend-0123456789" && c.secure && c.httpOnly && c.path === "/" && !String(c.domain).startsWith("."), "the sign-in came along as it was", c ?? jar);
-await until(async () => existsSync(path.join(dir, "moved.json")) && JSON.parse(readFileSync(path.join(dir, "moved.json"), "utf8")).done, (t) => t);
+await until(async () => existsSync(path.join(dir, "WebView", "moved.json")) && JSON.parse(readFileSync(path.join(dir, "WebView", "moved.json"), "utf8")).done, (t) => t);
 check(!a.log().includes("pretend-0123456789"), "it isn't in the log");
 check(!/TELL/.test(a.said()), "nothing had to be said", a.said().slice(-500));
 await a.say(`(localStorage.setItem("stormcentral:note", "changed since"), 1)`);
@@ -54,7 +54,7 @@ check((await until(() => a.say(`localStorage.getItem("stormcentral:note")`), (t)
 await a.quit();
 
 console.log("With an old storage that can't be read");
-rmSync(path.join(dir, "moved.json"), { force: true });
+rmSync(path.join(dir, "WebView", "moved.json"), { force: true });
 rmSync(path.join(dir, "WebView"), { recursive: true, force: true });
 writeFileSync(path.join(dir, "Local Storage", "leveldb", "CURRENT"), "MANIFEST-999999\n");
 a = await start({ program, data: dir, env: { STORM_ASK: "no" }, args: ["--hidden"] });

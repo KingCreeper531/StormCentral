@@ -49,7 +49,7 @@ impl App {
             }),
             "windows" => {
                 let main = self.main.as_ref().map(|m| json!({ "visible": m.window.is_visible(), "at": crate::panes::rect_of(&m.window).map(|r| [r.x, r.y, r.width, r.height]), "maximized": m.window.is_maximized() }));
-                let panes: Vec<Value> = self.panes.open.borrow().iter().map(|p| json!({ "picture": p.picture, "visible": p.window.is_visible(), "at": crate::panes::rect_of(&p.window).map(|r| [r.x, r.y, r.width, r.height]), "maximized": p.window.is_maximized() })).collect();
+                let panes: Vec<Value> = self.panes.open.borrow().iter().map(|p| json!({ "picture": p.picture, "title": p.window.title(), "visible": p.window.is_visible(), "at": crate::panes::rect_of(&p.window).map(|r| [r.x, r.y, r.width, r.height]), "maximized": p.window.is_maximized() })).collect();
                 let _ = t.say.send(json!({ "main": main, "panes": panes, "outside": self.outside.as_ref().map(|o| o.window.title()), "trayShown": self.tray_shown }));
             }
             "close" => {

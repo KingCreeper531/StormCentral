@@ -66,6 +66,9 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/i" && curl -sfL -o old.appx "$OLD/StormCentral-0.10.0-store.appx"
           node "$GITHUB_WORKSPACE/shell/test/store.mjs" old.appx StormCentral-0.11.0-store.appx
+      - name: Without WebView2
+        if: matrix.part == 'handover' && !cancelled()
+        run: cd "$RUNNER_TEMP/i" && node "$GITHUB_WORKSPACE/shell/test/noview.mjs" old.exe StormCentral-Setup-0.11.0.exe
 
   mac:
     name: ${{ matrix.os }}

@@ -5,7 +5,7 @@
  *   node shell/test/store.mjs <old .appx> <new .appx built with --probe>
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { check, failures, until, wait } from "./lib.mjs";
 
@@ -16,6 +16,8 @@ const kit = readdirSync(kits).filter((d) => existsSync(path.join(kits, d, "x64",
 const unpack = (/** @type {string} */ f, /** @type {string} */ to) => { mkdirSync(to, { recursive: true }); execFileSync(path.join(kits, kit, "x64", "makeappx.exe"), ["unpack", "/p", f, "/d", to, "/o"], { stdio: "ignore" }); return path.join(to, "AppxManifest.xml"); };
 const SITE = "https://app.stormcentralwx.com";
 
+spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"]);
+await wait(2000);
 spawnSync("reg", ["add", "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock", "/v", "AllowDevelopmentWithoutDevLicense", "/t", "REG_DWORD", "/d", "1", "/f"]);
 // The system starts the app, with the person's own environment.
 spawnSync("setx", ["STORM_BROWSER_ARGS", "--remote-debugging-port=9446"]);
@@ -39,6 +41,8 @@ async function page(port) {
 const start = (/** @type {string} */ args) => ps(`$p = Get-AppxPackage StormCentral.8571E95C8232; Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId StormCentral -Command (Join-Path $p.InstallLocation 'app\\StormCentral.exe') ${args ? `-Args '${args}'` : ""}`);
 const stop = async () => { spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"]); await wait(2500); };
 
+// A PC that has only the Store's version: Windows shows a package the person's own folders too.
+for (const d of [path.join(process.env.APPDATA ?? "", "StormCentral"), path.join(process.env.LOCALAPPDATA ?? "", "StormCentral")]) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 ps(`Add-AppxPackage -Register '${unpack(old, "C:\\store-old")}'`);
 const was = ps("(Get-AppxPackage StormCentral.8571E95C8232 | select Name,Version,PackageFamilyName | ConvertTo-Json -Compress)");
 check(was, "the Electron one is there", was);
