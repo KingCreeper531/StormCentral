@@ -4,4 +4,6 @@ export const page = {
   old: false,
   /** It's to say that a red warning is on, and can't, as the code for that is gone. There loading it again matters most. */
   cannotWarn: false,
+  /** The page tells of a warning to act on now, by whichever list (shell/warning-in-view.tsx), or can't be sure that there's none. */
+  warned: false as boolean | "unsure",
 };

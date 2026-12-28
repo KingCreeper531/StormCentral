@@ -251,7 +251,7 @@ export function SevereMode() {
     [opens, touched],
   );
   // What was picked may be over by now: then its details are closed, and only `active` says so.
-  const busy = !!active || archived || tools.archive || tools.menu || tools.key || tools.exporting || tools.measuring || tools.drawing;
+  const busy = !!active || !!on3d || archived || tools.archive || tools.menu || tools.key || tools.exporting || tools.measuring || tools.drawing;
   const { view: framed } = frame;
   useEffect(() => keepView(() => (busy ? null : ({ open: panelOpen, tab: picked, detent, map: map && !framed ? movedView(map, loc, product.isSite ? 7.5 : 6) : null } satisfies RadarView))), [busy, panelOpen, picked, detent, map, framed, loc, product.isSite]);
   const { showArea, showPoint } = camera;
