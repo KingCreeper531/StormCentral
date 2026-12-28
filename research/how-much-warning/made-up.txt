@@ -1,14 +1,14 @@
 
 MADE UP: 45 of 100 at the start, 25 at the tenth minute
 3361 tornadoes on 1033 days. Of 100 tornadoes:
-THE NUMBER: under 5 minutes or none where it was at the tenth minute: 24.6 [22.5 to 26.8], 1 in 4.1 -> no word, the checks spread from 23.9 to 39.5 (not the same: all times 5 minutes earlier)
+THE NUMBER: under 5 minutes or none where it was at the tenth minute: 24.6 [22.5 to 26.8], 1 in 4.1 -> some to many
+   If all times in the record were 5 minutes too early, it would be 24.5 [22.4 to 26.6]. If they were 5 minutes too late, 39.5 [37.0 to 42.1].
+   Each tornado's time off on its own by up to 5 minutes (average of 20): 28.0 [25.9 to 30.2]
    check with a vote, recorded places only: 24.4 [21.7 to 27.1]
    check with a vote, places moved by the line's error: 24.6 [22.5 to 26.8]
    check with a vote, one warning only: 24.6 [22.5 to 26.8]
    check with a vote, only warnings that have to do with this tornado: 25.0 [22.9 to 27.1]
-   check with a vote, all times 5 minutes earlier: 39.5 [37.0 to 42.1]
-   check with a vote, all times 5 minutes later: 24.5 [22.4 to 26.6]
-   check with a vote, wrong hours taken off, the most: 23.9 [21.8 to 26.2]
+   check with a vote, wrong hours taken off: 23.9 [21.8 to 26.2]
    check with a vote, 12 minutes and longer: 24.2 [22.0 to 26.5]
    beside it, all times 3 minute(s) earlier: 32.4 [30.1 to 34.7]
    beside it, all times 1 minute(s) earlier: 24.5 [22.4 to 26.7]
@@ -20,7 +20,7 @@ THE NUMBER: under 5 minutes or none where it was at the tenth minute: 24.6 [22.5
    beside it, 15 minutes and longer: 24.8 [22.4 to 27.3]
    beside it, end of the path: 24.0 [21.9 to 26.2]
 all places from the tenth minute to the end, each tornado once: under 5 or none 24.3 [22.2 to 26.5], none 24.2 [22.0 to 26.3]
-wrong hours: 788 unwarned at both, of 100 of them an hour or two off (at most) {-120: 0.1, -60: 1.3, 60: 1.4, 120: 0.9}, together 29 tornadoes; moved by, would be warned: {-180: 0.5, -170: 0.5, -160: 0.6, -150: 0.6, -140: 0.6, -130: 0.6, -120: 0.6, -110: 0.5, -100: 0.5, -90: 0.5, -80: 0.6, -70: 1.1, -60: 1.8, -50: 1.9, -40: 2.5, -30: 3.0, -20: 3.3, -10: 2.9, 0: 0.0, 10: 1.5, 20: 2.2, 30: 2.2, 40: 1.3, 50: 1.3, 60: 1.4, 70: 1.5, 80: 1.1, 90: 0.9, 100: 0.8, 110: 0.9, 120: 0.9, 130: 0.8, 140: 0.4, 150: 0.4, 160: 0.1, 170: 0.1, 180: 0.0}
+wrong hours: 788 unwarned at both, of 100 of them the most that errors of one or two hours can make {-120: 0.1, -60: 1.3, 60: 1.4, 120: 0.9}, together 29 tornadoes; moved by, would be warned: {-180: 0.5, -170: 0.5, -160: 0.6, -150: 0.6, -140: 0.6, -130: 0.6, -120: 0.6, -110: 0.5, -100: 0.5, -90: 0.5, -80: 0.6, -70: 1.1, -60: 1.8, -50: 1.9, -40: 2.5, -30: 3.0, -20: 3.3, -10: 2.9, 0: 0.0, 10: 1.5, 20: 2.2, 30: 2.2, 40: 1.3, 50: 1.3, 60: 1.4, 70: 1.5, 80: 1.1, 90: 0.9, 100: 0.8, 110: 0.9, 120: 0.9, 130: 0.8, 140: 0.4, 150: 0.4, 160: 0.1, 170: 0.1, 180: 0.0}
 
 At the start 43.4 [40.8 to 46.0]. Difference -18.8 [-20.3 to -17.3] -> fewer with less than 5 minutes or none, and fewer without any warning
    must hold: {'end of the path instead': -19.4, 'recorded places only': -18.1, "places moved by the line's error": -18.8, 'EF2 and stronger': -17.6, 'without the ten biggest days': -18.9, 'first of the day only': -22.3, 'one warning only': -18.8}
@@ -61,14 +61,14 @@ side finding, ring 90 and more: 278 on 186 days, start 45.0 [38.6 to 51.6], tent
 
 MADE UP: 45 of 100 at the start, 8 at the tenth minute
 3361 tornadoes on 1033 days. Of 100 tornadoes:
-THE NUMBER: under 5 minutes or none where it was at the tenth minute: 7.4 [6.4 to 8.6], 1 in 13.4 -> no word, the checks spread from 7.2 to 35.4 (not the same: all times 5 minutes earlier)
+THE NUMBER: under 5 minutes or none where it was at the tenth minute: 7.4 [6.4 to 8.6], 1 in 13.4 -> no word (under 10)
+   If all times in the record were 5 minutes too early, it would be 7.5 [6.4 to 8.6]. If they were 5 minutes too late, 35.4 [33.2 to 37.7].
+   Each tornado's time off on its own by up to 5 minutes (average of 20): 13.9 [12.7 to 15.2]
    check with a vote, recorded places only: 7.3 [5.8 to 8.9]
    check with a vote, places moved by the line's error: 7.4 [6.4 to 8.6]
    check with a vote, one warning only: 7.4 [6.4 to 8.6]
    check with a vote, only warnings that have to do with this tornado: 7.6 [6.5 to 8.7]
-   check with a vote, all times 5 minutes earlier: 35.4 [33.2 to 37.7]
-   check with a vote, all times 5 minutes later: 7.5 [6.4 to 8.6]
-   check with a vote, wrong hours taken off, the most: 7.3 [6.2 to 8.4]
+   check with a vote, wrong hours taken off: 7.3 [6.2 to 8.4]
    check with a vote, 12 minutes and longer: 7.2 [6.1 to 8.5]
    beside it, all times 3 minute(s) earlier: 22.3 [20.5 to 24.1]
    beside it, all times 1 minute(s) earlier: 7.4 [6.3 to 8.6]
@@ -80,7 +80,7 @@ THE NUMBER: under 5 minutes or none where it was at the tenth minute: 7.4 [6.4 t
    beside it, 15 minutes and longer: 7.3 [6.0 to 8.7]
    beside it, end of the path: 7.4 [6.3 to 8.6]
 all places from the tenth minute to the end, each tornado once: under 5 or none 7.4 [6.3 to 8.6], none 7.4 [6.3 to 8.6]
-wrong hours: 238 unwarned at both, of 100 of them an hour or two off (at most) {-120: -0.5, -60: 0.4, 60: 0.8, 120: 1.3}, together 6 tornadoes; moved by, would be warned: {-180: 1.3, -170: 1.3, -160: 1.3, -150: 0.8, -140: 0.8, -130: 0.8, -120: 0.8, -110: 0.4, -100: 0.4, -90: 0.4, -80: 0.8, -70: 1.3, -60: 1.7, -50: 2.1, -40: 2.9, -30: 4.6, -20: 4.6, -10: 3.8, 0: 0.0, 10: 1.3, 20: 2.5, 30: 2.9, 40: 0.8, 50: 0.4, 60: 0.8, 70: 1.3, 80: 0.8, 90: 1.3, 100: 1.3, 110: 1.3, 120: 1.3, 130: 1.3, 140: 0.8, 150: 0.8, 160: 0.0, 170: 0.0, 180: 0.0}
+wrong hours: 238 unwarned at both, of 100 of them the most that errors of one or two hours can make {-120: -0.5, -60: 0.4, 60: 0.8, 120: 1.3}, together 6 tornadoes; moved by, would be warned: {-180: 1.3, -170: 1.3, -160: 1.3, -150: 0.8, -140: 0.8, -130: 0.8, -120: 0.8, -110: 0.4, -100: 0.4, -90: 0.4, -80: 0.8, -70: 1.3, -60: 1.7, -50: 2.1, -40: 2.9, -30: 4.6, -20: 4.6, -10: 3.8, 0: 0.0, 10: 1.3, 20: 2.5, 30: 2.9, 40: 0.8, 50: 0.4, 60: 0.8, 70: 1.3, 80: 0.8, 90: 1.3, 100: 1.3, 110: 1.3, 120: 1.3, 130: 1.3, 140: 0.8, 150: 0.8, 160: 0.0, 170: 0.0, 180: 0.0}
 
 At the start 42.5 [40.0 to 45.0]. Difference -35.0 [-37.1 to -33.0] -> fewer with less than 5 minutes or none, and fewer without any warning
    must hold: {'end of the path instead': -35.0, 'recorded places only': -34.3, "places moved by the line's error": -35.0, 'EF2 and stronger': -35.0, 'without the ten biggest days': -35.2, 'first of the day only': -37.9, 'one warning only': -35.1}

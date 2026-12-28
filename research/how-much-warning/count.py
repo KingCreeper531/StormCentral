@@ -109,8 +109,9 @@ def tornado(p, l, n, start=None):
 
 # ---------- same strength, ranges ----------
 
-def draws(block, year=None, n=DRAWS, seed=SEED):
+def draws(block, year=None, n=None, seed=SEED):
     """Five-day blocks drawn again with replacement, within each year when years are compared."""
+    n = n or DRAWS
     u, k = np.unique(block, return_inverse=True)
     r = np.random.default_rng(seed)
     W = np.zeros((n, len(u)), np.float32)
@@ -269,6 +270,18 @@ def old(t, l, days, say=print):
     return fine
 
 
+def mark():
+    """Fingerprint of the code that passed the test against December."""
+    import hashlib
+    here = os.path.dirname(os.path.abspath(__file__))
+    return hashlib.sha256(b"".join(open(f"{here}/{f}", "rb").read() for f in ("count.py", "along.py", "tornadoes.py"))).hexdigest()
+
+
+def passed(folder):
+    f = f"{folder}/december-passed"
+    return os.path.exists(f) and open(f).read() == mark()
+
+
 def files(folder, y):
     """The warnings that can matter in year y: its own file and its neighbors', never after 2022."""
     return pd.concat([warnings(f"{folder}/iem/TO_{m}.zip") for m in range(max(2008, y - 1), min(2022, y + 1) + 1)], ignore_index=True)
@@ -399,6 +412,8 @@ if __name__ == "__main__":
         pd.to_pickle({k: pd.concat(v, ignore_index=True) for k, v in out.items()}, f"{F}/cover.pkl")
     elif sys.argv[2:] == ["december"]:
         assert os.path.exists(f"{F}/go"), "not before the reader's go"
+        if os.path.exists(f"{F}/december-passed"):
+            os.remove(f"{F}/december-passed")
         q = p.loc[t.start].reset_index(drop=True)
         l = np.full(len(q), -1)
         for y in range(2008, 2019):
@@ -406,7 +421,7 @@ if __name__ == "__main__":
             z = q[m].reset_index(drop=True)
             l[m] = lead(cover(z, files(F, y))["single"], z.t.to_numpy())
         if old(t, l, {h: open(f"{F}/ref/days-{h}.txt").read().split() for h in ("first", "second")}):
-            open(f"{F}/december-passed", "w").write("yes")
+            open(f"{F}/december-passed", "w").write(mark())
     else:
         assert os.path.exists(f"{F}/go-abc"), "night, distance and years were given up (NOT-COUNTED.md)"
         c = pd.read_pickle(f"{F}/cover.pkl")

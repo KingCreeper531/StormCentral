@@ -1,5 +1,9 @@
 """Tests for question D on made-up tornadoes.  python -m pytest -q test_along.py"""
 import io
+import os
+import shutil
+import subprocess
+import sys
 import zipfile
 
 import numpy as np
@@ -128,12 +132,12 @@ def test_wrong_hours_are_taken_off(monkeypatch):
     d, way = many(400)
     # 10 of 100 written an hour early: their warning lies an hour later. 5 of 100 really had none
     out, _ = run(d, way, [(i, f"E{i}", *((-20, 40) if (i // 2) % 100 < 85 else (40, 100)), 32, 34) for i in pairs(400, 95)], monkeypatch)
-    assert np.isclose(out["later"][0], 15) and abs(out["wrong"] - 40) < 6 and abs(out["vote"]["wrong hours taken off, the most"][0] - 5) < 2
+    assert np.isclose(out["later"][0], 15) and abs(out["wrong"] - 40) < 6 and abs(out["vote"]["wrong hours taken off"][0] - 5) < 2
 
 
 def test_words_and_answers():
     assert [A.word(x) for x in (9.9, 10, 25, 25.1)] == ["no word (under 10)", "some", "some", "many"]
-    assert A.words(8, 12) == "no word (under 10) to some" and A.words(23, 27) == "some to many" and A.words(12, 20) == "some"
+    assert A.words(8, 12) == "no word (under 10)" and A.words(23, 27) == "some to many" and A.words(12, 20) == "some"
     assert A.stands(24, dict(a=26.9, b=28, c=12)) == ["b"]
     less, not_less = (-5, -1), (-2, 1)
     assert A.answer(-20, -23, -17, dict(a=-12), not_less) == "fewer with less than 5 minutes or none" and "without any" in A.answer(-20, -23, -17, {}, less)
@@ -156,7 +160,7 @@ def write(path, rows):
     clock = lambda m: (C.EPOCH + pd.Timedelta(minutes=int(m))).strftime("%Y%m%d%H%M")
     for etn, a, b, y0, y1, kind in rows:
         w.poly([[[-89, y0], [-89, y1], [-87, y1], [-87, y0], [-89, y0]]])
-        w.record(WFO="BMX", PHENOM="TO", SIG="W", GTYPE=kind, STATUS="NEW", ISSUED=clock(a), EXPIRED=clock(b), POLY_BEG=clock(a), POLY_END=clock(b), ETN=etn, VTEC_YR=2015)
+        w.record(WFO="BMX", PHENOM="TO", SIG="W", GTYPE=kind, STATUS="NEW", ISSUED=clock(a), EXPIRED=clock(b), POLY_BEG=clock(a), POLY_END=clock(b), ETN=etn, VTEC_YR=int(clock(a)[:4]))
     w.close()
     with zipfile.ZipFile(path, "w") as z:
         for k, v in f.items():
@@ -192,3 +196,72 @@ def test_december_says_no(tmp_path):
         m.setattr(C, "DECEMBER", want)
         assert C.old(t, l, dict(first=names, second=names), lambda *a: None)
         assert not C.old(t, np.where(np.arange(n) % 40 == 0, 10, l), dict(first=names, second=names), lambda *a: None)
+
+
+def test_a_word_that_stands(monkeypatch):
+    d, way = many()
+    out, said = run(d, way, [(i, f"E{i}", -20, 40, 32, 34) for i in range(0, 400, 2) if i // 2 % 6], monkeypatch)
+    assert out["bad"] == [] and "17.0 [" in said and "-> some\n" in said
+    assert len(C.draws(d.block.to_numpy())[0]) == 300
+
+
+def test_five_minutes_and_too_much_taken_off(monkeypatch):
+    d, way = many(200)
+    # sent 3 minutes before the tenth minute: 7 minutes after the start
+    out, said = run(d, way, [(i, f"E{i}", 7, 40, 32, 34) for i in range(0, 200, 2)], monkeypatch)
+    assert out["later"][0] == 100 and out["five"][0][0] == 0 and out["five"][1][0] == 100 and 0 < out["alone"][0] < 100
+    hits = [(i, f"E{i}{k}", s - 5, s + 25, 32, 34) for i in range(0, 200, 2) for k, s in enumerate((-120, -60, 60, 120))]
+    with pytest.raises(ValueError, match="only 200 are unwarned"):
+        run(d, way, hits, monkeypatch)
+
+
+def test_the_three_commands(tmp_path):
+    """December, overlay and count one after the other on made-up yearly files, and the gate closing again."""
+    here = os.path.dirname(os.path.abspath(A.__file__))
+    code, F = tmp_path / "code", tmp_path / "data"
+    code.mkdir(), (F / "iem").mkdir(parents=True), (F / "ref").mkdir()
+    for f in ("count.py", "along.py", "tornadoes.py"):
+        shutil.copy(f"{here}/{f}", code)
+    rows, plan, half = [], [], dict(first=[], second=[])
+    for (years, h, q), x in C.DECEMBER.items():
+        k = list(C.DECEMBER).index((years, h, q))
+        for i in range(100):
+            day = pd.Timestamp(f"{years[:4]}-01-02") + pd.Timedelta(days=(k % 4) * 100 + i)
+            half[h].append((day - pd.Timedelta(days=int(q == "night"))).strftime("%Y-%m-%d"))
+            b = 1400 if q == "day" else 0
+            v = piece(b, b + 20, 33.0, -88.0, 33.2, -88.0, (1, 1), length=13.8, ef="EF2")
+            v.update(BEGIN_YEARMONTH=day.year * 100 + day.month, END_YEARMONTH=day.year * 100 + day.month, BEGIN_DAY=day.day, END_DAY=day.day, EVENT_ID=len(rows))
+            rows.append(v), plan.append(i < round(x))
+    r, t, p = made(*rows)
+    tr = A.tracks(r)
+    d, _ = A.places(t, tr)
+    for name, v in dict(tornadoes=t, points=p, places=d, way=A.rest(d, tr)).items():
+        v.to_pickle(F / f"{name}.pkl")
+    pd.Series([1.0]).to_pickle(F / "line-off.pkl")
+    for h in half:
+        (F / f"ref/days-{h}.txt").write_text("\n".join(half[h]))
+
+    def lay(before):
+        for y in range(2008, 2023):
+            m = np.flatnonzero((t.year == y) & np.array(plan)[t.id])
+            write(F / f"iem/TO_{y}.zip", [(i + 1, t.b[i] - before, t.b[i] + 40, 32, 34, "P") for i in m] or [(1, int(t.b.min()) + (y - 2008) * 525600, int(t.b.min()) + (y - 2008) * 525600 + 1, 10, 11, "P")])
+
+    def do(f, *a):
+        x = subprocess.run([sys.executable, code / f, F, *a], capture_output=True, text=True)
+        return x.returncode, x.stdout + x.stderr
+    lay(5)
+    assert "not before the reader's go" in do("count.py", "december")[1]
+    (F / "go").write_text("")
+    assert "with this very code" in do("along.py", "overlay")[1]
+    ok, said = do("count.py", "december")
+    assert ok == 0 and said.rstrip().endswith("PASSED") and "NOT" not in said, said
+    assert do("along.py", "overlay")[0] == 0
+    ok, said = do("along.py")
+    assert ok == 0 and "THE NUMBER" in said and "800 tornadoes" in said, said
+    with open(code / "along.py", "a") as f:
+        f.write("# changed\n")
+    assert "with this very code" in do("along.py")[1]
+    shutil.copy(f"{here}/along.py", code)
+    lay(4)  # one minute late: the old pass must not stay
+    assert "NOT PASSED" in do("count.py", "december")[1]
+    assert not (F / "december-passed").exists() and "with this very code" in do("along.py")[1]

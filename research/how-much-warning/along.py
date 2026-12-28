@@ -86,12 +86,12 @@ def word(x):
 
 
 def words(lo, hi):
-    """Both ends of the range are named if they differ."""
-    return word(lo) if word(lo) == word(hi) else f"{word(lo)} to {word(hi)}"
+    """Both ends of the range are named if they differ. No word if the lower end is under 10."""
+    return word(lo) if lo < BORDERS[0] else word(lo) if word(lo) == word(hi) else f"{word(lo)} to {word(hi)}"
 
 
 def stands(x, checks):
-    """The word stands if every check has the same word or lies within 3 points."""
+    """x: the middle value, its word counts. The word stands if every check has the same word or lies within 3 points."""
     return [n for n, v in checks.items() if not (word(v) == word(x) or abs(v - x) <= 3)]
 
 
@@ -149,8 +149,8 @@ def overlay(d, way, km, load, say=print):
         c = C.cover(p[np.tile(on, 5)], w)
         out["single"].append(c["single"]), out["chain"].append(c["chain"])
         out["moved"].append(C.cover(m[np.tile(on, 5)], w)["chain"]), out["way"].append(C.cover(way[on[way.tor]], w)["chain"])
-    out = {k: pd.concat(v, ignore_index=True) for k, v in out.items()}
-    out["single"]["sent"] = out["single"].event.map(sent)
+    out = {k: pd.concat(v, ignore_index=True).astype(dict(point=int, a=int, b=int)) for k, v in out.items()}  # a year without any hit has no types
+    out["single"]["sent"] = out["single"].event.map(sent).astype(int)
     return out
 
 
@@ -182,6 +182,8 @@ def count(d, way, c, say=print, seed=C.SEED):
     most = {x: round(h["curve"][x] - h["curve"][180 if x > 0 else -180], 1) for x in (-120, -60, 60, 120)} if h["unwarned"].any() else {}
     lost = sum(max(v, 0) for v in most.values()) / 100 * h["unwarned"].sum()
 
+    if lost > h["unwarned"].sum():
+        raise ValueError(f"wrong hours: {lost:.0f} to take off, but only {h['unwarned'].sum()} are unwarned at both places")
     b1, b0 = share(u(L[1])), share(u(L[0]))
     off = (b1 * n - 100 * lost) / (n - lost)
     top = d.day.value_counts().index[:10]
@@ -189,10 +191,15 @@ def count(d, way, c, say=print, seed=C.SEED):
     ended = rec & (d.minutes_long <= AFTER + 2).to_numpy()
     mv = np.mean([u(v) for v in C.lead(c["moved"], np.tile(d.t1, 5).astype(int)).reshape(5, n)], axis=0)
     vote = {"recorded places only": share(u(L[1]), rec), "places moved by the line's error": share(mv), "one warning only": share(u(one[1])), "only warnings that have to do with this tornado": share(u(own[1])),
-            "all times 5 minutes earlier": share(u(lead(c["chain"], -5)[1])), "all times 5 minutes later": share(u(lead(c["chain"], 5)[1])), "wrong hours taken off, the most": off, "12 minutes and longer": share(u(L[1]), d.minutes_long >= 12)}
+            "wrong hours taken off": off, "12 minutes and longer": share(u(L[1]), d.minutes_long >= 12)}
     lo, hi = ends(b1)
     bad = stands(b1[0], {x: v[0] for x, v in vote.items()})
     say(f"THE NUMBER: under 5 minutes or none where it was at the tenth minute: {r(b1)}, 1 in {100 / max(b1[0], 1e-9):.1f} -> " + (words(lo, hi) if not bad else f"no word, the checks spread from {min(v[0] for v in vote.values()):.1f} to {max(v[0] for v in vote.values()):.1f} (not the same: {', '.join(bad)})"))
+    five = [share(u(lead(c["chain"], m)[1])) for m in (5, -5)]
+    say(f"   If all times in the record were 5 minutes too early, it would be {r(five[0])}. If they were 5 minutes too late, {r(five[1])}.")
+    g = np.random.default_rng(seed)
+    alone = share(np.mean([u(lead(c["chain"], np.tile(g.integers(-5, 6, n), 5))[1]) for _ in range(20)], axis=0))
+    say(f"   Each tornado's time off on its own by up to 5 minutes (average of 20): {r(alone)}")
     for x, v in vote.items():
         say(f"   check with a vote, {x}: {r(v)}")
     beside = {f"all times {abs(m)} minute(s) {'earlier' if m < 0 else 'later'}": share(u(lead(c["chain"], m)[1])) for m in (-3, -1, 1, 3)}
@@ -202,7 +209,7 @@ def count(d, way, c, say=print, seed=C.SEED):
     way_l = C.lead(c["way"], way.t.to_numpy())
     f = np.bincount(way.tor, u(way_l), n) / np.bincount(way.tor, minlength=n)
     say(f"all places from the tenth minute to the end, each tornado once: under 5 or none {r(share(f))}, none {r(share(np.bincount(way.tor, 100.0 * (way_l < 0), n) / np.bincount(way.tor, minlength=n)))}")
-    say(f"wrong hours: {h['unwarned'].sum()} unwarned at both, of 100 of them an hour or two off (at most) {most}, together {lost:.0f} tornadoes; moved by, would be warned: {h['curve']}")
+    say(f"wrong hours: {h['unwarned'].sum()} unwarned at both, of 100 of them the most that errors of one or two hours can make {most}, together {lost:.0f} tornadoes; moved by, would be warned: {h['curve']}")
 
     x, zero = b1 - b0, share(100.0 * (L[1] < 0)) - share(100.0 * (L[0] < 0))
     dif = lambda m=all_, l0=L[0], l1=L[1]: (share(u(l1), m) - share(u(l0), m))[0]
@@ -229,7 +236,7 @@ def count(d, way, c, say=print, seed=C.SEED):
             m = (d[g] == v).to_numpy()
             if m.sum() >= 100 and d.day[m].nunique() >= 50:
                 say(f"side finding, {g} {(C.NAMES[g] or {}).get(v, v)}: {m.sum()} on {d.day[m].nunique()} days, start {r(share(u(L[0]), m))}, tenth minute {r(share(u(L[1]), m))}")
-    return dict(later=b1, start=b0, vote=vote, bad=bad, wrong=lost)
+    return dict(later=b1, start=b0, vote=vote, bad=bad, wrong=lost, five=five, alone=alone)
 
 
 def made_up(d, start, later, seed, alike=0.16):
@@ -276,8 +283,8 @@ if __name__ == "__main__":
             print(f"\nMADE UP: {100 * s:.0f} of 100 at the start, {100 * l:.0f} at the tenth minute")
             count(d, way, overlay(d, way, km, lambda y: w[w.year == y].reset_index(drop=True)))
     elif what == "overlay":
-        assert os.path.exists(f"{F}/go") and os.path.exists(f"{F}/december-passed"), "not before the reader's go and the test against December"
+        assert os.path.exists(f"{F}/go") and C.passed(F), "not before the reader's go and the test against December with this very code"
         pd.to_pickle(overlay(d, way, km, lambda y: C.files(F, y)), f"{F}/cover-along.pkl")
     else:
-        assert os.path.exists(f"{F}/december-passed"), "not before the test against December has passed"
+        assert os.path.exists(f"{F}/go") and C.passed(F), "not before the reader's go and the test against December with this very code"
         count(d, way, pd.read_pickle(f"{F}/cover-along.pkl"))
