@@ -6,7 +6,7 @@
  */
 import type { SurfaceJob, SurfaceRequest, SurfaceSet } from "./isosurface";
 import { keepingWorker, type KeptVolume } from "./keeping-worker";
-import type { StormScan } from "./volume-over-map";
+import type { StormLook, StormScan } from "./volume-over-map";
 import type { VolumeOptions, VolumePoints } from "./volume3d";
 
 export type SurfaceVolume = KeptVolume;
@@ -20,7 +20,7 @@ const make = (ref: SurfaceVolume, vel: SurfaceVolume | null, make: SurfaceJob["m
 export const buildSurfacesOffThread = (ref: SurfaceVolume, vel: SurfaceVolume | null, req: SurfaceRequest) => make(ref, vel, { surfaces: req }) as Promise<SurfaceSet>;
 
 /** The storm around a spot, ready to stand over the map; null when there's no echo. */
-export const stormScanOffThread = (ref: SurfaceVolume, o: VolumeOptions & { across: number }) => make(ref, null, { storm: o }) as Promise<StormScan | null>;
+export const stormScanOffThread = (ref: SurfaceVolume, o: VolumeOptions & StormLook) => make(ref, null, { storm: o }) as Promise<StormScan | null>;
 
 /** The volume's points. Where the worker can't, they're made here. */
 export async function volumePointsOffThread(ref: SurfaceVolume, o: VolumeOptions): Promise<VolumePoints> {

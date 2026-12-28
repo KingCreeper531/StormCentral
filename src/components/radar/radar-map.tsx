@@ -75,6 +75,8 @@ import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
 
+/** So much of its strength the flat radar keeps around a storm that stands in 3D. */
+const BESIDE_STORM_3D = 0.26;
 const storm3d = () => import("./storm-3d").then((m) => m.Storm3dOnMap);
 /** A storm in 3D, once somebody asked for it: nobody else loads its code. */
 function Storm3d(props: { data: RadarData; opening: OpeningModel | null }) {
@@ -156,8 +158,8 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const { radar, product, layers, bbox, archived } = data;
   const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
-  // A storm in 3D is one scan. The flat radar from another time under it, or the next hour's estimate, would read as one picture with it.
-  const opacity = useStorm3d(standsAlone) && !broadcasting ? 0 : radar.opacity;
+  // Around a storm in 3D the flat radar is pale: what else falls there belongs in the picture, but the storm is what's looked at. The loop waits at the newest scan, so no other time and no estimate lies under it.
+  const opacity = radar.opacity * (useStorm3d(standsAlone) && !broadcasting ? BESIDE_STORM_3D : 1);
   // Viewers get the usual colours, whatever the presenter reads best.
   const painted = useSafeLoop(loop, product.family, broadcasting);
   const safe = useSafeColors() && !broadcasting;

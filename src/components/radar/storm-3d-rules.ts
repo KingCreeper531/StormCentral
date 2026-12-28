@@ -24,7 +24,7 @@ export function endsBy(opened: Around, now: Around): "warning" | "place" | "arch
 }
 
 /** The storm counts as in the picture with its middle on the map, this near to the map's, and not from further up than this. */
-const SEEN = { km: 80, zoom: 8 };
+const SEEN = { km: 80, zoom: 6.8 };
 
 interface Looking {
   project: (p: [number, number]) => { x: number; y: number };

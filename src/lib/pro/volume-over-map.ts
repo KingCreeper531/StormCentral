@@ -47,6 +47,10 @@ export interface StormOverMap {
   cells: Uint8Array;
   /** One byte for each block of COARSE cells: whether there's anything in or right beside it. */
   coarse: Uint8Array;
+  /** Two bytes for each spot under the block: how dark the storm's shadow is there (0), and whether it stands over it (1). */
+  floor: Uint8Array;
+  /** The storm reaches so far from its middle along the ground, meters: nine tenths of its stronger rain. */
+  reachM: number;
   /** 256 colors, red, green, blue and 255, from 0 to TOP_DBZ. */
   palette: Uint8Array;
 }
@@ -94,11 +98,19 @@ export function topSeen(p: VolumePoints, min: number, steepest: number): { km: n
 /** With more than this many beams' room open between two of them nothing is worked out: too far apart to guess. */
 const MOST_BEAMS_OPEN = 2;
 /** The storm fades out over so many of the last kilometers. */
-const EDGE_KM = 9;
+const EDGE_KM = 13;
+/** Where a storm stands is where so much of its rain (from and to these dBZ) is this near the ground, km; a radar far off sees nothing that low, and then all of it counts. */
+const STANDS = { from: 32, to: 42, belowKm: 3.5 };
 /** What's worked out between two beams is drawn this much thinner than what was measured, where there's room between them for two cells or more: less can't be told apart. */
 const WORKED_OUT = 0.8;
-/** The light comes from the southwest, half way up; per kilometer of the strongest echo so much of it is lost. */
-const LIGHT = { east: -0.55, south: 0.45, loss: 0.55, least: 0.12, relief: 0.4 };
+/** A light from the southwest, half way up, for whoever says nothing else: east, north, up. */
+const LIGHT_FROM = [-0.54, -0.54, 0.64] as const;
+/** Per kilometer of the strongest echo so much of the light is lost, and so much always gets there from all sides. */
+const LIGHT = { loss: 0.42, least: 0.1 };
+/** How a cell is lit: through the storm from the light's side, by the way its surface faces, and by how much of it looks up. */
+const LIT = { through: 0.42, facing: 0.42, up: 0.16 };
+/** The storm's surface is looked for over so many cells each way: over one alone every ripple of the beams would show. */
+const SURFACE = 2;
 const HEIGHTS = [1 / 6, 1 / 2, 5 / 6];
 /** Room over the highest echo. */
 const ROOM_KM = 1;
@@ -182,7 +194,7 @@ function paletteOf({ stops }: VolumeOptions["scale"]): Uint8Array {
 }
 
 /** The storm around `focus` as a block of cells. `across`: how many of them along the ground. */
-export function stormOverMap(sweeps: readonly Sweep[], { focus, radiusKm, threshold, scale }: VolumeOptions, across: number, topKm: number, some: ReadonlySet<number> | null): StormOverMap {
+export function stormOverMap(sweeps: readonly Sweep[], { focus, radiusKm, threshold, scale }: VolumeOptions, across: number, topKm: number, some: ReadonlySet<number> | null, light: readonly [number, number, number] = LIGHT_FROM): StormOverMap {
   const beams = [...sweeps].sort((a, b) => a.elevation - b.elevation);
   const radar = beams[0]!;
   const middle = focusFromRadar(radar, focus);
@@ -232,8 +244,8 @@ export function stormOverMap(sweeps: readonly Sweep[], { focus, radiusKm, thresh
     cells[4 * c + 1] = Math.round(255 * held[c]!);
     cells[4 * c + 3] = Math.round(255 * Math.min(1, saw[c]! / held[c]!));
   }
-  shine(cells, echo, size, stepKm);
-  return { origin: focus, size, stepM, upM: stepM, bottomM: stepM / 2, cells, coarse: coarseOf(cells, size), palette: paletteOf(scale) };
+  const { floor, reachM } = under(held, echo, shine(cells, echo, size, stepKm, light), size, stepM);
+  return { origin: focus, size, stepM, upM: stepM, bottomM: stepM / 2, cells, floor, reachM, coarse: coarseOf(cells, size), palette: paletteOf(scale) };
 }
 
 /** Each cell with half of its two neighbors, one way after the other. Else what differs from one to the next shows as fine stripes when it's drawn; it's no wider than a radar's beam. */
@@ -251,31 +263,71 @@ function soften(f: Float32Array, [nx, ny, nz]: StormOverMap["size"]) {
       }
 }
 
-/** How much light gets to each cell: from above, one layer after the other, each asking the one over it a little towards the sun. */
-function shine(cells: Uint8Array, echo: Float32Array, [nx, ny, nz]: StormOverMap["size"], stepKm: number) {
+/**
+ * How much light gets to each cell: from above, one layer after the other, each asking the one over it a little towards
+ * the light. What gets through to the ground is given back.
+ */
+function shine(cells: Uint8Array, echo: Float32Array, [nx, ny, nz]: StormOverMap["size"], stepKm: number, [toEast, toNorth, toUp]: readonly [number, number, number]): Float32Array {
   const layer = nx * ny;
   let above = new Float32Array(layer).fill(1);
   let here = new Float32Array(layer);
-  const way = stepKm * Math.hypot(1, LIGHT.east, LIGHT.south);
+  // So many cells aside for one up.
+  const [aside, down] = [toEast / toUp, -toNorth / toUp];
+  const way = stepKm * Math.hypot(1, aside, down);
+  const at = (i: number, j: number, k: number) => echo[(Math.max(0, Math.min(nz - 1, k)) * ny + Math.max(0, Math.min(ny - 1, j))) * nx + Math.max(0, Math.min(nx - 1, i))]!;
   for (let k = nz - 1; k >= 0; k--) {
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
-        const [x, y] = [Math.min(nx - 1.001, Math.max(0, i + LIGHT.east)), Math.min(ny - 1.001, Math.max(0, j + LIGHT.south))];
-        const [x0, y0] = [Math.floor(x), Math.floor(y)];
-        const [u, v] = [x - x0, y - y0];
-        const at = y0 * nx + x0;
-        const comes = (above[at]! * (1 - u) + above[at + 1]! * u) * (1 - v) + (above[at + nx]! * (1 - u) + above[at + nx + 1]! * u) * v;
+        const [x, y] = [i + aside, j + down];
+        let comes = 1;
+        // Past the block's side there's nothing in the light's way.
+        if (x >= 0 && y >= 0 && x < nx - 1 && y < ny - 1) {
+          const [x0, y0] = [Math.floor(x), Math.floor(y)];
+          const [u, v] = [x - x0, y - y0];
+          const a = y0 * nx + x0;
+          comes = (above[a]! * (1 - u) + above[a + 1]! * u) * (1 - v) + (above[a + nx]! * (1 - u) + above[a + nx + 1]! * u) * v;
+        }
         const c = k * layer + j * nx + i;
         const thick = Math.min(1, echo[c]! / 55) ** 2;
-        // Some always gets there, from all sides.
         here[j * nx + i] = LIGHT.least + (comes - LIGHT.least) * Math.exp(-LIGHT.loss * thick * way);
-        // A side that faces the light, with weaker echo before it, is brighter, and one that turns away darker.
-        const [si, sj, sk] = [Math.max(0, i - 1), Math.min(ny - 1, j + 1), Math.min(nz - 1, k + 1)];
-        const faces = Math.max(-1, Math.min(1, (echo[c]! - echo[(sk * ny + sj) * nx + si]!) / 12));
-        cells[4 * c + 2] = 255 * Math.min(1, comes * (1 - LIGHT.relief / 2 + (LIGHT.relief / 2) * faces) + 0.08 * (1 + faces));
+        if (!cells[4 * c + 1]) continue;
+        // Out of the storm, where its echo gets weaker the fastest.
+        const [e, n, up] = [at(i - SURFACE, j, k) - at(i + SURFACE, j, k), at(i, j + SURFACE, k) - at(i, j - SURFACE, k), at(i, j, k - SURFACE) - at(i, j, k + SURFACE)];
+        // Deep inside there's no surface: it's lit from nowhere in particular.
+        const long = Math.max(8, Math.hypot(e, n, up));
+        const facing = 0.5 + (e * toEast + n * toNorth + up * toUp) / long / 2;
+        cells[4 * c + 2] = Math.round(255 * (LIT.through * comes + LIT.facing * facing + LIT.up * (0.5 + up / long / 2)));
       }
     [above, here] = [here, above];
   }
+  return above;
+}
+
+/** What the storm does to the ground: its shadow, where it stands, and how far that reaches from its middle. */
+function under(held: Float32Array, echo: Float32Array, light: Float32Array, [nx, ny, nz]: StormOverMap["size"], stepM: number): Pick<StormOverMap, "floor" | "reachM"> {
+  const floor = new Uint8Array(2 * nx * ny);
+  const strong = (c: number) => (held[c]! < 0.05 ? 0 : Math.max(0, Math.min(1, (echo[c]! / held[c]! - STANDS.from) / (STANDS.to - STANDS.from))) * Math.min(1, 1.5 * held[c]!));
+  const low = Math.min(nz, Math.ceil((STANDS.belowKm * 1000) / stepM));
+  let seen = false;
+  for (let c = 0; c < low * nx * ny && !seen; c++) seen = strong(c) > 0.5;
+  const far: number[] = [];
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const c = j * nx + i;
+      let [most, any] = [0, 0];
+      for (let k = 0; k < nz; k++) {
+        const s = strong(k * nx * ny + c);
+        any = Math.max(any, s);
+        if (k < low || !seen) most = Math.max(most, s);
+      }
+      // Out by the block's edge: past it nothing is known of a shadow, and it mustn't end in a line.
+      const inside = Math.min(1, (1 - Math.max(Math.abs(2 * (i + 0.5) / nx - 1), Math.abs(2 * (j + 0.5) / ny - 1))) / 0.3);
+      floor[2 * c] = Math.round((255 * (1 - light[c]!) * inside) / (1 - LIGHT.least));
+      floor[2 * c + 1] = Math.round(255 * Math.min(1, most));
+      if (any > 0.5) far.push(Math.hypot(i + 0.5 - nx / 2, j + 0.5 - ny / 2));
+    }
+  far.sort((a, b) => a - b);
+  return { floor, reachM: (far[Math.floor(far.length * 0.9)] ?? nx / 4) * stepM };
 }
 
 function coarseOf(cells: Uint8Array, size: StormOverMap["size"]): Uint8Array {
@@ -303,6 +355,12 @@ function only(p: VolumePoints, kept: readonly number[]): VolumePoints {
   return { ...p, count: kept.length, positions: pick(p.positions, new Float32Array(kept.length * 3), 3), colors: pick(p.colors, new Uint8Array(kept.length * 3), 3), sizes: pick(p.sizes, new Float32Array(kept.length), 1), values: pick(p.values, new Float32Array(kept.length), 1) };
 }
 
+/** `across`: how many cells along the ground. `light`: towards the light, east, north and up (lib/map/sun). */
+export interface StormLook {
+  across: number;
+  light?: readonly [number, number, number];
+}
+
 export interface StormScan extends StormOverMap {
   /** topSeen for 18 dBZ, the weather service's echo top. */
   top: { km: number; more: boolean };
@@ -316,7 +374,7 @@ export interface StormScan extends StormOverMap {
 }
 
 /** A volume's storm around a spot, ready for the map; null when there's none. `across`: how fine it's drawn. Runs in isosurface.worker.ts. */
-export function stormScan(sweeps: readonly Sweep[], o: VolumeOptions & { across: number }): StormScan | null {
+export function stormScan(sweeps: readonly Sweep[], o: VolumeOptions & StormLook): StormScan | null {
   const [first, last] = [sweeps[0], sweeps.at(-1)];
   if (!first || !last) return null;
   // What's said of it goes by every gate, however fine this device draws them.
@@ -329,5 +387,5 @@ export function stormScan(sweeps: readonly Sweep[], o: VolumeOptions & { across:
   if (!top) return null;
   const awayKm = haversineKm(first, o.focus);
   const lowestKm = awayKm * Math.tan(first.elevation * DEG) + awayKm ** 2 / ((8 / 3) * (R_EARTH_M / 1000));
-  return { ...stormOverMap(sweeps, o, o.across, top.km, some), top, heavyKm: topOf(every, 50), groundKm: first.heightM / 1000, awayKm, lowestKm };
+  return { ...stormOverMap(sweeps, o, o.across, top.km, some, o.light), top, heavyKm: topOf(every, 50), groundKm: first.heightM / 1000, awayKm, lowestKm };
 }

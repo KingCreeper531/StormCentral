@@ -112,6 +112,32 @@ describe("a storm over the map", () => {
     expect(column.length).toBeGreaterThan(4);
     expect(column[0]!.light).toBeLessThan(column.at(-1)!.light - 0.2);
   });
+  it("is brighter on the side the light comes from, and throws its shadow to the other", () => {
+    const [east, west] = [stormScan(tower([0.5, 1.5, 2.5, 3.5], 60), { ...options, light: [0.8, 0, 0.6] })!, stormScan(tower([0.5, 1.5, 2.5, 3.5], 60), { ...options, light: [-0.8, 0, 0.6] })!];
+    // The tower's own east and west walls, half way up.
+    const walls = (s: StormScan) => {
+      const row = onMap(s).filter((p) => p.j === 96 && Math.abs(p.km - 2) < 0.2).sort((a, b) => a.i - b.i);
+      return { west: row[0]!.light, east: row.at(-1)!.light };
+    };
+    expect(walls(east).east).toBeGreaterThan(walls(east).west + 0.1);
+    expect(walls(west).west).toBeGreaterThan(walls(west).east + 0.1);
+    const dark = (s: StormScan) => {
+      let [sum, at] = [0, 0];
+      for (let j = 0; j < s.size[1]; j++) for (let i = 0; i < s.size[0]; i++) ((v) => ((sum += v), (at += v * (i - 95.5))))(s.floor[2 * (j * s.size[0] + i)]!);
+      return at / sum;
+    };
+    expect(dark(east)).toBeLessThan(dark(west) - 4);
+  });
+  it("knows where it stands: where its stronger rain comes down, and how far that reaches", () => {
+    const s = stormScan(tower([0.5, 1.5, 2.5, 3.5], 50), options)!;
+    const at = (i: number, j: number) => s.floor[2 * (j * s.size[0] + i) + 1]!;
+    expect(at(96, 96)).toBeGreaterThan(200);
+    expect(at(96 + 40, 96)).toBe(0);
+    expect(s.reachM).toBeGreaterThan(1_000);
+    expect(s.reachM).toBeLessThan(5_000);
+    // Weak rain alone is no place where a storm stands.
+    expect(Math.max(...stormScan(tower([0.5, 1.5], 25), options)!.floor.filter((_, k) => k % 2))).toBe(0);
+  });
   it("knows of every cell with echo which block to look into", () => {
     const s = stormScan(tower([0.5, 10]), options)!;
     const [cx, cy, cz] = coarseSize(s.size);

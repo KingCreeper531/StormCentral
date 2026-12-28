@@ -15,6 +15,8 @@ import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";
 import { skyFor } from "@/lib/map/sky";
+import { standBack, type Spot } from "@/lib/map/stand-back";
+import { lightOver } from "@/lib/map/sun";
 import { MAX_PITCH, TERRAIN_SOURCE } from "@/lib/map/style";
 import { stormScanOffThread } from "@/lib/pro/isosurface-client";
 import { finishedInPieces, volumeName, type Level2Volume } from "@/lib/pro/nexrad/aws";
@@ -30,7 +32,8 @@ import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
-import { Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
+import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
+import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
 import { endsBy, inPicture, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
@@ -42,15 +45,15 @@ import { Button, IconButton } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 
 /** How far around the storm's middle the scan is shown. */
-const RADIUS_KM = 30;
+const RADIUS_KM = 36;
 /** Weaker echo than this is left out. */
 const LEAST_DBZ = 20;
 /** So many cells along each side of the block the storm is drawn from: 470 and 310 meters each. A radar's own are 250 by about 500 meters. */
 const ACROSS = { phone: 128, computer: 192 };
 /** From outside and low, as one sees a storm over the land: all of it, with its top and its edges, and the sky around it. */
 const PITCH = 76;
-/** So much of the map's width what's shown of the storm takes at first. A phone's is narrow: more, or it would be a stripe. */
-const WIDTH = { wide: 0.72, narrow: 0.95 };
+/** What a storm is taken for until its scan is in, meters: how far it reaches, and how high. */
+const UNKNOWN = { reachM: 18_000, topM: 14_000 };
 const HIGHEST_PITCH = 82;
 /** From this height over the ground on it's worth a word how high the lowest beam passes. */
 const BLIND_KM = 0.6;
@@ -152,7 +155,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       await afterWarnings(client);
       const { sweeps } = await decodeVolume(file!.files, "REF", undefined, toward(radarSite(cell.icao), cell));
       const scale = safe ? { ...DECODED_SCALES.ref, stops: [...legendOf("reflectivity", "safe")] } : DECODED_SCALES.ref;
-      return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, across: touch() ? ACROSS.phone : ACROSS.computer });
+      return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, across: touch() ? ACROSS.phone : ACROSS.computer, light: lightOver(cell, file!.time) });
     },
     enabled: !!file,
     staleTime: Infinity,
@@ -193,6 +196,11 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const groundNow = useRef(groundKm);
   const filled = useStorm3d((s) => s.filled);
   const layer = useRef<Storm3dLayer | null>(null);
+  /** The same, for what's drawn beside it. */
+  const [stands, setStands] = useState<Storm3dLayer | null>(null);
+  const heightUnit = useFormat().units.height;
+  /** Goes to where all of it can be seen, and the place with it. Gone once somebody has moved the map. */
+  const show = useRef<((size: { reachM: number; topM: number }, ms: number) => void) | null>(null);
 
   // The map tilts for as long as the storm stands there, by the same rule as for all that stands on it (map/basemap-style).
   useEffect(() => {
@@ -202,6 +210,11 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   }, [map]);
   const in3d = useStorm3d((s) => s.map === map);
 
+  const known = useRef<typeof UNKNOWN | null>(null);
+  useEffect(() => {
+    known.current = storm ? { reachM: storm.reachM, topM: (storm.top.km - (groundNow.current ?? storm.groundKm)) * 1000 } : null;
+    if (known.current) show.current?.(known.current, 900);
+  }, [storm]);
   useEffect(() => {
     if (!map || !in3d || !mapAlive(map)) return;
     const now = { pitch: map.getPitch(), bearing: map.getBearing(), center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding() };
@@ -217,10 +230,29 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     const canvas = map.getCanvas();
     canvas.style.background = String(skyFor(dark)["horizon-color"]);
     // On a wide screen the card lies over the foot of the map: the land under the storm stays above it.
-    const { clientHeight: tall, clientWidth: wide } = map.getContainer();
-    const middle = destination(cell, (bearing + 180) % 360, 6);
-    map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: Math.log2((WIDTH[wide < 700 ? "narrow" : "wide"] * wide) / (2 * RADIUS_KM * 1000 * mercator(cell).perM * 512)), padding: { ...before.padding, top: Math.max(before.padding.top ?? 0, wide < 700 ? tall * 0.3 : 0), bottom: Math.max(before.padding.bottom ?? 0, wide < 700 ? 0 : tall * 0.28) }, duration: reduced ? 0 : 1500 });
+    show.current = (size, ms) => {
+      const { clientHeight: height, clientWidth: width } = map.getContainer();
+      const phone = width < 700;
+      // A phone's map is narrow: there the thin outside may reach past its edge, or all of it would be tiny.
+      const [reachM, topM] = [size.reachM * (phone ? 0.75 : 1), size.topM];
+      const edge = before.padding;
+      const padding = { top: Math.max(edge.top ?? 0, 16) + (phone ? 64 : 12), right: Math.max(edge.right ?? 0, 12), bottom: Math.max(edge.bottom ?? 0, 12) + (phone ? 20 : 64), left: Math.max(edge.left ?? 0, 12) };
+      const top = scaleTop(topM, stepOf(heightUnit));
+      const spots: Spot[] = [[reachM, 0, 0], [reachM, 0, topM], [0, reachM, topM], [0, -reachM, 0], [0, -reachM * 0.6, topM], [-reachM - BESIDE_M, 0, 0], [-reachM - BESIDE_M, 0, top]];
+      if (near) spots.push([0, -haversineKm(place, cell) * 1000, 0]);
+      // Room for the scale's words on its left.
+      const { perM, away } = standBack(spots, { width, height, padding: { ...padding, left: padding.left + 58 } }, PITCH);
+      const middle = destination(cell, away >= 0 ? bearing : (bearing + 180) % 360, Math.abs(away) / 1000);
+      map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: Math.log2(perM / (mercator(cell).perM * 512)), padding: { ...padding, left: padding.left + 58 }, duration: reduced ? 0 : ms });
+    };
+    const moved = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) show.current = null;
+    };
+    map.on("movestart", moved);
+    show.current(known.current ?? UNKNOWN, 1500);
     return () => {
+      map.off("movestart", moved);
+      show.current = null;
       canvas.style.background = "";
       if (!mapAlive(map)) return void (useStorm3d.getState().cell || useStorm3d.setState({ before: undefined }));
       map.setMaxPitch(Math.max(MAX_PITCH, highest));
@@ -252,13 +284,15 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       looked = performance.now();
       gone = hideNames(map, names, layer.current, gone);
     };
-    const made = new Storm3dLayer(storm, storm.groundKm * 1000, colorOf(skyFor(dark)["horizon-color"]), colorOf(skyFor(dark)["sky-color"]), LAYER);
+    const made = new Storm3dLayer(storm, storm.groundKm * 1000, colorOf(skyFor(dark)["horizon-color"]), colorOf(skyFor(dark)["sky-color"]), dark, LAYER);
     made.setFilled(useStorm3d.getState().filled);
     if (groundNow.current != null) made.setGround(groundNow.current * 1000);
     try {
       map.addLayer(made, map.getLayer(SLOTS.tracks) ? SLOTS.tracks : undefined);
       if (signs[0]) map.addLayer(made.under, signs[0]);
+      map.addLayer(made.onGround, map.getLayer(SLOTS.streets) ? SLOTS.streets : LAYER);
       layer.current = made;
+      map.once("render", () => layer.current === made && setStands(made));
       warningsOver(map);
       map.on("idle", over);
       map.on("render", look);
@@ -268,13 +302,14 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     }
     return () => {
       layer.current = null;
+      setStands(null);
       map.off("idle", over);
       map.off("render", look);
       if (mapAlive(map)) {
         withoutWarningsOver(map);
         for (const id of names) for (const what of ["text-opacity", "icon-opacity"] as const) if (gone !== "[]" && map.getLayer(id)) map.setPaintProperty(id, what, undefined);
       }
-      for (const id of [UNDER_NAMES, LAYER]) if (mapAlive(map) && map.getLayer(id)) map.removeLayer(id);
+      for (const id of [ON_GROUND, UNDER_NAMES, LAYER]) if (mapAlive(map) && map.getLayer(id)) map.removeLayer(id);
     };
   }, [map, storm, dark, basemap]);
   useEffect(() => layer.current?.setFilled(filled), [filled]);
@@ -327,6 +362,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   return (
     <>
       {alone && <StormTime timeZone={timeZone} />}
+      {map && stands && storm && inView && top && createPortal(<Heights map={map} layer={stands} topM={(storm.top.km - (groundKm ?? storm.groundKm)) * 1000} reachM={storm.reachM} dark={dark} />, top)}
       {notes && !brief && createPortal(card, notes)}
       {top &&
         brief &&
@@ -348,7 +384,8 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
 function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: PlaceZone; /** A phone's map is small. */ brief: boolean; place: LatLon & { name: string } }) {
   const t = useT();
   const { cell, state: s, filled, inView } = useStorm3d();
-  const [open, setOpen] = useState(!brief);
+  // Folded up at first: the storm is what somebody came to see.
+  const [open, setOpen] = useState(false);
   const box = useRef<HTMLElement>(null);
   const load = (time: number) => useStorm3d.setState({ wanted: time });
   if (!cell) return null;
@@ -366,10 +403,10 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
               ? t("Loading the full scan from {time}, {n} MB", { time, n: Math.max(1, Math.round(s.mb)) })
               : s.is === "empty"
                 ? t("The scan from {time} has no storm here anymore.", { time })
-                : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : brief ? "3D, {time}, {n} min ago" : "Only this storm: scan from {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
+                : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : "3D, {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
   return (
     <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-[min(0.75rem,12px)] py-[min(0.5rem,8px)] text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
-      <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !(brief && shown) && "flex-wrap")}>
+      <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !shown && "flex-wrap")}>
         {shown ? (
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 min-w-0 flex-[1_1_9em] items-center gap-1.5 text-left font-semibold text-ink pointer-coarse:min-h-[44px]">
             <span role="status">{line}</span>
@@ -387,8 +424,8 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
               {t("Load {n} MB", { n: Math.max(1, Math.round(s.mb)) })}
             </Button>
           )}
-          {brief && shown ? (
-            <IconButton label={t("Close 3D")} onClick={closeStorm3d} className="size-[44px]! min-h-0! min-w-0! shrink-0">
+          {shown ? (
+            <IconButton label={t("Close 3D")} onClick={closeStorm3d} className="size-7! min-h-0! min-w-0! shrink-0 pointer-coarse:size-[44px]!">
               <X className="size-[20px]" aria-hidden />
             </IconButton>
           ) : (
@@ -443,6 +480,7 @@ function InWords({ s, cell, place, filled }: { s: Extract<Storm3dState, { is: "s
       </p>
       <p>
         {t("Real height, not stretched. Only this storm is shown, {distance} around its middle.", { distance: fmt.distanceKm(RADIUS_KM) })}{" "}
+        {t("Pale on the ground around it is the flat radar's newest picture. The line shows where its stronger rain comes down.")}{" "}
         {t(filled ? "The radar looks in bands. Between them it's worked out, and drawn softer. Wide gaps stay open: they aren't clear air." : "The radar looks in bands. Between them it didn't look: gaps aren't clear air.")}
         {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} over the ground there.", { distance: fmt.distanceKm(s.awayKm), height: fmt.height(Math.round((s.blindKm * 1000) / 152.4) * 152.4) })}`}
       </p>
