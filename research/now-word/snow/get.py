@@ -10,7 +10,7 @@ def get(url, name, least):
             assert b.count(b"\n") > least, b[:100]
             open(f, "wb").write(b); print(name, len(b), flush=True); break
         except Exception as e: print(name, repr(e)[:90], flush=True); time.sleep(wait)
-    time.sleep(20)
+    time.sleep(40)
 base = "https://mesonet.agron.iastate.edu/cgi-bin/request/"
 ids = sorted({x for p in P for x in [p["place"][0], *(n[0] for n in p["near"])]})
 for y in (2023, 2024):
@@ -19,8 +19,4 @@ for y in (2023, 2024):
         for k in range(0, len(ids), 110):
             s = "".join(f"&station={x[1:]}" for x in ids[k:k + 110])
             get(f"{base}asos.py?data=metar&year1={yy}&month1={m}&day1=1&year2={nx[0]}&month2={nx[1]}&day2=1&tz=Etc/UTC&format=onlycomma&latlon=no&missing=empty&report_type=3&report_type=4{s}", f"m-{yy}-{m:02}-{k // 110}.csv", 1000)
-for p in P:
-    for y in (2023, 2024):
-        x = p["place"][0]
-        get(f"{base}mos.py?station={x}&model=NBS&sts={y}-10-31T00:00Z&ets={y + 1}-04-01T00:00Z&format=csv", f"nbs-{x}-{y}.csv", 100)
 print("DONE")
