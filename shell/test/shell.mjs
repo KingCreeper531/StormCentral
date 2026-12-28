@@ -51,7 +51,7 @@ console.log("The place");
 const at0 = await a.later("new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude }), (e) => ok({ code: e.code, why: e.message }), { timeout: 8000 }))");
 console.log(`  ${JSON.stringify(at0)}`);
 // A test computer mostly doesn't know where it is. Refused (1) would be the shell's doing on Windows; a Mac asks its person.
-check(at0?.v && (process.platform !== "win32" || at0.v.code !== 1), "the page may ask for it", [at0, a.log().split("\n").filter((l) => /permission/.test(l))]);
+check(at0?.v && (process.platform !== "win32" || (at0.v.code !== 1 && (await a.later("navigator.permissions.query({ name: 'geolocation' }).then((p) => p.state)"))?.v === "granted")), "the page may ask for it, and is never told that it was refused", [at0, a.log().split("\n").filter((l) => /permission/.test(l))]);
 
 console.log("Pop-outs");
 await a.say(`(window.w1 = window.open("/pro-window?view=p2&ws=1", "stormcentral-pro-1-p2", "popup,width=960,height=720"), 1)`);

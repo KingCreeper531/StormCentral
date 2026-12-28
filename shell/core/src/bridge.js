@@ -78,9 +78,20 @@
   Object.defineProperty(Note, "name", { value: "Notification" });
   Object.defineProperty(window, "Notification", { value: Note, writable: true, configurable: true });
 
-  const allowed = new Set(["notifications", ...($PLACE ? ["geolocation"] : [])]);
+  const windows = $PLATFORM === "win32";
+  const allowed = new Set(["notifications", ...($PLACE || windows ? ["geolocation"] : [])]);
   const query = navigator.permissions?.query.bind(navigator.permissions);
   if (query) navigator.permissions.query = (what) => allowed.has(what?.name) ? Promise.resolve(Object.assign(new EventTarget(), { name: what.name, state: "granted", onchange: null })) : query(what);
+
+  // The shell never refuses its page the place. Where Windows' own switch for it is off, WebView2 says "denied" all the same, as
+  // if somebody had been asked: the place just isn't to be had, and that's what the Electron app says too.
+  const places = windows && window.Geolocation?.prototype;
+  for (const name of places ? ["getCurrentPosition", "watchPosition"] : []) {
+    const own = places[name];
+    places[name] = function (ok, no, options) {
+      return own.call(this, ok, typeof no === "function" ? (e) => no(e.code === 1 ? { code: 2, message: "", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } : e) : no, options);
+    };
+  }
 
   if ($PLACE) {
     const failed = (code, message) => ({ code, message, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });

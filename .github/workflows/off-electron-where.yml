@@ -1,4 +1,4 @@
-# What the page hears when it asks where this computer is (shell/test/where.mjs). Only on this branch.
+# What the page hears when it asks where this computer is, by the switches of Windows (shell/test/where.mjs). Only on this branch.
 name: Off Electron, where
 on:
   push:
