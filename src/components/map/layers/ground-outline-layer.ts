@@ -1,14 +1,18 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { allPieces, edgesOf, TIERS, type Edge, type View } from "@/lib/map/ground-outline";
 import { buildings3dBefore } from "@/lib/map/buildings-3d";
+import { MAX_PITCH } from "@/lib/map/style";
 import { parseColor } from "@/lib/map-mark-colors";
 import { compiled, type Program } from "@/lib/living/gl";
 import { NEAR, WARNINGS_SRC } from "./warnings-style";
 
 /** Named as the map's own: it isn't what the buildings look for as weather (lib/map/weather-in-view). */
 export const GROUND_OUTLINE = "terrain-ground-outline";
-/** Lying flat nothing hides a line. */
+/** Lying flat nothing hides a line on terrain. */
 const FROM_PITCH = 15;
+/** On flat ground a line painted there is nothing but dots toward the horizon, and only there it needs this. */
+const FLAT_FROM = MAX_PITCH + 0.1;
+const needed = (map: MlMap) => map.getPitch() >= (map.getTerrain()?.exaggeration ? FROM_PITCH : FLAT_FROM);
 /** A piece of the edge is about this long on the screen, pixels. */
 const PIECE_PX = 10;
 /**
@@ -65,7 +69,7 @@ const EARTH_M = 40_075_016.68;
 const outlinesBefore = (map: MlMap) =>
   buildings3dBefore(map.getLayersOrder().filter((id) => id !== GROUND_OUTLINE).map((id) => ({ id, type: map.getLayer(id)?.type ?? "" })), true, true);
 
-/** The outlines, for as long as there is 3D terrain. Returns how to take them away. */
+/** The outlines, for as long as there is 3D terrain or the map can tilt to the horizon. Returns how to take them away. */
 export function drawOutlines(map: MlMap): () => void {
   const place = () => {
     const before = outlinesBefore(map);
@@ -84,7 +88,7 @@ export function drawOutlines(map: MlMap): () => void {
 }
 
 /**
- * The warnings' edges once more over 3D terrain, as warnings-over-storm does for a storm in 3D: painted onto the ground,
+ * The warnings' edges once more over 3D terrain and toward the horizon, as warnings-over-storm does for a storm in 3D: painted onto the ground,
  * the piece on the far side of a slope is gone, and what is left of the others is thin and broken. A line of the map
  * would be painted onto the ground too, so this draws them itself, at the ground's height and over all of it.
  */
@@ -155,7 +159,8 @@ export class GroundOutline implements CustomLayerInterface {
     const others = JSON.stringify(edges) !== JSON.stringify(this.edges);
     this.edges = edges;
     // Setting the pieces costs a slow phone a picture: while the map moves only for another shape, or where none are set yet. Finer ground can wait until it rests.
-    if (others || !this.map.isMoving() || (!this.covers(this.map) && performance.now() - this.set > SET_MS)) this.anew();
+    const after = !this.map.isMoving() ? AGAIN_MS : this.covers(this.map) ? Infinity : SET_MS;
+    if (others || performance.now() - this.set >= after) this.anew();
   }
   private readonly anew = () => {
     if (this.place()) this.map?.triggerRepaint();
@@ -179,7 +184,7 @@ export class GroundOutline implements CustomLayerInterface {
     if (!map || !gl || !this.buffer) return false;
     this.stood = this.standing(map);
     const open = this.stood.slice(this.stood.indexOf(" ") + 1);
-    const shown = !!map.getTerrain()?.exaggeration && map.getPitch() >= FROM_PITCH && map.getZoom() >= NEAR && this.edges.length > 0;
+    const shown = needed(map) && map.getZoom() >= NEAR && this.edges.length > 0;
     const b = map.getBounds();
     const [mx, my] = [(b.getEast() - b.getWest()) * 0.1, (b.getNorth() - b.getSouth()) * 0.1];
     this.set = performance.now();
@@ -229,7 +234,7 @@ export class GroundOutline implements CustomLayerInterface {
       void this.read();
     }
     if (this.edges.length && this.stood !== this.standing(map)) this.place();
-    if (!this.count || !map.getTerrain() || map.getPitch() < FROM_PITCH) return;
+    if (!this.count || !needed(map)) return;
     // In 64 bits, before it goes to the graphics chip.
     const m = Array.from(defaultProjectionData.mainMatrix as unknown as ArrayLike<number>);
     for (let r = 0; r < 4; r++) m[12 + r] = m[r]! * this.origin[0] + m[4 + r]! * this.origin[1] + m[12 + r]!;

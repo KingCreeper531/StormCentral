@@ -4,14 +4,16 @@ import type { Map as MlMap, SkySpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { maxPitchAt } from "@/lib/map/horizon";
 import { fewerFarTiles } from "@/lib/map/far-tiles";
-import { trueBounds } from "@/lib/map/ground-in-view";
+import { groundBox, trueBounds } from "@/lib/map/ground-in-view";
 import { skyFor, stands } from "@/lib/map/stands";
 import { HORIZON_PITCH, MAX_PITCH, START_PITCH, type MapStyle } from "@/lib/map/style";
 import { untilThere } from "@/lib/until-there";
 import { useStorm3d } from "@/store/storm-3d-store";
 import { later } from "../../ui/later";
 import { mapAlive, useMapContext } from "../map-context";
+import { GROUND_OUTLINE, drawOutlines } from "./ground-outline-layer";
 import { tapsInLowView } from "./low-view";
+import { skyline } from "./use-layer-click";
 
 const HorizonLayer = later(untilThere(() => import("./horizon-layer").then((m) => m.HorizonLayer)));
 
@@ -76,15 +78,26 @@ export function TiltLayer({ style, horizon }: { style: MapStyle; horizon: boolea
     map.setTransformCameraUpdate(({ zoom, pitch }) => (pitch > maxPitchAt(zoom) ? { pitch: maxPitchAt(zoom) } : {}));
     tapsInLowView(map);
     const allTiles = fewerFarTiles(map);
+    const noOutlines = drawOutlines(map);
     return () => {
       if (!mapAlive(map)) return;
       map.setTransformCameraUpdate(null);
       allTiles();
+      noOutlines();
+      if (map.getLayer(GROUND_OUTLINE)) map.removeLayer(GROUND_OUTLINE);
     };
     // `horizon` also says that a storm in 3D has gone: 3D terrain may have been switched on meanwhile.
   }, [map, far, horizon]);
   // Also for a storm in 3D, which is looked at from lower down (radar/storm-3d).
-  useEffect(() => (mapAlive(map) ? trueBounds(map) : undefined), [map]);
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    const back = trueBounds(map);
+    skyline.set(map, () => groundBox(map)[0][1]);
+    return () => {
+      back();
+      skyline.delete(map);
+    };
+  }, [map]);
   // Mountains come to a map that could tilt already, for its buildings, and lies flat far out.
   const { terrain3d } = style;
   const had = useRef(terrain3d);
