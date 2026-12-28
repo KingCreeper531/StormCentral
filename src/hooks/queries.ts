@@ -7,7 +7,7 @@
  * polls its feeds hard while everything else idles.
  */
 import { useContext, useMemo } from "react";
-import { keepPreviousData, useQueries, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
 import { getJson, HttpError } from "@/lib/api/http";
 import { inTime } from "@/lib/in-time";
 import { PollAs, usePageMode } from "./poll-as";
@@ -28,7 +28,7 @@ import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STOR
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { hearAnswer } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -280,11 +280,9 @@ export function useNationalAlerts(force = false) {
 }
 
 export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
-const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
+export const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
-const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
-/** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
-const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
+export const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 
 /** One source's list of hazards. */
 export const hazardsOf = (source: AlertSource) => ({
@@ -313,26 +311,20 @@ export function useCanadaWarnings(enabled: boolean) {
 }
 
 /**
- * Every hazard polygon (watches, advisories, statements, marine, SPC/WPC
- * discussions, other countries' warnings) for the radar maps. Each source is
- * asked for on its own and drawn as it arrives (joinHazards). Polls gently:
- * these products change far less often than storm-based warnings. `us`: with
- * no US kind picked, only the other countries' warnings are asked for.
+ * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the
+ * place's own answer and the national list have those.
  */
-export function useHazards(enabled: boolean, us = true) {
-  const hydrated = useAppStore((s) => s.hydrated);
-  const intl = useAppStore((s) => s.radar.intlAlerts);
-  return useQueries({
-    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
-      ...hazardsOf(source),
-      enabled: hydrated && enabled,
-      // The US map isn't whole yet, or old: soon again.
-      refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
-        data?.failed.includes("nws") || data?.asOf || data?.part ? 10_000 : source === "nws" || !IS_STATIC_BUNDLE ? US_MAP_MS : HAZARDS_MS,
-      staleTime: ({ state: { data } }: { state: { data?: HazardsResponse } }) => (data?.part ? 0 : 45_000),
-    })),
-    combine: joinHazards,
-  });
+export function useForeignHazards(): { data?: Pick<HazardsResponse, "alerts" | "kept">; dataUpdatedAt: number } {
+  const shown = useAppStore((s) => s.radar.intlAlerts);
+  const canada = useQuery({ ...hazardsOf("eccc"), enabled: false });
+  const germany = useQuery({ ...hazardsOf("dwd"), enabled: false });
+  const here = [canada, germany].filter((q) => shown && q.data);
+  const [ours, theirs] = shown ? [canada.data, germany.data] : [];
+  const data = useMemo(() => {
+    const lists = [ours, theirs].filter((d) => d != null);
+    return lists.length ? { alerts: lists.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank), kept: Object.assign({}, ...lists.map((d) => d.kept)) as HazardsResponse["kept"] } : undefined;
+  }, [ours, theirs]);
+  return { data, dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0 };
 }
 
 /** One key and request for the gauges, shared by the hook and the angler mode's prefetch. */

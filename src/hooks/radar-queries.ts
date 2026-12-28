@@ -16,7 +16,35 @@ import { noaaTimesPath } from "@/lib/early";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
-import { qk, usePoll, stormReportsQuery, useSession } from "./queries";
+import type { HazardsResponse } from "@/lib/feeds/hazards";
+import { joinHazards } from "@/lib/join-hazards";
+import { FOREIGN_HAZARDS, HAZARDS_MS, hazardsOf, qk, usePoll, stormReportsQuery, US_HAZARDS, useSession } from "./queries";
+
+/** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
+const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
+
+/**
+ * Every hazard polygon (watches, advisories, statements, marine, SPC/WPC
+ * discussions, other countries' warnings) for the radar maps. Each source is
+ * asked for on its own and drawn as it arrives (joinHazards). Polls gently:
+ * these products change far less often than storm-based warnings. `us`: with
+ * no US kind picked, only the other countries' warnings are asked for.
+ */
+export function useHazards(enabled: boolean, us = true) {
+  const hydrated = useAppStore((s) => s.hydrated);
+  const intl = useAppStore((s) => s.radar.intlAlerts);
+  return useQueries({
+    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
+      ...hazardsOf(source),
+      enabled: hydrated && enabled,
+      // The US map isn't whole yet, or old: soon again.
+      refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
+        data?.failed.includes("nws") || data?.asOf || data?.part ? 10_000 : source === "nws" || !IS_STATIC_BUNDLE ? US_MAP_MS : HAZARDS_MS,
+      staleTime: ({ state: { data } }: { state: { data?: HazardsResponse } }) => (data?.part ? 0 : 45_000),
+    })),
+    combine: joinHazards,
+  });
+}
 
 /** The storm-based warnings in effect at a past time (the archive). */
 export function useArchivedAlerts(at: number | null) {
