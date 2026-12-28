@@ -68,6 +68,8 @@ import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
 import { WHAT_CAME } from "./what-came";
 
+export { fillEs } from "./fill";
+
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
   ...EVENTS,

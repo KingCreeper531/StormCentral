@@ -757,8 +757,8 @@ public final class AlertsWorker extends Worker {
                 String what = idx >= 0 ? (es ? CATEGORY_LABELS_ES[idx] : CATEGORY_LABELS[idx])
                         : (severity >= 3 ? Lang.pick(es, "Dangerous weather", "Tiempo peligroso") : Lang.pick(es, "Significant weather", "Tiempo significativo"));
                 String title = d < 1
-                        ? Lang.fill(Lang.pick(es, "{what} reported nearby", "{what} reportado cerca"), "what", what)
-                        : Lang.fill(Lang.pick(es, "{what} reported {n} {unit} from {place}", "{what} reportado a {n} {unit} de {place}"),
+                        ? Lang.fill(Lang.pick(es, "{what} reported nearby", "Reporte cerca de ti: {what}"), "what", what)
+                        : Lang.fill(Lang.pick(es, "{what} reported {n} {unit} from {place}", "Reporte a {n} {unit} de {place}: {what}"),
                                 "what", what, "n", Math.round(d), "unit", mi ? "mi" : "km", "place", p.name);
                 String text = str(post, "body").replaceAll("\\s+", " ").trim();
                 if (text.length() > 140) text = text.substring(0, 137) + "…";
@@ -975,7 +975,7 @@ public final class AlertsWorker extends Worker {
     private static void appendHail(StringBuilder body, JSONObject storm, double in, JSONObject cfg, boolean es) {
         if (storm.optBoolean("hailUnseen")) body.append(" ").append(Lang.pick(es, "The radar is too far away to tell hail.", "El radar está demasiado lejos para saber si hay granizo."));
         if (in < 0.5) return;
-        String size = Units.inches(cfg) ? String.valueOf(Math.round(in * 100) / 100.0).replaceAll("\\.0$", "") + " in" : Math.round(in * 25.4) + " mm";
+        String size = Units.inches(cfg) ? String.valueOf(Math.round(in * 100) / 100.0).replaceAll("\\.0$", "") + (!es ? " in" : Math.round(in * 100) == 100 ? " pulgada" : " pulgadas") : Math.round(in * 25.4) + " mm";
         body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
     }
 
@@ -1010,7 +1010,7 @@ public final class AlertsWorker extends Worker {
                 titleEs = "Tormenta con rotación se dirige a {place}";
             } else if (meso && level >= 3) {
                 titleEn = "Rotating storm heading for {place}";
-                titleEs = "Tormenta rotatoria se dirige a {place}";
+                titleEs = "Tormenta con rotación se dirige a {place}";
             } else if (hail >= 1 || level == 2) {
                 titleEn = "Hailstorm heading for {place}";
                 titleEs = "Tormenta con granizo se dirige a {place}";
@@ -1038,7 +1038,7 @@ public final class AlertsWorker extends Worker {
                 int firstLevel = first.optInt("level", 0);
                 double firstHail = first.isNull("maxHailIn") ? 0 : first.optDouble("maxHailIn", 0);
                 boolean turning = !str(first, "tvs").isEmpty() || (!first.isNull("meso") && first.optInt("meso", 0) > 0 && firstLevel >= 3);
-                String line = turning ? Lang.pick(es, "A rotating storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta rotatoria, cerca de las {time} (en unos {n} min).")
+                String line = turning ? Lang.pick(es, "A rotating storm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta con rotación, cerca de las {time} (en unos {n} min).")
                         : firstHail >= 1 || firstLevel == 2 ? Lang.pick(es, "A hailstorm gets here first, around {time} (in about {n} min).", "Antes llega una tormenta con granizo, cerca de las {time} (en unos {n} min).")
                         : StormRules.vague(first) && StormRules.maybeSoon(first) ? Lang.pick(es, "A strong storm comes first, within the hour, maybe soon.", "Antes llega una tormenta fuerte, en menos de una hora, quizá pronto.")
                         : StormRules.vague(first) ? Lang.pick(es, "A strong storm comes first, within the hour.", "Antes llega una tormenta fuerte, en menos de una hora.")

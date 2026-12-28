@@ -5,11 +5,11 @@ import { setUpstreamTransport } from "./feeds/upstream";
 import FIXTURE from "./__fixtures__/what-came.json";
 import { destination } from "./geo";
 import { addWords, translator } from "./i18n/core";
-import { ES } from "./i18n/es";
+import { ES, fillEs } from "./i18n/es";
 import { cameWords, deathsIn, ratingOf, SO_FAR_MS, speaksOfDeaths, tornadoWords, whatCame, whatOf, type WhatCame } from "./what-came";
 import { keyOfAlert, type CameKind, type WarningKey } from "./what-came-key";
 
-addWords("es", ES);
+addWords("es", ES, fillEs);
 const [en, es] = [translator("en"), translator("es")];
 const show = { hail: (mm: number) => `${Math.round((mm / 25.4) * 100) / 100} in`, wind: (ms: number) => `${Math.round(ms * 2.236936)} mph`, distance: (km: number) => `${Math.round((km / 1.609344) * 10) / 10} mi` };
 const LONG = "A long tornado is often reported only where it began, so one may have crossed this area without a report here.";
@@ -57,7 +57,7 @@ describe("the sentences", () => {
   it("for a full one, in the order of the danger", () => {
     const c = came([report(16, "TORNADO"), report(20, "TORNADO"), report(5, "HAIL", { magnitude: 2.5, unit: "INCH" }), report(8, "TSTM WND GST", { magnitude: 70, unit: "MPH" }), report(9, "TSTM WND DMG"), report(10, "FLASH FLOOD"), report(11, "FLOOD"), report(12, "FUNNEL CLOUD")]);
     expect(say(c)).toBe("Inside it: 2 tornado reports, 1 funnel cloud report, hail up to 2.5 in, wind up to 70 mph, 1 report of wind damage, and 2 reports of flooding. By the reports, the first tornado inside it came 16 minutes after the warning.");
-    expect(say(c, es)).toBe("Dentro de él: 2 reportes de tornado, 1 reporte de nube embudo, granizo de hasta 2.5 in, viento de hasta 70 mph, 1 reporte de daños por viento y 2 reportes de inundación. Según los reportes, el primer tornado dentro de él llegó 16 minutos después del aviso.");
+    expect(say(c, es)).toBe("Dentro de él: 2 reportes de tornado, 1 reporte de nube embudo, granizo de hasta 2.5 pulgadas, viento de hasta 70 mph, 1 reporte de daños por viento y 2 reportes de inundación. Según los reportes, el primer tornado dentro de él llegó 16 minutos después del aviso.");
     expect(say(came([report(1, "HAIL"), report(2, "TSTM WND GST")]))).toBe(`Inside it: hail of unknown size and strong wind. ${LONG}`);
     expect(say(came([report(0, "TORNADO")]))).toContain("By the reports, the first tornado inside it came in the same minute as the warning.");
     expect(say(came([report(1, "TORNADO")]))).toContain("came 1 minute after the warning.");
