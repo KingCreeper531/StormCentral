@@ -6,15 +6,24 @@ import { HttpError } from "./api/http-error";
 import { watchForLine } from "./back-again";
 
 /** Whether there's a line, and what comes over it. */
-let line: "none" | "our server is down" | "good";
+let line: "none" | "silent" | "our server is down" | "good";
 let asked: string[];
 let woke: number;
 let client: QueryClient;
 let stops: (() => void)[];
 let doc: EventTarget & { hidden: boolean };
 
-const answers = <T>(name: string, data: T) => async () => {
+/** AbortSignal.timeout() by the test's clock. */
+function late(ms: number): AbortSignal {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+/** Takes the question and says nothing, as most dead zones do: until the page gives up. */
+const silence = (signal?: AbortSignal | null) => new Promise<never>((_, no) => signal?.addEventListener("abort", () => no(new DOMException("late", "TimeoutError"))));
+const answers = <T>(name: string, data: T) => async ({ signal }: { signal: AbortSignal }) => {
   asked.push(name);
+  if (line === "silent") return silence(AbortSignal.any([signal, late(15_000)]));
   if (line === "none") throw new TypeError("Failed to fetch");
   return data;
 };
@@ -36,11 +45,13 @@ beforeEach(async () => {
   win.addEventListener("online", () => woke++);
   vi.stubGlobal("window", win);
   vi.stubGlobal("navigator", { onLine: true });
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", async (url: string, { signal }: RequestInit) => {
     asked.push(url);
+    if (line === "silent") return silence(signal);
     if (line === "none") throw new TypeError("Failed to fetch");
     return new Response(null, { status: line === "good" ? 200 : 521 });
   });
+  vi.spyOn(AbortSignal, "timeout").mockImplementation(late);
   client = new QueryClient();
   shows(place(), "warnings");
   shows(["noaa-times", "conus"], "radar");
@@ -48,6 +59,7 @@ beforeEach(async () => {
   stops.push(watchForLine(client));
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const stop of stops) stop();
   client.clear();
   vi.useRealTimers();
@@ -126,4 +138,19 @@ it("notices a line that was gone before it began to watch", async () => {
   line = "good";
   await vi.advanceTimersByTimeAsync(2_600);
   expect(client.getQueryState(place())!.status).toBe("success");
+});
+
+it("lets the radar's question run out where nothing answers: always asked anew it would never fail, and nobody would hear how old it is", async () => {
+  await vi.advanceTimersByTimeAsync(30_000);
+  line = "silent";
+  void client.refetchQueries({ queryKey: place() });
+  asked = [];
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(asked.filter((a) => a === "/api/health").length).toBeGreaterThan(2);
+  expect(asked.filter((a) => a === "radar")).toHaveLength(1);
+  expect(client.getQueryState(["noaa-times", "conus"])!.status).toBe("error");
+  // And the line's return is still noticed.
+  line = "good";
+  await vi.advanceTimersByTimeAsync(16_000);
+  expect(client.getQueryState(["noaa-times", "conus"])!.status).toBe("success");
 });

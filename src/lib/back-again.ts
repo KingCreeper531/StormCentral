@@ -59,8 +59,9 @@ export function watchForLine(client: QueryClient): () => void {
         await catchUp();
       }
       // The radar asks for new scans every minute or two only: it's to say now that there's no connection, and how old it
-      // is. (Its list may still come out of the browser's cache for a minute.)
-      if (!back) void client.refetchQueries({ type: "active", predicate: (q) => RADAR.has(String(q.queryKey[0])) && q.state.status !== "error" && Date.now() - q.state.dataUpdatedAt > RADAR_MS });
+      // is. (Its list may still come out of the browser's cache for a minute.) Never in place of a question that's still
+      // open: a dead zone mostly refuses nothing, it says nothing, and one that's always asked anew never fails.
+      if (!back) void client.refetchQueries({ type: "active", predicate: (q) => RADAR.has(String(q.queryKey[0])) && q.state.status !== "error" && Date.now() - q.state.dataUpdatedAt > RADAR_MS }, { cancelRefetch: false });
     }
     timer = undefined;
     plan();
