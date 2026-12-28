@@ -21,6 +21,22 @@ Decided by the parent session on 2026-12-28, 09:49 UTC, and written here at 09:5
 5. **Block 1 goes to version 1 as it is frozen,** on the words "open block 1", after point 2.
 6. If version 2 passes an exam of its own, it may have a block. **That says whether it is good enough by itself, not that it is better than version 1,** and the result has to say so.
 
+### Version 2 speaks on block 1 too, if it is ready in time
+Decided by the parent session on 2026-12-28, 09:51 UTC, and written here at 09:51 UTC, before the third voice is counted. It replaces points 5 and 6 where they differ.
+- **Everything of version 2 is frozen first,** with checksums: code, models, levels, and the way it runs from raw files. The keeper checks it and writes "version 2 is frozen and checked". Only after that come the words "open block 1".
+- **By December 31, 2026, 23:59 UTC.** If it isn't so by then, block 1 opens for version 1 alone, and version 2 waits for block 2.
+- **Each version is judged on the four limits by itself.** Version 2 has then had its block. If it misses a limit there, that counts and is told.
+- **Side by side they are a first look,** called that wherever it is told. It decides nothing: with about 600 tornadoes a wholly real gain passes at 99% in about 30 of 100 cases.
+- **Block 1's 170 days join the count of October:** the 307 days, the days to come and these. That makes about 1,880 tornadoes. A wholly real gain passes then in about 86 of 100 cases, a half real one in 23. The 99% range decides, as before. What the first look showed changes nothing in the number, the conditions or the lists.
+- Neither version changes after the opening. The block's list stays secret until January 31, 2027 at the latest (`TORP.md`), so nobody who builds learns its days before.
+
+**What "frozen and checked" asks for**
+1. One folder that says everything for any day from 2023 on, only from public sources: path 1's part as version 1 runs it, path 2's reading and its kept models, the line, and the voice if it has won its place. The final models are those learned on open days outside block, exam and the 307.
+2. **The levels,** strong and weaker, chosen on the 232 used days alone, by the rule version 1's were chosen by (`made_up_blocks.py`), each day drawn as often as its weight says, because those days are stormier than ordinary ones. Not one of the 307 days is looked at for it.
+3. The keeper runs three open days from the raw files and gets the builder's rows.
+4. The exam: the 55 closed days, once, to catch a gross mistake; more right marks than ProbTor at the same number. Version 1 has used these days, version 2's makers know only its totals.
+5. Every file's checksum pushed, and the time it takes: 170 days in one night on the keeper's machine.
+
 ---
 
 **Why.** The join of both paths didn't pass at its named number (right of 100 at 2.7 marks a day, LEDGER.md). Beside it something else was seen on the same 232 days: at 5 marks a day the line had 281 marks with a tornado still to come, idea 6 alone 240. A number that was found that way proves nothing on the days it was found on. So it gets days of its own.
