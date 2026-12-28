@@ -74,3 +74,16 @@ The widths come from the older versions. So this part asks what matters now: do 
 4. All of it holds: ranges by region, for summer and fall. For winter and spring they rest on the old version only, and that's said plainly. Else the one width stays.
 
 Known beforehand: one summer and one fall. The app's own number from day 8 on is a mix, mostly the Blend, not the bulletin; a range around that mix isn't tested here.
+
+## What takes the place of step 0 (December 28, 2026, written before the test was run)
+Step 0 as first written can't tell: it fails in years whose days are right (`STOPPED-2.md`). The word to go on came from the keeper of the days, **after the five small differences in that table had been seen**; the table stays as it is.
+What decides instead is a check that knows no temperature, only times (`checksteps.py`): every step carries its own hour, and `get.py` takes the day from that hour, never from the place in the list. So a missing step leaves a gap, it moves nothing.
+Runs of 00 UTC at 8 airports, 21 steps each, 12 hours apart, hour 24 to 264:
+
+| Runs | days | all 21 steps at all 8 | else |
+|---|---|---|---|
+| May 6 to June 17 | 43 | 0 | the high of day 8 (hour 192) missing at all 8, every day |
+| June 18 to July 28 | 41 | 36 | the same step missing at all 8 on 5 days |
+| from July 29 | 125 | 124 | November 4: no run in the archive |
+
+Every case stays in. Nothing else about the test was changed.
