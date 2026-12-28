@@ -40,6 +40,13 @@ it("not from an old report, one too far, or one that can't be the place's", () =
   // Nothing falls there, or something without a word: the forecast's stays. Thunder and ice aren't talked away.
   expect([word(61, 0.4, [airport("")]), word(61, 0.4, [airport("UP")]), word(95, 0.4, [airport("RA")]), word(66, 0.4, [airport("RA")], 0)]).toEqual([61, 61, 95, 66]);
 });
+it("just above freezing a report decides between rain and snow only where it fits the place's heat, but says that it falls", () => {
+  // Mount Pocono, December 28, 2026, 12:46 UTC: light snow at 11:53, rain since 11:59.
+  expect([word(61, 0.4, [airport("-SN")], 1.7), word(61, 0.4, [airport("-SN")], 0.8), word(61, 0.4, [airport("-SN", 53)], -1)]).toEqual([61, 71, 71]);
+  expect([word(71, 0.4, [airport("-RA")], 0.8), word(71, 0.4, [airport("-RA", 53)], 1.7)]).toEqual([71, 61]);
+  expect([word(61, 0, [airport("-SN", 53)], 1.7), word(61, 0, [airport("", 20)], 1.7)]).toEqual([61, 3]);
+  expect(word(61, 0.4, [airport("-FZRA", 53)], 0.4)).toBe(66);
+});
 it("the sky's word goes with the 15 minutes: no drizzle without any, no overcast in the rain", () => {
   expect([word(51, 0), word(3, 0.4), word(3, 1), word(3, 0.4, [], -5), word(3, 0)]).toEqual([3, 61, 63, 71, 3]);
   // An old reading isn't touched.
@@ -84,6 +91,13 @@ it("an airport's thunder counts as far as it's heard, its freezing rain where it
   for (const lon of [off, far]) expect(at(lon)).toMatchObject({ code: 61, thunder: { town: "Boston" } });
   expect(Math.round(at(far).thunder!.km / 1.609)).toBe(20);
   expect([at(near, "FZRA", 1.5).code, at(far, "FZRA", 1.5).code, at(far, "FZRA", 0.5).code]).toEqual([66, 61, 66]);
+  // Thunder without rain at the airport, and freezing rain with thunder: both are told.
+  expect(at(near, "TS")).toMatchObject({ code: 61, thunder: { town: "Boston" } });
+  // Where nothing falls by the forecast's 15 minutes, thunder alone doesn't make it rain.
+  const dry = withNowWord(forecast(61, 0, 16), NOW, nowWord([airport("TS", 5, 42.36, near)], BOSTON, NOW, 16)).current;
+  expect(dry).toMatchObject({ falls: false, thunder: { town: "Boston" } });
+  expect(dry.code).toBeLessThan(4);
+  expect(at(near, "-TSFZRA", -1)).toMatchObject({ code: 66, thunder: { town: "Boston" } });
 });
 it("names what comes within these hours, if it isn't what falls now", () => {
   /** Rain or snow now, at 3:06 PM, and from the second hour on (5 PM) something else. */

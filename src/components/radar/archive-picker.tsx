@@ -1,7 +1,7 @@
 "use client";
 
 import type { PlaceZone } from "@/lib/clock";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNow } from "@/hooks/use-now";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
@@ -32,9 +32,21 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
   const [bad, setBad] = useState(false);
   const value = draft ?? (archiveAt != null ? toWallTime(archiveAt, zone) : "");
   const event = ARCHIVE_EVENTS.find((e) => archiveTime(e.at) === archiveAt);
+  /** A storm the arrow keys are on: each press of one changes a closed list, so it only shows with "Show" or Enter. */
+  const [chosen, setChosen] = useState<ArchiveEvent | null>(null);
+  const byKey = useRef(false);
+  const time = useRef<HTMLInputElement>(null);
+  const show = (ev: ArchiveEvent) => {
+    setDraft(null);
+    setBad(false);
+    setChosen(null);
+    setArchiveAt(archiveTime(ev.at));
+    onEvent?.(ev);
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (chosen) return show(chosen);
     const at = archiveTime(fromWallTime(value, zone));
     setBad(at == null);
     if (at == null) return;
@@ -50,6 +62,7 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
         </label>
         <div className="flex gap-2">
           <input
+            ref={time}
             id="archive-time"
             type="datetime-local"
             className={INPUT}
@@ -58,6 +71,7 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
             value={value}
             onChange={(e) => {
               setDraft(e.target.value);
+              setChosen(null);
               setBad(false);
             }}
             aria-invalid={bad || undefined}
@@ -76,14 +90,21 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
         <select
           id="archive-event"
           className={INPUT}
-          value={event?.id ?? ""}
+          value={(chosen ?? event)?.id ?? ""}
+          onPointerDown={() => (byKey.current = false)}
+          onKeyDown={(e) => {
+            byKey.current = true;
+            if (e.key !== "Enter" || !chosen) return;
+            e.preventDefault();
+            show(chosen);
+          }}
           onChange={(e) => {
             const ev = ARCHIVE_EVENTS.find((x) => x.id === e.target.value);
             if (!ev) return;
-            setDraft(null);
+            if (!byKey.current) return show(ev);
             setBad(false);
-            setArchiveAt(archiveTime(ev.at));
-            onEvent?.(ev);
+            setChosen(ev);
+            setDraft(toWallTime(archiveTime(ev.at)!, zone));
           }}
         >
           <option value="">{t("Choose a storm")}</option>
@@ -105,7 +126,10 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: Pla
           className="w-full"
           onClick={() => {
             setDraft(null);
+            setChosen(null);
             setArchiveAt(null);
+            // This button goes with it.
+            time.current?.focus({ preventScroll: true });
           }}
         >
           {t("Back to live")}

@@ -703,7 +703,7 @@ export const RADAR: Record<string, string> = {
 
   // ─── the radar page: legend, tools, time bar, reports (components/radar) ───
   Heavy: "Fuerte",
-  "Hail likely": "Granizo",
+  "Hail likely": "Granizo probable",
   "Toward the radar": "Hacia el radar",
   "Away from it": "Se aleja de él",
   "Debris, clutter": "Escombros, ecos falsos",

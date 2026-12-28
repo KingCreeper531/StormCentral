@@ -10,7 +10,7 @@ import { cellOf, KIND, type PlaceList, readList } from "../place-search/format";
 import { nameOf } from "../place-search/naming";
 import { type FoundPlace, placeSearch } from "../place-search/search";
 import { nameKey } from "../place-search/text";
-import { type NamedAnswer, wholeTown } from "../warned-towns";
+import { type NamedAnswer, inState, wholeTown } from "../warned-towns";
 import { cornerOf, type NameSquare, SQUARE, squareOf, type Town } from "../place-search/squares";
 
 /**
@@ -135,9 +135,9 @@ export async function findPlaces(query: string, near: LatLon | null): Promise<Fo
 /** Every town, or part of one, with one of these names in the box: which of two is meant is for who asks (lib/warned-towns). */
 export async function placesNamed(names: readonly string[], [west, south, east, north]: readonly [number, number, number, number]): Promise<NamedAnswer> {
   const { places } = await list();
-  const { kind, weight, cells, lat, lon, name } = places;
+  const { kind, weight, cells, lat, lon, name, region, head } = places;
   const asked = new Map<string, string[]>();
-  for (const n of names) for (const key of new Set([nameKey(n), nameKey(wholeTown(n))])) if (key) asked.set(key, [...(asked.get(key) ?? []), n]);
+  for (const n of names) for (const key of new Set([n, wholeTown(n), inState(n)?.name ?? n].map(nameKey))) if (key) asked.set(key, [...(asked.get(key) ?? []), n]);
   const out: NamedAnswer = {};
   for (let y = Math.floor(south); y <= Math.floor(north); y++)
     for (let x = Math.floor(west); x <= Math.floor(east); x++) {
@@ -147,7 +147,7 @@ export async function placesNamed(names: readonly string[], [west, south, east, 
         const at = { lat: round(y + lat(p) / 65_536), lon: round(x + lon(p) / 65_536) };
         if (at.lat < south || at.lat > north || at.lon < west || at.lon > east) continue;
         const called = name(p);
-        for (const n of asked.get(nameKey(called)) ?? []) (out[n] ??= []).push({ name: called, ...at, weight: weight[p]! });
+        for (const n of asked.get(nameKey(called)) ?? []) (out[n] ??= []).push({ name: called, ...at, weight: weight[p]!, state: head.regions[region(p)]?.short ?? "" });
       }
     }
   return out;

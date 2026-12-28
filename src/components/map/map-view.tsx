@@ -26,12 +26,14 @@ import type { AddonsParts } from "@/store/addons-store";
 import { ADDONS } from "@/store/late";
 import { useFrom, useLate } from "@/store/late-store";
 import { usePart } from "@/hooks/use-part";
+import { untilThere } from "@/lib/until-there";
 import { dropStill, endStill, layStill, stillOf } from "./map-still";
 import { loadOwnMap } from "./own-map-code";
 
 export { SLOTS };
 
-const loadPluginLayers = () => import("./layers/plugin-layers").then((m) => m.PluginLayers);
+// Asked for until it's there: nothing on the map would say that somebody's layers are missing.
+const loadPluginLayers = untilThere(() => import("./layers/plugin-layers").then((m) => m.PluginLayers));
 /** The layers of the plugins somebody has. Their code comes with the first plugin. */
 function Plugins() {
   const some = useFrom(useLate<AddonsParts>(ADDONS)?.store, (s) => s.plugins.length > 0, false);

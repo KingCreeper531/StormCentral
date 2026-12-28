@@ -74,7 +74,7 @@ export interface TropicalResponse {
   unread?: number;
 }
 
-const STORMS_URL = "https://www.nhc.noaa.gov/CurrentStorms.json";
+export const STORMS_URL = "https://www.nhc.noaa.gov/CurrentStorms.json";
 const MAPSERVER = "https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer";
 
 /** Layer ids per storm bin. The service's layer list changes rarely, so keep it for hours. */

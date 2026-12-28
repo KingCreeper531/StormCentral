@@ -73,7 +73,7 @@ describe("lastRain", () => {
     expect(plain(lastRain(3, "mm", en))).toBe("Last rain (1 mm or more) was 3 days ago.");
     expect(lastRain(0, "in", en)).toBe("Rain has fallen today.");
     const es = translator("es");
-    expect(plain(lastRain(3, "in", es))).toBe("La última lluvia (0.04 in o más) fue hace 3 días.");
+    expect(plain(lastRain(3, "in", es))).toBe("La última lluvia (0.04 pulgadas o más) fue hace 3 días.");
     expect(plain(lastRain(null, "mm", es))).toBe("Ningún día con 1 mm o más en el último mes.");
   });
 });

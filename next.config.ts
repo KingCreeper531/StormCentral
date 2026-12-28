@@ -165,6 +165,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
     },
     {
+      // Names for the map (lib/map/names). A new list gets a new folder.
+      source: "/names/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    },
+    {
       // Who lives and what is mapped where (lib/places). A file has the checksum of its contents in its name, so it never changes.
       source: "/places/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
@@ -173,6 +178,11 @@ async function headers() {
       // The height of the land around a place (lib/valley): mountains stay as they are.
       source: "/valleys/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+    },
+    {
+      // Roads that go under water (lib/water-marks). As with /places, the name has the checksum of the contents.
+      source: "/water/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     },
     {
       source: "/sw.js",

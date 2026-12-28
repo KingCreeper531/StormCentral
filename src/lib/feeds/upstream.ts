@@ -25,7 +25,7 @@ export type UpstreamTransport = (url: string, req: UpstreamRequest) => Promise<u
  * `revalidate` of 0 says the same and sends nothing; Node keeps nothing of its own, and a browser only what the service
  * says is good for a while (nothing of its warnings).
  */
-const unkept = (url: string): RequestInit => (new URL(url).hostname.endsWith(".weather.gc.ca") ? { next: { revalidate: 0 } } : { cache: "no-store" });
+export const unkept = (url: string): RequestInit => (new URL(url).hostname.endsWith(".weather.gc.ca") ? { next: { revalidate: 0 } } : { cache: "no-store" });
 
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
   const sentAt = Date.now();

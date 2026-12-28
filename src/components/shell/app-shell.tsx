@@ -7,7 +7,7 @@ import { useNow } from "@/hooks/use-now";
 import { PageMode } from "@/hooks/poll-as";
 import { useLayerLink, useSharedLayer } from "@/hooks/use-layer-link";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
-import { usePart } from "@/hooks/use-part";
+import { preloadPart, usePart } from "@/hooks/use-part";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
@@ -30,6 +30,7 @@ import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { MapLoading, RadarLoading } from "./map-loading";
 import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
+import { NamesWhenMissing } from "./names-when-missing";
 import { ModeLoading, PageLoading } from "./page-loading";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
@@ -130,6 +131,8 @@ const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
 const loadOpenInApp = () => import("./open-in-app").then((m) => m.OpenInApp);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
+/** The example's map waits this long at most for the question. */
+const ASKS_FIRST_MS = 5_000;
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
 const LINKED = (() => {
   if (typeof window === "undefined") return false;
@@ -139,10 +142,17 @@ const LINKED = (() => {
   } catch {
     /* site data is blocked: every visit is the first */
   }
-  return linkedPlace(window.location.search, DEFAULT_LOCATION, beenHere);
+  const linked = linkedPlace(window.location.search, DEFAULT_LOCATION, beenHere);
+  if (!beenHere && !linked) {
+    // A newcomer is asked before the example's map is drawn (daily/stage): on a phone that took the seconds the question waited.
+    useAppStore.setState({ asksFirst: true });
+    setTimeout(() => useAppStore.setState({ asksFirst: false }), ASKS_FIRST_MS);
+    void preloadPart(loadPlaceQuestion);
+  }
+  return linked;
 })();
 
-/** Someone who hasn't said where they live is asked once. Its code comes after the weather's, and only for them. */
+/** Someone who hasn't said where they live is asked once. Its code is only for them. */
 function useAsksPlace(): boolean {
   // Links to a layer or the Pro workspace have something of their own to say, in the same corner.
   const busy = useSharedLayer((s) => !!s.layer);
@@ -150,6 +160,7 @@ function useAsksPlace(): boolean {
 }
 
 export function AppShell() {
+  const t = useT();
   // First: a layer's link is behind the #, which the next one doesn't keep.
   useLayerLink();
   useUrlSync(LINKED);
@@ -178,12 +189,17 @@ export function AppShell() {
   const now = useNow(60_000);
   const asks = useAsksPlace();
   const def = MODES[mode];
+  const main = useRef<HTMLElement>(null);
+  // A press that took its own button along ("Open radar") leaves the keyboard on the new page, whose name is read out;
+  // not at the top of everything. After the old page has faded away. Not when the app opens.
+  useEffect(() => {
+    if (useAppStore.getState().previousMode) setTimeout(() => document.activeElement === document.body && main.current?.focus({ preventScroll: true }), 250);
+  }, [mode]);
   const immersive = def.immersiveMap;
   const full = !immersive && !!def.fullWidth;
 
   const f = forecast.data;
-  // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
-  const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
+  const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks);
   // Only an iPhone has something to be told there, and only once its page is there.
   const quiet = useQuiet();
   const { Part: PushHint } = usePart(loadPushHint, PUSH_OFFERED && quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
@@ -211,10 +227,15 @@ export function AppShell() {
       <AppUpdateNotice />
       <LayerLink />
       <ProOff />
+      <NamesWhenMissing />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
       <OpeningHost />
 
       <main
+        ref={main}
+        id="main"
+        tabIndex={-1}
+        aria-label={t(def.label)}
         className={
           immersive
             ? // The map fills exactly the space the rail, the top bar and the phone tab bar leave.

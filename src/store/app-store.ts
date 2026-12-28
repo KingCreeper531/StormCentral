@@ -18,6 +18,7 @@ import { choseTheirPlace } from "@/lib/first-visit";
 import type { PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { PhotoLook } from "@/lib/radar/satellite-map";
+import type { SurgeMap } from "@/lib/surge/when";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
@@ -112,6 +113,8 @@ export interface RadarSettings {
   ringStep: RingStep;
   /** Bearing lines every 30° across the range rings. */
   ringSpokes: boolean;
+  /** Buttons that move the map, for whoever can't drag it (map/move-buttons). */
+  moveButtons: boolean;
   /** Snow under the radar: WPC's chance of snow for Day 1–3, or NOHRSC's depth now (lib/radar/snow). Off unless turned on. */
   snow: SnowMap;
   /** The snowfall the WPC chance is of: at least 4, 8 or 12 inches. */
@@ -126,6 +129,8 @@ export interface RadarSettings {
   placeSigns: PlaceKind[];
   /** FEMA's flood zones over the radar, close in (lib/flood-zones). Off unless turned on. */
   showFlood: boolean;
+  /** How high the sea may stand: the forecast while a storm surge watch or warning is open, or one category's risk map. Left out until chosen, and checked where it's used (lib/surge/when `surgeChoice`): every page starts with this file. */
+  surge?: SurgeMap;
   /** Model map under the radar (Open-Meteo forecast field with a time slider, lib/model-fields). Off unless turned on. */
   modelField: ModelFieldSetting;
   /** Wind particles flowing over the model map. */
@@ -210,6 +215,8 @@ export interface AppState {
   setRiverGauge: (id: string) => void;
   /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
   proAsked: boolean;
+  /** A newcomer hasn't seen the question where they live yet: the example's map waits for it. */
+  asksFirst: boolean;
   /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
   cellAsked: string | null;
   /** It was asked for as a detected rotation (TVS), so its details stay open when the next scan shows none. */
@@ -276,6 +283,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showRings: false,
   ringStep: DEFAULT_RING_STEP,
   ringSpokes: false,
+  moveButtons: false,
   snow: "off",
   snowThreshold: 4,
   showBuoys: false,
@@ -332,6 +340,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showRings: r.showRings === true,
     ringStep: isRingStep(r.ringStep) ? r.ringStep : DEFAULT_RING_STEP,
     ringSpokes: r.ringSpokes === true,
+    moveButtons: r.moveButtons === true,
     snow: isSnowMap(r.snow) ? r.snow : "off",
     snowThreshold: isSnowThreshold(r.snowThreshold) ? r.snowThreshold : 4,
     showBuoys: r.showBuoys === true,
@@ -398,6 +407,7 @@ export const useAppStore = create<AppState>()(
       composerOpen: false,
       paletteOpen: false,
       proAsked: false,
+      asksFirst: false,
       cellAsked: null,
       cellTvs: true,
       showRotation: (cellAsked, cellTvs = true) => {

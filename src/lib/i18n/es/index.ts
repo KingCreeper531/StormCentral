@@ -48,6 +48,8 @@ import { LAYERS } from "./layers";
 import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MAP_DETAIL } from "./map-detail";
+import { SURGE } from "./surge";
+import { WATER_MARKS } from "./water-marks";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
 import { NEXT_HOUR } from "./next-hour";
@@ -66,6 +68,8 @@ import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
 import { WHAT_CAME } from "./what-came";
 
+export { fillEs } from "./fill";
+
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
   ...EVENTS,
@@ -77,6 +81,8 @@ export const ES: Readonly<Record<string, string>> = {
   ...RADAR,
   ...MAP,
   ...MAP_DETAIL,
+  ...SURGE,
+  ...WATER_MARKS,
   ...MARINE,
   ...COMMUNITY,
   ...SETTINGS,

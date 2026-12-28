@@ -20,18 +20,19 @@ const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feed
 const PAGES = {
   // 0.7 KB on every page keep the last warnings of the places somebody opened, for when there's no connection (dead-zone),
   // and ask less while our server is away (lib/until-there). Neither can be loaded when it's needed: then there's no line.
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 90 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 115.1 },
+  // 0.1 KB let the live sky's and the bars' files come late without taking the page down (ui/later, lib/until-there).
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 88 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 113.1 },
   // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
   // 0.1 KB says the day of a danger past midnight: "heavy snow from 4 AM" was read as over at 6 AM.
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 164 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 162.3 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
-  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 505.3 },
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 502.9 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -43,6 +44,8 @@ const NOWHERE_AT_FIRST = [
   /weather\/facts/,
   /shell\/(user-menu-panel|units-toggle)/,
   /shell\/pro-off-notice/,
+  /lib\/native\/(system-bars|app-links)/,
+  /node_modules\/(clsx|tailwind-merge)\//,
   /weather\/dot-icons/,
   /addons\/featured/,
   /(components|lib)\/practice\//,
@@ -64,6 +67,7 @@ const NOWHERE_AT_FIRST = [
   /lib\/draw\/simplify/,
   /lib\/feeds\/report-words-more/,
   /lib\/first-visit-room/,
+  /lib\/follow-phone/,
   /lib\/flood-zones\/mask-pack/,
   /lib\/i18n\/es\//,
   /lib\/model-fields\/sample/,
@@ -173,6 +177,9 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /lib\/pro\/scales/,
     /radar\/tropical-list/,
     /layers\/tropical-layer/,
+    /layers\/(surge|satellite|auto-outlook)-layer/,
+    /lib\/surge\/(model|on-map|load)/,
+    /lib\/water-marks\/(crossings|dams|list|shown)/,
     /layers\/(buoys|chasers)-layer/,
     /radar\/(outlook|snow)-legend/,
   ],
