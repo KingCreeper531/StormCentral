@@ -211,6 +211,8 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const street: Json = ["string", get("name"), ""];
   const legible: Json = ["any", ["has", "sort_rank"], [">=", ["zoom"], 17], ["<", street, "\u0370"], all([">=", street, "\u1e00"], ["<", street, "\u1f00"]), all([">=", street, "\u2010"], ["<", street, "\u2020"])];
   const water = { "text-font": ITALIC };
+  // Creeks wind more than roads: held to a road's bends, none of eighteen in four views of Kentucky had its name.
+  const winding = { "text-max-angle": 80, "symbol-spacing": 100 };
   const wet = { "text-halo-color": c.waterHalo, "text-halo-width": 1 };
   // Places are read over rain, whose colors come through a thin edge: small ones were gone where it poured.
   const overRain = { "text-halo-width": 1.8 };
@@ -231,7 +233,7 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("roadname_sec", "roads", 14, undefined, all(["has", "name"], legible, is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
     text("roadname_pri", "roads", 13, undefined, all(["has", "name"], legible, is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
     text("roadname_mot", "roads", 13, undefined, all(["has", "name"], legible, is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
-    text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
+    text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, ...winding, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wet),
     text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),
     { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], ["any", is("kind", "highway"), is("kind_detail", "trunk", "primary")], not(link), STATEWIDE, ["any", is("network", "US:I"), all(is("network", "US:US"), [">=", ["zoom"], 8]), all(is("kind", "highway"), [">=", ["zoom"], 9]), [">=", ["zoom"], 10]]), {

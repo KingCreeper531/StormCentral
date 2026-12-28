@@ -114,8 +114,8 @@ function addBigTowns(layers: Layer[], below: readonly { dx: number; dy: number; 
       }
 }
 
-/** An unpacked tile with only what is needed at its zoom. `below`: the four of the next zoom, for FILLED_ZOOM. */
-export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: number; dy: number; tile: Uint8Array }[] = []): Uint8Array {
+/** An unpacked tile with only what is needed at its zoom. `below`: the four of the next zoom, for FILLED_ZOOM. `creeks` puts in some it doesn't have (scripts/own-map/creeks.ts), in steps of 1/4096. */
+export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: number; dy: number; tile: Uint8Array }[] = [], creeks?: (water: Feature[]) => Feature[]): Uint8Array {
   const all = readTile(tile, (l) => l in RULES && l !== "buildings");
   addBigTowns(all, below);
   const layers: Layer[] = all.map((l) => {
@@ -127,7 +127,13 @@ export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: numb
     }
     return { ...l, features };
   });
-  return writeTile(layers);
+  if (creeks) {
+    let water = layers.find((l) => l.name === "water");
+    if (!water) layers.push((water = { name: "water", extent: 4096, features: [] }));
+    if (water.extent !== 4096) throw new Error(`Water in steps of 1/${water.extent}`);
+    water.features = creeks(water.features);
+  }
+  return writeTile(layers.filter((l) => l.features.length));
 }
 
 /** Licenses that let anyone use an address without naming its source: the public domain ones. */

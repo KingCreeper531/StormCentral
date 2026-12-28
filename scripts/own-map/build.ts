@@ -12,6 +12,7 @@ import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, packPath, readCurrent,
 import { readTile } from "../../src/lib/own-map/mvt";
 import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { FILLED_ZOOM } from "../../src/lib/own-map/trim";
+import { creeksIn } from "./creeks";
 import { packFar, type Packed, type Packers } from "./pack";
 import type { Source, SourceTile } from "./source";
 import type { Put, Store } from "./store";
@@ -70,6 +71,8 @@ Contains information from OpenStreetMap, © OpenStreetMap contributors, https://
 which is made available here under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 It was cut from the builds of Protomaps, https://protomaps.com, with the script in
 https://github.com/KingCreeper531/StormCentral/tree/main/scripts/own-map
+
+Small creeks in the United States: U.S. Geological Survey, National Hydrography Dataset (public domain).
 
 Buildings and house numbers (the files in the folders named h): © Overture Maps Foundation,
 https://docs.overturemaps.org/attribution/. The buildings are under the ODbL too, the house numbers are public domain.
@@ -193,6 +196,7 @@ async function doStep(step: Step, month: string, src: Record<keyof Sources, Pick
       count = plus(count, { ...NOTHING, files: 1, bytes: data.length });
     });
   }
+  const creeks = step.cells[0] ? await creeksIn(store, step.cells[0]) : {};
   // Close in, 16 squares are fetched together: their tiles lie next to each other in the big files.
   const parts = new Map<string, Cell[]>();
   for (const c of step.cells) parts.set(`${c[0] >> 2}-${c[1] >> 2}`, [...(parts.get(`${c[0] >> 2}-${c[1] >> 2}`) ?? []), c]);
@@ -202,7 +206,7 @@ async function doStep(step: Step, month: string, src: Record<keyof Sources, Pick
     const [buildings, addresses] = await Promise.all([src.buildings.under(HOUSE_ZOOM, under), src.addresses.under(HOUSE_ZOOM, under)]);
     await each(cells, 6, async (cell) => {
       const jobs = [
-        ["m", { kind: "streets", cell, tiles: streets.flatMap(([z, tiles]) => inside(tiles, z, cell)) }],
+        ["m", { kind: "streets", cell, tiles: streets.flatMap(([z, tiles]) => inside(tiles, z, cell)), creeks: creeks[cell.join("-")] }],
         ["h", { kind: "houses", cell, tiles: inside(buildings, HOUSE_ZOOM, cell), addresses: inside(addresses, HOUSE_ZOOM, cell) }],
       ] as const;
       for (const [what, job] of jobs) {
