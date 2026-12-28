@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
 import type { WeatherAlert } from "../api/types";
+import { HttpError } from "../api/http";
 import type { ActivityItem, PostDto } from "../community";
 import { withDayChances } from "../day-chance";
 import type { IncomingStorm } from "../storm-eta";
@@ -216,8 +217,14 @@ describe("morning briefing", () => {
     expect(await body(async () => [])).toBe(usual);
     expect(await body(async () => [{ ...flood, event: "Flood Watch" }])).toBe(usual);
     expect(await body(async () => [{ ...flood, ends: new Date(NOW - 60_000).toISOString() }])).toBe(usual);
-    // The list can't be had: the briefing still comes.
-    expect(await body(async () => Promise.reject(new Error("offline")))).toBe(usual);
+    // Nor on a list with one nobody can read, one that lacks some, or an old one that stands in.
+    const told = async (list: object) => (await checkBriefing(cfg({ briefing: { enabled: true, time: "07:00" } }), io({ fetchForecast: async () => dry, fetchWarned: async () => ({ alerts: [], ...list }) }).io))!.body;
+    for (const list of [{ unread: 1 }, { partial: true }, { old: 10_800 }]) expect(await told(list), JSON.stringify(list)).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await told({ old: 120 })).toBe(usual);
+    // The list can't be had: the briefing still comes, and promises nothing. Where nobody warns it says what the page says.
+    expect(await body(async () => Promise.reject(new Error("offline")))).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await body(async () => Promise.reject(new HttpError("down", 503, "")))).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await body(async () => Promise.reject(new HttpError("out of bounds", 400, "")))).toBe(usual);
     expect(await body(async () => [flood], forecast())).toContain("80% chance of rain");
   });
 

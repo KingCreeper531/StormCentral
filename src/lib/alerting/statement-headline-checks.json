@@ -1,5 +1,5 @@
 {
-  "about": "What a Special Weather Statement's notification says it is about: the National Weather Service's own headline in normal letters, on the page and our server (statement-headline.test.ts) and on Android (StatementHeadlineTest.java). Real ones, except the last.",
+  "about": "What a Special Weather Statement's notification and its line in a list say it is about: the National Weather Service's own headline in normal letters, on the page and our server (statement-headline.test.ts) and on Android (StatementHeadlineTest.java). A long one is shortened between sentences, or to the storm it names. Real ones, except the last.",
   "checks": [
     {
       "nws": "PATCHY BLACK ICE THIS MORNING",
@@ -66,6 +66,24 @@
       "text": "",
       "areas": "",
       "says": "Snow on I-95 and US-1 north of New York until 5 PM EST"
+    },
+    {
+      "nws": "A LINE OF STRONG THUNDERSTORMS WILL IMPACT PIKE AND WALTHALL COUNTIES AND NORTHERN LIVINGSTON...TANGIPAHOA...CENTRAL WEST BATON ROUGE...ST. HELENA...SOUTHEASTERN EAST FELICIANA...NORTHERN EAST BATON ROUGE...NORTHWESTERN ST. TAMMANY AND WASHINGTON PARISHES UNTIL 9 AM CST",
+      "text": "",
+      "areas": "",
+      "says": "A line of strong thunderstorms"
+    },
+    {
+      "nws": "Much Colder Wednesday through Christmas Morning... ...Windy Conditions on Wednesday",
+      "text": "",
+      "areas": "",
+      "says": "Much Colder Wednesday through Christmas Morning. Windy Conditions on Wednesday"
+    },
+    {
+      "nws": "POTENTIAL WINTER TRAVEL HAZARD FOR THE EAST AS WELL AS THE NORTH AND THE SOUTH... ...GUSTY WINDS LATE TONIGHT AND ALL OF TOMORROW MORNING",
+      "text": "",
+      "areas": "",
+      "says": "Potential winter travel hazard for the east as well as the north and the south"
     }
   ]
 }

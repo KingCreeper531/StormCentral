@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import "./i18n/all";
 import { alertMeaning } from "./alert-meaning";
 import { HAZARD_COLORS } from "./alerts";
+import { loadRivers } from "./flood-part";
 import { translator } from "./i18n/core";
 
 const NOW = Date.parse("2026-12-24T18:00:00Z");
@@ -42,4 +43,14 @@ it("never says of a watch that it's happening, and has every word in Spanish", (
     if (/Watch/.test(event)) expect(a).toMatch(/is possible$|could/);
     expect(b!.normalize("NFD").replace(/\p{M}/gu, "")).not.toMatch(/\b(now|soon|possible|expected|serious|dangerous|strong|heavy|water|boats|freeze|fires?|an?)\b(?! a)/i);
   }
+});
+
+it("gives a Special Weather Statement its office's own headline, and nothing where that only says who sent it", async () => {
+  const a = { event: "Special Weather Statement", headline: "PATCHY BLACK ICE THIS MORNING", description: "Roads remain wet.", areaDesc: "Rabun" };
+  expect(alertMeaning(a, NOW, en)).toBeNull();
+  await loadRivers();
+  expect(alertMeaning(a, NOW, en)).toBe("Patchy black ice this morning");
+  expect(alertMeaning(a, NOW, es)).toBe("En inglés: Patchy black ice this morning");
+  expect(alertMeaning({ ...a, headline: "Special Weather Statement issued December 25 at 4:06AM EST by NWS Greenville-Spartanburg SC" }, NOW, en)).toBeNull();
+  expect(alertMeaning({ ...a, source: "eccc" }, NOW, en)).toBeNull();
 });
