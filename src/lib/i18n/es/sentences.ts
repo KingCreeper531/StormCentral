@@ -13,6 +13,7 @@ export const SENTENCES: Record<string, string> = {
   "heavy snow": "nieve fuerte",
   "{what} now.": "{what} ahora.",
   "{what} at {town} airport, {distance} away, {n} min ago.": "{what} en el aeropuerto de {town}, a {distance}, hace {n} min.",
+  "{what} possible now. Nothing was falling at {town} airport, {distance} away, {n} min ago.": "{what} posible ahora. En el aeropuerto de {town}, a {distance}, no caía nada hace {n} min.",
   "{what} at {station}, {distance} away, {n} min ago.": "{what} en {station}, a {distance}, hace {n} min.",
   "{what} at an airport {distance} away, {n} min ago.": "{what} en un aeropuerto a {distance}, hace {n} min.",
   "{what} now, over by {time}.": "{what} ahora, termina para {time}.",

@@ -40,18 +40,20 @@ export interface Reported {
   /** The name of a Canadian station that is no airport. */
   station?: string;
   km: number;
+  /** The other way around: something falls by the forecast, and nothing there. Then this stands in place of "now". */
+  instead?: true;
   /** All of it as a sentence. It comes with the report, so that nobody loads the words without one. */
   say: (say: { t: Translator; units: UnitPrefs; now: number }) => string;
 }
 
 /** "Light snow at Harrisburg airport, 6 mi away, 18 min ago." */
-const told = (r: Omit<Reported, "say" | "until">): Reported => ({
+const told = (r: Omit<Reported, "say" | "until">, text = "{what} at {town} airport, {distance} away, {n} min ago."): Reported => ({
   ...r,
   until: r.at + REPORT_MS,
   say({ t, units, now }) {
     const v = { what: t(r.what), town: r.town ?? "", station: r.station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(r.km, units.distance)))}\u00a0${units.distance}`, n: Math.max(1, Math.round((now - r.at) / 60_000)) };
     if (r.station) return t("{what} at {station}, {distance} away, {n} min ago.", v);
-    return r.town ? t("{what} at {town} airport, {distance} away, {n} min ago.", v) : t("{what} at an airport {distance} away, {n} min ago.", v);
+    return r.town ? t(text, v) : t("{what} at an airport {distance} away, {n} min ago.", v);
   },
 });
 
@@ -66,6 +68,24 @@ export function stationNear(s: StationNow | null | undefined, now: number, temp:
   const town = /^(.+?)(?: (?:Int'l|International|Regional|Municipal))? Airport$/.exec(name)?.[1] ?? null;
   return told({ what, at, km, town, ...(!town && { station: name }) });
 }
+
+const DRY_MS = 3_600_000;
+/** So near an airport with nothing falling counts against the forecast's rain. */
+const DRY_KM = 30;
+/**
+ * The nearest airport, when nothing falls there nor at any other as near, for a forecast that has something falling: then it
+ * was dry at the place in 54 to 77 of 100 hours, from 30 km on in 35 (research/now-word). So the page says "possible", and
+ * who has nothing. Only of airports whose sensor would tell.
+ */
+export function dryNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon, now: number): NearestReport | null {
+  const { nearest, falling } = reportsNear(airports, place, now);
+  return nearest && !nearest.falls && nearest.km <= DRY_KM && nearest.airport.town && !falling.some((r) => r.km <= DRY_KM) ? nearest : null;
+}
+/** "Light snow possible now. Nothing was falling at Reno airport, 3 mi away, 36 min ago." */
+const notThere = ({ airport: { town, at }, km }: NearestReport, code: number): Reported => {
+  const { until, say } = told({ what: describeCode(code).label, at, town, km }, "{what} possible now. Nothing was falling at {town} airport, {distance} away, {n} min ago.");
+  return { what: describeCode(code).label, at, town, km, until, say, instead: true };
+};
 
 /** The nearer of two reports. */
 export const nearer = (a: Reported | null, b: Reported | null): Reported | null => (a && b ? (b.km < a.km ? b : a) : (a ?? b));
@@ -123,7 +143,10 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
  * `named` (`withNowWord`), which is `f` or has its word for now, with what is reported nearby, if nothing falls by the
  * forecast. The hour we're in, which the chart calls "Now", has a cloud then, not a sun. In a module that only comes with an answer.
  */
-export function withReported(named: Forecast, f: Forecast, now: number, reported: Reported | null | undefined): Forecast {
+export function withReported(named: Forecast, f: Forecast, now: number, reported: Reported | null | undefined, dry?: NearestReport | null): Forecast {
+  const word = named.current.code;
+  // Thunder and freezing rain are never talked away.
+  if (dry && now - dry.airport.at <= DRY_MS && named.current.falls && word != null && word >= 51 && !isStorm(word) && !isIceCode(word)) return { ...named, current: { ...named.current, code: 3, falls: false, reported: notThere(dry, word) } };
   // The word of Environment Canada's own forecast is that station's: it's said whose.
   if (!reported || now > reported.until || (named.current.falls && f.source !== "eccc") || (named === f && fallsNow(f, now))) return named;
   const at = f.hourly.time.findIndex((t) => t * 1000 > now);

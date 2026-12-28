@@ -535,7 +535,9 @@ export function quietHeading(f: Forecast, asked: Say): string | null {
     }
   }
   // A smaller chance beside a report of now says nothing.
-  if (there) first = first && (dangers.length || wet || firstRain(f, now, list, end) || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
+  // Where an airport has nothing of what the forecast says falls now, that stands for "now", but not for ice or thunder to come.
+  if (there && f.current.reported!.instead) first = dangers.length ? first : there;
+  else if (there) first = first && (dangers.length || wet || firstRain(f, now, list, end) || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
   if (first == null) return null;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);

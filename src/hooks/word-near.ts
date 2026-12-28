@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
-import { nearer, nowWord, reportedNear, stationNear, stationWord, withReported } from "@/lib/aviation/word";
+import { dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, withReported } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
 import { fetchStation } from "@/lib/canada-station";
 import type { LatLon } from "@/lib/geo";
@@ -20,6 +20,7 @@ export async function wordNear(qc: QueryClient, place: LatLon, zone: string | un
   ]);
   if (!airports && station === undefined) throw new Error("Nobody answered");
   const now = Date.now();
+  const dry = dryNear(airports, place, now);
   const reported = nearer(reportedNear(airports, place, now, temp), stationNear(station, now, temp));
-  return { word: nowWord(airports, place, now, temp) ?? stationWord(station), onto: (named: Forecast, f: Forecast, at: number) => withReported(named, f, at, reported) };
+  return { word: nowWord(airports, place, now, temp) ?? stationWord(station), onto: (named: Forecast, f: Forecast, at: number) => withReported(named, f, at, reported, dry) };
 }

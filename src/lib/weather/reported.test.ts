@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Forecast } from "../api/forecast-shape";
 import type { AirportNow } from "../aviation/now";
-import { nearer, nowWord, reportedNear, stationNear, stationWord, withReported, type NowWord, type Reported } from "../aviation/word";
+import { dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, withReported, type NowWord, type Reported } from "../aviation/word";
 import { translator } from "../i18n/core";
 import "../i18n/all";
 import { withReading } from "./day-view";
@@ -113,5 +113,24 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     expect(nearer(null, stationNear(station, NOW, 1))?.what).toBe("Light snow");
     expect(stationWord(station)).toEqual({ code: 71, at: station.at });
     expect(stationWord({ ...station, code: 95, km: 25 })).toBeNull();
+  });
+  it("an airport with nothing falling makes the forecast's rain or snow of now a possible one", () => {
+    // Reno, December 28, 2026: "Light snow" on the page 36 minutes after the airport said that it had stopped.
+    const snows = (over: Parameters<typeof dry>[1] = {}) => dry(-1, { now: 71, code: () => 71, chance: () => 60, mm: () => 0.2, quarters: 0.2, ...over });
+    const said = (f: Forecast, airports: AirportNow[], lang: "en" | "es" = "en", now = NOW) => {
+      const p = withReported(withNowWord(f, now, nowWord(airports, PLACE, now, -1)), f, now, reportedNear(airports, PLACE, now, -1), dryNear(airports, PLACE, now));
+      return { text: quietHeading(p, say(lang, now))?.replace(/\s/g, " "), code: p.current.code };
+    };
+    const none = airport("", { minutes: 36, miles: 3, town: "Reno" });
+    expect(said(snows(), [none])).toEqual({ text: expect.stringMatching(/^Light snow possible now\. Nothing was falling at Reno airport, 3 mi away, 36 min ago\./), code: 3 });
+    expect(said(snows(), [none], "es").text).toMatch(/^Nieve ligera posible ahora\. En el aeropuerto de Reno, a 5 km, no caía nada hace 36 min\./);
+    expect(said(snows(), [none]).text).not.toMatch(/snow now/i);
+    // Not when it's old, far or alone in it, nor against thunder and ice, now or to come.
+    for (const others of [[airport("", { minutes: 61, miles: 3 })], [airport("", { miles: 20 })], [none, airport("-SN", { miles: 9 })], [airport("", { miles: 3, town: null })], []]) expect(said(snows(), others).text).toMatch(/^(Light s|S)now now/);
+    expect(said(snows({ now: 95 }), [none]).text).toMatch(/^Thunderstorms now/);
+    expect(said(snows({ now: 66 }), [none]).text).toMatch(/^Freezing rain now/);
+    expect(said(snows({ code: (i) => (i >= 14 ? 66 : 71) }), [none]).text).toMatch(/freezing rain/i);
+    // An hour later it no longer counts.
+    expect(said(snows(), [none], "en", NOW + 25 * 60_000).text).not.toMatch(/possible now/);
   });
 });
