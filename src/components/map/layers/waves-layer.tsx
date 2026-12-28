@@ -7,7 +7,7 @@ import { waveHour, type WaveGrid } from "@/lib/api/open-meteo-marine";
 import { waveRgb } from "@/lib/marine";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
-import { WAVE_ARROW_ICON, WAVE_ARROWS_SRC, waveArrowFeature, waveArrowLayers } from "./marine-style";
+import { WAVE_ARROW_ICON, WAVE_ARROWS_SRC, waveArrowFeature, waveArrowLayers } from "./wave-arrows-style";
 import { waveArrowIcon } from "./wave-arrow-icon";
 
 const SRC = "wave-field";
