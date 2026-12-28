@@ -16,10 +16,12 @@ interface LivingState {
   drawn: Drawn | null;
   /** This device saves data, or its battery is nearly empty. */
   resting: boolean;
+  /** This device couldn't keep up with it while the map moved (lib/map/frame-budget). */
+  slow: boolean;
   /** The place's time zone, for the times. */
   timeZone: PlaceZone;
   /** What of it is in view. `close`: near enough for rivers. `home`: some of the 48 states is. */
   view: { look: LookName; night: number; rivers: readonly Level[]; close: boolean; home: boolean; lights: boolean } | null;
 }
-export const NOT_THERE: LivingState = { drawn: null, resting: false, timeZone: undefined, view: null };
+export const NOT_THERE: LivingState = { drawn: null, resting: false, slow: false, timeZone: undefined, view: null };
 export const useLivingStore = create<LivingState>()(() => NOT_THERE);

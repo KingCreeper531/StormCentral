@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { snowColor } from "@/lib/living/looks";
 import { REACH_MILES } from "@/lib/living/now";
 import { untilIn } from "@/lib/weather/view";
+import { PAUSED } from "../map/living-now";
 import { useLivingStore } from "@/store/living-store";
 
 /** How deep the snow of each step is in the picture (lib/server/living: DEPTHS), in the middle of the step. */
@@ -17,7 +18,8 @@ export function LivingKey() {
   const t = useT();
   const fmt = useFormat();
   const clock = useNow(60_000);
-  const { drawn, view, timeZone } = useLivingStore();
+  const { drawn, slow, view, timeZone } = useLivingStore();
+  if (slow) return <p className="border-t border-line pt-3">{t(PAUSED)}</p>;
   if (!drawn || !view?.home) return null;
   const inches = fmt.units.precip === "in";
   const [least, less, more] = inches ? ["0.4\u00a0in", "4\u00a0in", "20\u00a0in"] : ["1\u00a0cm", "10\u00a0cm", "50\u00a0cm"];

@@ -16,6 +16,7 @@ import { GroundLayers, isPieceKind, LIGHT_LAYER, type PictureKind } from "@/lib/
 import { LOOKS, type LookName } from "@/lib/living/looks";
 import { fresh, LEVELS, PARTS, pictureName, LIVING_URL, STILL_URL, unpackLine, type Part } from "@/lib/living/now";
 import { nightAt } from "@/lib/living/sun";
+import { frameBudget } from "@/lib/map/frame-budget";
 import { GROUNDS, insertionPoints, TERRAIN_SOURCE } from "@/lib/map/style";
 import { PlainUnder } from "@/lib/living/plain-under";
 import { weatherOf, weatherPicture } from "@/lib/living/weather";
@@ -102,6 +103,10 @@ function Living({ timeZone, ...props }: Props & { timeZone: PlaceZone }) {
     };
   }, []);
   useEffect(() => useLivingStore.setState({ timeZone }), [timeZone]);
+  // A map that jerks gives this up before anything that tells of weather. It goes on listening, so that it may come back.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => (map ? frameBudget(map).join("living-map", (level) => setSlow(level === "least")) : undefined), [map]);
+  useEffect(() => useLivingStore.setState(slow ? { slow, drawn: null, view: null } : { slow }), [slow]);
   const [begun, setBegun] = useState(false);
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -113,7 +118,7 @@ function Living({ timeZone, ...props }: Props & { timeZone: PlaceZone }) {
       map.off("idle", begin);
     };
   }, [map]);
-  return map && begun && saves === false ? <Ground map={map} underLand={insertionPoints(baseLayers).hillshade} {...props} /> : null;
+  return map && begun && saves === false && !slow ? <Ground map={map} underLand={insertionPoints(baseLayers).hillshade} {...props} /> : null;
 }
 
 function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: MlMap; underLand: string | undefined }) {

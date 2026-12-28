@@ -26,8 +26,10 @@ export const MAP: Record<string, string> = {
   Streets: "Calles",
   Terrain: "Relieve",
   "Living map": "Mapa vivo",
-  "Snow (NOAA's latest analysis), high rivers and, on the dark map, night with city lights of 2016.":
-    "Nieve (el último análisis de la NOAA), ríos crecidos y, en el mapa oscuro, la noche con las luces de las ciudades de 2016.",
+  "Snow (NOAA's latest analysis), high rivers and, on the dark map, night with city lights of 2016. Needs a fast device.":
+    "Nieve (el último análisis de la NOAA), ríos crecidos y, en el mapa oscuro, la noche con las luces de las ciudades de 2016. Necesita un dispositivo rápido.",
+  "The living map is paused: this device couldn't draw it fast enough.":
+    "El mapa vivo está en pausa: este dispositivo no podía dibujarlo lo bastante rápido.",
   "For the lower 48 states. Key and credits on the map says what it shows and what it can't.":
     "Para los 48 estados contiguos. Clave y créditos, en el mapa, dice lo que muestra y lo que no puede mostrar.",
   "High rivers: measured at {time} or later": "Ríos crecidos: medidos {time} o después",
