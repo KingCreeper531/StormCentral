@@ -143,8 +143,13 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_place, line == null ? "" : line);
         views.setTextColor(R.id.widget_place, alertEvent != null ? p.alert : p.ink2);
         show(views, R.id.widget_place, line != null && !small);
-        // Tall enough (about three cells) for a highlight under the place.
+        // Tall enough (about three cells) for a highlight under the place, or for how old the warnings are.
         note(views, snapshot, p, heightDp >= 150, nowMs);
+        String doubt = alertEvent != null ? null : WeatherWidgetProvider.doubtLine(context, snapshot, nowMs);
+        if (doubt != null && heightDp >= 150) {
+            views.setTextViewText(R.id.widget_note, doubt);
+            show(views, R.id.widget_note, true);
+        }
         return views;
     }
 
@@ -187,8 +192,9 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
         views.setTextColor(R.id.widget_temp, p.ink);
 
         String alert = WeatherWidgetProvider.alertLine(context, snapshot.optJSONObject("alert"), nowMs);
+        views.setTextColor(R.id.widget_alert, alert != null ? p.alert : p.ink2);
+        if (alert == null) alert = WeatherWidgetProvider.doubtLine(context, snapshot, nowMs);
         views.setTextViewText(R.id.widget_alert, alert == null ? "" : alert);
-        views.setTextColor(R.id.widget_alert, p.alert);
         // Short widgets keep the forecast row and drop the warning line.
         show(views, R.id.widget_alert, alert != null && (heightDp == 0 || heightDp >= 130));
         // The highlight needs another row: tall widgets, and taller still alongside a warning.
@@ -323,8 +329,9 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
         show(views, R.id.widget_hilo, detail != null && !shortWidget);
 
         String alert = WeatherWidgetProvider.alertLine(context, snapshot.optJSONObject("alert"), nowMs);
+        views.setTextColor(R.id.widget_alert, alert != null ? p.alert : p.ink2);
+        if (alert == null) alert = WeatherWidgetProvider.doubtLine(context, snapshot, nowMs);
         views.setTextViewText(R.id.widget_alert, alert == null ? "" : alert);
-        views.setTextColor(R.id.widget_alert, p.alert);
         show(views, R.id.widget_alert, alert != null && !tiny);
         note(views, snapshot, p, heightDp >= (alert != null ? 190 : 150), nowMs);
         return views;
@@ -408,6 +415,8 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
         } else {
             views.setTextViewText(R.id.widget_condition, condition == null ? "" : condition);
             views.setTextColor(R.id.widget_condition, ink);
+            String doubt = WeatherWidgetProvider.doubtLine(context, snapshot, nowMs);
+            if (doubt != null) hilo = doubt;
             views.setTextViewText(R.id.widget_hilo, hilo == null ? "" : hilo);
             views.setTextColor(R.id.widget_hilo, ink3);
         }

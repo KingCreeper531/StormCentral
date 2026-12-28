@@ -59,6 +59,18 @@ public class WarningRulesTest {
         return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/" + name).toPath()), StandardCharsets.UTF_8));
     }
 
+    /** The page's briefing answers to the same list: src/lib/alerting/no-dry.test.ts. */
+    @Test
+    public void promisesNoDryDayUnderAWarningOfRainOrSnow() throws Exception {
+        JSONObject file = checks("no-dry-checks.json");
+        JSONArray alerts = file.getJSONArray("alerts");
+        for (int i = 0; i < alerts.length(); i++) {
+            JSONObject a = alerts.getJSONObject(i);
+            JSONObject props = new JSONObject().put("event", a.getString("event")).put("onset", a.get("onset")).put("ends", file.getString("ends"));
+            assertEquals(a.toString(), a.getBoolean("noDry"), WarningRules.noDry(props, IsoTime.parse(a.optString("now", file.getString("now"))), a.optLong("offset", -18_000) * 1000));
+        }
+    }
+
     @Test
     public void readsFromTheWordsWhetherItsAnEmergency() throws Exception {
         JSONArray texts = checks("emergency-checks.json").getJSONArray("texts");
@@ -450,6 +462,9 @@ public class WarningRulesTest {
             tornado.remove("onset");
             assertEquals("Until midnight Wednesday CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             assertEquals("Hasta la medianoche del miércoles CST. Refúgiate ahora.", WarningText.body(tornado, none, now, norman, true, true));
+            // "Hasta el mar" is as far as the sea.
+            tornado.put("ends", "2026-12-29T18:00:00-06:00");
+            assertEquals("Hasta el martes a las 18:00 CST. " + "Refúgiate ahora.", WarningText.body(tornado, none, IsoTime.parse("2026-12-28T12:00:00-06:00"), norman, true, true));
             tornado.put("ends", "2026-12-23T00:00:00-06:00");
             assertEquals("Until midnight tonight CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             // Where the place's clock isn't known: by the phone's.

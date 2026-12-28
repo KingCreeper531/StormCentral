@@ -1,0 +1,84 @@
+import { alertCategory } from "../alerts";
+import { HttpError } from "../api/http-error";
+import type { WeatherAlert } from "../api/types";
+import { distanceToGeometryKm, type LatLon } from "../geo";
+import { seaNear } from "../sea-near";
+import { cached } from "./cache";
+import { trueNow } from "./true-time";
+import type { Feed } from "./types";
+import { badParams, parseLatLon } from "./upstream";
+
+/**
+ * A small craft advisory or a gale warning is out for a zone at sea or on a Great Lake: a harbor town's own list never
+ * has it (Monterey, Sausalito and Half Moon Bay on December 28, 2026), and whoever fishes there wasn't told. So for a
+ * place on land near such water, what is out for the nearest of those zones with anything out, and worse behind it.
+ */
+export interface WaterAlertsResponse {
+  /** Without their outlines; empty too where there's no such water. On the water itself they're in the place's own list as well. */
+  alerts: WeatherAlert[];
+  /** Which of them (ids) are out for a zone behind the nearest. */
+  farther: string[];
+}
+
+/** Five miles. */
+const NEAR_KM = 8;
+/** The outlines are simplified by up to a kilometer: this much farther than the nearest is the same zone. */
+const SAME_KM = 0.5;
+/** Older than this the list says nothing of now. */
+const OLD_MS = 10 * 60_000;
+
+/**
+ * At sea: a kind of the sea's own, fog or smoke there, or a tropical storm's, which has one name for sea and land. That
+ * one may be for the land next door as well, whose people are told to leave the water too; the place's own is said once.
+ * A statement or low water says nothing of being out there; a thunderstorm at sea is a storm's own outline.
+ */
+const AT_SEA = ({ event, atSea }: WeatherAlert) => !!atSea || event === "Special Marine Warning" || /^(Tropical Storm|Hurricane|Typhoon) (Warning|Watch)$/.test(event) || (alertCategory(event) === "marine" && !/Statement$|^Low Water/.test(event));
+/** How bad a warning at sea is; 0 for what is less than one. */
+const badness = ({ event }: WeatherAlert) => (!/Warning$/.test(event) ? 0 : /^(Hurricane|Typhoon)/.test(event) ? 3 : /^(Tropical )?Storm/.test(event) ? 2 : 1);
+
+/** Whether any corner is near enough at all, before the sums: most of the country's outlines are far away. */
+function maybeNear({ geometry }: WeatherAlert, p: LatLon): boolean {
+  const [dy, dx] = [NEAR_KM / 110, NEAR_KM / (110 * Math.cos((p.lat * Math.PI) / 180))];
+  let [w, e, s, n] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const poly of !geometry ? [] : geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates)
+    for (const [lon, lat] of (poly[0] ?? []) as [number, number][]) [w, e, s, n] = [Math.min(w, lon), Math.max(e, lon), Math.min(s, lat), Math.max(n, lat)];
+  return p.lon > w - dx && p.lon < e + dx && p.lat > s - dy && p.lat < n + dy;
+}
+
+/** Of the nearest zone with anything out, and of one farther out within the five miles a warning that is worse: a boat crosses into it. */
+export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon): WaterAlertsResponse {
+  // Beside a county line inland a tropical storm's would be near as well.
+  if (!seaNear(p)) return { alerts: [], farther: [] };
+  const near = all.flatMap((a) => {
+    if (!AT_SEA(a) || !a.geometry || !maybeNear(a, p)) return [];
+    const km = distanceToGeometryKm(a.geometry, p);
+    return km <= NEAR_KM ? [{ a, km }] : [];
+  });
+  const [storms, zones] = [near.filter(({ a }) => a.event === "Special Marine Warning"), near.filter(({ a }) => a.event !== "Special Marine Warning")];
+  const nearest = Math.min(...zones.map(({ km }) => km)) + SAME_KM;
+  const here = zones.filter(({ km }) => km <= nearest);
+  const worst = Math.max(0, ...here.map(({ a }) => badness(a)));
+  const out = zones.filter(({ a, km }) => km > nearest && badness(a) > worst);
+  const gravest = Math.max(...out.map(({ a }) => badness(a)));
+  const farther = out.filter(({ a }) => badness(a) === gravest).map(({ a }) => a);
+  return {
+    alerts: [...storms.map(({ a }) => a), ...farther, ...here.map(({ a }) => a).sort((a, b) => badness(b) - badness(a))].map((a) => ({ ...a, geometry: null })),
+    farther: farther.map((a) => a.id),
+  };
+}
+
+/** `lat` & `lon`. On our server from the country's map, which it has for everybody; on a phone by one small question to the weather service's map. An error when nobody can say. */
+export const waterAlertsFeed: Feed<WaterAlertsResponse> = {
+  path: "/api/water-alerts",
+  maxAge: 120,
+  async load(sp) {
+    const p = parseLatLon(sp);
+    if (!p) throw badParams("lat/lon required");
+    const hazards = await import("./hazards");
+    if (typeof window !== "undefined") return cached(`water-alerts:${p.lat},${p.lon}`, 120_000, async () => waterAlertsNear(await hazards.wwaNear(p, NEAR_KM), p));
+    const { alerts, missing, asOf } = await hazards.loadNws();
+    // Not while many of its outlines are still coming in, as just after our server's start: that isn't "none".
+    if (!missing || missing.length > alerts.length / 20 || (asOf && trueNow() - asOf > OLD_MS)) throw new HttpError("The map of warnings can't be had at the moment", 503);
+    return waterAlertsNear(alerts, p);
+  },
+};

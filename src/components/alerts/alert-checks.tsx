@@ -4,17 +4,20 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
-import { waterTempsQuery } from "@/hooks/later-queries";
+import { waterAlertsUrl, waterTempsQuery } from "@/hooks/later-queries";
 import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/measured-from";
-import { newest } from "@/lib/warnings-age";
+import { knownAt, newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
+import type { WaterAlertsResponse } from "@/lib/feeds/water-alerts";
 import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
 import { fetchNowcast } from "@/lib/api/open-meteo-more";
 import type { AlertsResponse } from "@/lib/api/types";
-import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
+import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO, type WidgetSnapshot } from "@/lib/alerting/engine";
 import { waterHere } from "@/lib/water-here";
 import { placeAlerts } from "@/lib/alerting/canada-check";
+import { saysAll } from "@/lib/alerting/known-list";
+import { warnedByCanada } from "@/lib/canada";
 import { canadaLangOf } from "@/lib/canada-details";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
@@ -117,7 +120,17 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
   const note = widgetNote(f, climate, notes, unit, now, translator(lang));
   const widget = widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, f, local, now, note, lang);
-  return forPhoneClock(widget, now, ownTime(now));
+  return { ...forPhoneClock(widget, now, ownTime(now)), warnings: widgetWarnings(qc, loc, f?.timezone ?? null) };
+}
+
+/** Whether the widget's silence about warnings means none, and since when: undefined while nobody has answered yet. */
+function widgetWarnings(qc: QueryClient, loc: AppLocation, zone: string | null): WidgetSnapshot["warnings"] {
+  const own = qc.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+  const unsure = { at: null, unsure: true } as const;
+  if (!own?.data) return own?.error ? unsure : undefined;
+  // Canada's are put there by the background check: this page's list isn't on the widget.
+  if (own.data.covered === false) return warnedByCanada(loc, zone) ? undefined : null;
+  return saysAll(own.data) ? { at: new Date(knownAt(own)).toISOString() } : unsure;
 }
 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
@@ -155,6 +168,7 @@ export const pageIO: EngineIO = {
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
   fetchWarned: askWarned,
+  fetchAtSea: async (lat, lon) => (await getJson<WaterAlertsResponse>(waterAlertsUrl({ lat, lon }), { timeoutMs: 25_000 })).alerts,
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
@@ -411,6 +425,7 @@ export function AlertChecks() {
       // Checks Android already runs natively are skipped here.
       const byNative = new Set(nativeKey ? (nativeKey.split(",") as NativeFeature[]) : []);
       const mine = (f: NativeFeature) => !byNative.has(f);
+      const country = () => qc.getQueryData<AlertsResponse>(qk.nationalAlerts)?.alerts ?? [];
       const warnings = oneAtATime(async () => {
         const c = cfgRef.current;
         if (c && !stopped && active() && mine("warnings")) await run((io) => checkWarnings(c, io));
@@ -429,7 +444,7 @@ export function AlertChecks() {
         };
         if (!Object.values(want).some(Boolean)) return;
         await run(async (io) => {
-          const x = extrasIO(io);
+          const x = { ...extrasIO(io), country };
           if (want.lightning) await checkLightning(c, x).catch(() => {});
           if (want.spotter) await checkSpotterReports(c, x).catch(() => {});
           if (want.briefing) await checkBriefing(c, x).catch(() => {});
@@ -440,7 +455,7 @@ export function AlertChecks() {
       });
       const rules = oneAtATime(async () => {
         const c = cfgRef.current;
-        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, { ...io, fetchWater: (place) => waterFor(qc, place) }));
+        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, { ...io, country, fetchWater: (place) => waterFor(qc, place) }));
       });
       rounds.current = { run: { warnings, extras, rules }, by: cfgRef.current && roundKeys(cfgRef.current) };
       warnings();

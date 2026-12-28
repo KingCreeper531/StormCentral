@@ -34,6 +34,8 @@
     <string name="widget_at">%1$s</string>
     <string name="widget_at_one">%1$s</string>
     <string name="widget_day_at">%1$s %2$s</string>
+    <string name="widget_warnings_checked">Warnings last checked %1$s</string>
+    <string name="widget_warnings_unknown">Can\'t check warnings</string>
     <string name="widget_updated">Updated %1$s</string>
     <!-- A time on another day than today, e.g. "Thu 6:00 AM". -->
     <string name="widget_day_time">%1$s %2$s</string>

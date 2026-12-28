@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { monotonePath, segments, type Pt } from "@/lib/charts";
 import { niceTicks, roundedBar } from "@/lib/chart-ticks";
 import { useMeasure } from "@/hooks/use-measure";
@@ -26,6 +26,8 @@ export interface SeriesDef {
   axisFormat?: (v: number) => string;
   /** Bars only: per-value fill (e.g. the AQI category colour). Defaults to `color`. */
   colorFor?: (v: number) => string;
+  /** Bars only: those that are gray and hatched, whatever their value: it's not to be read as good. */
+  hatched?: readonly boolean[];
 }
 
 export interface Threshold {
@@ -58,6 +60,18 @@ interface Props {
   className?: string;
   /** Each value is the total of this long BEFORE its time: its bar covers that stretch of the axis, which starts "Now". */
   slotMs?: number;
+  /** One more line in the readout of a time, by its index. */
+  noteAt?: (i: number) => string | null | undefined;
+}
+
+/** Gray, with stripes that show without any color. */
+export function Hatch({ id }: { id: string }) {
+  return (
+    <pattern id={id} width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width={5} height={5} fill="var(--color-surface-3)" />
+      <rect width={2} height={5} fill="var(--color-ink-3)" />
+    </pattern>
+  );
 }
 
 const PAD = { top: 10, right: 10, bottom: 22, left: 38 };
@@ -155,7 +169,10 @@ export function TimeSeriesChart({
   ariaLabel,
   className,
   slotMs = 0,
+  noteAt,
 }: Props) {
+  const hatch = useId();
+  const note = (i: number) => noteAt?.(i);
   const t = useT();
   const [ref, { width }] = useMeasure<HTMLDivElement>();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -300,6 +317,11 @@ export function TimeSeriesChart({
       <div ref={ref} className="relative w-full min-w-0 overflow-visible" style={{ height }}>
         {width > 0 && (
           <svg width={width} height={height} role="img" aria-label={ariaLabel} className="absolute inset-0 overflow-visible">
+            {series.some((s) => s.hatched) && (
+              <defs>
+                <Hatch id={hatch} />
+              </defs>
+            )}
             {bands.map((b, i) => {
               const x0 = Math.max(pad.left, geo.sx(b.from));
               const x1 = Math.min(width - pad.right, geo.sx(b.to));
@@ -335,7 +357,7 @@ export function TimeSeriesChart({
                         <path
                           key={i}
                           d={roundedBar(geo.sx(times[i]!) - w / 2, y, w, base - y)}
-                          fill={s.colorFor?.(v) ?? s.color}
+                          fill={s.hatched?.[i] ? `url(#${hatch})` : (s.colorFor?.(v) ?? s.color)}
                           opacity={hover == null || hover === i ? 1 : 0.55}
                         />
                       );
@@ -467,13 +489,14 @@ export function TimeSeriesChart({
               return (
                 <p key={s.key} className="flex items-center justify-between gap-3 leading-5">
                   <span className="flex min-w-0 items-center gap-1.5 text-ink-2">
-                    <span className="h-0.5 w-2.5 shrink-0 rounded-[1px]" style={{ background: v != null && s.colorFor ? s.colorFor(v) : s.color }} aria-hidden />
+                    <span className="h-0.5 w-2.5 shrink-0 rounded-[1px]" style={{ background: s.hatched?.[hover] ? "var(--color-ink-3)" : v != null && s.colorFor ? s.colorFor(v) : s.color }} aria-hidden />
                     <span className="truncate">{s.label}</span>
                   </span>
                   <span className="shrink-0 font-medium whitespace-nowrap text-ink tabular">{v == null ? "—" : lo != null ? `${show(lo)} – ${show(v)}` : show(v)}</span>
                 </p>
               );
             })}
+            {note(hover) && <p className="mt-1 max-w-48 text-ink">{note(hover)}</p>}
           </div>
         )}
       </div>

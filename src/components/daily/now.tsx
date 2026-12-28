@@ -21,7 +21,7 @@ import { PAD, wordFits } from "../opening/parts";
 import { LiveHere } from "../shell/live-here";
 import { NeedsPlacePart } from "../shell/needs-place-part";
 import { useExampleTitle } from "../shell/place-header";
-import { Doubt } from "./doubt";
+import { Doubt, LATER } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
@@ -36,7 +36,8 @@ interface Props {
 
 /** The time, language and units a sentence is made with. */
 export function useSay(now: number): Say {
-  return { t: useT(), units: useFormat().units, now, noDry: useContext(Doubt) != null };
+  const doubt = useContext(Doubt);
+  return { t: useT(), units: useFormat().units, now, noDry: doubt != null && doubt !== LATER, noAhead: doubt != null };
 }
 
 /** No signal (a lake, a basement), or a forecast that can't be reached: what's shown is the one saved on this device, and when. */

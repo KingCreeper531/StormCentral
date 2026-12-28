@@ -10,7 +10,7 @@ import { useRivers } from "@/lib/flood-part";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { FRESH_MS, dueLine, isAnswered, lastChecked, isRecent, isWarned, lostDueLine, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
+import { FRESH_MS, dueLine, isAnswered, isRecent, isWarned, lostDueLine, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
 import { onlyRainAt } from "@/lib/only-rain";
 import { ownTracks } from "@/lib/own-tracks";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
@@ -56,10 +56,8 @@ export interface OpeningModel {
   asking: boolean;
   /** Nobody can say whether a warning is on: they can't be had, the list is old or lacks some, or one in it can't be read. The page says so, and promises no dry weather beside it (`doubt` in components/daily/stage). */
   unanswered: boolean;
-  /** Why that is, or that a warning is right beside the place, in a few words without a dot; null when all is known. */
-  doubt: string | null;
-  /** "Last checked 7:21 PM, 14 min ago.", of the list of whoever warns there; null when none came yet. */
-  checked: string | null;
+  /** When the list of whoever warns there was last known to be right, epoch ms; 0 when none came yet. */
+  checkedAt: number;
   /** The page's surface under the opening: "sky" only on a day that is known to be quiet. */
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
@@ -315,16 +313,14 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     retryTracks();
   }, [refetchLocal, inCanada, refetchCanada, retryTracks]);
 
-  const whole = isAnswered(opening) && canada !== "loading" && canada !== "unknown";
-  const beside = opening.notice?.about === "beside";
-  const asking = opening.kind === "checking" || (opening.kind === "uncovered" && canada === "loading");
+  const asking = opening.kind === "checking" || canada === "loading";
+  const unanswered = !asking && !(isAnswered(opening) && canada !== "unknown");
   return {
     opening,
-    known: whole && !beside,
+    known: !asking && !unanswered && opening.notice?.about !== "beside",
     asking,
-    unanswered: !asking && !whole,
-    doubt: whole && !beside ? null : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now")),
-    checked: lastChecked(inCanada ? (canadaList.data ? theirAt : 0) : local.data ? checkedAt : 0, say),
+    unanswered,
+    checkedAt: inCanada ? theirAt : checkedAt,
     tone: opening.calm ? "sky" : "frame",
     tracks,
     unshown,
