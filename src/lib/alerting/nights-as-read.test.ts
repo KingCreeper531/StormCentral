@@ -69,7 +69,8 @@ async function phoneOf({ place, zone, from, to, bulletins: sent }: Night): Promi
     kvSet: (k: string, v: string) => void kv.set(k, v),
     fetchAlerts: async () => {
       const newest = new Map(bulletins.filter((b) => Date.parse(b.sent) <= now).map((b) => [eventIn(b.vtec), b]));
-      const on = [...newest.values()].filter((b) => !b.over && Date.parse(b.expires!) > now && !(b.ends && Date.parse(b.ends) <= now));
+      // As its list does it: one with an end is on it to that end, any other until its bulletin runs out (noteRuns in told-more.ts).
+      const on = [...newest.values()].filter((b) => !b.over && Date.parse(b.ends ?? b.expires!) > now);
       return normalizeAlerts(on.map(asListed), now);
     },
     notify: async (n: AppNotification) => {
