@@ -1,128 +1,64 @@
-# Readers' findings: read:canada-feed
+# Readers' findings: canada-feed
 
 Verdict: NOT YET
 
-## 1. (must) The files' outlines are far too rough: whole cities are warned for a region next door, or for a lake
+## 1. (must) With CANADA_FEED=on: when a file adds regions to a running warning, the app tells people already under it that it's no longer listed for their place (point 5, half cured)
 
-canada-early.ts puts a file's own outline into the list, and alertsAt() decides by it who is warned. The files' outlines are simplified, the list's are exact.
+Tried in the branch's own page (development server, a phone-size browser) with today's real Nova Scotia rainfall warning, event 1643142641071270651202612270506. The live list of Dec 28 has 9 counties marked 'continued' and 9 marked 'issued'. I rebuilt the moment in between: the list with the 9 old counties, and a file with all 18. Halifax was open: 'Rainfall Warning. Yellow, until Tue 4:00 PM'. At the next answer the open sheet said 'Rainfall Warning. Environment and Climate Change Canada. This one is no longer listed for this place.' and the end time was gone. The warning was still in force; the page behind the sheet still showed it. Cause: src/lib/feeds/hazards.ts (line 414) makes the map id from the event number and adds a suffix when two entries of one event differ, for example in published time. So eccc-NS-RFW-175xfa3 became eccc-NS-RFW-175xfa3-1uhystk plus ...-1g2arv, and went back to eccc-NS-RFW-175xfa3 once the list caught up. Broadcast's following() also answered 'lost' for a warning picked on air. The same id change came out for two more events of the same day (New Brunswick rainfall 7+7 regions, Quebec statement 4+4), so it's an ordinary case. The 'before' lists were rebuilt from the 'continued' entries, not recorded at that moment.
 
-I compared today's 60 files (Dec 28, 2026) with the live list from 11:31 UTC, 197 regions. Montréal Island: 630 km2 in the list, 458 km2 more in the file. Gatineau: 383 km2, 373 more. Vaudreuil: 472 km2, 487 more.
+**What to change:** Give the list's own entry the plain id always and put a suffix only on the early one. Or let warnings of one event count as one across a file and the list. Then test it with the 9+9 regions above: the id of a warning somebody has open must not change when a file comes, nor when the list catches up.
 
-Real case run through the branch's code: input is the real Gatineau file, place is downtown Ottawa (45.411, -75.698). Output: 'Special Weather Statement | Gatineau' for Ottawa. Once the list has the same message, Ottawa gets nothing. Fermont in Quebec gets Labrador City's statement, though the list has nothing there.
+## 2. (must) With CANADA_FEED=on: thunderstorm and tornado files are taken for a whole region, though the project's own notes say the list has them with another number and outline
 
-Of 1,492 towns in a listed region, 180 also lie in a file's outline of another region (Ottawa, Québec, Trois-Rivières, Longueuil, Terrebonne, Vaudreuil-Dorion). Four towns that no listed region holds would be warned: Fermont, Thurso, Papineauville, Montebello. If both regions have a warning, people get two notifications, one of them not theirs.
+The topic and fileOf() in src/lib/server/canada-feed.ts let the folders LAND and WATR through, and the files are read like a rainfall warning: the table's outline for the whole region, under the id <event>_fea1-<n>. ARCHITECTURE.md line 529 says storm warnings in the list 'have another kind of number and an outline of their own' (seen once, southern Ontario, Dec 24, 2026). Tried with a made-up red thunderstorm file for North Bay - Powassan - Mattawa (CLC 049820), and a list entry with another id and a 20 km outline at the region's western end. Somebody 75 km from the storm gets 'Severe Thunderstorm Warning, red' from the file, and still has it at 29 minutes although the list's outline doesn't hold them. Somebody in the storm is told twice and has two warnings at once. Unproven: I haven't seen a real storm file next to its list entry, so whether the numbers and outlines really differ like this rests on line 529 and on Canada's documentation, which puts all tornado and severe thunderstorm warnings on land into LAND. The branch's own words 'nobody next door is warned, and nobody is told twice' (canada-early.ts) aren't shown to be true for these.
 
-Water zones are worse. The files also carry squall and high water warnings for lakes and coasts. The outline of 'Western Lake Ontario' covers Toronto, Oakville, Burlington, Oshawa and St. Catharines. Over 14 water zones it's 238 Canadian towns. I played the real Ontario and Atlantic files of Dec 24 and 25 through checkWarnings with an empty list: a phone in Toronto gets 'Squall warning: Toronto' at 10:57 and again at 12:51 UTC, each time gone after about half an hour. Whether the list ever has water zones I couldn't find out (today it has none). If it does, Toronto is told once for nothing, not twice.
+**What to change:** Leave LAND and WATR out (in the topic and in fileOf) until a real storm file has been compared with the list's entry of the same storm. Correct the comment in canada-early.ts and ARCHITECTURE.md line 530, which says there are no such warnings in winter while line 529 has one from Dec 24.
 
-**What to change:** Never decide by a file's outline. Take the region's exact outline by its CLC number (it's in every file). The server can keep the outlines from the lists it has loaded, or ship Canada's own: dd.weather.gc.ca/today/meteocode/geodata/version_6.15.0 has land and water packages (I saw them listed, I didn't open them). A region without a known exact outline brings nothing early. Leave out water zones (CLC numbers starting with 00) until a saved list shows that it has them. Tests: downtown Ottawa with a Gatineau file, Toronto with a Western Lake Ontario file, both must stay quiet.
+## 3. (small) In French the early warning has another name than the list gives it minutes later
 
-## 2. (must) A higher color from a file can take the existing warning away at the region's edge
+The real orange rainfall file for Saint John, read in French: 'Avertissement orange - pluie : Saint John'. The live list says 'avertissement de pluie'. In canada-cap.ts alert_name_fr is the file's Alert_Name as it stands; only the English one is turned into the list's form ('Rainfall Warning'). So the name changes when the list takes over. Nothing in it is untrue.
 
-When a file raises the color, join() replaces the list's whole entry, its outline too (raised.set(known, { ...feature, ... })). A place inside the list's outline but outside the file's then has nothing at all.
+**What to change:** Turn the French name into the list's form too, or take it from a small table by alert code.
 
-Run with the real Kings County rainfall warning (Nova Scotia): list entry yellow, file set to orange, place 45.1343, -65.0350. Before the file: 'Rainfall Warning | Kings County | Yellow'. After it: nothing, until the list has the orange one.
+## 4. (small) Regions in two provinces: French words of an early warning are refused (from reading the code, not run)
 
-That part is 4% of Kings County's area, 4% of Montmagny, 3% of Côte-de-Beaupré and 2% of Richmond County. Much of it looks like water or shore: none of the 1,492 towns I checked loses its warning. But it breaks the rule that a file never hides one, and only today's 197 regions were measured.
+The table writes the province of Lloydminster (fea1-1851, fea1-1852), Watson Lake (fea1-2402), Cassiar Mountains (fea1-2417) and Teslin (fea1-2419) with a comma: 'AB,SK' or 'BC,YT'. The live list writes 'BC/YT'. So the early map id would be eccc-BC,YT-... and later eccc-BC/YT-..., and the id check of /api/canada-french (/^eccc-[\w/-]{1,60}$/) doesn't allow a comma: no French until the list has the warning, and the id changes then.
 
-**What to change:** When raising, keep the list's outline: add geometry: known.geometry to the raised entry. Add a test with a place that only the list's outline holds.
+**What to change:** Write the slash in scripts/canada-regions.mjs or when the table is read, and compare one of these regions with the list in a test.
 
-## 3. (should) A cancelled warning comes to life when its older file is read after the cancellation
+## 5. (small) A region that a newer file simply leaves out keeps its early warning for up to 30 minutes
 
-add() forgets the region when a file says it's over (held.delete) and doesn't note when. If the older 'active' file is read afterwards, nothing says that it's old.
+Orange rainfall file with 5 regions at 14:51, then a newer file of the same event at 14:54 that names only two others and says nothing about Saint John, while the list has nothing yet: Saint John stays 'Rainfall Warning, orange' at 29 minutes and is gone at 30. When the file says 'ended' or 'transitioned_out' for the region, it's gone at once. Unproven: whether Canada ever drops a region without saying so; the real files I looked at name it as ended.
 
-Run with the real Québec wind warning: 'over' (sent at +2 min) read first, 'active' (sent at +0) read second. Shown at +4 min and still at +29 min, gone at +31 min. It goes sooner if the list has the entry as ended.
-
-It can happen because four files load at once and a failed load is tried again 3 s later: right after a reconnect, when up to ten minutes of messages come together, or when the first load fails. On Dec 24 the watch for Western Lake Ontario was taken back 101 s after it was sent, so two such files can wait together. I haven't seen the wrong order happen for real.
-
-**What to change:** On 'over', keep the event, region and time for half an hour instead of deleting, and skip any file older than that. Test: over first, active second, nothing shown.
-
-## 4. (should) After a restart of the server people are told of the same warning a second time
-
-If the region's number isn't known yet, the warning goes out under a made-up id ('..._clc032813'), and only the memory of the running server keeps the list's entry under it ('given' in canada-early.ts). A restart loses that.
-
-Run with the real Québec file and list entry through newsFor: told by the file as '..._clc032813'. When the list has it: not told again, good. After a restart (new earlyOnes): told again as '..._fea1-976'.
-
-The numbers are only known for regions that were on the list since the last start, so it hits regions with a new warning. The server restarts with every update: main got three on Dec 28 alone, and warnings last a day or more.
-
-**What to change:** Give out only the list's real number. Canada publishes it: its zone collection has CLC 031100 = fea1-905 for Gatineau, the same as in the list. Smaller regions (032813, Québec) aren't in that collection; their numbers may be in the package above, not checked. Otherwise save 'numbers' and 'given' beside canada-early.jsonl and read them at the start. Without a known number, bring nothing early.
-
-## 5. (should) On the map such a warning gets a new id with every update
-
-hazards.ts takes the number from ids with '_fea'. For '_clc' ids it falls back to a sum of the words and the time.
-
-Run with the real Québec warning: eccc-QC-WDW-18oq3g8 from the file, -w452pd when the list has it, -1n6fzqx at the next update. Without files it's -1cjwm0o both times.
-
-In Broadcast a picked warning is looked up by its id (following() in lib/broadcast/lead.ts), and Canada's have no list of earlier ids. So the pick is lost without a word and another warning can take its place on air. ARCHITECTURE.md promises the opposite. It lasts until the server restarts, up to seven days.
-
-**What to change:** Solved by giving out only real numbers. Otherwise let hazards.ts take the event's number from both kinds: /^(.+)_(?:fea|clc)/.
-
-## 6. (small) If the feed lets us in and drops us right away, we knock 17,000 times a day
-
-The waiting time goes back to 5 s as soon as the connection is up, not after it has held for a while. Run with a stand-in that takes the connection and closes it 0.1 s later: 16,942 connections in a day and as many lines in the log. Canada could block our address for that, and the list comes from the same address (that they would is a guess).
-
-**What to change:** Go back to 5 s only after the connection has held for some minutes. Until then keep doubling up to five minutes, and don't write the line each time.
-
-## 7. (small) The size limit comes only after the whole file is in memory, and a damaged file can hold the server up
-
-load() reads everything (res.text()), and only readCap looks at the 4 MB limit. Four files of 50 MB at once: memory went from 50 to 651 MB.
-
-The reader also gets slow with many unclosed tags: 480 KB of '<info>' stopped everything for 5.2 s, and 4 MB would by that rate be about six minutes in which nobody gets an answer. The largest real file was 351 KB and took 48 ms.
-
-All this can only come from Canada's own server, so it's unlikely. The load also follows a redirect to any other address, if their server sends one.
-
-**What to change:** Stop reading at about 2 MB (Content-Length first, then count while reading), set redirect: 'error', and refuse a file with more than some hundred <info> or thousand <area> tags before reading it.
-
-## 8. (small) Every early warning has a stray '###' in the middle of its text
-
-348 of the 349 files I loaded have a line '###' in the description. The list's text doesn't, and it orders the last paragraphs differently. For 214 of 238 region entries, file and list text differed. Example: the coastal flooding warning of BC's inner South Coast. People see it until the list takes over.
-
-**What to change:** Drop lines that are only '###'.
-
-## 9. (small) A file with a time in the future can't be taken back
-
-Run: a file whose 'sent' is 5 hours ahead stays for 5.4 hours and more (as long as its end isn't reached), and a file 10 minutes later that says it's over is ignored as older. All 349 real files had a time with its zone, so this is unproven in real life.
-
-**What to change:** Bring nothing from a file whose time is more than a few minutes ahead of ours.
+**What to change:** When a newer file of the same event no longer names a held region, drop the held one, if real files show that this happens. Otherwise leave it: half an hour is the limit.
 
 ## Checked
 
-I read all of commit 89c07ac58 against its parent. I loaded 349 of Canada's real files (today's 60, Ontario's of Dec 24, the Atlantic office's of Dec 25) and the live list, and ran them through the branch's own code. The branch's own tests pass (154).
+Branch canada-warnings-sooner at 80f42c7d4. The verdict is about switching it on. Merged and left OFF, I found nothing that changes.
 
-**What holds**
-- A file can't end, shorten or lower an entry of the list, except for the outline fault above.
-- Test and exercise messages bring nothing, and neither do unknown status or msgType values. Cancelled, 'ended' and 'transitioned_out' regions count as over.
-- Region names, colors, times and provinces were the same in files and list for every message both had. No file had the same region twice.
-- When the list takes over while the server runs, nobody is told twice.
+THE NINE POINTS (numbers as in the first reader's file)
+1 (people next door warned): cured. The table's outline is used, not the file's rough one; water regions bring nothing. Shown by the author's Ottawa/Gatineau and Toronto tests, which I ran.
+2 (a raised warning's outline): cured. It keeps the list's outline and never gets an earlier end. The author's test, plus my try with an older yellow in the list.
+3 ('over' forgotten): cured. 'Over' first, the older active file read 3, 20, 29, 31.9 and 32.5 minutes after it: nothing comes back.
+4 (told twice): cured for region warnings. Told once by the file, not again by the list, not again after a restart. Not shown for storm warnings, see the second finding.
+5 (map id changes): HALF cured, see the first finding.
+6 (tries and log lines): cured. A connection dropped after 0.1 s gives 293 tries in a simulated day (16,942 before) and one error line; refused all day gives 293 tries and one line.
+7 (damaged or huge files): cured. The worst damaged file of up to 2 MB took 109 ms (5.2 s before) in my first tries; one with 2,900 areas in a French block and 190 English ones took 337 ms. Four answers of 50 MB at once were each refused, 50 MB more memory, 0.2 s.
+8 ('###' lines): cured, by the code and the author's test.
+9 (time ahead): cured. 4.9 minutes ahead is taken, 5.1 and 300 are not.
 
-**Addresses**
-- Host and path are fixed. A message can't send our server elsewhere (see the note on redirects).
-- Entities (billion laughs, external ones) are never opened up. A broken letter code is caught.
+REGION TABLE (1,966): 415 of Canada's 419 published zones are in it with equal names, provinces and numbers; outlines differ by at most 0.55 %. The 4 missing are lakes. Of the live list's 239 entries (Dec 28, 12:53 UTC) 238 were found, outlines within 0.13 %; only fea1-2271 (Haines Road) is missing and simply brings nothing early. None swapped, none empty. 36 cities and towns lie in the right regions; open lakes, the Gulf, the Strait of Georgia, Detroit and Buffalo lie in none.
 
-**Connection**
-- I ran the same steps as listen() against a stand-in server that was silent, sent garbage, refused the queue, closed the channel or connection, took the queue away, or stopped answering. Each time it ended cleanly, with no crash, and the next try comes after 5 s up to 5 min.
-- With the feed dead or silent, the list goes on alone.
+COST, only when ON: about 25 ms at start, 16 MB more memory right after, 6 MB kept. All 1,966 regions warned at once: 38 ms to add, 8 ms to join, 87 ms to draw.
 
-**Where it runs**
-- Not during a build, on Vercel or in the desktop app. The static bundle only takes types from it.
-- CANADA_FEED unset or 'on' means on. Only exactly 'off' turns it off.
+ORDER OF FILES (real orange rainfall file with changed times and colors): update to red, down to yellow, shorter end, cancel, ended, twice, 29 and 31 minutes late, newer before older: all right. Two regions of one warning get two ids. List with another color: of the same time, the list wins; older and yellow, the file's orange shows for at most 30 minutes; older and red, the red stays. A file that only makes an end later changes nothing until the list has it, as today.
 
-**amqplib**
-- 2.4.5 is the newest version, has no dependencies, and its checksum matches the lock file. The server installs with npm ci, so it gets exactly that one.
-- A tiny app with the same Next.js version builds and loads it at the start.
+CONNECTION, with a small stand-in queue of my own: good delivery, queue refused, dropped, silent later, silent from the start (gives up after 20 s), consumer cancelled, garbage, channel closed, connection refused: each ends cleanly without a crash. Silent for hours: noticed after 3 s with a 1 s heartbeat, so about 2 to 3 minutes with the real 60 s.
 
-**Log file**
-- canada-early.jsonl stops at 20 MB, by reading the code.
+SWITCHED OFF: the same data through today's and the branch's canada-list.ts (656 places in English and French, the map, French of every warning, five rounds with Canada down, an empty list and back): 4 MB of answers equal to the byte. The code of /api/alerts is untouched and has nothing of Canada in it. hearCanada() returns at once and the queue's code isn't loaded.
 
-**Firewall**
-- vps/setup.sh on main only sets rules for incoming traffic and never changes ufw's rule for outgoing, which Ubuntu allows by default. The app's service has no network limits. So port 5671 gets out.
+The branch's five test files for this pass (163 tests).
 
 ## Not checked
 
-- A real connection to Canada's feed on port 5671, and the real server: its firewall as it is now, or one of the hosting company in front of it.
-- Thunderstorm and tornado warnings (folders LAND and WATR) and red ones: none in the files I had.
-- Whether the list ever has the squall and high water warnings of water zones. No saved list from Dec 24 was at hand.
-- A full build of the app; only a tiny one with the same Next.js version.
-- The Android app's own handling, and what a real phone shows.
-- The town counts come from GeoNames and only cover regions that had something out today.
-
-My worktree and all files I made are removed.
+Canada's real queue was never contacted. No real thunderstorm or tornado file was seen: two sites that may have some refused our connection, and I left it there. So the storm finding rests on a made-up file, the project's own notes and Canada's documentation. I don't know whether Canada drops regions from a file without a word, or sends a cancel file without any text blocks. The queue tests used my own small stand-in, not RabbitMQ, and the 2 to 3 minutes for a silent connection are worked out from a shorter heartbeat, not waited for. The page try ran on the development server with hearCanada() taken out of my copy (the amqplib package wasn't installed there) and with the prepared answers put in place of /api/hazards; no production build and no full test run. The two-province finding is from reading the code. How many minutes sooner the files really are, and memory on the real server over days, were not measured. My worktree, files and server are removed.
