@@ -18,13 +18,15 @@ const key = (request: string | { url: string }) => address(request).replace(/#.*
 let keptUnder: Map<string, string>;
 /** When our server gave out what's kept. */
 let cameAt: number | null = null;
+/** The line goes in the middle of an answer. */
+let breaks = false;
 /** In a page that's made for whoever is signed in: the server says that nobody may keep it. */
 const FOR_ONE = "signed in as";
 /** What the server says its answers are. */
 let kind: string;
 /** The rules our server sends with everything (next.config.ts): how the worker knows its answers. */
 const OURS = { "Content-Security-Policy": "default-src 'self'; connect-src 'self' https://api.open-meteo.com" };
-const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ ...OURS, "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => new Blob([body]), arrayBuffer: async () => body, text: async () => body, clone: () => answer(body, url, type) });
+const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ ...OURS, "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => (breaks ? refuse() : Object.assign(new Blob([body]), { said: body })), arrayBuffer: async () => body, text: async () => body, clone: () => answer(body, url, type) });
 /** Cloudflare's answer while the server is gone, or none at all until `comes` is called. */
 let gone: { status: number; body?: string; type?: string; headers?: Record<string, string> } | "hangs" | null;
 let comes: () => void;
@@ -89,6 +91,7 @@ beforeEach(() => {
   keptUnder = new Map();
   kind = "application/javascript; charset=UTF-8";
   refuses = null;
+  breaks = false;
   full = () => false;
   gone = null;
   special = {};
@@ -115,7 +118,9 @@ beforeEach(() => {
   /** One made here has no address of its own. */
   class Response {
     url = "";
-    constructor(public body: string, { headers }: { headers?: Headers } = {}) {
+    body: string;
+    constructor(body: string | { said: string }, { headers }: { headers?: Headers } = {}) {
+      this.body = typeof body === "string" ? body : body.said;
       if (headers) this.headers = headers;
     }
     headers = new Headers();
@@ -389,7 +394,8 @@ describe("the app's files in the service worker", () => {
     server = browser = "start what's after the #";
     const script = `${ORIGIN}/_next/static/chunks/worker.js`;
     const ask = (url: string, destination: string) => send("fetch", { request: { method: "GET", mode: "same-origin", destination, url } });
-    expect((await ask(`${script}#params=decoder`, "worker"))!.url).toBe(`${script}#params=decoder`);
+    // Without an address of its own it gets the one that was asked for.
+    expect((await ask(`${script}#params=decoder`, "worker"))!.url).toBe("");
     // From here on it's a kept one. The browser takes a worker's address from the answer, if that has one.
     server = null;
     const second = (await ask(`${script}#params=surfaces`, "worker"))!;
@@ -460,6 +466,20 @@ describe("the app's files in the service worker", () => {
     server = null;
     await expect(ask("/vendor/lines.json?v=2")).rejects.toThrow();
   });
+});
+
+it("hands on code whole or not at all: of a file that breaks off half way Chrome would run the half there is, and nothing would ask for it again", async () => {
+  stores = new Map();
+  server = browser = "the radar";
+  const get = (path: string) => send("fetch", { request: { method: "GET", mode: "no-cors", url: ORIGIN + path, destination: "script" } });
+  for (const file of ["/_next/static/chunks/radar.js", "/vendor/maplibre-gl-worker.mjs"]) {
+    breaks = true;
+    await expect(get(file)).rejects.toThrow();
+    expect(stores.get("app-shell-v1")?.has(ORIGIN + file) ?? false).toBe(false);
+    breaks = false;
+    expect((await get(file))!.body).toBe("the radar");
+    expect(stores.get("app-shell-v1")!.has(ORIGIN + file)).toBe(true);
+  }
 });
 
 it("is the same icon in the app, its browser tab and the website", () => {

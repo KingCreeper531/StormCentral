@@ -332,12 +332,13 @@ function nameOf(request) {
   return url.pathname.startsWith("/_next/static/") && request.destination !== "worker" ? url.origin + url.pathname : url.href;
 }
 
+const CODE = /\.(m?js|css)$/;
 /** Whether an answer is the file that was asked for, and not something else in its place: it's kept across updates. */
 async function isTheFile(name, response) {
   if (!response.ok || response.type !== "basic") return false;
   const type = response.headers.get("Content-Type") || "";
-  const code = /\.(js|css)$/.exec(new URL(name).pathname);
-  if (code ? !type.includes(code[1] === "js" ? "javascript" : "css") : /^text\/html/i.test(type)) return false;
+  const code = CODE.exec(new URL(name).pathname);
+  if (code ? !type.includes(code[1] !== "css" ? "javascript" : "css") : /^text\/html/i.test(type)) return false;
   return (await response.blob()).size > 0;
 }
 
@@ -351,8 +352,8 @@ async function shellAsset(request, event) {
   // An answer without an address gets the one that's asked for now.
   if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
+  const [seen, copy, whole] = [response.clone(), response.clone(), response.clone()];
   if (cache && response.ok) {
-    const [seen, copy] = [response.clone(), response.clone()];
     event.waitUntil(
       isTheFile(name, seen)
         .then((good) => (good ? keepShell(cache, name, copy) : undefined))
@@ -360,6 +361,10 @@ async function shellAsset(request, event) {
         .catch(() => {}),
     );
   }
+  // Code that breaks off half way with the line: handed on as it comes, Chrome runs the half there is and calls the file
+  // loaded. Then nothing asks for it again, and nobody is told that the app can't start (src/lib/not-started.ts). Whole
+  // or not at all, it fails as it would without this worker.
+  if (CODE.test(new URL(name).pathname) && response.ok) return new Response(await whole.blob(), response);
   return response;
 }
 
