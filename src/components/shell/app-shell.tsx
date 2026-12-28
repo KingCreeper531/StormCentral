@@ -26,7 +26,6 @@ import { PartFailed } from "../ui/part-failed";
 import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
-import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { MapLoading, RadarLoading } from "./map-loading";
@@ -122,6 +121,8 @@ function LayerLink() {
 
 const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
 const loadOpenInApp = () => import("./open-in-app").then((m) => m.OpenInApp);
+/** Only a link to the Pro workspace brings it. */
+const loadProOff = () => import("./pro-off-notice").then((m) => m.ProOffNotice);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
@@ -177,6 +178,7 @@ export function AppShell() {
 
   const f = forecast.data;
   // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
+  const { Part: ProOff } = usePart(loadProOff, useAppStore((s) => s.proAsked));
   const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
   // Only an iPhone has something to be told there, and only once its page is there.
   const quiet = useQuiet();
@@ -204,7 +206,7 @@ export function AppShell() {
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
       <LayerLink />
-      <ProOffNotice />
+      {ProOff && <ProOff />}
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
       <OpeningHost />
 

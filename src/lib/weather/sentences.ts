@@ -27,6 +27,8 @@ export interface Say {
   now: number;
   /** The page shows a warning or a storm that the forecast may have missed: no sentence says that it's dry or will be. */
   noDry?: boolean;
+  /** The same of the days ahead: a warning of rain or snow is listed, for whenever. */
+  noAhead?: boolean;
 }
 
 const MIN = 60_000;
@@ -882,8 +884,8 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
     }
   }
 
-  // All that follows says that today is dry, or most likely is.
-  if (say.noDry) return null;
+  // All that follows says that today is dry, or most likely is, and days after it.
+  if (say.noDry || say.noAhead) return null;
   const none = flat(f, now, rest);
   const cold = (from: number, to: number) => f.hourly.time.some((x, i) => x * 1000 >= from && x * 1000 <= to && (f.hourly.temp[i] ?? 99) <= 2);
   const midnight = lastMidnight(f, now);

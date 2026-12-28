@@ -41,6 +41,7 @@ const NOWHERE_AT_FIRST = [
   /daily\/quiet-facts/,
   /weather\/facts/,
   /shell\/(user-menu-panel|units-toggle)/,
+  /shell\/pro-off-notice/,
   /weather\/dot-icons/,
   /addons\/featured/,
   /(components|lib)\/practice\//,

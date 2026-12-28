@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Minus, Sunrise, Zap } from "lucide-react";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
-import type { RiverSite } from "@/lib/api/types";
+import type { RiverSite, WeatherAlert } from "@/lib/api/types";
 import { moonIllumination } from "@/lib/astro/moon";
 import type { SolunarForecast, SolunarPeriod } from "@/lib/astro/solunar";
 import type { WaterKind } from "@/lib/science/water-gauges";
@@ -14,8 +14,8 @@ import { convertPressure } from "@/lib/weather/units";
 import { anglerModel } from "@/lib/weather/hourly-scores";
 import { currentHourIndex, fmtIn } from "@/lib/weather/view";
 import { useT } from "@/lib/i18n/use-t";
-import { alertRow } from "@/lib/opening";
-import { standsAgainst, warnedBetween } from "@/lib/warned-hours";
+import { alertRow, lastChecked } from "@/lib/opening";
+import { advisedBetween, doubtWords, onWater, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { cn } from "@/lib/utils";
 import { useForecast } from "@/hooks/queries";
 import { useRivers } from "@/hooks/later-queries";
@@ -26,7 +26,7 @@ import { useOpening } from "@/hooks/use-opening";
 import { useWaterHere } from "@/hooks/use-water-here";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
-import { TimeSeriesChart } from "../charts/time-series";
+import { Hatch, TimeSeriesChart } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
@@ -41,6 +41,9 @@ const BITE_COLOR = "var(--color-series-3)";
 // far enough apart in lightness that major and minor read as two levels.
 const BAND_MAJOR = "color-mix(in srgb, var(--color-ink) 16%, transparent)";
 const BAND_MINOR = "color-mix(in srgb, var(--color-ink) 7%, transparent)";
+
+/** Hours under an advisory or a watch. */
+const BAND_CARE = "color-mix(in srgb, var(--color-caution) 26%, transparent)";
 
 const CHIP = "inline-flex items-center rounded-[4px] border px-1.5 py-px text-[0.78125rem] font-medium";
 
@@ -78,14 +81,25 @@ function AnglerMode() {
   const loc = useAppStore((s) => s.location);
   const setRiverGauge = useAppStore((s) => s.setRiverGauge);
   const f = forecast.data;
+  const hatch = useId();
 
   // The index is about the fish. Whether to be out there, the warnings above this page say.
-  const { opening, known, asking, unanswered, doubt, checked, say } = useOpening({ estimate: false });
-  const against = standsAgainst(opening.alerts, known, now, now + 24 * 3_600_000, now);
-  const row = against?.alert && alertRow(against.alert, say);
-  const danger = row
-    ? t(against!.level === "stop" ? "{warning}: stay off the water." : "{warning}: storms are likely, so be careful on the water.", { warning: [row.name, row.until].filter(Boolean).join(" ") })
-    : against && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" "));
+  const warned = useOpening({ estimate: false });
+  const { opening, known, asking, unanswered, say } = warned;
+  const doubt = doubtWords(warned, t);
+  const checked = lastChecked(warned.checkedAt, say);
+  const on = onWater(opening.alerts, known, now, now + 24 * 3_600_000);
+  const named = (a: WeatherAlert) => {
+    const r = alertRow(a, say);
+    return { warning: [r.name, r.until].filter(Boolean).join(" ") };
+  };
+  const { main } = on;
+  const danger = [
+    main?.alert
+      ? t(main.level === "stop" ? "{warning}: stay off the water." : "{warning}: storms are likely, so be careful on the water.", named(main.alert))
+      : main && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" ")),
+    ...on.also.map(({ alert, about }) => t(about === "watch" ? "{warning}: strong wind or high water is possible, so check again before you go out." : "{warning}: it can be dangerous on the water and along the shore.", named(alert))),
+  ].filter(Boolean).join(" ");
 
   const sites = rivers.data?.sites ?? NO_SITES;
 
@@ -115,14 +129,25 @@ function AnglerMode() {
 
   const cur = model.hours[0]!;
   const tz = f.timezone;
-  const bands = model.solunar.periods.map((p) => ({ from: p.start.getTime(), to: p.end.getTime(), color: p.kind === "major" ? BAND_MAJOR : BAND_MINOR }));
+  // Hour by hour what stands against being at the water, for the chart: gray under a warning, its name under anything.
+  const marks = model.hours.map(({ t: at }) => {
+    const [from, to] = [Math.max(at, now), at + 3_600_000];
+    const found = standsAgainst(opening.alerts, known, from, to, now, true);
+    const alert = found ? found.alert : (advisedBetween(opening.alerts, "water", from, to, now) ?? advisedBetween(opening.alerts, "watch", from, to, now));
+    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown", name: alert ? alertRow(alert, say).name : doubt! } : null;
+  });
+  const keys = [...new Map(marks.flatMap((m) => (m ? [[`${m.gray} ${m.name}`, m] as const] : []))).values()];
+  const bands = [
+    ...model.solunar.periods.map((p) => ({ from: p.start.getTime(), to: p.end.getTime(), color: p.kind === "major" ? BAND_MAJOR : BAND_MINOR })),
+    ...marks.flatMap((m, i) => (m && !m.gray ? [{ from: model.hours[i]!.t - 1_800_000, to: model.hours[i]!.t + 1_800_000, color: BAND_CARE }] : [])),
+  ];
 
   return (
     <>
       <h1 className="sr-only">{t("Angler")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <BiteNow bite={cur.bite} danger={danger} only={warnedBetween(opening.alerts, now, now + 1, now)?.level === "stop"} />
+        <BiteNow bite={cur.bite} danger={danger} gray={on.gray} only={warnedBetween(opening.alerts, now, now + 1, now, true)?.level === "stop"} />
 
         <Section title={t("Bite index by hour")} subtitle={t("Next 24 hours")}>
           <TimeSeriesChart
@@ -132,9 +157,19 @@ function AnglerMode() {
             timeZone={tz}
             yDomain={[0, 100]}
             bands={bands}
-            series={[{ key: "b", label: t("Bite index"), color: BITE_COLOR, values: model.hours.map((h) => h.bite.score), kind: "bar", format: (v) => `${Math.round(v)}` }]}
+            series={[{ key: "b", label: t("Bite index"), color: BITE_COLOR, values: model.hours.map((h) => h.bite.score), kind: "bar", hatched: marks.map((m) => !!m?.gray), format: (v) => `${Math.round(v)}` }]}
+            noteAt={(i) => marks[i]?.name}
           />
           <ul aria-label={t("Chart shading")} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
+            {keys.map((k) => (
+              <li key={`${k.gray} ${k.name}`} className="flex items-center gap-1.5 text-ink">
+                <svg width={14} height={10} className="shrink-0" aria-hidden>
+                  <Hatch id={`${hatch}-key`} />
+                  <rect width={14} height={10} rx={1} fill={k.gray ? `url(#${hatch}-key)` : BAND_CARE} />
+                </svg>
+                {k.name}
+              </li>
+            ))}
             <li className="flex items-center gap-1.5">
               <span className="h-2 w-3.5 shrink-0 rounded-[1px]" style={{ background: BAND_MAJOR }} aria-hidden />
               {t("Solunar major period")}
@@ -183,7 +218,7 @@ function AnglerMode() {
   );
 }
 
-function BiteNow({ bite, danger, only }: { bite: BiteIndex; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string | null; /** A warning to act on is on right now. */ only: boolean }) {
+function BiteNow({ bite, danger, gray, only }: { bite: BiteIndex; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string; /** Then nothing here is green or called good: a glance would read it as a go-ahead. */ gray: boolean; /** A warning to act on is on right now. */ only: boolean }) {
   const t = useT();
   // How well they bite is nothing to say to somebody who should be indoors, least of all "feeding burst likely before the storm".
   if (only && danger)
@@ -197,7 +232,13 @@ function BiteNow({ bite, danger, only }: { bite: BiteIndex; /** What the officia
       {danger && <Safety text={danger} className="mb-4" />}
       <div className="@container">
         <div className="grid grid-cols-1 gap-4 @min-[24rem]:grid-cols-[minmax(min-content,9rem)_minmax(0,1fr)] @min-[24rem]:gap-6">
-          <ScoreReadout score={bite.score} color={BITE_COLOR} label={t("Bite index")} caption={<p className="text-[0.9375rem] font-semibold text-ink">{t(bite.label)}</p>} />
+          <ScoreReadout
+            score={bite.score}
+            color={gray ? "var(--color-ink-3)" : BITE_COLOR}
+            label={t("Bite index")}
+            muted={gray}
+            caption={gray ? <p className="text-sm text-ink-2">{t("How likely fish are to bite, not whether it's safe out there.")}</p> : <p className="text-[0.9375rem] font-semibold text-ink">{t(bite.label)}</p>}
+          />
           <div className="min-w-0">
             <p className="note">{t("Main factors")}</p>
             <ul className="mt-1 divide-y divide-line">

@@ -799,6 +799,19 @@ describe("checkRules", () => {
       expect(n!.body).toMatch(/ at /);
       expect(n!.body).not.toMatch(/ now\.$/);
     });
+    it("leaves out the hours of an advisory about being out there, each rule its own", async () => {
+      const small = async () => [alert("s", "Small Craft Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })];
+      expect((await run(small, rules[1]))[0]).toEqual([]);
+      expect((await run(small, rules[2]))[0]).toHaveLength(1);
+      for (const event of ["Gale Watch", "Hurricane Watch", "Beach Hazards Statement", "Tsunami Advisory"]) {
+        const at = { onset: iso(-1), ends: iso(14), expires: iso(14) };
+        expect((await run(async () => [alert("s", event, at)], rules[1]))[0], event).toEqual([]);
+        expect((await run(async () => [alert("s", event, at)], rules[2]))[0], event).toHaveLength(1);
+      }
+      expect((await run(async () => [alert("s", "Blowing Dust Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })], rules[0]))[0]).toEqual([]);
+      const wind = async () => [alert("s", "Wind Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })];
+      for (const rule of rules) expect((await run(wind, rule))[0], rule[0]).toEqual([]);
+    });
     it("leaves the others alone: a warning of strong wind comes whatever is out", async () => {
       expect((await run(async () => Promise.reject(new Error("HTTP 503")), ["uavWind", "above", 1]))[0]).toHaveLength(1);
       expect((await run(async () => [tornado()], ["gust", "above", 1]))[0]).toHaveLength(1);

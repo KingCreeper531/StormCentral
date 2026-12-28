@@ -4,6 +4,7 @@
  */
 import { endsAt, isOver } from "./alerting/told";
 import type { WeatherAlert } from "./api/types";
+import type { Translator } from "./i18n/core";
 import { isOver as saysOver, isStormWatch, slabLevel } from "./warning-advice";
 
 /**
@@ -13,25 +14,75 @@ import { isOver as saysOver, isStormWatch, slabLevel } from "./warning-advice";
  */
 const OUT_THERE = /\b(wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsunami|(coastal|lakeshore) flood(ing)?|hazardous seas|blizzard|squall|snow(fall|storm)?|ashfall|blowing dust|freezing (spray|rain))\b.*\bwarning\b/i;
 
-/** `stop`: a warning to act on, the kind that leads the page, or one about being out there. `care`: storms are likely (a watch). One whose own headline says it's over is none. Others say nothing of an hour. */
+/**
+ * `stop`: a warning to act on, the kind that leads the page, or one about being out there. `care`: storms are likely (a
+ * watch). One whose own headline says it's over is none. Others say nothing of an hour. `water`: for being at the water,
+ * where a tsunami advisory is as good as a warning: it asks everybody to stay out of it and off the beach.
+ */
 export type Against = "stop" | "care";
-export const against = (a: WeatherAlert): Against | null => (saysOver(a) ? null : slabLevel(a) || OUT_THERE.test(a.event) ? "stop" : isStormWatch(a) ? "care" : null);
+export const against = (a: WeatherAlert, water = false): Against | null =>
+  saysOver(a) ? null : slabLevel(a) || OUT_THERE.test(a.event) || (water && /^tsunami advisory$/i.test(a.event)) ? "stop" : isStormWatch(a) ? "care" : null;
+
+const begins = (a: WeatherAlert) => Date.parse(a.onset ?? "");
+/** Whether it's in effect in that time. Without a time that can be read it is. */
+const holdsIn = (a: WeatherAlert, from: number, to: number, now: number) => !isOver(a, now) && !(begins(a) >= to) && !(endsAt(a) <= from);
+
+/**
+ * What else asks for care. None makes an hour red, and they weigh less than everything in `standsAgainst`.
+ * `water`: advisories and statements about being there. `watch`: what may come over the water, still a watch.
+ * `wind` and `fog` are for flying, where the forecast's own wind and visibility mostly say it already; no forecast's
+ * visibility knows of dust or ash.
+ */
+const CARE = {
+  water: /\b(small craft|hazardous seas|high surf|(coastal|lakeshore) flood(ing)?|wind(?! chill)|fog|dense smoke|freezing spray)\b.*\badvisory\b|^(beach hazards|rip current) statement$/i,
+  watch: /^(gale|storm|hurricane( force wind)?|typhoon|tropical storm|storm surge|high wind|(coastal|lakeshore) flood|hazardous seas|(heavy )?freezing spray|tsunami) watch$/i,
+  wind: /\bwind(?! chill)\b.*\badvisory\b/i,
+  fog: /\b(fog|dense smoke|dust|ashfall)\b.*\badvisory\b/i,
+};
+export type Care = keyof typeof CARE;
+/** The one of these to name for that time: of those in effect as it begins the one that lasts longest, else the next to begin. */
+export function advisedBetween(alerts: readonly WeatherAlert[], about: Care, from: number, to: number, now: number): WeatherAlert | undefined {
+  const late = (a: WeatherAlert) => Math.max(from, begins(a) || 0);
+  return alerts.filter((a) => CARE[about].test(a.event) && !saysOver(a) && holdsIn(a, from, to, now)).sort((a, b) => late(a) - late(b) || (endsAt(b) > endsAt(a) ? 1 : -1))[0];
+}
 
 /** The alert that weighs most on the time between two moments (epoch ms), of those in effect then; null without one. `now`: what is over by then doesn't count. */
-export function warnedBetween(alerts: readonly WeatherAlert[], from: number, to: number, now: number): { alert: WeatherAlert; level: Against } | null {
+export function warnedBetween(alerts: readonly WeatherAlert[], from: number, to: number, now: number, water = false): { alert: WeatherAlert; level: Against } | null {
   let found: { alert: WeatherAlert; level: Against } | null = null;
   for (const alert of alerts) {
-    const level = against(alert);
-    if (!level || found?.level === "stop" || (found && level === "care") || isOver(alert, now)) continue;
-    // Without a time that can be read it holds.
-    if (Date.parse(alert.onset ?? "") >= to || endsAt(alert) <= from) continue;
+    const level = against(alert, water);
+    if (!level || found?.level === "stop" || (found && level === "care") || !holdsIn(alert, from, to, now)) continue;
     found = { alert, level };
   }
   return found;
 }
 
 /** What stands against that time on a page: a warning to act on, else that nobody knows of the warnings (`known`), else a watch. */
-export function standsAgainst(alerts: readonly WeatherAlert[], known: boolean, from: number, to: number, now: number): { level: Against; alert: WeatherAlert } | { level: "unknown"; alert: null } | null {
-  const found = warnedBetween(alerts, from, to, now);
+export function standsAgainst(alerts: readonly WeatherAlert[], known: boolean, from: number, to: number, now: number, water = false): { level: Against; alert: WeatherAlert } | { level: "unknown"; alert: null } | null {
+  const found = warnedBetween(alerts, from, to, now, water);
   return found?.level === "stop" || known ? found : { level: "unknown", alert: null };
 }
+
+/** What is to be said of the next hours at the water, the gravest first; `gray`: too grave to call an hour there good beside it. */
+export interface OnWater {
+  main: ReturnType<typeof standsAgainst>;
+  also: { alert: WeatherAlert; about: "water" | "watch" }[];
+  gray: boolean;
+}
+export function onWater(alerts: readonly WeatherAlert[], known: boolean, now: number, to: number): OnWater {
+  const at = warnedBetween(alerts, now, now + 1, now, true);
+  // What is on comes before what is still to come.
+  const main = at?.level === "stop" ? at : standsAgainst(alerts, known, now, to, now, true);
+  const gray = main?.level === "stop" || main?.level === "unknown";
+  if (main && main === at) return { main, also: [], gray };
+  const [advisory, watch] = (["water", "watch"] as const).map((about) => advisedBetween(alerts, about, now, to, now));
+  const also: OnWater["also"] = [];
+  // Beside a warning that hasn't begun, only what is on until then.
+  if (advisory && (!main || !(begins(advisory) > now))) also.push({ alert: advisory, about: "water" });
+  if (watch && main?.level !== "stop") also.push({ alert: watch, about: "watch" });
+  return { main, also, gray };
+}
+
+/** Why `known` isn't so on a page, or that a warning is right beside the place, in a few words without a dot; null when all is known. */
+export const doubtWords = ({ opening, known, asking }: { opening: { notice: { title: string } | null }; known: boolean; asking: boolean }, t: Translator): string | null =>
+  known ? null : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now"));
