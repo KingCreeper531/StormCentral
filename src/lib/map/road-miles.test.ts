@@ -53,6 +53,11 @@ it("takes a stretch's state only from the text, or where the warning is for one 
   // New Hampshire's miles aren't known: never Maine's instead. Nor Tennessee's for the first miles of Arkansas's I-55.
   expect(stateOf(stretch("95", 2, 7), ["ME", "NH"])).toBeNull();
   expect(stateOf(stretch("55", 1, 4), ["AR", "TN"])).toBeNull();
+  // I-29 doesn't run through Kansas, nor I-49 through Oklahoma.
+  expect(stateOf(stretch("29", 23, 48), ["KS", "MO"])).toBe("MO");
+  expect(stateOf(stretch("49", 41, 93), ["AR", "OK"])).toBe("AR");
+  // It has to be a road we know.
+  expect(stateOf(stretch("999", 1, 2), ["AR", "OK"])).toBeNull();
   // Without a file, nothing is asked for.
   expect(stateOf(stretch("95", 2, 7, "DE"), ["DE", "PA"])).toBeNull();
   expect(readdirSync(path.join(process.cwd(), "public/names/1/miles")).filter((f) => !stateOf(stretch("1", 1, 2, f.slice(0, 2)), []))).toEqual([]);
