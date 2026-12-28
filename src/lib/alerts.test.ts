@@ -112,6 +112,19 @@ describe("normalizeAlert", () => {
     expect(storm!.rank).toBeGreaterThan(flood!.rank);
   });
 
+  it("puts a watch for later below the advisories, as the weather service does, until it's half a day away; never a storm's watch", () => {
+    const rank = (event: string, severity: string, hours = 0) => normalizeAlert(feature(event, {}, { id: `urn:${event}${hours}`, severity, onset: new Date(Date.now() + hours * 3_600_000).toISOString() })).rank;
+    for (const [advisory, watch] of [["Flood", "Flood"], ["Winter Weather", "Winter Storm"], ["Wind", "High Wind"], ["Coastal Flood", "Coastal Flood"], ["Frost", "Freeze"], ["Cold Weather", "Extreme Cold"], ["Heat", "Extreme Heat"], ["Small Craft", "Gale"]]) {
+      const now = rank(`${advisory} Advisory`, "Minor");
+      expect(now, advisory).toBeGreaterThan(rank(`${watch} Watch`, "Severe", 13));
+      for (const hours of [-3, 0, 11]) expect(rank(`${watch} Watch`, "Severe", hours), `${watch} ${hours}`).toBeGreaterThan(now);
+    }
+    for (const watch of ["Tornado", "Severe Thunderstorm", "Flash Flood", "Tropical Storm", "Hurricane"]) expect(rank(`${watch} Watch`, "Severe", 40), watch).toBeGreaterThan(rank("Winter Weather Advisory", "Moderate"));
+    expect(rank("Flood Watch", "Severe", 40)).toBeGreaterThan(rank("Coastal Flood Statement", "Minor"));
+    const flash = feature("Flood Watch", {}, { id: "urn:flash", severity: "Severe", onset: new Date(Date.now() + 40 * 3_600_000).toISOString(), description: "* WHAT...Flash\nflooding caused by excessive rainfall is possible." });
+    expect(normalizeAlert(flash).rank).toBeGreaterThan(rank("Winter Weather Advisory", "Moderate"));
+  });
+
   it("follows the storm", () => {
     expect(b!.motion).toMatchObject({ headingDeg: 128, speedKt: 28, positions: [[-111.93, 41.19], [-112.22, 40.94], [-112.74, 40.7]] });
   });
