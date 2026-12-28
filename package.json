@@ -59,6 +59,7 @@
     "@tanstack/react-query-persist-client": "^5.104.1",
     "amqplib": "^2.4.5",
     "drizzle-orm": "^0.45.3",
+    "earcut": "^3.3.0",
     "geist": "^1.7.2",
     "jsfive": "^0.4.2",
     "lucide-react": "^1.52.0",
