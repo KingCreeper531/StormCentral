@@ -1,4 +1,4 @@
-import { setSystemBars, watchSystemBarInsets } from "@/lib/native/system-bars";
+import { isNativeApp } from "@/lib/platform";
 
 /** What the user picked in Settings. */
 export type ThemePref = "system" | "light" | "dark";
@@ -91,8 +91,12 @@ function syncBars() {
   if (typeof document === "undefined") return;
   const [top, bottom] = tokenColors(EDGE_TOKEN[edges.top], EDGE_TOKEN[edges.bottom]);
   if (top) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", top));
-  if (top && bottom) setSystemBars(top, bottom);
-  watchSystemBarInsets(syncBars);
+  if (!isNativeApp()) return;
+  // Only the Android app has these bars, and the code for them with it. One that doesn't come leaves the icons as they are until the next change.
+  void import("@/lib/native/system-bars").then((bars) => {
+    if (top && bottom) bars.setSystemBars(top, bottom);
+    bars.watchSystemBarInsets(syncBars);
+  }, () => {});
 }
 
 const customProps = new Set<string>();

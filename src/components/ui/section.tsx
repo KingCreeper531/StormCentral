@@ -24,7 +24,7 @@ const FIRST = {
  * Sky theme every section is a card on the live sky (globals.css, page-row).
  */
 export function Sections({ cols, rule = true, className, ...rest }: React.HTMLAttributes<HTMLDivElement> & { cols?: keyof typeof COLS; rule?: boolean }) {
-  return <div className={cn("page-row", cols && COLS[cols], !rule && ["border-t-0 [&>:first-child]:pt-0", cols && FIRST[cols]], className)} {...rest} />;
+  return <div className={cn("page-row", cols && COLS[cols], !rule && "border-t-0 [&>:first-child]:pt-0", !rule && cols && FIRST[cols], className)} {...rest} />;
 }
 
 export interface SectionProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
