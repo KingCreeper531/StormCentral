@@ -12,13 +12,16 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ draws: true, now: 0, renewal: "ok" as "ok" | "failed" | "never", online: true, noaa: true, iem: true, weak: false, later: false, times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
-vi.mock("./radar-queries", () => {
+const world = vi.hoisted(() => ({ draws: true, now: 0, renewal: "ok" as "ok" | "failed" | "never", online: true, noaa: true, iem: true, weak: false, later: false, times: [] as string[], run: "newest" as "newest" | number | null | undefined, asked: null as number | null, estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
+vi.mock("./radar-queries", async () => {
+  const { hrrrFrames } = await import("@/lib/radar/hrrr");
+  const runs: Record<number, object> = {};
+  const run = (init: number | null | undefined) => init && (runs[init] ??= { init, frames: hrrrFrames });
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   // The same object until something about it changes, as React Query has it.
   const times: Record<string, object> = {};
   const asked = () => ({ data: world.renewal === "never" ? undefined : { times: world.times }, isError: world.renewal !== "ok", isSuccess: world.renewal === "ok", errorUpdateCount: world.renewal === "ok" ? 0 : 1, refetch: () => {} });
-  return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times[world.renewal] ??= asked()) };
+  return { useHrrrRun: (wanted: number | null) => ((world.asked = wanted), wanted === null ? null : run(world.run === "newest" ? wanted : world.run)), useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times[world.renewal] ??= asked()) };
 });
 vi.mock("@/lib/weak-line", () => ({ weakLine: () => world.weak }));
 vi.mock("./use-nowcast", () => ({ useNowcast: (...asked: unknown[]) => ((world.later = !!asked[6]), world.estimate), viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
@@ -61,7 +64,7 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
-  Object.assign(world, { draws: true, now: 0, renewal: "ok", online: true, noaa: true, iem: true, weak: false });
+  Object.assign(world, { draws: true, now: 0, renewal: "ok", online: true, noaa: true, iem: true, weak: false, run: "newest" });
   const kept = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
@@ -424,4 +427,26 @@ it("waits for no picture on a weak line where none can come: without a map the w
   await reload();
   await pass(5_000);
   expect(loop.busy).toBe(false);
+});
+
+it("takes the model's frames from the run that's there, each at its own time, and says when there's none", async () => {
+  const model = () => loop.drawn.frames.filter((f) => f.forecast && !f.nowcast);
+  const times = model().map((f) => f.time);
+  expect(times).toHaveLength(10);
+  expect(loop.noModel).toBeNull();
+  expect(new Date(world.asked!).toISOString()).toBe("2026-12-23T16:00:00.000Z");
+  // Iowa is late: the run of two hours before.
+  world.run = Date.parse("2026-12-23T14:00:00Z");
+  await draw();
+  expect(model().map((f) => f.time)).toEqual(times);
+  expect(model().every((f) => f.tileUrl.includes("-202612231400/"))).toBe(true);
+  // Not known yet, and none at all: no frames that would pass for a dry map.
+  world.run = undefined;
+  await draw();
+  await status(() => true);
+  expect([model().length, loop.noModel]).toEqual([0, "coming"]);
+  world.run = null;
+  await draw();
+  await status(() => true);
+  expect([model().length, loop.noModel]).toEqual([0, "missing"]);
 });

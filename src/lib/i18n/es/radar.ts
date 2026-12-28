@@ -904,6 +904,9 @@ export const RADAR: Record<string, string> = {
   "Too little rain": "Muy poca lluvia",
   "Not worked out": "Sin calcular",
   "No estimate": "Sin estimación",
+  "The forecast isn't there right now": "El pronóstico no está disponible ahora",
+  "Not there right now": "No disponible ahora",
+  "Not there": "No disponible",
   "Now {time}": "Ahora {time}",
   "Triangle: rotation the radar detected at {time} (TVS). Not a warning": "Triángulo: rotación que detectó el radar a {time} (TVS). No es un aviso",
   "Triangles: rotation the radar detected from {from} to {to} (TVS). Not a warning":

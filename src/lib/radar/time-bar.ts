@@ -46,6 +46,8 @@ const GAP = 0.026;
 const ESTIMATE_UNITS = 2;
 /** The next hour, when it's only drawn. */
 const HOUR_UNITS = 12;
+/** The model's hours, when they're only drawn: as wide as their usual frames, one for each half hour from the estimate's end to six hours ahead. */
+const LATER_UNITS = 10;
 
 function median(v: number[]): number {
   if (!v.length) return 0;
@@ -58,9 +60,9 @@ const usualStep = (times: number[], fallback: number) => median(times.slice(1).m
 
 /**
  * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because the bar
- * says there why there's no estimate. The model's frames may begin inside it.
+ * says there why there's no estimate. The model's frames may begin inside it. `later`: the same for the model's hours.
  */
-export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?: boolean } = {}): TimeBar {
+export function layoutBar(frames: readonly BarFrame[], { hour = false, later = false }: { hour?: boolean; later?: boolean } = {}): TimeBar {
   const of = (kind: BarPartKind) => (f: BarFrame) => (f.nowcast ? "estimate" : f.forecast ? "model" : "scans") === kind;
   const index = frames.map((f, i) => ({ f, i }));
   const scans = index.filter(({ f }) => of("scans")(f));
@@ -70,7 +72,7 @@ export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?
   const groups = [
     { kind: "scans" as const, list: scans, units: scans.length, step: 5 * MINUTE_MS },
     { kind: "estimate" as const, list: ahead, units: ahead.length ? ahead.length * ESTIMATE_UNITS : drawHour ? HOUR_UNITS : 0, step: 10 * MINUTE_MS },
-    { kind: "model" as const, list: model, units: model.length, step: 30 * MINUTE_MS },
+    { kind: "model" as const, list: model, units: model.length || (later && scans.length ? LATER_UNITS : 0), step: 30 * MINUTE_MS },
   ].filter((g) => g.units > 0);
   const units = groups.reduce((n, g) => n + g.units, 0);
   if (!units) return { parts: [], cells: [], hour: null };
@@ -89,7 +91,7 @@ export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?
       const start = g.kind === "estimate" ? Math.min(newest, times[0]! - 1) : before;
       const each = w / g.list.length;
       g.list.forEach(({ f, i }, k) => out.cells.push({ i, kind: g.kind, x0: x + k * each, x1: x + (k + 1) * each, from: k ? times[k - 1]! : start, to: f.time }));
-    } else {
+    } else if (g.kind === "estimate") {
       out.hour = { x0: x, x1: x + w, from: newest, to: model.length ? Math.min(newest + HOUR_MS, Math.max(newest + 1, model[0]!.f.time - 1)) : newest + HOUR_MS };
     }
     x += w + GAP;
