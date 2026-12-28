@@ -390,7 +390,7 @@ public class WarningRulesTest {
         long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
         String asks = "For Cleveland County. Is this your place? Say where you are.";
         assertEquals("Until 4:45 PM. If you're there: take cover now. " + asks, WarningText.body(tornado, none, now, PlaceClock.written(WarningRules.endText(tornado)), false, false, true));
-        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, PlaceClock.written(WarningRules.endText(tornado)), true, false, true));
+        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, PlaceClock.written(WarningRules.endText(tornado)), true, false, true));
         assertEquals("Until 4:45 PM. If you're there: move to higher ground now. " + asks, WarningText.body(flood, none, now, PlaceClock.written(WarningRules.endText(flood)), false, false, true));
         assertEquals("Until 4:45 PM. " + asks, WarningText.body(wind, none, now, PlaceClock.written(WarningRules.endText(wind)), false, false, true));
         List<JSONObject> both = new ArrayList<>();
@@ -413,7 +413,7 @@ public class WarningRulesTest {
             long now = IsoTime.parse("2026-12-22T18:14:00-06:00");
             String rest = "Tornado Warning issued December 22 at 6:13PM CST until December 22 at 6:45PM CST";
             assertEquals("Until 6:45 PM CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
-            assertEquals("Hasta las 18:45 CST. " + rest, WarningText.body(tornado, none, now, norman, true, true));
+            assertEquals("Hasta las 18:45 CST. Refúgiate ahora.", WarningText.body(tornado, none, now, norman, true, true));
             // After midnight at the phone, still the same day at the place.
             tornado.put("ends", "2026-12-22T23:30:00-06:00");
             assertEquals("Until 11:30 PM CST. " + rest, WarningText.body(tornado, none, IsoTime.parse("2026-12-22T22:50:00-06:00"), norman, false, false));
@@ -425,7 +425,7 @@ public class WarningRulesTest {
             assertEquals("From Wed 6:00 AM CST until midnight CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             tornado.remove("onset");
             assertEquals("Until midnight Wednesday CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
-            assertEquals("Hasta la medianoche del miércoles CST. " + rest, WarningText.body(tornado, none, now, norman, true, true));
+            assertEquals("Hasta la medianoche del miércoles CST. Refúgiate ahora.", WarningText.body(tornado, none, now, norman, true, true));
             tornado.put("ends", "2026-12-23T00:00:00-06:00");
             assertEquals("Until midnight tonight CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             // Where the place's clock isn't known: by the phone's.
