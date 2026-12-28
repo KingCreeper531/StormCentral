@@ -116,6 +116,11 @@ export function distanceToEdgeKm(geometry: PolygonalGeometry, p: LatLon): number
   return best;
 }
 
+/** So near to a warning's line a place is in it: exactly on the line, rounding decides which side it falls on, and the weather service counts it in. */
+const ON_LINE_KM = 0.005;
+/** Whether a warning's outline holds the place, its line included. */
+export const outlineHolds = (g: PolygonalGeometry | null | undefined, p: LatLon): boolean => !!g && distanceToGeometryKm(g, p) <= ON_LINE_KM;
+
 /** Whether one of two outlines has a corner in the other, or within a km of it: so do any two versions of one warning, which only ever gets smaller. */
 export const outlinesTouch = (a: PolygonalGeometry, b: PolygonalGeometry): boolean =>
   [[a, b] as const, [b, a] as const].some(([from, to]) =>
