@@ -241,7 +241,7 @@ describe("a warning in words", () => {
     expect(timing({ sent: "2023-04-18T15:00:00Z", ends: "2023-04-23T17:00:00Z" })).toBe("Issued Tue 10:00 AM.");
     expect(timing({ sent: "?" })).toBe("");
     const spanish = describeWarning(alert("Flood Warning", { ends: at(300) }), NORMAN, { ...say, t: es }).timing;
-    expect(plain(spanish)).toBe("Emitido a las 7:21 p. m.");
+    expect(plain(spanish)).toBe("Se emitió a las 7:21 p. m.");
   });
   it("describes one picked on the map that isn't here", () => {
     const w = describeWarning(alert("Tornado Warning", { geometry: ELSEWHERE }), NORMAN, say);

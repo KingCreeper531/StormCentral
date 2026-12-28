@@ -205,6 +205,6 @@ describe("scores", () => {
     );
     expect(r.label).toBe("Poor");
     expect(r.reasons.map((x) => x.text)).toEqual(["Tormentas eléctricas", "Calificación de fase lunar 2/4"]);
-    expect(r.safety).toBe("Riesgo de rayos: sal del agua cuando oigas truenos.");
+    expect(r.safety).toBe("Riesgo de rayos: vuelve a tierra en cuanto oigas truenos.");
   });
 });

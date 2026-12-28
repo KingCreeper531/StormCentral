@@ -205,9 +205,9 @@ export const COMMUNITY: Record<string, string> = {
   "Add photo": "Agregar foto",
   "Photos are resized and stripped of EXIF and GPS metadata before upload.":
     "Las fotos se redimensionan y se les quitan los metadatos EXIF y GPS antes de subirlas.",
-  "Share precise GPS position (about {distance})": "Compartir la posición GPS precisa (unos {distance})",
+  "Share precise GPS position (about {distance})": "Compartir la posición GPS precisa (cerca de {distance})",
   "Otherwise the report is placed at {place}, rounded to about {distance}.":
-    "Si no, el reporte se ubica en {place}, redondeado a unos {distance}.",
+    "Si no, el reporte se ubica en {place}, redondeado a cerca de {distance}.",
   "half a mile": "media milla",
   "By posting, you agree to follow the {guidelines}.": "Al publicar, aceptas seguir las {guidelines}.",
   "community guidelines": "normas de la comunidad",
@@ -364,7 +364,7 @@ export const COMMUNITY: Record<string, string> = {
   "You're sharing your live position with signed-in spotters. Stop anytime in Settings → Account.":
     "Estás compartiendo tu ubicación en vivo con los observadores con sesión iniciada. Detenlo cuando quieras en Configuración → Cuenta.",
   "Shared live by this spotter while they chase; it updates about every minute. Never drive toward a storm to meet anyone.":
-    "Compartida en vivo por este observador mientras persigue tormentas; se actualiza más o menos cada minuto. Nunca manejes hacia una tormenta para encontrarte con alguien.",
+    "Compartida en vivo por este observador mientras persigue tormentas; se actualiza más o menos cada minuto. Nunca conduzcas hacia una tormenta para encontrarte con alguien.",
   "Sharing has already ended": "El tiempo para compartir ya terminó",
   "Moderator": "Moderador",
   "The Trusted Spotter badge, whatever their confirmations.": "La insignia de Observador de confianza, tenga las confirmaciones que tenga.",

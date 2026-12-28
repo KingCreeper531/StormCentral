@@ -47,12 +47,14 @@ const US_ZONE = /^(America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_A
 
 /**
  * First-run units: imperial in the US (and Liberia, Myanmar), metric elsewhere.
- * Takes the first locale that names a region; with none, falls back to the time zone.
+ * Takes the first locale that names a region; with none, falls back to the time zone. So does Spanish of any region: phones
+ * in the US are set to Mexico's too, and its warnings, road signs and TV say miles, inches and Fahrenheit there.
  */
 export function defaultUnitsForLocale(locales: string | readonly string[] | undefined, timeZone?: string): UnitPrefs {
   const list = typeof locales === "string" ? [locales] : (locales ?? []);
-  const region = list.map((l) => l.split(/[-_]/)[1]?.toUpperCase()).find((r) => r && /^[A-Z]{2}$/.test(r));
-  const imperial = region ? IMPERIAL_REGIONS.has(region) : !!timeZone && US_ZONE.test(timeZone);
+  const us = US_ZONE.test(timeZone ?? "");
+  const region = list.map((l) => (us && /^es/i.test(l) ? "" : l.split(/[-_]/)[1]?.toUpperCase())).find((r) => r && /^[A-Z]{2}$/.test(r));
+  const imperial = region ? IMPERIAL_REGIONS.has(region) : us;
   return { ...(imperial ? UNIT_PRESETS.imperial : UNIT_PRESETS.metric) };
 }
 
