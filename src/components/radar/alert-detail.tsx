@@ -129,6 +129,26 @@ function CanadasLanguage({ why, at }: { why: "only" | "late"; at: LatLon }) {
   );
 }
 
+/** So many names are read at a glance; a flood watch for half a coast has eighty, and what to know stood under all of them. */
+const FEW_AREAS = 12;
+/** The counties or areas an alert is for; many of them behind their number. */
+export function Areas({ text, lang }: { text: string; lang?: string }) {
+  const t = useT();
+  const n = text.split(";").length;
+  const names = (
+    <p lang={lang} className="mt-1 text-xs text-ink-3">
+      {text}
+    </p>
+  );
+  if (n <= FEW_AREAS) return names;
+  return (
+    <details className="mt-1 text-xs text-ink-2">
+      <summary className="cursor-pointer pointer-coarse:py-3">{t("For {n} counties or areas", { n })}</summary>
+      {names}
+    </details>
+  );
+}
+
 /**
  * Full warning text and impact facts. Unstyled container: the caller places
  * it (map overlay on desktop, inside the bottom sheet on phones).
@@ -272,7 +292,7 @@ export function AlertDetail({
       )}
       {GAUGE_POST_ON && gauge && gaugeHref(a, rivers?.riverOf(a)) && (
         <Link href={gaugeHref(a, rivers?.riverOf(a))!} className="mt-2.5 inline-block text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
-          {t("See this gauge as a post in 3D")}
+          {t("The gauge on a map, and in 3D")}
         </Link>
       )}
 
@@ -317,9 +337,7 @@ export function AlertDetail({
           </p>
         )}
         {a.areaDesc && (whole || (a.source && a.source !== "nws")) && (
-          <p lang={lang} className="mt-1 text-xs text-ink-3">
-            {french?.areaDesc ?? a.areaDesc}
-          </p>
+          <Areas text={french?.areaDesc ?? a.areaDesc} lang={lang} />
         )}
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}

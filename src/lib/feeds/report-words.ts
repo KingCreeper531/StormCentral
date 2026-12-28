@@ -30,6 +30,8 @@ export function reportMagnitude(r: Pick<StormReport, "kind" | "magnitude" | "uni
 }
 
 const ABBREVIATIONS: [RegExp, string][] = [
+  // Plain "wind damage": a thunderstorm's says so, and nobody asks what it isn't.
+  [/^non-tstm /, ""],
   [/\btstm\b/g, "thunderstorm"],
   [/\bwnd\b/g, "wind"],
   [/\bgst\b/g, "gust"],
