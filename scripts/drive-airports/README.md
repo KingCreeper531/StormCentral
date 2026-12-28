@@ -74,3 +74,4 @@ Of all times with ice at an airport, 22 % had such a report from another one up 
 *What it doesn't show.* These were days with ice about; on others a report is right less often. An airport stands for the
 road, and a road can be salted, shaded or a bridge. "Ice" at the second airport is also rain at 32 °F or less, by its own
 thermometer. Thunder wasn't counted.
+The app leaves out reports of snow that don't say how far one sees, or come with a clear sky (`isDoubtful`); this count has them.
