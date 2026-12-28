@@ -136,10 +136,14 @@ export function SevereMode() {
   const [stripRef, strip] = useSize<HTMLDivElement>();
   const [barRef, barH] = useHeight<HTMLDivElement>();
   const [pageRef, pageH] = useHeight<HTMLDivElement>();
-  const [slabRef, slabH] = useHeight<HTMLDivElement>();
+  const [slabRef, slabTall] = useHeight<HTMLDivElement>();
   const tools = useRadarTools();
 
   const large = useMediaQuery(VERY_LARGE);
+  const opening = useOpening();
+  /** Held sideways, a phone too narrow for the desktop's page has the warning beside the map: over it, it left none. */
+  const beside = !desktop && short && !large && (!!opening.opening.warning || opening.opening.kind === "storm");
+  const slabH = beside ? 0 : slabTall;
   /** By how much a phone's page is taller than its screen with a time bar as high as that. */
   const tooTall = (bar: number) => (!desktop && sheet && pageH > 0 ? slabH + mapMinPx(large) + bar + sheet.peek - pageH : 0);
   /** Held sideways a phone has the time bar in one row; also one too narrow for the desktop's page, unless what's in effect pushes the bar under the sheet anyway. */
@@ -147,7 +151,6 @@ export function SevereMode() {
   const barMore = useAppStore((s) => s.radar.barMore);
   const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || oneRow || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
-  const opening = useOpening();
   useStormsSeen(opening);
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
@@ -354,11 +357,11 @@ export function SevereMode() {
       >
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
-          <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame safe-x opacity-[0.999]">
+          <div ref={slabRef} className={cn("absolute top-0 left-0 z-10 bg-frame safe-x opacity-[0.999]", beside ? "w-[46%] overflow-y-auto" : "right-0")} style={beside ? { maxHeight: pageH - barH - (sheet?.peek ?? 0) } : undefined}>
             <PhoneLead model={opening} mapped={mapped} />
           </div>
         )}
-        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${mapMin(large)} + ${slabH}px)` } : undefined}>
+        <div className={cn("relative flex min-h-0 flex-1", beside && "pl-[46%]")} style={!desktop && !mapGives ? { minHeight: `calc(${mapMin(large)} + ${slabH}px)` } : undefined}>
           {desktop && panelOpen && (
             <RadarColumn
               data={data}
@@ -421,7 +424,7 @@ export function SevereMode() {
 
             {/* The bar in one row leaves the scale out: then it's on the map, as on wider phones held sideways. */}
             {!desktop && oneRow && (
-              <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-none absolute top-[calc(var(--slab-h,0px)+10px)] left-2.5 z-[33] w-[260px] px-3 pt-2 pb-1.5">
+              <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-none absolute top-[calc(var(--slab-h,0px)+10px)] left-2.5 z-[33] w-[min(260px,56%)] px-3 pt-2 pb-1.5">
                 {scale}
               </div>
             )}
