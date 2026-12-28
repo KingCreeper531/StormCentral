@@ -1,0 +1,4 @@
+learn, THE NOTIFICATION, named days: lost 32, no list for 0; winter storm, ice storm, blizzard or lake effect warning in force 11; any warning or advisory 29
+learn, THE NOTIFICATION, all other days: lost 124, no list for 0; winter storm, ice storm, blizzard or lake effect warning in force 0; any warning or advisory 10
+learn, THE LINE ON THE PAGE, named days: lost 6, no list for 0; winter storm, ice storm, blizzard or lake effect warning in force 4; any warning or advisory 6
+learn, THE LINE ON THE PAGE, all other days: lost 6, no list for 0; winter storm, ice storm, blizzard or lake effect warning in force 0; any warning or advisory 1
