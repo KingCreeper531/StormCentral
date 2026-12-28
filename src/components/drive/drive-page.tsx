@@ -62,6 +62,17 @@ const REPORTED: Record<ReportedKind, [at: string, alone: string]> = {
 };
 const reportedText = (t: Translator, r: Reported) => (r.town ? t(REPORTED[r.kind][0], { place: r.town }) : t(REPORTED[r.kind][1]));
 
+/** An ice storm has dozens of airports beside a long way: so many are named, those nearest to the road. */
+const MOST_REPORTED = 4;
+const nearestReported = (all: readonly Reported[]) => {
+  const near = new Set([...all].sort((a, b) => a.away - b.away).slice(0, MOST_REPORTED));
+  // Of each kind one at least.
+  for (const r of all) if (![...near].some((x) => x.kind === r.kind)) near.add(r);
+  return all.filter((r) => near.has(r));
+};
+/** On a stretch each kind once, by the airport nearest to the road. */
+const reportedOn = (all: readonly Reported[]) => all.filter((r) => !all.some((x) => x.kind === r.kind && (x.away < r.away || (x.away === r.away && all.indexOf(x) < all.indexOf(r)))));
+
 /** Over the forecast's own: a stretch under an alert is never drawn like one without. */
 const alertColor = (all: readonly StretchAlert[]) => all[0] && (all[0].act ? "var(--color-warn)" : "var(--color-caution)");
 
@@ -318,7 +329,7 @@ export function TripView({ trip, from, to, now, aged, onLeave, onAgain }: { trip
       {trip.reported.length > 0 && (
         <Section title={t("Reported right now beside this way")}>
           <ul className="space-y-2">
-            {trip.reported.map((r) => (
+            {nearestReported(trip.reported).map((r) => (
               <li key={`${r.kind}${r.km}${r.town}`} className="flex items-start gap-1.5 text-[0.9375rem] leading-6 text-ink">
                 <TriangleAlert className="mt-1 size-4 shrink-0 text-caution max-[17rem]:hidden" aria-hidden />
                 <span className="min-w-0">
@@ -327,7 +338,8 @@ export function TripView({ trip, from, to, now, aged, onLeave, onAgain }: { trip
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-ink-2">{t("From airports, for the first hour of the drive. Most roads have none beside them.")}</p>
+          {trip.reported.length > nearestReported(trip.reported).length && <p className="mt-2 text-sm text-ink">{t.plural(trip.reported.length - nearestReported(trip.reported).length, "And one more airport beside the way.", "And {n} more airports beside the way.")}</p>}
+          <p className="mt-2 text-sm text-ink-2">{t("From airports, for the first part of the drive. Where one reports ice or snow, the road has it too less than half of the time. Most roads have no airport beside them.")}</p>
         </Section>
       )}
 
@@ -384,7 +396,7 @@ export function TripView({ trip, from, to, now, aged, onLeave, onAgain }: { trip
                       <span className="min-w-0">{[alertName(t.lang, { event: w.event, tags: [] }), !w.whole && t("on part of it"), !w.then && t("right now")].filter(Boolean).join(", ")}</span>
                     </span>
                   ))}
-                  {trip.reported.filter((r) => r.km >= s.fromKm && (r.km < s.toKm || i === trip.stretches!.length - 1)).map((r) => (
+                  {reportedOn(trip.reported.filter((r) => r.km >= s.fromKm && (r.km < s.toKm || i === trip.stretches!.length - 1))).map((r) => (
                     <span key={`${r.kind}${r.km}${r.town}`} className="flex items-start gap-1.5 text-sm font-medium text-ink">
                       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-caution max-[17rem]:hidden" aria-hidden />
                       <span className="min-w-0">{[reportedText(t, r), t("right now")].join(", ")}</span>

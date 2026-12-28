@@ -26,7 +26,7 @@ vi.mock("@/lib/radar/layer-manager", () => ({
   },
 }));
 vi.mock("@/hooks/use-page-hidden", () => ({ usePageHidden: () => false }));
-vi.mock("../map-view", () => ({ mapAlive: () => true, SLOTS: { heat: "heat" }, useMapContext: () => MAP }));
+vi.mock("../map-context", () => ({ mapAlive: () => true, SLOTS: { heat: "heat" }, useMapContext: () => MAP }));
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("@/lib/radar/recolor-client", () => ({ paintedFrames: (f: object[]) => f }));
 const listed = vi.hoisted(() => ({ times: [] as string[] }));

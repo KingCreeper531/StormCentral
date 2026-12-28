@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
 import { useFormat } from "@/hooks/use-format";
-import { whenLine } from "@/lib/alert-when";
+import { whenLine } from "@/lib/alert-when-line";
 import * as lib from "@/lib/all-warnings";
 import { codesOf, howDrawn, inOrange, placesOf, startLater, type Places, type WarningGroup } from "@/lib/all-warnings";
 import type { WeatherAlert } from "@/lib/api/types";

@@ -6,7 +6,7 @@ import { nextScene } from "@/lib/broadcast/scenes";
 import { useAirStore } from "@/store/air-store";
 import { useBroadcastStore, type BroadcastScene } from "@/store/broadcast-store";
 import { PICTURE, useScenePictures } from "@/store/scene-pictures-store";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 import { fly } from "./air-flight";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

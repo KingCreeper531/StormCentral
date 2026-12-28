@@ -7,7 +7,7 @@ import type { LatLon } from "@/lib/geo";
 import type { StormMark } from "@/lib/map-marks";
 import { groupCount, groupReports, standAside, type MapReport } from "@/lib/map-reports";
 import { POST_GLYPH } from "@/lib/report-glyphs";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { ensureRing, ensureTiles, tileId, type TileSpec } from "./mark-images";
 import { NO_STORMS, stormLines, useGroupZoom, useReportMarks } from "./report-marks";
 import { postDots, REPORT_SRC_KIND, reportTileLayers } from "./report-style";

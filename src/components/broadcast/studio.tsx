@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSize } from "@/hooks/use-height";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { airMapStyle } from "@/lib/broadcast/map-style";
 import { arrowOver } from "@/lib/broadcast/estimate";
 import { airFormat, COVERED_BELOW } from "@/lib/broadcast/layout";
 import { nearestFrame, zoomBy } from "@/lib/broadcast/scenes";
@@ -15,7 +16,8 @@ import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { DrawCanvas } from "../draw/draw-tools";
 import { LoopProvider, useLoop } from "../radar/loop-context";
-import { openingZoom, RadarMap } from "../radar/radar-map";
+import { openingZoom } from "../radar/map-basics";
+import { RadarMap } from "../radar/radar-map";
 import type { Selection, SelectionKind } from "../radar/radar-selection";
 import { useRadarData, type RadarData } from "../radar/use-radar-data";
 import { AirPicture } from "./air-picture";
@@ -216,7 +218,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   }, []);
   return (
     <>
-      <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting drawings={drawings} zoom={zoom} />
+      <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} onAir={airMapStyle} drawings={drawings} zoom={zoom} />
       {drawing && <DrawCanvas map={map} />}
       <AirPicture layout={layout} held={still ? map : null} moved={moved} />
     </>

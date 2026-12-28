@@ -129,15 +129,6 @@ function httpsUrl(v: unknown): string | null {
 
 /** A tile template needs {z}, {x} and {y} (any order, for WMTS), {quadkey} or {bbox-epsg-3857}. */
 const hasTileTokens = (t: string) => (t.includes("{z}") && t.includes("{x}") && t.includes("{y}")) || t.includes("{quadkey}") || t.includes("{bbox-epsg-3857}");
-const DATE_TOKEN = /\{date(?:-([1-7]))?\}/g;
-
-/**
- * Fills date tokens for daily imagery (NASA GIBS and similar): {date} is
- * yesterday in UTC, {date-2} two days ago, up to {date-7}.
- */
-export function expandTileUrl(url: string, nowMs: number): string {
-  return url.replace(DATE_TOKEN, (_, back: string | undefined) => new Date(nowMs - Number(back ?? 1) * 86_400_000).toISOString().slice(0, 10));
-}
 const num = (v: unknown, lo: number, hi: number, dflt: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
 const slug = (v: unknown, i: number) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/i.test(v) ? v : `layer-${i}`);
 

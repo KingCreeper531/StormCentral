@@ -8,7 +8,7 @@ import { cellSeverity, cellTrack } from "@/lib/feeds/cell-path";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { useT } from "@/lib/i18n/use-t";
 import { TVS_PINK } from "@/lib/tvs-marks";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useLayersFaint, useLayersShown, type Strength } from "./use-layers-shown";

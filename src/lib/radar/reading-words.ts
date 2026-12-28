@@ -41,6 +41,8 @@ export interface ReadingSaid {
   danger?: Danger;
   /** For screen readers only: whoever sees the map doesn't need it. */
   spoken?: boolean;
+  /** The nearest radar has stopped sending: a picture without rain says nothing here. */
+  silent?: boolean;
   /** The nearest airport is still being asked, which may change it: it's shown, and announced once, with that. */
   waiting?: boolean;
 }
@@ -323,7 +325,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
       ? { minutes: same && (r.here || r.over) ? 0 : Infinity, hail: false, ice: true }
       : null;
   const weather: Weather = danger && !(ice && !strong && !may && soon === null) ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || isWetThere(reported) ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
-  return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather, ...(danger && { danger }) };
+  return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather, ...(danger && { danger }), ...(silent && { silent: true }) };
 }
 
 /** Rain or snow, as an airport reports it; null for what its sensor couldn't tell ("UP"). Small hail from a thunderstorm isn't snow. */

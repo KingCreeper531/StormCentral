@@ -26,6 +26,8 @@ export interface RadarFrame {
   fixedFrom?: number;
   /** Not an observed scan: HRRR model forecast, or future radar (`nowcast`). */
   forecast?: boolean;
+  /** The model's run, when it's older than it should be: when it began (epoch ms). */
+  run?: number;
   /** Future radar: the newest scan extrapolated `leadMinutes` ahead (lib/radar/nowcast). */
   nowcast?: boolean;
   leadMinutes?: number;

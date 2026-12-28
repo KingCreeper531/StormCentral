@@ -6,7 +6,7 @@ import { useAlertText } from "@/hooks/later-queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useTimePrefs } from "@/hooks/use-time-prefs";
-import { useTopInset } from "@/hooks/use-top-inset";
+import { useInsets } from "@/hooks/use-insets";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
 import { keepPicture, readyToKeep } from "@/lib/broadcast/held";
@@ -31,7 +31,7 @@ import { useAirCamera, useBoxSide } from "./use-air-camera";
 import { useAirMeasure } from "./use-air-measure";
 import { useAirWarnings } from "./use-air-warnings";
 import { useCredits } from "./use-credits";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 
 const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "unknown" | "approximate">): AirFrame => ({
   time: f.time,
@@ -280,13 +280,20 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const model = useMemo(() => airModel(input), [input]);
 
   // ── Where it stands ──
-  // On a phone the picture lies behind the phone's own clock.
-  const inset = useTopInset();
+  // On a phone the picture lies behind the phone's own clock, and held sideways beside its camera.
+  const insets = useInsets();
   const format = useMemo(() => {
     const f = airFormat(size.width, size.height);
     const above = typeof window === "undefined" ? 0 : Math.max(0, (window.innerHeight - size.height) / 2);
-    return { ...f, clear: Math.max(0, inset - above) / f.k };
-  }, [size.width, size.height, inset]);
+    // Beside the buttons it doesn't reach the other side of the screen.
+    const box = map?.getContainer().getBoundingClientRect();
+    const inset = box && {
+      left: Math.max(0, insets.left - box.left) / f.k,
+      right: Math.max(0, insets.right - (window.innerWidth - box.right)) / f.k,
+      bottom: Math.max(0, insets.bottom - (window.innerHeight - box.bottom)) / f.k,
+    };
+    return { ...f, clear: Math.max(0, insets.top - above) / f.k, inset };
+  }, [size.width, size.height, insets, map]);
   const arrange = useCallback(
     (side: BoxAt) => {
       const l = layoutAir(model, format, measure, side);

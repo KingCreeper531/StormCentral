@@ -2,7 +2,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mainRoadsWhereNoFreeway } from "./far-roads";
 
-vi.mock("../map-view", () => ({ mapAlive: () => true }));
+vi.mock("../map-context", () => ({ mapAlive: () => true }));
 
 function open(view: { zoom: number; freeways: number; loaded?: boolean; /** Only at the edge of the view. */ grazing?: boolean }) {
   const now = { loaded: true, grazing: false, ...view };

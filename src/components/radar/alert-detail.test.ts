@@ -256,6 +256,16 @@ describe("what is happening", () => {
     expect(said.indexOf("En inglés:")).toBeLessThan(said.indexOf(WHAT));
     vi.useRealTimers();
   });
+  it("an update keeps the time the warning was issued, as the sheet and the list have it", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    expect(words({ issued: "2026-12-23T05:12:00-08:00" }, { whole: true, hideTitle: true })).toMatch(/^\|Issued 5:12 AM PST\|/);
+    vi.useRealTimers();
+  });
+  it("in a replay from before there were storm reports, doesn't say that there were none", () => {
+    const reports = { reports: [], spotters: 0 };
+    expect(words({}, { now: Date.parse("1999-05-04T00:30:00Z"), reports })).toContain("Storm reports don't go back this far.".replace("'", "&#x27;"));
+    expect(words({}, { now: Date.parse("2004-05-23T00:30:00Z"), reports })).toContain("No storm reports inside this warning yet");
+  });
   it("is the hazard of a tornado warning", () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     const said = words({ event: "Tornado Warning", headline: null, hazards: { tornado: "RADAR INDICATED" }, description: "At 838 AM PST, a storm was over Chico.\n\nHAZARD...Tornado and quarter size hail.\n\nSOURCE...Radar indicated rotation." }, { whole: true, hideTitle: true });

@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import "./i18n/all";
-import { begunFirst, startsAt, whenLine, whenText } from "./alert-when";
+import { startsAt, whenText } from "./alert-when";
+import { begunFirst, whenLine } from "./alert-when-line";
 import { translator } from "./i18n/core";
 
 // The place's zone is the device's: clock times come without its name.

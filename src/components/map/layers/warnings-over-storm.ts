@@ -1,6 +1,6 @@
 import type { FilterSpecification, LineLayerSpecification, Map as MlMap } from "maplibre-gl";
 import { lineTimes, WARNINGS, wider } from "../../radar/storm-3d-rules";
-import { SLOTS } from "../map-view";
+import { SLOTS } from "../map-context";
 
 const OVER = "-over-storm";
 const WIDTHS = ["line-width", "line-gap-width", "line-offset"] as const;

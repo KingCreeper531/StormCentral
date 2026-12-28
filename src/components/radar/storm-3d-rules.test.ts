@@ -59,9 +59,9 @@ describe("the flat radar", () => {
 
 it("closing gives the view from before, flat where the map is flat again", () => {
   const before = { center: [-97.72, 35.34], zoom: 7.93, pitch: 40, bearing: 20, padding: { top: 0 } };
-  expect(viewBack(before, true)).toEqual(before);
-  expect(viewBack({ ...before, pitch: 0, bearing: 0 }, false)).toEqual({ ...before, pitch: 0, bearing: 0 });
-  expect(viewBack({ ...before, pitch: 79 }, true).pitch).toBe(MAX_PITCH);
+  expect(viewBack(before, MAX_PITCH)).toEqual(before);
+  expect(viewBack({ ...before, pitch: 0, bearing: 0 }, 0)).toEqual({ ...before, pitch: 0, bearing: 0 });
+  expect(viewBack({ ...before, pitch: 79 }, MAX_PITCH).pitch).toBe(MAX_PITCH);
 });
 
 it("knows the warnings' source by its name", () => expect(WARNINGS).toBe(WARNINGS_SRC));

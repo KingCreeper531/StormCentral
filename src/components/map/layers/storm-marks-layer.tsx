@@ -6,7 +6,7 @@ import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
 import { mapLook } from "@/lib/map-mark-colors";
 import type { TvsDetection } from "@/lib/tvs-marks";
-import { useMapContext } from "../map-view";
+import { useMapContext } from "../map-context";
 import { StormMarksControl } from "./storm-marks-control";
 import { useMarkColors } from "./use-mark-colors";
 

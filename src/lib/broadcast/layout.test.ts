@@ -134,6 +134,38 @@ describe("on a phone, whose clock lies over the picture", () => {
   });
 });
 
+describe("on a phone held sideways, whose camera and round corners reach into the picture", () => {
+  // The whole screen of three phones, and what the buttons leave of the first. In window pixels.
+  const PHONES = [[844, 390, 47, 47, 21], [932, 430, 59, 59, 21], [740, 360, 0, 48, 0], [464, 390, 59, 0, 21], [390, 844, 0, 0, 34]] as const;
+  const at = (p: Partial<AirInput>, [w, h, left, right, bottom]: (typeof PHONES)[number], side: "bottom" | "top") => {
+    const f = airFormat(w, h);
+    const inset = { left: left / f.k, right: right / f.k, bottom: bottom / f.k };
+    return { inset, l: layoutAir(airModel(input(p)), { ...f, inset }, measure, side), plain: layoutAir(airModel(input(p)), f, measure, side) };
+  };
+  it("says nothing under them, and its surfaces still reach the edge", () => {
+    for (const [name, p] of Object.entries(CASES))
+      for (const phone of PHONES)
+        for (const side of ["bottom", "top"] as const) {
+          const { inset, l, plain } = at(p, phone, side);
+          const which = `${name}, ${phone.join(" ")}, ${side}`;
+          for (const s of l.shapes) {
+            if (s.t === "rect") continue;
+            const w = s.t === "text" || s.t === "scroll" ? s.w : s.size;
+            expect(s.x, which).toBeGreaterThanOrEqual(inset.left - 1);
+            expect(s.x + w, which).toBeLessThanOrEqual(l.W - inset.right + 1);
+            if (s.t === "text") expect(s.y + s.size * 0.2, which).toBeLessThanOrEqual(l.H - inset.bottom + 3);
+          }
+          const edges = (a: AirLayout) => (["left", "right", "bottom"] as const).map((k) => a.shapes.some((s) => s.t === "rect" && (k === "left" ? s.x <= 0 : k === "right" ? s.x + s.w >= a.W - 1 : s.y + s.h >= a.H - 1)));
+          expect(edges(l), which).toEqual(edges(plain));
+          expect([l.W, l.H]).toEqual([plain.W, plain.H]);
+        }
+  });
+  it("is the very same picture where nothing reaches in", () => {
+    for (const p of Object.values(CASES))
+      for (const wh of Object.values(SIZES)) expect(layoutAir(airModel(input(p)), { ...airFormat(wh[0], wh[1]), inset: { left: 0, right: 0, bottom: 0 } }, measure)).toEqual(draw(p, wh));
+  });
+});
+
 describe("a warning across the border", () => {
   const rows = (p: Partial<AirInput>, wh: readonly [number, number]) => {
     const by = new Map<number, string[]>();

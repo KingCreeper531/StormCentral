@@ -11,7 +11,7 @@ import { weatherInView, weatherLayers } from "@/lib/map/weather-in-view";
 import { HOUSES_SOURCE } from "@/lib/own-map/style";
 import { useAppStore } from "@/store/app-store";
 import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 import { loadOwnMap } from "../own-map-code";
 
 /** Around a map whose buildings have colors of their own. */
