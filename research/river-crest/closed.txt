@@ -1,0 +1,60 @@
+
+== 2022 to 2024: 1127 floods at 338 gauges (13 under 10 mm, 0 with rain unknown); 1114 count, at 337 gauges, on 159 blocks of days
+1. own number right: 69.7  by days 65.0 to 73.6, by gauges 65.0 to 73.9, without the biggest block (67) 69.1
+   -> YES
+   size's number right: 38.3; chance, by the place in the window: 33.8
+2. own minus size's: 31.3  by days 25.9 to 36.1, by gauges 24.7 to 38.3, without the biggest block (67) 30.7
+   -> YES
+   picked gauges: 182 of 642 (28%), 390 floods (2 under 10 mm, 0 with rain unknown); 388 count, at 104 gauges
+3. right at picked gauges: 85.6  by days 81.0 to 89.5, by gauges 80.5 to 90.0, without the biggest block (29) 85.0
+   number above 3.5 h (333 floods): 84.1
+   all picked, every gauge weighing the same: 83.4
+   all picked, without the gauge with most floods (01472198, 17): 85.7
+   all picked, without the biggest block (29): 85.0
+   above 3.5 h, every gauge weighing the same: 80.7
+   above 3.5 h, without the gauge with most floods (01472198, 17): 84.2
+   above 3.5 h, without the biggest block (26): 83.4
+   -> YES
+   number above 3.5 h: 84.1  by days 78.5 to 88.8, by gauges 78.4 to 89.0, without the biggest block (26) 83.4
+   floods under 10 mm counted as wrong: 85.1
+   own minus size's at picked gauges: 45.4  by days 38.1 to 51.5, by gauges 33.1 to 58.2, without the biggest block (29) 44.0
+   own minus chance at picked gauges: 47.1  by days 42.7 to 50.7, by gauges 42.3 to 51.6, without the biggest block (29) 46.5
+   chance at picked gauges 38.5; with a number up to 3.5 h 41.2, above 38.0
+question 1 with every gauge weighing the same: 66.5
+own / size's / chance (floods)
+size: up to 50* 78/71/40 (94); 50 to 100 64/46/38 (179); 100 to 250 71/26/33 (187); 250 to 500 75/28/35 (257); 500 to 1,000 70/38/29 (204); 1,000 to 2,000 63/42/32 (193)
+region: 01 74/41/34 (343); 02 80/31/36 (116); 03 74/42/31 (208); 04 56/31/35 (52); 05 48/34/36 (62); 06 80/40/38 (60); 07 71/49/36 (133); 08 72/28/35 (60); 09 57/0/22 (7); 11 34/25/25 (53); 12 40/20/18 (5); 14 47/33/29 (15)
+season: Dec-Feb 72/39/33 (378); Jun-Aug 59/34/37 (180); Mar-May 74/40/35 (471); Sep-Nov 58/34/28 (85)
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+other high waters: own 60.2, size 33.7 (3002)
+to flood stage, all gauges: 1110 floods that rose through it, of 1114
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+   all: middle 6.5 h, lowest tenth 1.5, within 1 h 9%, before the heaviest rain's middle 5% (1110)
+   up to 50*: middle 2.0 h, lowest tenth 0.5, within 1 h 17%, before the heaviest rain's middle 5% (94)
+   50 to 100: middle 3.5 h, lowest tenth 0.5, within 1 h 13%, before the heaviest rain's middle 4% (179)
+   100 to 250: middle 5.5 h, lowest tenth 1.1, within 1 h 10%, before the heaviest rain's middle 5% (187)
+   250 to 500: middle 8.0 h, lowest tenth 2.5, within 1 h 6%, before the heaviest rain's middle 5% (256)
+   500 to 1,000: middle 9.5 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 5% (201)
+   1,000 to 2,000: middle 13.5 h, lowest tenth 2.5, within 1 h 8%, before the heaviest rain's middle 6% (193)
+to flood stage, picked gauges: 387 floods that rose through it, of 388
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+   all: middle 6.5 h, lowest tenth 1.5, within 1 h 7%, before the heaviest rain's middle 2% (387)
+   up to 50*: middle 1.5 h, lowest tenth 0.5, within 1 h 17%, before the heaviest rain's middle 4% (47)
+   50 to 100: middle 3.5 h, lowest tenth 0.5, within 1 h 15%, before the heaviest rain's middle 2% (62)
+   100 to 250: middle 6.5 h, lowest tenth 1.5, within 1 h 2%, before the heaviest rain's middle 0% (83)
+   250 to 500: middle 11.5 h, lowest tenth 3.5, within 1 h 2%, before the heaviest rain's middle 1% (89)
+   500 to 1,000: middle 9.5 h, lowest tenth 1.6, within 1 h 6%, before the heaviest rain's middle 2% (52)
+   1,000 to 2,000: middle 15.5 h, lowest tenth 3.8, within 1 h 6%, before the heaviest rain's middle 4% (54)
+to flood stage, picked gauges with a number above 3.5 h: 332 floods that rose through it, of 333
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+   all: middle 8.5 h, lowest tenth 1.5, within 1 h 5%, before the heaviest rain's middle 2% (332)
+   up to 50*: middle 1.5 h, lowest tenth 0.5, within 1 h 18%, before the heaviest rain's middle 0% (11)
+   50 to 100: middle 3.5 h, lowest tenth 0.5, within 1 h 12%, before the heaviest rain's middle 2% (51)
+   100 to 250: middle 7.5 h, lowest tenth 1.5, within 1 h 2%, before the heaviest rain's middle 0% (81)
+   250 to 500: middle 12.5 h, lowest tenth 4.5, within 1 h 2%, before the heaviest rain's middle 1% (83)
+   500 to 1,000: middle 9.5 h, lowest tenth 1.6, within 1 h 6%, before the heaviest rain's middle 2% (52)
+   1,000 to 2,000: middle 15.5 h, lowest tenth 3.8, within 1 h 6%, before the heaviest rain's middle 4% (54)
+fake, numbers dealt out within a size: minus size's -7.5 (-11.7 to -3.1)
+a rule from the land alone, made without the gauge: 44.7  by days 40.9 to 48.4, by gauges 39.3 to 50.1, without the biggest block (67) 44.5
+   minus size's: 6.4  by days 2.8 to 9.7, by gauges 1.8 to 11.1, without the biggest block (67) 6.0
+circle in place of the outline: own number right 70.1 (1114)
