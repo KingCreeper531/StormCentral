@@ -7,6 +7,7 @@ import { BROADCAST } from "./es/broadcast";
 import { COMMON } from "./es/common";
 import { COMMUNITY } from "./es/community";
 import { DAILY } from "./es/daily";
+import { DRIVE } from "./es/drive";
 import { EVENTS } from "./es/events";
 import { GAUGE } from "./es/gauge";
 import { GUIDE } from "./es/guide";
@@ -34,7 +35,7 @@ import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 import { WHAT_CAME } from "./es/what-came";
 
-const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, EVENTS, GAUGE, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NEXT_HOUR, NOTIFY, OPENING, OUTLOOK_RECORD, PAST_TORNADOES, PRACTICE, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, SURGE, WATER_MARKS, WHAT_CAME };
+const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, DRIVE, EVENTS, GAUGE, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NEXT_HOUR, NOTIFY, OPENING, OUTLOOK_RECORD, PAST_TORNADOES, PRACTICE, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, SURGE, WATER_MARKS, WHAT_CAME };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {

@@ -21,6 +21,8 @@ export interface AirportNow extends LatLon {
   sky?: SkyCode;
   /** A machine alone reports, which sees no cloud over 12,000 feet: there may be more. */
   skyLeast?: true;
+  /** Something falls there, and did by its report before too, 20 to 75 minutes older: it goes on. Not known right after our server has started. */
+  goesOn?: true;
   /** Its height, in metres, when that's known. */
   elevM?: number;
 }
@@ -47,6 +49,11 @@ export const HEARD_KM = 16.1;
  * while it rains in Glenwood Springs (1,757 m), 9 miles off.
  */
 const OTHER_HEIGHT_M = 500;
+/** Those of the airports near a place that are at about its height (`elevM`; 0 or nothing where the forecast doesn't know it, then the lowest one's stands for it). */
+export function atItsHeight(near: readonly AirportNow[], elevM: number | null | undefined): AirportNow[] {
+  const ground = elevM || Math.min(...near.map((a) => a.elevM ?? Infinity));
+  return near.filter((a) => a.elevM == null || Math.abs(a.elevM - ground) <= OTHER_HEIGHT_M);
+}
 /** From so many minutes on a report is an old one: a dry one can give way to fresher ones (reportsNear), and its age is told. */
 export const AGED_MIN = 30;
 /** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */
@@ -127,7 +134,7 @@ function wordOf(groups: readonly WxGroup[]): WxGroup | null {
   return word && !isThunder(word) && groups.some(isThunder) ? { ...word, thunder: "here" } : word;
 }
 
-/** What the airports nearest to a place report. `elevM`: the place's height; 0 or nothing where the forecast doesn't know it, then the lowest airport's stands for it. */
+/** What the airports nearest to a place report. `elevM`: the place's height (`atItsHeight`). */
 export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatLon & { elevM?: number | null }, now: number): ReportsNear {
   const near = (airports ?? [])
     .map((airport): NearestReport => {
@@ -136,8 +143,8 @@ export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatL
     })
     .filter(({ airport, km }) => km <= NEAR_KM && now - airport.at <= OLDEST_AGED_MS && airport.at - now <= AHEAD_MS)
     .sort((a, b) => a.km - b.km);
-  const ground = p.elevM || Math.min(...near.map((r) => r.airport.elevM ?? Infinity));
-  const here = near.filter(({ airport }) => airport.elevM == null || Math.abs(airport.elevM - ground) <= OTHER_HEIGHT_M);
+  const level = new Set(atItsHeight(near.map((r) => r.airport), p.elevM));
+  const here = near.filter(({ airport }) => level.has(airport));
   const nearest = here.find((r) => now - r.airport.at <= OLDEST_MS) ?? null;
   // An old dry report gives way when two or more fresh ones have something and no fresh one is dry: then it really fell at
   // the place 71 times in 100. With one of them, or a dry one among them, only 40 to 46 times (1,527 places, winters 2022 to 2026).

@@ -279,7 +279,7 @@ export function layerGroup(layer: BaseLayer): LayerGroup | null {
   const sl = layer["source-layer"] ?? "";
   if (layer.type === "background") return "land";
   if (layer.type === "symbol") {
-    if (sl === "place" || sl === "places" || layer.id === "place_city_far") return "placeLabels";
+    if (sl === "place" || sl === "places" || layer.id === "place_city_far" || layer.id === "place_island") return "placeLabels";
     if (sl === "transportation_name" || sl === "roads" || sl === "plates") return "roadLabels";
     if (sl === "water_name" || sl === "waterway" || sl === "water") return "waterLabels";
     if (["poi", "pois", "aerodrome_label", "housenumber", "buildings", "mountain_peak"].includes(sl) || layer.id === "poi_far") return "poiLabels";
@@ -450,6 +450,9 @@ const NAME_ON_LINE = {
   photo: { "text-color": "#ffffff", "text-halo-color": "#05070b", "text-halo-width": 2 },
 } as const;
 
+/** Places smaller than a town, by their layer: place_suburb, place_hamlet, place_neighbourhood. */
+const SMALL_PLACE = /suburb|neighbou?rhood|village|hamlet/i;
+
 /** Layer ids that tell a road's fill from its outline: road_mot_case_noramp goes with road_mot_fill_noramp. */
 const fillIdOf = (id: string) => id.replace(/_(case|casing)(?=_|$)/, "_fill");
 
@@ -543,8 +546,8 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);
       for (const [prop, value] of Object.entries(SATELLITE_MAP_LABELS)) paint[prop] = ctx.satellite ? value : p[prop];
-      // The names of water and places close in: over a photo as over the rain.
-      if (ctx.satellite && (group === "waterLabels" || group === "poiLabels")) Object.assign(paint, NAME_ON_LINE.photo);
+      // The names of water and places close in, and the small ones of a city's districts, lost on its bright roofs: over a photo as over the rain.
+      if (ctx.satellite && (group === "waterLabels" || group === "poiLabels" || (group === "placeLabels" && SMALL_PLACE.test(layer.id)))) Object.assign(paint, NAME_ON_LINE.photo);
       if (group === "roadLabels" && s.streetLines) Object.assign(paint, NAME_ON_LINE[ctx.satellite ? "photo" : ctx.dark ? "dark" : "light"]);
     }
     const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : layer.filter;

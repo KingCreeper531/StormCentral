@@ -412,7 +412,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         if (from != WeatherWidgetData.NO_TIME && from > nowMs) {
             return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs, clock));
         }
-        if (open) return context.getString(R.string.widget_alert_open, event);
+        if (open) return alert.optBoolean("vague") ? event : context.getString(R.string.widget_alert_open, event);
         return context.getString(R.string.widget_alert_until,
                 event, WeatherWidgetData.formatWhen(context, until, nowMs, clock));
     }

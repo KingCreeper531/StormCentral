@@ -72,12 +72,14 @@ describe("what people find themselves by", () => {
       "New York": [5, 2, 14], "Los Angeles": [5, 2, 14], Chicago: [5, 3, 13], Houston: [5, 3, 12], "San Francisco": [5, 3, 12],
       Billings: [6, 6, 9], "San Juan": [7, 8, 10], Ponce: [7, 8, 9], "Mayagüez": [7, 8, 8],
       "Montréal": [5, 4, 12], Halifax: [5, 4, 10],
+      "Līhuʻe": [7, 7, 6], Wasilla: [7, 7, 5], Healy: [8, 8, 2], Talkeetna: [8, 7, 3],
     };
+    const starts: Record<string, number> = { "Līhuʻe": 5, Wasilla: 6, Healy: 5, Talkeetna: 6 };
     // Beside El Paso, and missing in the tiles before 11.
     expect([9, 10, 11].map((z) => far.some((p) => p.name === "Ciudad Juárez" && drawn("place_city_far", p, z)))).toEqual([false, true, false]);
     expect(far.filter((p) => p.kind === "locality" && p.name !== "Ciudad Juárez").map((p) => p.name).sort()).toEqual(Object.keys(inTiles).sort());
     for (const [name, [, min_zoom, population_rank]] of Object.entries(inTiles))
-      for (let z = 3; z <= 8; z++) {
+      for (let z = starts[name] ?? 3; z <= 8; z++) {
         const own = far.filter((p) => p.name === name && drawn("place_city_far", p, z)).length;
         // Also where the tiles have it sooner than the list ends.
         const theirs = drawn("place_city_dot", { kind: "locality", kind_detail: "city", name, population_rank, min_zoom }, z) ? 1 : 0;
@@ -107,6 +109,16 @@ describe("what people find themselves by", () => {
   it("draws each of the widest roads as one line until zoom 9: nobody sees a second one in it, and moving the map got slower", () => {
     const all = layers("dark") as unknown as { id: string; minzoom?: number }[];
     for (const road of ["pri", "trunk", "mot"]) expect(all.find((l) => l.id === `road_${road}_fill`)!.minzoom, road).toBeGreaterThanOrEqual(9);
+  });
+
+  it("names islands the weather service warns by, in letters the map's font has, and never twice", () => {
+    const islands = far.filter((p) => p.kind === "island");
+    expect(islands.map((p) => p.name)).toEqual(expect.arrayContaining(["Oʻahu", "Kauaʻi", "Molokaʻi", "Lānaʻi", "Maui", "Big Island", "Vieques", "Culebra", "St. Thomas", "St. Croix", "Guam"]));
+    // The okina is U+02BB, not a quotation mark. The font has it and the long vowels (public/fonts/map).
+    for (const { name } of islands) expect(name).toMatch(/^[A-Za-z. ʻā]+$/);
+    // Culebra's town has its name from 7 on.
+    expect([6, 7].map((z) => islands.some((p) => p.name === "Culebra" && drawn("place_island", p, z)))).toEqual([true, false]);
+    for (const p of islands) for (let z = 3; z <= 13; z++) expect(drawn("place_city_far", p, z)).toBe(false);
   });
 
   it("writes the list's names in Spanish where the tiles do", () => {
