@@ -88,3 +88,18 @@ What the page says since `snow-by-the-airport` is as careful as this or more so.
 1 °C. The page goes by it: "rain or snow" at most at 3 to 4 °C, above that the forecast's word. What 2022/23 says of it stands at the end of `fresh.txt`. The first count's 86 and 79 come mostly from forecasts of 1 to 3 °C.
 
 Not shown, though the rule promised it: whether two reports of snow in a row are right more often.
+
+# Snow at an airport above 1 °C, beside a dry forecast (RULE-DRY.md, `dry.txt`)
+
+Something fell at the place, of 100, November 2022 to March 2023 (in brackets after it: 2023/24, 2024/25, only shown):
+
+| | told of today (forecast up to 1 °C) | airport 1 to 2 °C | airport 2 to 3 °C |
+|---|---|---|---|
+| under 10 km | 71 (62-78) | 51 (29-67) [52, 70]: **not met** | 60 (32-76) [32, 43]: not asked, the colder cell missed |
+| 10 to 20 km | 52 (48-57) | 67 (57-75) [47, 36]: **met** | 41 (21-71) [40, 19]: not met |
+
+Nothing was built. The rule is met from 10 to 20 km and missed nearer by, which makes no sense for a page: it would tell of the further airport and not of the one next door.
+
+**Seen afterwards, so it proves nothing by itself:** the rule's measure was strict under 10 km. Up to 1 °C at the airport, which the page tells of today, had 53 (37-72) there in the same winter
+and would have missed too. The sentence's own older measure, 50 of 100, is reached at 1 to 2 °C under 10 km in all three winters (51, 52, 70; reports up to 15 minutes old 62, 54, 75), and not at
+2 to 3 °C (60, 32, 43). Where something fell it was snow in 84, 86 and 79.

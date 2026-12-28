@@ -1,0 +1,56 @@
+
+Winters (2022,) beside a dry forecast, anything fell at the place, of 100
+  0-10 km, told of today (forecast up to 1): 71 (62-78) of 2728 looks, 92 days
+  0-10 km, forecast above 1, airport -99 to 1: 53 (37-72) of 241 looks, 29 days
+       it was snow: 81 (62-95) of 128 looks, 21 days
+       report up to 15 min old: 64 (47-81) of 140 looks, 29 days
+  0-10 km, forecast above 1, airport 1 to 2: 51 (29-67) of 205 looks, 26 days
+       it was snow: 84 (57-95) of 105 looks, 19 days
+       report up to 15 min old: 62 (44-76) of 107 looks, 25 days
+  0-10 km, forecast above 1, airport 2 to 3: 60 (32-76) of 119 looks, 14 days
+       it was snow: 63 (26-88) of 71 looks, 10 days
+       report up to 15 min old: 54 (29-70) of 61 looks, 14 days
+  0-10 km, forecast above 1, airport 3 to 99: 36 (14-51) of 69 looks, 12 days
+       it was snow: 20 (0-67) of 25 looks, 7 days
+       report up to 15 min old: 37 (12-54) of 38 looks, 12 days
+  10-20 km, told of today (forecast up to 1): 52 (48-57) of 8073 looks, 114 days
+  10-20 km, forecast above 1, airport -99 to 1: 61 (50-73) of 454 looks, 51 days
+       it was snow: 87 (77-94) of 279 looks, 42 days
+       report up to 15 min old: 63 (52-73) of 292 looks, 50 days
+  10-20 km, forecast above 1, airport 1 to 2: 67 (57-75) of 607 looks, 53 days
+       it was snow: 88 (80-93) of 407 looks, 41 days
+       report up to 15 min old: 65 (53-75) of 326 looks, 52 days
+  10-20 km, forecast above 1, airport 2 to 3: 41 (21-71) of 315 looks, 37 days
+       it was snow: 84 (65-94) of 129 looks, 27 days
+       report up to 15 min old: 35 (19-63) of 189 looks, 37 days
+  10-20 km, forecast above 1, airport 3 to 99: 42 (18-64) of 86 looks, 25 days
+       it was snow: 47 (29-75) of 36 looks, 12 days
+       report up to 15 min old: 46 (22-68) of 71 looks, 24 days
+
+Winters (2023, 2024) beside a dry forecast, anything fell at the place, of 100
+  0-10 km, told of today (forecast up to 1): 72 (64-78) of 2418 looks, 69 days | 63 (54-70) of 3263 looks, 83 days
+  0-10 km, forecast above 1, airport -99 to 1: 75 (51-94) of 128 looks, 20 days | 76 (59-86) of 317 looks, 24 days
+       it was snow: 80 (66-92) of 96 looks, 19 days | 91 (77-99) of 240 looks, 23 days
+       report up to 15 min old: 86 (69-97) of 104 looks, 20 days | 82 (69-90) of 208 looks, 24 days
+  0-10 km, forecast above 1, airport 1 to 2: 52 (40-65) of 150 looks, 21 days | 70 (49-86) of 218 looks, 25 days
+       it was snow: 86 (63-95) of 78 looks, 17 days | 79 (52-93) of 152 looks, 23 days
+       report up to 15 min old: 54 (38-70) of 91 looks, 21 days | 75 (58-89) of 133 looks, 25 days
+  0-10 km, forecast above 1, airport 2 to 3: 32 (14-50) of 180 looks, 20 days | 43 (22-73) of 79 looks, 12 days
+       it was snow: 78 (56-100) of 58 looks, 8 days | 65 (32-87) of 34 looks, 9 days
+       report up to 15 min old: 35 (15-52) of 86 looks, 20 days | 57 (33-78) of 46 looks, 12 days
+  0-10 km, forecast above 1, airport 3 to 99: 19 (7-35) of 122 looks, 11 days | 20 (0-43) of 56 looks, 9 days
+       it was snow: 43 (4-75) of 23 looks, 6 days | 9 (0-20) of 11 looks, 2 days
+       report up to 15 min old: 30 (14-44) of 64 looks, 11 days | 23 (0-51) of 30 looks, 9 days
+  10-20 km, told of today (forecast up to 1): 43 (36-50) of 7008 looks, 95 days | 35 (31-40) of 9564 looks, 103 days
+  10-20 km, forecast above 1, airport -99 to 1: 55 (43-66) of 493 looks, 45 days | 60 (44-71) of 361 looks, 34 days
+       it was snow: 91 (80-99) of 269 looks, 30 days | 88 (73-96) of 216 looks, 25 days
+       report up to 15 min old: 54 (41-66) of 294 looks, 42 days | 59 (44-72) of 217 looks, 32 days
+  10-20 km, forecast above 1, airport 1 to 2: 47 (34-60) of 494 looks, 50 days | 36 (26-49) of 449 looks, 43 days
+       it was snow: 76 (63-90) of 232 looks, 30 days | 64 (47-79) of 161 looks, 26 days
+       report up to 15 min old: 48 (35-61) of 276 looks, 48 days | 33 (20-49) of 252 looks, 41 days
+  10-20 km, forecast above 1, airport 2 to 3: 40 (29-54) of 310 looks, 45 days | 19 (10-34) of 375 looks, 33 days
+       it was snow: 53 (34-73) of 125 looks, 32 days | 56 (25-75) of 71 looks, 18 days
+       report up to 15 min old: 41 (31-53) of 152 looks, 45 days | 15 (8-28) of 209 looks, 31 days
+  10-20 km, forecast above 1, airport 3 to 99: 29 (22-39) of 339 looks, 39 days | 21 (10-34) of 143 looks, 29 days
+       it was snow: 12 (2-26) of 100 looks, 23 days | 17 (0-46) of 30 looks, 11 days
+       report up to 15 min old: 30 (21-39) of 232 looks, 38 days | 22 (8-35) of 102 looks, 29 days
