@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ElevationTiles, type Pixels } from "./elevation-tiles";
-import { GroundFirst, part } from "./ground-first";
+import { coarseZoom, GroundFirst, part } from "./ground-first";
 
 const N = 256;
 const ground = (height: (x: number, y: number) => number): Pixels => {
@@ -87,6 +87,22 @@ describe("ground that is still on its way", () => {
   it("fails only when neither comes", async () => {
     const tiles = { kept: new Map(), get: () => Promise.reject(new Error("offline")) };
     await expect(new GroundFirst({ tiles, again: () => {} }).get("shade", "12/1/1", never)).rejects.toThrow("offline");
+  });
+
+  it("needs a handful of coarse tiles for a tilted view, each farther out than what it stands for", () => {
+    expect([7, 8, 9, 10, 11, 12, 13].map(coarseZoom)).toEqual([4, 5, 6, 7, 7, 9, 9]);
+  });
+
+  it("asks for the coarse ones first, and for the fine ones without them when they take long", async () => {
+    const asked: string[] = [];
+    const tiles = new ElevationTiles((key) => (asked.push(key), new Promise<Pixels>(() => {})), 9);
+    let late = () => {};
+    void new GroundFirst({ tiles, again: () => {}, wait: () => new Promise((r) => (late = r)) }).get("shade", "13/1552/3008", never);
+    await soon(5);
+    expect(asked).toEqual(["9/97/188"]);
+    late();
+    await soon(5);
+    expect(asked).toEqual(["9/97/188", "13/1552/3008"]);
   });
 
   it("fits its neighbors at the edges", () => {

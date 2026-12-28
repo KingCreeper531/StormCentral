@@ -1,17 +1,18 @@
 /**
  * Something of the ground at once, and the fine heights when they come. MapLibre draws a tile when it's there and
  * nothing before: mountains stood in the map as cliffs beside flat squares until the last tile had come. So a tile that
- * takes its time is first answered with its part of a tile AHEAD zooms farther out, one of which lies under dozens, and
+ * takes its time is first answered with its part of a tile some zooms farther out (coarseZoom), one of which lies under dozens, and
  * is asked for again (`again`) once its own heights are here. When they never come, the coarse ones stay.
  * Pure; components/map/own-ground-code.ts gives it to MapLibre.
  */
 import type { ElevationTiles, Pixels } from "./elevation-tiles";
 
-const AHEAD = 3;
-/** The farthest zoom that is answered this way: before it, a tile AHEAD is as big as a continent. */
+/** The coarse zoom for each: near and far tiles of a tilted map share theirs, so a view needs only a handful. */
+export const coarseZoom = (z: number) => (z >= 12 ? 9 : z >= 10 ? 7 : z - 3);
+/** The farthest zoom that is answered this way: before it, the coarse one would be as big as a continent. */
 const FROM_ZOOM = 7;
 /** On a thin line all share it, so the few coarse ones go first: the fine ones wait for them, but not longer than this (ms). */
-const HEAD_START_MS = 400;
+const HEAD_START_MS = 1500;
 /** A tile this close behind the coarse one isn't worth drawing twice (ms). */
 const GRACE_MS = 80;
 /** Fine ones that come together are asked for together (ms). */
@@ -77,11 +78,12 @@ export class GroundFirst {
       this.owed.get(source)?.delete(key);
       return tiles.get(key, signal);
     }
+    const by = z - coarseZoom(z);
     const [fine, coarse] = [new AbortController(), new AbortController()];
     const leave = () => [fine, coarse].forEach((c) => c.abort());
     if (signal.aborted) leave();
     signal.addEventListener("abort", leave, { once: true });
-    const far = tiles.get(`${z - AHEAD}/${x >> AHEAD}/${y >> AHEAD}`, coarse.signal);
+    const far = tiles.get(`${z - by}/${x >> by}/${y >> by}`, coarse.signal);
     const mine = Promise.race([far.then(() => {}, () => {}), this.wait(HEAD_START_MS)]).then(() => {
       fine.signal.throwIfAborted();
       return tiles.get(key, fine.signal);
@@ -118,7 +120,7 @@ export class GroundFirst {
       () => void (one.state = "gone"),
     );
     const px = await soon;
-    return part(px, Math.sqrt(px.length / 4), AHEAD, x, y);
+    return part(px, Math.sqrt(px.length / 4), by, x, y);
   }
 
   /** Asks again for what has come. A tile that wasn't drawn yet doesn't listen, so a few times, and when the map has moved (`rest`). */
