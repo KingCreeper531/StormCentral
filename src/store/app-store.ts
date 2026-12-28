@@ -112,6 +112,8 @@ export interface RadarSettings {
   ringStep: RingStep;
   /** Bearing lines every 30° across the range rings. */
   ringSpokes: boolean;
+  /** Buttons that move the map, for whoever can't drag it (map/move-buttons). */
+  moveButtons: boolean;
   /** Snow under the radar: WPC's chance of snow for Day 1–3, or NOHRSC's depth now (lib/radar/snow). Off unless turned on. */
   snow: SnowMap;
   /** The snowfall the WPC chance is of: at least 4, 8 or 12 inches. */
@@ -276,6 +278,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showRings: false,
   ringStep: DEFAULT_RING_STEP,
   ringSpokes: false,
+  moveButtons: false,
   snow: "off",
   snowThreshold: 4,
   showBuoys: false,
@@ -332,6 +335,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showRings: r.showRings === true,
     ringStep: isRingStep(r.ringStep) ? r.ringStep : DEFAULT_RING_STEP,
     ringSpokes: r.ringSpokes === true,
+    moveButtons: r.moveButtons === true,
     snow: isSnowMap(r.snow) ? r.snow : "off",
     snowThreshold: isSnowThreshold(r.snowThreshold) ? r.snowThreshold : 4,
     showBuoys: r.showBuoys === true,
