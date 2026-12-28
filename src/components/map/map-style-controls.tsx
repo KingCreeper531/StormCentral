@@ -93,6 +93,31 @@ function Heading({ children }: { children: React.ReactNode }) {
   return <h4 className="pt-1 text-[12px] font-semibold text-ink-2">{children}</h4>;
 }
 
+/** Dark, light or streets: here, and among what a phone's Layers begin with. */
+export function BasemapChoice() {
+  const t = useT();
+  const basemap = useMapStyleStore((s) => s.style.basemap);
+  const set = useMapStyleStore((s) => s.setStyle);
+  return (
+    <div>
+      <p className="label mb-1.5">{t("Basemap")}</p>
+      <Segmented<BasemapId>
+        ariaLabel={t("Basemap")}
+        size="sm"
+        stretch
+        value={basemap}
+        onChange={(basemap) => set({ basemap })}
+        options={[
+          { value: "auto", label: t("Auto"), title: t("Dark or light with the app's theme") },
+          { value: "dark", label: t("Dark") },
+          { value: "light", label: t("Light") },
+          { value: "streets", label: t("Streets") },
+        ]}
+      />
+    </div>
+  );
+}
+
 /** The living map's switch (lib/living), what it is made of, and of when. */
 const LivingSwitch = later(() => import("./living-now").then((m) => m.LivingSwitch));
 
@@ -127,22 +152,7 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   return (
     <div className="space-y-4">
       <MapPresets />
-      <div>
-        <p className="label mb-1.5">{t("Basemap")}</p>
-        <Segmented<BasemapId>
-          ariaLabel={t("Basemap")}
-          size="sm"
-          stretch
-          value={style.basemap}
-          onChange={(basemap) => set({ basemap })}
-          options={[
-            { value: "auto", label: t("Auto"), title: t("Dark or light with the app's theme") },
-            { value: "dark", label: t("Dark") },
-            { value: "light", label: t("Light") },
-            { value: "streets", label: t("Streets") },
-          ]}
-        />
-      </div>
+      <BasemapChoice />
 
       {/* Never on air. Its place is kept until it's here. */}
       {onAir || (

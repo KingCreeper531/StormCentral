@@ -2,7 +2,7 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -492,9 +492,16 @@ export function PhoneTimeBar({
   );
   const play = <PlayButton loop={loop} className="size-[calc(44*var(--u))]" iconClass="size-[calc(21*var(--u))]" />;
   const speedButton = <SpeedButton speed={speed} onSpeed={onSpeed} className={cn(GHOST, "min-w-[calc(44*var(--u))] px-1")} />;
+  // One row and two are different buttons: the keyboard's place would be lost when a warning comes or ends.
+  const box = useRef<HTMLDivElement>(null);
+  const focused = useRef(false);
+  useLayoutEffect(() => {
+    if (focused.current && document.activeElement === document.body) box.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [row]);
+  const holds = { ref: box, onFocus: () => (focused.current = true), onBlur: () => (focused.current = false) };
   if (row) {
     return (
-      <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 items-center gap-2.5 border-t border-line px-3", BAR_UNIT)}>
+      <div {...holds} data-chrome className={cn("on-frame relative z-20 flex shrink-0 items-center gap-2.5 border-t border-line px-3", BAR_UNIT)}>
         {play}
         {time}
         <TimeScale size="row" now={now} timeZone={timeZone} className="min-w-0 flex-1" />
@@ -510,7 +517,7 @@ export function PhoneTimeBar({
     </button>
   );
   return (
-    <div data-chrome className={cn("on-frame relative shrink-0 border-t border-line px-3 pb-1", BAR_UNIT)}>
+    <div {...holds} data-chrome className={cn("on-frame relative shrink-0 border-t border-line px-3 pb-1", BAR_UNIT)}>
       <div className="pt-2.5">{scale}</div>
       {more && (
         <div className="flex min-h-[calc(54*var(--u))] flex-wrap items-center gap-2 max-[379px]:gap-1.5 pt-[calc(5*var(--u))]">
