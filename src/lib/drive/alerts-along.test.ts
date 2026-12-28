@@ -102,3 +102,21 @@ describe("alerts along a drive", () => {
     expect(found).toBeGreaterThan(60);
   });
 });
+
+describe("over the water", () => {
+  const over = (line: readonly DrivePoint[], ...zones: PolygonalGeometry[]) => alertsAlong(line, LEAVE, zones.map((g, i) => alert(g, { id: `${i}` })), true).map((x) => [x.alert.id, x.parts.length]);
+  const zone = (from: number, to: number): PolygonalGeometry => ({ type: "Polygon", coordinates: [box(lon(from), 39.9, lon(to), 40.1)] });
+
+  it("finds a bridge just over 2 km wherever the way begins, and no road that's over it for less", () => {
+    for (let start = 3; start < 4; start += 0.07) {
+      expect([start, over(east(20), zone(start, start + 2.1))]).toEqual([start, [["0", 1]]]);
+      expect([start, over(east(20), zone(start, start + 1.7))]).toEqual([start, []]);
+    }
+  });
+
+  it("finds one that two zones share, each with less than that", () => {
+    expect(over(east(20), zone(5, 6.3), zone(6.3, 7.5))).toEqual([["0", 1], ["1", 1]]);
+    // Not two short ones with land between them.
+    expect(over(east(20), zone(5, 6.3), zone(8, 9.2))).toEqual([]);
+  });
+});
