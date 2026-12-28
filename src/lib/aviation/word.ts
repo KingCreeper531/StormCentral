@@ -60,13 +60,18 @@ const facts = (r: Pick<Reported, "what" | "at" | "town" | "station" | "km">, { t
  * 22 to 41 (40 pairs of airports, December 2025, January and April 2026).
  */
 const [NAMED_KM, NAMED_MS] = [10, 15 * 60_000];
-/** "Light snow at Harrisburg airport, 6 mi away, 12 min ago." Ice as long as it counts, and thunder and hail (`storm`) too, as far as they're heard: ice was at the place within half an hour of the look in 51 to 78 of 100 cases, at any age, thunder in 56 to 73. */
-const told = (r: Omit<Reported, "say" | "until" | "named">, grave?: "ice" | "storm" | null): Reported => ({
+/**
+ * "Light snow at Harrisburg airport, 6 mi away, 12 min ago." Ice, thunder and hail (`grave`) within 10 miles, and as long as
+ * it counts. Beside a dry forecast something fell at the place in 60 of 100 looks with freezing rain so near, in 29 to 38
+ * from further off; it thundered there or in sight in 55, from further off in 38 and 27 (counted, ARCHITECTURE.md).
+ * Freezing drizzle is named too for safety, not by a count: automatic stations have no sensor for it.
+ */
+const told = (r: Omit<Reported, "say" | "until" | "named">, grave = false): Reported => ({
   ...r,
   until: r.at + REPORT_MS,
   near: r.km < NAMED_KM,
-  ...(grave && { grave: true }),
-  named: grave === "ice" || (grave && r.km <= HEARD_KM) ? r.at + REPORT_MS : !grave && r.km < NAMED_KM ? r.at + NAMED_MS : 0,
+  ...(grave && { grave }),
+  named: grave ? (r.km <= HEARD_KM ? r.at + REPORT_MS : 0) : r.km < NAMED_KM ? r.at + NAMED_MS : 0,
   say(say) {
     const { t } = say;
     const v = facts(r, say);
@@ -85,7 +90,7 @@ export function stationNear(s: StationNow | null | undefined, now: number, temp:
   const { what, code, km, at, name } = s;
   if (!isStorm(code) && what !== "Hail" && !fits(code == null || isSnow(code) || isIceCode(code), temp)) return null;
   const town = /^(.+?)(?: (?:Int'l|International|Regional|Municipal))? Airport$/.exec(name)?.[1] ?? null;
-  return told({ what, at, km, town, ...(!town && { station: name }) }, isStorm(code) || what === "Hail" ? "storm" : code != null && isIceCode(code) ? "ice" : null);
+  return told({ what, at, km, town, ...(!town && { station: name }) }, isStorm(code) || what === "Hail" || (code != null && isIceCode(code)));
 }
 
 const STORM = describeCode(95).label;
@@ -105,9 +110,9 @@ export function dryNear(airports: AirportsNowResponse["airports"] | undefined, p
 function notThere({ airport: { town, station, at }, km }: NearestReport, code: number): Reported {
   const what = describeCode(code).label;
   return {
-    ...told({ what, at, town, station, km }, "ice"),
+    ...told({ what, at, town, station, km }),
+    named: at + REPORT_MS,
     instead: code,
-    grave: false,
     near: false,
     say(say) {
       const v = facts({ what, at, town, station, km }, say);
@@ -140,10 +145,10 @@ function codeOf(falls: WxGroup): number | null {
  * rain where it freezes.
  */
 export function reportedNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon & { elevM?: number | null }, now: number, temp: number | null): Reported | null {
-  const { falling, ice } = reportsNear(airports, place, now);
+  const { falling } = reportsNear(airports, place, now);
   let nearest: Reported | null = null;
-  // Ice of the three nearest first, as in Radar's sentence.
-  for (const { airport, km, falls } of ice ? [ice, ...falling] : falling) {
+  // Ice first, where it's named: it's the most dangerous on the road, and the least to be seen.
+  for (const { airport, km, falls } of [...falling.filter((r) => isIce(r.falls) && r.km <= HEARD_KM), ...falling]) {
     const has = (p: string) => falls!.phenomena.includes(p);
     const frozen = isIce(falls) || has("SN") || has("SG") || has("PL");
     // Freezing rain with thunder is told of as freezing rain, unless it's too warm for it here.
@@ -151,7 +156,7 @@ export function reportedNear(airports: AirportsNowResponse["airports"] | undefin
     if (!thunder && !has("UP") && !has("GR") && !fits(frozen, temp)) continue;
     const what = thunder ? STORM : has("GR") ? "Hail" : has("PL") ? "Ice pellets" : code != null ? describeCode(code).label : has("UP") ? "Precipitation" : null;
     if (!what) continue;
-    const r = told({ what, at: airport.at, town: airport.town, station: airport.station, km }, thunder || has("GR") ? "storm" : isIce(falls) && airport === ice?.airport ? "ice" : null);
+    const r = told({ what, at: airport.at, town: airport.town, station: airport.station, km }, thunder || has("GR") || isIce(falls));
     if (now <= r.named) return r;
     nearest ??= r;
   }
