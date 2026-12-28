@@ -56,6 +56,8 @@ export interface SurgeStorm {
   /** When NOAA's file is from (ISO). */
   at: string;
   bounds: BBox;
+  /** The largest pixel NOAA's server draws it at, in meters; null when it doesn't say. */
+  coarsest: number | null;
   /** The areas the map is of, each with its holes. In its box, but outside of them, nothing is known. */
   areas: [number, number][][][];
   /** The storm's place, "AT1", and its name by the Hurricane Center's list; null when that can't be told. */
@@ -74,13 +76,14 @@ export type NamedStorm = { name: string; bin: string | null };
 export const TOO_OLD_MS = 13 * 3_600_000;
 
 export const outlineUrl = (layer: number) =>
-  `${FORECAST}/${layer}/query?${new URLSearchParams({ where: "1=1", outFields: "name,idp_filedate", returnGeometry: "true", outSR: "4326", maxAllowableOffset: "0.01", f: "json" })}`;
+  `${FORECAST}/${layer}/query?${new URLSearchParams({ where: "1=1", outFields: "name,idp_filedate,maxps", returnGeometry: "true", outSR: "4326", maxAllowableOffset: "0.01", f: "json" })}`;
 
 /** The storm in one place of the server, or null when it's empty. Throws on an answer that isn't one: ArcGIS sends its errors with status 200. */
 export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: string; picture: number }, now: number, storms: readonly NamedStorm[] | null): SurgeStorm | null {
-  const { features } = raw as { features?: { attributes?: { idp_filedate?: unknown }; geometry?: { rings?: [number, number][][] } }[] };
+  const { features } = raw as { features?: { attributes?: { idp_filedate?: unknown; maxps?: unknown }; geometry?: { rings?: [number, number][][] } }[] };
   if (!Array.isArray(features)) throw new Error("NOAA's surge map gave no list");
   let at = 0;
+  let coarsest = Infinity;
   const b = { west: 180, south: 90, east: -180, north: -90 };
   const areas: SurgeStorm["areas"] = [];
   for (const f of features) {
@@ -89,6 +92,9 @@ export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: strin
     const points = rings.flat();
     if (typeof time !== "number" || !points.length) throw new Error("NOAA's surge map has no date or outline");
     if (now - time > TOO_OLD_MS) continue;
+    const most = f.attributes?.maxps;
+    // In degrees where the map is kept in degrees.
+    if (typeof most === "number" && most > 0) coarsest = Math.min(coarsest, most < 1 ? most * DEGREE_M : most);
     // Pictures of two times in one: the older one's counts, for its age.
     at = at ? Math.min(at, time) : time;
     areas.push(rings);
@@ -103,7 +109,7 @@ export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: strin
   const ocean = storms?.filter((s) => s.bin?.slice(0, 2) === bin.slice(0, 2));
   // One without a place could be anywhere.
   const only = ocean?.length === 1 && ocean[0]!.bin === bin && storms!.every((s) => s.bin);
-  return { layer, at: new Date(at).toISOString(), bounds: b, areas, bin, name: storms?.find((s) => s.bin === bin)?.name ?? null, only };
+  return { layer, at: new Date(at).toISOString(), bounds: b, coarsest: coarsest === Infinity ? null : coarsest, areas, bin, name: storms?.find((s) => s.bin === bin)?.name ?? null, only };
 }
 
 /** Those that are recent enough to say something about now. A page without a connection keeps its last list. */
@@ -132,30 +138,32 @@ export interface SurgePicture {
   server: string;
   layer: number;
   bounds: BBox;
+  /** As in SurgeStorm: from farther out the server answers with an empty picture, also where there is water. */
+  coarsest: number | null;
 }
 
 export const FORECAST_ID = /^now(-\d{2,3}\.[0-9a-z]{6,8}){1,15}$/;
 export function forecastSource({ storms }: Pick<SurgeStatus, "storms">): SurgeSource | null {
   if (!storms.length) return null;
-  return { id: `now${storms.map((s) => `-${s.layer}.${Math.floor(Date.parse(s.at) / 1000).toString(36)}`).join("")}`, pictures: storms.map((s) => ({ server: FORECAST, layer: s.layer, bounds: s.bounds })) };
+  return { id: `now${storms.map((s) => `-${s.layer}.${Math.floor(Date.parse(s.at) / 1000).toString(36)}`).join("")}`, pictures: storms.map((s) => ({ server: FORECAST, layer: s.layer, bounds: s.bounds, coarsest: s.coarsest })) };
 }
 
 const box = (west: number, south: number, east: number, north: number): BBox => ({ west, south, east, north });
-/** The risk maps' layers, category 1 first. Hawaii's end with 4 and Southern California's with 2. */
-const RISK_AREAS: readonly { at: BBox; layers: readonly number[] }[] = [
-  { at: box(-98.5, 24, -66, 46), layers: [5, 9, 13, 17, 21] },
-  { at: box(-68.5, 17, -64, 19), layers: [26, 30, 34, 38, 42] },
-  { at: box(-161, 18.5, -154, 22.7), layers: [90, 94, 98, 102] },
-  { at: box(-121.5, 32, -116.5, 35.5), layers: [107, 111] },
-  { at: box(144, 13, 146, 15.5), layers: [116, 120, 124, 128, 132] },
-  { at: box(-171.5, -15, -168, -13.5), layers: [137, 141, 145, 149, 153] },
+/** The risk maps' layers, category 1 first. Hawaii's end with 4 and Southern California's with 2. `coarsest`: "MaxPS" in the server's own lists, December 2026. */
+const RISK_AREAS: readonly { at: BBox; coarsest: number; layers: readonly number[] }[] = [
+  { at: box(-98.5, 24, -66, 46), coarsest: 12_800, layers: [5, 9, 13, 17, 21] },
+  { at: box(-68.5, 17, -64, 19), coarsest: 360, layers: [26, 30, 34, 38, 42] },
+  { at: box(-161, 18.5, -154, 22.7), coarsest: 1_448, layers: [90, 94, 98, 102] },
+  { at: box(-121.5, 32, -116.5, 35.5), coarsest: 1_602, layers: [107, 111] },
+  { at: box(144, 13, 146, 15.5), coarsest: 137, layers: [116, 120, 124, 128, 132] },
+  { at: box(-171.5, -15, -168, -13.5), coarsest: 121, layers: [137, 141, 145, 149, 153] },
 ];
 
 export const isCategory = (v: string): v is Exclude<SurgeMap, "auto" | "off"> => /^[1-5]$/.test(v);
 
 export function riskSource(category: string): SurgeSource | null {
   if (!isCategory(category)) return null;
-  return { id: `category-${category}`, pictures: RISK_AREAS.flatMap((a) => a.layers[+category - 1] ?? []).map((layer) => ({ server: RISK, layer, bounds: RISK_AREAS.find((a) => a.layers.includes(layer))!.at })) };
+  return { id: `category-${category}`, pictures: RISK_AREAS.filter((a) => a.layers.length >= +category).map((a) => ({ server: RISK, layer: a.layers[+category - 1]!, bounds: a.at, coarsest: a.coarsest })) };
 }
 
 export interface Tile {
@@ -170,6 +178,7 @@ export const boundsOf = ({ z, x, y }: Tile): BBox => box(lonOf(x, z), latOf(y + 
 const touch = (a: BBox, b: BBox) => a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north;
 
 const R = 20037508.342789244;
+const DEGREE_M = R / 180;
 function exportUrl({ server, layer }: SurgePicture, bbox: readonly number[], side: number): string {
   return `${server}/export?${new URLSearchParams({ bbox: bbox.join(), bboxSR: "3857", imageSR: "3857", size: `${side},${side}`, format: "png32", transparent: "true", f: "image", layers: `show:${layer}` })}`;
 }
@@ -178,11 +187,16 @@ export function pictureUrl(p: SurgePicture, { z, x, y }: Tile): string {
   return exportUrl(p, [-R + x * w, R - (y + 1) * w, -R + (x + 1) * w, R - y * w], SQUARE);
 }
 
-/** The pictures that reach into a square. */
+/** The first zoom at which NOAA's server draws a picture. */
+export const drawnFrom = ({ coarsest }: Pick<SurgePicture, "coarsest">) => (coarsest ? Math.max(SURGE_MIN_ZOOM, Math.ceil(Math.log2((2 * R) / SQUARE / coarsest))) : SURGE_MIN_ZOOM);
+
+/** The pictures that reach into a square and are drawn at its zoom. */
 export const picturesFor = (source: SurgeSource, tile: Tile): SurgePicture[] => {
   const at = boundsOf(tile);
-  return source.pictures.filter((p) => touch(p.bounds, at));
+  return source.pictures.filter((p) => tile.z >= drawnFrom(p) && touch(p.bounds, at));
 };
+/** Whether a map in view is only drawn closer in than `zoom`: until then its coast is empty, which mustn't pass for "no water". */
+export const tooFar = (source: SurgeSource, view: BBox, zoom: number) => source.pictures.some((p) => Math.floor(zoom) < drawnFrom(p) && touch(p.bounds, view));
 /** Whether any of a map is in view. */
 export const inView = (source: SurgeSource, view: BBox) => source.pictures.some((p) => touch(p.bounds, view));
 
@@ -228,14 +242,15 @@ const RANK = [0, 2, 3, 4, 5, 1];
 export const higher = (a: number, b: number) => (RANK[b]! > RANK[a]! ? b : a);
 
 const PROOF = 1024;
-/** Degrees. From farther out NOAA's server leaves some of its maps empty that aren't (Puerto Rico's and Hawaii's risk maps, December 2026). */
-const PART = 2;
-const MOST_PARTS = 80;
+/** Degrees to a side of a part, where the server doesn't say from how far it draws a map. */
+const PART = 0.5;
+const MOST_PARTS = 100;
 const mercator = (lat: number) => (R * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / Math.PI;
 const proofUrl = (p: SurgePicture, b: BBox) => exportUrl(p, [(b.west * R) / 180, mercator(b.south), (b.east * R) / 180, mercator(b.north)], PROOF);
-function partsOf({ west, south, east, north }: BBox): BBox[] {
-  const cols = Math.ceil((east - west) / PART);
-  const rows = Math.ceil((north - south) / PART);
+function partsOf({ west, south, east, north }: BBox, side: number): BBox[] {
+  const cols = Math.ceil((east - west) / side);
+  // A degree of latitude is longer on this map the farther from the equator.
+  const rows = Math.ceil((north - south) / side / Math.cos((Math.max(Math.abs(north), Math.abs(south)) * Math.PI) / 180));
   const out: BBox[] = [];
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) out.push(box(west + ((east - west) * x) / cols, south + ((north - south) * y) / rows, west + ((east - west) * (x + 1)) / cols, south + ((north - south) * (y + 1)) / rows));
   return out.slice(0, MOST_PARTS);
@@ -245,12 +260,14 @@ type AskPixels = (url: string) => Promise<Pixels>;
 /**
  * Whether there is anything in a picture at all. NOAA's server answers with an empty one, status 200, for a layer that
  * has no data yet and for one that doesn't exist: taken for a forecast, a whole coast would read "no water". So the
- * whole of it is asked for once, small, and if that is empty its parts, one after the other. Throws without any water.
+ * whole of it is asked for once, small, and if that is empty its parts, one after the other, each at a scale the server
+ * draws. Throws without any water.
  */
 export async function proveSurge(p: SurgePicture, pixels: AskPixels): Promise<void> {
   const wet = async (b: BBox) => readSurge(await pixels(proofUrl(p, b)), PROOF).some((c) => c !== SURGE.none && c !== SURGE.levee);
   if (await wet(p.bounds)) return;
-  for (const part of partsOf(p.bounds)) if (await wet(part)) return;
+  const side = p.coarsest ? (p.coarsest * PROOF * 0.95) / DEGREE_M : PART;
+  for (const part of partsOf(p.bounds, side)) if (await wet(part)) return;
   throw new Error("NOAA's surge map is empty");
 }
 

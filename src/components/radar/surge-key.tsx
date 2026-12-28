@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useSurge } from "@/hooks/use-surge";
 import { useT } from "@/lib/i18n/use-t";
-import { css, inView, reachOf, SURGE, SURGE_MIN_ZOOM } from "@/lib/surge/model";
+import { css, inView, reachOf, SURGE, SURGE_MIN_ZOOM, tooFar } from "@/lib/surge/model";
 import { onSurgeFailed, surgeFailed } from "@/lib/surge/shown";
 import { isSurge, type SurgeMap } from "@/lib/surge/when";
 import { inMeters } from "@/lib/surge/words";
@@ -60,7 +60,8 @@ export function SurgeKey({ data: d, kind, variant = "card" }: { data: RadarData;
       {problem}
     </span>
   );
-  const far = (d.zoom() ?? SURGE_MIN_ZOOM) < SURGE_MIN_ZOOM && t("Zoom in to see it.");
+  const zoom = d.zoom() ?? SURGE_MIN_ZOOM;
+  const far = (zoom < SURGE_MIN_ZOOM || (!!source && !!d.bbox && tooFar(source, d.bbox, zoom))) && t("Zoom in to see it.");
   if (line)
     return (
       <div role="status">
