@@ -83,6 +83,14 @@ describe("the build of our own ground", () => {
     expect(await finishGround("ground-1", CELLS, tools)).toBe(false);
     expect(files.has("ground.json")).toBe(false);
   });
+  it("ends at zoom 12 in Alaska, which the app draws larger", async () => {
+    const { files, tools } = setup();
+    const alaska: Cell[] = [[239, 300]];
+    await buildGround("ground-1", alaska, 0, 1, 1, tools);
+    expect(await finishGround("ground-1", alaska, tools)).toBe(true);
+    const { get } = reader(files);
+    expect([await get(12, 956, 1200), await get(13, 1912, 2400)]).toEqual(["h400", "flat"]);
+  });
   it("stops at what was agreed to", async () => {
     const { files, tools } = setup();
     await buildGround("ground-1", CELLS, 0, 1, 1, tools);
