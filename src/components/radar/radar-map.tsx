@@ -135,6 +135,7 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 /** What else an open warning names. */
 const namesLayer = () => import("../map/layers/warned-names-layer").then((m) => m.WarnedNamesLayer);
+const countyNames = () => import("../map/layers/county-names-layer").then((m) => m.CountyNamesLayer);
 
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
@@ -414,6 +415,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <MarksNow marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
+      <LayerPart load={countyNames} on={!broadcasting} props={{ alert: open ?? null }} />
       {/* After the marker, which sets the map's own names anew when the place changes. */}
       {!broadcasting && open && <NamesNow alert={open} place={loc} paths={!calm && radar.showWarnings && radar.showTracks && !(marks.length > 0 && opening?.lead?.id === open.id)} />}
       {drawings && <OwnDrawing />}
