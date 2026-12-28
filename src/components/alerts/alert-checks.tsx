@@ -9,7 +9,7 @@ import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/measured-from";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
-import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
+import type { Forecast } from "@/lib/api/open-meteo";
 import { fetchNowcast } from "@/lib/api/open-meteo-more";
 import type { AlertsResponse } from "@/lib/api/types";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
@@ -36,7 +36,7 @@ import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import { widgetNote } from "@/lib/widget-note";
-import { loadForecast } from "@/lib/forecast-load";
+import { forecastCode } from "@/lib/forecast-code";
 import { forecastSource } from "@/lib/forecast-sources";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -156,8 +156,9 @@ export const pageIO: EngineIO = {
   fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
   fetchWarned: askWarned,
   // As the page loads it, so a briefing says the same high as the page.
-  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
-  fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
+  // With the page's own code for it: in this file it came over the line a second time.
+  fetchForecast: async (lat, lon) => withDaysNow(await (await forecastCode()).loadForecast(lat, lon, "auto", "")),
+  fetchAir: async (lat, lon) => (await forecastCode()).fetchAirQuality(lat, lon),
   kvGet: (key) => {
     try {
       return localStorage.getItem(KV_PREFIX + key);
