@@ -15,7 +15,7 @@ import { AnglerModePage } from "./angler-mode";
 import { DroneModePage } from "./drone-mode";
 
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
-const near = vi.hoisted(() => ({ sea: false }));
+const near = vi.hoisted(() => ({ sea: false, zone: "America/Chicago", canada: undefined as boolean | null | undefined }));
 vi.mock("@/lib/sea-near", () => ({ seaNear: () => near.sea }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
@@ -33,7 +33,7 @@ function calm(): Forecast {
   const all = (v: number) => time.map(() => v);
   const days = [0, 1, 2, 3];
   return {
-    lat: DEFAULT_LOCATION.lat, lon: DEFAULT_LOCATION.lon, elevation: 350, timezone: "America/Chicago", utcOffsetSeconds: -18_000, fetchedAt: NOW, minutely15: null,
+    lat: DEFAULT_LOCATION.lat, lon: DEFAULT_LOCATION.lon, elevation: 350, timezone: near.zone, utcOffsetSeconds: -18_000, fetchedAt: NOW, minutely15: null,
     current: { time: NOW / 1000, temp: 24, feelsLike: 24, rh: 40, code: 0, cloud: 0, isDay: 1, precip: 0, windSpeed: 2, windDir: 180, windGust: 3, pressureMsl: 1015, surfacePressure: 975 },
     hourly: { time, temp: all(24), feelsLike: all(24), dewPoint: all(8), rh: all(40), precip: all(0), precipProb: all(0), snowfall: all(0), code: all(0), cloud: all(0), cloudLow: all(0), cloudMid: all(0), cloudHigh: all(0), visibility: all(30_000), wind10: all(2), wind80: all(3), wind120: all(3), wind180: all(3), dir10: all(180), dir80: all(180), dir120: all(180), dir180: all(180), gust10: all(3), pressureMsl: all(1015), surfacePressure: all(975), isDay: all(1), uv: all(3), cape: all(0) },
     daily: { time: days.map((d) => start + d * 86_400), code: days.map(() => 0), tMax: days.map(() => 28), tMin: days.map(() => 18), sunrise: days.map(() => null), sunset: days.map(() => null), precipSum: days.map(() => 0), precipProbMax: days.map(() => 0), uvMax: days.map(() => 5), windMax: days.map(() => 3), gustMax: days.map(() => 4), windDir: days.map(() => 180) },
@@ -47,7 +47,7 @@ function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list:
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: new Date(NOW - min * 60_000).toISOString(), ...list }, { updatedAt: NOW - min * 60_000 });
   if (country.length) client.setQueryData(qk.nationalAlerts, { alerts: country, updated: new Date(NOW).toISOString() }, { updatedAt: NOW });
   const r2 = (x: number) => Math.round(x * 100) / 100;
-  if (sea) client.setQueryData(["waterAlerts", r2(DEFAULT_LOCATION.lat), r2(DEFAULT_LOCATION.lon)], { alerts: sea, farther: sea.filter((a) => a.id.startsWith("far ")).map((a) => a.id) }, { updatedAt: NOW - seaMin * 60_000 });
+  if (sea) client.setQueryData(["waterAlerts", r2(DEFAULT_LOCATION.lat), r2(DEFAULT_LOCATION.lon)], { alerts: sea, farther: sea.filter((a) => a.id.startsWith("far ")).map((a) => a.id), canada: near.canada }, { updatedAt: NOW - seaMin * 60_000 });
   // What the satellites and the sun do is known, and quiet.
   client.setQueryData(qk.kp, { series: Array.from({ length: 20 }, (_, i) => ({ time: iso(3 * i - 30), kp: 1, source: "observed" })), maxNext24h: 1 });
   client.setQueryData(qk.gnss(DEFAULT_LOCATION), { elementsFetched: iso(-1), time: NOW, count: 24, byConstellation: {}, sats: [], dop: null, timeline: Array.from({ length: 30 }, (_, i) => ({ time: NOW + i * H, count: 24, pdop: 1 })) });
@@ -62,7 +62,7 @@ afterEach(() => {
   vi.useRealTimers();
   setClock(0, false);
   shown.lang = "en";
-  near.sea = false;
+  Object.assign(near, { sea: false, zone: "America/Chicago", canada: undefined });
 });
 
 describe("what stands against an hour outdoors", () => {
@@ -206,6 +206,37 @@ describe("the sea's warnings", () => {
     expect(sea([alert("Gale Warning", -1, 2, { id: "1" }), alert("Gale Warning", 2, 8, { id: "2" })])).toMatch(/Gale Warning until 8:00 PM: stay off the water\./);
     // Hours apart are two.
     expect(sea([alert("Gale Warning", -1, 2), alert("Storm Warning", 9, 20)])).toMatch(/Gale Warning until 2:00 PM: stay/);
+  });
+  it("off a Canadian town are Environment Canada's, with its name, the part they're for and no end made up", () => {
+    Object.assign(near, { sea: true, zone: "America/Winnipeg", canada: true });
+    const canadas = (event: string, areaDesc = "") => alert(event, 0, 0, { source: "eccc", atSea: true, onset: undefined, ends: null, expires: "", severity: "Unknown", areaDesc });
+    const gale = sea([canadas("Gale Warning", "Eastern Lake Ontario")]);
+    expect(gale).toMatch(/On the water off \w+, Gale Warning \(Eastern Lake Ontario\): stay off the water\./);
+    expect(gale).toContain("Data source: Environment and Climate Change Canada.");
+    expect(gale).not.toMatch(/We don't have Environment Canada's|\|(Good|Excellent)\|/);
+    // Strong wind there is a small craft advisory's: a word of care, no order.
+    for (const event of ["Strong Wind Warning", "Special Ice Warning"]) {
+      const s = sea([canadas(event)]);
+      expect(s, event).toContain(`${event}: it can be dangerous on the water and along the shore.`);
+      expect(s, event).toMatch(/\|(Good|Excellent)\|/);
+    }
+    expect(sea([])).not.toMatch(/Environment|Safety:/);
+    expect(page(DroneModePage, [], 0, {}, [], [canadas("Gale Warning")])).toContain("Data source: Environment and Climate Change Canada.");
+  });
+  it("are said to be missing there while Canada's list isn't to be had or is old, or nobody looks after the water", () => {
+    Object.assign(near, { sea: true, zone: "America/Winnipeg", canada: false });
+    const missing = "We don't have Environment Canada's warnings for the water.";
+    expect(sea([])).toContain(missing);
+    expect(sea([])).toContain("We can't check the warnings for the water right now.");
+    expect(sea([])).not.toMatch(/\|(Good|Excellent)\|/);
+    near.canada = true;
+    expect(sea([], 20)).toContain(missing);
+    near.canada = null;
+    expect(sea([])).toContain(missing);
+    expect(sea([])).toMatch(/\|(Good|Excellent)\|/);
+    // Over the line a town has its own country's.
+    Object.assign(near, { zone: "America/Chicago", canada: false });
+    expect(sea([])).not.toMatch(/Environment|right now/);
   });
   it("is unknown for a harbor town when the last answer is old, and inland never", () => {
     const inland = sea([], 20);

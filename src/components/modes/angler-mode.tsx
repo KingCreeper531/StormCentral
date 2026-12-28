@@ -31,6 +31,7 @@ import { Rivers } from "../angler/rivers-panel";
 import { Hatch, TimeSeriesChart } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
 import { NobodyWarns } from "./nobody-warns";
+import { WaterCredit } from "./water-credit";
 import { lasting, ofWater } from "./water-words";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
@@ -94,11 +95,13 @@ function AnglerMode() {
   const checked = lastChecked(warned.checkedAt, say);
   // A harbor town's own list never has what is out for the sea beside it: that is said too, and whose it is.
   const sea = useWaterAlerts(now);
+  const canadian = !!f && warnedByCanada(loc, f.timezone) && seaNear(loc);
+  const blind = sea.unknown || (canadian && sea.canada === false);
   const atSea = useMemo(() => sea.alerts.filter((a) => !opening.alerts.some((b) => b.id === a.id)), [sea.alerts, opening.alerts]);
   const until = now + 24 * 3_600_000;
   const on = onWater(opening.alerts, !doubt, now, until);
   const off = onWater(atSea, true, now, until);
-  const gray = on.gray || off.gray || sea.unknown;
+  const gray = on.gray || off.gray || blind;
   const stop = warnedBetween([...opening.alerts, ...atSea], now, now + 1, now, true)?.level === "stop";
   // Of a warning, also one right beside the place.
   const grave = [on, off].some(({ main }) => main?.level === "stop") || (!!doubt && !asking && !unanswered);
@@ -117,7 +120,7 @@ function AnglerMode() {
     main && !main.alert && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" ")),
     ...words(on),
     ...words(off),
-    sea.unknown && t("We can't check the warnings for the water right now."),
+    blind && t("We can't check the warnings for the water right now."),
   ].filter((x): x is string => !!x);
 
   const sites = rivers.data?.sites ?? NO_SITES;
@@ -153,7 +156,7 @@ function AnglerMode() {
   const marks = model.hours.map(({ t: at }) => {
     const [from, to] = [Math.max(at, now), at + 3_600_000];
     // One right beside the place counts for now.
-    const found = standsAgainst(all, !sea.unknown && (!doubt || (!asking && !unanswered && at > now)), from, to, now, true);
+    const found = standsAgainst(all, !blind && (!doubt || (!asking && !unanswered && at > now)), from, to, now, true);
     const alert = found ? found.alert : (advisedBetween(all, "water", from, to, now) ?? advisedBetween(all, "watch", from, to, now));
     return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown", name: alert ? alertRow(alert, say).name : (doubt ?? t("We can't check warnings right now")) } : null;
   });
@@ -169,9 +172,9 @@ function AnglerMode() {
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
       {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
-      {warnedByCanada(loc, f.timezone) && seaNear(loc) && <NoSeaWarnings />}
+      {canadian && (blind || sea.canada === null) && <NoSeaWarnings />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <BiteNow bite={cur.bite} danger={danger} grave={grave} gray={gray} only={stop} />
+        <BiteNow bite={cur.bite} sea={atSea} danger={danger} grave={grave} gray={gray} only={stop} />
 
         <Section title={t("Bite index by hour")} subtitle={t("Next 24 hours")}>
           <TimeSeriesChart
@@ -242,7 +245,7 @@ function AnglerMode() {
   );
 }
 
-/** Environment Canada warns of gales on its coasts and the Great Lakes in lists of their own, which we don't have: silence would read as none. */
+/** Environment Canada's list of warnings for its coasts and lakes didn't come or is old, or it doesn't look after this water now: silence would read as none. */
 function NoSeaWarnings() {
   const t = useT();
   return (
@@ -258,18 +261,20 @@ function NoSeaWarnings() {
   );
 }
 
-function BiteNow({ bite, danger, grave, gray, only }: { bite: BiteIndex; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string[]; /** Of a warning, not of an advisory, a watch or that nobody can say. */ grave: boolean; /** Then nothing here is green or called good: a glance would read it as a go-ahead. */ gray: boolean; /** A warning to act on is on right now. */ only: boolean }) {
+function BiteNow({ bite, sea, danger, grave, gray, only }: { bite: BiteIndex; sea: readonly WeatherAlert[]; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string[]; /** Of a warning, not of an advisory, a watch or that nobody can say. */ grave: boolean; /** Then nothing here is green or called good: a glance would read it as a go-ahead. */ gray: boolean; /** A warning to act on is on right now. */ only: boolean }) {
   const t = useT();
   // How well they bite is nothing to say to somebody who should be indoors, least of all "feeding burst likely before the storm".
   if (only)
     return (
       <Section title={t("Bite index")} subtitle={t("Current hour")}>
         <Safety lines={danger} grave={grave} className="" />
+        <WaterCredit alerts={sea} className="mt-3" />
       </Section>
     );
   return (
     <Section title={t("Bite index")} subtitle={t("Current hour")}>
       {danger.length > 0 && <Safety lines={danger} grave={grave} className="mb-4" />}
+      <WaterCredit alerts={sea} className="mb-4" />
       <div className="@container">
         <div className="grid grid-cols-1 gap-4 @min-[24rem]:grid-cols-[minmax(min-content,9rem)_minmax(0,1fr)] @min-[24rem]:gap-6">
           <ScoreReadout

@@ -168,7 +168,7 @@ export const pageIO: EngineIO = {
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
   fetchWarned: askWarned,
-  fetchAtSea: async (lat, lon) => (await getJson<WaterAlertsResponse>(waterAlertsUrl({ lat, lon }), { timeoutMs: 25_000 })).alerts,
+  fetchAtSea: (lat, lon) => getJson<WaterAlertsResponse>(waterAlertsUrl({ lat, lon }), { timeoutMs: 25_000 }),
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),

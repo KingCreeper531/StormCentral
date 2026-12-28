@@ -19,7 +19,10 @@ const GUSTS = /\bgusts?\b/i;
  * over the shore, winter storms. "64 of 100, good" stood on the page for fishing in Chatham, Massachusetts, on December 28,
  * 2026, under a High Wind and a Coastal Flood Warning. Heat, cold and smoke aren't, nor a river's flood that lasts for weeks.
  */
-const OUT_THERE = /\b(wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsunami|(coastal|lakeshore) flood(ing)?|hazardous seas|blizzard|squall|snow(fall|storm)?|ashfall|blowing dust|freezing (spray|rain))\b.*\bwarning\b/i;
+const OUT_THERE = /\b(waterspout|wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsunami|(coastal|lakeshore) flood(ing)?|hazardous seas|blizzard|squall|snow(fall|storm)?|ashfall|blowing dust|freezing (spray|rain))\b.*\bwarning\b/i;
+
+/** Environment Canada's for 20 to 33 knots, the weather service's small craft advisory, and for ice at sea: warnings by name only. */
+const MILD = /^(strong wind|special ice) warning$/i;
 
 /**
  * `stop`: a warning to act on, the kind that leads the page, or one about being out there. `care`: storms are likely (a
@@ -28,7 +31,7 @@ const OUT_THERE = /\b(wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsu
  */
 export type Against = "stop" | "care";
 export const against = (a: WeatherAlert, water = false): Against | null =>
-  saysOver(a) ? null : slabLevel(a) || OUT_THERE.test(a.event) || (water && /^tsunami advisory$/i.test(a.event)) ? "stop" : isStormWatch(a) || THUNDER.test(statement(a)) ? "care" : null;
+  saysOver(a) || MILD.test(a.event) ? null : slabLevel(a) || OUT_THERE.test(a.event) || (water && /^tsunami advisory$/i.test(a.event)) ? "stop" : isStormWatch(a) || THUNDER.test(statement(a)) ? "care" : null;
 
 const begins = (a: WeatherAlert) => Date.parse(a.onset ?? "");
 /** Whether it's in effect in that time. Without a time that can be read it is. */
@@ -42,8 +45,8 @@ const holdsIn = (a: WeatherAlert, from: number, to: number, now: number) => !isO
  * visibility knows of dust or ash.
  */
 const CARE = {
-  water: /\b(small craft|hazardous seas|high surf|(coastal|lakeshore) flood(ing)?|wind(?! chill)|fog|dense smoke|freezing spray)\b.*\badvisory\b|^(beach hazards|rip current) statement$/i,
-  watch: /^(gale|storm|hurricane( force wind)?|typhoon|tropical storm|storm surge|high wind|(coastal|lakeshore) flood(ing)?|hazardous seas|(heavy )?freezing spray|(snow )?squall|tsunami) watch$/i,
+  water: /\b(small craft|hazardous seas|high surf|(coastal|lakeshore) flood(ing)?|wind(?! chill)|fog|dense smoke|freezing spray)\b.*\badvisory\b|^(beach hazards|rip current) statement$|^(strong wind|special ice|high water level) warning$/i,
+  watch: /^(gale|storm|hurricane( force wind)?|typhoon|tropical storm|storm surge|high wind|(coastal|lakeshore) flood(ing)?|hazardous seas|(heavy )?freezing spray|(snow )?squall|waterspout|tsunami) watch$/i,
   air: /^(gale|storm|hurricane( force wind)?|typhoon|tropical storm|high wind|(snow )?squall) watch$/i,
   wind: /\bwind(?! chill)\b.*\badvisory\b/i,
   fog: /\b(fog|dense smoke|dust|ashfall)\b.*\badvisory\b/i,

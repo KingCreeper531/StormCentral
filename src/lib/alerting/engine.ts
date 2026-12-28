@@ -24,6 +24,7 @@ import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
 import { isStorm } from "../day-chance";
 import { advisedBetween, warnedBetween, type Care } from "../warned-hours";
+import { warnedByCanada } from "../canada";
 import { canadaNotification } from "./canada-words";
 import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
 import { seaNear } from "../sea-near";
@@ -48,7 +49,7 @@ export interface EngineIO {
   /** The same, by whoever warns there (Canada's list too), and whether some may be missing in it. An error with 400: nobody does. */
   fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
   /** What is out for the sea or the Great Lake beside a place on land (feeds/water-alerts); an error when nobody can say. Left out where there's no server to ask. */
-  fetchAtSea?(lat: number, lon: number): Promise<readonly WeatherAlert[]>;
+  fetchAtSea?(lat: number, lon: number): Promise<{ alerts: readonly WeatherAlert[]; canada?: boolean | null }>;
   /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
   country?(): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
@@ -417,7 +418,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         // What is out for the sea beside a harbor town isn't in its own list. Asked only there, and when it's about to be told; without an answer the next check asks again.
         if (hit && water && io.fetchAtSea && seaNear(place) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
           const sea = await io.fetchAtSea(place.lat, place.lon).catch(() => null);
-          hit = sea && good([...list, ...sea]);
+          // Off a Canadian town the weather service's silence says nothing.
+          hit = sea && (sea.canada || !warnedByCanada(place, f.timezone)) ? good([...list, ...sea.alerts]) : null;
         }
         if (!hit) continue;
       }

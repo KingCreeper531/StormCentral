@@ -180,7 +180,7 @@ const SEA_OLD_MS = 15 * 60_000;
  * What is out for the sea or the Great Lake beside a place on land, whose own list never has it (feeds/water-alerts).
  * `unknown`: there is such water, and nobody can say. Inland nobody is asked.
  */
-export function useWaterAlerts(now: number): { alerts: readonly WeatherAlert[]; farther: readonly string[]; unknown: boolean } {
+export function useWaterAlerts(now: number): { alerts: readonly WeatherAlert[]; farther: readonly string[]; canada?: boolean | null; unknown: boolean } {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("waterAlerts");
   const near = seaNear(loc);
@@ -191,7 +191,7 @@ export function useWaterAlerts(now: number): { alerts: readonly WeatherAlert[]; 
     refetchInterval: ({ state }) => refetchInterval && (state.error ? 30_000 : refetchInterval),
     staleTime: 2 * 60_000,
   });
-  return { alerts: data?.alerts ?? NO_ALERTS, farther: data?.farther ?? NO_IDS, unknown: near && (data ? now - trueTime(dataUpdatedAt) > SEA_OLD_MS : failureCount > 0) };
+  return { alerts: data?.alerts ?? NO_ALERTS, farther: data?.farther ?? NO_IDS, canada: data?.canada, unknown: near && (data ? now - trueTime(dataUpdatedAt) > SEA_OLD_MS : failureCount > 0) };
 }
 const NO_ALERTS: readonly WeatherAlert[] = [];
 const NO_IDS: readonly string[] = [];

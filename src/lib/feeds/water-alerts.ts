@@ -18,6 +18,8 @@ export interface WaterAlertsResponse {
   alerts: WeatherAlert[];
   /** Which of them (ids) are out for a zone behind the nearest. */
   farther: string[];
+  /** Whether Environment Canada's are in it: false when its list couldn't be had or is old, null where it has no area or looks after none now. */
+  canada?: boolean | null;
 }
 
 /** Five miles. */
@@ -26,6 +28,10 @@ const NEAR_KM = 8;
 const SAME_KM = 0.5;
 /** Older than this the list says nothing of now. */
 const OLD_MS = 10 * 60_000;
+/** Theirs is asked for every five. */
+const CANADA_OLD_MS = 15 * 60_000;
+/** Where its waters may be within five miles: the Great Lakes, and either coast from Maine and Puget Sound on. */
+const byCanada = ({ lat, lon }: LatLon) => lat > 43.2 || (lat > 41.3 && lon > -84 && lon < -76);
 
 /**
  * At sea: a kind of the sea's own, fog or smoke there, or a tropical storm's, which has one name for sea and land. That
@@ -34,7 +40,7 @@ const OLD_MS = 10 * 60_000;
  */
 const AT_SEA = ({ event, atSea }: WeatherAlert) => !!atSea || event === "Special Marine Warning" || /^(Tropical Storm|Hurricane|Typhoon) (Warning|Watch)$/.test(event) || (alertCategory(event) === "marine" && !/Statement$|^Low Water/.test(event));
 /** How bad a warning at sea is; 0 for what is less than one. */
-const badness = ({ event }: WeatherAlert) => (!/Warning$/.test(event) ? 0 : /^(Hurricane|Typhoon)/.test(event) ? 3 : /^(Tropical )?Storm/.test(event) ? 2 : 1);
+const badness = ({ event }: WeatherAlert) => (!/Warning$/.test(event) || /^(Strong Wind|Special Ice)/.test(event) ? 0 : /^(Hurricane|Typhoon)/.test(event) ? 3 : /^(Tropical )?Storm/.test(event) ? 2 : 1);
 
 /** Whether any corner is near enough at all, before the sums: most of the country's outlines are far away. */
 function maybeNear({ geometry }: WeatherAlert, p: LatLon): boolean {
@@ -46,14 +52,14 @@ function maybeNear({ geometry }: WeatherAlert, p: LatLon): boolean {
 }
 
 /** Of the nearest zone with anything out, and of one farther out within the five miles a warning that is worse: a boat crosses into it. */
-export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon): WaterAlertsResponse {
+export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon, canadas: { a: WeatherAlert; km: number }[] = []): WaterAlertsResponse {
   // Beside a county line inland a tropical storm's would be near as well.
   if (!seaNear(p)) return { alerts: [], farther: [] };
-  const near = all.flatMap((a) => {
+  const near = canadas.concat(all.flatMap((a) => {
     if (!AT_SEA(a) || !a.geometry || !maybeNear(a, p)) return [];
     const km = distanceToGeometryKm(a.geometry, p);
     return km <= NEAR_KM ? [{ a, km }] : [];
-  });
+  }));
   const [storms, zones] = [near.filter(({ a }) => a.event === "Special Marine Warning"), near.filter(({ a }) => a.event !== "Special Marine Warning")];
   const nearest = Math.min(...zones.map(({ km }) => km)) + SAME_KM;
   const here = zones.filter(({ km }) => km <= nearest);
@@ -67,6 +73,16 @@ export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon): WaterA
   };
 }
 
+/** With Environment Canada's, whose list is another: without it the weather service's still count. */
+async function withCanada(all: readonly WeatherAlert[], p: LatLon): Promise<WaterAlertsResponse> {
+  if (!seaNear(p) || !byCanada(p)) return waterAlertsNear(all, p);
+  const { canadaWater, canadaNear } = await import("./canada-water");
+  const list = await canadaWater(p, NEAR_KM).catch(() => null);
+  if (!list || trueNow() - list.at > CANADA_OLD_MS) return { ...waterAlertsNear(all, p), canada: false };
+  const { near, known } = canadaNear(list, p, NEAR_KM);
+  return { ...waterAlertsNear(all, p, near), canada: known };
+}
+
 /** `lat` & `lon`. On our server from the country's map, which it has for everybody; on a phone by one small question to the weather service's map. An error when nobody can say. */
 export const waterAlertsFeed: Feed<WaterAlertsResponse> = {
   path: "/api/water-alerts",
@@ -75,10 +91,10 @@ export const waterAlertsFeed: Feed<WaterAlertsResponse> = {
     const p = parseLatLon(sp);
     if (!p) throw badParams("lat/lon required");
     const hazards = await import("./hazards");
-    if (typeof window !== "undefined") return cached(`water-alerts:${p.lat},${p.lon}`, 120_000, async () => waterAlertsNear(await hazards.wwaNear(p, NEAR_KM), p));
+    if (typeof window !== "undefined") return cached(`water-alerts:${p.lat},${p.lon}`, 120_000, async () => withCanada(await hazards.wwaNear(p, NEAR_KM), p));
     const { alerts, missing, asOf } = await hazards.loadNws();
     // Not while many of its outlines are still coming in, as just after our server's start: that isn't "none".
     if (!missing || missing.length > alerts.length / 20 || (asOf && trueNow() - asOf > OLD_MS)) throw new HttpError("The map of warnings can't be had at the moment", 503);
-    return waterAlertsNear(alerts, p);
+    return withCanada(alerts, p);
   },
 };

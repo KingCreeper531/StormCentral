@@ -25,6 +25,7 @@ import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
 import { NobodyWarns } from "./nobody-warns";
+import { WaterCredit } from "./water-credit";
 import { lasting, ofWater } from "./water-words";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpAt, kpLevel, roundKp } from "../drone/kp";
@@ -288,6 +289,7 @@ function DroneMode() {
                 </li>
               ))}
             </ul>
+            <WaterCredit alerts={gales} className="mt-3" />
           </div>
         </Section>
       </Sections>

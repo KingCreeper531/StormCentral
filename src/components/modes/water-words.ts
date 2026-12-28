@@ -6,7 +6,9 @@ import { followedBy } from "@/lib/warned-hours";
 /** An alert with its times. */
 const timed = (a: WeatherAlert, say: Speaking) => {
   const { name, until } = alertRow(a, say);
-  return [name, until].filter(Boolean).join(" ");
+  // Canada's may be for a part of the water off the town.
+  const part = a.source === "eccc" && a.atSea && a.areaDesc;
+  return [name, part && `(${part})`, until].filter(Boolean).join(" ");
 };
 
 /** The same with what takes over when a warning ends: by its own end somebody would go out into the next. `all`: from the same list. */
