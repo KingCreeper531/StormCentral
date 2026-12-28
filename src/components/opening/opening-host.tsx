@@ -47,10 +47,18 @@ export function Announcer({ model, redOnly = false, unchecked = !redOnly, age = 
       const own = alarm.current;
       if (!text || !own) return;
       hush.current();
-      own.textContent = text;
-      const timer = setTimeout(() => hush.current(), CLEAR_MS);
+      // An open dialog hides the rest of the page from a screen reader, and the alarm with it: there it's a region like
+      // it in the dialog. Not in the practice, where a real warning would pass for a part of it: RealNotice takes the
+      // practice's place and says so.
+      const dialog = [...document.querySelectorAll("dialog[open],[aria-modal=true]")].at(-1);
+      const lent = dialog && !dialog.matches("[data-practice]") ? dialog.appendChild(own.cloneNode() as HTMLElement) : null;
+      // (The dialog may be closed by then.)
+      const tell = () => void ((lent?.isConnected ? lent : own).textContent = text);
+      const timers = [setTimeout(() => hush.current(), CLEAR_MS), lent && setTimeout(tell, 150)];
+      if (!lent) tell();
       hush.current = () => {
-        clearTimeout(timer);
+        for (const timer of timers) clearTimeout(timer!);
+        lent?.remove();
         own.textContent = "";
       };
     }, 300);
