@@ -211,6 +211,12 @@ export function warningName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pi
   return withRiver(eventName(t.lang, calledEvent(a)), a, t);
 }
 
+/** "Winter Storm Watch and 1 more", for a line that has no room for `rest`: of a watch, which may stand below an advisory, the name. Null without one. */
+export function moreWords(rest: readonly Parameters<typeof warningName>[0][], t: Translator): string | null {
+  const watch = rest.find((a) => / Watch$/.test(a.event));
+  return watch ? [warningName(watch, t), rest.length > 1 && t.plural(rest.length - 1, "and {n} more", "and {n} more")].filter(Boolean).join(" ") : null;
+}
+
 /** Longer than this, "until" goes on a line of its own under the name. */
 const ONE_LINE = 36;
 

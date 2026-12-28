@@ -111,12 +111,15 @@ describe("normalizeAlert", () => {
     expect(storm!.rank).toBeGreaterThan(flood!.rank);
   });
 
-  it("puts what is there now above a watch for later, as the weather service does, but no advisory above a storm's watch", () => {
-    const rank = (event: string, severity: string) => normalizeAlert(feature(event, {}, { id: `urn:${event}`, severity })).rank;
-    for (const [advisory, watch] of [["Flood", "Flood"], ["Winter Weather", "Winter Storm"], ["Wind", "High Wind"], ["Coastal Flood", "Coastal Flood"], ["Frost", "Freeze"], ["Cold Weather", "Extreme Cold"], ["Heat", "Extreme Heat"], ["Small Craft", "Gale"]])
-      expect(rank(`${advisory} Advisory`, "Minor"), advisory).toBeGreaterThan(rank(`${watch} Watch`, "Severe"));
-    for (const watch of ["Tornado", "Severe Thunderstorm", "Flash Flood", "Tropical Storm", "Hurricane"]) expect(rank(`${watch} Watch`, "Severe"), watch).toBeGreaterThan(rank("Winter Weather Advisory", "Moderate"));
-    expect(rank("Flood Watch", "Severe")).toBeGreaterThan(rank("Coastal Flood Statement", "Minor"));
+  it("puts a watch for later below the advisories, as the weather service does, until it's half a day away; never a storm's watch", () => {
+    const rank = (event: string, severity: string, hours = 0) => normalizeAlert(feature(event, {}, { id: `urn:${event}${hours}`, severity, onset: new Date(Date.now() + hours * 3_600_000).toISOString() })).rank;
+    for (const [advisory, watch] of [["Flood", "Flood"], ["Winter Weather", "Winter Storm"], ["Wind", "High Wind"], ["Coastal Flood", "Coastal Flood"], ["Frost", "Freeze"], ["Cold Weather", "Extreme Cold"], ["Heat", "Extreme Heat"], ["Small Craft", "Gale"]]) {
+      const now = rank(`${advisory} Advisory`, "Minor");
+      expect(now, advisory).toBeGreaterThan(rank(`${watch} Watch`, "Severe", 13));
+      for (const hours of [-3, 0, 11]) expect(rank(`${watch} Watch`, "Severe", hours), `${watch} ${hours}`).toBeGreaterThan(now);
+    }
+    for (const watch of ["Tornado", "Severe Thunderstorm", "Flash Flood", "Tropical Storm", "Hurricane"]) expect(rank(`${watch} Watch`, "Severe", 40), watch).toBeGreaterThan(rank("Winter Weather Advisory", "Moderate"));
+    expect(rank("Flood Watch", "Severe", 40)).toBeGreaterThan(rank("Coastal Flood Statement", "Minor"));
   });
 
   it("follows the storm", () => {

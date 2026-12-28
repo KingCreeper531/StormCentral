@@ -302,14 +302,14 @@ const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, a
 const FLOOD_RANK = [0, 2, 28] as const;
 
 /**
- * The watches that the weather service itself puts below every advisory of their kind (weather.gov/help-map, 82 to 96 of its
- * 111): what may come in a day or two after what is there now. Those for tornadoes, thunderstorms, flash floods and
- * tropical storms stay above. Severity doesn't lift them over it: most watches are "Severe".
+ * The watches that the weather service itself puts below every advisory (weather.gov/help-map, 82 to 96 of its 111). Here
+ * that holds while one begins more than half a day from now; one that is near or runs stands above them, and those for
+ * tornadoes, thunderstorms, flash floods and tropical storms always do. (What a list has no room for, `moreWords` names.)
  */
 const LATER = /^(?:Winter Storm|Avalanche|(?:Coastal |Lakeshore )?Flood|High Wind|(?:Extreme|Excessive) Heat|Extreme Cold|Wind Chill|(?:Hard )?Freeze|Fire Weather|Gale|Hazardous Seas|Heavy Freezing Spray) Watch$/;
-const ofLater = (event: string) => (alertCategory(event) === "marine" ? CATEGORY_RANK.marine : CATEGORY_RANK.advisory) - 0.5;
+const LATER_MS = 12 * 3_600_000;
 
-export const baseRank = (event: string) => BASE_RANK[event] ?? (LATER.test(event) ? ofLater(event) : CATEGORY_RANK[alertCategory(event)]);
+export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
 /** What the weather service gives storm-based warnings as severity, for lists that come without. */
 export const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
@@ -583,9 +583,13 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
     // Can be split over two lines.
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
+  // Below the mildest advisory, and at sea below the mildest there: every list is asked for anew each minute, so it moves up in time.
+  const later = LATER.test(p.event) && Date.parse(p.onset ?? "") - trueNow() > LATER_MS;
+  const kind = later ? (alertCategory(p.event) === "marine" ? "marine" : "advisory") : null;
   // With an outline it's about a storm. For whole counties, "patchy black ice", the weather service puts it below its advisories.
-  const base = p.event === "Special Weather Statement" && !f.geometry ? CATEGORY_RANK.statement : baseRank(p.event);
-  const severity = LATER.test(p.event) ? SEVERITY_RANK.Minor! : (SEVERITY_RANK[p.severity ?? ""] ?? 0);
+  const base = kind ? CATEGORY_RANK[kind] - 0.5 : p.event === "Special Weather Statement" && !f.geometry ? CATEGORY_RANK.statement : baseRank(p.event);
+  // Most watches are "Severe".
+  const severity = kind ? SEVERITY_RANK.Minor! : (SEVERITY_RANK[p.severity ?? ""] ?? 0);
   const rank = base + severity + bonus + FLOOD_RANK[floodLevel({ event: p.event, description })];
   const vtec = eventLine(params?.VTEC);
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);

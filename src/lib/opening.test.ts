@@ -9,6 +9,7 @@ import { translator } from "./i18n/core";
 import {
   alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, officialNow, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrival, warningName, whatToDo,
   type OpeningInput, type Speaking,
+  moreWords,
 } from "./opening";
 import { onlyRainAt } from "./only-rain";
 import { incomingStorms, passingStorms } from "./storm-eta";
@@ -880,4 +881,12 @@ describe("with a warning to act on nearby, as for a county or a large town whose
   it("beside a storm that leads too", () => {
     expect(officialNow(open({ national: [beyond(7)], storms: core }), NORMAN, say)).toEqual({ now: "An official warning can come any minute.", more: "Follow official warnings." });
   });
+});
+
+it("names a watch that a line has no room for, and only counts the others", () => {
+  const t = translator("en");
+  const [watch, wind, frost] = ["Winter Storm Watch", "Wind Advisory", "Frost Advisory"].map((event) => ({ event, tags: [] }));
+  expect(moreWords([wind!, watch!], t)).toBe("Winter Storm Watch and 1 more");
+  expect(moreWords([watch!], t)).toBe("Winter Storm Watch");
+  expect(moreWords([wind!, frost!], t)).toBeNull();
 });
