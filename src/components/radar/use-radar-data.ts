@@ -11,6 +11,7 @@ import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
+import type { NowcastMap } from "@/hooks/use-nowcast";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
@@ -42,7 +43,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useSickNow } from "@/store/sick-radar-store";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 import { trueTime } from "@/lib/feeds/true-time";
 import { advisoryStands } from "@/lib/feeds/typhoons-parse";
 import { inTyphoonWaters } from "@/lib/radar/beyond";
@@ -163,7 +164,7 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen, onAir = false, later = true }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean; /** The model's hours have a place on the time bar. */ later?: boolean }) {
+export function useRadarData({ map, early = null, chasersOpen, onAir = false, later = true }: { map: MlMap | null; /** What says what's in view before the map is ready. */ early?: NowcastMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean; /** The model's hours have a place on the time bar. */ later?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const { radar, setRadar } = useRadarSettings(onAir);
@@ -191,7 +192,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
-    over: { map, place: loc, intl: layers.intlRadar },
+    over: { map: map ?? early, place: loc, intl: layers.intlRadar },
     frameCount: radar.frames,
     speed: radar.speed,
     // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.

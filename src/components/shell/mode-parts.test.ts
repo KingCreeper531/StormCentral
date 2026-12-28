@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MODE_CODE, onceOpen } from "./mode-parts";
 
+const mapCode = vi.hoisted(() => {
+  let came = () => {};
+  return { asked: 0, promise: new Promise<void>((ok) => (came = ok)), came: () => came() };
+});
+vi.mock("../radar/radar-map-code", () => ({ radarMap: () => (mapCode.asked++, Promise.resolve(null)), radarMapCame: mapCode.promise }));
+
 describe("the other modes' code", () => {
   afterEach(() => void vi.restoreAllMocks());
   const tick = () => new Promise((r) => setTimeout(r));
@@ -12,7 +18,13 @@ describe("the other modes' code", () => {
     onceOpen("severe", begin);
     await tick();
     expect(begin).not.toHaveBeenCalled();
+    // The radar's map is a file of its own, and the largest: others would share the line with it.
     come(() => null);
+    await tick();
+    // Nor does this ask for it: the page does, once its first picture is seen.
+    expect(mapCode.asked).toBe(0);
+    expect(begin).not.toHaveBeenCalled();
+    mapCode.came();
     await tick();
     expect(begin).toHaveBeenCalledOnce();
   });

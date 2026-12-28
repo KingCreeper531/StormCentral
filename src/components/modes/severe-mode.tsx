@@ -11,6 +11,8 @@ import { useOpening } from "@/hooks/use-opening";
 import { useStormsSeen } from "@/hooks/use-overhead";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
+import type { NowcastMap } from "@/hooks/use-nowcast";
+import type { FramedMap } from "@/lib/map-framer";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
@@ -26,12 +28,12 @@ import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
 import { Archive, ColorHint, Drawing, FloatingDetail, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
-import { RadarMap } from "../radar/radar-map";
+import { MapStage } from "../radar/map-stage";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
-import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair, type Zooms } from "../radar/tools";
 import { keepView } from "@/lib/keep-view";
 import { takeView } from "@/lib/take-view";
 import type { Padding } from "@/lib/map/padding";
@@ -116,6 +118,8 @@ export function SevereMode() {
   const tall = useMediaQuery(TALL_QUERY);
   const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
+  /** What there is before the map is ready: its zoom buttons work from the first moment on, and it says what's in view. */
+  const [early, setEarly] = useState<(Zooms & NowcastMap) | null>(null);
   // A rotation tapped on Daily's map: this page opens with its details.
   const cellAsked = useAppStore((s) => s.cellAsked);
   const [asked] = useState(cellAsked);
@@ -136,7 +140,7 @@ export function SevereMode() {
   const tools = useRadarTools();
 
   const barMore = useAppStore((s) => s.radar.barMore);
-  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
+  const data = useRadarData({ map, early, chasersOpen: picked === "chasers", later: desktop || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening();
   useStormsSeen(opening);
@@ -209,13 +213,14 @@ export function SevereMode() {
   const { touched, opens } = frame;
   const given = useRef(back?.map);
   const onMapMade = useCallback(
-    (map: MlMap) => {
-      opens(map);
+    (map: FramedMap & Zooms & NowcastMap, goesOn: boolean) => {
+      setEarly(map);
+      opens(map, goesOn);
       const view = given.current;
       if (!view) return;
       given.current = null;
       touched();
-      map.jumpTo(view);
+      map.jumpTo({ ...view, padding: map.getPadding() as Padding });
     },
     [opens, touched],
   );
@@ -372,13 +377,16 @@ export function SevereMode() {
             // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
             style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
-            <RadarMap
+            <MapStage
               data={data}
               opening={opening}
               selection={onMap}
               onSelect={select}
               onReady={setMap}
               onMap={onMapMade}
+              framed={frame.view != null}
+              reframe={frame.view === "wide" ? frame.showWide : frame.showWarning}
+              tilted={!!(back?.map?.pitch || back?.map?.bearing)}
               padding={padding}
               calm={wanted ? null : calm}
               measuring={tools.measuring}
@@ -405,7 +413,7 @@ export function SevereMode() {
                 </div>
                 {!short && (
                   <div ref={stripRef} className="absolute right-[16px] bottom-[16px] z-[35]">
-                    <ToolStrip map={map} tools={tools} onTouch={touched} />
+                    <ToolStrip map={map} early={early} tools={tools} onTouch={touched} />
                   </div>
                 )}
               </>
@@ -428,7 +436,7 @@ export function SevereMode() {
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (
-                <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
+                <ZoomPair map={map} early={early} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
             </div>
 
