@@ -1,18 +1,19 @@
-import { STALE_MS } from "../alerts";
+import { hasEnded, STALE_MS } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { warnedByCanada } from "../canada";
-import type { LatLon } from "../geo";
-import { noneOut } from "../none-out";
+import { distanceToGeometryKm, geometryContains, type LatLon } from "../geo";
 import { isOver, slabLevel } from "../warning-advice";
 import type { SavedPlace } from "./types";
 
 /** A place's list, with whether it may lack a warning. */
 export type WarnedList = Pick<AlertsResponse, "alerts" | "partial" | "unread" | "old">;
 
+/** BESIDE_KM in lib/none-out, whose rule this is (`beside`): not taken from there, or every page's first load would grow by it. */
+export const BESIDE_KM = 2;
 /** Of the country's warnings, one to act on that begins right beside the place: its edge is drawn by hand. */
 export function hasBeside(country: readonly WeatherAlert[], own: readonly WeatherAlert[], place: LatLon, now: number): boolean {
-  const near = noneOut({ own: { alerts: [...own], at: 0, whole: false }, country: { alerts: [...country], at: 0, whole: false } }, place, now, (a) => !!slabLevel(a) && !isOver(a));
-  return near.is === "beside";
+  const known = new Set([...own.map((a) => a.id), ...[...own, ...country].flatMap((a) => a.references ?? [])]);
+  return country.some((a) => a.geometry && slabLevel(a) && !known.has(a.id) && !isOver(a) && !hasEnded(a, now) && !geometryContains(a.geometry, place) && distanceToGeometryKm(a.geometry, place) <= BESIDE_KM);
 }
 
 /** Whether a warning that isn't in it isn't out: it has nothing nobody can read, lacks nothing, and isn't an old one that stands in. */
