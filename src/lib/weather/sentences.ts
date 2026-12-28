@@ -160,7 +160,7 @@ function hours(f: Forecast, from: number, to: number): Hour[] | null {
 }
 
 /** What falls in those hours, from their codes, else from the snowfall and the temperature. */
-function kindOf(f: Forecast, list: readonly Hour[]): Exclude<Kind, "heavy"> {
+function kindOf(f: Forecast, list: readonly Pick<Hour, "i">[]): Exclude<Kind, "heavy"> {
   const kinds = new Set<Exclude<Kind, "heavy">>();
   for (const { i } of list) {
     const scene = sceneOf(f.hourly.code[i]);
@@ -173,6 +173,9 @@ function kindOf(f: Forecast, list: readonly Hour[]): Exclude<Kind, "heavy"> {
   if (kinds.has("freezing")) return "freezing";
   return kinds.size === 1 ? [...kinds][0]! : "mix";
 }
+
+/** Whether what may fall as of that hour could be snow, by the same rule as the sentences: a cloudy hour near freezing says no word of it itself. */
+export const maySnow = (f: Forecast, i: number): boolean => ["snow", "mix"].includes(kindOf(f, [{ i }]));
 
 /** The 15-minute slots from the one we're in, up to the first unknown one or gap; empty without them. */
 function quarters(f: Forecast, now: number): { from: number; to: number; mm: number }[] {

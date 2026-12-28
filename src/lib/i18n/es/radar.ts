@@ -535,6 +535,7 @@ export const RADAR: Record<string, string> = {
   "This radar has the other country's own colors. Our scale doesn't fit them.": "Este radar tiene los colores propios del otro país. Nuestra escala no corresponde a ellos.",
   "National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.":
     "Compuestos de los servicios meteorológicos nacionales (Canadá, Alemania, Finlandia, Países Bajos, Japón), sincronizados con las horas del bucle.",
+  "For {n} counties or areas": "Para {n} condados o zonas",
   "Loading the full text…": "Cargando el texto completo…",
   "Couldn't load the full text right now.": "No se pudo cargar el texto completo ahora.",
   "The National Weather Service has since updated or ended this one.": "El Servicio Nacional de Meteorología ya lo actualizó o lo dio por terminado.",

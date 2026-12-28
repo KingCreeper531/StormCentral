@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
 import { fallsIn, skyName } from "@/lib/weather/hour-row";
+import { maySnow } from "@/lib/weather/sentences";
 import { fmtIn, pick } from "@/lib/weather/view";
 import { hourRange } from "@/lib/weather/day-view";
 import { iconName } from "@/lib/weather/wmo";
@@ -119,7 +120,7 @@ export function HoursChart({ f, now, look = "band", stern, warned, under, classN
   const least = top < some && (chanceIn(f, idx.map((i) => fallsIn(f, i))) ?? 0) >= some ? SMALL_CHANCE : some;
   const wet = top >= least;
   // What the percentages are, once for the row: a screen reader hears it with each.
-  const snow = idx.some((i) => (f.hourly.precipProb[fallsIn(f, i)] ?? 0) >= least && /snow/i.test(skyName(f.hourly.code[fallsIn(f, i)])));
+  const snow = idx.some((i) => (f.hourly.precipProb[fallsIn(f, i)] ?? 0) >= least && maySnow(f, fallsIn(f, i)));
   const percent = wet && (
     <p aria-hidden className={cn("text-[0.8125rem] leading-4 text-ink-2", bleed && "px-4 pt-1.5")}>
       <span className="font-semibold text-(--rain-text)">%</span> {snow ? t("is the chance of rain or snow") : t("is the chance of rain")}

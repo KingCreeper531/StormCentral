@@ -474,8 +474,6 @@ export const LIB: Record<string, string> = {
   "Thunderstorm wind gust": "Ráfaga de viento de tormenta eléctrica",
   "Thunderstorm wind damage": "Daños por viento de tormenta eléctrica",
   "Marine thunderstorm wind": "Viento marino de tormenta eléctrica",
-  "Non-thunderstorm wind gust": "Ráfaga de viento sin tormenta eléctrica",
-  "Non-thunderstorm wind damage": "Daños por viento sin tormenta eléctrica",
   "Flash flood": "Inundaciones repentinas",
   Flood: "Inundación",
   "Coastal flood": "Inundación costera",
