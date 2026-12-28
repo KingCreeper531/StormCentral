@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { CELL_ZOOM, HOUSE_ZOOM, numbersId, type Cell } from "../../src/lib/own-map/cells";
+import { CELL_ZOOM, HOUSE_ZOOM, numbersId, SINGLE_ZOOM, type Cell } from "../../src/lib/own-map/cells";
 import { tileId, tileOf, writeFile } from "../../src/lib/own-map/pmtiles";
 import { OSM_CREDIT, OVERTURE_CREDIT } from "../../src/lib/own-map/style";
 import { trimHouses, trimTile } from "../../src/lib/own-map/trim";
@@ -39,6 +39,19 @@ function bounds([x, y]: Cell, zoom: number = CELL_ZOOM): [number, number, number
   return [lon(x), lat(y + 1), lon(x + 1), lat(y)];
 }
 
+/** A file of the map's tiles in a square of `zoom`. */
+function mapFile(tiles: SourceTile[], cell: Cell, zoom?: number): Uint8Array {
+  const zooms = tiles.map((t) => tileOf(t.id)[0]);
+  const info = { minZoom: Math.min(...zooms), maxZoom: Math.max(...zooms), bounds: bounds(cell, zoom), metadata: { attribution: OSM_CREDIT, vector_layers: ["water", "boundaries", "landuse", "roads", "places", "pois"].map((id) => ({ id, fields: {} })) } };
+  return writeFile(tiles, info, zip, same);
+}
+
+/** Trimmed tiles farther out than the streets, all of one square of zoom 6, in one file (packPath). */
+export function packFar(tiles: SourceTile[]): Uint8Array {
+  const [z, x, y] = tileOf(tiles[0]!.id);
+  return mapFile([...tiles].sort((a, b) => a.id - b.id), [x >> (z - SINGLE_ZOOM), y >> (z - SINGLE_ZOOM)], SINGLE_ZOOM);
+}
+
 export function pack(job: Job): Packed {
   const out: Packed = { files: [], tiles: 0, houses: 0, numbers: 0, left: 0 };
   if (job.kind !== "houses") {
@@ -55,11 +68,7 @@ export function pack(job: Job): Packed {
     });
     out.tiles = trimmed.length;
     if (job.kind === "tiles") out.files = trimmed;
-    else if (trimmed.length) {
-      const zooms = trimmed.map((t) => tileOf(t.id)[0]);
-      const info = { minZoom: Math.min(...zooms), maxZoom: Math.max(...zooms), bounds: bounds(job.cell, job.zoom), metadata: { attribution: OSM_CREDIT, vector_layers: ["water", "boundaries", "landuse", "roads", "places", "pois"].map((id) => ({ id, fields: {} })) } };
-      out.files = [{ id: 0, data: writeFile(trimmed, info, zip, same) }];
-    }
+    else if (trimmed.length) out.files = [{ id: 0, data: mapFile(trimmed, job.cell, job.zoom) }];
     return out;
   }
   const addresses = new Map(job.addresses.map((t) => [t.id, t.data]));
