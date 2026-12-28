@@ -4,6 +4,7 @@ import type { PlaceZone } from "@/lib/clock";
 import { Info, Maximize2, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useT } from "@/lib/i18n/use-t";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: PlaceZone) 
   return {
     none,
     time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : loop.unavailable === "offline" ? t("No connection for the radar") : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
-    age: frame && loop.going >= 0 && !loop.goingFailed ? t("Loading radar") : frame ? `${agoInText(frame.time, now, t)}${loop.offline ? `, ${t("no connection")}` : ""}` : null,
+    age: frame && loop.going >= 0 && !loop.goingFailed ? t("Loading radar") : frame ? [!frame.forecast && frame.time > now + 300_000 ? null : agoInText(frame.time, now, t), loop.offline && t("no connection")].filter(Boolean).join(", ") : null,
     source: none ? null : loop.canada && loop.sourceLabel ? t("NOAA and Environment Canada") : loop.area === "conus" && !loop.sourceLabel ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };
 }
@@ -33,7 +34,7 @@ export function PlayButton({ loop, className, iconClass }: { loop: RadarLoop; cl
     <button
       type="button"
       onClick={loop.toggle}
-      disabled={loop.frames.length < 2}
+      disabled={!useCanDraw() || loop.frames.length < 2}
       aria-label={loop.playing ? t("Pause radar loop") : t("Play radar loop")}
       className={cn("grid shrink-0 place-items-center rounded-[var(--radius-control)] bg-ink text-surface-1 transition-opacity hover:opacity-90 disabled:opacity-40", className)}
     >

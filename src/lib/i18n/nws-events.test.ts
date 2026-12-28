@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { POLYGON_EVENTS } from "../alerts";
+import { HAZARD_COLORS, POLYGON_EVENTS } from "../alerts";
 import "./all";
 import { EVENTS } from "./es/events";
 import { eventName } from "./nws-events";
@@ -8,6 +8,13 @@ import { eventName } from "./nws-events";
 describe("NWS event names in Spanish", () => {
   it("cover every storm-based warning the map draws", () => {
     expect(POLYGON_EVENTS.filter((e) => !EVENTS[e])).toEqual([]);
+  });
+
+  it("cover all that the weather service can send, by themselves: a closed browser and Android have no other words", () => {
+    // api.weather.gov/alerts/types, December 2026, has "Test" besides.
+    expect(Object.keys(HAZARD_COLORS).filter((e) => !EVENTS[e] && e !== "Test")).toEqual([]);
+    expect(EVENTS["Tsunami Warning"]).toBe("Aviso de tsunami");
+    expect(EVENTS["911 Telephone Outage"]).toBe("Falla del servicio telefónico 911");
   });
 
   it("have the rare ones too, a dam's break above all", () => {

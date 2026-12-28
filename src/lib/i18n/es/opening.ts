@@ -18,7 +18,7 @@ export const OPENING: Record<string, string> = {
   "rough water": "agua agitada",
   "strong wind on the water": "viento fuerte en el agua",
   "ice on boats": "hielo en los barcos",
-  "a freeze": "una helada fuerte",
+  "a freeze": "una helada",
   "a severe thunderstorm": "una tormenta eléctrica severa",
   "sudden flooding": "inundación repentina",
   "flooding from the sea": "inundación por agua del mar",
@@ -53,9 +53,9 @@ export const OPENING: Record<string, string> = {
   "In effect from {start} until {when} unless it is extended.": "Vigente desde {start} hasta {when}, a menos que se extienda.",
   "In effect from {start} until further notice.": "Vigente desde {start} hasta nuevo aviso.",
   "In effect until further notice.": "Vigente hasta nuevo aviso.",
-  "Issued {time}, {n} min left.": "Emitido {time}, quedan {n} min.",
-  "Issued {time}, less than a minute left.": "Emitido {time}, queda menos de un minuto.",
-  "Issued {time}.": "Emitido {time}.",
+  "Issued {time}, {n} min left.": "Se emitió {time}; tiempo restante: {n} min.",
+  "Issued {time}, less than a minute left.": "Se emitió {time}; queda menos de un minuto.",
+  "Issued {time}.": "Se emitió {time}.",
   "{place} is inside the warning area.": "{place} está dentro del área del aviso.",
   "Your area is inside the warning area.": "Tu zona está dentro del área del aviso.",
   "{place} is outside the warning area.": "{place} está fuera del área del aviso.",
@@ -161,7 +161,7 @@ export const OPENING: Record<string, string> = {
   "About {time}.": "Hacia {time}.",
   min: "min",
   "{distance} {side}.": "A {distance} {side}.",
-  "About {distance} {side}.": "A unas {distance} {side}.",
+  "About {distance} {side}.": "A cerca de {distance} {side}.",
   "Show this storm": "Ver esta tormenta",
   "Storm tracking": "Seguimiento de tormentas",
   "Storm in {n} min": "Tormenta en {n} min",
@@ -196,14 +196,13 @@ export const OPENING: Record<string, string> = {
   "If you're there: take cover now.": "Si estás ahí: refúgiate ahora.",
   "Are you there?": "¿Estás ahí?",
   "Are you there? See what to do": "¿Estás ahí? Mira qué hacer",
-  "In English:": "En inglés:",
   "In the words of {agency}": "En palabras de {agency}",
   "Also in effect here": "También vigente aquí",
-  "This one has ended.": "Este ya terminó.",
+  "This one has ended.": "Ya terminó.",
   "No longer in effect for {place}: {warnings}.": "Ya no vigente en {place}: {warnings}.",
   "No longer in effect for your area: {warnings}.": "Ya no vigente en tu zona: {warnings}.",
   "Still in effect: {warnings}.": "Sigue vigente: {warnings}.",
-  "This one is no longer listed for this place.": "Este ya no aparece en la lista para este lugar.",
+  "This one is no longer listed for this place.": "Ya no aparece en la lista para este lugar.",
 
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────
   "{n} more": "{n} más",
@@ -263,17 +262,8 @@ export const OPENING: Record<string, string> = {
   "This is about today, not the time on the map. {checked}": "Esto es de hoy, no del momento que muestra el mapa. {checked}",
 
   // ─── warning-advice.ts: what to do now ─────────────────────────────────────
-  "Take cover now": "Refúgiate ahora",
-  "Move indoors now": "Entra a un edificio ahora",
-  "Move to higher ground now": "Ve a un terreno más alto ahora",
-  "Stay out of flood water": "Aléjate del agua de la inundación",
-  "Stay off the roads now": "No salgas a conducir ahora",
-  "Move to safe harbor now": "Ve a un puerto seguro ahora",
-  "Get away from the shore now": "Aléjate de la costa ahora",
-  "Leave now if you are told to": "Evacúa ahora si te lo indican",
-  "Follow local officials now": "Haz ya lo que digan las autoridades",
-  "Be ready to act": "Prepárate para actuar",
-  "Read the full text": "Lee el texto completo",
+
+  // ─── own-advice.ts, with those above and below ─────────────────────────────
 
   // ─── warning-advice.ts: short instructions ─────────────────────────────────
   "Go to a basement or an inside room on the lowest floor of a sturdy building. Stay away from windows.":
@@ -297,15 +287,12 @@ export const OPENING: Record<string, string> = {
     "Revisa si hay órdenes de evacuación de las autoridades locales y evacúa de inmediato si te lo ordenan.",
   "Read the full warning and follow instructions from local officials.": "Lee el aviso completo y sigue las instrucciones de las autoridades locales.",
   "Read the full text and follow instructions from local officials.": "Lee el texto completo y sigue las instrucciones de las autoridades locales.",
-  "Stay informed and be ready to act if a warning is issued.": "Mantente informado y listo para actuar si se emite un aviso.",
 
   // A tornado warning and a flash flood warning at once.
   "Also in effect: {name}.": "También vigente: {name}.",
   "{name}, in the words of {agency}": "{name}, en palabras de {agency}",
   "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.":
     "Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.",
-  "Lowest floor that stays dry, away from windows.": "Piso más bajo que siga seco, lejos de ventanas.",
-  "Shelter on the lowest floor that stays dry.": "Refúgiate en el piso más bajo que siga seco.",
   "Go to the lowest floor that stays dry, and shelter in an inside room away from windows.":
     "Ve al piso más bajo que siga seco y refúgiate en un cuarto interior, lejos de las ventanas.",
   "Go to an inside room, away from windows. Large open rooms such as gyms are not safe.":
@@ -323,17 +310,10 @@ export const OPENING: Record<string, string> = {
   // ─── canada-advice.ts: what Environment Canada's colors ask ────────────────
   "Go indoors if a thunderstorm comes near": "Entra a un edificio si se acerca una tormenta",
   "Stay off the roads": "No salgas a conducir",
-  "Put off travel if you can": "Aplaza los viajes si puedes",
   "Stay indoors, away from windows": "Quédate adentro, lejos de las ventanas",
   "Stay indoors if you can": "Quédate adentro si puedes",
   "Stay out of the heat": "Protégete del calor",
   "Stay indoors with the windows closed": "Quédate adentro con las ventanas cerradas",
-  "Snow and wind can take away all sight of the road within moments, and roads can close.": "La nieve y el viento pueden ocultar por completo la carretera en un momento, y puede haber carreteras cerradas.",
-  "Roads and walkways can be coated with ice, and branches and power lines can come down under it.": "Las carreteras y las aceras pueden cubrirse de hielo, y su peso puede tirar ramas y cables eléctricos.",
-  "Strong wind can bring down trees and power lines. If officials tell you to leave, leave right away.": "El viento fuerte puede derribar árboles y cables eléctricos. Si las autoridades te dicen que evacúes, hazlo de inmediato.",
-  "Bare skin can freeze within minutes. If you have to go out, cover all of it and stay dry.": "La piel descubierta puede congelarse en minutos. Si tienes que salir, cúbrela toda y mantente seco.",
-  "Stay in the coolest place you can, and drink plenty of water.": "Quédate en el lugar más fresco que puedas y bebe mucha agua.",
-  "Put off hard work outside until the air is better. If you have to be out, an N95 mask keeps out smoke; a cloth one doesn't.": "Deja el trabajo pesado al aire libre para cuando mejore el aire. Si tienes que salir, una mascarilla N95 protege del humo; una de tela no.",
   "Wait if you can. If you have to go, take warm clothes, food and water, and tell somebody your way.": "Espera si puedes. Si tienes que salir, lleva ropa abrigada, comida y agua, y dile a alguien por dónde vas.",
   "If you get stuck in your car": "Si te quedas atrapado en el auto",
   "Stay with it, where you'll be found. Run the engine about 10 minutes an hour for heat, with a window open a little and the exhaust pipe clear of snow.": "Quédate en él, donde te encontrarán. Enciende el motor unos 10 minutos por hora para calentarte, con una ventana un poco abierta y el tubo de escape libre de nieve.",
@@ -343,20 +323,13 @@ export const OPENING: Record<string, string> = {
   "Slow down, keep both hands on the wheel, and leave plenty of room beside trucks and trailers.": "Reduce la velocidad, mantén las dos manos en el volante y deja mucho espacio junto a camiones y remolques.",
   Outdoors: "Al aire libre",
   "Around you": "A tu alrededor",
-  "Wear layers, a hat and mittens, and cover your mouth. Numb, white or hard skin is freezing: go inside and get help.": "Usa varias capas, gorro y mitones, y cúbrete la boca. Si la piel está entumecida, blanca o dura, se está congelando: entra y pide ayuda.",
+  "Wear layers, a hat and mittens, and cover your mouth. Numb, white or hard skin is freezing: go inside and get help.": "Usa varias capas, gorro y guantes o mitones que cubran los dedos, y cúbrete la boca. Si la piel está entumecida, blanca o dura, se está congelando: entra y pide ayuda.",
   "Change out of wet clothes right away, and bring pets inside.": "Quítate de inmediato la ropa mojada y mete a las mascotas en la casa.",
   "Do hard work at the coolest time of the day, and drink before you are thirsty.": "Haz el trabajo pesado a la hora más fresca del día y bebe antes de tener sed.",
-  "Look in on people who are old, sick or frail. Without air conditioning, a library or a mall is cooler.": "Visita a las personas mayores, enfermas o frágiles. Sin aire acondicionado, una biblioteca o un centro comercial es más fresco.",
-  "High water and waves can flood low shores. Stay back from the water.": "La subida del agua y las olas pueden inundar las costas bajas. Mantente lejos del agua.",
+  "Look in on people who are old, sick or frail. Without air conditioning, a library or a mall is cooler.": "Pregunta cómo están las personas mayores, enfermas o frágiles. Si no tienes aire acondicionado, ve a una biblioteca o a un centro comercial: allí está más fresco.",
   "Strong wind and high water are possible. Be ready to leave if you are told to.": "Puede haber viento fuerte y subir mucho el agua. Prepárate para evacuar si te lo indican.",
   "Roads and walkways can become icy. Put off travel if you can.": "Las carreteras y las aceras pueden congelarse. Aplaza los viajes si puedes.",
   "You may suddenly see nothing of the road. Put off travel if you can.": "De repente puede no verse nada de la carretera. Aplaza los viajes si puedes.",
-  "If dust hides the road, pull well off it and stop.": "Si el polvo oculta la carretera, sal bien de ella y detente.",
-  "Travel can become difficult. Allow extra time.": "Puede ser difícil viajar. Sal con más tiempo.",
-  "Water can collect on roads and in low places. Stay out of it.": "Puede acumularse agua en las carreteras y los lugares bajos. No entres en ella.",
-  "You may suddenly see very little on the road. Slow down.": "De repente puede verse muy poco en la carretera. Reduce la velocidad.",
-  "Branches and power lines can come down. Secure loose things outside.": "Pueden caer ramas y cables eléctricos. Asegura lo que esté suelto afuera.",
-  "This cold can harm you outside. Cover bare skin.": "Este frío puede hacerte daño afuera. Cubre la piel descubierta.",
   "This heat can harm you. Drink water and rest in the shade.": "Este calor puede hacerte daño. Bebe agua y descansa a la sombra.",
   "This air can harm people with a weak heart or lungs. Take it easy outside.": "Este aire puede hacer daño a quienes tienen el corazón o los pulmones débiles. No hagas esfuerzos afuera.",
   "Some damage or disruption is possible. Follow its updates.": "Puede haber algunos daños o interrupciones. Sigue sus actualizaciones.",
@@ -404,7 +377,7 @@ export const OPENING: Record<string, string> = {
   "Move to high ground right away. If officials tell you to leave, leave right away.":
     "Ve de inmediato a un terreno alto. Si las autoridades te dicen que evacúes, hazlo de inmediato.",
   "Never walk or drive through flood water, and never drive around barricades. About 12 inches of water can float a car.":
-    "Nunca camines ni conduzcas por agua de inundación, y nunca rodees las barricadas. Bastan unas 12 pulgadas (30 cm) de agua para arrastrar un auto.",
+    "Nunca camines ni conduzcas por agua de inundación, y nunca pases una barrera que cierre el camino. Unas 12 pulgadas (30 cm) de agua pueden arrastrar un auto.",
   "Stay out of a basement or any room where water covers the outlets or cords are under water.":
     "No entres a un sótano ni a ningún cuarto donde el agua cubra los enchufes o haya cables bajo el agua.",
   "Go to the highest point you can and call 911 or your local emergency number.": "Ve al punto más alto que puedas y llama al 911 o al número de emergencias local.",
@@ -418,14 +391,13 @@ export const OPENING: Record<string, string> = {
   "Drive at a speed that fits what you can see, with your lights on, and sound the horn now and then.":
     "Conduce a una velocidad acorde con lo que alcanzas a ver, con las luces encendidas, y toca la bocina de vez en cuando.",
   "Close all windows and turn off the air conditioning.": "Cierra todas las ventanas y apaga el aire acondicionado.",
-  "Stay out of the water and away from beaches and waterways.": "No entres al agua y aléjate de las playas, los ríos y los canales.",
   "Go quickly to a safe place outside the evacuation zone. If you have none, go as high or as far inland as you can.":
     "Ve rápido a un lugar seguro fuera de la zona de evacuación. Si no tienes uno, ve lo más alto o lo más tierra adentro que puedas.",
   "Stay out until officials say it is safe. The first wave may not be the last or the largest.":
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
   "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundaciones repentinas",
   "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
-  "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta aplicación no puede leer",
+  "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta app no puede leer",
   "There may be another alert that we can't show.": "Puede haber otra alerta que no podemos mostrar.",
   "See weather.gov.": "Consulta weather.gov.",
   "Watches may be missing too.": "También pueden faltar vigilancias.",

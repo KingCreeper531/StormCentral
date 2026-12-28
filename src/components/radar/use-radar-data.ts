@@ -4,13 +4,13 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useListOld } from "@/hooks/use-list-old";
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
+import { useCanadaWarnings, useLocalAlerts } from "@/hooks/queries";
 import { useChasers, useChaserStreams, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/radar-queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
-import { useMapAlerts } from "@/hooks/use-map-alerts";
+import { useHere, useMapAlerts } from "@/hooks/use-map-alerts";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
@@ -208,9 +208,9 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, listed, isOver, list, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
-  const { here, answered } = useKnownAlerts(local);
+  const { here, answered } = useHere(local);
   // An empty list then means "unknown", not "none".
   const placeUnknown = usePlaceUnknown(local, answered, liveNow);
   const warningsFailed = nationalFailed || (!archived && placeUnknown);
@@ -234,7 +234,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.data.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
   const asked = archived || (!nobody && allAsked(reach, canadaKnown));
   // For "all": Canada's storms (and what it warns of in red) with the US's, where Canada is in reach.
-  const canada = useMemo(() => (reach.canada && !archived ? { storms: canadaWarnings(canadian, liveNow), known: canadaKnown } : null), [reach.canada, archived, canadian, liveNow, canadaKnown]);
+  const canada = useMemo(() => (reach.canada && !archived ? { alerts: canadian, storms: canadaWarnings(canadian, liveNow), known: canadaKnown } : null), [reach.canada, archived, canadian, liveNow, canadaKnown]);
   const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
   const allAlerts = useMemo(() => {
     const drawn = [...warnings, ...localAlerts, ...noOutline.filter((a) => !localAlerts.some((b) => b.id === a.id)), ...hazards, ...spotter];
@@ -329,7 +329,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, listed, isOver, list, reportsFor },
     outlook,
     autoOutlook,
     nextHour,
@@ -343,6 +343,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     /** When the list of storm cells was made that is too old to draw (hooks/use-live-cells). */
     cellsOld,
     cellList,
+    living: useMapStyleStore((s) => s.style.living),
     /** Every cell that's loaded, for one that was picked before the map stopped showing it. */
     allCells,
     tropical,

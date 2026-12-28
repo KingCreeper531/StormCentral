@@ -16,7 +16,7 @@ import { cellSeverity } from "@/lib/feeds/cell-path";
 import type { Insets } from "@/lib/map-labels";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
-import { tilts } from "@/lib/map/style";
+import { stands } from "@/lib/map/stands";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/kinds";
@@ -32,8 +32,8 @@ import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
+import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { DrawingLayer } from "../draw/drawing-layer";
-import { AviationLayer } from "../map/layers/aviation-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
@@ -45,7 +45,6 @@ import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
-import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
@@ -135,6 +134,7 @@ const autoOutlook = () => import("./few-parts").then((m) => m.AutoOutlookLayer);
 const satelliteLayer = () => import("./few-parts").then((m) => m.SatelliteLayer);
 const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
 const dams = () => import("./few-parts").then((m) => m.DamsLayer);
+const aviation = () => import("./few-parts").then((m) => m.AviationLayer);
 const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 /** The river an open flood warning names. */
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
@@ -143,6 +143,8 @@ const namesLayer = () => import("../map/layers/warned-names-layer").then((m) => 
 const countyNames = () => import("../map/layers/county-names-layer").then((m) => m.CountyNamesLayer);
 const exits = () => import("../map/layers/exits-layer").then((m) => m.ExitsLayer);
 
+/** None of the living map's code or pictures comes to who has it off. */
+const livingLayer = () => import("../map/layers/living-layer").then((m) => m.LivingLayer);
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
 const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
@@ -184,6 +186,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         onStatus={onPictures}
         newestOnly={loop.newestOnly}
         going={loop.going}
+        gray={loop.old?.look === "gray"}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
       {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
@@ -208,7 +211,7 @@ interface OpeningProps {
 }
 /** Stands in for a map until that has drawn the same (map/opening-picture); the loop waits for it. */
 function Opening(props: OpeningProps) {
-  const [ended, end] = useState<MlMap | null>(() => (pictured.has(props.map) ? props.map : null));
+  const [ended, end] = useState<MlMap | null>(() => (pictured.has(props.map) || props.map.getPitch() > 0 ? props.map : null));
   return ended !== props.map && <Picture {...props} onEnd={end} />;
 }
 function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps & { onEnd: (map: MlMap) => void }) {
@@ -257,6 +260,8 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
   );
 }
 
+/** Its code comes with its switch. */
+const SatelliteMapLayer = later(untilThere(() => import("../map/layers/satellite-map-layer").then((m) => m.SatelliteMapLayer)));
 const AirMarks = later(untilThere(() => import("../broadcast/air-marks").then((m) => m.AirMarks), true));
 /** What the on-air marks draw themselves. */
 const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
@@ -333,8 +338,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     [reports, posts, cells, arrows],
   );
   // What others are watching changes by itself as little as possible, the archive has its times to wait for, and the
-  // satellite map has no land to draw: they open as they are. A map in 3D is tilted, and the picture is flat.
-  const flat = !useMapStyleStore((s) => tilts(s.style));
+  // satellite map has no land to draw: they open as they are. A map that opens tilted has none either: the picture is flat.
+  // The 3D button's, never the picture's on air.
+  const visit3d = useVisit3d((s) => s.on);
+  useEffect(() => () => useVisit3d.setState({ on: false }), []);
+  const flat = !useMapStyleStore((s) => stands(s.style, zoom ?? openingZoom(d)));
   const standsIn = flat && !broadcasting && !archived && !radar.satelliteMap;
   const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} marks={marks} rotations={rotations} />, [d, marks, rotations]);
   const town = useMemo(() => (broadcasting || !placeLabel(loc.name) ? null : { name: loc.name, lat: loc.lat, lon: loc.lon }), [broadcasting, loc.name, loc.lat, loc.lon]);
@@ -346,7 +354,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       zoom={zoom ?? openingZoom(d)}
       allow3d
       controls={false}
-      restyle={broadcasting ? airMapStyle : undefined}
+      restyle={broadcasting ? airMapStyle : visit3d ? inVisit : undefined}
       town={town}
       streets={streets}
       padding={edges}
@@ -356,6 +364,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       onMap={onMap}
     >
       {radar.satelliteMap && <SatelliteMapLayer />}
+      {/* The ground as it is now: on air its key would be missing. */}
+      <LayerPart load={livingLayer} on={d.living && !broadcasting} props={{ d }} />
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
@@ -411,16 +421,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       <LayerPart load={webcams} on={layers.showCams} props={{ cams: d.camList, selectedId: picked("cam"), onSelect: (id: string) => onSelect("cam", id) }} />
       <LayerPart load={buoys} on={layers.showBuoys} props={{ buoys: d.buoyList, selectedId: picked("buoy"), onSelect: (id: string) => onSelect("buoy", id) }} />
-      {layers.showAviation && (
-        <AviationLayer
-          airports={d.airportList}
-          advisories={d.advisoryList}
-          selectedAirport={picked("airport")}
-          selectedAdvisory={picked("advisory")}
-          onSelectAirport={(id) => onSelect("airport", id)}
-          onSelectAdvisory={(id) => onSelect("advisory", id)}
-        />
-      )}
+      <LayerPart
+        load={aviation}
+        on={layers.showAviation}
+        props={{ airports: d.airportList, advisories: d.advisoryList, selectedAirport: picked("airport"), selectedAdvisory: picked("advisory"), onSelectAirport: (id: string) => onSelect("airport", id), onSelectAdvisory: (id: string) => onSelect("advisory", id) }}
+      />
       <LayerPart load={chasers} on={COMMUNITY_ENABLED && layers.showChasers} props={{ chasers: d.chaserList, isLive: (c: (typeof d.chaserList)[number]) => !!d.liveOf(c), fetchedAt: trueTime(d.chasers.dataUpdatedAt), now, onSelect: (u: string) => onSelect("chaser", u) }} />
       <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}

@@ -1,10 +1,12 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler } from "lucide-react";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
-import { useMapTilt, type MapTilt } from "@/hooks/use-map-tilt";
+import { CalendarClock, Clapperboard, Minus, PencilLine, Plus, Ruler } from "lucide-react";
+import { memo, useMemo, useRef, useState } from "react";
+import { usePart } from "@/hooks/use-part";
 import { useT } from "@/lib/i18n/use-t";
+import { untilThere } from "@/lib/until-there";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -51,43 +53,36 @@ export type RadarTools = ReturnType<typeof useRadarTools>;
 
 /** The four tools, the same in the strip and the menu. `short`: what's written on the button; `label`: what it does. */
 function useToolList(tools: RadarTools, map: MlMap | null) {
+  const none = !useCanDraw();
   return [
     { id: "archive", Icon: CalendarClock, short: "Archive", label: "Radar archive", on: tools.archive, press: () => tools.setArchive(!tools.archive), disabled: false },
-    { id: "measure", Icon: Ruler, short: "Measure", label: "Measure distance and bearing", on: tools.measuring, press: tools.toggleMeasuring, disabled: false },
-    { id: "draw", Icon: PencilLine, short: "Draw", label: "Draw on the map", on: tools.drawing, press: tools.toggleDrawing, disabled: false },
+    { id: "measure", Icon: Ruler, short: "Measure", label: "Measure distance and bearing", on: tools.measuring, press: tools.toggleMeasuring, disabled: none },
+    { id: "draw", Icon: PencilLine, short: "Draw", label: "Draw on the map", on: tools.drawing, press: tools.toggleDrawing, disabled: none },
     { id: "export", Icon: Clapperboard, short: "Export", label: "Export loop", on: undefined, press: () => tools.setExporting(true), disabled: !map },
   ] as const;
 }
 
 /** Zooms like the map's own buttons, and tells the page the person has the map now. */
 function useZoom(map: MlMap | null, onTouch: () => void) {
-  return useCallback(
-    (by: 1 | -1) => (e: React.MouseEvent) => {
+  const disabled = !useCanDraw();
+  return (by: 1 | -1) => ({
+    disabled,
+    onClick: (e: React.MouseEvent) => {
       onTouch();
-      if (by > 0) map?.zoomIn({}, { originalEvent: e.nativeEvent });
-      else map?.zoomOut({}, { originalEvent: e.nativeEvent });
+      map?.[by > 0 ? "zoomIn" : "zoomOut"]({}, { originalEvent: e.nativeEvent });
     },
-    [map, onTouch],
-  );
+  });
 }
 
-const TILT_LABEL = { tilt: "Tilt the map", flat: "Flat again, north up" } as const;
+const threeD = untilThere(() => import("./three-d").then((m) => m.ThreeD));
 
-/** What the tilt button shows: "3D" on a flat map, else an arrow that points north and leans as the map does. */
-function TiltMark({ tilt }: { tilt: MapTilt }) {
-  if (tilt.flat) return <span aria-hidden className="grid h-[min(1.25rem,25px)] place-items-center text-[min(0.9375rem,19px)] font-bold">3D</span>;
-  return <Navigation2 className="size-[min(1.25rem,25px)] fill-current" style={{ transform: `rotateX(${tilt.pitch}deg) rotateZ(${-tilt.bearing}deg)` }} aria-hidden />;
-}
-
-/** While 3D terrain is on: lays the map flat again, and tilts a flat one. One square of the zoom box, or a small button. */
-export function TiltButton({ map, className }: { map: MlMap | null; className?: string }) {
-  const t = useT();
-  const tilt = useMapTilt(map);
-  if (!tilt) return null;
-  const label = t(tilt.flat ? TILT_LABEL.tilt : TILT_LABEL.flat);
+/** The 3D button (./three-d). Its code comes once there's a map to tilt; its place is kept until then. */
+export function ThreeDButton({ map, ...rest }: { map: MlMap | null; line: HTMLElement | null; wide?: boolean; className: string }) {
+  const { Part } = usePart(threeD, !!map);
+  if (map && Part) return <Part map={map} {...rest} />;
   return (
-    <button type="button" aria-label={label} title={label} onClick={tilt.toggle} className={cn(ZOOM_BUTTON, className)}>
-      <TiltMark tilt={tilt} />
+    <button disabled className={rest.className}>
+      3D
     </button>
   );
 }
@@ -95,28 +90,22 @@ export function TiltButton({ map, className }: { map: MlMap | null; className?: 
 const STRIP_BUTTON =
   "flex min-h-[50px] w-full flex-col items-center justify-center gap-[3px] px-1 text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 aria-pressed:bg-surface-3 aria-pressed:text-accent [--focus-offset:-3px]";
 
-/** Desktop: zoom, the way back to flat in 3D, and tools down the right edge of the map, each with its name. */
-export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, className }: { map: MlMap | null; tools: RadarTools; onTouch: () => void; className?: string }) {
+/** Desktop: zoom, 3D and tools down the right edge of the map, each with its name. */
+export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, line, className }: { map: MlMap | null; tools: RadarTools; onTouch: () => void; /** Where the 3D button says something. */ line: HTMLElement | null; className?: string }) {
   const t = useT();
   const zoom = useZoom(map, onTouch);
   const list = useToolList(tools, map);
-  const tilt = useMapTilt(map);
   return (
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Map tools")} className={cn("on-frame map-card flex w-[max(74px,min(4.625rem,108px))] flex-col overflow-hidden py-1", className)}>
-      <button type="button" className={STRIP_BUTTON} onClick={zoom(1)}>
+      <button type="button" className={STRIP_BUTTON} {...zoom(1)}>
         <Plus className="size-[min(1.25rem,25px)]" aria-hidden />
         {t("Zoom in")}
       </button>
-      <button type="button" className={STRIP_BUTTON} onClick={zoom(-1)}>
+      <button type="button" className={STRIP_BUTTON} {...zoom(-1)}>
         <Minus className="size-[min(1.25rem,25px)]" aria-hidden />
         {t("Zoom out")}
       </button>
-      {tilt && (
-        <button type="button" className={STRIP_BUTTON} aria-label={t(tilt.flat ? TILT_LABEL.tilt : TILT_LABEL.flat)} title={t(tilt.flat ? TILT_LABEL.tilt : TILT_LABEL.flat)} onClick={tilt.toggle}>
-          <TiltMark tilt={tilt} />
-          {t(tilt.flat ? "Tilt map" : "Flat map")}
-        </button>
-      )}
+      <ThreeDButton map={map} line={line} wide className={STRIP_BUTTON} />
       <hr className="mx-auto my-1 w-11 border-line" />
       {list.map(({ id, Icon, short, label, on, press, disabled }) => (
         <button key={id} type="button" className={STRIP_BUTTON} aria-label={t(label)} title={t(label)} aria-pressed={on} disabled={disabled} onClick={press}>
@@ -129,20 +118,19 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
 });
 
 /** Buttons in the zoom box: 44 px, a little larger with larger text. */
-export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 [--focus-offset:-3px]";
+export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 [--focus-offset:-3px]";
 
-/** Phones: the two zoom buttons (and the way back to flat in 3D), after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
+/** Phones: the two zoom buttons, after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
 export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, hidden = false, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
   const t = useT();
   const zoom = useZoom(map, onTouch);
   return (
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", hidden && "min-[20rem]:not-focus-within:sr-only", className)}>
       {before}
-      <TiltButton map={map} />
-      <button type="button" aria-label={t("Zoom in")} onClick={zoom(1)} className={ZOOM_BUTTON}>
+      <button type="button" aria-label={t("Zoom in")} {...zoom(1)} className={ZOOM_BUTTON}>
         <Plus className="size-[21px]" aria-hidden />
       </button>
-      <button type="button" aria-label={t("Zoom out")} onClick={zoom(-1)} className={ZOOM_BUTTON}>
+      <button type="button" aria-label={t("Zoom out")} {...zoom(-1)} className={ZOOM_BUTTON}>
         <Minus className="size-[21px]" aria-hidden />
       </button>
     </div>

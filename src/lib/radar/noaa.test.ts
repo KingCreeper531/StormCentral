@@ -106,6 +106,25 @@ describe("NOAA's smaller pictures", () => {
     }
   });
 
+  it("asks anew, and past the browser's cache, when something else has failed: a kept picture knows nothing of the line", async () => {
+    server({ "image/png8": PNG8 });
+    const n = await session();
+    expect(await n.noaaTilesUsable()).toBe(true);
+    const how: (string | undefined)[] = [];
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      how.push(init.cache);
+      throw new TypeError("Failed to fetch");
+    });
+    expect(await n.noaaTilesUsable()).toBe(true);
+    expect(await n.noaaTilesUsable(true)).toBe(false);
+    expect(how).toEqual(["no-store"]);
+    // What it knew of the small pictures holds: the loop that's on the map has them.
+    expect(formatOf(n.noaaTileUrl(n.noaaLayerFor(null, "N0Q")!, "2026-12-23T01:36:18.000Z"))).toBe("image/png8");
+    // Back again.
+    server({ "image/png8": PNG8 });
+    expect(await n.noaaTilesUsable()).toBe(true);
+  });
+
   it("leaves NOAA alone when it can't be reached or sends no pictures at all", async () => {
     const unreachable = server({});
     expect(await (await session()).noaaTilesUsable()).toBe(false);

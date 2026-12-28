@@ -11,7 +11,7 @@ const MOVING_MS = 30;
  * nobody holds it, and it glides there whenever that changes. `letGo` gets where it was let go and the finger's speed
  * (px a second), and says where it goes from there, and how to tell the page (`then`).
  */
-export function useSheetDrag({ rest, end, off, letGo }: { rest: number; end: number; /** Not on a phone. */ off: boolean; letGo: (y: number, speed: number) => { to: number; then?: () => void } }) {
+export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; letGo: (y: number, speed: number) => { to: number; then?: () => void } }) {
   const ref = useRef<HTMLDivElement>(null);
   // Only for the first drawing: from then on it's moved without React.
   const [first] = useState(rest);
@@ -56,17 +56,17 @@ export function useSheetDrag({ rest, end, off, letGo }: { rest: number; end: num
 
   // The window became a phone's: a new sheet, which is where the last one was.
   useLayoutEffect(() => {
-    if (!off) put(place.current.y, 0);
-  }, [off, put]);
+    put(place.current.y, 0);
+  }, [put]);
   useEffect(() => {
-    if (!off && !holding.current) glideTo(rest);
-  }, [off, rest, glideTo]);
+    if (!holding.current) glideTo(rest);
+  }, [rest, glideTo]);
   useEffect(
     () => () => {
       holding.current?.();
       stop();
     },
-    [off, stop],
+    [stop],
   );
 
   const grab = useCallback(

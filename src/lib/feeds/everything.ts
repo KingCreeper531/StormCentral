@@ -2,16 +2,17 @@
  * What stands in for a place's own list of alerts when the weather service refuses the question (`placeList`, which
  * feeds/alerts.ts asks). Only our server needs it, so it isn't in the code every page starts with.
  */
+import { crowded } from "#turns";
 import { knownAbroad } from "../abroad-words";
 import { inNationalList, readable, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { hearList } from "../device-clock";
-import { distanceToEdgeKm, geometryContains, type LatLon, type PolygonalGeometry } from "../geo";
+import { distanceToEdgeKm, geometryContains, outlineHolds, type LatLon, type PolygonalGeometry } from "../geo";
 import { fresh, HEADERS, listNow, national, NWS, ownList, STALE, withAge } from "./alerts";
 import { cached } from "./cache";
 import { trueNow } from "./true-time";
-import { crowded, featuresOf, upstreamJson } from "./upstream";
+import { featuresOf, upstreamJson } from "./upstream";
 
 /** Everything that is out: the list, and which alerts without an outline name a zone ("https://api.weather.gov/zones/county/WVC039"). */
 interface Everything {
@@ -182,13 +183,13 @@ export async function placeList(p: LatLon): Promise<AlertsResponse> {
   if (whole && zones && rest.placed && !whole.old) {
     // The storm-based warnings by the newer of the two lists: that of everything can be 90 seconds behind.
     const storms = all && !all.from && !(Date.parse(all.listChanged ?? "") < Date.parse(whole.listChanged ?? "")) ? all.alerts : whole.alerts.filter(inNationalList);
-    const drawn = [...storms, ...whole.alerts.filter((a) => !inNationalList(a))].filter((a) => a.geometry && geometryContains(a.geometry, p));
+    const drawn = [...storms, ...whole.alerts.filter((a) => !inNationalList(a))].filter((a) => outlineHolds(a.geometry, p));
     const here = [...new Set([...drawn, ...zones.flatMap((z) => rest.byZone.get(z) ?? [])])];
     return { ...whole, alerts: here.sort((a, b) => b.rank - a.rank) };
   }
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
   const { alerts, updated, listChanged, old, from } = all;
-  const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), ...(from && { from }), partial: true };
+  const storm: AlertsResponse = { alerts: alerts.filter((a) => outlineHolds(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), ...(from && { from }), partial: true };
   const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : ((whole && !whole.old && (await within(restMs, surelyHere(whole.alerts, p)))) || []);
   return more.length ? { ...storm, alerts: [...storm.alerts, ...more].sort((a, b) => b.rank - a.rank) } : storm;
 }

@@ -9,6 +9,7 @@ import { useNowcast, viewOf, type NowcastBeside, type NowcastMap } from "./use-n
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
 import { useIntlTimes, useNoaaTimes, useRadarScans } from "./radar-queries";
 import { leaving, PageMode } from "./poll-as";
+import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { SEES_KM, type MosaicAreaId } from "@/lib/radar/areas";
@@ -16,9 +17,11 @@ import { RADAR_SITES } from "@/lib/radar/site-utils";
 import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
 import { OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
-import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
+import type { Translator } from "@/lib/i18n/core";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { trueNow, trueTime } from "@/lib/feeds/true-time";
-import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
+import { comesSmall, NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
+import { weakLine } from "@/lib/weak-line";
 import { NOWCAST_LEADS } from "@/lib/radar/nowcast-view";
 
 export type RadarSource = "noaa" | "iem";
@@ -55,8 +58,16 @@ export interface RadarLoop {
   index: number;
   /** The same loop for the map to draw, also when nothing of it has loaded (yet). */
   drawn: { frames: RadarFrame[]; index: number };
-  /** There's no connection: these are the last scans there were. */
+  /** There's no connection, or nobody answers: these are the last scans there were. */
   offline: boolean;
+  /**
+   * The last scans there were, with `offline` or while nothing newer has come yet: when the newest one with pictures was
+   * made, whether it's too old for the colors of now (`gray`), or to be shown at all (`gone`), and that in words
+   * (lib/radar/last-loop). Null for a loop of now.
+   */
+  old: { at: number; look: "color" | "gray" | "gone"; words: (now: number, t: Translator) => string } | null;
+  /** The line is weak, and no picture is in yet: whatever else is to be loaded can wait. */
+  busy: boolean;
   /** Why there are no frames: they can't be loaded, no radar sees anything of the map, or the archive has only the lower 48. */
   unavailable: "offline" | "failed" | "nowhere" | "no-archive" | null;
   /** The mosaic's area; null for a single radar, and where there's none. */
@@ -114,6 +125,11 @@ export interface RadarLoop {
   veil: (on: boolean) => void;
 }
 
+/** The code for a loop without a connection. */
+const lastLoop = () => import("@/lib/radar/last-loop");
+
+/** Nothing answers for this long after opening: then the last loop is shown until something does. */
+const KEPT_AFTER_MS = 3_000;
 /** A list that can't be renewed stands while its newest scan is younger than this. A radar's own scans come up to ten minutes apart. */
 const LATELY_MS = 15 * 60_000;
 
@@ -163,30 +179,58 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // they're also the only ones with an archive.
   const noaaLayer = useMemo(() => (archived || nowhere ? null : noaaLayerFor(site, product, areas.area ?? undefined)), [archived, nowhere, site, product, areas.area]);
   const [noaaOk, setNoaaOk] = useState<boolean | null>(null);
+  /** Neither NOAA nor IEM can be reached; null while nobody has looked. */
+  const [nobody, setNobody] = useState<boolean | null>(null);
+  // Asked for while the check is still under way: the first scan needs both.
+  const noaaTimes = useNoaaTimes(noaaLayer, minutes, true);
+  const listed = noaaTimes.data?.times;
+  const now = useNow();
+  const unlisted = onlyFailed(noaaTimes);
+  // Our server gives the list, NOAA the pictures: while only the server is gone, the scans we know of are still there.
+  const lately = !!listed?.length && now - Date.parse(listed.at(-1)!) < LATELY_MS;
+  // NOAA lists about two hours of scans: a longer loop comes from IEM, as long as that answers.
+  const longLoop = !!noaaLayer && lower48 && historyMinutes > NOAA_KEEPS_MIN;
+  const noaaBad = noaaOk === false || (unlisted && !lately) || (noaaTimes.isSuccess && !listed?.length);
+  const scans = useRadarScans(lower48 && (!noaaLayer || noaaBad || longLoop) ? iemSite : null, iemProduct, minutes, archiveEnd);
+  const scansFailed = onlyFailed(scans);
+  const [last, setLast] = useState<Awaited<ReturnType<typeof lastLoop>> | null>(null);
+  const failing = !archived && (noaaLayer ? unlisted : scansFailed);
+  const { errorUpdatedAt, dataUpdatedAt } = noaaLayer ? noaaTimes : scans;
+  // A list that fails may be our server's fault: NOAA and IEM are looked for as well then, with each try. And NOAA again
+  // with each list that comes, if it couldn't be reached.
+  const lookedWith = failing ? errorUpdatedAt : noaaOk === false ? dataUpdatedAt : 0;
   useEffect(() => {
-    if (!noaaLayer) return;
+    if (!noaaLayer && !failing) return;
     let alive = true;
-    void noaaTilesUsable().then((ok) => alive && setNoaaOk(ok));
+    void Promise.all([noaaTilesUsable(failing), failing && lastLoop().then((m) => m.iemThere(), () => false)]).then(([noaa, iem]) => {
+      if (!alive) return;
+      const none = failing && !noaa && !iem;
+      setNobody(failing ? none : null);
+      // No line at all says nothing of NOAA: what was known of it holds, and the loop goes on as it was once there's one again.
+      if (!none) setNoaaOk(noaa);
+    });
     return () => {
       alive = false;
     };
-  }, [noaaLayer, online]);
-  // Asked for while the check is still under way: the first scan needs both.
-  const noaaTimes = useNoaaTimes(noaaLayer, minutes, noaaOk !== false);
-  const listed = noaaTimes.data?.times;
+  }, [noaaLayer, online, failing, lookedWith]);
+  // A phone in a dead zone mostly says that it has a connection: when none of three places answers it has none.
+  const gone = !archived && (!online || (failing && !!nobody));
+  const silent = useLasting(!archived && !listed && !scans.data, KEPT_AFTER_MS);
+  // Opened without a connection, or while nothing has come yet: the last loop there was. The service worker has its pictures.
+  const onLast = gone || (silent && !(failing && nobody === false));
+  // Also once there's a list: by the time that it's needed it can't be had any more.
+  const wantsLast = !archived && (onLast || !!listed || !!scans.data);
   useEffect(() => {
-    if (noaaLayer && listed?.length) keepLoop(noaaLayer.layer, listed);
-  }, [noaaLayer, listed]);
-  // Opened without a connection: the last loop there was. Its pictures are still in the browser's cache.
-  const kept = useMemo(() => (online || !noaaLayer ? undefined : keptLoop(noaaLayer.layer)), [online, noaaLayer]);
-  const noaaList = listed ?? kept;
+    if (!last && wantsLast) void lastLoop().then((m) => (m.takeKeptClock(), setLast(m)), () => {});
+  }, [last, wantsLast, online]);
+  const noaaId = noaaLayer?.layer;
+  const iemId = `${iemSite}-${iemProduct}`;
+  const kept = useMemo(() => (onLast && !listed && !scans.data ? last?.keptLoop([noaaId, iemId]) : undefined), [last, onLast, listed, scans.data, noaaId, iemId]);
+  const noaaList = listed ?? (kept?.layer === noaaId ? kept?.times : undefined);
   // Only the scans there were: an estimate or a model run counted from an old scan would be no forecast any more.
-  const scansOnly = !!kept && !listed;
-  const unlisted = onlyFailed(noaaTimes);
-  const now = useNow();
-  // Our server gives the list, NOAA the pictures: while only the server is gone, the scans we know of are still there.
-  const lately = !!listed?.length && now - Date.parse(listed.at(-1)!) < LATELY_MS;
-  const noaaFailed = noaaOk === false || (!kept && ((unlisted && !lately) || (noaaTimes.isSuccess && !noaaList?.length)));
+  const scansOnly = !!kept;
+  // The last scans stay until another source has some.
+  const noaaFailed = noaaBad && !(noaaList?.length && !scans.data?.scans.length && (onLast || (unlisted && lately)));
   // Back online, a list that failed without a connection doesn't wait for its next turn.
   const { refetch: listAgain } = noaaTimes;
   const wasOnline = useRef(online);
@@ -194,16 +238,15 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     if (online && !wasOnline.current && unlisted) void listAgain();
     wasOnline.current = online;
   }, [online, unlisted, listAgain]);
-  // NOAA lists about two hours of scans: a longer loop comes from IEM, as long as that answers.
-  const longLoop = !!noaaLayer && lower48 && historyMinutes > NOAA_KEEPS_MIN;
-  const scans = useRadarScans(lower48 && (!noaaLayer || noaaFailed || longLoop) ? iemSite : null, iemProduct, minutes, archiveEnd);
-  const useIem = lower48 && (!noaaLayer || noaaFailed || (longLoop && !(onlyFailed(scans) || (scans.isSuccess && !scans.data?.scans.length))));
-  const noaaPending = !!noaaLayer && !useIem && !noaaFailed && (!noaaOk || !noaaList?.length);
+  const useIem = lower48 && (!noaaLayer || noaaFailed || (longLoop && !(scansFailed || (scans.isSuccess && !scans.data?.scans.length))));
+  /** NOAA's pictures may be asked for: they can be had, or these were. */
+  const pictured = noaaOk || !!kept || gone;
+  const noaaPending = !!noaaLayer && !useIem && !noaaFailed && (!pictured || !noaaList?.length);
   const spanMs = (historyMinutes > 0 ? historyMinutes : count * (isMosaic ? 5 : 6)) * 60_000;
 
-  const scanList = useIem ? scans.data?.scans : undefined;
+  const scanList = useIem ? (scans.data?.scans ?? kept?.times) : undefined;
   // The rolling offset layers only ever show the last hour.
-  const usingFallback = !archived && isMosaic && useIem && (onlyFailed(scans) || (scans.isSuccess && !scanList?.length));
+  const usingFallback = !archived && !gone && isMosaic && useIem && (scansFailed || (scans.isSuccess && !scanList?.length));
   // Those layers roll forward every 5 minutes, and their times with them.
   const [rolled, setRolled] = useState(0);
   useEffect(() => {
@@ -214,15 +257,19 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
       setRolled(0);
     };
   }, [usingFallback]);
-  const live = useMemo(() => {
+  const iemShown = scans.data?.product ?? kept?.product ?? iemProduct;
+  const loopNow = useMemo(() => {
     // The check also settles which pictures to ask for, so there are no frames before it.
-    if (!useIem && noaaOk && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs);
+    if (!useIem && pictured && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs, kept?.small);
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
-    if (scanList?.length) return framesFromScans(scanList, iemSite, scans.data?.product ?? iemProduct, count, historyMinutes * 60_000);
+    if (scanList?.length) return framesFromScans(scanList, iemSite, iemShown, count, historyMinutes * 60_000);
     // Rolling-offset mosaic needs no index — a fallback for as long as there's a connection.
-    if (usingFallback && online) return mosaicOffsetFrames(new Date(trueNow() - (rolled ? trueNow() % 300_000 : 0)), Math.min(count, 12));
+    if (usingFallback) return mosaicOffsetFrames(new Date(trueNow() - (rolled ? trueNow() % 300_000 : 0)), Math.min(count, 12));
     return [];
-  }, [useIem, noaaOk, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, online, rolled, scans.data?.product, historyMinutes]);
+  }, [useIem, pictured, noaaLayer, noaaList, spanMs, scanList, iemSite, iemShown, count, usingFallback, rolled, historyMinutes, kept?.small]);
+  const lastScan = loopNow.at(-1)?.time;
+  const look = onLast && last && lastScan ? last.oldLook(lastScan, now) : null;
+  const live = look === "gone" ? NO_FRAMES : loopNow;
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
@@ -246,7 +293,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     const at = site && RADAR_SITES.find((s) => s.icao === site);
     return at ? { at, km: SEES_KM } : site || !areas.seen ? null : { area: areas.area ?? "conus" };
   }, [site, areas.seen, areas.area]);
-  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut);
+  // On a weak line the estimate's own pictures wait until the scan on screen is in, also where the map has gone since.
+  const [weak] = useState(weakLine);
+  const [bare, setBare] = useState(true);
+  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut, weak && bare);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   // After sleep the newest scan is hours old until the next is here: what was coming then, or that nothing was, says nothing of the next hour.
   const past = now - lastLive > OLD_MIN * 60_000;
@@ -259,7 +309,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   );
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
-  const [playing, setPlaying] = useState(autoplay && !saves);
+  const [wanted, setPlaying] = useState(autoplay && !saves);
+  // Without a map there is nothing to play on. The steps stay: the time, and the archive's warnings, go by them.
+  const draws = useCanDraw();
+  const playing = draws && wanted;
   // Once asked for they stay: paused again, the loop is there to step through.
   const [asked, setAsked] = useState(false);
   if (playing && !asked) setAsked(true);
@@ -288,6 +341,12 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     setPlace(at);
   }
   const { frames, index } = at;
+  // What's in, for the next time there's no connection. (IEM's rolling pictures have no times of their own.)
+  useEffect(() => {
+    if (archived || onLast || usingFallback || !last) return;
+    const times = frames.filter((f, i) => !f.forecast && ready[i]).map((f) => new Date(f.time).toISOString());
+    if (times.length) last.keepLoop({ times, ...(useIem ? { layer: iemId, product: iemShown } : { layer: noaaId!, small: comesSmall(noaaId!) }) });
+  }, [last, archived, onLast, usingFallback, frames, ready, useIem, iemId, noaaId, iemShown]);
   const { beside, missing } = useBeside(areas.others, frames, minutes, isMosaic && !archived && !!noaaOk);
   const liveCount = useMemo(() => keysOf(frames).live, [frames]);
   const placeRef = useRef(at);
@@ -340,6 +399,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const onStatus = useCallback(
     (s: BufferStatus) => {
       statusRef.current = s;
+      setBare(s.pictures !== false && !s.ready.some(Boolean));
       setReady(s.ready);
       setFailed(s.failed);
       setPictures(s.pictures);
@@ -420,17 +480,25 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   );
 
   const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
-  const named = !veiled && mayNameScans({ pictures, approximate: usingFallback, online });
+  const named = !veiled && mayNameScans({ pictures, approximate: usingFallback, online: !onLast });
   const shown = named ? frames : NO_FRAMES;
   // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
-  const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
-  const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : !online ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
+  const isLoading = !gone && (noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
+  const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : gone ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
+
+  const offline = gone && shown.length > 0;
+  // One whose pictures never came isn't the last there is.
+  const oldAt = frames.findLast((f, i) => !f.forecast && ready[i])?.time ?? lastScan;
+  const shade = look === "color" && last!.oldLook(oldAt!, now) !== "color" ? "gray" : look;
 
   return {
     frames: shown,
     index: named ? drawn.index : 0,
     drawn,
-    offline: !online && shown.length > 0,
+    offline,
+    old: shade && last && oldAt ? { at: oldAt, look: shade, words: (now, t) => last.oldWords(oldAt, now, gone, t) } : null,
+    // Without a map no picture ever comes: nothing waits for one.
+    busy: weak && bare && draws,
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
@@ -454,7 +522,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     usingFallback,
     source,
     sourceLabel: source === "noaa" && noaaLayer && !(isMosaic && !areas.seen) ? noaaLayer.label : null,
-    product: scans.data?.product ?? iemProduct,
+    product: iemShown,
     liveCount: named ? liveCount : 0,
     estimateComing,
     setIndex: goTo,

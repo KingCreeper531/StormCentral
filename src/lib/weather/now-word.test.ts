@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
 import type { Forecast } from "../api/forecast-shape";
 import type { AirportNow } from "../aviation/now";
-import { nowWord } from "../aviation/word";
+import { nowWord, withAirport } from "../aviation/word";
 import { withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import "../i18n/all";
 import { nextRain, quietHeading, rainHeading, thunderIn } from "./sentences";
 import { UNIT_PRESETS } from "./units";
-import { fallsNow, withNowWord } from "./now-word";
+import { fallsNow } from "./now-word";
 
 /** Boston, December 24, 11:06 PM: steady rain at 61 °F. */
 const NOW = Date.parse("2026-12-25T04:06:00Z");
@@ -24,13 +24,13 @@ const forecast = (code: number, mm: number, temp = 16, hourly = code) => {
   } as unknown as Forecast;
 };
 const airport = (falls: string, minutes = 12, lat = 42.36, lon = -71.01): AirportNow => ({ id: "KBOS", town: "Boston", lat, lon, at: NOW - minutes * 60_000, falls });
-const word = (code: number, mm: number, reports: AirportNow[] = [], temp = 16) => withNowWord(forecast(code, mm, temp), NOW, nowWord(reports, BOSTON, NOW, temp)).current.code;
+const word = (code: number, mm: number, reports: AirportNow[] = [], temp = 16) => withAirport(forecast(code, mm, temp), NOW, nowWord(reports, BOSTON, NOW, temp)).current.code;
 
 it("the airport nearby has the word, and the sentence says the same", () => {
   expect([word(51, 0.4, [airport("RA")]), word(53, 0.4, [airport("-RA BR")]), word(61, 0.8, [airport("+RA")])]).toEqual([63, 61, 65]);
   // No "heavy" where the 15 minutes say light.
   expect(word(61, 0.2, [airport("+RA")])).toBe(63);
-  const said = (reports: AirportNow[], mm = 0.4) => quietHeading(withNowWord(forecast(51, mm), NOW, nowWord(reports, BOSTON, NOW, 16)), { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW });
+  const said = (reports: AirportNow[], mm = 0.4) => quietHeading(withAirport(forecast(51, mm), NOW, nowWord(reports, BOSTON, NOW, 16)), { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW });
   expect(said([airport("RA")])).toMatch(/^Rain now\./);
   expect(said([airport("+RA")], 0.8)).toMatch(/^Heavy rain now\./);
   expect(said([])).toMatch(/^Light drizzle now\./);
@@ -51,13 +51,13 @@ it("the sky's word goes with the 15 minutes: no drizzle without any, no overcast
   expect([word(51, 0), word(3, 0.4), word(3, 1), word(3, 0.4, [], -5), word(3, 0)]).toEqual([3, 61, 63, 71, 3]);
   // An old reading isn't touched.
   const f = forecast(51, 0);
-  expect(withNowWord({ ...f, current: { ...f.current, time: (NOW - 2 * HOUR) / 1000 } }, NOW, null).current.code).toBe(51);
+  expect(withAirport({ ...f, current: { ...f.current, time: (NOW - 2 * HOUR) / 1000 } }, NOW, null).current.code).toBe(51);
 });
 
 const EN = { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW };
 /** The heading, the line on the next hours, and when the heading's storms begin. */
 const page = (code: number, mm: number, temp: number, hourly = code, reports: AirportNow[] = []) => {
-  const f = withNowWord(forecast(code, mm, temp, hourly), NOW, nowWord(reports, BOSTON, NOW, temp));
+  const f = withAirport(forecast(code, mm, temp, hourly), NOW, nowWord(reports, BOSTON, NOW, temp));
   const heading = quietHeading(f, EN);
   return [heading?.split(". ")[0]!.replace(/\.$/, ""), rainHeading(f, EN)?.title, thunderIn(heading, f, EN)] as const;
 };
@@ -85,7 +85,7 @@ it("the line on the next hours has the heading's word", () => {
 it("an airport's thunder counts as far as it's heard, its freezing rain where it may freeze here", () => {
   // 5, 14 and 20 miles to the east.
   const [near, off, far] = [-70.96, -70.79, -70.67];
-  const at = (lon: number, falls = "TSRA", temp = 16) => withNowWord(forecast(61, 0.3, temp), NOW, nowWord([airport(falls, 5, 42.36, lon)], BOSTON, NOW, temp)).current;
+  const at = (lon: number, falls = "TSRA", temp = 16) => withAirport(forecast(61, 0.3, temp), NOW, nowWord([airport(falls, 5, 42.36, lon)], BOSTON, NOW, temp)).current;
   expect(at(near)).toMatchObject({ code: 95 });
   expect(at(near)).not.toHaveProperty("thunder");
   for (const lon of [off, far]) expect(at(lon)).toMatchObject({ code: 61, thunder: { town: "Boston" } });
@@ -94,7 +94,7 @@ it("an airport's thunder counts as far as it's heard, its freezing rain where it
   // Thunder without rain at the airport, and freezing rain with thunder: both are told.
   expect(at(near, "TS")).toMatchObject({ code: 61, thunder: { town: "Boston" } });
   // Where nothing falls by the forecast's 15 minutes, thunder alone doesn't make it rain.
-  const dry = withNowWord(forecast(61, 0, 16), NOW, nowWord([airport("TS", 5, 42.36, near)], BOSTON, NOW, 16)).current;
+  const dry = withAirport(forecast(61, 0, 16), NOW, nowWord([airport("TS", 5, 42.36, near)], BOSTON, NOW, 16)).current;
   expect(dry).toMatchObject({ falls: false, thunder: { town: "Boston" } });
   expect(dry.code).toBeLessThan(4);
   expect(at(near, "-TSFZRA", -1)).toMatchObject({ code: 66, thunder: { town: "Boston" } });
@@ -105,7 +105,7 @@ it("names what comes within these hours, if it isn't what falls now", () => {
     const f = forecast(code, 0.3, temp);
     const n = Array.from({ length: 12 }, (_, i) => f.hourly.time[0]! + (i + 1) * 900);
     const turning = { ...f, minutely15: { time: n, precip: n.map(() => 0.3) }, hourly: { ...f.hourly, code: f.hourly.code.map((_, i) => (i <= 2 ? code : then)) } };
-    return rainHeading(withNowWord(turning, NOW, nowWord(reports, BOSTON, NOW, temp)), EN)?.title.replace(/\s/g, " ");
+    return rainHeading(withAirport(turning, NOW, nowWord(reports, BOSTON, NOW, temp)), EN)?.title.replace(/\s/g, " ");
   };
   expect(title(61, 66, 1)).toBe("Freezing rain from 1 AM EST");
   expect(title(71, 66, -1)).toBe("Freezing rain from 1 AM EST");
@@ -119,7 +119,7 @@ it("the heading names ice and thunder to come, with their time, before it says t
     const f = forecast(code, 0.3, 1);
     // From 2 AM on for two hours, then dry.
     const turning = { ...f, hourly: { ...f.hourly, code: f.hourly.code.map((_, i) => (i <= 2 ? code : i <= 4 ? then : 3)), precipProb: f.hourly.precipProb.map((_, i) => (i <= 2 ? 95 : i <= 4 ? chance : 2)), precip: f.hourly.precip.map((_, i) => (i <= 4 ? 1 : 0)) } };
-    return quietHeading(withNowWord(turning, NOW, null), { ...EN, t: translator(lang) })!.replace(/\s/g, " ").replace(/ EST/g, "").split(/(?<=\.) (?=[A-Z])/)[0];
+    return quietHeading(withAirport(turning, NOW, null), { ...EN, t: translator(lang) })!.replace(/\s/g, " ").replace(/ EST/g, "").split(/(?<=\.) (?=[A-Z])/)[0];
   };
   expect(head(61, 66)).toBe("Freezing rain from 1 AM, light rain now.");
   expect(head(61, 66, 30)).toBe("Freezing rain possible from 1 AM, light rain now.");

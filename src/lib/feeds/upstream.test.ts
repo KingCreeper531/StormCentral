@@ -6,7 +6,8 @@ import "../abroad";
 import "../us-lakes";
 import "./everything";
 import "./hazards";
-import { FEWER_FOR_MS, FEWER_PLACE_SLOTS, MAX_WAIT_MS, MAX_WAITING, PICKED_SLOTS, PLACE_SLOTS, setUpstreamTransport, SLOTS, upstreamJson } from "./upstream";
+import { FEWER_FOR_MS, FEWER_PLACE_SLOTS, MAX_WAIT_MS, MAX_WAITING, PICKED_SLOTS, PLACE_SLOTS, SLOTS } from "./turns";
+import { setUpstreamTransport, upstreamJson } from "./upstream";
 
 const NWS = "https://api.weather.gov/alerts/active";
 const open: { url: string; answer: () => void; fail: (status: number) => void }[] = [];

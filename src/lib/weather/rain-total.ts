@@ -46,8 +46,8 @@ export const harms = (f: Forecast, i: number): boolean => isStorm(f.hourly.code?
 export const forceWords = (most: number, careful: boolean, warmest: number): string | null =>
   most >= HEAVY ? "Heavy at times." : most >= MAY_BE_HEAVY ? "It may be heavy at times." : careful || (most < LIGHT && warmest >= WARM) ? null : most < LIGHT ? "Mostly light." : "Light to moderate, by the forecast.";
 
-/** Up to `end` (ms), midnight or 6 AM (`lastHour`). `flood`: the name of a flood alert in effect; `wary`: a storm, or any alert about rain, or none can be checked. Null for snow, whose depth has a line of its own, when nothing more falls, and when an hour is missing. */
-export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wary }: { flood: string | null; wary: boolean }): RainTotal | null {
+/** Up to `end` (ms), midnight or 6 AM (`lastHour`). `flood`: the name of a flood alert in effect; `wary`: a storm, or any alert about rain, or none can be checked; `missed`: an airport nearby has rain that the forecast hasn't, so nothing is called light and no amount is "usually no more", but what comes is still told. Null for snow, whose depth has a line of its own, when nothing more falls, and when an hour is missing. */
+export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wary, missed }: { flood: string | null; wary: boolean; missed?: boolean }): RainTotal | null {
   const { t, now, units } = say;
   const beside = flood && t("The heaviest rain can be missing from the forecast. Go by the {event}.", { event: t(flood) });
   const nothing = beside ? { force: null, total: null, flood: beside } : null;
@@ -73,8 +73,10 @@ export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wa
   const after = precip.slice(next, Math.min(next + AFTER, dry < 0 ? Infinity : dry)) as number[];
   // Also after a dry hour or two: whoever reads "mostly light" leaves the car where it is.
   const pours = precip.slice(next, next + AFTER).some((x, i) => (x ?? 0) >= MAY_BE_HEAVY || harms(f, next + i));
-  const careful = wary || flood != null;
-  const harm = list.some((i) => harms(f, i));
+  const careful = wary || missed || flood != null;
+  // Also what falls now by a report nearby, which the forecast's hours don't have.
+  const here = f.current;
+  const harm = list.some((i) => harms(f, i)) || (!!here?.falls && (isStorm(here.code) || isIce(here.code ?? 0)));
   const warmest = Math.max(...list.map((i) => temp[i] ?? 99));
   const most = Math.max(...hours.map((h) => h.rate));
   const force = forceWords(most >= HEAVY || !hours.some((h) => h.heavy) ? most : MAY_BE_HEAVY, careful || harm || pours, warmest);

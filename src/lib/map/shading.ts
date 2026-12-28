@@ -11,8 +11,8 @@
  * Pure; the map side is components/map/basemap-style.tsx.
  */
 
-/** What the shading lies on: a light map gets shadows, a dark one lit slopes, imagery a little of both. */
-export type Ground = "light" | "dark" | "photo";
+/** What the shading lies on: a light map gets shadows, a dark one lit slopes, imagery and the ground of a dark map in 3D (./relief) a little of both. */
+export type Ground = "light" | "dark" | "photo" | "relief";
 
 /** Slopes up to this (rise over run, as MapLibre counts it) are flat ground. Really 1.5% at zoom 6 and 4% at zoom 11 and closer. */
 const FLAT = 0.1;
@@ -36,8 +36,13 @@ const BY_ZOOM = [
   [11, 1.4],
 ] as const;
 
-const SHADOW = { light: "28, 36, 48", photo: "0, 0, 0" } as const;
-const LIT = { dark: "214, 224, 238", photo: "255, 255, 255" } as const;
+/** On the relief a gray: slopes get no lighter than that, or they'd look like weak rain (relief.test). */
+const COLORS: Record<Ground, { shadow?: string; lit?: string }> = {
+  light: { shadow: "28, 36, 48" },
+  dark: { lit: "214, 224, 238" },
+  photo: { shadow: "0, 0, 0", lit: "255, 255, 255" },
+  relief: { shadow: "5, 5, 5", lit: "115, 115, 115" },
+};
 const NONE = "rgba(0, 0, 0, 0)";
 
 /**
@@ -61,17 +66,17 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 /** Hillshade paint for a strength (0 to 1) and the ground it lies on. */
 export function hillshadePaint(strength: number, ground: Ground): Record<string, unknown> {
   // Weak settings still show the mountains: the strength bends towards the middle.
-  const gain = (ground === "dark" ? 0.55 : 0.4) * Math.min(1, Math.max(0, strength)) ** 0.8;
+  // The relief's own colors are close to those of its slopes: there it takes more to see them.
+  const gain = { light: 0.4, photo: 0.4, dark: 0.55, relief: 0.95 }[ground] * Math.min(1, Math.max(0, strength)) ** 0.8;
   const flat = 2 * gain * FLAT;
-  const kinds = ground === "photo" ? (["shadow", "lit"] as const) : ground === "dark" ? (["lit"] as const) : (["shadow"] as const);
-  const lights = kinds.flatMap((kind) => LIGHTS.map((l) => ({ ...l, kind })));
+  const lights = Object.entries(COLORS[ground]).flatMap(([kind, color]) => LIGHTS.map(({ from, weight }) => ({ from, lit: kind === "lit", color: `rgba(${color}, ${ground === "relief" ? 1 : weight})` })));
   return {
     "hillshade-method": "multidirectional",
     "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], ...BY_ZOOM.flatMap(([z, k]) => [z, round(Math.min(1, gain * k))])],
     "hillshade-illumination-direction": lights.map((l) => l.from),
-    "hillshade-illumination-altitude": lights.map((l) => heightFor(l.kind === "shadow" ? flat : -flat)),
-    "hillshade-shadow-color": lights.map((l) => (l.kind === "shadow" ? `rgba(${ground === "photo" ? SHADOW.photo : SHADOW.light}, ${l.weight})` : NONE)),
-    "hillshade-highlight-color": lights.map((l) => (l.kind === "lit" ? `rgba(${ground === "photo" ? LIT.photo : LIT.dark}, ${l.weight})` : NONE)),
+    "hillshade-illumination-altitude": lights.map((l) => heightFor(l.lit ? -flat : flat)),
+    "hillshade-shadow-color": lights.map((l) => (l.lit ? NONE : l.color)),
+    "hillshade-highlight-color": lights.map((l) => (l.lit ? l.color : NONE)),
   };
 }
 

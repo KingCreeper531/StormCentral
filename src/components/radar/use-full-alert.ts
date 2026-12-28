@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useAlertText } from "@/hooks/later-queries";
 import type { WeatherAlert } from "@/lib/api/types";
+import { sameParts } from "@/lib/zones/parts";
 
 /**
  * A hazard-map alert with its full text filled in once fetched (the map feed
@@ -16,7 +17,7 @@ export function useFullAlert(given: WeatherAlert): { alert: WeatherAlert; loadin
     if (!given.lean || !q.data) return given;
     const full = q.data.alert;
     if (full)
-      return {
+      return sameParts(given, {
         ...given,
         headline: full.headline,
         description: full.description,
@@ -30,8 +31,8 @@ export function useFullAlert(given: WeatherAlert): { alert: WeatherAlert; loadin
         tags: full.tags,
         motion: full.motion,
         lean: false,
-      };
-    if (q.data.text) return { ...given, description: q.data.text, lean: false };
+      });
+    if (q.data.text) return sameParts(given, { ...given, description: q.data.text, lean: false });
     return given;
   }, [given, q.data]);
   // A spotter's warning whose wording is still on its way (lib/warngen/on-map).

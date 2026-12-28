@@ -33,6 +33,8 @@ const NOTE = "overlay flex items-start gap-2 px-3 py-2 text-[min(0.75rem,16px)] 
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
 const outlookLegend = () => import("./outlook-legend").then((m) => m.OutlookLegend);
 const snowLegend = () => import("./snow-legend").then((m) => m.SnowLegend);
+/** Nothing of its own to say once the satellite map's code is here (radar-map draws with it): only that it's late or didn't come. */
+const photosThere = () => import("../map/layers/satellite-map-layer").then(() => () => null);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 /** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
 export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
@@ -170,16 +172,16 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
           {loop.goingFailed ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
         </p>
       )}
-      {loop.offline && loop.liveCount > 0 && (
+      {(loop.offline || loop.old) && loop.liveCount > 0 && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-          <span>{t("No connection, last radar from {time}. Elsewhere the map may stay empty.", { time: untilIn(timeZone, loop.frames[loop.liveCount - 1]!.time, d.now, t) }).replace("..", ".")}</span>
+          <span>{loop.old ? loop.old.words(d.now, t) : t("No connection for the radar")}</span>
         </p>
       )}
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-          <span>{loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
+          <span>{loop.unavailable === "offline" && loop.old ? loop.old.words(d.now, t) : loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
         </p>
       ) : loop.error ? (
         <p role="status" className={NOTE}>
@@ -216,6 +218,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
 export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place, or a storm on its way: a phone's map has to show both, so the notes on it are short. */ led?: boolean; onPickDate: () => void; className?: string }) {
   const t = useT();
   const { layers, timeZone, waves, model } = d;
+  const photos = (card?: string) => <LayerPart load={photosThere} on={d.radar.satelliteMap} props={{}} says={{ loading: t("Loading satellite photos"), failed: t("Satellite photos didn't load. Trying again."), card }} />;
   return (
     <div
       {...MAP_OVERLAY}
@@ -228,6 +231,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           <SurgeMapKey data={d} />
           <RoadsNote data={d} />
           <FloodZonesKey data={d} />
+          {photos("overlay px-2.5 py-2")}
           <GroundNote data={d} />
           <ScanNote data={d} />
         </>
@@ -238,6 +242,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           {!calm && <SurgeMapKey data={d} variant="line" />}
           {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />
+          {photos()}
           <GroundNote data={d} brief />
           {!calm && layers.showNextHour && <NextHour as="line" data={d} />}
         </div>

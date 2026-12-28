@@ -130,7 +130,7 @@ Numbers that update or align use `tabular`.
 - **`<StatusText status label>`** replaces `StatusBadge`. `statusColor()` remains.
 - **`<ScoreReadout score color caption label>`** and **`<Meter>`** replace `ScoreRing`.
 - **`<Stat>`**, **`<Row>`** (dense key–value line), `EmptyState`, `ErrorNote`, `Skeleton`, `Toggle`, `Avatar`.
-- **`<Sheet detent onDetentChange header ariaLabel desktopClassName>`**: a bottom sheet with peek/half/full detents on phones, and a side panel on desktop.
+- **`<Sheet detent onDetentChange header ariaLabel>`**: a phone's bottom sheet with peek/half/full detents.
 - `WeatherIcon`: Makin-Things illustrations are for **weather data** (current conditions, hourly, daily, report category). Don't use them as navigation or decoration icons; use lucide icons there.
 - `useIsDesktop()` (`hooks/use-media-query.ts`): the md (768 px) breakpoint in JS, for behaviour that differs, not just layout.
 

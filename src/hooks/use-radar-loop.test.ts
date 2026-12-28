@@ -12,33 +12,43 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
+const world = vi.hoisted(() => ({ draws: true, now: 0, renewal: "ok" as "ok" | "failed" | "never", online: true, noaa: true, iem: true, weak: false, later: false, times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
 vi.mock("./radar-queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   // The same object until something about it changes, as React Query has it.
   const times: Record<string, object> = {};
-  const asked = () => ({ data: { times: world.times }, isError: world.renewal === "failed", isSuccess: world.renewal === "ok", errorUpdateCount: world.renewal === "failed" ? 1 : 0, refetch: () => {} });
+  const asked = () => ({ data: world.renewal === "never" ? undefined : { times: world.times }, isError: world.renewal !== "ok", isSuccess: world.renewal === "ok", errorUpdateCount: world.renewal === "ok" ? 0 : 1, refetch: () => {} });
   return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times[world.renewal] ??= asked()) };
 });
-vi.mock("./use-nowcast", () => ({ useNowcast: () => world.estimate, viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
+vi.mock("@/lib/weak-line", () => ({ weakLine: () => world.weak }));
+vi.mock("./use-nowcast", () => ({ useNowcast: (...asked: unknown[]) => ((world.later = !!asked[6]), world.estimate), viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
 vi.mock("./use-mosaic-areas", () => {
   const [areas, beside] = [{ area: "conus", seen: true, others: [], abroad: [], lower48: true, canada: false }, { beside: [], missing: [] }];
   return { useMosaicAreas: () => areas, useBeside: () => beside };
 });
+vi.mock("@/lib/map/can-draw", () => ({ useCanDraw: () => world.draws }));
 vi.mock("./use-now", () => ({ useNow: () => world.now }));
-vi.mock("./use-online", () => ({ useOnline: () => true }));
-vi.mock("@/lib/radar/noaa", async (real) => ({ ...(await real<object>()), noaaTilesUsable: async () => true }));
+vi.mock("./use-online", () => ({ useOnline: () => world.online }));
+vi.mock("@/lib/radar/noaa", async (real) => ({ ...(await real<object>()), noaaTilesUsable: async () => world.noaa }));
+
+vi.mock("@/lib/radar/last-loop", async (real) => ({ ...(await real<object>()), iemThere: async () => world.iem }));
 
 const MAP = { on: () => {}, off: () => {}, getBounds: () => ({}), getZoom: () => 6 } as unknown as NowcastMap;
 let root: Root;
 let loop: RadarLoop;
-const on = (l: RadarLoop) => void (loop = l);
+/** How many frames there were, in each rendering. */
+const shown: number[] = [];
+const on = (l: RadarLoop) => void ((loop = l), shown.push(l.drawn.frames.length));
 function Loop({ saves = false, playsTo = null }: { saves?: boolean; playsTo?: PlaysTo | null }) {
   const l = useRadarLoop({ saves, playsTo, site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
   useEffect(() => on(l));
   return null;
 }
-const draw = () => act(async () => root.render(createElement(Loop)));
+const draw = async () => {
+  await act(async () => root.render(createElement(Loop)));
+  // The code for a loop without a connection comes in a file of its own.
+  await act(async () => void (await vi.dynamicImportSettled()));
+};
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 /** The frame on screen, and which of them have their pictures. */
 const at = () => loop.drawn.frames[loop.drawn.index]!;
@@ -51,7 +61,9 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
-  Object.assign(world, { now: 0, renewal: "ok" });
+  Object.assign(world, { draws: true, now: 0, renewal: "ok", online: true, noaa: true, iem: true, weak: false });
+  const kept = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
   world.estimate = { ...world.estimate, frames: [], coming: true, gap: null };
   const el = barePage();
@@ -75,6 +87,17 @@ it("starts as soon as a second scan is in, whatever else comes in meanwhile", as
   await draw();
   await status((_, i) => i === 5 || i === 4);
   await pass(120);
+  expect(loop.drawn.index).toBe(4);
+});
+
+it("stands still where the device can't draw a map, whatever is pressed, and still steps", async () => {
+  world.draws = false;
+  await draw();
+  await status(() => true);
+  await act(async () => loop.toggle());
+  await pass(20_000);
+  expect([loop.playing, loop.drawn.index]).toEqual([false, 5]);
+  await act(async () => loop.step(-1));
   expect(loop.drawn.index).toBe(4);
 });
 
@@ -275,4 +298,117 @@ it("stands on the newest scan where data is saved, and plays with the older ones
   expect(loop.drawn.index).not.toBe(before);
   await act(async () => loop.pause());
   expect(loop).toMatchObject({ playing: false, newestOnly: false });
+});
+
+/** The network is cut: `says` whether the device knows it, which it mostly doesn't in a dead zone. */
+const cut = (says: boolean, minutes = 0, renewal: "failed" | "never" = "failed") => {
+  Object.assign(world, { now: NOW + minutes * MIN, renewal, online: !says, noaa: false, iem: false });
+};
+const reload = async () => {
+  await act(async () => root.render(null));
+  await draw();
+};
+
+it.each([["knows it", true], ["says that it has a connection", false]])("plays on without a connection and tells how old it is, where the device %s", async (_, says) => {
+  await status(() => true);
+  expect(loop).toMatchObject({ offline: false, old: null });
+  cut(says, 14);
+  await draw();
+  expect(loop).toMatchObject({ offline: true, old: { at: NOW, look: "color" }, playing: true, unavailable: null });
+  const seen = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    await pass(100);
+    seen.add(at().id);
+  }
+  expect(seen.size).toBeGreaterThan(3);
+  // Later than a source is given up while there's a connection.
+  world.now = NOW + 40 * MIN;
+  await draw();
+  expect(loop).toMatchObject({ offline: true, old: { at: NOW, look: "gray" }, source: "noaa" });
+  world.now = NOW + 121 * MIN;
+  await draw();
+  expect(loop).toMatchObject({ frames: [], old: { look: "gone" }, unavailable: "offline" });
+});
+
+it.each([["knows it", true], ["says that it has a connection", false]])("is there again after a reload without a connection, with the scans whose pictures were in, where the device %s", async (_, says) => {
+  await status((_, i) => i > 1);
+  cut(says, 14, "never");
+  await reload();
+  expect(loop.drawn.frames.map((f) => (NOW - f.time) / MIN)).toEqual([18, 12, 6, 0]);
+  expect(loop.drawn.frames.some((f) => f.forecast)).toBe(false);
+  await status(() => true);
+  expect(loop).toMatchObject({ offline: true, old: { at: NOW } });
+  cut(says, 121, "never");
+  await reload();
+  expect(loop).toMatchObject({ frames: [], unavailable: "offline" });
+});
+
+it("brings back a long loop too, which is IEM's", async () => {
+  localStorage.setItem("stormcentral:last-loop", JSON.stringify([{ layer: "USCOMP-N0Q", product: "N0Q", times: [30, 15, 5].map((m) => new Date(NOW - m * MIN).toISOString()) }]));
+  cut(false, 3, "never");
+  await reload();
+  await status(() => true);
+  expect(loop).toMatchObject({ offline: true, source: "iem", old: { at: NOW - 5 * MIN, look: "color" } });
+  expect(loop.drawn.frames.map((f) => /ridge::USCOMP-N0Q-\d{12}/.test(f.tileUrl))).toEqual([true, true, true]);
+});
+
+it("tells the age of the newest scan that's there, not of one whose pictures never came", async () => {
+  await status((_, i) => i < 4);
+  cut(true, 5);
+  await draw();
+  expect(loop.old?.at).toBe(NOW - 12 * MIN);
+});
+
+it("doesn't call it a missing connection when only our server is gone, and shows IEM's pictures of now", async () => {
+  await status(() => true);
+  Object.assign(world, { now: NOW + 16 * MIN, renewal: "failed" });
+  await draw();
+  expect(loop).toMatchObject({ offline: false, old: null, source: "iem" });
+});
+
+it("goes on without a gap when the connection is back", async () => {
+  await status(() => true);
+  cut(false, 3);
+  await draw();
+  await pass(100);
+  expect(loop.offline).toBe(true);
+  Object.assign(world, { renewal: "ok", noaa: true, iem: true });
+  shown.length = 0;
+  await draw();
+  await pass(100);
+  expect(loop).toMatchObject({ offline: false, old: null, source: "noaa" });
+  expect(Math.min(...shown)).toBeGreaterThan(5);
+});
+
+it("is the radar of now again as soon as the list comes", async () => {
+  await status(() => true);
+  cut(false, 30, "never");
+  await reload();
+  expect(loop.old?.look).toBe("gray");
+  Object.assign(world, { renewal: "ok", noaa: true, iem: true, times: [...world.times, new Date(NOW + 30 * MIN).toISOString()] });
+  vi.resetModules();
+  await draw();
+  await status(() => true);
+  expect(loop).toMatchObject({ offline: false, old: null });
+});
+
+it("leaves a weak line to the scan on screen: our estimate's pictures come after it, also where the map has gone since", async () => {
+  await status(() => false);
+  expect(world.later).toBe(false);
+  world.weak = true;
+  await reload();
+  await status(() => false);
+  expect([world.later, loop.busy]).toEqual([true, true]);
+  await status((_, i) => i === 5);
+  expect([world.later, loop.busy]).toEqual([false, false]);
+  await status(() => false);
+  expect(world.later).toBe(true);
+});
+
+it("waits for no picture on a weak line where none can come: without a map the words are all there is", async () => {
+  world.draws = false;
+  world.weak = true;
+  await reload();
+  await pass(5_000);
+  expect(loop.busy).toBe(false);
 });

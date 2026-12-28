@@ -69,6 +69,10 @@ describe("units", () => {
     expect(defaultUnitsForLocale("en-US").temp).toBe("F");
     expect(defaultUnitsForLocale("de-DE").temp).toBe("C");
     expect(defaultUnitsForLocale(undefined).temp).toBe("C");
+    // A phone in Mexico's Spanish in Oklahoma, where warnings and road signs are in miles; and one in Mexico.
+    expect(defaultUnitsForLocale(["es-MX", "es"], "America/Chicago")).toEqual(UNIT_PRESETS.imperial);
+    expect(defaultUnitsForLocale(["es-MX"], "America/Mexico_City")).toEqual(UNIT_PRESETS.metric);
+    expect(defaultUnitsForLocale(["es-MX", "de-DE"], "America/Chicago").temp).toBe("C");
     // No region in the language: the first locale with one wins, else the time zone decides.
     expect(defaultUnitsForLocale(["en", "en-US"]).height).toBe("ft");
     expect(defaultUnitsForLocale(["en"], "America/Chicago").distance).toBe("mi");

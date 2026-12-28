@@ -10,7 +10,7 @@ const picked: Selection = { kind: "cell", id: "GLD-N1", rotation: true };
 
 /** What the page shows of the selection after a scan with these cells. */
 function after(allCells: StormCell[], { showCells = false, sel = picked as Selection | null, isFetching = false } = {}) {
-  const d = { allCells, cellList: showCells ? allCells : allCells.filter((c) => c.tvs), alerts: { all: [] }, cells: { isFetching }, layers: { showCells, showTvs: true } } as unknown as RadarData;
+  const d = { allCells, cellList: showCells ? allCells : allCells.filter((c) => c.tvs), alerts: { all: [], listed: [] }, cells: { isFetching }, layers: { showCells, showTvs: true } } as unknown as RadarData;
   let active: ActiveSelection | null = null;
   const Page = () => {
     active = useActiveSelection(sel, d);
@@ -19,6 +19,18 @@ function after(allCells: StormCell[], { showCells = false, sel = picked as Selec
   renderToString(createElement(Page));
   return { active: active as ActiveSelection | null, gone: cellGone(sel, d) };
 }
+
+it("a warning from the list of all opens, though the map doesn't draw its kind", () => {
+  const alert = { id: "gale" };
+  const d = { alerts: { all: [], listed: [alert] }, layers: {} } as unknown as RadarData;
+  let active: ActiveSelection | null = null;
+  const Page = () => {
+    active = useActiveSelection({ kind: "alert", id: "gale" }, d);
+    return null;
+  };
+  renderToString(createElement(Page));
+  expect(active).toMatchObject({ kind: "alert", alert });
+});
 
 describe("an open rotation", () => {
   it("stays open when the next scan shows none, and says so, with the storm cells switched off too", () => {
