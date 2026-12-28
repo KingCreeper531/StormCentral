@@ -15,7 +15,18 @@ const PORT = 9351;
 const env = { ...process.env, STORMCENTRAL_REST_AFTER_MS: "3000" };
 const child = spawn(program, [`--remote-debugging-port=${PORT}`, ...more], { stdio: "ignore", env });
 const pages = () => fetch(`http://127.0.0.1:${PORT}/json/list`).then((r) => r.json()).then((l) => l.filter((/** @type {any} */ t) => t.type === "page"), () => null);
-const logged = () => [path.join(data, "logs", "main.log"), path.join(process.env.HOME ?? "", ".config/StormCentral/logs/main.log")].map((f) => (existsSync(f) ? readFileSync(f, "utf8") : "")).join("");
+const logged = () => [path.join(data, "logs", "main.log"), path.join(process.env.HOME ?? "", ".config/StormCentral/logs/main.log"), path.join(process.env.HOME ?? "", "Library/Logs/StormCentral/main.log")].map((f) => (existsSync(f) ? readFileSync(f, "utf8") : "")).join("");
+/** Linux and Mac: what all its processes take, in MB (Linux: with their share of what's shared; Mac: resident, which counts that several times). */
+function takes() {
+  const all = spawnSync("ps", ["-axo", "pid=,ppid=,rss="], { encoding: "utf8" }).stdout.trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+  const mine = new Set([child.pid]);
+  for (let grew = true; grew; ) { grew = false; for (const [pid = 0, parent = 0] of all) if (!mine.has(pid) && mine.has(parent)) { mine.add(pid); grew = true; } }
+  const mb = (/** @type {number[]} */ [pid = 0, , rss = 0]) => {
+    try { return Number(/^Pss:\s+(\d+)/m.exec(readFileSync(`/proc/${pid}/smaps_rollup`, "utf8"))?.[1]) / 1024; } catch { return rss / 1024; }
+  };
+  const ours = all.filter(([pid]) => mine.has(pid));
+  return `${Math.round(ours.reduce((n, p) => n + mb(p), 0))} MB in ${ours.length} processes`;
+}
 /** @param {any} page @param {string} expression */
 async function say(page, expression) {
   const ws = new WebSocket(page.webSocketDebuggerUrl);
@@ -31,6 +42,7 @@ const app = async () => (await pages())?.find((/** @type {any} */ t) => /^https?
 const first = await until(app, (t) => t, 60);
 check(first, "the page is there");
 await wait(4000);
+if (process.platform !== "win32") console.log(`## open: ${takes()}`);
 await say(first, `localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify(note({ sure: true })))})`);
 await say(first, "history.replaceState(null, '', '/?mode=daily')");
 await say(first, `window.stormcentralDesktop.setSettings({ closeToTray: true })`);
@@ -38,9 +50,12 @@ await wait(500);
 // As a person closes it: a page's own window.close() goes past the app.
 if (process.platform === "win32")
   spawnSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${child.pid}).CloseMainWindow()`], { stdio: "ignore" });
+else if (process.platform === "darwin")
+  spawnSync("osascript", ["-e", `tell application "System Events" to tell (first process whose unix id is ${child.pid})\nset frontmost to true\nkeystroke "w" using command down\nend tell`], { stdio: "inherit" });
 else spawnSync("wmctrl", ["-c", "Storm"], { stdio: "inherit" });
 check(/page is put away/.test(await until(async () => logged(), (l) => /page is put away/.test(l), 30)) && (await until(pages, (l) => l?.length === 0, 5))?.length === 0, "closed to the tray, the page is put away", await pages());
 check((await until(async () => logged(), (l) => /watch: looked for warnings/.test(l), 60)).includes("watch: looked for warnings"), "the app looks for warnings itself");
+if (process.platform !== "win32") console.log(`## put away: ${takes()}`);
 /** So long the page stays away, in minutes. */
 const minutes = Number(process.env.MINUTES ?? 0);
 await wait(20_000 + minutes * 60_000);

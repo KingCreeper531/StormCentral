@@ -1,0 +1,39 @@
+# The Electron app with its page put away in the tray (desktop/rest.mjs), on a Mac and on Linux. Only on this branch.
+name: Off Electron, put away
+on:
+  push:
+    branches: [off-electron]
+    paths: [".github/workflows/off-electron-rest.yml", "desktop/**", "src/native/desktop/**", "shell/test/rest.mjs"]
+permissions:
+  contents: read
+concurrency:
+  group: off-electron-rest-${{ github.sha }}
+env:
+  OLD: https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0
+jobs:
+  rest:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund && node scripts/build-watcher.mjs desktop/watch.js
+      - name: Linux
+        if: runner.os == 'Linux'
+        run: |
+          curl -sfL -o /tmp/old.deb "$OLD/StormCentral-0.10.0-linux-amd64.deb"
+          sudo apt-get update -qq && sudo apt-get install -y -qq /tmp/old.deb xvfb xfce4-panel wmctrl openbox dbus-x11 > /dev/null
+          sudo chown -R "$USER" /opt/StormCentral && node shell/test/with-ours.mjs /opt/StormCentral
+          xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- bash -c "openbox & sleep 1; xfce4-panel > /dev/null 2>&1 & sleep 5; node shell/test/rest.mjs /opt/StormCentral/storm-central $HOME/.config/StormCentral"
+      - name: Mac
+        if: runner.os == 'macOS'
+        run: |
+          curl -sfL -o /tmp/old.dmg "$OLD/StormCentral-0.10.0.dmg" && hdiutil attach -nobrowse -mountpoint /tmp/sc /tmp/old.dmg > /dev/null && cp -R /tmp/sc/StormCentral.app /tmp/
+          node shell/test/with-ours.mjs /tmp/StormCentral.app
+          node shell/test/rest.mjs /tmp/StormCentral.app/Contents/MacOS/StormCentral "$HOME/Library/Application Support/StormCentral"
