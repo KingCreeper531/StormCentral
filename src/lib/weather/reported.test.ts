@@ -91,6 +91,15 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     // Indianapolis, February 5, 2025, 5 and 5:45 PM: light freezing rain at the airport and at Eagle Creek, 33 °F, none by HRRR.
     for (const minutes of [6, 22]) expect(heading(dry(0.6, { cloud: 100, code: () => 3 }), [airport("-FZRA", { miles: 8, minutes, town: "Indianapolis" })])).toMatch(new RegExp(`^Freezing rain at Indianapolis airport, 8 mi away, ${minutes} min ago\\.`));
   });
+  it("says that freezing rain comes again where an airport nearby has just had some", () => {
+    // Rain from 1 PM on, which freezes from 4 PM on.
+    const later = dry(0.5, { chance: (i) => (i >= 13 && i < 20 ? 80 : 1), code: (i) => (i >= 16 && i < 20 ? 66 : i >= 13 && i < 20 ? 61 : 2), mm: (i) => (i >= 13 && i < 20 ? 1 : 0) });
+    const ice = (falls: string, over = {}, lang: "en" | "es" = "en") => heading(later, [airport(falls, { minutes: 40, ...over })], lang);
+    expect(ice("-FZRA")).toMatch(/40 min ago\. Freezing rain again from 4 PM/);
+    expect(ice("-FZRA", {}, "es")).toMatch(/hace 40 min\. Lluvia [a-z ]+ de nuevo desde las 4 p\.m\./);
+    // Not after drizzle or snow, nor where the report isn't named.
+    for (const x of [ice("-FZDZ"), ice("-SN", { minutes: 5 }), ice("-FZRA", { miles: 12 })]) expect(x).not.toMatch(/again/);
+  });
   it("one that is named goes before a nearer one that isn't", () => {
     expect(heading(dry(), [airport("-SN", { miles: 3, minutes: 50, town: "Capital City" }), airport("SN", { miles: 5 })])).toMatch(/^Snow at Harrisburg airport, 5 mi away/);
   });
