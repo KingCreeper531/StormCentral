@@ -62,22 +62,7 @@ def one(j):
     os.replace(name + ".part.npz", name)
 
 
-def same_files():
-    """The rain files of the closed years have to be built like those of 2021: size, blocks, number type, factor, missing value."""
-    want = [json.loads(rain.get(f"2021.zarr/APCP_surface/{f}")) for f in (".zarray", ".zattrs")]
-    for yr in sorted({j[0] for j in jobs}):
-        have = [json.loads(rain.get(f"{yr}.zarr/APCP_surface/{f}")) for f in (".zarray", ".zattrs")]
-        for h, w in zip(have, want):
-            h, w = dict(h), dict(w)
-            if "shape" in w:
-                assert h.pop("shape") == [rain.hours_of(yr), *w.pop("shape")[1:]], yr
-            assert h == w, (yr, h, w)
-    print("rain files built like those of 2021:", sorted({j[0] for j in jobs}), want, flush=True)
-
-
-same_files()
-if sys.argv[2:] == ["look"]:
-    sys.exit()
+rain.same_files(sorted({j[0] for j in jobs}))
 t0 = time.time()
 with ThreadPoolExecutor(4) as pool:
     for n, _ in enumerate(pool.map(one, jobs)):

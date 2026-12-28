@@ -1,0 +1,2 @@
+floods kept, by size: [170 294 364 488 480 461] ; thrown out as slips: [10  0  1  1  0  0] ; for gaps: [ 1 10 13 11 10 27]
+the same crests at 642 of 642 gauges; 7817 against 7817

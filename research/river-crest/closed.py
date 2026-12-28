@@ -70,13 +70,16 @@ def main(what):
         own = level[200:][~np.isnan(level[200:])]
         if len(own) and (own >= st[s]["minor"]).mean() > 0.05:
             high.append((s, g[s]["name"], round(100 * float((own >= st[s]["minor"]).mean()), 1)))
-            continue
         out = []
         ev[s] = high_waters(level, *limits(s), START - 200, out)
-        lost(out, level, st[s]["minor"], st[s]["km2"], table)
+        if not high or high[-1][0] != s:
+            lost(out, level, st[s]["minor"], st[s]["km2"], table)
         if n % 50 == 0:
             print(n, len(ids), flush=True)
     json.dump(ev, open(f"{RC}/events-closed.json", "w"))
+    # The crests of the gauges that are left out stay in the file, marked by this list: count.py takes them out, and shows question 3 once with them.
+    json.dump([h[0] for h in high], open(f"{RC}/left-out.json", "w"))
+    ev = {s: v for s, v in ev.items() if s not in {h[0] for h in high}}
     print("DONE", len(ev), "gauges; levels there, share of the hours, middle", np.median(part), "; gauges without any:", sum(p == 0 for p in part))
     print("left out, at or above flood stage in more than 5% of the hours:", len(high), high)
     say_lost(table, ev, st)

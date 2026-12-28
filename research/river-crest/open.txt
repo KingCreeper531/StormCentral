@@ -1,12 +1,13 @@
 gauges: {'used': np.int64(642), 'crests without rain': np.int64(58)} rain unknown throughout: 0
 
 size: gauges, middle number, middle 8 of 10 gauges, one gauge's floods vary (middle 8 of 10 as a multiple of its number)
-       up to 50 km2: 76, 3.5 h, 1.5 to 9.8 h, 0.69 to 2.16; right by the others 74, picked 37
+      up to 50* km2: 76, 3.5 h, 1.5 to 9.8 h, 0.69 to 2.16; right by the others 74, picked 37
       50 to 100 km2: 79, 6.5 h, 2.5 to 19.5 h, 0.65 to 2.10; right by the others 67, picked 30
      100 to 250 km2: 124, 10.5 h, 4.0 to 28.1 h, 0.69 to 1.80; right by the others 62, picked 34
      250 to 500 km2: 126, 14.5 h, 5.5 to 33.8 h, 0.71 to 1.58; right by the others 62, picked 35
    500 to 1,000 km2: 124, 17.5 h, 8.2 to 44.5 h, 0.65 to 1.58; right by the others 60, picked 24
  1,000 to 2,000 km2: 113, 22.5 h, 10.0 to 46.5 h, 0.66 to 1.69; right by the others 55, picked 22
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
 all: vary 0.68 to 1.75, right by the others 62.3, picked 182 of 642
 
 what tells it (every gauge weighs the same, the rule made without the gauge): right how often
@@ -22,25 +23,29 @@ what tells it (every gauge weighs the same, the rule made without the gauge): ri
   weights, per usual difference: {'area': 0.32, 'slope': -0.3, 'length': -0.04, 'shape': -0.09, 'built_up': -0.18, 'dams': 0.02, 'rain in 3 hours': -0.07, 'hours of rain': 0.33, 'level before': 0.16}
 
 chance by the place in the window, high waters: all 32.5; picked gauges 37.9, with a number up to 3.5 h 43.3, above 35.5; by size [40, 39, 31, 33, 28, 30]
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
 to flood stage, all gauges: 2215 floods that rose through it, of 2232
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
    all: middle 6.5 h, lowest tenth 1.5, within 1 h 9%, before the heaviest rain's middle 4% (2215)
-   up to 50: middle 1.5 h, lowest tenth 0.5, within 1 h 14%, before the heaviest rain's middle 4% (168)
+   up to 50*: middle 1.5 h, lowest tenth 0.5, within 1 h 14%, before the heaviest rain's middle 4% (168)
    50 to 100: middle 2.5 h, lowest tenth 0.5, within 1 h 16%, before the heaviest rain's middle 5% (294)
    100 to 250: middle 5.5 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 5% (363)
    250 to 500: middle 6.5 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 5% (483)
    500 to 1,000: middle 9.5 h, lowest tenth 2.5, within 1 h 5%, before the heaviest rain's middle 4% (469)
    1,000 to 2,000: middle 12.5 h, lowest tenth 2.5, within 1 h 6%, before the heaviest rain's middle 5% (438)
 to flood stage, picked gauges: 723 floods that rose through it, of 724
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
    all: middle 7.5 h, lowest tenth 1.5, within 1 h 7%, before the heaviest rain's middle 3% (723)
-   up to 50: middle 1.5 h, lowest tenth 0.5, within 1 h 13%, before the heaviest rain's middle 3% (102)
+   up to 50*: middle 1.5 h, lowest tenth 0.5, within 1 h 13%, before the heaviest rain's middle 3% (102)
    50 to 100: middle 2.5 h, lowest tenth 0.5, within 1 h 19%, before the heaviest rain's middle 1% (84)
    100 to 250: middle 7.0 h, lowest tenth 1.5, within 1 h 2%, before the heaviest rain's middle 1% (118)
    250 to 500: middle 9.5 h, lowest tenth 1.5, within 1 h 5%, before the heaviest rain's middle 3% (164)
    500 to 1,000: middle 9.5 h, lowest tenth 3.5, within 1 h 2%, before the heaviest rain's middle 2% (127)
    1,000 to 2,000: middle 15.0 h, lowest tenth 4.2, within 1 h 7%, before the heaviest rain's middle 7% (128)
 to flood stage, picked gauges with a number above 3.5 h: 589 floods that rose through it, of 590
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
    all: middle 9.5 h, lowest tenth 1.5, within 1 h 5%, before the heaviest rain's middle 4% (589)
-   up to 50: middle 1.5 h, lowest tenth 0.5, within 1 h 13%, before the heaviest rain's middle 6% (31)
+   up to 50*: middle 1.5 h, lowest tenth 0.5, within 1 h 13%, before the heaviest rain's middle 6% (31)
    50 to 100: middle 3.5 h, lowest tenth 1.1, within 1 h 11%, before the heaviest rain's middle 2% (47)
    100 to 250: middle 7.5 h, lowest tenth 2.5, within 1 h 1%, before the heaviest rain's middle 1% (107)
    250 to 500: middle 10.5 h, lowest tenth 2.5, within 1 h 6%, before the heaviest rain's middle 3% (149)

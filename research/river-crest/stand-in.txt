@@ -1,0 +1,70 @@
+TRIAL OF THE CHAIN, NOT A RESULT: 2020 and 2021, which the numbers were made from, stand in for the closed years; gauge 02079640's zero is shifted by 12 ft.
+DONE 641 gauges; levels there, share of the hours, middle 0.9971500227998176 ; gauges without any: 0
+left out, at or above flood stage in more than 5% of the hours: 1 [('02079640', 'ALLEN CREEK NEAR BOYDTON, VA', 100.0)]
+floods kept, by size: [ 65 132 155 223 180 173] ; thrown out as slips: [1 0 0 0 0 0] ; for gaps: [0 4 6 3 4 4]
+3143 high waters, 928 floods
+         crests  rain_known  with_10_mm
+kind                                   
+circle     3151         1.0       0.983
+outline    3151         1.0       0.984
+
+== 2020 and 2021 as a stand-in: 928 floods at 334 gauges (1 under 10 mm, 0 with rain unknown); 927 count, at 334 gauges, on 118 blocks of days
+1. own number right: 69.6  by days 64.4 to 75.0, by gauges 65.4 to 73.6, without the biggest block (58) 70.4
+   -> YES
+   size's number right: 36.8; chance, by the place in the window: 32.9
+2. own minus size's: 32.8  by days 27.0 to 39.1, by gauges 25.8 to 39.8, without the biggest block (58) 33.8
+   -> YES
+   picked gauges: 182 of 642 (28%), 298 floods (0 under 10 mm, 0 with rain unknown); 298 count, at 97 gauges
+3. right at picked gauges: 88.9  by days 83.5 to 93.9, by gauges 85.1 to 92.5, without the biggest block (16) 88.7
+   number above 3.5 h (249 floods): 88.8
+   all picked, every gauge weighing the same: 87.4
+   all picked, without the gauge with most floods (03571000, 8): 89.3
+   all picked, without the biggest block (16): 88.7
+   above 3.5 h, every gauge weighing the same: 87.9
+   above 3.5 h, without the gauge with most floods (03571000, 8): 89.2
+   above 3.5 h, without the biggest block (15): 89.3
+   -> YES
+   number above 3.5 h: 88.8  by days 83.2 to 93.9, by gauges 84.8 to 92.6, without the biggest block (15) 89.3
+   floods under 10 mm counted as wrong: 88.9
+   only to look at, with the 1 gauges left out for their closed hours (8 floods): 88.6
+   own minus size's at picked gauges: 51.0  by days 43.5 to 58.8, by gauges 39.4 to 62.5, without the biggest block (16) 50.7
+   own minus chance at picked gauges: 52.7  by days 47.9 to 57.3, by gauges 49.2 to 56.0, without the biggest block (16) 53.0
+   chance at picked gauges 36.2; with a number up to 3.5 h 42.0, above 35.1
+question 1 with every gauge weighing the same: 66.4
+own / size's / chance (floods)
+size: up to 50* 85/85/38 (65); 50 to 100 63/35/38 (132); 100 to 250 70/34/32 (155); 250 to 500 69/27/33 (223); 500 to 1,000 66/32/29 (180); 1,000 to 2,000 74/41/32 (172)
+region: 01 73/37/33 (162); 02 62/29/33 (172); 03 76/44/30 (183); 04 70/30/38 (43); 05 57/30/31 (103); 06 70/30/35 (53); 07 76/50/34 (109); 08 76/39/39 (67); 09 100/0/35 (2); 11 44/33/21 (9); 12 80/10/16 (10); 14 50/43/33 (14)
+season: Dec-Feb 70/46/31 (209); Jun-Aug 65/31/36 (182); Mar-May 70/36/33 (385); Sep-Nov 72/32/34 (151)
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+other high waters: own 67.4, size 31.7 (2166)
+to flood stage, all gauges: 924 floods that rose through it, of 927
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+   all: middle 7.5 h, lowest tenth 1.5, within 1 h 10%, before the heaviest rain's middle 4% (924)
+   up to 50*: middle 1.5 h, lowest tenth 0.5, within 1 h 17%, before the heaviest rain's middle 6% (65)
+   50 to 100: middle 2.5 h, lowest tenth 0.5, within 1 h 17%, before the heaviest rain's middle 5% (132)
+   100 to 250: middle 5.5 h, lowest tenth 1.5, within 1 h 9%, before the heaviest rain's middle 3% (155)
+   250 to 500: middle 7.5 h, lowest tenth 0.7, within 1 h 10%, before the heaviest rain's middle 5% (223)
+   500 to 1,000: middle 9.5 h, lowest tenth 2.5, within 1 h 4%, before the heaviest rain's middle 3% (178)
+   1,000 to 2,000: middle 12.5 h, lowest tenth 3.5, within 1 h 6%, before the heaviest rain's middle 5% (171)
+to flood stage, picked gauges: 298 floods that rose through it, of 298
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+   all: middle 7.5 h, lowest tenth 1.5, within 1 h 7%, before the heaviest rain's middle 3% (298)
+   up to 50*: middle 1.5 h, lowest tenth 0.5, within 1 h 16%, before the heaviest rain's middle 5% (38)
+   50 to 100: middle 1.5 h, lowest tenth 0.5, within 1 h 19%, before the heaviest rain's middle 3% (37)
+   100 to 250: middle 8.0 h, lowest tenth 2.5, within 1 h 0%, before the heaviest rain's middle 0% (52)
+   250 to 500: middle 9.5 h, lowest tenth 2.5, within 1 h 6%, before the heaviest rain's middle 3% (71)
+   500 to 1,000: middle 8.0 h, lowest tenth 3.6, within 1 h 2%, before the heaviest rain's middle 2% (42)
+   1,000 to 2,000: middle 14.0 h, lowest tenth 4.2, within 1 h 7%, before the heaviest rain's middle 7% (58)
+to flood stage, picked gauges with a number above 3.5 h: 249 floods that rose through it, of 249
+   (* rivers up to 50 km2: the fastest floods may be missing, thrown out as slips)
+   all: middle 9.5 h, lowest tenth 1.5, within 1 h 6%, before the heaviest rain's middle 4% (249)
+   up to 50*: middle 2.5 h, lowest tenth -0.1, within 1 h 20%, before the heaviest rain's middle 13% (15)
+   50 to 100: middle 4.5 h, lowest tenth 0.5, within 1 h 14%, before the heaviest rain's middle 5% (21)
+   100 to 250: middle 9.0 h, lowest tenth 3.2, within 1 h 0%, before the heaviest rain's middle 0% (48)
+   250 to 500: middle 10.5 h, lowest tenth 2.5, within 1 h 6%, before the heaviest rain's middle 3% (65)
+   500 to 1,000: middle 8.0 h, lowest tenth 3.6, within 1 h 2%, before the heaviest rain's middle 2% (42)
+   1,000 to 2,000: middle 14.0 h, lowest tenth 4.2, within 1 h 7%, before the heaviest rain's middle 7% (58)
+fake, numbers dealt out within a size: minus size's -7.0 (-10.8 to -3.3)
+a rule from the land alone, made without the gauge: 40.6  by days 35.9 to 45.0, by gauges 35.1 to 46.0, without the biggest block (58) 40.7
+   minus size's: 3.8  by days -0.3 to 8.0, by gauges -1.4 to 9.0, without the biggest block (58) 4.1
+circle in place of the outline: own number right 70.0 (927)
