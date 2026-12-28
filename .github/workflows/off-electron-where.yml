@@ -1,0 +1,29 @@
+# What the page hears when it asks where this computer is (shell/test/where.mjs). Only on this branch.
+name: Off Electron, where
+on:
+  push:
+    branches: [off-electron]
+    paths: [".github/workflows/off-electron-where.yml", "shell/test/where.mjs"]
+permissions:
+  contents: read
+jobs:
+  where:
+    strategy: { fail-fast: false, matrix: { app: [electron, rust] } }
+    name: ${{ matrix.app }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - if: matrix.app == 'electron'
+        run: |
+          curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+          node shell/test/where.mjs electron "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" 4
+      - if: matrix.app == 'rust'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          SKIP_MSIX=1 node scripts/shell-build.mjs --probe
+          node shell/test/where.mjs rust dist/shell/StormCentral.exe 4
