@@ -9,9 +9,9 @@ export const OPENING: Record<string, string> = {
   "{what} now or soon": "{what} ahora o pronto",
   "{what} is expected": "se espera {what}",
   "{what} is here or expected": "ya hay o se espera {what}",
-  "Fires would spread fast at that time": "En ese tiempo, un incendio se extendería rápido",
+  "Fires would spread fast at that time": "Durante ese tiempo, un incendio se extendería rápido",
   "Fires would spread fast now or soon": "Un incendio se extendería rápido ahora o pronto",
-  "Fires could spread fast at that time": "En ese tiempo, un incendio podría extenderse rápido",
+  "Fires could spread fast at that time": "Durante ese tiempo, un incendio podría extenderse rápido",
   "{what}, less serious than a warning": "{what}, menos grave que un aviso",
   "a tornado": "un tornado",
   "sudden strong wind on the water": "viento fuerte y repentino en el agua",
@@ -21,8 +21,8 @@ export const OPENING: Record<string, string> = {
   "a freeze": "una helada fuerte",
   "a severe thunderstorm": "una tormenta eléctrica severa",
   "sudden flooding": "inundación repentina",
-  "flooding from the sea": "inundación por el mar",
-  "flooding along the shore": "inundación en la costa",
+  "flooding from the sea": "inundación por agua del mar",
+  "flooding along the shore": "inundación en la orilla del mar o del lago",
   flooding: "inundación",
   "very strong wind on the water": "viento muy fuerte en el agua",
   "a typhoon": "un tifón",
@@ -34,9 +34,9 @@ export const OPENING: Record<string, string> = {
   "heavy snow or ice": "nieve fuerte o hielo",
   "snow or ice": "nieve o hielo",
   "dangerous cold": "frío peligroso",
-  frost: "una helada",
+  frost: "escarcha",
   "dangerous heat": "calor peligroso",
-  "blowing dust": "polvo en el aire",
+  "blowing dust": "polvo levantado por el viento",
   "destructive wind": "viento destructivo",
   "strong wind": "viento fuerte",
   "an avalanche": "una avalancha",
@@ -264,11 +264,11 @@ export const OPENING: Record<string, string> = {
   "Move indoors now": "Entra a un edificio ahora",
   "Move to higher ground now": "Ve a un terreno más alto ahora",
   "Stay out of flood water": "Aléjate del agua de la inundación",
-  "Stay off the roads now": "No salgas a la carretera ahora",
+  "Stay off the roads now": "No salgas a conducir ahora",
   "Move to safe harbor now": "Ve a un puerto seguro ahora",
   "Get away from the shore now": "Aléjate de la costa ahora",
-  "Leave now if you are told to": "Sal ahora si te lo ordenan",
-  "Follow local officials now": "Sigue ahora a las autoridades locales",
+  "Leave now if you are told to": "Evacúa ahora si te lo indican",
+  "Follow local officials now": "Haz ya lo que digan las autoridades",
   "Be ready to act": "Prepárate para actuar",
   "Read the full text": "Lee el texto completo",
 
@@ -287,11 +287,11 @@ export const OPENING: Record<string, string> = {
   "Protect yourself and your boat right away. Make for safe harbor, and make sure everyone on board wears a life jacket.":
     "Protégete y protege tu embarcación de inmediato. Dirígete a un puerto seguro y asegúrate de que todos a bordo lleven chaleco salvavidas.",
   "Stay out of the water and away from beaches and waterways. If officials tell you to leave, go quickly to high ground or inland.":
-    "No entres al agua y aléjate de las playas, los ríos y los canales. Si las autoridades te ordenan salir, ve rápido a un terreno alto o tierra adentro.",
+    "No entres al agua y aléjate de las playas, los ríos y los canales. Si las autoridades te dicen que evacúes, ve rápido a un terreno alto o tierra adentro.",
   "Follow instructions from local officials, and leave right away if you are ordered to.":
-    "Sigue las instrucciones de las autoridades locales y sal de inmediato si te lo ordenan.",
+    "Sigue las instrucciones de las autoridades locales y evacúa de inmediato si te lo ordenan.",
   "Check for evacuation orders from local officials, and leave right away if you are ordered to.":
-    "Revisa si hay órdenes de evacuación de las autoridades locales y sal de inmediato si te lo ordenan.",
+    "Revisa si hay órdenes de evacuación de las autoridades locales y evacúa de inmediato si te lo ordenan.",
   "Read the full warning and follow instructions from local officials.": "Lee el aviso completo y sigue las instrucciones de las autoridades locales.",
   "Read the full text and follow instructions from local officials.": "Lee el texto completo y sigue las instrucciones de las autoridades locales.",
   "Stay informed and be ready to act if a warning is issued.": "Mantente informado y listo para actuar si se emite un aviso.",
@@ -319,7 +319,7 @@ export const OPENING: Record<string, string> = {
 
   // ─── canada-advice.ts: what Environment Canada's colors ask ────────────────
   "Go indoors if a thunderstorm comes near": "Entra a un edificio si se acerca una tormenta",
-  "Stay off the roads": "No salgas a la carretera",
+  "Stay off the roads": "No salgas a conducir",
   "Put off travel if you can": "Aplaza los viajes si puedes",
   "Stay indoors, away from windows": "Quédate adentro, lejos de las ventanas",
   "Stay indoors if you can": "Quédate adentro si puedes",
@@ -327,7 +327,7 @@ export const OPENING: Record<string, string> = {
   "Stay indoors with the windows closed": "Quédate adentro con las ventanas cerradas",
   "Snow and wind can take away all sight of the road within moments, and roads can close.": "La nieve y el viento pueden ocultar por completo la carretera en un momento, y puede haber carreteras cerradas.",
   "Roads and walkways can be coated with ice, and branches and power lines can come down under it.": "Las carreteras y las aceras pueden cubrirse de hielo, y su peso puede tirar ramas y cables eléctricos.",
-  "Strong wind can bring down trees and power lines. If officials tell you to leave, leave right away.": "El viento fuerte puede derribar árboles y cables eléctricos. Si las autoridades te ordenan salir, sal de inmediato.",
+  "Strong wind can bring down trees and power lines. If officials tell you to leave, leave right away.": "El viento fuerte puede derribar árboles y cables eléctricos. Si las autoridades te dicen que evacúes, hazlo de inmediato.",
   "Bare skin can freeze within minutes. If you have to go out, cover all of it and stay dry.": "La piel descubierta puede congelarse en minutos. Si tienes que salir, cúbrela toda y mantente seco.",
   "Stay in the coolest place you can, and drink plenty of water.": "Quédate en el lugar más fresco que puedas y bebe mucha agua.",
   "Put off hard work outside until the air is better. If you have to be out, an N95 mask keeps out smoke; a cloth one doesn't.": "Deja el trabajo pesado al aire libre para cuando mejore el aire. Si tienes que salir, una mascarilla N95 protege del humo; una de tela no.",
@@ -340,12 +340,12 @@ export const OPENING: Record<string, string> = {
   "Slow down, keep both hands on the wheel, and leave plenty of room beside trucks and trailers.": "Reduce la velocidad, mantén las dos manos en el volante y deja mucho espacio junto a camiones y remolques.",
   Outdoors: "Al aire libre",
   "Around you": "A tu alrededor",
-  "Wear layers, a hat and mittens, and cover your mouth. Numb, white or hard skin is freezing: go inside and get help.": "Usa varias capas, gorro y manoplas, y cúbrete la boca. Si la piel está dormida, blanca o dura, se está congelando: entra y pide ayuda.",
-  "Change out of wet clothes right away, and bring pets inside.": "Quítate de inmediato la ropa mojada y mete a las mascotas.",
+  "Wear layers, a hat and mittens, and cover your mouth. Numb, white or hard skin is freezing: go inside and get help.": "Usa varias capas, gorro y mitones, y cúbrete la boca. Si la piel está entumecida, blanca o dura, se está congelando: entra y pide ayuda.",
+  "Change out of wet clothes right away, and bring pets inside.": "Quítate de inmediato la ropa mojada y mete a las mascotas en la casa.",
   "Do hard work at the coolest time of the day, and drink before you are thirsty.": "Haz el trabajo pesado a la hora más fresca del día y bebe antes de tener sed.",
   "Look in on people who are old, sick or frail. Without air conditioning, a library or a mall is cooler.": "Visita a las personas mayores, enfermas o frágiles. Sin aire acondicionado, una biblioteca o un centro comercial es más fresco.",
-  "High water and waves can flood low shores. Stay back from the water.": "El agua alta y las olas pueden inundar las costas bajas. Mantente lejos del agua.",
-  "Strong wind and high water are possible. Be ready to leave if you are told to.": "Es posible que haya viento fuerte y agua alta. Prepárate para salir si te lo ordenan.",
+  "High water and waves can flood low shores. Stay back from the water.": "La subida del agua y las olas pueden inundar las costas bajas. Mantente lejos del agua.",
+  "Strong wind and high water are possible. Be ready to leave if you are told to.": "Puede haber viento fuerte y subir mucho el agua. Prepárate para evacuar si te lo indican.",
   "Roads and walkways can become icy. Put off travel if you can.": "Las carreteras y las aceras pueden congelarse. Aplaza los viajes si puedes.",
   "You may suddenly see nothing of the road. Put off travel if you can.": "De repente puede no verse nada de la carretera. Aplaza los viajes si puedes.",
   "If dust hides the road, pull well off it and stop.": "Si el polvo oculta la carretera, sal bien de ella y detente.",
@@ -379,7 +379,7 @@ export const OPENING: Record<string, string> = {
   "On the water": "En el agua",
   "Near the shore": "Cerca de la costa",
   "Near the coast": "Cerca del mar",
-  "If officials tell you to leave": "Si las autoridades te ordenan salir",
+  "If officials tell you to leave": "Si las autoridades te dicen que evacúes",
   Afterwards: "Después",
   "If you stay": "Si te quedas",
   "Wherever you are": "Dondequiera que estés",
@@ -390,7 +390,7 @@ export const OPENING: Record<string, string> = {
     "Agáchate dentro del auto y cúbrete la cabeza, o deja el auto y ve a un terreno bajo, como una zanja.",
   "Large open rooms such as cafeterias, gyms and auditoriums are not safe either.": "Los espacios grandes y abiertos, como cafeterías, gimnasios y auditorios, tampoco son seguros.",
   "Take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":
-    "Refúgiate en un cuarto interior pequeño, un armario o un pasillo en el nivel más bajo. Pon tantas paredes como puedas entre tú y el exterior.",
+    "Refúgiate en un cuarto interior pequeño, un clóset o un pasillo en el nivel más bajo. Pon tantas paredes como puedas entre tú y el exterior.",
   "Keep away from skylights and glass doors too.": "Aléjate también de los tragaluces y las puertas de vidrio.",
   "Go to an inside room or a basement, away from windows. Large open rooms such as gyms are not safe.":
     "Ve a un cuarto interior o a un sótano, lejos de las ventanas. Los espacios grandes y abiertos, como los gimnasios, no son seguros.",
@@ -399,9 +399,9 @@ export const OPENING: Record<string, string> = {
   "Drive to a sturdy building if there is time. A vehicle is safer than being outdoors.":
     "Conduce hasta un edificio sólido si hay tiempo. Un vehículo es más seguro que estar al aire libre.",
   "Move to high ground right away. If officials tell you to leave, leave right away.":
-    "Ve de inmediato a un terreno alto. Si las autoridades te ordenan salir, sal de inmediato.",
+    "Ve de inmediato a un terreno alto. Si las autoridades te dicen que evacúes, hazlo de inmediato.",
   "Never walk or drive through flood water, and never drive around barricades. About 12 inches of water can float a car.":
-    "Nunca camines ni conduzcas por agua de inundación, y nunca rodees las barricadas. Unas 12 pulgadas (30 cm) de agua pueden hacer flotar un auto.",
+    "Nunca camines ni conduzcas por agua de inundación, y nunca rodees las barricadas. Bastan unas 12 pulgadas (30 cm) de agua para arrastrar un auto.",
   "Stay out of a basement or any room where water covers the outlets or cords are under water.":
     "No entres a un sótano ni a ningún cuarto donde el agua cubra los enchufes o haya cables bajo el agua.",
   "Go to the highest point you can and call 911 or your local emergency number.": "Ve al punto más alto que puedas y llama al 911 o al número de emergencias local.",
@@ -429,11 +429,11 @@ export const OPENING: Record<string, string> = {
   "This was asked for a place nearby": "Esto se consultó para un lugar cercano",
   "There may be other warnings here.": "Puede haber otros avisos aquí.",
   "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
-  "Leave right away.": "Sal de inmediato.",
+  "Leave right away.": "Evacúa de inmediato.",
   "Take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there.":
-    "Refúgiate en un cuarto interior pequeño, un armario o un pasillo del piso más bajo que siga seco. Si entra agua, sube a un piso más alto, pero no a un ático cerrado: el agua que sube puede atraparte allí.",
+    "Refúgiate en un cuarto interior pequeño, un clóset o un pasillo del piso más bajo que siga seco. Si entra agua, sube a un piso más alto, pero no a un ático cerrado: el agua que sube puede atraparte allí.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there.":
-    "Durante la tormenta, refúgiate en un cuarto interior pequeño, un armario o un pasillo del piso más bajo que siga seco. Si entra agua, sube a un piso más alto, pero no a un ático cerrado: el agua que sube puede atraparte allí.",
+    "Durante la tormenta, refúgiate en un cuarto interior pequeño, un clóset o un pasillo del piso más bajo que siga seco. Si entra agua, sube a un piso más alto, pero no a un ático cerrado: el agua que sube puede atraparte allí.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":
-    "Durante la tormenta, refúgiate en un cuarto interior pequeño, un armario o un pasillo en el nivel más bajo. Pon tantas paredes como puedas entre tú y el exterior.",
+    "Durante la tormenta, refúgiate en un cuarto interior pequeño, un clóset o un pasillo en el nivel más bajo. Pon tantas paredes como puedas entre tú y el exterior.",
 };

@@ -52,7 +52,7 @@ export const AVIATION: Readonly<Record<string, string>> = {
   "Wind shear at {height}: {wind}": "Cizalladura a {height}: {wind}",
 
   // ─── aviation-detail.tsx: SIGMETs and AIRMETs ──────────────────────────────
-  "Close advisory": "Cerrar aviso aeronáutico",
+  "Close advisory": "Cerrar advertencia aeronáutica",
   Hazard: "Peligro",
   Altitudes: "Altitudes",
   Ends: "Termina",

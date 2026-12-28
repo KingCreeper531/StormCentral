@@ -164,7 +164,7 @@ final class Rivers {
     }
 
     private static String means(int level, boolean es) {
-        if (es) return level == 1 ? "Puede haber agua en caminos y terrenos bajos cerca del río." : level == 2 ? "Algunos edificios y caminos cerca del río pueden quedar bajo el agua." : "Muchos edificios y caminos pueden quedar bajo el agua.";
+        if (es) return level == 1 ? "Puede haber agua en calles y terrenos bajos cerca del río." : level == 2 ? "Algunos edificios y calles cerca del río pueden quedar bajo el agua." : "Muchos edificios y calles pueden quedar bajo el agua.";
         return level == 1 ? "Low roads and low ground near the river can be under water." : level == 2 ? "Some buildings and roads near the river can be under water." : "Many buildings and roads can be under water.";
     }
 
