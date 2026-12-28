@@ -19,7 +19,7 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { getSite } from "@/lib/radar/site-utils";
-import { isSameFix, NAMELESS } from "@/lib/place-name";
+import { isSameFix, NAMELESS } from "@/lib/nameless";
 import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";

@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { getFreshPosition, NO_FIX_ON_LINUX, PositionError } from "@/lib/fresh-position";
 import { haversineKm } from "@/lib/geo";
-import { isSameFix, NAMELESS } from "@/lib/place-name";
+import { isSameFix, NAMELESS } from "@/lib/nameless";
 import { useAppStore } from "@/store/app-store";
 
 /** Trying again wouldn't help: what does is typing the town. */

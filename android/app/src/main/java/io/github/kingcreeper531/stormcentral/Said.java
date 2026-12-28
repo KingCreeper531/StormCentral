@@ -58,7 +58,7 @@ final class Said {
     }
 
     /** How high the sea comes, in feet above the ground: in the bulletin, or as {@link #whatIn} has said it (a push message carries only that). */
-    private static final Pattern SURGE = Pattern.compile("Peak Storm Surge Inundation: The potential for (?:(\\d+)-|up to )(\\d+) feet above ground|^Water (?:(\\d+) to|up to) (\\d+) feet above ground");
+    private static final Pattern SURGE = Pattern.compile("Peak Storm Surge Inundation: The potential for (?:(\\d+)(?:-| to )|up to )(\\d+) feet above ground|^Water (?:(\\d+) to|up to) (\\d+) feet above ground");
 
     private static String surge(String text, boolean es) {
         Matcher m = SURGE.matcher(oneLine(text));
@@ -81,19 +81,22 @@ final class Said {
         return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
-    /** What a hurricane's bulletin tells people to do, by its own sentences, the first that is in it: to leave counts for as long as it's said at all. */
+    /** What a hurricane's bulletin tells people to do, by its own sentences, the first that is in it: to leave counts for as long as it's said, and the hurricane's wind isn't there. */
     private static final Pattern[] TELLS = {
         Pattern.compile("(?i)\\b(?:leave|evacuate)(?: immediately)? if (?:an )?evacuation orders? (?:are|is|have been|has been) (?:given|issued)"),
         Pattern.compile("(?i)(?:^|[.,;:*-] ?)it(?:'s| is)(?: now)? too late to (?:leave|evacuate)"),
         Pattern.compile("(?i)\\bmove to (?:an )?upper floors?\\b"),
-        Pattern.compile("(?i)\\bdo not venture outside|\\bremain sheltered|\\bevacuations should be complete|\\bnow is the time to shelter from [^.]*wind"),
+        Pattern.compile("(?i)\\bdo not venture outside|\\bremain sheltered|\\bevacuations should be complete|\\bnow is the time to (?:urgently )?(?:hide|shelter) from [^.]*wind|window for hurricane force winds: (?:until|through) "),
     };
+
+    /** "Window for Hurricane force winds: until early Monday morning", without a beginning: it's blowing. */
+    private static final Pattern BLOWS = Pattern.compile("(?i)window for hurricane force winds: (?:until|through) ");
 
     /** Which of these a hurricane's or a storm surge's bulletin has, from 1; 0 for none, and for any other alert. A push message has only this number ("q"). */
     static int tells(JSONObject props) {
         if (!WarningRules.surge(props) && !WarningRules.hurricane(props)) return 0;
         String text = oneLine(WarningRules.str(props, "description"));
-        for (int i = 0; i < TELLS.length; i++) if (TELLS[i].matcher(text).find()) return i + 1;
+        for (int i = BLOWS.matcher(text).find() ? 1 : 0; i < TELLS.length; i++) if (TELLS[i].matcher(text).find()) return i + 1;
         return 0;
     }
 

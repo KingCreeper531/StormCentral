@@ -173,7 +173,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
       {/* An open list of warnings is one long warning line: the question where somebody lives lay on it, and none could be pressed. */}
-      <div hidden={!!showDetail} {...(tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE)}>
+      {/* A search gets the whole panel: the keyboard takes the lower half. */}
+      <div hidden={!!showDetail} onFocus={(e) => "needsRoom" in e.target.dataset && onDetent("full")} {...(tab === "alerts" && detent !== "peek" && d.alerts.ranked.length > 0 && WARNING_LINE)}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && (opening.tracks.length > 0 || opening.trackNote) && (
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />

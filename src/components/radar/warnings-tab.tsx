@@ -106,7 +106,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   });
   const lies: Where = (a) => {
     const at = ranked.find((r) => r.alert.id === a.id);
-    return [placeLine(a, d.loc, at, nearest, t), at && !at.inside && t("{distance} away", { distance: fmt.distanceKm(at.distanceKm) })];
+    return [placeLine(a, d.loc, at, nearest, t), at && !at.inside && (nearest?.(a.areaDesc, d.loc) || !a.areaDesc.includes(";")) && t("{distance} away", { distance: fmt.distanceKm(at.distanceKm) })];
   };
   const { page, held, hold } = useHeld<{ d: RadarData; items: WeatherAlert[]; every: typeof every }>();
   const here = held ?? { d, items, every };

@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { knownAlerts, qk } from "@/hooks/queries";
 import { useAppStore } from "@/store/app-store";
 import { hasUnsaved } from "@/store/take-settings";
-import { alertCategory, inEffect } from "./alerts";
+import { alertCategory, inEffect, isOrder } from "./alerts";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import { trueNow } from "./feeds/true-time";
 import { page } from "./old-page";
@@ -74,13 +74,13 @@ function inUse(): boolean {
 
 const anyWarning = (a: WeatherAlert) => alertCategory(a.event) === "warning";
 /** Not those that run for days, such as heat or a river's flood: an old page can't wait for their end. */
-const pressing = (a: WeatherAlert) => slabLevel(a) !== null;
+const pressing = (a: WeatherAlert) => slabLevel(a) !== null || isOrder(a.event);
 
-/** Whether the weather service has just said that no warning is out for the place. Not known yet counts as one. */
+/** Whether the weather service has just said that no warning is out for the place. Not known yet counts as one, and so does a list with a part missing: what the page still knows from before would be gone. The page itself knows more: another country's list, and a tornado's right beside the place. */
 function nothingOut(client: QueryClient, since: number, counts: (a: WeatherAlert) => boolean): boolean {
   const { location: place } = useAppStore.getState();
   const own = client.getQueryState<AlertsResponse>(qk.localAlerts(place));
-  if (!own?.data || own.dataUpdatedAt < since - 60_000) return false;
+  if (page.warned === true || !own?.data || own.data.partial || own.dataUpdatedAt < since - 60_000) return false;
   return !inEffect(knownAlerts(client, place, own).here, trueNow()).some(counts);
 }
 
@@ -176,7 +176,7 @@ export function watchForNewer(client: QueryClient, own: string | undefined = OWN
     if (trying || began < next || began - last < (document.hidden || page.cannotWarn ? SOONER_MS : UNTOUCHED_MS)) return;
     trying = true;
     // The warnings are asked for once a minute at least.
-    await renew(() => last > began || performance.now() - began > 90_000, (since) => page.cannotWarn || nothingOut(client, since, pressing)).catch(() => {});
+    await renew(() => last > began || performance.now() - began > 90_000, (since) => page.cannotWarn || (!page.warned && nothingOut(client, since, pressing))).catch(() => {});
     trying = false;
     next = performance.now() + NEXT_MS[Math.min(tries++, NEXT_MS.length - 1)]! * (0.75 + Math.random() * 0.5);
   };

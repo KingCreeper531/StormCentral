@@ -7,7 +7,8 @@ import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { ArchivePicker } from "../radar/archive-picker";
-import { LayerControls } from "../radar/layers-tab";
+import { LayersSearch } from "../radar/layers-search";
+import { LayerControls, useLayersHere } from "../radar/layers-tab";
 import { PluginsManager } from "../settings/addons-panel";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
@@ -23,6 +24,7 @@ function LayersPage() {
   const t = useT();
   const studio = useStudioMaybe();
   const [tab, setTab] = useState<"layers" | "plugins">("layers");
+  const here = useLayersHere(true);
   // Someone who has lightning on the radar page would think it's broken here.
   const bare = useBroadcastStore((s) => !Object.entries(s.signs).some(([sign, on]) => on && sign !== "showTvs"));
   return (
@@ -38,7 +40,15 @@ function LayersPage() {
         ]}
       />
       {tab === "layers" && bare && <p className="note">{t("Lightning, storm cells, reports and radar sites are off on the picture, so it stays clear in a small video. Switch them on here if you want them.")}</p>}
-      {tab === "plugins" ? <PluginsManager /> : studio && <LayerControls data={studio.data} onAir />}
+      {tab === "plugins" ? (
+        <PluginsManager />
+      ) : (
+        studio && (
+          <LayersSearch here={here}>
+            <LayerControls data={studio.data} onAir />
+          </LayersSearch>
+        )
+      )}
     </div>
   );
 }

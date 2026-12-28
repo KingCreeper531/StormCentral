@@ -298,11 +298,11 @@ describe("the US map", () => {
   afterEach(() => void vi.useRealTimers());
 
   /** The map service with these rows, one per zone. It numbers them anew all the time, so only ids say which is which. */
-  async function usMap(rows: { id: string; event?: string; shapeless?: boolean }[], { empty = false, storms = [] as object[], more = false, past = [] as object[] } = {}) {
+  async function usMap(rows: { id: string; event?: string; shapeless?: boolean; wfo?: string }[], { empty = false, storms = [] as object[], more = false, past = [] as object[] } = {}) {
     vi.useFakeTimers({ now: NOW });
     vi.resetModules();
     const state = { rows, empty, urls: [] as string[], past, down: false };
-    const properties = (r: { id: string; event?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "" });
+    const properties = (r: { id: string; event?: string; wfo?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: r.wfo ?? "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "" });
     (await import("./upstream")).setUpstreamTransport(async (url) => {
       state.urls.push(url);
       const q = new URL(url).searchParams;
@@ -356,10 +356,10 @@ describe("the US map", () => {
   });
 
   it("knows the kind and the office of one whose outline is missing", async () => {
-    const { load } = await usMap([{ id: "urn:a" }, { id: "urn:b", event: "Gale Warning", shapeless: true }]);
+    const { load } = await usMap([{ id: "urn:a" }, { id: "urn:b", event: "Gale Warning", shapeless: true }, { id: "urn:c", event: "Gale Watch", shapeless: true, wfo: "  " }]);
     await load();
     const { missing, unseen } = await (await import("./hazards")).loadNws();
-    expect([missing, unseen]).toEqual([["urn:b"], [{ event: "Gale Warning", office: "OUN" }]]);
+    expect([missing, unseen]).toEqual([["urn:b", "urn:c"], [{ event: "Gale Warning", office: "OUN" }, { event: "Gale Watch", office: "" }]]);
   });
 
   it("takes an empty list for a failure, never for a country without alerts", async () => {

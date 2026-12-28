@@ -3,6 +3,8 @@
  * against the settings themselves, so a new one can't be left out (settings-search.test.ts).
  */
 
+import { fold, wordsOf } from "./fold";
+
 export type SettingsTab = "general" | "alerts" | "account" | "addons" | "app";
 /** Who sees a setting that isn't there for everyone. */
 export type SettingFor = "android" | "desktop" | "signed-in" | "signed-out";
@@ -111,8 +113,6 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
 /** On the page, but only while something else is on or chosen: people find them under the setting they belong to. */
 export const SHOWN_WITH_OTHERS = ["Height", "Line width", "Road color", "Guide button", "Install updates automatically", "Blocked accounts", "Featured", "Show on maps", "Map style"];
 
-export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const wordsOf = (s: string) => fold(s).split(/[^\p{L}\p{N}/]+/u).filter(Boolean);
 
 /** The settings that fit every word typed, best first: in their name, then in their heading, then in other words for them. */
 export function findSettings(query: string, t: (key: string) => string, here: ReadonlySet<SettingFor>): SettingEntry[] {

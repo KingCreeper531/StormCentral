@@ -178,6 +178,12 @@ export const RADAR: Record<string, string> = {
   "{n} on": "{n} activas",
   "Projected storm tracks": "Trayectorias proyectadas de tormentas",
   "Lightning (last 15 min)": "Rayos (últimos 15 min)",
+  "Search layers": "Buscar capas",
+  "1 layer or setting found": "1 capa u opción encontrada",
+  "{n} layers and settings found": "{n} capas y opciones encontradas",
+  "No layer matches “{term}”.": "Ninguna capa coincide con “{term}”.",
+  "Units, alerts and the app's look are in Settings.": "Las unidades, las alertas y la apariencia de la app están en Configuración.",
+  "Open Settings": "Abrir Configuración",
   "Radar storm cells": "Celdas de tormenta del radar",
   "A pink triangle where the radar finds a tight, fast rotation in a storm. Most of these happen without a tornado.":
     "Un triángulo rosa donde el radar encuentra una rotación estrecha y rápida en una tormenta. La mayoría de estas detecciones ocurren sin tornado.",

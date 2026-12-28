@@ -32,7 +32,8 @@ describe("the fields only a drive needs", () => {
     const say = (fields: object[]) => writeFileSync(path.join(run, "run.json"), JSON.stringify({ began: 0, loaded: 0, fields }));
     const ids = async (drives: boolean) => {
       const open = await Run.open(run, drives);
-      const got = [...(await open.at(39.74, -104.99))!].map(([id, steps]) => [id, steps.get(1)]);
+      // In the order the files were read, which is any.
+      const got = [...(await open.at(39.74, -104.99))!].map(([id, steps]) => [id, steps.get(1)] as const).sort(([a], [b]) => b.localeCompare(a));
       await open.close();
       return got;
     };
