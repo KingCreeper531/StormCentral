@@ -36,8 +36,8 @@ function start(kv: Map<string, string>, features: (url: string) => object[] | un
 
 describe("the Android background runner", () => {
   it("ends by clearing the error its engine makes up while reading it", () => {
-    // Only the plugin's own engine does that, which doesn't run here: without this, no check ran on a phone.
-    expect(readFileSync("scripts/build-native.mjs", "utf8")).toMatch(/"--outfile=out\/runners\/background\.js"\]\);\n(?:\s*\/\/.*\n)+\s*appendFileSync\(.*"background\.js"\), "try\{throw 0\}catch\(e\)\{\}\\n"\);/);
+    // Only the plugin's own engine does that: scripts/runner-engine/check.sh runs it, on GitHub.
+    expect(readFileSync("scripts/build-runner.mjs", "utf8")).toContain("appendFileSync(file, CLEARS);");
   });
 
   it.each([...stories.real, ...stories.made] as unknown as Story[])("starts and checks warnings: $name", async ({ messages, checks, called = {}, level = "warnings", noted }) => {
