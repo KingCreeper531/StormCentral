@@ -1,0 +1,79 @@
+# The live proof: the rules, fixed before the first scan
+
+Written 2026-12-28, 23:45 UTC, by the keeper. **Nothing is running yet.** There is a server for it now, and the parent session passed on the owner's yes to a quiet run there. The rules may still be changed until a version is registered (part 2), each change with its date at the end of this page. After that nothing is changed.
+
+## In plain words
+Two frozen tornado models judge real storms as they happen, every 2 minutes, from February to the end of June 2027. They show nothing to anybody. Each answer is written down at once, in a way that can't be changed later without it showing. In October 2027, when NOAA's records are complete, the answers are laid beside the tornadoes once.
+
+**What it can show, and what it can't.** The same models have passed on 170 secret days, and the same spring is counted from NOAA's archives anyway (`UNSEEN.md`). New is only this: **that the marks were really there in time,** with real delays, real failures and a real server, before anybody could know what came. It doesn't show that people are helped by them, nor which of the two is better; that is the archives' count.
+
+## 1. Which versions
+Both, as they are frozen, each judged by itself:
+
+| Version | frozen.json, SHA-256 | Levels, strong and weaker |
+|---|---|---|
+| 1 | 8557051497ab7ed2eb243f4b9f3fa6863e551d6444d0614406bf54b72d5fd472 | 0.25, 0.189 |
+| 2 | ce794689260de01c43a58e500f8b455e61d37de448c0c73b3558dd8c58c18bc1 | 0.279, 0.214 |
+
+No third one joins. Both are reported, whatever comes out, each always together with its result from the archives.
+
+## 2. When it begins and ends
+- **First day: February 1, 2027** (12 UTC) for both. **Last day: June 30, 2027** (it ends on July 1, 12 UTC). That is 150 days.
+- **To begin, a version needs:** its replays of three open days on that server, one of them very stormy, with at least 99 of 100 chances equal to the frozen program's; seven days of trial on real weather in which only times, sizes and errors are kept, no storm, chance or mark; and its registration in public (`live/registration.json`: the checksums of the model and of the running program, first day, last day) at least 24 hours before its first day.
+- **If a version isn't ready by then,** its first day is the first 12 UTC at least 24 hours after its registration, at the latest March 1, and its last day is its 150th. Not ready by March 1: it isn't in this proof, and that is said.
+- **Nobody moves the last day,** whatever the weather or the marks do. The program goes on recording until the count. Later days are used only if NOAA's final record has fewer than 300 tornadoes in the 150 days: then days are added in order until there are 300.
+- If NOAA replaces a source on the way, `UNSEEN.md`, "If NOAA changes its files on the way", holds here too.
+
+## 3. What is written down
+One file for each calculation and version, also when there is no storm and when a source is missing, as in `LIVE.md`, part 2: chained, numbered, with every storm from a first chance of 0.004 on, the files used and the clock's error.
+- **An outside clock.** Every 10 minutes, always at the same rhythm, the newest checksum of both chains goes to a public time-stamping service (RFC 3161), to two different ones in turn. The signed answers are kept beside the files. The rhythm never follows the weather or a mark, so the stamps tell nothing.
+- **Once a week the daily checksums go public** (`live/heads.csv`: day, version, number of files, last checksum). The number of files only shows how long it was running.
+- **Once a day a packed copy** goes to a second machine, unopened.
+- This takes the place of the locked bucket in `LIVE.md`, part 3. It needs no new account. What it can't exclude is a change within the ten minutes before the next stamp; part 4 shows how much could hang on that.
+
+## 4. What counts
+- **The judge is the one of the exam and the block:** the same `judge.py`, the same 30 minutes, the strong level for the limits.
+- **A mark begins when its file is written,** by the server's clock. That needs the clock to be less than 2 seconds off and a stamp within 15 minutes after it. Otherwise it begins at the next stamp that covers it. Beside the result the same count is shown with every mark beginning at its stamp.
+- **Right:** a tornado of NOAA's Storm Events within 10 km of the moved mark, from 5 minutes before to 30 minutes after it begins. All tornadoes in the 48 states on the counted days count, seen by the program or not.
+- ProbTor, TVS and the warnings come from the public archives as always.
+- Nothing is calculated again, filled in or left out later.
+
+## 5. When the server or a source is down
+- **A missed hour counts against us.** There are no marks in it, and every tornado in it is missed. ProbTor, TVS and the warnings go on counting.
+- That holds for every reason: a crash, a power cut, an update, a source that is down, our own mistake.
+- **If one source is missing,** the program does what the frozen one does without it and writes that down.
+- **After a restart** the program reads back what it needs. What it writes from then on counts, even if it isn't quite warm yet.
+- **Planned work on the server** is done on Tuesdays between 13 and 16 UTC, or at any time if it is urgent for safety. It is never moved because of the weather, in neither direction.
+- Beside the result stands a second count of only the hours in which it was running, with the share of time it ran. **It decides nothing.**
+
+## 6. What makes a version pass
+All of this, for each version by itself, strong level:
+1. **The four limits of `RULES.md`, with the live marks:** at least 25 of 100 right with the low end at 18 or more; at least 20 of 100 tornadoes and 40 of 100 of EF2 and stronger found; more right marks than ProbTor (both ways) and TVS at the same number of marks, whole range above zero; at least a tenth of its right marks before a warning or without one.
+2. **At least 90 of 100 as many right marks as the frozen program has on the same days from the archives,** outages included. This is the point the live run is for.
+3. **The book is whole:** no break in the chain, the public checksums fit, and at least 95 of 100 calculations are covered by a stamp within 15 minutes.
+
+**The first point is expected to be met, and proves little by itself:** February to June has many tornadoes, and in stormy times version 1 meets the four limits in about 99 of 100 made-up blocks (`LEDGER.md`). A miss there would be a surprise and is told as one.
+
+| | From the archives: limits met | missed |
+|---|---|---|
+| **Live: passed** | "It held on a whole spring, and the marks were there in time." | Both are told; no claim |
+| **Live: missed** | "It held from the archives, but not live", with the reason. It isn't shown to anybody as proven | "It didn't hold" |
+
+**Counted once,** by the keeper, when Storm Events is complete for the last day, about October 2027. No provisional count.
+
+## 7. If something breaks on the way
+- **The models, the levels and the formulas never change.** A version that is changed there is another one and not in this proof.
+- **The program around them may be repaired** if it crashes, hangs or reads a source wrongly. Before it goes on, a replay of an open day has to give the same chances as before, and its new checksum and the reason go public. What was written before stays as it is. The reason is never how the marks look, and nobody looks at them to find it.
+- Whoever repairs gets the error's text without place, storm, time of the storm, or number of marks.
+
+## 8. Nobody looks
+- Until the count nobody opens the marks: not the owner, not the parent session, not who builds, joins or decides, not who keeps the server, not the keeper. There is no page, no message, and no log line that tells of a mark or a storm.
+- **It can't be locked against the one who owns the server,** so this rests on their word. The checksums show whether something was changed, not whether somebody looked. If it happens, the day is written into the ledger and the result says so. The frozen versions can't be bent by it, but "nobody had looked" would no longer be true.
+- Allowed at any time: whether it runs, since when, whether a source is missing, how far the clock is off, and whether disk and memory are enough.
+- Nothing goes into the app from this run, and it isn't used for warnings, notifications or 3D tracking.
+
+## 9. Afterwards
+Every file, stamp, mark and tornado is published with the result, right or wrong, so that anybody can count again.
+
+---
+*Changes:* none yet.

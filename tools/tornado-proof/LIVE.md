@@ -1,5 +1,7 @@
 # A hidden live run that counts as a proof
 
+**The rules of the run that is planned for February 1 to June 30, 2027 stand in [`LIVE-PROOF.md`](LIVE-PROOF.md)** (2026-12-28), what its server needs in [`LIVE-RUNNER.md`](LIVE-RUNNER.md). Where they differ from this page, they count: outside stamps every 10 minutes in place of the locked bucket (part 3), a rule for repairs (part 6), and the live run is a proof beside the count from the archives, not in its place (part 8).
+
 What a run on a server has to write down from January 2027 on, so that spring 2027 is a proof nobody can fool, us included. Nothing here is switched on yet; that needs the owner's yes. It adds to RULES.md: same marks, same truth, same limits.
 
 ## In plain words, to decide by (2026-12-25)

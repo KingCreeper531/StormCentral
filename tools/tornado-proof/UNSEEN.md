@@ -49,4 +49,6 @@ Written 2026-12-28 10:28 UTC, before the first run on any of these days. Path 2 
 - With fewer than 300 tornadoes in its days a version isn't judged on "20 of 100 found" and "40 of 100 of EF2 and stronger"; that is said, and more days are added at the end, all of them, until there are 300.
 
 ## What a live run would add
+*Planned since 2026-12-28 for both versions, February 1 to June 30, 2027: `LIVE-PROOF.md`. The count described on this page stays as it is; the two are always told together.*
+
 That the files truly came as early as their upload times say, that the program copes with a real storm day, and that nobody has to take our word for the time. The marks themselves are the same. So it is worth its 6 to 8 a month only as a proof for others (LIVE.md); **the days are ours without it.**
