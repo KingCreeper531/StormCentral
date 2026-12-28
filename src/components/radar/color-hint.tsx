@@ -18,7 +18,7 @@ const wasClosed = () => {
   }
 };
 
-/** The way to the color-blind safe colors, along the foot of the map, where the notes make room for each other (at the top it lay over the tools): light, moderate and heavy rain look alike to many. Gone for good once used or closed, and not there while a warning holds for the place. */
+/** The way to the color-blind safe colors, along the foot of the map, where the notes make room for each other (at the top it lay over the tools), and in the Key on a phone: light, moderate and heavy rain look alike to many. Gone for good once used or closed, and not there while a warning holds for the place. */
 export function ColorLine({ data: d }: { data: RadarData }) {
   const t = useT();
   const setRadar = useAppStore((s) => s.setRadar);

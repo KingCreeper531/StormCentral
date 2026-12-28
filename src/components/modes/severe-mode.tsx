@@ -435,7 +435,8 @@ export function SevereMode() {
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {!sheetOver && !(large && barCovered) && <ColorHint data={data} />}
+                {/* A phone has it in the Key: here it lay on the little map there is. */}
+                {desktop && <ColorHint data={data} />}
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (
@@ -457,6 +458,7 @@ export function SevereMode() {
                 phone={!desktop || short}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
+                ask={!desktop && <ColorHint data={data} />}
                 extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={desktop && !short ? { top: legendH + 24 } : undefined}

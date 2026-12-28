@@ -248,7 +248,7 @@ function Credits({ map }: { map: MlMap | null }) {
 }
 
 /** The scale's numbers and unit, how fresh the radar is, what the marks mean, and the map's credits. */
-export function KeyPanel({ data, map, onClose, phone = false, calm = false, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The map shows only what a red warning leaves on it. */ calm?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
+export function KeyPanel({ data, map, onClose, phone = false, calm = false, ask, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The map shows only what a red warning leaves on it. */ calm?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; /** Whether its colors are hard to tell apart, under them. */ ask?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   const t = useT();
   const { loop } = useLoop();
   const { product, now } = data;
@@ -293,6 +293,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
               </div>
             </>
           )}
+          <div className="mt-2 empty:hidden">{ask}</div>
           <p className="mt-2 text-ink">{caption}</p>
           <p className="mt-0.5 tabular">
             {data.archived || age == null || loop.foreign ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
