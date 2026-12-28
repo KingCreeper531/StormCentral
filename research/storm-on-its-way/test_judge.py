@@ -20,7 +20,7 @@ def entry(n, **k):
 
 
 def test_flash_near_a_place_and_time():
-    f = np.array([[42.1, -71.0, 5.0], [42.0, -70.75, 40.0]])  # 11 km and 21 km off
+    f = np.array([[42.0, -70.75, 40.0], [42.1, -71.0, 5.0]])  # 21 km and 11 km off, sorted by latitude
     assert J.flash(f, 42, -71, 0, 10, 16.1) and not J.flash(f, 42, -71, 6, 60, 16.1) and J.flash(f, 42, -71, 6, 60, 32.2)
 
 

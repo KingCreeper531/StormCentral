@@ -31,8 +31,9 @@ def far(a, b, c, d):
 
 
 def flash(f, la, lo, a, b, km):
-    """Whether one of the flashes (lat, lon, minute) lies within km of a place between minutes a and b"""
-    q = f[(f[:, 2] >= a) & (f[:, 2] <= b) & (np.abs(f[:, 0] - la) < km / 100)]
+    """Whether one of the flashes (lat, lon, minute; sorted by lat) lies within km of a place between minutes a and b"""
+    q = f[np.searchsorted(f[:, 0], la - km / 100):np.searchsorted(f[:, 0], la + km / 100)]
+    q = q[(q[:, 2] >= a) & (q[:, 2] <= b)]
     return bool(len(q) and (far(la, lo, q[:, 0], q[:, 1]) <= km).any())
 
 
@@ -41,30 +42,41 @@ def never(e):
     return ((e.tvs > 0) | (e.meso.fillna(0) >= 5) | (e.hail.fillna(0) >= 0.5) | (e.posh.fillna(0) >= 30)).any()
 
 
+def block(a):
+    """One block's cases with lightning and reports, and the entries of their storms."""
+    b, P, F = a
+    rows, ent = [], []
+    t0, g = pd.Timestamp(b["t"]), f"{F}/glm/{pd.Timestamp(b['t']):%Y%m%d%H%M}.npz"
+    z = np.load(g) if os.path.exists(g) else None
+    whole = {w: z is not None and len(z["west" if w else "east"]) >= 44 for w in (False, True)}  # 230 minutes in steps of five are 46
+    f = z["f"] if z is not None else np.zeros((0, 3))
+    f = f[np.argsort(f[:, 0])]
+    lsr = json.load(open(f"{F}/lsr/{b['day']}.json"))["features"]
+    L = [(x["geometry"]["coordinates"][1], x["geometry"]["coordinates"][0], (pd.Timestamp(x["properties"]["valid"]).tz_localize(None) - t0).total_seconds() / 60) for x in lsr if str(x["properties"].get("typetext", "")).upper().startswith(KINDS) and not str(x["properties"].get("typetext", "")).upper().startswith("NON")]
+    L = np.array(L).reshape(-1, 3)
+    for kind in ("told", "lines"):
+        for c in b[kind]:
+            la, lo = P[c["i"]]
+            m = (pd.Timestamp(c["now"], unit="ms") - t0).total_seconds() / 60
+            end = m + max(s["eta"] for s in c["storms"]) + 30
+            n = len(rows)
+            e = [x for s in c["storms"] for x in s["entries"]]
+            q = L[(L[:, 2] >= m - 15) & (L[:, 2] <= end)]
+            rows.append(dict(kind=kind, day=b["day"], block=b["t"], named=b["named"], place=c["i"], lat=la, lon=lo, m=m, end=end, t=t0 + pd.Timedelta(minutes=m), eta=c["storms"][0]["eta"], again=c.get("again", False), storms=len(c["storms"]),
+                             whole=whole[lo < -106], lit=flash(f, la, lo, m - 15, end, MILE10), before=flash(f, la, lo, m - 15, m, MILE10),
+                             storm10=any(flash(f, x[0], x[1], m - 15, m, MILE10) for x in e), storm20=any(flash(f, x[0], x[1], m - 15, m, MILE20) for x in e), report=bool(len(q) and (far(la, lo, q[:, 0], q[:, 1]) <= MILE10).any())))
+            ent += [(n, *x) for x in e]
+    return rows, ent
+
+
 def cases(W, F, G, half):
     """One row for each notification and each line on the page; and the entries of its storms."""
-    P, wmem = np.array(W["places"]), over.warnings(G, (2021, 2022) if half == "learn" else (2026,))
-    rows, ent = [], []
-    for b in W["blocks"]:
-        t0, g = pd.Timestamp(b["t"]), f"{F}/glm/{pd.Timestamp(b['t']):%Y%m%d%H%M}.npz"
-        z = np.load(g) if os.path.exists(g) else None
-        whole = {w: z is not None and len(z["west" if w else "east"]) >= 44 for w in (False, True)}  # 230 minutes in steps of five are 46
-        f = z["f"] if z is not None else np.zeros((0, 3))
-        lsr = json.load(open(f"{F}/lsr/{b['day']}.json"))["features"]
-        L = [(x["geometry"]["coordinates"][1], x["geometry"]["coordinates"][0], (pd.Timestamp(x["properties"]["valid"]).tz_localize(None) - t0).total_seconds() / 60) for x in lsr if str(x["properties"].get("typetext", "")).upper().startswith(KINDS) and not str(x["properties"].get("typetext", "")).upper().startswith("NON")]
-        L = np.array(L).reshape(-1, 3)
-        for kind in ("told", "lines"):
-            for c in b[kind]:
-                la, lo = P[c["i"]]
-                m = (pd.Timestamp(c["now"], unit="ms") - t0).total_seconds() / 60
-                end = m + max(s["eta"] for s in c["storms"]) + 30
-                n = len(rows)
-                e = [x for s in c["storms"] for x in s["entries"]]
-                q = L[(L[:, 2] >= m - 15) & (L[:, 2] <= end)]
-                rows.append(dict(kind=kind, day=b["day"], block=b["t"], named=b["named"], place=c["i"], lat=la, lon=lo, m=m, end=end, t=t0 + pd.Timedelta(minutes=m), eta=c["storms"][0]["eta"], again=c.get("again", False), storms=len(c["storms"]),
-                                 whole=whole[lo < -106], lit=flash(f, la, lo, m - 15, end, MILE10), before=flash(f, la, lo, m - 15, m, MILE10),
-                                 storm10=any(flash(f, x[0], x[1], m - 15, m, MILE10) for x in e), storm20=any(flash(f, x[0], x[1], m - 15, m, MILE20) for x in e), report=bool(len(q) and (far(la, lo, q[:, 0], q[:, 1]) <= MILE10).any())))
-                ent += [(n, *x) for x in e]
+    from multiprocessing import Pool
+    P, wmem, rows, ent = np.array(W["places"]), over.warnings(G, (2021, 2022) if half == "learn" else (2026,)), [], []
+    with Pool(4) as p:
+        for r, x in p.imap(block, [(b, P, F) for b in W["blocks"]], chunksize=1):
+            ent += [(n + len(rows), *v) for n, *v in x]
+            rows += r
     c, e = pd.DataFrame(rows), pd.DataFrame(ent, columns=["n", *E]).astype(float).astype(dict(n=int))
     c["temp"] = c["zero"] = np.nan
     for h, ix in c.groupby(c.t.dt.round("h")).groups.items():
@@ -261,6 +273,7 @@ def fake(c, F):
     for k, ix in c.groupby("block").groups.items():
         p = f"{F}/glm/{pd.Timestamp(nxt[k]):%Y%m%d%H%M}.npz"
         f = np.load(p)["f"] if os.path.exists(p) else np.zeros((0, 3))
+        f = f[np.argsort(f[:, 0])]
         out[ix] = [flash(f, r.lat, r.lon, r.m - 15, r.end, MILE10) for r in c.loc[ix].itertuples()]
     return out
 
