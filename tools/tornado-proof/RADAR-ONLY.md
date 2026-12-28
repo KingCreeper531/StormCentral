@@ -41,6 +41,17 @@ Measured as in the branch named, nothing tuned again.
 
 **An idea may still fall out only because it can't be calculated,** said by path 1 with the reason **before the first number meets a tornado.** If 26 and 27 cost more than a third of all reading time, they go out too; the 40 days of the trial tell. Afterwards none comes in or goes out.
 
+## Settled with path 1 before anything was counted (2026-12-28 10:49 UTC)
+Each point holds for all years, those that teach included, and for both lists.
+1. **Velocity is unfolded by the app's own way for one tilt** (`unfoldSweep`, tornado-scans/UNFOLD.md). NOAA's unfolded files aren't public before March 31, 2020. About a quarter of the rotations of 25 m/s and more come out more than a fifth different from NOAA's, mostly weaker.
+2. **The melting level** (numbers 6 and 7) is the height at which the hourly model's temperature crosses 0 °C, going down from 500 mb: on a straight line between the levels 500, 700, 850 and 1,000 mb, from `TMP` and `HGT`. Those fields are in the files of 2015 as of today; the model's own melting level only since September 2016. Before it is used, path 1 tells how far it lies from the model's own on the teaching days. If that is more than 300 m in the middle, numbers 6 and 7 are left missing where the model's own is missing.
+3. **Rows:** one every even minute for each listed storm, as there is no ProbSevere file to go by.
+4. **Network A** gets the first chance of "without" translated to the scale it learned with: the chance that has the same rank among version 1's first chances on the teaching days. One table, made there without any outcome, as in tornado-ahead's gate. Network W needs nothing.
+5. **Numbers 26 and 27** use the first low scan of each volume only.
+6. **Without a second tilt near 0.9 degrees** a scan gives no rotation, as in version 1. That is so for both lists.
+7. **Locks:** path 1's reader refuses the held days, and any tornado record outside `teach`. Older scripts of path 1 had loaded the whole Storm Events file of 2020 for the days after October 14; the earlier rows were dropped by date, unseen.
+8. **"Without" knows nothing of the air.** So a win here can come from things that version 3 already has from ProbSevere, MRMS or TorNet. None of the 31 ideas is a plain value of the air. If one is ever judged on old days, both lists get the plain values first.
+
 ## Days (`radar-only-days/`, drawn by `radar_only_days.py`, seed 20261228)
 | | Days | Tornadoes | For |
 |---|---|---|---|
