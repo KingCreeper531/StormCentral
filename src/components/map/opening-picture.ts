@@ -8,7 +8,7 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import { scaleOf } from "@/lib/radar/picture-colors";
 import type { DressedStyle } from "@/lib/map/dress";
 import { FlatCamera } from "@/lib/map/flat-camera";
-import { landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, TILE_FADE_MS as FADE_MS, SETTLE_MS, type FlatView, type Tile } from "@/lib/map/opening-picture";
+import { isNextScan, landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, TILE_FADE_MS as FADE_MS, SETTLE_MS, type FlatView, type Tile } from "@/lib/map/opening-picture";
 import { paintLayer, type Shape } from "@/lib/map/paint2d";
 import type { BaseLayer } from "@/lib/map/style";
 import type { MarkColors } from "@/lib/map-mark-colors";
@@ -206,7 +206,10 @@ export class OpeningPicture {
     this.load();
   }
 
-  /** The scan the time bar names. Another one (somebody moved on, or a new one came out) takes the last one's place: that goes at once. */
+  /**
+   * The scan the time bar names. When somebody moves on to another one, the last goes at once. When a new one came out, the
+   * last stays until that is in (`onWait` says so): a warning over a map without rain would read as dry weather.
+   */
   setScan(frame: RadarFrame | null, look: { opacity: number; crisp: boolean; /** Too old for the colors of now (radar-layer). */ gray?: boolean; /** The map's own name for it, and whether that is in the colour-blind safe colours (hooks/use-safe-loop). */ on: { id: string; safe: boolean } | null }) {
     if (this.gone.has("scan")) return;
     if (this.frame && (frame?.id !== this.frame.id || look.on?.id !== this.asMap?.id)) {
@@ -215,9 +218,11 @@ export class OpeningPicture {
       this.since.clear();
       this.on.clear();
       this.changed = null;
-      this.shown.delete("scan");
-      this.canvas.scan.style.opacity = "0";
-      this.begin("scan", this.view());
+      if (!frame || !isNextScan(this.frame, frame)) {
+        this.shown.delete("scan");
+        this.canvas.scan.style.opacity = "0";
+        this.begin("scan", this.view());
+      }
       this.so.scan = null;
     }
     this.frame = frame;
@@ -226,6 +231,7 @@ export class OpeningPicture {
     this.opacity = look.opacity;
     this.canvas.scan.style.filter = look.gray ? "grayscale(1)" : "";
     this.load();
+    this.wait();
   }
   private opacity = 1;
   private asMap: { id: string; safe: boolean } | null = null;
@@ -609,7 +615,9 @@ export class OpeningPicture {
       if (so.warnings == null && this.areas && (!this.outlined || drawn(WARNINGS_SRC)) && this.hasTriangles()) so.warnings = now;
     }
     this.wait();
-    const goes = (part: LayerOf) => partGoes(part, now, so.styled, so[part], painted);
+    // A warning's outline never goes by the clock while the map hasn't got it: on a weak line its worker may not come at all.
+    const held = !!this.areas?.length && !drawn(WARNINGS_SRC);
+    const goes = (part: LayerOf) => partGoes(part, now, part === "warnings" && held ? null : so.styled, so[part], painted);
     if (goes("land")) this.leave("land");
     if (goes("scan")) this.leave("scan");
     // What the scan waits for is a picture of the map: one that stands still paints none by itself.
