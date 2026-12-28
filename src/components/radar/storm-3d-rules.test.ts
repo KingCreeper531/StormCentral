@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { closeStorm3d, showStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { WARNINGS_SRC } from "../map/layers/warnings-style";
-import { endsBy, inPicture, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { endsBy, inPicture, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 const TULSA = { lat: 36.154, lon: -95.9928 };
@@ -62,3 +62,34 @@ it("closing gives the view from before, flat where the map is flat again", () =>
 });
 
 it("knows the warnings' source by its name", () => expect(WARNINGS).toBe(WARNINGS_SRC));
+
+describe("somebody who comes too near", () => {
+  const far = { eyeM: 80_000, reachM: 20_000, zoom: 9.5, whole: 9.5, seen: 1 };
+  it("sees only a colored sky from downtown or under it, and is told so", () => {
+    expect(tooNear(far, null)).toBeNull();
+    expect(tooNear({ ...far, eyeM: 42_000, zoom: 14.7, seen: 0.3 }, null)).toBe("close");
+    expect(tooNear({ ...far, eyeM: 5_000, zoom: 14.7, seen: 0 }, null)).toBe("under");
+  });
+  it("isn't told when the map is only moved aside, or a little closer with most of it in the picture", () => {
+    expect(tooNear({ ...far, seen: 0.2 }, null)).toBeNull();
+    expect(tooNear({ ...far, zoom: 10.6, seen: 0.8 }, null)).toBeNull();
+  });
+  it("gets it back a little further out than it went, so that it doesn't flicker", () => {
+    const edge = { ...far, zoom: 10.5, seen: 0.65 };
+    expect(tooNear(edge, null)).toBeNull();
+    expect(tooNear(edge, "close")).toBe("close");
+    expect(tooNear({ ...edge, seen: 0.8 }, "close")).toBeNull();
+  });
+  it("counts how much of it is on the map, and nothing with a part behind the eye", () => {
+    const map = { width: 400, height: 600 };
+    expect(shareSeen([{ x: 100, y: 100 }, { x: 300, y: 300 }], map)).toBe(1);
+    expect(shareSeen([{ x: 200, y: -300 }, { x: 600, y: 300 }], map)).toBe(0.25);
+    expect(shareSeen([{ x: 500, y: 0 }, { x: 700, y: 100 }], map)).toBe(0);
+    expect(shareSeen([{ x: 100, y: 100 }, null], map)).toBe(0);
+  });
+  it("has the flat radar back meanwhile: the storm no longer stands in for it", () => {
+    const shown = { state: { is: "shown" } as never, inView: true };
+    expect(standsAlone({ ...shown, near: null })).toBe(true);
+    expect(standsAlone({ ...shown, near: "close" })).toBe(false);
+  });
+});

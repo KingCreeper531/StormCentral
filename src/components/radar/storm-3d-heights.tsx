@@ -40,7 +40,7 @@ export function Heights({ map, layer, topM, reachM, dark }: { map: MlMap; layer:
       // Nearer to the storm's middle where its words would lie past the edge: a phone's map is narrow.
       let d = reachM + BESIDE_M;
       const at = (up: number) => layer.spot(-d * Math.cos(b), -d * Math.sin(b), up);
-      while (d > reachM * 0.4 && (at(0)?.x ?? 0) < WORDS_PX) d *= 0.95;
+      while (d > reachM * 0.4 && Math.min(at(0)?.x ?? 0, at(top)?.x ?? 0) < WORDS_PX) d *= 0.95;
       const [foot, head] = [at(0), at(top)];
       // From right above it's a point, and far off to the side nobody could read it.
       const on = !!foot && !!head && foot.y - head.y > 60 && foot.x > WORDS_PX - 20 && foot.x < w + 40 && foot.y > 0 && head.y < h;

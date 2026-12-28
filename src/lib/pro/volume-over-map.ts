@@ -47,7 +47,7 @@ export interface StormOverMap {
   cells: Uint8Array;
   /** One byte for each block of COARSE cells: whether there's anything in or right beside it. */
   coarse: Uint8Array;
-  /** Two bytes for each spot under the block: how dark the storm's shadow is there (0), and whether it stands over it (1). */
+  /** Four bytes for each spot under the block: how dark the storm's shadow is there (0), whether it stands over it (1), and how near that is (2). */
   floor: Uint8Array;
   /** The storm reaches so far from its middle along the ground, meters: nine tenths of its stronger rain. */
   reachM: number;
@@ -112,6 +112,8 @@ const LIT = { through: 0.42, facing: 0.42, up: 0.16 };
 /** The storm's surface is looked for over so many cells each way: over one alone every ripple of the beams would show. */
 const SURFACE = 2;
 const HEIGHTS = [1 / 6, 1 / 2, 5 / 6];
+/** So far around where it stands the ground is cleared for it, km. */
+const AROUND_KM = 6;
 /** Room over the highest echo. */
 const ROOM_KM = 1;
 
@@ -303,9 +305,27 @@ function shine(cells: Uint8Array, echo: Float32Array, [nx, ny, nz]: StormOverMap
   return above;
 }
 
+/** Softened over `r` cells each way: twice the mean of a row, then of a column. */
+function spread(f: Float32Array, nx: number, ny: number, r: number) {
+  const line = new Float32Array(Math.max(nx, ny));
+  for (let round = 0; round < 2; round++)
+    for (const [n, step, others, beside] of [[nx, 1, ny, nx], [ny, nx, nx, 1]] as const)
+      for (let o = 0; o < others; o++) {
+        const at = o * beside;
+        let sum = 0;
+        for (let i = 0; i < n; i++) line[i] = f[at + i * step]!;
+        for (let i = 0; i < Math.min(n, r); i++) sum += line[i]!;
+        for (let i = 0; i < n; i++) {
+          sum += (line[i + r] ?? 0) * +(i + r < n) - (i - r - 1 >= 0 ? line[i - r - 1]! : 0);
+          f[at + i * step] = sum / (2 * r + 1);
+        }
+      }
+}
+
 /** What the storm does to the ground: its shadow, where it stands, and how far that reaches from its middle. */
 function under(held: Float32Array, echo: Float32Array, light: Float32Array, [nx, ny, nz]: StormOverMap["size"], stepM: number): Pick<StormOverMap, "floor" | "reachM"> {
-  const floor = new Uint8Array(2 * nx * ny);
+  const floor = new Uint8Array(4 * nx * ny).fill(255);
+  const stands = new Float32Array(nx * ny);
   const strong = (c: number) => (held[c]! < 0.05 ? 0 : Math.max(0, Math.min(1, (echo[c]! / held[c]! - STANDS.from) / (STANDS.to - STANDS.from))) * Math.min(1, 1.5 * held[c]!));
   const low = Math.min(nz, Math.ceil((STANDS.belowKm * 1000) / stepM));
   let seen = false;
@@ -322,10 +342,13 @@ function under(held: Float32Array, echo: Float32Array, light: Float32Array, [nx,
       }
       // Out by the block's edge: past it nothing is known of a shadow, and it mustn't end in a line.
       const inside = Math.min(1, (1 - Math.max(Math.abs(2 * (i + 0.5) / nx - 1), Math.abs(2 * (j + 0.5) / ny - 1))) / 0.3);
-      floor[2 * c] = Math.round((255 * (1 - light[c]!) * inside) / (1 - LIGHT.least));
-      floor[2 * c + 1] = Math.round(255 * Math.min(1, most));
+      floor[4 * c] = Math.round((255 * (1 - light[c]!) * inside) / (1 - LIGHT.least));
+      floor[4 * c + 1] = Math.round(255 * Math.min(1, most));
+      stands[c] = Math.min(1, most) * inside;
       if (any > 0.5) far.push(Math.hypot(i + 0.5 - nx / 2, j + 0.5 - ny / 2));
     }
+  spread(stands, nx, ny, Math.round((AROUND_KM * 1000) / stepM));
+  for (let c = 0; c < stands.length; c++) floor[4 * c + 2] = Math.round(255 * Math.min(1, 2.5 * stands[c]!));
   far.sort((a, b) => a - b);
   return { floor, reachM: (far[Math.floor(far.length * 0.9)] ?? nx / 4) * stepM };
 }

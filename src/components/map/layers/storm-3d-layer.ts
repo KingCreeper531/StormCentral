@@ -23,6 +23,8 @@ const CLOSE_M = 15_000;
 
 export const UNDER_NAMES = "storm-3d-under-names";
 export const ON_GROUND = "storm-3d-ground";
+/** It goes and comes back this softly when somebody comes too near. */
+const FADE_MS = 300;
 
 /** Up to here the storm is a haze: names are read through it. */
 const HAZE_ALPHA = 0.08;
@@ -102,17 +104,20 @@ void main() {
 /** On the ground under it: its shadow, and a line around where it stands. */
 const GROUND = `#version 300 es
 precision highp float;
-in vec2 v_at; uniform sampler2D floor_at; uniform vec3 eye; uniform vec3 mid; uniform vec3 right; uniform vec3 up; uniform vec3 low; uniform vec3 high; uniform vec4 edge; uniform float shadow; out vec4 fragColor;
+in vec2 v_at; uniform sampler2D floor_at; uniform vec3 eye; uniform vec3 mid; uniform vec3 right; uniform vec3 up; uniform vec3 low; uniform vec3 high; uniform vec4 edge; uniform float shadow; uniform vec4 clear; out vec4 fragColor;
 void main() {
   vec3 way = normalize(mid + right * v_at.x + up * v_at.y);
   if (way.z > -0.0005) discard;
   vec2 at = (eye.xy - way.xy * eye.z / way.z - low.xy) / (high.xy - low.xy);
   if (at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) discard;
-  vec2 g = texture(floor_at, at).rg;
+  vec3 g = texture(floor_at, at).rgb;
   float wide = max(fwidth(g.g), 0.0005);
   float line = 1.0 - smoothstep(0.6, 1.8, abs(g.g - 0.35) / wide);
-  float a = shadow * g.r;
-  fragColor = vec4(edge.rgb * edge.a * line, a + edge.a * line * (1.0 - a));
+  // The ground's own color over the pale radar around it, then the shadow on that, then the line.
+  float bare = clear.a * g.b, a = shadow * g.r;
+  vec4 c = vec4(clear.rgb * bare, bare);
+  c = vec4(c.rgb * (1.0 - a), a + c.a * (1.0 - a));
+  fragColor = c * (1.0 - edge.a * line) + vec4(edge.rgb, 1.0) * edge.a * line;
 }`;
 
 /** The far ground fades into the air, up to the line where the sky begins, and the sky above it, in one: the map's own ends a little off that line. */
@@ -125,7 +130,7 @@ void main() {
   else { float a = 1.0 - smoothstep(0.05, 0.26, down); fragColor = vec4(air * a, a); }
 }`;
 
-const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "bare", "named", "line", "air", "veil", "floor_at", "edge", "shadow", "darkest"] as const;
+const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "bare", "named", "line", "air", "veil", "floor_at", "edge", "shadow", "darkest", "clear"] as const;
 interface Program {
   program: WebGLProgram;
   at: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
@@ -202,6 +207,10 @@ export class Storm3dLayer implements CustomLayerInterface {
   private leave = () => {};
   private filled = true;
   private shown = true;
+  /** Somebody is too near to see it: only its outline on the ground stays. So much of the rest is left, 1 to 0. */
+  private near = false;
+  private left = 1;
+  private since = 0;
   /** What the picture that's there was made for. */
   private made = "";
 
@@ -227,6 +236,22 @@ export class Storm3dLayer implements CustomLayerInterface {
   /** Put away while the flat radar stands in for it: two times in one picture would be told apart by nobody. */
   setShown(on: boolean) {
     this.shown = on;
+    this.map?.triggerRepaint();
+  }
+
+  setNear(on: boolean) {
+    if (on === this.near) return;
+    this.near = on;
+    this.since = performance.now();
+    this.map?.triggerRepaint();
+  }
+  private fade() {
+    const to = this.near ? 0 : 1;
+    if (this.left === to) return;
+    const now = performance.now();
+    const by = (now - this.since) / FADE_MS;
+    this.since = now;
+    this.left = this.near ? Math.max(0, this.left - by) : Math.min(1, this.left + by);
     this.map?.triggerRepaint();
   }
 
@@ -272,7 +297,7 @@ export class Storm3dLayer implements CustomLayerInterface {
     this.textures.push(this.flat(gl, 256, 1, gl.LINEAR, palette));
     this.floorTexture = this.flat(gl, 1, 1, gl.LINEAR);
     gl.bindTexture(gl.TEXTURE_2D, this.floorTexture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, size[0], size[1], 0, gl.RG, gl.UNSIGNED_BYTE, floor);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size[0], size[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, floor);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   }
 
@@ -300,6 +325,12 @@ export class Storm3dLayer implements CustomLayerInterface {
     const gl = context as WebGL2RenderingContext;
     const { map, march, storm } = this;
     if (!map || !march || !this.shown) return;
+    this.fade();
+    if (!this.left) {
+      // Its outline still has to lie right.
+      this.sight(this.matrix(input));
+      return;
+    }
     const { scale, step } = this.fine;
     const [wide, tall] = [Math.max(1, Math.round(gl.drawingBufferWidth * scale)), Math.max(1, Math.round(gl.drawingBufferHeight * scale))];
     const m = this.matrix(input);
@@ -378,6 +409,9 @@ export class Storm3dLayer implements CustomLayerInterface {
     return w > 0 ? { x: ((x / w + 1) / 2) * canvas.clientWidth, y: ((1 - y / w) / 2) * canvas.clientHeight } : null;
   }
 
+  /** From where it's looked at, meters east and south of its middle and up; null before the first picture. */
+  eye = (): Spot | null => this.seen?.eye ?? null;
+
   /** Goes on the ground, under streets and names: shadow and outline. */
   readonly onGround: CustomLayerInterface = {
     id: ON_GROUND,
@@ -399,7 +433,8 @@ export class Storm3dLayer implements CustomLayerInterface {
       aim(gl, floor.at, seen);
       // A light line on a dark map, and the other way round; a shadow shows on both, on the dark one over the pale radar.
       gl.uniform4f(floor.at.edge, ...((this.dark ? [0.86, 0.9, 0.96, 0.7] : [0.12, 0.16, 0.24, 0.65]) as [number, number, number, number]));
-      gl.uniform1f(floor.at.shadow, this.dark ? 0.5 : 0.3);
+      gl.uniform1f(floor.at.shadow, (this.dark ? 0.5 : 0.3) * this.left);
+      gl.uniform4f(floor.at.clear, ...((this.dark ? [0.02, 0.03, 0.05, 0.75] : [0.97, 0.97, 0.96, 0.75]).map((v, i) => (i === 3 ? v * this.left : v)) as [number, number, number, number]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.bindVertexArray(null);
@@ -448,7 +483,7 @@ export class Storm3dLayer implements CustomLayerInterface {
   /** Whether the storm is more than a haze anywhere in a box on the map (its pixels, from the upper left corner). For a map at rest: it asks the graphics chip. */
   hides(): ((box: readonly [left: number, top: number, right: number, bottom: number]) => boolean) | null {
     const { target, map, gl } = this;
-    if (!target || !map || !gl || !this.shown) return null;
+    if (!target || !map || !gl || !this.shown || this.near) return null;
     const { wide, tall } = target;
     const seen = new Uint8Array(4 * wide * tall);
     const before = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
@@ -467,7 +502,7 @@ export class Storm3dLayer implements CustomLayerInterface {
   render(context: WebGLRenderingContext | WebGL2RenderingContext) {
     const gl = context as WebGL2RenderingContext;
     const { lay, target, bare } = this;
-    if (!lay || !target || !this.shown) return;
+    if (!lay || !target || !this.shown || !this.left) return;
     gl.bindVertexArray(this.vao);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -482,7 +517,7 @@ export class Storm3dLayer implements CustomLayerInterface {
     gl.uniform1i(lay.at.bare, 2);
     gl.uniform1f(lay.at.named, bare ? 1 : 0);
     const near = Math.max(0, Math.min(1, ((this.map?.getZoom() ?? 0) - VEIL.from) / (VEIL.to - VEIL.from)));
-    gl.uniform1f(lay.at.veil, 1 - (1 - VEIL.left) * near);
+    gl.uniform1f(lay.at.veil, (1 - (1 - VEIL.left) * near) * this.left);
     gl.uniform2fv(lay.at.room, gl.getParameter(gl.DEPTH_RANGE) as Float32Array);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);

@@ -45,3 +45,28 @@ export const viewBack = <V extends { pitch: number; bearing: number }>(before: V
 
 /** The source of the warnings on the map (map/layers/warnings-style; a test holds the two together). Its file is in Radar's start, and sharing it with this one would make that bigger. */
 export const WARNINGS = "warnings";
+
+/** What's looked at from too near: so many zooms closer than all of it was in the picture, with less than this much of it on the map. A little less to come back, or it would flicker. */
+const NEAR = { zooms: 0.8, seen: 0.6, back: 0.15 };
+
+type Point = { x: number; y: number };
+/** How much of a box lies on the map, 0 to 1. Null corners are behind the eye: then nobody sees it as a whole. */
+export function shareSeen(corners: readonly (Point | null)[], { width, height }: { width: number; height: number }): number {
+  if (corners.some((p) => !p)) return 0;
+  const [xs, ys] = [corners.map((p) => p!.x), corners.map((p) => p!.y)];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const seen = Math.max(0, Math.min(x1, width) - Math.max(x0, 0)) * Math.max(0, Math.min(y1, height) - Math.max(y0, 0));
+  return seen / Math.max(1, (x1 - x0) * (y1 - y0));
+}
+
+/**
+ * Whether somebody is too near a storm to see it: in it or under it, or so far in that it's larger than the picture. From
+ * a city's streets one would see nothing but a colored sky. Just moved aside it isn't: `zoom` says how far in one is, and
+ * `whole` where all of it was in the picture.
+ */
+export function tooNear(o: { /** From its middle along the ground. */ eyeM: number; reachM: number; zoom: number; whole: number; seen: number }, was: "under" | "close" | null): "under" | "close" | null {
+  const slack = was ? NEAR.back : 0;
+  if (o.zoom < o.whole + NEAR.zooms - slack) return null;
+  if (o.eyeM < o.reachM * (1 + slack)) return "under";
+  return o.seen < NEAR.seen + slack ? "close" : null;
+}

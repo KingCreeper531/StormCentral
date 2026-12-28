@@ -123,20 +123,25 @@ describe("a storm over the map", () => {
     expect(walls(west).west).toBeGreaterThan(walls(west).east + 0.1);
     const dark = (s: StormScan) => {
       let [sum, at] = [0, 0];
-      for (let j = 0; j < s.size[1]; j++) for (let i = 0; i < s.size[0]; i++) ((v) => ((sum += v), (at += v * (i - 95.5))))(s.floor[2 * (j * s.size[0] + i)]!);
+      for (let j = 0; j < s.size[1]; j++) for (let i = 0; i < s.size[0]; i++) ((v) => ((sum += v), (at += v * (i - 95.5))))(s.floor[4 * (j * s.size[0] + i)]!);
       return at / sum;
     };
     expect(dark(east)).toBeLessThan(dark(west) - 4);
   });
   it("knows where it stands: where its stronger rain comes down, and how far that reaches", () => {
     const s = stormScan(tower([0.5, 1.5, 2.5, 3.5], 50), options)!;
-    const at = (i: number, j: number) => s.floor[2 * (j * s.size[0] + i) + 1]!;
+    const at = (i: number, j: number) => s.floor[4 * (j * s.size[0] + i) + 1]!;
     expect(at(96, 96)).toBeGreaterThan(200);
     expect(at(96 + 40, 96)).toBe(0);
+    // The ground is cleared a few kilometers around it, softly, and no further.
+    const clear = (i: number) => s.floor[4 * (96 * s.size[0] + i) + 2]!;
+    expect(clear(96)).toBeGreaterThan(clear(96 + 20));
+    expect(clear(96 + 20)).toBeGreaterThan(0);
+    expect(clear(96 + 60)).toBe(0);
     expect(s.reachM).toBeGreaterThan(1_000);
     expect(s.reachM).toBeLessThan(5_000);
     // Weak rain alone is no place where a storm stands.
-    expect(Math.max(...stormScan(tower([0.5, 1.5], 25), options)!.floor.filter((_, k) => k % 2))).toBe(0);
+    expect(Math.max(...stormScan(tower([0.5, 1.5], 25), options)!.floor.filter((_, k) => k % 4 === 1))).toBe(0);
   });
   it("knows of every cell with echo which block to look into", () => {
     const s = stormScan(tower([0.5, 10]), options)!;

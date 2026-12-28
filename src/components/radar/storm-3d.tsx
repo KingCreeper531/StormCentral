@@ -23,6 +23,7 @@ import { finishedInPieces, volumeName, type Level2Volume } from "@/lib/pro/nexra
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import type { Toward } from "@/lib/pro/nexrad/sector";
 import { DECODED_SCALES } from "@/lib/pro/scales";
+import { backCloses } from "@/lib/back-closes";
 import { slowConnection } from "@/lib/connection";
 import { mercator } from "@/lib/pro/volume-over-map";
 import type { Map as MlMap } from "maplibre-gl";
@@ -34,7 +35,7 @@ import { clockIn } from "@/lib/weather/view";
 import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
-import { endsBy, inPicture, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { endsBy, inPicture, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
@@ -128,6 +129,19 @@ const colorOf = (hex: unknown) => [1, 3, 5].map((i) => parseInt(String(hex).slic
 
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
+/** Back closes it. Beside the component: that goes and comes back with a map that's built anew, and the storm stays open. */
+let step: (() => void) | null = null;
+function closeByBack() {
+  if (step) return;
+  const done = (step = backCloses(closeStorm3d));
+  const off = useStorm3d.subscribe(({ cell }) => {
+    if (cell) return;
+    off();
+    step = null;
+    done();
+  });
+}
+
 const toNewest = (loop: RadarLoop) => loop.setIndex(Math.max(0, loop.liveCount - 1));
 
 export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data: RadarData; opening: OpeningModel | null }) {
@@ -163,6 +177,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     retry: 1,
   });
   const storm = scan.data;
+  useEffect(closeByBack, []);
   // Something came up that ends it (storm-3d-rules).
   const [opened] = useState(now);
   const leaves = useRef(false);
@@ -211,6 +226,8 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const in3d = useStorm3d((s) => s.map === map);
 
   const known = useRef<typeof UNKNOWN | null>(null);
+  /** The zoom at which all of it was in the picture. */
+  const whole = useRef(Infinity);
   useEffect(() => {
     known.current = storm ? { reachM: storm.reachM, topM: (storm.top.km - (groundNow.current ?? storm.groundKm)) * 1000 } : null;
     if (known.current) show.current?.(known.current, 900);
@@ -230,7 +247,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     const canvas = map.getCanvas();
     canvas.style.background = String(skyFor(dark)["horizon-color"]);
     // On a wide screen the card lies over the foot of the map: the land under the storm stays above it.
-    show.current = (size, ms) => {
+    const fit = (size: typeof UNKNOWN, ms: number) => {
       const { clientHeight: height, clientWidth: width } = map.getContainer();
       const phone = width < 700;
       // A phone's map is narrow: there the thin outside may reach past its edge, or all of it would be tiny.
@@ -243,8 +260,17 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       // Room for the scale's words on its left.
       const { perM, away } = standBack(spots, { width, height, padding: { ...padding, left: padding.left + 58 } }, PITCH);
       const middle = destination(cell, away >= 0 ? bearing : (bearing + 180) % 360, Math.abs(away) / 1000);
-      map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom: Math.log2(perM / (mercator(cell).perM * 512)), padding: { ...padding, left: padding.left + 58 }, duration: reduced ? 0 : ms });
+      const zoom = Math.log2(perM / (mercator(cell).perM * 512));
+      whole.current = zoom;
+      map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom, padding: { ...padding, left: padding.left + 58 }, duration: reduced ? 0 : ms });
     };
+    show.current = fit;
+    useStorm3d.setState({
+      moveBack: () => {
+        show.current = fit;
+        fit(known.current ?? UNKNOWN, 900);
+      },
+    });
     const moved = (e: { originalEvent?: unknown }) => {
       if (e.originalEvent) show.current = null;
     };
@@ -253,6 +279,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     return () => {
       map.off("movestart", moved);
       show.current = null;
+      useStorm3d.setState({ moveBack: undefined });
       canvas.style.background = "";
       if (!mapAlive(map)) return void (useStorm3d.getState().cell || useStorm3d.setState({ before: undefined }));
       map.setMaxPitch(Math.max(MAX_PITCH, highest));
@@ -315,6 +342,24 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   useEffect(() => layer.current?.setFilled(filled), [filled]);
   const inView = useStorm3d((s) => s.inView);
   useEffect(() => layer.current?.setShown(inView), [inView, storm, map, dark]);
+  const near = useStorm3d((s) => s.near);
+  useEffect(() => layer.current?.setNear(!!near), [near, storm, map, dark]);
+  useEffect(() => {
+    if (!map || !stands || !storm) return;
+    const look = () => {
+      const eye = stands.eye();
+      if (!eye || !mapAlive(map)) return;
+      const { reachM } = storm;
+      const topM = (storm.top.km - (groundNow.current ?? storm.groundKm)) * 1000;
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
+      const corners = [0, topM].flatMap((up) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([e, s]) => stands.spot(e! * reachM, s! * reachM, up)));
+      const was = useStorm3d.getState().near;
+      const near = tooNear({ eyeM: Math.hypot(eye[0], eye[1]), reachM, zoom: map.getZoom(), whole: whole.current, seen: shareSeen(corners, { width, height }) }, was);
+      if (near !== was) useStorm3d.setState({ near });
+    };
+    map.on("render", look);
+    return () => void map.off("render", look);
+  }, [map, stands, storm]);
   useEffect(() => {
     groundNow.current = groundKm;
     if (groundKm != null) layer.current?.setGround(groundKm * 1000);
@@ -362,7 +407,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   return (
     <>
       {alone && <StormTime timeZone={timeZone} />}
-      {map && stands && storm && inView && top && createPortal(<Heights map={map} layer={stands} topM={(storm.top.km - (groundKm ?? storm.groundKm)) * 1000} reachM={storm.reachM} dark={dark} />, top)}
+      {map && stands && storm && alone && top && createPortal(<Heights map={map} layer={stands} topM={(storm.top.km - (groundKm ?? storm.groundKm)) * 1000} reachM={storm.reachM} dark={dark} />, top)}
       {notes && !brief && createPortal(card, notes)}
       {top &&
         brief &&
@@ -383,7 +428,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
  */
 function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: PlaceZone; /** A phone's map is small. */ brief: boolean; place: LatLon & { name: string } }) {
   const t = useT();
-  const { cell, state: s, filled, inView } = useStorm3d();
+  const { cell, state: s, filled, inView, near, moveBack } = useStorm3d();
   // Folded up at first: the storm is what somebody came to see.
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLElement>(null);
@@ -403,7 +448,9 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
               ? t("Loading the full scan from {time}, {n} MB", { time, n: Math.max(1, Math.round(s.mb)) })
               : s.is === "empty"
                 ? t("The scan from {time} has no storm here anymore.", { time })
-                : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : "3D, {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
+                : near && inView
+                  ? t(near === "under" ? "You're under it: move back to see the whole storm." : "Too near to see it: move back to see the whole storm.")
+                  : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : "3D, {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
   return (
     <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-[min(0.75rem,12px)] py-[min(0.5rem,8px)] text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
       <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !shown && "flex-wrap")}>
@@ -418,7 +465,12 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
             {line}
           </p>
         )}
-        <span className="flex flex-wrap gap-2">
+        <span className="flex flex-wrap items-center gap-2">
+          {shown && near && inView && moveBack && (
+            <Button size="sm" variant="primary" onClick={moveBack}>
+              {t("Move back")}
+            </Button>
+          )}
           {s.is === "asking" && (
             <Button size="sm" variant="primary" onClick={() => load(s.time)}>
               {t("Load {n} MB", { n: Math.max(1, Math.round(s.mb)) })}
