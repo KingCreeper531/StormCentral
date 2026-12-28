@@ -4,6 +4,11 @@ import { alertName } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import type { WeatherAlert } from "@/lib/api/types";
 import { tagLabel } from "@/lib/alerts";
+import { endsAt } from "@/lib/alerting/told";
+import { ownLine } from "@/lib/own-advice";
+import { actionFor, inEnglish, slabLevel } from "@/lib/warning-advice";
+import { useNow } from "@/hooks/use-now";
+import { InSpanish } from "../daily/in-spanish";
 import { ibwDetails, TIER_COLOR, type IbwTier } from "@/lib/pro/ibw";
 
 const TIER_LABEL: Record<IbwTier, string> = { base: "Base", considerable: "Considerable", destructive: "Destructive", catastrophic: "Catastrophic" };
@@ -15,11 +20,14 @@ const zulu = (iso: string) => {
 
 /**
  * Hazard polygon inspector: the warning's Impact-Based Warning tags (damage
- * threat, detection, hail and wind) and its HAZARD / SOURCE / IMPACT text.
+ * threat, detection, hail and wind) and its HAZARD / SOURCE / IMPACT text,
+ * under what the page itself says to do; not for one that is over (a replay's).
  */
 export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose: () => void }) {
   const t = useT();
   const d = ibwDetails(alert);
+  const now = useNow();
+  const action = endsAt(alert) < now ? "" : slabLevel(alert) ? `${actionFor(alert, t)}.` : ownLine(alert, t);
   return (
     <div className="space-y-3 p-3 text-[12px]">
       <div className="flex items-start gap-2">
@@ -34,6 +42,13 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
           {t("Close")}
         </button>
       </div>
+      <InSpanish className="text-[0.8125rem]" />
+      {action && (
+        <div>
+          <p className="text-ink-2">{t("What to do")}</p>
+          <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{action}</p>
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         <span className="rounded-sm px-1.5 py-0.5 font-semibold text-black" style={{ background: TIER_COLOR[d.tier] }}>
           {t("Damage threat: {tier}", { tier: t(TIER_LABEL[d.tier]) })}
@@ -70,6 +85,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
           {t("Motion")}: {String(Math.round((alert.motion.headingDeg + 180) % 360)).padStart(3, "0")}° / {Math.round(alert.motion.speedKt)}&nbsp;kt
         </p>
       )}
+      {inEnglish(alert, t) && (d.hazard || d.source || d.impact) && <p className="text-ink-2">{t("In English:")}</p>}
       {[
         ["HAZARD", d.hazard],
         ["SOURCE", d.source],
