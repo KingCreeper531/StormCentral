@@ -56,6 +56,12 @@ function bring({ name, load, needed }: Late, saved: string | null) {
   if (saved && needed(saved) && !here.has(name)) void untilThere(load)();
 }
 
+/** Whether its code is needed and not here yet. */
+export const isComing = ({ name, needed }: Late): boolean => {
+  const saved = here.has(name) ? null : savedIn(name);
+  return !!saved && needed(saved);
+};
+
 /** What the store gave to `arrived`, once its code is here. */
 export function useLate<T>(late: Late): T | undefined {
   const parts = useSyncExternalStore(listen, () => here.get(late.name) as T | undefined, () => undefined);

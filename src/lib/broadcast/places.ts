@@ -24,7 +24,7 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const unique = (list: string[]) => [...new Set(list)];
 
 /** "A, B and C" → each name; some offices write them in columns instead: "A...      B...". A name with "and" in it inside brackets stays whole. */
-const names = (list: string) =>
+export const placeNames = (list: string) =>
   list
     .split(!list.includes(",") && /\.{2,}|\S {3,}\S/.test(list) ? /\.{2,}|\n| {3,}/ : /\.{2,}/)
     .flatMap((part) => oneLine(part).split(/,\s*(?:and\s+)?|\s+and\s+/))
@@ -32,21 +32,21 @@ const names = (list: string) =>
     .filter((s) => s && s.length <= 40);
 
 /** Some offices list everything on the map: "Audra State Park", "Iraan Municipal Airport". */
-const NO_TOWN = / (?:Park|Airport|Airfield|Airpark|Campground|Campsite|Recreation Area|State Forest|National Forest|Forest Preserve|Wildlife Area|Refuge|Speedway|Raceway|Stadium|Fairgrounds|Marina|Rest Area|Boat Ramp|Boat Launch)$/i;
+export const NO_TOWN = / (?:Park|Airport|Airfield|Airpark|Campground|Campsite|Recreation Area|State Forest|National Forest|Forest Preserve|Wildlife Area|Refuge|Speedway|Raceway|Stadium|Fairgrounds|Marina|Rest Area|Boat Ramp|Boat Launch)$/i;
 
 /** "Mainly rural areas of East Central Franklin County." */
-const RURAL = /\brural areas?\b/i;
+export const RURAL = /\brural areas?\b/i;
 
 /** The towns in "* Locations impacted include...": up to the empty line, or the dot at the end of a line that isn't the one of "Port St." or one of three. */
 function townsIn(text: string): string[] {
   const m = /\b(?:locations|cities|communities|areas|places)[^.]{0,60}\binclude(?:s|d)?(?:\.\.\.|:)\s*\n?([\s\S]*?)(?:(?<!\.|\b(?:St|Ste|Mt|Ft|Pt))\.\s*(?:\n|$)|\n\s*\n|$)/i.exec(text);
-  const all = m ? unique(names(m[1]!)).filter((n) => !RURAL.test(n)) : [];
+  const all = m ? unique(placeNames(m[1]!)).filter((n) => !RURAL.test(n)) : [];
   const towns = all.filter((n) => !NO_TOWN.test(n));
   return towns.length ? towns : all;
 }
 
 /** "Southeastern", "West central", "Far northern": which part of a county, before its name. */
-const PART = /^(?:(?:the|far|extreme)\s+)*(?:(?:north|south|east|west)\s+central|central|(?:north|south)?(?:east|west)ern|northern|southern)\s+(?:and\s+)?/i;
+export const PART = /^(?:(?:the|far|extreme)\s+)*(?:(?:north|south|east|west)\s+central|central|(?:north|south)?(?:east|west)ern|northern|southern)\s+(?:and\s+)?/i;
 const countyName = (s: string) => {
   let out = s.trim();
   while (PART.test(out)) out = out.replace(PART, "");

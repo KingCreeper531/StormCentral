@@ -10,6 +10,7 @@ import { fallsIn } from "./hour-row";
 import { atHour } from "./say-time";
 import { hourSpan } from "./say-hours";
 import { convertTemp, UNIT_PRESETS } from "./units";
+import { fmtIn } from "./view";
 
 // As if the phone were in Norman, so times there carry no zone name.
 vi.stubEnv("TZ", "America/Chicago");
@@ -360,6 +361,21 @@ describe("quietHeading", () => {
       expect(at(9.9, [[9, 10, 75, 80, 1, 1], [14, 20, 75, 90, 2, 2]])).not.toMatch(/from 9 AM/);
       // 8% at 9, 10% at 10, 25% at 11: possible from 9 on.
       expect(at(8.5, [[9, 10, 95, 8], [10, 11, 95, 10], [11, 12, 95, 25], [14, 15, 61, 45], [18, 19, 61, 45], [20, 21, 61, 45]])).toMatch(/^Thunderstorms possible from 9 AM, \d\d% chance of rain today\./);
+    });
+    it("a danger past midnight has its day: at 6 AM \"heavy snow from 4 AM\" was read as over already", () => {
+      const at = (h: number, parts: Part[], t = en) => plain(quietHeading(forecast({ now: MIDNIGHT + h * HOUR, ...day(parts) }), say(h, { t })));
+      const next = (h: number, parts: Part[]) => plain(nextRain(forecast({ now: MIDNIGHT + h * HOUR, ...day(parts) }), say(h))?.title);
+      const long: Part[] = [[10, 28, 71, 90, 0.5, 0.5], [28, 40, 75, 95, 2.2, 2.2]];
+      expect(at(6.1, long)).toMatch(/^Heavy snow from 4 AM Friday, 9\d% chance of snow from about 10 AM\./);
+      expect(next(6.1, long)).toMatch(/^Heavy snow from 4 AM Friday, 9\d% chance of snow from about 10 AM$/);
+      expect(at(6.1, long, es)).toMatch(/^Nieve fuerte desde las 4 a\. ?m\. del viernes, 9\d% /);
+      // One rain can go on past the next noon.
+      expect(at(6.1, [[10, 38, 71, 90, 0.5, 0.5], [38, 44, 75, 95, 2.2, 2.2]])).toMatch(/^Heavy snow from 2 PM Friday, /);
+      expect(at(19.1, [[20, 38, 71, 90, 0.5, 0.5], [38, 44, 75, 95, 2.2, 2.2]])).toMatch(/^Heavy snow from 2 PM Friday, /);
+      // Today's own hours, midnight, and in the evening the night's: no day.
+      expect(at(6.1, [[10, 24, 71, 90, 0.5, 0.5], [24, 30, 75, 95, 2.2, 2.2]])).toMatch(/^Heavy snow from midnight, /);
+      expect(at(19.1, [[20, 25, 71, 90, 0.5, 0.5], [25, 30, 75, 95, 2.2, 2.2]])).toMatch(/^Heavy snow from 1 AM, /);
+      expect(at(1.1, [[2, 9, 71, 90, 0.5, 0.5], [9, 12, 75, 95, 2.2, 2.2]])).toMatch(/^Heavy snow from 9 AM, /);
     });
     it("the chart's heading has the ice's own hour, not that of the rain before it", () => {
       const now = MIDNIGHT + 6.8 * HOUR;
@@ -755,7 +771,9 @@ describe("a few hundred odd forecasts", () => {
       const all = moments(f, now);
       /** The moment a clock means. The night the clocks go back a reading comes twice: then the one that fits, if any. */
       const when = (text: string, fits: (x: number) => boolean = () => true) => {
-        const m = all.filter((x) => x >= now - HOUR && atHour(f.timezone, x, en) === text.replace(/\.$/, ""));
+        // "4 AM Tuesday": then it's that day's.
+        const [, clock, day] = /^(.*?)(?: (\w+day))?\.?$/.exec(text)!;
+        const m = all.filter((x) => x >= now - HOUR && atHour(f.timezone, x, en) === clock && (!day || fmtIn(f.timezone, { weekday: "long" }, en.locale).format(x) === day));
         expect(m.length, `${where}: no such time as "${text}"`).toBeGreaterThan(0);
         return m.find(fits) ?? m[0]!;
       };

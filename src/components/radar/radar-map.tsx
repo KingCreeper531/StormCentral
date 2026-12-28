@@ -124,6 +124,13 @@ function RotationsNow(props: Omit<React.ComponentProps<typeof TvsLayer>, "faint"
   return <Rotations {...props} faint={useLater()} />;
 }
 
+type NamesProps = React.ComponentProps<Awaited<ReturnType<typeof namesLayer>>>;
+/** `paths`: storms' paths are drawn, whose callouts name towns too; over an hour that's still to come they're put away. */
+function NamesNow({ paths, ...props }: Omit<NamesProps, "calledOut"> & { paths: boolean }) {
+  const later = useLater();
+  return <LayerPart load={namesLayer} props={{ ...props, calledOut: paths && !later }} />;
+}
+
 const nextHourMap = () => import("./next-hour-map").then((m) => m.NextHourMap);
 
 /** The chance for the next hour (Experiment): what it says and its edges on the map. All of its code comes with the switch. */
@@ -135,6 +142,8 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 
 /** The river an open flood warning names. */
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
+/** What else an open warning names. */
+const namesLayer = () => import("../map/layers/warned-names-layer").then((m) => m.WarnedNamesLayer);
 
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
@@ -299,7 +308,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
-  const flood = d.alerts.all.find((a) => a.id === picked("alert") && a.event === "Flood Warning");
+  const open = d.alerts.all.find((a) => a.id === picked("alert"));
+  const flood = open?.event === "Flood Warning" ? open : null;
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
@@ -418,6 +428,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <MarksNow marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
+      {/* After the marker, which sets the map's own names anew when the place changes. */}
+      {!broadcasting && open && <NamesNow alert={open} place={loc} paths={!calm && radar.showWarnings && radar.showTracks && !(marks.length > 0 && opening?.lead?.id === open.id)} />}
       {drawings && <OwnDrawing />}
     </MapView>
   );

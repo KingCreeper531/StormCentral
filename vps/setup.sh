@@ -614,7 +614,7 @@ https://$APP_DOMAIN {
 	}
 	# 8. The place search and the names of positions: the app answers them from its own list. Who doesn't get that in time
 	# asks another service, which then learns what was typed.
-	@places path /api/places /api/places/names
+	@places path /api/places /api/places/names /api/places/named
 	reverse_proxy @pages 127.0.0.1:3000 {
 		import app 96
 	}

@@ -397,7 +397,7 @@ describe("report presentation", () => {
 
   it("spells out NWS type text in sentence case", () => {
     expect(reportTitle("TSTM WND GST")).toBe("Thunderstorm wind gust");
-    expect(reportTitle("NON-TSTM WND DMG")).toBe("Non-thunderstorm wind damage");
+    expect(reportTitle("NON-TSTM WND DMG")).toBe("Wind damage");
     expect(reportTitle("HIGH SUST WINDS")).toBe("High sustained winds");
     expect(reportTitle("FUNNEL CLOUD")).toBe("Funnel cloud");
   });

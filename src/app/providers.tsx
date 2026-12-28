@@ -17,11 +17,11 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
-import { themeVars } from "@/lib/addons/manifest";
-import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, sunTheme } from "@/lib/theme";
-import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
+import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
+import type { AddonsParts } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
-import { restore } from "@/store/late-store";
+import { ADDONS } from "@/store/late";
+import { isComing, restore, useFrom, useLate } from "@/store/late-store";
 import { savedLang } from "@/lib/i18n/lang";
 import { useLang } from "@/lib/i18n/use-t";
 import { loadWords } from "@/lib/i18n/words";
@@ -46,13 +46,13 @@ const savedSettings = () => browserStorage()?.getItem(APP_STORE_KEY) ?? null;
 if (typeof window !== "undefined") void loadWords(savedLang(savedSettings()));
 
 /**
- * Restores the saved settings, alerts and add-ons; other stores do that as they arrive (store/late-store). The first
+ * Restores the saved settings and alerts; other stores do that as they arrive (store/late-store). The first
  * time that these settings are read by a version that knows of it, it's written down whether the example's place has its
  * warnings sent: ones switched on later don't pass for that.
  */
 export function restoreAll() {
   const saved = savedSettings();
-  for (const store of [useAppStore, useAlertsStore, useAddonsStore]) restore(store);
+  for (const store of [useAppStore, useAlertsStore]) restore(store);
   if (saved && !saved.includes('"exampleWatched"')) useAppStore.setState((s) => ({ exampleWatched: wasWatched(s.location, useAlertsStore.getState()) }));
 }
 
@@ -128,31 +128,33 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const { location, setLocation } = useAppStore.getState();
     if (hydrated && theirs) setLocation({ ...location, source: "search" });
   }, [hydrated, theirs]);
-  const custom = useAddonsStore(selectActiveTheme);
-  const addonsHydrated = useAddonsStore((s) => s.hydrated);
+  const addons = useLate<AddonsParts>(ADDONS);
+  const custom = useFrom(addons?.store, (s) => addons!.selectActiveTheme(s), null);
   useEffect(() => {
-    if (!hydrated || !addonsHydrated) return;
-    applyCustomVars(custom ? themeVars(custom) : null);
-    // Vivid-sky themes switch on the bright animated sky (weather-background, globals.css).
-    if (custom?.sky) document.documentElement.dataset.sky = custom.sky;
-    else delete document.documentElement.dataset.sky;
-    // Built-in looks a theme can ask for (globals.css, WeatherIcon): the dot font, dot-grid icons, pill corners.
+    // Until the code for a theme of theirs is here, the colors stay that the page began with (lib/theme-boot).
+    if (!hydrated || isComing(ADDONS)) return;
+    applyCustomVars(addons && custom ? addons.themeVars(custom) : null);
+    // Vivid-sky themes switch on the bright animated sky (weather-background, globals.css), and there are built-in looks a
+    // theme can ask for (globals.css, WeatherIcon): the dot font, dot-grid icons, pill corners.
     const root = document.documentElement;
-    for (const key of ["font", "icons", "corners"] as const) {
+    for (const key of ["sky", "font", "icons", "corners"] as const) {
       const v = custom?.[key];
       if (v) root.dataset[key] = v;
       else delete root.dataset[key];
     }
     if (custom?.followSun) {
       // Light while the sun is up at the selected location (civil twilight counts as day), dark at night.
-      const apply = () => {
-        const { lat, lon } = useAppStore.getState().location;
-        applyTheme(sunTheme(trueNow(), lat, lon));
-      };
+      let on = true;
+      const apply = () =>
+        void import("@/lib/sun-theme").then((m) => {
+          const { lat, lon } = useAppStore.getState().location;
+          if (on) applyTheme(m.sunTheme(trueNow(), lat, lon));
+        }, () => {});
       apply();
       const id = setInterval(apply, 5 * 60_000);
       const unsub = useAppStore.subscribe((s, prev) => s.location !== prev.location && apply());
       return () => {
+        on = false;
         clearInterval(id);
         unsub();
       };
@@ -167,7 +169,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const onChange = () => applyTheme(resolveTheme("system"));
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [themePref, hydrated, custom, addonsHydrated]);
+  }, [themePref, hydrated, custom, addons]);
 
   // <html lang> follows the app language (screen readers and hyphenation use it).
   const lang = useLang();

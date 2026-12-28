@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <SubpageShell width="max-w-5xl">
-      <PageHead title={<T>How good is the automatic storm outlook?</T>} back={{ href: "/?mode=radar", label: <T>Radar</T> }}>
+      <PageHead title={<T>How good is the automatic storm outlook?</T>} back={{ href: "/?mode=severe", label: <T>Radar</T> }}>
         <T>Every outlook our computer published, compared with the severe weather that was reported afterwards. The outlook is an unofficial experiment, not a warning.</T>
       </PageHead>
       <OutlookRecordPage />

@@ -55,7 +55,7 @@
     "geist": "^1.7.2",
     "jsfive": "^0.4.2",
     "lucide-react": "^1.52.0",
-    "maplibre-gl": "^6.13.0",
+    "maplibre-gl": "^6.23.1",
     "motion": "^14.0.0",
     "next": "^16.4.6",
     "nodemailer": "^10.6.0",
@@ -70,7 +70,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
-    "@maplibre/maplibre-gl-style-spec": "26.4.4",
+    "@maplibre/maplibre-gl-style-spec": "27.7.0",
     "@photostructure/tz-lookup": "^11.8.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/geojson": "^7946.0.16",
