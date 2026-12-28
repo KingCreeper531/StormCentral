@@ -106,6 +106,17 @@ describe("a warning of another country's service", () => {
 describe("a warning that is lowered but still on", () => {
   const storm = (threat: string) => alert("Severe Thunderstorm Warning", { tags: [threat] });
 
+  it("is told once, also where only our server's early list has the weaker one", () => {
+    tell([storm("DESTRUCTIVE")], 0);
+    const weaker = { ...storm("CONSIDERABLE"), early: true };
+    expect(tell([weaker], 1)).toMatch(/Move indoors now\.$/);
+    for (const min of [2, 3, 4, 5]) expect(tell([weaker], min)).toBeNull();
+    held.clear();
+    tell([alert("Tornado Warning", { tags: ["TORNADO EMERGENCY"] })], 6);
+    expect(tell([{ ...tornado, early: true }], 7)).toMatch(/^No longer in effect for Norman: Tornado Emergency\./);
+    for (const min of [8, 9]) expect(tell([{ ...tornado, early: true }], min)).toBeNull();
+  });
+
   it("isn't over: what to do now is told, and when it goes back up that's told as new", () => {
     expect(both([storm("DESTRUCTIVE")], 0)[0]).toMatch(/Severe Thunderstorm Warning.*Take cover now\./);
     expect(both([storm("CONSIDERABLE")], 1)).toEqual([null, expect.stringMatching(/^Severe Thunderstorm Warning until .* Move indoors now\.$/)]);

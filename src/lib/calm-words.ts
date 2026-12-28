@@ -102,6 +102,8 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
         lower.push(`${[w.name, w.until].filter(Boolean).join(" ")}. ${w.action}.`);
       } else continue;
       for (const b of on) for (const name of namesOf(b, said, "")) if (said.levels[`${name}@`] != null) said.levels[`${name}@`] = seriousness(b);
+      // Told once: where only the early list has the one of now, nothing below writes that down.
+      Object.assign(was, { name: warningName(a, t), level: seriousness(a), red: slabLevel(a) === "red" });
       continue;
     }
     if (unsure.length) continue;
