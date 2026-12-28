@@ -94,7 +94,7 @@ const NOWHERE_AT_FIRST = [
   /record\/record-(line|text)/,
   /opening\/storm-tracking/,
   /daily\/(forecast-source|ten-days)\.tsx/,
-  /charts\/rain-chart/,
+  /charts\/(rain-chart|hour-marks)/,
   /lib\/forecast-(sources|chosen)/,
 ];
 /** Themes and plugins from elsewhere come for who has one (store/late). The settings list them. */
