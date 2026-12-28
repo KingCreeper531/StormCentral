@@ -112,9 +112,9 @@ describe("what a browser shows", () => {
   it("a warning for a place here, with a sound, and no second one for it", async () => {
     const d = device();
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
-    expect(await d.push(text)).toEqual(["!Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    expect(await d.push(text)).toEqual(["!Tornado Warning: Home | Take cover now. Until 4:45 PM. For Cleveland County"]);
     // The same message twice, as after a restart of the server: the same words, without a sound.
-    expect(await d.push(text)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    expect(await d.push(text)).toEqual(["Tornado Warning: Home | Take cover now. Until 4:45 PM. For Cleveland County"]);
     expect(d.screen()).toHaveLength(1);
   });
 
@@ -146,7 +146,7 @@ describe("what a browser shows", () => {
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
     const kv = new Map([["seen-alerts", JSON.stringify({ "2026.KOUN.TO.W.0051@home": NOW + 45 * MINUTE })], ["seen-alert-levels", JSON.stringify({ "2026.KOUN.TO.W.0051@home": 0 })]]);
     await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);
-    expect(await d.push(text)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    expect(await d.push(text)).toEqual(["Tornado Warning: Home | Take cover now. Until 4:45 PM. For Cleveland County"]);
     // And the other way round: the page knows what came here.
     const [next] = d.from([warning("NEW", 1, 45, AROUND, "Flash Flood Warning", "FF.W.0007")]);
     await d.push(next);
@@ -201,7 +201,7 @@ describe("what a browser shows", () => {
     d.kept.config = { ...d.kept.config!, places: [{ ...at, lat: 35.25, lon: -97.5 }] };
     d.at(20);
     await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]);
-    expect(d.screen().map((n) => [n.data.tag, n.body.slice(0, 13)])).toEqual([[data.tag, "Until 5:15 PM"]]);
+    expect(d.screen().map((n) => [n.data.tag, n.body.slice(0, 29)])).toEqual([[data.tag, "Take cover now. Until 5:15 PM"]]);
   });
 
   it("silently one that was told of the place before it was saved", async () => {
@@ -239,7 +239,7 @@ describe("what a browser shows", () => {
     await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
     d.at(5);
     const [worse] = d.from([warning("CON", 5, 45, AROUND, "Tornado Warning", "TO.W.0051", { description: "THIS IS A TORNADO EMERGENCY FOR NORMAN." })]);
-    expect((await d.push(worse))[0]).toMatch(/^!Tornado Emergency: Home \| Until 4:45 PM/);
+    expect((await d.push(worse))[0]).toMatch(/^!Tornado Emergency: Home \| Take cover now\. Until 4:45 PM/);
     expect(d.screen()).toHaveLength(1);
   });
 
@@ -269,7 +269,7 @@ describe("what a browser shows", () => {
     const d = device();
     await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
     d.at(20);
-    expect(await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0])).toEqual(["Tornado Warning: Home | Until 5:15 PM. For Cleveland County"]);
+    expect(await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0])).toEqual(["Tornado Warning: Home | Take cover now. Until 5:15 PM. For Cleveland County"]);
     expect(d.screen()).toHaveLength(1);
     d.at(40);
     expect(d.from([warning("CAN", 40, 75, AROUND)])).toEqual([]);
@@ -282,7 +282,7 @@ describe("what a browser shows", () => {
     const smaller: Box = [-97.6, 35.25, -97.3, 35.4];
     expect(d.from([warning("CON", 10, 45, smaller)])).toEqual([]);
     const [longer] = d.from([warning("EXT", 11, 75, smaller)]);
-    expect(await d.push(longer)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
+    expect(await d.push(longer)).toEqual(["Tornado Warning: Home | Take cover now. Until 4:45 PM. For Cleveland County"]);
     expect(d.screen()).toHaveLength(1);
   });
 
@@ -332,7 +332,7 @@ describe("what a browser shows", () => {
     await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
     const said = await d.push(d.from([warning("NEW", 1, 180, AROUND, "Flash Flood Warning", "FF.W.0007")])[0]);
     expect(said).toHaveLength(2);
-    expect(said[0]).toMatch(/^Tornado Warning: Home .*Flash Flood Warning also in effect\. Lowest floor that stays dry/);
+    expect(said[0]).toMatch(/^Tornado Warning: Home .*Lowest floor that stays dry.*Flash Flood Warning also in effect\./);
     expect(said[1]).toMatch(/^!Flash Flood Warning: Home .*Tornado Warning also in effect/);
     expect(d.screen()).toHaveLength(2);
   });
@@ -341,7 +341,7 @@ describe("what a browser shows", () => {
     const d = device();
     d.from([warning("NEW", 0, 45, AROUND)]);
     d.at(20);
-    expect((await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]))[0]).toMatch(/^!Tornado Warning: Home \| Until 5:15/);
+    expect((await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0]))[0]).toMatch(/^!Tornado Warning: Home \| Take cover now\. Until 5:15/);
   });
 
   it("what the newest message said when an older one comes after it", async () => {
@@ -350,7 +350,7 @@ describe("what a browser shows", () => {
     d.at(20);
     const [later] = d.from([warning("EXT", 20, 75, AROUND)]);
     await d.push(later);
-    expect((await d.push(first))[0]).toMatch(/^Tornado Warning: Home \| Until 5:15/);
+    expect((await d.push(first))[0]).toMatch(/^Tornado Warning: Home \| Take cover now\. Until 5:15/);
   });
 
   it("only what still goes on when the message waited for the device", async () => {

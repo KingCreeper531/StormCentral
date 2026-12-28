@@ -101,7 +101,7 @@ final class WarningRules {
     }
 
     /** The first value of a CAP parameter, or "". */
-    private static String param(JSONObject props, String key) {
+    static String param(JSONObject props, String key) {
         JSONObject params = props.optJSONObject("parameters");
         JSONArray v = params == null ? null : params.optJSONArray(key);
         return v == null ? "" : v.optString(0, "");
@@ -191,6 +191,15 @@ final class WarningRules {
     /** Whether it's a storm surge warning: the sea comes in, and what's low is no shelter (isFlooding in src/lib/warning-advice.ts). */
     static boolean surge(JSONObject props) {
         return "Storm Surge Warning".equals(str(props, "event"));
+    }
+
+    /** Whether it's for the core of a hurricane: to take cover as in a tornado (warningKind "wind" on the page). */
+    static boolean extremeWind(JSONObject props) {
+        return "Extreme Wind Warning".equals(str(props, "event"));
+    }
+
+    static boolean hurricane(JSONObject props) {
+        return str(props, "event").matches("(Hurricane|Typhoon) Warning");
     }
 
     private static final Pattern ACT_NOW = Pattern.compile("(?i)tornado|extreme wind|special marine|thunderstorm|flash flood|snow ?squall|dust storm|tsunami|storm surge|^(hurricane|typhoon) warning|evacuation|shelter in place|civil (danger|emergency)|nuclear|radiological|hazardous materials|law enforcement|^fire warning");

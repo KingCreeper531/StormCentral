@@ -89,7 +89,7 @@ function alertOf(o: Packed): WeatherAlert {
       expires: ends ?? iso(sent),
       // It goes on until further notice, and this is only when the message runs out.
       ends: f & 8 ? null : ends,
-      description: says.filter(Boolean).join(" "),
+      description: [says.filter(Boolean).join(" "), typeof o.l === "string" ? o.l : ""].filter(Boolean).join("\n\n"),
       references: refs,
       parameters,
     },

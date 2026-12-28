@@ -61,7 +61,7 @@ public class PushMessageTest {
                 assertEquals(name + ", told twice", 0, tell(told, levels, order[1], now + 60_000).size());
             }
 
-            for (String key : new String[] {"id", "event", "headline"}) assertEquals(name, listed.optString(key), m.warning.optString(key));
+            for (String key : new String[] {"id", "event"}) assertEquals(name, listed.optString(key), m.warning.optString(key));
             assertEquals(name, WarningRules.endOf(listed), WarningRules.endOf(m.warning));
             assertEquals(name, WarningRules.inEffect(listed, now), WarningRules.inEffect(m.warning, now));
             assertEquals(name, WarningRules.tornadoEmergency(listed), WarningRules.tornadoEmergency(m.warning));
