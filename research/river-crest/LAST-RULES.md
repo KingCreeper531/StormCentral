@@ -2,7 +2,7 @@
 
 Written 2026-12-28 11:41 UTC. Changed 2026-12-28 12:31 UTC after a fresh reader's findings (branch readers-december-28, readers/river-crest.md), still before anything was opened.
 
-**What has been touched of 2022 to 2024:** the collection keeps one packed file per gauge for 1980 to 2024, so `levels.py` had each whole file in memory for a moment and cut it at 2022-01-01. Nothing later was kept, printed or looked at. No rain of those years was loaded. They're opened once, after this is pushed and read.
+**What has been touched of 2022 to 2024:** the collection keeps one packed file per gauge for 1980 to 2024, so `levels.py` had each whole file in memory for a moment and cut it at 2022-01-01. Nothing later was kept, printed or looked at, but for one thing PLAN.md already names: the last three hours of one gauge's file, on the first day, to see how the file is built. No rain of those years was loaded. They're opened once, after this is pushed and read.
 
 **PLAN.md stands as it is.** No limit, no band and no question was changed after the open years were seen. What's new only makes a "yes" harder. One thing in it can't happen: the floor of 0.5 h is never reached, because the heaviest three hours lie wholly before the crest, so the smallest number is 1.5 h. Fixed from here on: `numbers.csv` (every gauge's number; not changed by the reading), `closed.py`, `fetch.py`, `lags.py`, `count.py`.
 
