@@ -1,0 +1,18 @@
+
+a look every 2 minutes: notifications (days with one)
+month        2021-01 2021-02  2021-12  2022-01  2022-02  2022-12
+place                                                           
+Boston, MA    30 (4)  24 (4)  48 (11)   30 (3)   50 (7)   83 (6)
+Buffalo, NY   22 (6)  14 (4)   41 (8)   12 (4)  46 (10)  56 (13)
+Seattle, WA  52 (11)   8 (3)   40 (7)  55 (12)   20 (3)  55 (10)
+  a month on average: {'Boston, MA': 44.2, 'Buffalo, NY': 31.8, 'Seattle, WA': 38.3} | most in one day: {'Boston, MA': 40, 'Buffalo, NY': 17, 'Seattle, WA': 21}
+  by title: {'Boston, MA': {'Strong storm': 265}, 'Buffalo, NY': {'Strong storm': 191}, 'Seattle, WA': {'Strong storm': 230}}
+
+a look every 15 minutes: notifications (days with one)
+month        2021-01 2021-02  2021-12 2022-01  2022-02  2022-12
+place                                                          
+Boston, MA    19 (4)  16 (4)  27 (11)  18 (3)   19 (5)   50 (6)
+Buffalo, NY   11 (4)   5 (3)   20 (7)   8 (4)  25 (10)  30 (12)
+Seattle, WA  30 (10)   3 (3)   19 (5)  17 (7)   11 (3)   29 (8)
+  a month on average: {'Boston, MA': 24.8, 'Buffalo, NY': 16.5, 'Seattle, WA': 18.2} | most in one day: {'Boston, MA': 24, 'Buffalo, NY': 9, 'Seattle, WA': 9}
+  by title: {'Boston, MA': {'Strong storm': 149}, 'Buffalo, NY': {'Strong storm': 99}, 'Seattle, WA': {'Strong storm': 109}}
