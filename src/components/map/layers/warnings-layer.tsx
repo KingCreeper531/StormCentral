@@ -6,7 +6,7 @@ import { onPaint, thePainter } from "@/lib/zones/painter";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
-import { warningFeatures, WARNINGS_SRC, warningLayers } from "./warnings-style";
+import { SELECTED, warningFeatures, WARNINGS_SRC, warningLayers } from "./warnings-style";
 
 const BY_ID = { promoteId: "id" };
 
@@ -36,7 +36,7 @@ export function WarningsLayer({
   useEffect(() => (map ? painter?.watch(map, alerts) : undefined), [map, painter, alerts]);
   useEffect(() => {
     if (!mapAlive(map)) return;
-    for (const id of ["warn-selected-edge", "warn-selected"]) if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "id"], selectedId ?? ""]);
+    for (const id of SELECTED) if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "id"], selectedId ?? ""]);
   }, [map, selectedId]);
 
   useLayerClick(["warn-fill"], (e) => {

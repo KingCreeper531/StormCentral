@@ -134,6 +134,7 @@ const autoOutlook = () => import("./few-parts").then((m) => m.AutoOutlookLayer);
 const satelliteLayer = () => import("./few-parts").then((m) => m.SatelliteLayer);
 const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
 const dams = () => import("./few-parts").then((m) => m.DamsLayer);
+const floodTicks = () => import("./few-parts").then((m) => m.FloodTicks);
 const aviation = () => import("./few-parts").then((m) => m.AviationLayer);
 const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 /** The river an open flood warning names. */
@@ -408,6 +409,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
+      <LayerPart load={floodTicks} on={d.alerts.drawn && !broadcasting && radar.safeColors} props={{ alerts: d.alerts.map }} />
       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (
         <PathsNow on={hasPath(d.alerts.national.data?.alerts ?? [])} alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
