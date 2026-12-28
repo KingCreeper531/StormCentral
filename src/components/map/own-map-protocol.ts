@@ -1,6 +1,6 @@
 import { addProtocol, type Map as MlMap, type StyleSpecification, type VectorTileSource } from "maplibre-gl";
 import { basemapUrl, withBasemapKey } from "@/lib/map/basemap-key";
-import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
+import { HOUSES_SOURCE, MAP_SOURCE, NUMBERS_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
 import { MONTH_KEY, OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
 import { weakLine } from "@/lib/weak-line";
@@ -66,11 +66,38 @@ const asked = new Map<string, Asked>();
 /** The map asks for what the picture has just had, or the other way round. */
 const SHARED_MS = 10_000;
 
+/**
+ * What was on a map when it went to sleep (hooks/use-map-asleep), for the one that takes its place: the connection may
+ * be gone by then. Only the tiles in view, and only until they're on the new map.
+ */
+const kept = new Map<string, ArrayBuffer>();
+const LAND = [MAP_SOURCE, HOUSES_SOURCE, NUMBERS_SOURCE];
+
+function keepLand(map: MlMap) {
+  // The very tiles as they came: MapLibre holds on to them for reading what's under the pointer.
+  for (const id of LAND) {
+    const address = map.getSource<VectorTileSource>(id)?.tiles?.[0];
+    const view = map.style?.tileManagers[id];
+    for (const key of address && view ? view.getIds() : []) {
+      const tile = view!.getTileByID(key);
+      if (!tile?.latestRawTileData) continue;
+      const { z, x, y } = tile.tileID.canonical;
+      // Closer than the source goes, it's a part cut out of a tile. Those tiles are on the device (SHELF).
+      if (z > view!.getSource().maxzoom) continue;
+      kept.set(address!.replace("{z}", `${z}`).replace("{x}", `${x}`).replace("{y}", `${y}`), tile.latestRawTileData as ArrayBuffer);
+    }
+  }
+}
+
 function ask(own: OwnTiles, url: string): Asked {
   const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
   const stop = new AbortController();
   const drop = () => asked.get(url) === tile && asked.delete(url);
-  const answer = own.get(what!.split("-")[0] as What, Number(z), Number(x), Number(y), stop.signal).then(
+  const had = kept.get(url);
+  // The others of them are asked for within moments of the first, or not wanted anymore.
+  if (had) setTimeout(() => kept.clear(), SHARED_MS);
+  const coming = had ? Promise.resolve({ data: had, from: "own" }) : own.get(what!.split("-")[0] as What, Number(z), Number(x), Number(y), stop.signal);
+  const answer = coming.then(
     ({ data, from }) => {
       someCame = true;
       if (from === "carto" && !cartoUsed) {
@@ -171,7 +198,51 @@ export async function ownMapThere(signal: AbortSignal): Promise<boolean> {
 /** Neither its tiles nor ours have come so far, on any of the page's maps. */
 export const ownMapGone = () => !someCame && failures >= 4;
 
-/** Names CARTO on this map once one of its tiles is on a map. `none` runs when neither its tiles nor ours come. */
+/** How long until tiles that failed are asked for again, longer each time. With the connection back it's at once. */
+const AGAIN_MS = 15_000;
+const AGAIN_MAX_MS = 120_000;
+
+/** MapLibre asks once for a tile, and where it failed the land stays away until the map is moved. */
+function askAgain(map: MlMap): () => void {
+  const failed = new Map<string, { source: string; id: { z: number; x: number; y: number } }>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let wait = AGAIN_MS;
+  const again = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    const now = [...failed.values()];
+    failed.clear();
+    for (const source of LAND) {
+      const ids = now.filter((f) => f.source === source).map((f) => f.id);
+      if (ids.length && map.getSource(source)) map.refreshTiles(source, ids);
+    }
+  };
+  const back = () => {
+    wait = AGAIN_MS;
+    again();
+  };
+  const onError = (event: object) => {
+    const e = event as { sourceId?: string; tile?: { tileID: { canonical: { z: number; x: number; y: number } } } };
+    if (!e.tile || !e.sourceId || !LAND.includes(e.sourceId)) return;
+    const { z, x, y } = e.tile.tileID.canonical;
+    failed.set(`${e.sourceId}/${z}/${x}/${y}`, { source: e.sourceId, id: { z, x, y } });
+    if (timer) return;
+    timer = setTimeout(again, wait);
+    wait = Math.min(wait * 2, AGAIN_MAX_MS);
+  };
+  map.on("error", onError);
+  window.addEventListener("online", back);
+  return () => {
+    clearTimeout(timer);
+    map.off("error", onError);
+    window.removeEventListener("online", back);
+  };
+}
+
+/**
+ * Names CARTO on this map once one of its tiles is on a map, and asks again for tiles that failed. `none` runs when
+ * neither its tiles nor ours come. What it returns is for when the map goes: out of sight, what's on it is kept.
+ */
 export function watchOwnMap(map: MlMap, none: () => void): () => void {
   const look = () => {
     if (ownMapGone()) return none();
@@ -183,7 +254,10 @@ export function watchOwnMap(map: MlMap, none: () => void): () => void {
   };
   watching.add(look);
   map.on("style.load", look);
+  const enough = askAgain(map);
   return () => {
+    enough();
+    if (document.hidden) keepLand(map);
     watching.delete(look);
     map.off("style.load", look);
   };
