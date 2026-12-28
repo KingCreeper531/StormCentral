@@ -1,10 +1,11 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Forecast } from "../api/forecast-shape";
 import type { AirportNow } from "../aviation/now";
-import { nowWord, withAirport } from "../aviation/word";
+import { nowWord, reportedNear, withAirport } from "../aviation/word";
 import { withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import "../i18n/all";
+import { rainTotal } from "./rain-total";
 import { nextRain, quietHeading, rainHeading, thunderIn } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 import { fallsNow } from "./now-word";
@@ -46,6 +47,105 @@ it("just above freezing a report decides between rain and snow only where it fit
   expect([word(71, 0.4, [airport("-RA")], 0.8), word(71, 0.4, [airport("-RA", 53)], 1.7)]).toEqual([71, 61]);
   expect([word(61, 0, [airport("-SN", 53)], 1.7), word(61, 0, [airport("", 20)], 1.7)]).toEqual([61, 3]);
   expect(word(61, 0.4, [airport("-FZRA", 53)], 0.4)).toBe(66);
+});
+describe("snow at an airport that is cold enough for it, under a forecast that is too warm", () => {
+  // Miles to the east of the place, and minutes old.
+  const at = (tempC: number | undefined, minutes = 9, { miles = 1, elevM = 101, falls = "-SN BR" } = {}): AirportNow => ({ ...airport(falls, minutes, 42.36, BOSTON.lon + (miles * 1.609) / 82.2), elevM, ...(tempC != null && { tempC }) });
+  const under = (a: AirportNow | AirportNow[], temp = 3.3, code = 61, elevM = 101, mm = 0.4) => withAirport(forecast(code, mm, temp), NOW, nowWord([a].flat(), { ...BOSTON, elevM }, NOW, temp));
+  const here = (...a: Parameters<typeof under>) => under(...a).current.code;
+  it("is the place's by the airport's own air: snow, or rain or snow where it isn't clear", () => {
+    // December 28, 2026. Mount Pocono at 20:34 UTC, 34 °F, 9 minutes old, and Burlington at 19:33, 33 °F, 39 minutes old: light rain on the page.
+    expect([here(at(1.1)), here(at(0.6, 39)), here(at(0.6))]).toEqual([69, 69, 71]);
+    // Old ones that stood against rain: Mount Pocono at 11:33 (36 °F) and 12:34 (35 °F), Burlington at 20:33 (33 °F).
+    expect([here(at(2.2, 40), 2.8), here(at(1.7, 41), 2.8), here(at(0.6, 40))]).toEqual([69, 69, 69]);
+    expect([1, 1.1, 3, 3.1].map((t) => here(at(t)))).toEqual([71, 69, 69, 61]);
+    // From 20 km on a degree less, and less sure from a forecast of 3 °C on; from 40 km on nothing.
+    expect([1, 1.1, 2, 2.1].map((t) => here(at(t, 9, { miles: 15 }), 3))).toEqual([71, 69, 69, 61]);
+    expect([3.1, 4, 4.1].map((temp) => here(at(0, 9, { miles: 15 }), temp))).toEqual([69, 69, 61]);
+    expect([here(at(0), 6), here(at(-3, 9, { miles: 26 }))]).toEqual([71, 61]);
+    expect([here(at(undefined)), here(at(0, 61))]).toEqual([61, 61]);
+  });
+  it("goes by the place's height", () => {
+    // A valley town 300 m below has it 2 °C warmer than the mountain's airport, one 600 m below hears nothing of it.
+    expect([here(at(-1, 9, { elevM: 401 })), here(at(0, 9, { elevM: 401 })), here(at(-9, 9, { elevM: 701 }))]).toEqual([71, 69, 61]);
+  });
+  it("is both where the airport has both, in whatever order, and what the forecast has as well", () => {
+    expect(["-RASN", "-SNRA", "-RASNPL"].map((falls) => here(at(0.6, 9, { falls })))).toEqual([68, 68, 68]);
+    // With ice pellets alone it's snow: no rain is reported.
+    expect(["-SNPL", "+SNPL", "-PLSN"].map((falls) => here(at(0.6, 9, { falls })))).toEqual([71, 73, 71]);
+    // Unclear, it's either; too warm by both, rain; cold by the forecast, both.
+    expect([here(at(2, 9, { falls: "-SNRA" })), here(at(8, 9, { falls: "-SNRA" }), 9, 51), here(at(undefined, 9, { falls: "-SNRA" }), 0.5)]).toEqual([69, 61, 68]);
+    expect(reportedNear([at(0.6, 9, { falls: "-SNRA" })], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Rain and snow");
+    expect([here(at(0.6, 40), 1.7, 71), here(at(3), -1), here(at(3, 50), 0.5)]).toEqual([71, 71, 71]);
+  });
+  it("changes nothing below freezing: heavy snow in the forecast stays that", () => {
+    const cold = (falls: string, own: number, mm: number) => under(at(-2, 9, { falls }), -3, own, 101, mm).current.code;
+    const both = (falls: string) => [cold(falls, 75, 3), cold(falls, 73, 0.8)];
+    // Rain first doesn't fit such cold: the forecast's own word stands. Snow first is snow, as strong as it's reported.
+    expect(["-RASN", "RASN", "-RASNPL"].map(both)).toEqual([[75, 73], [75, 73], [75, 73]]);
+    expect(["-SNRA", "-SNPL", "-PLSN", "+SNPL"].map(both)).toEqual([[71, 71], [71, 71], [71, 71], [75, 75]]);
+  });
+  it("leaves rain and thunder their rules, and freezing rain within 10 miles goes by the airport's own air", () => {
+    expect([here(at(0.6, 9, { falls: "-RA" })), here(at(0.6), 3.3, 95)]).toEqual([61, 95]);
+    const ice = (miles: number, tempC: number | undefined = -0.6) => at(tempC, 9, { miles, falls: "-FZRA" });
+    expect([here(ice(6)), here(ice(12)), here(at(undefined, 9, { miles: 6, falls: "-FZRA" }))]).toEqual([66, 61, 61]);
+    // Also at a place 75 m lower, though it's 0.8 °C there by the height (Evans Mills by Fort Drum, NY, December 28, 2026):
+    // cold air lies low in freezing rain, and 54 of 66 such looks had ice, snow, something unknown or rain at 33 °F or less there.
+    expect([here(at(0.3, 9, { miles: 5, falls: "-FZRA", elevM: 176 })), here(at(0.6, 9, { miles: 5, falls: "-FZRA", elevM: 176 }))]).toEqual([66, 61]);
+    // And at one so much higher that it freezes there.
+    expect([here(at(1.2, 9, { miles: 5, falls: "-FZRA", elevM: 0 })), here(at(1.5, 9, { miles: 5, falls: "-FZRA", elevM: 0 }))]).toEqual([66, 61]);
+    expect(reportedNear([ice(2)], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Freezing rain");
+    // Beside a nearer airport's snow too.
+    expect(here([at(0), ice(6)])).toBe(66);
+    expect(reportedNear([at(0), ice(6)], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Freezing rain");
+  });
+  it("the line below doesn't take the snow into hours of rain", () => {
+    const said = (a: AirportNow, mm = 0.2, lang: "en" | "es" = "en", temp = 3.3) => {
+      const p = under(a, temp, 61, 101, mm);
+      return [quietHeading(p, { ...EN, t: translator(lang) })!.split(". ")[0], rainHeading(p, { ...EN, t: translator(lang) })?.title].map((x) => x?.replace(/\s/g, " "));
+    };
+    expect(said(at(0.6))).toEqual(["Light snow now.", expect.stringMatching(/^Light rain or snow until/)]);
+    expect(said(at(0.6, 39))).toEqual(["Rain or snow now.", expect.stringMatching(/^Rain or snow until/)]);
+    expect(said(at(0.6, 39), 0.2, "es")).toEqual(["Lluvia o nieve ahora.", expect.stringMatching(/^Lluvia o nieve al menos/)]);
+    // Its light snow doesn't hide the forecast's heavy rain.
+    expect(said(at(0.6), 4)).toEqual(["Light snow now.", expect.stringMatching(/^Heavy rain or snow until/)]);
+    expect(said(at(1.6, 9, { falls: "-RA" }), 4)[1]).toMatch(/^Heavy rain/);
+  });
+  it("heavy rain that comes after the snow is still said, and warm hours aren't called snow", () => {
+    // Light rain now; from 11:30 PM on `mm` in 15 minutes, and from midnight on `warm`.
+    const later = (temp: number, warm: number, mm: number, code = 63, cold = 1) => {
+      const f = forecast(61, 0.2, temp);
+      const from = Date.parse("2026-12-25T04:00:00Z") / 1000;
+      f.minutely15 = { time: Array.from({ length: 12 }, (_, k) => from + (k + 1) * 900), precip: Array.from({ length: 12 }, (_, k) => (k < 4 ? 0.2 : mm)) };
+      f.hourly.temp = f.hourly.temp.map((_, i) => (i < cold ? temp : warm));
+      f.hourly.code = f.hourly.code.map((_, i) => (i < 2 ? 61 : code));
+      f.hourly.precip = f.hourly.precip.map((_, i) => (i < 2 ? 0.8 : mm * 4));
+      return withAirport(f, NOW, nowWord([at(0.6, 9, { miles: 2 })], { ...BOSTON, elevM: 101 }, NOW, temp));
+    };
+    const title = (f: Forecast, lang: "en" | "es" = "en") => rainHeading(f, { ...EN, t: translator(lang) })?.title.replace(/\s/g, " ");
+    for (const temp of [1, 3.3]) {
+      const f = later(temp, 8, 3, 65);
+      expect(quietHeading(f, EN), `${temp}`).toMatch(/snow now/i);
+      expect(title(f), `${temp}`).toMatch(/^Heavy rain from midnight/);
+      expect(title(f, "es"), `${temp}`).toMatch(/^Lluvia fuerte desde/);
+      expect(rainTotal(f, EN, NOW + 5 * HOUR, { flood: null, wary: false })).toEqual({ force: "Heavy at times.", total: null, flood: null });
+      expect(rainTotal(f, EN, NOW + 5 * HOUR, { flood: "Flood Watch", wary: false })).toMatchObject({ force: expect.stringMatching(/heavy/i), total: null });
+    }
+    // 46 °F from midnight on: no "Snow until at least 2 AM".
+    for (const temp of [1, 1.5, 3.3]) expect(title(later(temp, 8, 0.8)), `${temp}`).toMatch(/^(?:Light r|R)ain or snow until/);
+    // Nor where only the later hours are that warm.
+    for (const temp of [1, 1.5]) for (const cold of [2, 3]) expect(title(later(temp, 8, 0.8, 63, cold)), `${temp} ${cold}`).toMatch(/^(?:Light r|R)ain or snow until/);
+    expect(title(later(1, 1, 0.8))).toMatch(/^(?:Light s|S)now until/);
+  });
+  it("has no melted inches that read as its depth", () => {
+    const total = (a: AirportNow[], flood: string | null = null) => rainTotal(under(a.length ? a : at(9, 9, { falls: "-RA" }), 3.3), EN, NOW + 5 * HOUR, { flood, wary: false });
+    expect(total([])?.total).toMatch(/^About/);
+    for (const a of [at(0.6), at(1.5), at(0.6, 9, { falls: "-RASN" })]) expect(total([a])).toEqual({ force: null, total: null, flood: null });
+    const pours = under(at(0.6), 3.3);
+    pours.hourly.precip = pours.hourly.precip.map(() => 9);
+    expect(rainTotal(pours, EN, NOW + 5 * HOUR, { flood: null, wary: false })).toEqual({ force: "Heavy at times.", total: null, flood: null });
+    expect(total([at(0.6)], "Flood Watch")).toMatchObject({ force: null, total: null, flood: expect.stringMatching(/Flood Watch/) });
+  });
 });
 it("the sky's word goes with the 15 minutes: no drizzle without any, no overcast in the rain", () => {
   expect([word(51, 0), word(3, 0.4), word(3, 1), word(3, 0.4, [], -5), word(3, 0)]).toEqual([3, 61, 63, 71, 3]);
