@@ -53,6 +53,7 @@ import { NEXT_HOUR } from "./next-hour";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PAST_TORNADOES } from "./past-tornadoes";
 import { PRACTICE } from "./practice";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
@@ -88,6 +89,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...BROADCAST,
   ...NEWS,
   ...HISTORY,
+  ...PAST_TORNADOES,
   ...OUTLOOK_RECORD,
   ...WHAT_CAME,
   ...RECORD,
