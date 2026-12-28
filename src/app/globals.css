@@ -1073,7 +1073,7 @@ html[data-opening] [data-place-name="header"]::before {
 }
 /* The slim bar of a warning whose block is out of sight (shell/warning-in-view) lies over the page; a dialog begins below it. */
 html[data-over] .fixed.inset-0:has(> [aria-modal="true"]),
-html[data-over] dialog[open]:not([data-practice]):not(:has(#real-words)) {
+html[data-over] dialog[open]:not([data-practice], [data-real-warning]) {
   top: var(--over-h, 0px);
 }
 @media (max-width: 47.99rem) {

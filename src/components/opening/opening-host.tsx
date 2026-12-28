@@ -48,10 +48,10 @@ export function Announcer({ model, unchecked = true, age = null }: { model: Open
       if (!text || !own) return;
       hush.current();
       // An open dialog hides the rest of the page from a screen reader, and the alarm with it: there it's a region like
-      // it in the dialog. Not in the practice, where a real warning would pass for a part of it: RealNotice takes the
-      // practice's place and says so.
-      const dialog = [...document.querySelectorAll("dialog[open],[aria-modal=true]")].at(-1);
-      const lent = dialog && !dialog.matches("[data-practice]") ? dialog.appendChild(own.cloneNode() as HTMLElement) : null;
+      // it in the dialog, but not one that is closing. Not in the practice, where a real warning would pass for a part of
+      // it, nor in RealNotice, which takes the practice's place and says all of it itself.
+      const dialog = [...document.querySelectorAll("dialog[open],[aria-modal=true]:not([data-leaving] *)")].at(-1);
+      const lent = dialog && !dialog.matches("[data-practice],[data-real-warning]") ? dialog.appendChild(own.cloneNode() as HTMLElement) : null;
       // (The dialog may be closed by then.)
       const tell = () => void ((lent?.isConnected ? lent : own).textContent = text);
       const timers = [setTimeout(() => hush.current(), CLEAR_MS), lent && setTimeout(tell, 150)];

@@ -68,7 +68,7 @@ export function barOf(m: OpeningModel): (BarWords & { alert: WeatherAlert; name:
 
 /** This much of the block has to be in sight for it to count as seen, px. */
 const ENOUGH = 48;
-const DIALOG = "dialog[open],[aria-modal=true]";
+const DIALOG = "dialog[open],[aria-modal=true]:not([data-leaving] *)";
 const OWN = "[data-warning-bar]";
 
 /** The dialog in front, or null. */
@@ -118,7 +118,7 @@ function useSpot(blocks: string | null, names: string | null, sheetId: string | 
       if (document.visibilityState !== "visible") return;
       const dialog = front();
       // The practice gives way to the real warning by itself (RealNotice), and that is the warning, as its own sheet is.
-      if (dialog && (dialog.matches("[data-practice]") || dialog.querySelector("#real-words") || (sheetId === id && dialog.querySelector("#warning-sheet-title")))) return setSpot(null);
+      if (dialog && (dialog.matches("[data-practice],[data-real-warning]") || (sheetId === id && dialog.querySelector("#warning-sheet-title")))) return setSpot(null);
       if (dialog) return setSpot(dialog instanceof HTMLDialogElement ? dialog : "dialog");
       const found = [...document.querySelectorAll(blocks)].filter((x) => !names || x.textContent!.includes(names));
       if (!found.length) {

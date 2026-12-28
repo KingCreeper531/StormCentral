@@ -81,7 +81,7 @@ it("keeps it for when somebody looks, on a page opened in the background", () =>
 it("speaks in a dialog that is open, which hides the page's own region from a screen reader", () => {
   visibility = "visible";
   const put: { textContent: string; isConnected: boolean; remove: () => void }[] = [];
-  const dialog = (practice = false) => ({ matches: () => practice, appendChild: (x: (typeof put)[0]) => (put.push(x), x) });
+  const dialog = (marked = "") => ({ matches: (which: string) => !!marked && which.includes(marked), appendChild: (x: (typeof put)[0]) => (put.push(x), x) });
   dialogs = [dialog()];
   const alarm = open("in-dialog");
   const words = () => put.map((x) => x.textContent);
@@ -94,10 +94,13 @@ it("speaks in a dialog that is open, which hides the page's own region from a sc
   vi.advanceTimersByTime(20_000);
   expect(put[0]!.isConnected).toBe(false);
   // The practice isn't told of a real one: it would pass for a part of it.
-  dialogs = [dialog(true)];
-  regions.length = 0;
-  const own = open("in-practice");
-  vi.advanceTimersByTime(600);
-  expect(own.textContent).toContain("Tornado Warning");
-  expect(put).toHaveLength(1);
+  // And the notice that takes its place says all of it itself.
+  for (const marked of ["data-practice", "data-real-warning"]) {
+    dialogs = [dialog(marked)];
+    regions.length = 0;
+    const own = open(`in ${marked}`);
+    vi.advanceTimersByTime(600);
+    expect(own.textContent).toContain("Tornado Warning");
+    expect(put).toHaveLength(1);
+  }
 });
