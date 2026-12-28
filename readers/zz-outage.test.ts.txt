@@ -1,0 +1,217 @@
+/* My own simulation: one page under a tornado watch, with the app's real query settings, the real browser feed and ask-sooner. */
+import { environmentManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { it, vi } from "vitest";
+import { appendFileSync } from "node:fs";
+import "@/lib/feeds/browser";
+if (process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile") await import("@/lib/native/local-api");
+import { isTransient, retryDelay } from "@/lib/api/http";
+import { useAppStore } from "@/store/app-store";
+import { knownAlerts, qk, useLocalAlerts, useNationalAlerts } from "./queries";
+import { askSooner } from "./ask-sooner";
+
+// (Each device has a time of its own to ask again after a failure, drawn as the module loads: the same for both versions here.)
+vi.hoisted(() => void (Math.random = () => 0.5));
+vi.hoisted(() => void ((globalThis as { window?: unknown }).window = { addEventListener() {}, removeEventListener() {}, localStorage: {} }));
+const TREE = process.cwd().split("/").pop()!;
+const OUT = process.env.OUT_FILE!;
+const RUNS = Number(process.env.RUNS ?? 20);
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : /./;
+const MIN = 60_000;
+let DAY = Date.UTC(2026, 4, 1, 12);
+const HOME = { lat: 35.22, lon: -97.44, name: "Norman, OK", source: "search" as const };
+const BOX = { type: "Polygon", coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 36], [-98, 35]]] };
+
+type Plan = { ms: number; status?: number; fail?: true; hang?: true; changed?: number; old?: number };
+type Kind = "place" | "country";
+interface Scene { outage: [number, number]; total: number; nws: (t: number, kind: Kind) => Plan | null; ours: (t: number, kind: Kind) => Plan | null; online?: (t: number) => boolean; flaps?: number; sleepAt?: number; tor?: () => number }
+const R = () => Math.random();
+const H: [number, number] = [3 * MIN, 63 * MIN];
+const all = { outage: H, total: 66 * MIN };
+const ok = () => null;
+const SCENES: Record<string, Scene> = {
+  "A all well": { ...all, nws: ok, ours: ok },
+  "B nws refuses 429 with CORS, ours fresh": { ...all, nws: () => ({ ms: 150, status: 429 }), ours: ok },
+  "C nws 503 with CORS, ours gives an old list": { ...all, nws: () => ({ ms: 150, status: 503 }), ours: (t) => ({ ms: 150, old: 1 }) },
+  "D nws refuses without CORS (TypeError), ours fresh": { ...all, nws: () => ({ ms: 150, fail: true }), ours: ok },
+  "E nws hangs, ours fresh": { ...all, nws: () => ({ ms: 0, hang: true }), ours: ok },
+  "F no internet but onLine says yes, fails fast": { ...all, nws: () => ({ ms: 50, fail: true }), ours: () => ({ ms: 50, fail: true }) },
+  "G no internet but onLine says yes, hangs": { ...all, nws: () => ({ ms: 0, hang: true }), ours: () => ({ ms: 0, hang: true }) },
+  "H nws TypeError, ours 503": { ...all, nws: () => ({ ms: 150, fail: true }), ours: () => ({ ms: 150, status: 503 }) },
+  "I nws hangs, ours 503 for the country, fresh for the place": { ...all, nws: () => ({ ms: 0, hang: true }), ours: (_, k) => (k === "country" ? { ms: 150, status: 503 } : null) },
+  "J nws refuses the place without CORS, the country's question fails at both (hang)": { ...all, nws: (_, k) => (k === "place" ? { ms: 150, fail: true } : { ms: 0, hang: true }), ours: (_, k) => (k === "country" ? { ms: 0, hang: true } : null) },
+  "K nws fails half the time (TypeError), ours fresh": { ...all, nws: () => (R() < 0.5 ? { ms: 150, fail: true } : null), ours: ok },
+  "L nws hangs half the time, ours fresh": { ...all, nws: () => (R() < 0.5 ? { ms: 0, hang: true } : null), ours: ok },
+  "M nws fails one in five (TypeError), ours fresh": { ...all, nws: () => (R() < 0.2 ? { ms: 150, fail: true } : null), ours: ok },
+  "N both unreachable, online event every 10 s": { ...all, nws: () => ({ ms: 50, fail: true }), ours: () => ({ ms: 50, fail: true }), flaps: 10_000 },
+  "O only nws unreachable (TypeError), online event every 10 s": { ...all, nws: () => ({ ms: 50, fail: true }), ours: ok, flaps: 10_000 },
+  "P nws 429 with CORS, online event every 10 s": { ...all, nws: () => ({ ms: 50, status: 429 }), ours: ok, flaps: 10_000 },
+  "Q only nws unreachable, online event every 2 s": { ...all, nws: () => ({ ms: 50, fail: true }), ours: ok, flaps: 2_000 },
+  "R all well, online event every 2 s": { ...all, nws: ok, ours: ok, flaps: 2_000 },
+  "S nws 429 seen as TypeError, ours 502 while it restarts 5 s each 2 min": { ...all, nws: () => ({ ms: 150, fail: true }), ours: (t) => (t % (2 * MIN) < 5000 ? { ms: 50, fail: true } : null) },
+};
+
+export interface Result { nwsPlace: number[]; nwsCountry: number[]; oursPlace: number[]; oursCountry: number[]; tor?: number; torAt?: number }
+
+export async function page(scene: Scene, mode: "daily" | "severe", seed: number): Promise<Result> {
+  DAY += 7 * 86_400_000;
+  const NOW = DAY;
+  let s = (seed * 2654435761) >>> 0;
+  vi.spyOn(Math, "random").mockImplementation(() => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(s ^ (s >>> 15), 1 | s);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  });
+  vi.useFakeTimers({ now: NOW });
+  const minutes = Math.ceil(scene.total / MIN) + 70;
+  const count: Result = { nwsPlace: Array(minutes).fill(0), nwsCountry: Array(minutes).fill(0), oursPlace: Array(minutes).fill(0), oursCountry: Array(minutes).fill(0) };
+  const on: Record<string, (() => void)[]> = {};
+  const listen = { addEventListener: (t: string, f: () => void) => (on[t] ??= []).push(f), removeEventListener: (t: string, f: () => void) => (on[t] = (on[t] ?? []).filter((x) => x !== f)) };
+  const nav = { onLine: true };
+  vi.stubGlobal("window", { ...listen, localStorage: {} });
+  vi.stubGlobal("document", { ...listen, visibilityState: "visible" });
+  vi.stubGlobal("navigator", nav);
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms: number) => {
+    const c = new AbortController();
+    setTimeout(() => c.abort(new DOMException("timed out", "TimeoutError")), ms);
+    return c.signal;
+  });
+  const torAt = scene.tor?.();
+  const iso = (t: number) => new Date(NOW + t).toISOString();
+  const raw = (event: string, t: number, geometry: unknown) => ({ id: `u/${event}`, type: "Feature", geometry, properties: { id: event, event, status: "Actual", messageType: "Alert", severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: iso(t), effective: iso(t), onset: iso(t), expires: iso(5 * 60 * MIN), ends: iso(5 * 60 * MIN), areaDesc: "Cleveland, OK", senderName: "NWS Norman OK", headline: event, description: "x", instruction: null, references: [], parameters: {}, geocode: { UGC: ["OKC027"], SAME: ["040027"] }, affectedZones: [] } });
+  const slim = (event: string, t: number, geometry: unknown) => ({ id: event, event, source: "nws", tags: [], references: [], description: "", headline: null, hazards: {}, severity: "Extreme", rank: event === "Tornado Warning" ? 99 : 75, sent: iso(t), effective: iso(t), expires: iso(5 * 60 * MIN), ends: iso(5 * 60 * MIN), geometry });
+  /** The list as the weather service had it at `t`. */
+  const list = (t: number, f: typeof raw | typeof slim, country: boolean) => {
+    const has = torAt !== undefined && t >= torAt;
+    return { items: [...(country ? [] : [f("Tornado Watch", -60 * MIN, null)]), ...(has ? [f("Tornado Warning", torAt, BOX)] : [])], changed: iso(has ? Math.max(torAt, Math.floor(t / 60_000) * 60_000) : Math.floor(t / 60_000) * 60_000) };
+  };
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    const u = new URL(url, "https://stormcentral.app");
+    const t = Date.now() - NOW;
+    const mine = u.host === "api.weather.gov";
+    const kind: Kind = u.searchParams.has("point") || u.searchParams.has("lat") ? "place" : "country";
+    count[`${mine ? "nws" : "ours"}${kind === "place" ? "Place" : "Country"}` as "nwsPlace"][Math.floor(t / MIN)]!++;
+    const bad = t >= scene.outage[0] && t < scene.outage[1];
+    const plan = (bad && (mine ? scene.nws : scene.ours)(t, kind)) || { ms: mine ? 200 : 120 };
+    return new Promise((good, no) => {
+      init?.signal?.addEventListener("abort", () => no(init.signal!.reason));
+      if (plan.hang) return;
+      setTimeout(() => {
+        if (plan.fail) return no(new TypeError("Failed to fetch"));
+        const at = Date.now() - NOW;
+        // Our server has a list of its own, up to a minute old; `old`: the last from before the outage.
+        const l = mine ? list(at, raw, kind === "country") : list(plan.old ? scene.outage[0] : Math.floor(at / 60_000) * 60_000 - 5_000, slim, kind === "country");
+        const age = plan.old ? Math.floor((at - scene.outage[0]) / 30_000) * 30 : 0;
+        const body = mine ? { type: "FeatureCollection", features: l.items, updated: l.changed } : { alerts: l.items, updated: iso(at), listChanged: l.changed, ...(age > 120 && { old: age }) };
+        const status = plan.status ?? 200;
+        good({ ok: status < 400, status, statusText: "", bodyUsed: false, headers: new Headers({ date: new Date().toUTCString() }), json: async () => (status < 400 ? body : { error: "no" }) });
+      }, plan.ms);
+    });
+  });
+  environmentManager.setIsServer(() => false);
+  onlineManager.setOnline(true);
+  useAppStore.setState({ location: HOME, hydrated: true, mode });
+  Object.assign(useAppStore.getInitialState(), { hydrated: true, location: HOME, mode });
+  const client = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true, refetchIntervalInBackground: false, retry: (n, err) => n < 4 && isTransient(err), retryDelay, gcTime: 30 * MIN } } });
+  client.mount();
+  const Page = () => (useLocalAlerts(), useNationalAlerts(), null);
+  renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+  const stops = client.getQueryCache().getAll().map((q) => new QueryObserver(client, q.options as QueryObserverOptions).subscribe(() => {}));
+  const seen = client.getQueryCache().subscribe(() => {
+    if (torAt !== undefined && count.tor === undefined && Date.now() - NOW >= torAt && knownAlerts(client, HOME).here.some((a) => a.event === "Tornado Warning")) count.tor = Date.now() - NOW - torAt;
+  });
+  count.torAt = torAt;
+  let stop = () => {};
+  setTimeout(() => (stop = askSooner(client)), 8000);
+  // The even clock and the timers stand still while a phone sleeps; its own clock goes on.
+  if (scene.sleepAt)
+    setTimeout(() => {
+      vi.setSystemTime(Date.now() + 60 * MIN);
+      for (const f of [...(on.visibilitychange ?? [])]) f();
+    }, scene.sleepAt);
+  const flip = scene.flaps
+    ? setInterval(() => {
+        const t = Date.now() - NOW;
+        if (t < scene.outage[0] || t >= scene.outage[1]) return;
+        // Gone for a moment, and back.
+        nav.onLine = false;
+        for (const f of on.offline ?? []) f();
+        nav.onLine = true;
+        for (const f of on.online ?? []) f();
+      }, scene.flaps)
+    : undefined;
+  const step = scene.total / 60;
+  for (let i = 0; i < 60; i++) {
+    await vi.advanceTimersByTimeAsync(step);
+    if (count.tor !== undefined && process.env.TOR) break;
+  }
+  clearInterval(flip);
+  for (const f of [...stops, seen, stop]) f();
+  client.unmount();
+  client.clear();
+  await vi.advanceTimersByTimeAsync(3 * MIN); // what still hangs runs out: the feeds share it from run to run
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  return count;
+}
+
+const sum = (a: number[], from: number, to: number) => a.slice(from, to).reduce((x, y) => x + y, 0);
+if (!process.env.TOR)
+  for (const [name, scene] of Object.entries(SCENES).filter(([n]) => ONLY.test(n)))
+    for (const mode of ["daily", "severe"] as const)
+      it(`${name} (${mode})`, async () => {
+        const [a, b] = [scene.outage[0] / MIN, scene.outage[1] / MIN];
+        const runs: Result[] = [];
+        for (let i = 0; i < RUNS; i++) runs.push(await page(scene, mode, i + 1));
+        const keys = ["nwsPlace", "nwsCountry", "oursPlace", "oursCountry"] as const;
+        const mean = Object.fromEntries(keys.map((k) => [k, +(runs.reduce((x, r) => x + sum(r[k], a, b), 0) / RUNS / (b - a)).toFixed(3)]));
+        // The busiest minute, were every page's outage to begin at the same moment.
+        const peak = Object.fromEntries(keys.map((k) => [k, +Math.max(...Array.from({ length: b - a }, (_, m) => runs.reduce((x, r) => x + r[k][a + m]!, 0) / RUNS)).toFixed(2)]));
+        const first3 = +(runs.reduce((x, r) => x + sum(r.nwsPlace, a, a + 3), 0) / RUNS).toFixed(2);
+        appendFileSync(OUT, `${JSON.stringify({ tree: TREE, name, mode, mean, peak, first3 })}\n`);
+      }, 600_000);
+else {
+  const fail = { ms: 50, fail: true } as const;
+  const hang = { ms: 0, hang: true } as const;
+  const spot = (sec: number, nws: Plan | null, ours: Plan | null, upTo = 13): Scene => ({ outage: [3 * MIN, 3 * MIN + sec * 1000], total: 20 * MIN, nws: () => nws, ours: () => ours, tor: () => (3 + R() * (upTo - 3)) * MIN });
+  const SPOTS: Record<string, Scene> = {
+    "all well": spot(0, null, null),
+    "both unreachable 30 s": spot(30, fail, fail),
+    "both unreachable 60 s": spot(60, fail, fail),
+    "both unreachable 100 s": spot(100, fail, fail),
+    "both unreachable 200 s": spot(200, fail, fail),
+    "nws TypeError 30 s, ours fine": spot(30, fail, null),
+    "nws TypeError 60 s, ours fine": spot(60, fail, null),
+    "nws TypeError 100 s, ours fine": spot(100, fail, null),
+    "nws TypeError 200 s, ours fine": spot(200, fail, null),
+    "nws hangs 60 s, ours fine": spot(60, hang, null),
+    "nws hangs 100 s, ours fine": spot(100, hang, null),
+    "both hang 100 s": spot(100, hang, hang),
+    "nws 429 100 s, ours fine": spot(100, { ms: 100, status: 429 }, null),
+    "nws TypeError half the time": { ...spot(1000, null, null), nws: () => (R() < 0.5 ? fail : null) },
+    "nws hangs one in four": { ...spot(1000, null, null), nws: () => (R() < 0.25 ? hang : null) },
+    "both fail half the time": { ...spot(1000, null, null), nws: () => (R() < 0.5 ? fail : null), ours: () => (R() < 0.5 ? fail : null) },
+    "both unreachable 70 s of each 180 s": { ...spot(1000, null, null), nws: (t) => (t % 180_000 < 70_000 ? fail : null), ours: (t) => (t % 180_000 < 70_000 ? fail : null) },
+    "asleep an hour after two failures (nws only), warning after waking": { ...spot(100, fail, null), sleepAt: 4.8 * MIN, tor: () => (64.8 + R() * 8) * MIN },
+    "asleep an hour after one failure (both), warning while asleep": { ...spot(30, fail, fail), sleepAt: 3.6 * MIN, tor: () => 30 * MIN },
+    "asleep an hour after two failures (nws only), warning while asleep": { ...spot(100, fail, null), sleepAt: 4.8 * MIN, tor: () => 30 * MIN },
+    "nws unreachable 100 s, warning in the 90 s from five minutes after": { ...spot(100, fail, null), tor: () => (3 + 5.3 + R() * 1.3) * MIN },
+  };
+  for (const [name, scene] of Object.entries(SPOTS).filter(([n]) => ONLY.test(n)))
+    it(name, async () => {
+      const late: number[] = [];
+      let missed = 0;
+      for (let i = 0; i < RUNS; i++) {
+        const { tor } = await page(scene, "daily", i + 1);
+        if (tor === undefined) missed++;
+        else late.push(tor / 1000);
+      }
+      late.sort((a, b) => a - b);
+      const q = (p: number) => +late[Math.min(late.length - 1, Math.floor(p * late.length))]!.toFixed(1);
+      appendFileSync(OUT, `${JSON.stringify({ tree: TREE, name, missed, mean: +(late.reduce((a, b) => a + b, 0) / late.length).toFixed(1), p50: q(0.5), p90: q(0.9), p99: q(0.99), max: q(1) })}\n`);
+    }, 600_000);
+}

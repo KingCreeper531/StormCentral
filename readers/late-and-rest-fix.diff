@@ -1,0 +1,41 @@
+--- late/src/hooks/queries.ts	2026-12-28 22:17:49.247495743 +0000
++++ fix/src/hooks/queries.ts	2026-12-28 22:29:40.349422276 +0000
+@@ -178,15 +178,15 @@
+ /** Puts an answer there that isn't the page's own question's. Of a place left meanwhile, it isn't noted over one of the place that's open now. */
+ export const putLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResponse) => {
+   client.setQueryData(qk.localAlerts(loc), data);
+-  const [own, open] = [loc, useAppStore.getState().location].map((p) => client.getQueryData(qk.localAlerts(p)));
+-  if (!open || open === own) keepLocal(client, loc)(data);
++  const [own, open, noted] = [loc, useAppStore.getState().location, lastAnswers.get(client)?.asked].map((p) => p && `${qk.localAlerts(p)}`);
++  if (own === open || noted !== open) keepLocal(client, loc)(data);
+ };
+ 
+ const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
+   queryKey: qk.localAlerts(loc),
+   queryFn: async ({ signal }: { signal: AbortSignal }) => keepLocal(client, loc)(await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) })),
+   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
+-  staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
++  staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) || `${qk.localAlerts(lastAnswers.get(client)?.asked ?? loc)}` !== `${qk.localAlerts(loc)}` ? 0 : 60_000),
+ });
+ 
+ export const STORM_WARNINGS = POLYGON_EVENTS.filter((event) => event.endsWith("Warning"));
+--- late/src/hooks/ask-sooner.ts	2026-12-28 22:17:49.247495743 +0000
++++ fix/src/hooks/ask-sooner.ts	2026-12-28 22:29:40.349526440 +0000
+@@ -58,6 +58,7 @@
+   let rest = 0;
+   /** How many in a row got no answer at all, when that's why it rests. */
+   let unheard = 0;
++  let since = 0;
+   let asking = false;
+   /** When the page's own question was answered last. */
+   let minute = 0;
+@@ -132,7 +133,8 @@
+         if (!heard) lineWas();
+       } else if (navigator.onLine) {
+         unheard = heard ? 0 : unheard + 1;
+-        rest = performance.now() + (unheard === 1 ? UNHEARD_REST_MS : REST_MS);
++        if (unheard === 1) since = performance.now();
++        rest = unheard === 1 ? since + UNHEARD_REST_MS : (unheard === 2 ? since : performance.now()) + REST_MS;
+       }
+     }
+     asking = false;

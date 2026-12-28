@@ -23,7 +23,7 @@ Questions per minute in an outage of an hour, 1,000 pages, update-29 then branch
 - Both unreachable: weather service 12,070 then 12,110; our server 6,010 then 6,020.
 - Our server is never asked noticeably more.
 
-Not checked: a real browser, phone or outage; storage full and two tabs only by reading (that code is unchanged); type check, lint and the full test run. The fixes named "tried" passed the branch's ask-sooner and queries tests and my probes in a throwaway copy, and are in /tmp/claude-0/s/321482972071/scratchpad/satread/late-fix.diff. Probes: zz-late.test.ts and zz-outage.test.ts in the same folder. My trees are removed; nothing was changed in branches or pushed.
+Not checked: a real browser, phone or outage; storage full and two tabs only by reading (that code is unchanged); type check, lint and the full test run. The fixes named "tried" passed the branch's ask-sooner and queries tests and my probes in a throwaway copy, and are in late-and-rest-fix.diff (beside this file). Probes: zz-late.test.ts and zz-outage.test.ts in the same folder. My trees are removed; nothing was changed in branches or pushed.
 
 ## (blocks) A tornado warning in force can be missing from what the device keeps, where update-29 kept it
 
