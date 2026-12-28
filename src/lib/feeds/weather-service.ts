@@ -19,13 +19,17 @@ interface State {
 const g = globalThis as typeof globalThis & { __stormcentralWeather?: State };
 const s = (g.__stormcentralWeather ??= { failingSince: 0, failedAt: 0, refused: [] });
 
-/** What came of one question. `status`: the HTTP status, or null for no answer at all. */
-export function noteAnswer(host: string, status: number | null, now = Date.now()): void {
+/**
+ * What came of one question. `status`: the HTTP status, or null for no answer at all. Whether it's silent goes by its
+ * alerts alone: on December 28, 2026 those had only errors for a while, and the zones of a place were still answered.
+ */
+export function noteAnswer(host: string, status: number | null, path: string, now = Date.now()): void {
   if (host !== HOST) return;
   if (status === 429 || status === 403) {
     s.refused = [...s.refused.filter((at) => now - at < WINDOW_MS), now].slice(-100);
     return;
   }
+  if (!path.startsWith("/alerts")) return;
   // A 400 or 404 is an answer too: a place it doesn't cover, a message it no longer has.
   if (status !== null && status < 500) {
     s.failingSince = s.failedAt = 0;

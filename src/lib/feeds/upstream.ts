@@ -30,14 +30,14 @@ export const unkept = (url: string): RequestInit => (new URL(url).hostname.endsW
 
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
   const sentAt = Date.now();
-  const { host } = new URL(url);
+  const { host, pathname } = new URL(url);
   const signal = withTimeout(undefined, timeoutMs);
   const ask = async () => (await takeEarly(url, signal)) ?? (await fetch(url, { ...unkept(url), headers, signal }));
   const res = await ask().catch((err: unknown) => {
-    noteAnswer(host, null);
+    noteAnswer(host, null, pathname);
     throw err;
   });
-  noteAnswer(host, res.status);
+  noteAnswer(host, res.status, pathname);
   if (typeof window === "undefined") compareClock(host, res.headers, sentAt);
   if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
   return res.json();

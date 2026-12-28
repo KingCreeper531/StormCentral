@@ -934,7 +934,10 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
  * they end or an own list comes. One may have been cancelled since, so the page says when they were last checked
  * (`othersAt`); but nobody loses a hurricane warning because the weather service refused a question.
  */
-export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined): AlertsResponse {
+export function withOthers(said: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined): AlertsResponse {
+  // Our server has them from the weather service's map: what that didn't have when it was made isn't in here.
+  const mapAt = said.partial && said.othersUpdated ? ownTime(Date.parse(said.othersUpdated)) : undefined;
+  const answer = mapAt === undefined ? said : { ...said, othersAt: mapAt };
   const last = before?.data;
   if (!answer.partial || !last || !before.dataUpdatedAt) return answer;
   // It said itself that it doesn't warn for this place.
@@ -942,8 +945,11 @@ export function withOthers(answer: AlertsResponse, before: { data?: AlertsRespon
   // (A stand-in can have some of them itself, from our map.)
   const othersAt = last.partial ? (last.othersAt ?? (last.alerts.some((a) => !inNationalList(a)) ? knownAt(before) : undefined)) : knownAt(before);
   const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
-  const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id));
-  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(othersAt != null && { othersAt }) };
+  // An update has a new id, and the map doesn't say what it replaces: one that a newer map has again by its number, or without one by its kind, is that.
+  const again = (a: WeatherAlert) => mapAt !== undefined && mapAt > (othersAt ?? 0) && answer.alerts.some((b) => (eventNumber(a) && eventNumber(b) ? eventNumber(a) === eventNumber(b) : b.event === a.event));
+  const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id) && !again(a));
+  const at = mapAt === undefined ? othersAt : others.length && othersAt != null ? Math.min(othersAt, mapAt) : mapAt;
+  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(at != null && { othersAt: at }) };
 }
 
 /**
