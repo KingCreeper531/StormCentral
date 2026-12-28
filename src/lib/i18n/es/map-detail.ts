@@ -46,6 +46,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "Ground pictures from {from} to {to}, not of today": "Fotos del terreno de {from} a {to}, no de hoy",
 
   // warnings and signs: in-this-warning.tsx, place-detail.tsx
+  "Also here": "También aquí",
   "In this warning": "En este aviso",
   "About {n} people lived here in the {year} Census": "Aquí vivían unas {n} personas según el censo de {year}",
   "Fewer than 100 people lived here in the {year} Census": "Aquí vivían menos de 100 personas según el censo de {year}",
