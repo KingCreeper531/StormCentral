@@ -11,6 +11,8 @@ name: Drive roads
 on:
   schedule:
     - cron: "17 9 24 * *"
+  push:
+    branches: [drive-roads-trial]
   workflow_dispatch:
     inputs:
       publish:
@@ -19,7 +21,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: drive-roads
@@ -27,7 +29,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || vars.DRIVE_ROADS == 'on'
+    if: github.event_name != 'schedule' || vars.DRIVE_ROADS == 'on'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -76,3 +78,9 @@ jobs:
           gh release upload "$TAG" roads.bin.gz --clobber
           gh release upload "$TAG" roads.bin.sha256 --clobber
           [ "$(latest)" = "$before" ] || { echo "::error::The newest release isn't the app any more"; exit 1; }
+      - name: Keep the list
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: country
+          path: ${{ runner.temp }}/country.txt
