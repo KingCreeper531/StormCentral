@@ -301,7 +301,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
       {/* Why the search opened by itself, above the field: this part comes later, and "order" puts it there. A screen reader has just heard it from the question. */}
       {refused && <p className="order-first px-4 pt-3 text-sm text-ink">{t("Location is off. Type your town or ZIP.")}</p>}
       {/* Always mounted so screen readers announce changes. With something typed its line is kept free, so that it moves no row away from the finger. */}
-      <p role="status" aria-live="polite" className={cn("shrink-0 px-4 text-xs text-ink-2", (status || term.trim()) && "min-h-[1.875rem] pt-2.5 pb-1 low:min-h-5 low:py-0")}>
+      <p role="status" aria-live="polite" className={cn("shrink-0 px-4 text-xs text-ink-2", (status || term.trim()) && "min-h-[1.875rem] pt-2.5 pb-1")}>
         {status}
         {!status && answered && term.trim() && places.data?.length ? <span className="sr-only">{t(places.data.length === 1 ? "{n} place found" : "{n} places found", { n: places.data.length })}</span> : null}
       </p>
@@ -326,7 +326,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
           e.stopPropagation();
           mark(item);
         }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:min-h-[min(var(--tallest,0px),440px,60vh)] md:max-h-[min(440px,60vh)] md:flex-none md:pb-1.5 low:max-h-none low:min-h-0 low:flex-none low:overflow-visible"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:min-h-[min(var(--tallest,0px),440px,60vh)] md:max-h-[min(440px,60vh)] md:flex-none md:pb-1.5"
       >
         {items.map((item, i) => {
           const heading =
@@ -335,7 +335,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
           return (
             <Fragment key={keyOf(item)}>
               {heading && (
-                <li role="presentation" aria-hidden className="label px-2.5 pt-2 pb-1 low:hidden">
+                <li role="presentation" aria-hidden className="label px-2.5 pt-2 pb-1">
                   {heading}
                 </li>
               )}
@@ -351,7 +351,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(item)}
                 className={cn(
-                  "flex min-h-10 cursor-pointer low:scroll-mt-14 items-center gap-3 rounded-[var(--radius-control)] px-2.5 text-sm pointer-coarse:min-h-12",
+                  "flex min-h-10 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] px-2.5 text-sm pointer-coarse:min-h-12",
                   selected ? "bg-surface-2 text-ink" : "text-ink-2",
                   // On a fast line nothing flickers.
                   !canMark(item) && "opacity-55 transition-opacity delay-200",

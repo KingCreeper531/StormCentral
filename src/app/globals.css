@@ -236,13 +236,6 @@
   }
 }
 
-/* A window as low as a phone held sideways, or lower: with a keyboard up some 175 px are left of it. */
-@custom-variant low {
-  @media (max-height: 26.25rem) {
-    @slot;
-  }
-}
-
 /*
  * What the rail gives up on short windows, in this order. A sixth mode
  * (Professional) takes one more 54 px row, so its steps come that much sooner,
@@ -1195,4 +1188,56 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::before {
   inset: calc(50% + 1.5rem) 1rem auto;
   text-align: center;
   animation: air-in 0.3s var(--opening-slow-in, 8s) both;
+}
+
+/*
+ * The place search (shell/command-palette) in a window as low as a phone held sideways, or lower: with a keyboard up some
+ * 175 px are left of it. It starts at the top and scrolls as a whole under its field, the sources at its end, so that a
+ * result is in sight. The field has 16 px letters, or iOS zooms the page. Here and not as classes: every page starts with
+ * the search's code, and none had room for them.
+ */
+@media (max-height: 26.25rem) {
+  div:has(> div > div > [aria-controls="palette-list"]) {
+    padding-top: 0;
+  }
+  div:has(> div > [aria-controls="palette-list"]) {
+    flex: 1 1 0%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  div:has(> [aria-controls="palette-list"]) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface-1);
+  }
+  [aria-controls="palette-list"] {
+    font-size: 1rem;
+  }
+  [role="status"]:has(+ #palette-list) {
+    min-height: 1.25rem;
+    padding-block: 0;
+  }
+  #palette-list {
+    flex: none;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  #palette-list > [role="presentation"] {
+    display: none;
+  }
+  #palette-list > [role="option"] {
+    scroll-margin-top: 3.5rem;
+  }
+}
+/* Radar's column on such a phone: the place's name needs the room, and the time bar has the time. */
+@container (width <= 19.5em) {
+  [data-place-name="header"] + time:has(~ * [data-panel-toggle]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
