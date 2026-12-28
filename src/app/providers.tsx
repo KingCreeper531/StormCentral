@@ -18,7 +18,7 @@ import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
-import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, sunTheme } from "@/lib/theme";
+import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { restore } from "@/store/late-store";
@@ -133,26 +133,27 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || !addonsHydrated) return;
     applyCustomVars(custom ? themeVars(custom) : null);
-    // Vivid-sky themes switch on the bright animated sky (weather-background, globals.css).
-    if (custom?.sky) document.documentElement.dataset.sky = custom.sky;
-    else delete document.documentElement.dataset.sky;
-    // Built-in looks a theme can ask for (globals.css, WeatherIcon): the dot font, dot-grid icons, pill corners.
+    // Vivid-sky themes switch on the bright animated sky (weather-background, globals.css), and there are built-in looks a
+    // theme can ask for (globals.css, WeatherIcon): the dot font, dot-grid icons, pill corners.
     const root = document.documentElement;
-    for (const key of ["font", "icons", "corners"] as const) {
+    for (const key of ["sky", "font", "icons", "corners"] as const) {
       const v = custom?.[key];
       if (v) root.dataset[key] = v;
       else delete root.dataset[key];
     }
     if (custom?.followSun) {
       // Light while the sun is up at the selected location (civil twilight counts as day), dark at night.
-      const apply = () => {
-        const { lat, lon } = useAppStore.getState().location;
-        applyTheme(sunTheme(trueNow(), lat, lon));
-      };
+      let on = true;
+      const apply = () =>
+        void import("@/lib/sun-theme").then((m) => {
+          const { lat, lon } = useAppStore.getState().location;
+          if (on) applyTheme(m.sunTheme(trueNow(), lat, lon));
+        }, () => {});
       apply();
       const id = setInterval(apply, 5 * 60_000);
       const unsub = useAppStore.subscribe((s, prev) => s.location !== prev.location && apply());
       return () => {
+        on = false;
         clearInterval(id);
         unsub();
       };
