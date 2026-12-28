@@ -40,7 +40,7 @@ Build the decoder on a checkout of main: `esbuild tools/radar-only/decode.ts --b
 
 ## Reading on another machine
 ```
-pip install numpy==2.5.3 pandas==3.0.5 pyarrow==27.0.0 scipy==1.18.1 scikit-image==0.26.0 numba==0.68.1 pyproj==3.8.0 eccodes==2.50.2 requests lightgbm==4.7.0
+pip install numpy==2.5.3 pandas==3.0.5 pyarrow==27.0.0 scipy==1.18.1 scikit-image==0.26.0 numba==0.68.1 pyproj==3.8.0 eccodes==2.51.0 eccodeslib==2.50.2.38 orjson==3.13.0 requests lightgbm==4.7.0
 git worktree add data origin/radar-only-data
 export OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python -W ignore tools/radar-only/read.py data/packed data/first data/decode-one.cjs <out> <days.txt> 4 all
