@@ -28,3 +28,20 @@ it("believes a Canadian station that reports snow, not the dry airport across th
 it("never talks away the word of Environment Canada's own forecast, which is a station's", async () => {
   expect((await word(null, "eccc")).reported?.instead).toBeUndefined();
 });
+
+it("takes the nearer of a Canadian station's rain and an American airport's snow, unless that is ice", async () => {
+  const [report, was] = [airports[0]!, { ...airports[0]! }];
+  const said = async (falls: string, km: number, source = "open-meteo") => {
+    Object.assign(report, { falls, tempC: 0, elevM: 190 });
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const client = new QueryClient();
+    client.setQueryData(["aviation", "canada", WINDSOR.lat, WINDSOR.lon], { what: "Light rain", code: 61, name: "Windsor Airport", km, at: NOW - 14 * 60_000 });
+    const base = forecast(source);
+    const f = { ...base, current: { ...base.current, code: 63, temp: 2.8 }, hourly: { time: base.hourly.time, code: [63] } } as Forecast;
+    return (await wordNear(client, WINDSOR, f)).onto(f, NOW).current.code;
+  };
+  // Detroit's airport is 9 km away.
+  expect([await said("-SN", 8), await said("-SN", 8, "eccc"), await said("-SN", 12)]).toEqual([61, 61, 71]);
+  expect(await said("-FZRA", 8)).not.toBe(71);
+  Object.assign(report, { tempC: undefined, elevM: undefined }, was);
+});

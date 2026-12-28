@@ -1,10 +1,11 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Forecast } from "../api/forecast-shape";
 import type { AirportNow } from "../aviation/now";
-import { nowWord, withAirport } from "../aviation/word";
+import { nowWord, reportedNear, withAirport } from "../aviation/word";
 import { withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import "../i18n/all";
+import { rainTotal } from "./rain-total";
 import { nextRain, quietHeading, rainHeading, thunderIn } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 import { fallsNow } from "./now-word";
@@ -46,6 +47,59 @@ it("just above freezing a report decides between rain and snow only where it fit
   expect([word(71, 0.4, [airport("-RA")], 0.8), word(71, 0.4, [airport("-RA", 53)], 1.7)]).toEqual([71, 61]);
   expect([word(61, 0, [airport("-SN", 53)], 1.7), word(61, 0, [airport("", 20)], 1.7)]).toEqual([61, 3]);
   expect(word(61, 0.4, [airport("-FZRA", 53)], 0.4)).toBe(66);
+});
+describe("snow at an airport that is cold enough for it, under a forecast that is too warm", () => {
+  // Miles to the east of the place, and minutes old.
+  const at = (tempC: number | undefined, minutes = 9, { miles = 1, elevM = 101, falls = "-SN BR" } = {}): AirportNow => ({ ...airport(falls, minutes, 42.36, BOSTON.lon + (miles * 1.609) / 82.2), elevM, ...(tempC != null && { tempC }) });
+  const under = (a: AirportNow | AirportNow[], temp = 3.3, code = 61, elevM = 101, mm = 0.4) => withAirport(forecast(code, mm, temp), NOW, nowWord([a].flat(), { ...BOSTON, elevM }, NOW, temp));
+  const here = (...a: Parameters<typeof under>) => under(...a).current.code;
+  it("is the place's by the airport's own air: snow, or rain or snow where it isn't clear", () => {
+    // December 28, 2026. Mount Pocono at 20:34 UTC, 34 °F, 9 minutes old, and Burlington at 19:33, 33 °F, 39 minutes old: light rain on the page.
+    expect([here(at(1.1)), here(at(0.6, 39)), here(at(0.6))]).toEqual([69, 69, 71]);
+    // Old ones that stood against rain: Mount Pocono at 11:33 (36 °F) and 12:34 (35 °F), Burlington at 20:33 (33 °F).
+    expect([here(at(2.2, 40), 2.8), here(at(1.7, 41), 2.8), here(at(0.6, 40))]).toEqual([69, 69, 69]);
+    expect([1, 1.1, 3, 3.1].map((t) => here(at(t)))).toEqual([71, 69, 69, 61]);
+    // From 20 km on a degree less, and only up to a forecast of 3 °C; from 40 km on nothing.
+    expect([1, 1.1, 2, 2.1].map((t) => here(at(t, 9, { miles: 15 }), 3))).toEqual([71, 69, 69, 61]);
+    expect([here(at(0, 9, { miles: 15 }), 3.1), here(at(0), 6), here(at(-3, 9, { miles: 26 }))]).toEqual([61, 71, 61]);
+    expect([here(at(undefined)), here(at(0, 61))]).toEqual([61, 61]);
+  });
+  it("goes by the place's height", () => {
+    // A valley town 300 m below has it 2 °C warmer than the mountain's airport, one 600 m below hears nothing of it.
+    expect([here(at(-1, 9, { elevM: 401 })), here(at(0, 9, { elevM: 401 })), here(at(-9, 9, { elevM: 701 }))]).toEqual([71, 69, 61]);
+  });
+  it("is both where the airport has both, in whatever order, and what the forecast has as well", () => {
+    expect(["-RASN", "-SNRA", "-SNPL", "-RASNPL"].map((falls) => here(at(0.6, 9, { falls })))).toEqual([68, 68, 68, 68]);
+    // Unclear, it's either; too warm by both, rain; cold by the forecast, both.
+    expect([here(at(2, 9, { falls: "-SNRA" })), here(at(8, 9, { falls: "-SNRA" }), 9, 51), here(at(undefined, 9, { falls: "-SNRA" }), 0.5)]).toEqual([69, 61, 68]);
+    expect(reportedNear([at(0.6, 9, { falls: "-SNRA" })], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Rain and snow");
+    expect([here(at(0.6, 40), 1.7, 71), here(at(3), -1), here(at(3, 50), 0.5)]).toEqual([71, 71, 71]);
+  });
+  it("leaves rain and thunder their rules, and freezing rain within 10 miles goes by the colder air", () => {
+    expect([here(at(0.6, 9, { falls: "-RA" })), here(at(0.6), 3.3, 95)]).toEqual([61, 95]);
+    const ice = (miles: number, tempC: number | undefined = -0.6) => at(tempC, 9, { miles, falls: "-FZRA" });
+    expect([here(ice(6)), here(ice(12)), here(at(undefined, 9, { miles: 6, falls: "-FZRA" }))]).toEqual([66, 61, 61]);
+    // Beside a nearer airport's snow too.
+    expect(here([at(0), ice(6)])).toBe(66);
+    expect(reportedNear([at(0), ice(6)], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Freezing rain");
+  });
+  it("the line below takes neither the snow into hours of rain, nor the rain's force to it", () => {
+    const said = (a: AirportNow, mm = 0.2, lang: "en" | "es" = "en", temp = 3.3) => {
+      const p = under(a, temp, 61, 101, mm);
+      return [quietHeading(p, { ...EN, t: translator(lang) })!.split(". ")[0], rainHeading(p, { ...EN, t: translator(lang) })?.title].map((x) => x?.replace(/\s/g, " "));
+    };
+    expect(said(at(0.6))).toEqual(["Light snow now.", expect.stringMatching(/^Light rain or snow until/)]);
+    expect(said(at(0.6, 39))).toEqual(["Rain or snow now.", expect.stringMatching(/^Rain or snow until/)]);
+    expect(said(at(0.6, 39), 0.2, "es")).toEqual(["Lluvia o nieve ahora.", expect.stringMatching(/^Lluvia o nieve al menos/)]);
+    for (const temp of [3.3, 0.8]) expect(said(at(0.6), 4, "en", temp)[1]).toMatch(temp > 2 ? /^Rain or snow until/ : /^Snow until/);
+    expect(said(at(1.6, 9, { falls: "-RA" }), 4)[1]).toMatch(/^Heavy rain/);
+  });
+  it("has no melted inches that read as its depth", () => {
+    const total = (a: AirportNow[], flood: string | null = null) => rainTotal(under(a.length ? a : at(9, 9, { falls: "-RA" }), 3.3), EN, NOW + 5 * HOUR, { flood, wary: false });
+    expect(total([])?.total).toMatch(/^About/);
+    for (const a of [at(0.6), at(1.5), at(0.6, 9, { falls: "-RASN" })]) expect(total([a])).toBeNull();
+    expect(total([at(0.6)], "Flood Watch")).toMatchObject({ force: null, total: null, flood: expect.stringMatching(/Flood Watch/) });
+  });
 });
 it("the sky's word goes with the 15 minutes: no drizzle without any, no overcast in the rain", () => {
   expect([word(51, 0), word(3, 0.4), word(3, 1), word(3, 0.4, [], -5), word(3, 0)]).toEqual([3, 61, 63, 71, 3]);

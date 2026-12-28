@@ -154,6 +154,14 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     const f = dry(-1, { cloud: 100, now: 71, quarters: 0.1, code: () => 71, chance: () => 60, mm: () => 0.1 });
     expect(quietHeading(withReported(withAirport(f, NOW, null), f, NOW, null, dryNear([airport("", { miles: 3, minutes: 36, town: "Reno" })], PLACE, NOW)), say())?.replace(/\s/g, " ")).toMatch(/^Light snow possible now\. Nothing was falling at Reno airport, 3 mi away, 36 min ago\./);
   });
+  it("tells of snow at a near airport that is cold enough for it, though the forecast is too warm", () => {
+    const cold = { ...airport("-SN", { miles: 3, town: "Burlington" }), tempC: 0.6 };
+    expect(heading(dry(4), [cold])).toMatch(/^Light snow at Burlington airport, 3 mi away, 12 min ago\./);
+    expect(heading(dry(4), [{ ...cold, tempC: 2 }])).toMatch(/^Dry and/);
+    // Not from 20 km on.
+    const far = (miles: number) => page(dry(4), [{ ...airport("-SN", { miles }), tempC: 0 }]).current.reported?.what;
+    expect([far(12), far(13)]).toEqual(["Light snow", undefined]);
+  });
   it("a nearer airport with nothing falling proves nothing", () => {
     expect(heading(dry(), [airport("", { miles: 3, town: "Capital City" }), airport("-SN", { miles: 5 }), airport("SN", { miles: 6 })])).toMatch(/^Light snow at Harrisburg airport, 5 mi away/);
     // The nearest snow is a mountain's, where it's warm here: the next one's rain counts.

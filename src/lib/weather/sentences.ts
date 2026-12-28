@@ -690,7 +690,11 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   }
 
   // The heavy part when there is one, else the whole spell: the one we're in, or the wettest. ("Rain 9 to 10 PM" while a lighter rain falls now would read as dry now.)
-  const heavy = (mm: number) => intensityOf(mm) === "heavy";
+  // An airport's snow, or rain or snow, over an hour the forecast has rain for: how hard that comes says nothing of it.
+  const now0 = hours(f, now, now + 1) ?? [];
+  const word0 = wet[0] ? wordNow(f, now, now0) : null;
+  const theirs = word0 != null && word0 >= 68 && word0 <= 77 && now0.length > 0 && fallingAt(f, now0[0]!.from, now0[0]!.to) === "rain";
+  const heavy = (mm: number) => !theirs && intensityOf(mm) === "heavy";
   const wettest = (from: number, to: number) => q.reduce((best, x, k) => (k >= from && k < to && x.mm > q[best]!.mm ? k : best), from);
   let peak = wettest(0, q.length);
   const isHeavy = heavy(q[peak]!.mm);
@@ -701,17 +705,17 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   while (same(b + 1)) b++;
   const [from, to] = [q[a]!.from, q[b]!.to];
   // What falls now has the heading's own word: "Light snow now." isn't followed by "Light rain until 9 PM".
-  const word = a === 0 ? wordNow(f, now, hours(f, now, now + 1) ?? []) : null;
-  const first = word == null || isStormCode(word) ? null : FALLS[describeCode(word).scene]!;
-  // Only as long as the hours stay with what they have now. Ice to come is named with its time, rain and snow in turn together.
+  const word = a === 0 ? word0 : null;
+  const first = word == null || isStormCode(word) ? null : word === 68 || word === 69 ? "mix" : FALLS[describeCode(word).scene]!;
+  // Only as long as the hours stay with what they have now, and an airport's snow isn't taken into hours too warm for it. Ice to come is named with its time, rain and snow in turn together.
   const spell = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.to > Math.max(from, now) && h.from < to);
   const kinds = spell.map((h) => fallingAt(f, h.from, h.to));
   const icy = spell.filter((_, k) => kinds[k] === "freezing");
   const ice = first === "freezing" || kinds[0] === "freezing" ? undefined : (icy.find(isLikely) ?? icy[0]);
-  const turns = first != null && first !== "freezing" && kinds.some((k) => k !== kinds[0]);
+  const turns = first != null && first !== "freezing" && (kinds.some((k) => k !== kinds[0]) || (first === "snow" && kinds[0] === "rain" && precipKind(f.hourly.temp[spell[0]!.i]) === "rain"));
   const falls = first == null ? fallingAt(f, from, to) : ice ? "freezing" : turns ? "mix" : first;
-  const force = intensityOf(q[peak]!.mm);
-  const own = first != null && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
+  const force = theirs && !(intensityOf(q[peak]!.mm) === "light" && /^Light/.test(describeCode(word0).label)) ? "moderate" : intensityOf(q[peak]!.mm);
+  const own = first != null && !theirs && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
   const what = t(own ? describeCode(word!).label : FORCE[falls][force]);
   // Its beginning is in doubt, not how hard it comes; or, where an airport nearby has nothing of it, whether it falls at all.
   if (!ice && falls !== "freezing" && (a > 0 ? mayFallNow(f) : f.current.reported?.instead)) return { title: what, starts: null, over: null, overSentence: null };

@@ -10,7 +10,7 @@
  * 13 of 100 brought twice as much or more. So it's only said when it's cooler.
  */
 import type { Forecast } from "../api/open-meteo";
-import { isIce, isStorm } from "../day-chance";
+import { isIce, isSnow, isStorm } from "../day-chance";
 import { dayLimit, rough, under } from "./amounts";
 import { WET_MM } from "./rain-outlook";
 import { atHour, oneStop } from "./say-time";
@@ -51,7 +51,9 @@ export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wa
   const { t, now, units } = say;
   const beside = flood && t("The heaviest rain can be missing from the forecast. Go by the {event}.", { event: t(flood) });
   const nothing = beside ? { force: null, total: null, flood: beside } : null;
-  if (end == null) return nothing;
+  // An airport's snow over hours of rain (lib/aviation/word): their melted inches would read as its depth, and their "light" as its force.
+  const { falls, code } = f.current;
+  if (end == null || (falls && code != null && (isSnow(code) || code === 68 || code === 69))) return nothing;
   const { time, precip, snowfall, temp } = f.hourly;
   const quarters = (f.minutely15?.time ?? []).map((s, k) => ({ to: s * 1000, mm: f.minutely15!.precip[k] ?? null }));
   const list = time.flatMap((s, i) => (s * 1000 > now && s * 1000 <= end ? [i] : []));

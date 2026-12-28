@@ -49,6 +49,8 @@ const CODES: Record<number, CodeInfo> = {
   67: { label: "Heavy freezing rain", icon: "rain-and-sleet-mix", scene: "freezing", intensity: 0.75 },
   // Not one of Open-Meteo's: Environment Canada's, Google's and the National Weather Service's.
   68: { label: "Rain and snow", icon: "snow-and-sleet-mix", scene: "snow", intensity: 0.4 },
+  // Our own: an airport nearby has snow, the forecast rain, and it isn't clear which falls here (lib/aviation/word).
+  69: { label: "Rain or snow", icon: "snow-and-sleet-mix", scene: "snow", intensity: 0.4 },
   71: { label: "Light snow", icon: "snowy-1", scene: "snow", intensity: 0.3 },
   73: { label: "Snow", icon: "snowy-2", scene: "snow", intensity: 0.6 },
   75: { label: "Heavy snow", icon: "snowy-3", scene: "snow", intensity: 0.95 },
