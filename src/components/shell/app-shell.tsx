@@ -215,7 +215,7 @@ export function AppShell() {
               "fixed top-[var(--topbar-h)] right-0 bottom-[var(--tabbar-h)] left-[var(--rail-w)]"
             : full
               ? // The mode lays out everything right of the rail itself, edge to edge.
-                "relative w-full pt-[var(--topbar-h)] pb-[var(--tabbar-h)]"
+                "safe-sides relative w-full pt-[var(--topbar-h)] pb-[var(--tabbar-h)]"
               : cn("relative mx-auto w-full max-w-[1600px]", GUTTER, PAGE_PAD)
         }
       >
