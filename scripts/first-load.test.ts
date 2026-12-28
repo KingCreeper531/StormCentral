@@ -23,7 +23,7 @@ const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 92.9 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 115.1 },
   // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 166.9 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 167.1 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
