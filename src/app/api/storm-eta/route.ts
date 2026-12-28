@@ -4,12 +4,15 @@ import { national } from "@/lib/feeds/alerts";
 import { hazardsFeed } from "@/lib/feeds/hazards";
 import { stormCellsFeed } from "@/lib/feeds/storm-cells";
 import type { LatLon } from "@/lib/geo";
+import { freezingLevelM } from "@/lib/server/freezing-level";
+import { glmNear } from "@/lib/server/glm";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
 import { onlyRainAt, rainKind } from "@/lib/only-rain";
 import { lostStorm } from "@/lib/silent-radar";
 import { stormWarned } from "@/lib/rotation-rule";
 import { isRotating } from "@/lib/rotation-told";
-import { incomingStorms, passingStorms, overhead, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
+import { incomingStorms, passingStorms, overCells, overhead, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
+import { FLASH_KM, LOW_FREEZING_M, mayBeNone } from "@/lib/storm-word";
 import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */
@@ -40,6 +43,24 @@ async function warnings(at: LatLon): Promise<Known> {
   return { alerts: all.flatMap((x) => x.alerts), known: all.every((x) => x.known) };
 }
 
+/** The lightning isn't waited for longer than this. */
+const FLASHES_MS = 3_000;
+
+/** Whether a flash was seen near a place in the last 15 minutes, or null when nobody knows. */
+async function flashNear(at: LatLon): Promise<boolean | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => (timer = setTimeout(() => done(null), FLASHES_MS)));
+  return Promise.race([glmNear(at, FLASH_KM).catch(() => null), late]).finally(() => clearTimeout(timer));
+}
+
+/** The strong echoes over a place are no storm (lib/storm-word). Whatever isn't known keeps the word. */
+async function onlyEchoes(at: LatLon, overAt: readonly LatLon[], now: number, { alerts, known }: Known): Promise<boolean> {
+  const { inside } = stormWarned(alerts, now, known);
+  if (!known || [at, ...overAt].some(inside)) return false;
+  const height = await freezingLevelM(at.lat, at.lon, now);
+  return height != null && height < LOW_FREEZING_M && (await flashNear(at)) === false;
+}
+
 /**
  * GET /api/storm-eta?lat&lon → StormEtaResponse: strong radar storm cells
  * heading for the point within the hour (NEXRAD storm tracking via IEM), and
@@ -58,14 +79,16 @@ export async function GET(req: Request) {
     const all = { inside: () => true, clear: () => false };
     const spins = incomingStorms(rotating, at, now, all, 1).length + passingStorms(rotating, at, now, all, 1).length > 0;
     // For the notifications: an ordinary storm's words are smaller, but not where an official warning holds, or may.
-    const ask = spins || incomingStorms(cells, at, now, all, 1).some(rainKind);
+    const over = overhead(cells, at, now);
+    const low = !!over.over && overCells(cells, at, now).every(mayBeNone);
+    const ask = spins || low || incomingStorms(cells, at, now, all, 1).some(rainKind);
     const { alerts, known } = ask ? await warnings(at) : NOT_KNOWN;
     const warned = stormWarned(alerts, now, known);
     const turning = turningStorms(cells, at, now, warned);
     // The notifications read `storms` alone, and call such a storm by its rain or hail: they say that it turns too.
     const onlyRain = onlyRainAt(at, alerts, now, () => known);
     const storms = incomingStorms(cells, at, now, warned).map((s) => (turning.some((x) => x.id === s.id) ? { ...s, turns: true as const } : onlyRain(s) ? { ...s, onlyRain: true as const } : s));
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...overhead(cells, at, now), lost: lostStorm(cells, at, now), updated };
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(low && (await onlyEchoes(at, over.overAt ?? [], now, { alerts, known })) && { overRain: true as const }), lost: lostStorm(cells, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {

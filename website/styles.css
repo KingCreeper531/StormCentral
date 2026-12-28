@@ -2560,7 +2560,7 @@ section[tabindex="-1"]:focus-visible {
 .one-pair {
   display: grid;
   gap: 40px 24px;
-  margin-top: 44px;
+  margin-top: 28px;
 }
 .one-pair figure {
   min-width: 0;
@@ -2609,6 +2609,15 @@ section[tabindex="-1"]:focus-visible {
 }
 .turn button span {
   font-weight: 400;
+}
+/* On a narrow screen the button would lie on the tornado's foot. */
+@media (max-width: 599px) {
+  .turn button {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-top: 12px;
+  }
 }
 .turn-side {
   margin-top: 12px;

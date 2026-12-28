@@ -20,12 +20,14 @@ import { advisedBetween, doubtWords, onWater, standsAgainst, warnedBetween } fro
 import { seaNear } from "@/lib/sea-near";
 import { cn } from "@/lib/utils";
 import { useForecast } from "@/hooks/queries";
-import { useRivers, useWaterAlerts } from "@/hooks/later-queries";
+import { useRivers } from "@/hooks/later-queries";
+import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useOpening } from "@/hooks/use-opening";
 import { useWaterHere } from "@/hooks/use-water-here";
+import { COLD_WATER_URL, isColdWater } from "@/lib/cold-water";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { Hatch, TimeSeriesChart } from "../charts/time-series";
@@ -99,7 +101,7 @@ function AnglerMode() {
   const canadian = !!f && warnedByCanada(loc, f.timezone) && seaNear(loc);
   // Nor where nobody looks after the water now: no silence there means calm.
   const missing = canadian && !sea.asking && (sea.unknown || !sea.canada);
-  const blind = sea.unknown || missing;
+  const blind = sea.unknown || missing || !!sea.partial;
   // Nor twice: the water's list is some minutes behind, and may still have what the place's own already has an update of.
   const atSea = useMemo(() => sea.alerts.filter((a) => !opening.alerts.some((b) => b.id === a.id || (b.event === a.event && b.references?.includes(a.id)))), [sea.alerts, opening.alerts]);
   const until = now + 24 * 3_600_000;
@@ -127,6 +129,7 @@ function AnglerMode() {
     // An order to stay off the water before a word of care, whosever it is.
     ...(off.main?.level === "stop" && on.main?.level !== "stop" ? [off, on] : [on, off]).flatMap(words),
     sea.asking && t("Checking the water's warnings."),
+    !sea.unknown && sea.partial && `${t("Some warnings for the water may be missing")}.`,
     (sea.unknown || (missing && sea.canada === false)) && t("We can't check the warnings for the water right now."),
   ].filter((x): x is string => !!x);
 
@@ -166,7 +169,7 @@ function AnglerMode() {
     const found = standsAgainst(all, !blind && !sea.asking && (!doubt || (!asking && !unanswered && at > now)), from, to, now, true);
     const advisory = advisedBetween(all, "water", from, to, now);
     const alert = found && (found.level !== "care" || !advisory) ? found.alert : (advisory ?? advisedBetween(all, "watch", from, to, now));
-    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown" || !!advisory, name: alert ? alertRow(alert, say).name : (doubt ?? t(sea.asking ? "Checking warnings" : "We can't check warnings right now")) } : null;
+    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown" || !!advisory, name: alert ? alertRow(alert, say).name : (doubt ?? t(sea.asking ? "Checking warnings" : sea.partial && !sea.unknown ? "Some warnings for the water may be missing" : "We can't check warnings right now")) } : null;
   });
   const keys = [...new Map(marks.flatMap((m) => (m ? [[`${m.gray} ${m.name}`, m] as const] : []))).values()];
   const bands = [
@@ -238,6 +241,17 @@ function AnglerMode() {
                   asked && t("No gauge nearby reports the water's temperature."),
                 ].filter(Boolean).join(" ")}
           </p>
+          {isColdWater(model.waterTemp, model.waterTempIsEstimate) && (
+            <div className="mt-3 flex items-start gap-2 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-caution" aria-hidden />
+              <p className="min-w-0">
+                {t("Water this cold takes your breath away. The first minutes are the most dangerous. Wear a life jacket.")}{" "}
+                <a href={COLD_WATER_URL} target="_blank" rel="noopener" className="underline underline-offset-2">
+                  {t("Cold water, by the National Weather Service")}
+                </a>
+              </p>
+            </div>
+          )}
           <div className="mt-3 divide-y divide-line border-t border-line">
             <Row label={t("Air temperature")} value={fmt.temp(f.current.temp, true)} />
             <Row label={t("Wind")} value={fmt.wind(f.current.windSpeed)} />

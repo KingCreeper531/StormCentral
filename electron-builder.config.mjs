@@ -27,7 +27,9 @@
  * ones are hosted and leave the server out, like the Mac app. The AppImage updates itself (latest-linux.yml,
  * latest-linux-arm64.yml), the .deb only tells of a new version (desktop/updater.mjs).
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 /** Build-time switch: point the app at a hosted Storm Central instead of the local server. */
@@ -75,8 +77,10 @@ const config = {
     version: pkg.version,
     stormcentral: { remoteUrl, repo },
   },
-  files: ["**/*", "!resources{,/**}", "!**/*.test.mjs"],
+  files: ["**/*", "!resources{,/**}", "!**/*.test.mjs", "!**/*.testing.mjs"],
   asar: true,
+  // What looks for warnings while the page is put away (desktop/rest.mjs): made here, so that no package can go without it.
+  beforePack: () => void execFileSync(process.execPath, [fileURLToPath(new URL("./scripts/build-watcher.mjs", import.meta.url)), fileURLToPath(new URL("./desktop/watch.js", import.meta.url))], { stdio: "inherit" }),
   // electron-updater is plain JS; nothing to rebuild for Electron's ABI.
   npmRebuild: false,
   electronLanguages: ["en-US"],

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
-import { waterTempsQuery } from "@/hooks/later-queries";
+import { waterTempsQuery } from "@/hooks/water-queries";
 import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/measured-from";
 import { knownAt } from "@/lib/warnings-age";

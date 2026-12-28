@@ -3,7 +3,7 @@ import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-sto
 import { followPhone } from "./follow-phone";
 
 const naming = vi.hoisted(() => ({ answer: (() => Promise.resolve("")) as () => Promise<string> }));
-vi.mock("@/lib/api/open-meteo", () => ({ reverseGeocode: () => naming.answer() }));
+vi.mock("@/lib/api/place-names", () => ({ reverseGeocode: () => naming.answer() }));
 
 const OKLAHOMA_CITY: AppLocation = { lat: 35.4676, lon: -97.5164, name: "Oklahoma City, OK", source: "gps" };
 const DALLAS = { lat: 32.7767, lon: -96.797 };

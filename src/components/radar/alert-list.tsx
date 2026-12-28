@@ -1,17 +1,18 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { useFormat } from "@/hooks/use-format";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { whenLine } from "@/lib/alert-when";
 import type { NearAlert } from "@/lib/abroad";
-import { lacksOutline, tagLabel } from "@/lib/alerts";
+import { isOrder, lacksOutline, tagLabel } from "@/lib/alerts";
+import type { Where } from "@/lib/first-place";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { isExample } from "@/lib/first-visit";
 import { useRivers, withRiver } from "@/lib/flood-part";
 import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
+import { orderLine } from "@/lib/map-mark-colors";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { EmptyState } from "../ui/empty-state";
@@ -20,9 +21,10 @@ import { sentenceCase } from "./radar-legend";
 /** A warning in the list of those nearby. */
 export type RankedAlert = NearAlert;
 
-/** Hazard colour as the 8 px square swatch (the one hazard-colour encoding in lists, peek and details). */
-export function HazardSwatch({ color, className }: { color: string; className?: string }) {
-  return <span aria-hidden className={cn("size-2 shrink-0 rounded-[2px]", className)} style={{ background: color }} />;
+/** Hazard colour as the 8 px square swatch (the one hazard-colour encoding in lists, peek and details). An order's (`event`) has the edge its outline has on the map. */
+export function HazardSwatch({ color, event, className }: { color: string; event?: string; className?: string }) {
+  const edge = event && isOrder(event) ? orderLine(color) : null;
+  return <span aria-hidden className={cn("size-2 shrink-0 rounded-[2px]", className)} style={{ background: color, ...(edge && { boxShadow: `0 0 0 2px ${edge.line}, 0 0 0 3px ${edge.casing}` }) }} />;
 }
 
 /**
@@ -51,6 +53,7 @@ export function AlertList({
   now,
   timeZone,
   emptyTitle,
+  where,
 }: {
   items: RankedAlert[];
   selectedId: string | null;
@@ -59,15 +62,16 @@ export function AlertList({
   /** The selected location's zone; times use the device's when omitted, and name it when null (not known yet). */
   timeZone: PlaceZone;
   emptyTitle: string;
+  where: Where;
 }) {
-  const fmt = useFormat();
   const t = useT();
   const example = useAppStore((s) => (isExample(s.location) ? s.location.name : null));
   useRivers(items.map((x) => x.alert));
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     <ul className="divide-y divide-line">
-      {items.map(({ alert: a, distanceKm, inside }) => {
+      {items.map(({ alert: a, inside }) => {
+        const [area, away] = where(a);
         const selected = selectedId === a.id;
         const meaning = alertMeaning(a, now, t);
         return (
@@ -81,7 +85,7 @@ export function AlertList({
                 selected ? "border-accent bg-surface-2" : "border-transparent hover:bg-surface-2",
               )}
             >
-              <HazardSwatch color={a.color} className="mt-1.5" />
+              <HazardSwatch color={a.color} event={a.event} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                   <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{withRiver(alertName(t.lang, a), a, t)}</span>
@@ -90,10 +94,10 @@ export function AlertList({
                   ))}
                 </span>
                 {meaning && <span className="block text-xs leading-[1.125rem] text-ink-2">{meaning}</span>}
-                <span className="mt-0.5 block truncate text-xs text-ink-3">{a.areaDesc}</span>
+                <span className="mt-0.5 block truncate text-xs text-ink-3">{area}</span>
                 {lacksOutline(a) && <span className="mt-0.5 block text-xs text-ink-2">{t("no outline")}</span>}
                 <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular">
-                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? (lacksOutline(a) && !example ? t("For your county") : example ? t("Over {place}", { place: example }) : t("Over your location")) : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>
+                  <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? (lacksOutline(a) && !example ? t("For your county") : example ? t("Over {place}", { place: example }) : t("Over your location")) : away}</span>
                   <span className="min-w-0 text-ink-3">{whenLine(a, timeZone, now, t)}</span>
                 </span>
               </span>

@@ -39,13 +39,21 @@ const uncolored = {
   },
 };
 
+/** It's one file, so none of its own can be missing, nor has to be asked for again (src/lib/until-there.ts). */
+const whole = {
+  name: "whole",
+  setup(b) {
+    b.onLoad({ filter: /\/src\/lib\/until-there\.ts$/ }, () => ({ contents: "export const untilThere = (load) => load;" }));
+  },
+};
+
 async function code(spanish) {
   const { outputFiles } = await build({
     entryPoints: [path.join(root, "src/lifeboat/main.ts")],
     bundle: true, format: "iife", minify: true, charset: "utf8", write: false, logLevel: "warning",
     // Phones from 2018 on: iOS 12, Android's own browser of that year. What they lack is in src/lifeboat/old-phones.ts.
     target: "es2018",
-    plugins: [roughly, uncolored],
+    plugins: [roughly, uncolored, whole],
     alias: { "@": path.join(root, "src") },
     // `globalThis` is one of them.
     define: { globalThis: "window", __SPANISH__: JSON.stringify(spanish), "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },

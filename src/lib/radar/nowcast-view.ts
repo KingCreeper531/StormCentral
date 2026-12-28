@@ -136,6 +136,10 @@ export interface NowcastSource {
 /** Where a radar picture shows rain: NOAA's mosaic of an area, one radar's surroundings, or another country's. */
 export type Eye = { area: MosaicAreaId } | { at: LatLon; km: number } | { abroad: IntlRadarId };
 
+/** The same in places, which is all the worker needs to know: near enough to one of these radars and in none of the boxes `without` ([w, s, e, n]), or inside of `box`. */
+export type Sight = { radars: readonly (LatLon & { km: number })[]; without?: readonly Bounds[] } | { box: Bounds };
+type Bounds = readonly [number, number, number, number];
+
 /** One radar mosaic of those on the map: two of its scans. */
 export interface NowcastLayer {
   id: string;
@@ -147,6 +151,9 @@ export interface NowcastLayer {
   /** How much older its newest scan is than the one the lead times count from, in minutes. */
   behindMin: number;
 }
+
+/** As the worker gets it. */
+export type SeenLayer = Omit<NowcastLayer, "sees"> & { sees: Sight };
 
 /** Older than this, in minutes, the picture doesn't say what's here now, nor that nothing is coming. */
 export const OLD_MIN = 20;
@@ -161,7 +168,7 @@ export interface NowcastJob {
   type: "run";
   id: number;
   /** The one that leads first: where two have an echo, the earlier one's shows. */
-  layers: NowcastLayer[];
+  layers: SeenLayer[];
   grid: Grid;
   /** The map's view, [west, south, east, north] in degrees: what's near enough to get there within the hour is worked out from it. */
   view: readonly [number, number, number, number];

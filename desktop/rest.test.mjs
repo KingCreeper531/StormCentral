@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { note } from "../shell/test/note.mjs";
+import { note } from "./note.testing.mjs";
 
 /** @type {{ title: string, on: Record<string, () => void> }[]} */
 const told = [];

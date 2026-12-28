@@ -411,7 +411,7 @@ function MapWithNote({ run, picture }: { run: Run; picture: HTMLImageElement }) 
     </figure>
   );
 }
-const WIDE = "(min-width: 48rem)";
+const WIDE = "(min-width: 48rem), (min-width: 40rem) and (max-height: 26.25rem)";
 const isWide = () => window.matchMedia(WIDE).matches;
 function onWidth(changed: () => void) {
   const mq = window.matchMedia(WIDE);

@@ -5,11 +5,13 @@ import { Navigation2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useMapTilt } from "@/hooks/use-map-tilt";
+import { dropOldStep } from "@/lib/back-closes";
 import { useT } from "@/lib/i18n/use-t";
 import { BUILDINGS_FROM } from "@/lib/map/buildings-3d";
 import { START_PITCH, tilts } from "@/lib/map/style";
 import { afterTap, triedToTilt, type Touches } from "@/lib/map/three-d";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { useVisit3d } from "@/store/visit-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
@@ -85,6 +87,10 @@ export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where t
   const near = useNear(map);
   const style = useMapStyleStore((s) => s.style);
   const button = useRef<HTMLButtonElement>(null);
+  // The step a storm in 3D put into the history is still there after the page was loaded again. Here, as this file isn't in Radar's start.
+  useEffect(() => {
+    if (!useStorm3d.getState().cell) dropOldStep();
+  }, []);
   const [asked, setAsked] = useState(false);
   const off = !tilt;
   const canSay = !!line;
@@ -147,7 +153,7 @@ export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where t
       laid.current = true;
       // Takes back what the button did; what the settings have in 3D is only laid flat.
       useVisit3d.setState({ on: false });
-      if (tilts(style)) tilt!.toggle();
+      if (tilts(style) || useStorm3d.getState().map === map) tilt!.toggle();
     } else if (next === "tilt") {
       laid.current = false;
       tilt!.toggle();

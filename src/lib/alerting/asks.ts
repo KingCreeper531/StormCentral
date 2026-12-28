@@ -2,7 +2,7 @@
  * What the checks ask of whom while the page runs them, and while the desktop app's watcher does (native/desktop/watch.ts)
  * because its page is put away. One file, so that both ask the same and go by the same rules.
  */
-import { fetchAirQuality, type Forecast } from "../api/open-meteo";
+import type { Forecast } from "../api/open-meteo";
 import { getJson } from "../api/http";
 import { fetchNowcast } from "../api/open-meteo-more";
 import type { AlertsResponse } from "../api/types";
@@ -11,15 +11,18 @@ import type { ActivityItem, FeedResponse } from "../community";
 import { withDayChances } from "../day-chance";
 import { trueNow } from "../feeds/true-time";
 import type { WaterAlertsResponse } from "../feeds/water-alerts";
-import { loadForecast } from "../forecast-load";
+import { forecastCode } from "../forecast-code";
 import type { StormEtaResponse } from "../storm-eta";
+import { held } from "../until-there";
 import { newest } from "../warnings-age";
 import { placeAlerts } from "./canada-check";
 import type { EngineIO } from "./engine";
 import type { ExtrasIO } from "./extras";
 
+/** Where the coasts are: 8 KB that only a good hour for fishing or flying asks for. */
+const seaGrid = held(() => import("../sea-near"));
+
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
-const r2 = (v: number) => Math.round(v * 100) / 100;
 const pad = (n: number) => String(n).padStart(2, "0");
 /** The forecast with its days as Daily has them now, also when it came without the code that works them out (lib/api/open-meteo). */
 export const withDaysNow = <F extends Forecast>(f: F): F => withDayChances(f, null, trueNow());
@@ -50,10 +53,12 @@ export function checkAsks({ canadaLang }: { canadaLang: () => CanadaLang }) {
     // Through our own /api route: cached server-side, and in the Android bundle served in-process.
     fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
     fetchWarned: askWarned,
-    fetchAtSea: (lat, lon) => getJson<WaterAlertsResponse>(`/api/water-alerts?lat=${r2(lat)}&lon=${r2(lon)}`, { timeoutMs: 25_000 }),
+    fetchAtSea: (lat, lon) => getJson<WaterAlertsResponse>(`/api/water-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, { timeoutMs: 25_000 }),
+    nearSea: async (p) => (await seaGrid()).seaNear(p),
     // As the page loads it, so a briefing says the same high as the page.
-    fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
-    fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
+    // With the page's own code for it: in this file it came over the line a second time.
+    fetchForecast: async (lat, lon) => withDaysNow(await (await forecastCode()).loadForecast(lat, lon, "auto", "")),
+    fetchAir: async (lat, lon) => (await forecastCode()).fetchAirQuality(lat, lon),
   } satisfies Partial<EngineIO>;
 
   const extras = {

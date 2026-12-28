@@ -40,6 +40,7 @@ import { CANADA_EVENTS } from "./canada-events";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
+import { DRIVE } from "./drive";
 import { EVENTS } from "./events";
 import { GAUGE } from "./gauge";
 import { GUIDE } from "./guide";
@@ -109,6 +110,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...SENTENCES,
   ...LAYERS,
   ...AUTO_OUTLOOK,
+  ...DRIVE,
   ...NEXT_HOUR,
 };
 

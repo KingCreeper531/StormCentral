@@ -231,6 +231,14 @@ describe("readingWords", () => {
     expect(say({ here: 1, ends: 10 }).text).toBe("Light rain here now, ending in about 10 minutes (our estimate).");
   });
 
+  it("calls it a pause where the forecast has more in the hours after", () => {
+    const more = (r: Partial<Reading>, lang: "en" | "es" = "en") => readingWords({ ...base, ...r }, { clock, ageMin: 0, temp: 10, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), more: true }).text;
+    // Richmond, December 28, 2026: "about to end" here, "Rain now, over by 7 PM" on Daily.
+    expect([more({ here: 1, ends: 1 }), more({ here: 1, ends: 10 }), more({ here: 1, ends: 40 })]).toEqual(["Light rain here now, a pause soon (our estimate).", "Light rain here now, a pause in about 10 minutes (our estimate).", "Light rain here now."]);
+    expect([more({ here: 1, ends: 1 }, "es"), more({ here: 1, ends: 10 }, "es")]).toEqual(["Lluvia ligera aquí ahora, pronto una pausa (estimación nuestra).", "Lluvia ligera aquí ahora, una pausa en unos 10 minutos (estimación nuestra)."]);
+    expect(say({ here: 1, ends: 1 }).text).toBe("Light rain here now, about to end (our estimate).");
+  });
+
   it("says when stronger rain comes behind it", () => {
     expect(say({ here: 1, heavier: true }).text).toBe("Light rain here now. Heavier rain follows.");
     expect(say({ here: 1, heavier: true }, "es").text).toBe("Lluvia ligera aquí ahora. Después viene lluvia más fuerte.");

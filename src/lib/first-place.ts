@@ -29,6 +29,27 @@ const TOGETHER: Readonly<Record<string, string>> = { GU: "Mariana Islands", MP: 
 /** "St.Thomas...St. John.. and Adjacent Islands", as San Juan's office writes it. */
 const tidy = (zone: string) => zone.trim().replace(/\.{2,}\s*/g, ", ").replace(/\bSt(?:\.\s*|\s+)(?=[A-Z])/g, "St. ").replace(/, and Adjacent/, " and nearby").replace("nearby Islands", "nearby islands");
 
+/** Where an alert lies for a place: over it, or so far from it. */
+export interface Lies {
+  inside: boolean;
+  distanceKm: number;
+}
+
+/** In the lists: where it is (`placeLine`), and how far from the person's place, for one that's near it. */
+export type Where = (a: WeatherAlert) => [place: string, away?: string | false];
+
+/**
+ * Where an alert is, said to somebody at `near`. One that's over their place goes by that place, "Richmond and 66 more":
+ * the first of its areas, as it comes, is somebody else's. Never by an area that is called like it: Richmond County lies
+ * far from the city. One nearby goes by its nearest county, where `nearest` can tell. `lies`: missing when neither is known.
+ */
+export function placeLine(a: Pick<WeatherAlert, "areaDesc" | "states">, near: LatLon & { name: string }, lies: Lies | undefined, nearest: ((areaDesc: string, at: LatLon) => string | null) | undefined, t: Translator): string {
+  const more = a.areaDesc.match(/; *\w/g)?.length;
+  const first = firstPlace(a, near, t);
+  const place = lies && (lies.inside ? t(near.name).split(",")[0]!.trim() : (nearest?.(a.areaDesc, near) ?? first));
+  return more && place ? t("{place} and {n} more", { place, n: more }) : first;
+}
+
 /**
  * Where an alert is, for a small card: its first county or forecast zone, with the state, which zones come without.
  * One for several islands is headed by the place's own, or by what they're called together: "Guam" over a warning

@@ -41,9 +41,9 @@ public class PlaceClockTest {
             long now = IsoTime.parse(c.getString("now"));
             JSONObject props = new JSONObject().put("event", "Tornado Warning").put("sent", c.getString("now")).put("expires", c.getString("ends")).put("ends", c.getString("ends")).put("headline", "As it came.");
             PlaceClock clock = PlaceClock.at(c.getDouble("lat"), c.getDouble("lon"));
-            assertEquals(c.getString("what"), "Until " + c.getString("en") + ". As it came.", WarningText.body(props, new ArrayList<JSONObject>(), now, clock, false, false));
+            assertEquals(c.getString("what"), "Take cover now. Until " + c.getString("en") + ". As it came.", WarningText.body(props, new ArrayList<JSONObject>(), now, clock, false, false));
             String es = c.getString("es");
-            assertEquals(c.getString("what"), "Hasta " + es + (es.endsWith(".") ? "" : ".") + " Refúgiate ahora.", WarningText.body(props, new ArrayList<JSONObject>(), now, clock, true, false));
+            assertEquals(c.getString("what"), "Refúgiate ahora. Hasta " + es + (es.endsWith(".") ? "" : "."), WarningText.body(props, new ArrayList<JSONObject>(), now, clock, true, false));
         }
     }
 

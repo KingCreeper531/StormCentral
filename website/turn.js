@@ -1,14 +1,13 @@
 // One photo, turned into 3D: pictures from all the way round, shown one at a time under a finger, the mouse or the slider.
-// They are one file (how many, how long each one is, then the pictures), loaded only when somebody asks for them.
-const box = document.getElementById("turn");
-if (box) {
+// Each tornado's pictures are one file (how many, how long each one is, then the pictures), loaded only when somebody asks for it.
+for (const box of document.querySelectorAll(".turn")) {
+  const figure = box.closest("figure");
   const [canvas, first, button] = ["canvas", "img", "button"].map((x) => box.querySelector(x));
-  const side = document.querySelector(".turn-side");
-  const slide = document.querySelector(".turn-slide");
-  const help = document.querySelector(".turn-help");
-  const how = help.textContent;
+  const side = figure.querySelector(".turn-side");
+  const slide = figure.querySelector(".turn-slide");
+  const help = figure.querySelector(".turn-help");
+  const how = help.dataset.how;
   const label = button.innerHTML;
-  help.textContent = "";
   button.hidden = false;
   let pictures = [];
   let now = 0;
@@ -20,8 +19,11 @@ if (box) {
     slide.value = now;
     const degrees = Math.round((now * 360) / n);
     const away = Math.min(degrees, 360 - degrees);
-    const words = away === 0 ? "The side in the photo" : away <= 15 ? "Close to the side in the photo" : "A guess: the photo doesn't show this side";
-    side.classList.toggle("seen", away <= 15);
+    // Where the photo's sky fits only the photo's own side, one step beside it already has a sky we made.
+    const ours = box.dataset.sky === "ours";
+    const near = ours ? "Close to the side in the photo, but the sky and the cloud are a guess" : "Close to the side in the photo";
+    const words = away === 0 ? "The side in the photo" : away <= 15 ? near : "A guess: the photo doesn't show this side";
+    side.classList.toggle("seen", away === 0 || (away <= 15 && !ours));
     if (side.textContent !== words) side.textContent = words;
     slide.setAttribute("aria-valuetext", `${degrees} degrees. ${words}`);
   };

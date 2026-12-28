@@ -9,7 +9,7 @@ import type { Forecast } from "./api/forecast-shape";
 import { sunPosition } from "./astro/sun";
 import { sunCrossings } from "./astro/sun-day";
 import { midnights, offsetIn } from "./nws-grid";
-import { CLEAR, CLOUDY, MOSTLY_CLEAR, MOSTLY_CLOUDY, PARTLY_CLOUDY, type SkyCode } from "./weather/sky";
+import { CLEAR, CLOUDY, moreCloud, MOSTLY_CLEAR, MOSTLY_CLOUDY, PARTLY_CLOUDY, type SkyCode } from "./weather/sky";
 
 const HOUR = 3600;
 const HORIZON = -0.833;
@@ -257,7 +257,7 @@ export function parseCity(page: CityPage, place: CityPlace, fetchedAt: number): 
     daily.tMin[d] = said?.low != null || d === 0 ? Math.min(...values([], [said?.low, daily.tMax[d]]), ...temps) : null;
     const ended = time.flatMap((t, i) => (t > start && t <= next ? [i] : []));
     const codes = ended.map((i) => hourly.code[i]).filter((v) => v != null);
-    daily.code[d] = said?.code ?? (codes.length ? Math.max(...codes) : null);
+    daily.code[d] = said?.code ?? (moreCloud(codes) ?? null);
     const over = ended.map((i) => hourly.precipProb[i]).filter((v) => v != null);
     daily.precipProbMax[d] = d === 0 && over.length ? Math.max(...over) : (said?.chance ?? null);
     const sun = sunCrossings(new Date(start * 1000), (next - start) / HOUR, lat, lon, HORIZON);

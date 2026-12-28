@@ -1,32 +1,11 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useLasting } from "@/hooks/use-lasting";
-import { usePart } from "@/hooks/use-part";
+import { useKeptPart } from "@/hooks/use-kept-part";
 import { useT } from "@/lib/i18n/use-t";
-import { WORDS_AFTER_MS } from "@/lib/loading-words";
-import { askAgain } from "@/lib/until-there";
 import { cn } from "@/lib/utils";
 
 type Load<P> = () => Promise<React.ComponentType<P>>;
-
-/**
- * The code of a layer few people have on (`on`): nobody else loads it. A load that fails is tried again until it's
- * there (at once when the layer is switched on anew), unless the server no longer has the file (`gone`). `failed` stays until then, not taken back for each new try.
- */
-function useLayerPart<P>(load: Load<P>, on: boolean, urgent = false) {
-  const { Part, failed, gone, retry } = usePart(load, on);
-  const [missing, setMissing] = useState(false);
-  if (missing !== (on && !Part && (missing || failed))) setMissing(!missing);
-  useEffect(() => {
-    if (on) retry();
-  }, [on, retry]);
-  useEffect(() => {
-    if (failed && !gone) return askAgain(retry, urgent);
-  }, [failed, gone, retry, urgent]);
-  return { Part, failed: missing || failed, gone };
-}
 
 /**
  * Such a part. `says`: what stands in its place while its file is late, and when it can't be had. What explains a layer
@@ -34,8 +13,7 @@ function useLayerPart<P>(load: Load<P>, on: boolean, urgent = false) {
  */
 export function LayerPart<P extends object>({ load, on = true, urgent, props, says }: { load: Load<P>; on?: boolean; /** It tells of a warning (lib/until-there). */ urgent?: boolean; props: P; says?: { loading: string; failed: string; /** Its card; without one it's a line in another. */ card?: string } }) {
   const t = useT();
-  const { Part, failed, gone } = useLayerPart(load, on, urgent);
-  const late = useLasting(on && !Part && !failed, WORDS_AFTER_MS);
+  const { Part, failed, gone, late } = useKeptPart(load, on, urgent);
   if (!on) return null;
   if (Part) return <Part {...props} />;
   if (!says || !(failed || late)) return null;
@@ -56,5 +34,5 @@ export function LayerPart<P extends object>({ load, on = true, urgent, props, sa
 
 /** Draws its children once the part that explains them is there. */
 export function OnceThere({ load, children }: React.PropsWithChildren<{ load: Load<never> }>) {
-  return useLayerPart(load, true).Part ? children : null;
+  return useKeptPart(load, true).Part ? children : null;
 }

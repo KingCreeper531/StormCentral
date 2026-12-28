@@ -1,7 +1,7 @@
 "use client";
 
 import { usePart } from "@/hooks/use-part";
-import { NAMELESS } from "@/lib/place-name";
+import { NAMELESS } from "@/lib/nameless";
 import { untilThere } from "@/lib/until-there";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";

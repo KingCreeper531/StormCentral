@@ -179,7 +179,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   useEffect(() => {
     asked.current++;
     clearError();
-    if (list.current) list.current.scrollTop = 0;
+    // In a low window it's the box around it that scrolls.
+    for (const el of [list.current, list.current?.parentElement]) if (el) el.scrollTop = 0;
     // Only for new words.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term]);
@@ -199,6 +200,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const canMark = (item: Item) => answered || item.kind !== "place";
   /** The row an event is on. */
   const rowOf = (e: React.SyntheticEvent<HTMLElement>) => [...e.currentTarget.querySelectorAll("[role=option]")].findIndex((el) => el.contains(e.target as Node));
+  /** The row was chosen with the arrow keys. */
+  const byKey = useRef(false);
   const mark = (item: Item | undefined) => item && canMark(item) && setPicked(keyOf(item));
   const at = items.findIndex((item) => keyOf(item) === picked && canMark(item));
   const cursor = at >= 0 ? at : items[0] && canMark(items[0]) ? 0 : -1;
@@ -253,6 +256,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   };
 
   useImperativeHandle(keys, () => (e: React.KeyboardEvent) => {
+    byKey.current = e.key.startsWith("Arrow");
     if (e.key === "ArrowDown") move(1);
     else if (e.key === "ArrowUp") move(-1);
     else if (e.key === "Enter") void enter();
@@ -261,6 +265,11 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   });
   const active = items[cursor] ? `pal-${keyOf(items[cursor])}` : undefined;
   useEffect(() => onActive(active), [active, onActive]);
+  // The arrow keys may go to a row that's out of sight. The mouse only marks what it's on.
+  useEffect(() => {
+    if (byKey.current && active) list.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+    byKey.current = false;
+  }, [active]);
   useEffect(() => {
     if (entered) void enter();
     // Connect now to what the new place's weather comes from, so it doesn't wait for that later.

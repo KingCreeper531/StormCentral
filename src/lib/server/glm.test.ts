@@ -55,6 +55,28 @@ describe("GOES GLM flashes", () => {
     expect(glm.query([0, 0, 10, 10], now).flashes).toEqual([]);
   });
 
+  it("says that there was no lightning only when all files of the last 15 minutes are here", async () => {
+    const now = START + 60_000;
+    const flash = { lat: 35.85, lon: -109.23 };
+    expect(await new GlmWindow(bucket()).near(flash, 16, now)).toBe(true);
+    // One file of 45: nobody knows.
+    expect(await new GlmWindow(bucket()).near({ lat: 45, lon: -120 }, 16, now)).toBeNull();
+    const files = (n: number, late = 0) => {
+      const name = (i: number) => KEY.replace("s20262941157000", `s2026294${new Date(START - i * 20_000 - late).toISOString().slice(11, 19).replaceAll(":", "")}0`);
+      return new GlmWindow(async (input) => {
+        const url = String(input);
+        if (!url.includes("?list-type=2")) return new Response(bytes());
+        const keys = url.includes("noaa-goes18") && url.includes(encodeURIComponent("/294/11/")) ? Array.from({ length: n }, (_, i) => `GLM-L2-LCFA/2026/294/11/${name(i)}`) : [];
+        return new Response(`<ListBucketResult>${keys.map((k) => `<Contents><Key>${k}</Key></Contents>`).join("")}</ListBucketResult>`);
+      });
+    };
+    expect(await files(42).near({ lat: 45, lon: -120 }, 16, now)).toBe(false);
+    expect(await files(30).near({ lat: 45, lon: -120 }, 16, now)).toBeNull();
+    // East of the line between the satellites the other one's files count, and there are none.
+    expect(await files(42).near({ lat: 40, lon: -78 }, 16, now)).toBeNull();
+    expect(await files(42).near({ lat: 40, lon: -106.05 }, 16, now)).toBeNull();
+  });
+
   it("fetches each file once and lists again only after 20 s", async () => {
     const get = bucket();
     const glm = new GlmWindow(get);

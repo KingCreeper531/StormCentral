@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { getFreshPosition, NO_FIX_ON_LINUX, PositionError } from "@/lib/fresh-position";
 import { haversineKm } from "@/lib/geo";
-import { isSameFix, NAMELESS } from "@/lib/place-name";
+import { isSameFix, NAMELESS } from "@/lib/nameless";
 import { useAppStore } from "@/store/app-store";
 
 /** Trying again wouldn't help: what does is typing the town. */
@@ -43,7 +43,7 @@ export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
       const at = before.source === "gps" && haversineKm(before, { lat, lon }) < JITTER_KM ? before : { lat, lon };
       const here = { lat: at.lat, lon: at.lon, name: at === before ? before.name : NAMELESS, source: "gps" as const };
       setLocation(here);
-      void import("@/lib/api/open-meteo").then((m) => m.reverseGeocode(lat, lon, undefined, true)).then(
+      void import("@/lib/api/place-names").then((m) => m.reverseGeocode(lat, lon, undefined, true)).then(
         (name) => {
           const now = useAppStore.getState().location;
           if (name !== here.name && now.name === here.name && isSameFix(now, here)) setLocation({ ...now, name });

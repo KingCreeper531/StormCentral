@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { sees } from "./eyes";
 import { NOWCAST_LEADS, viewGrid, type NowcastJob, type ReadingJob, type NowcastResponse, type ReadingResponse } from "./nowcast-view";
 import { readingGrid } from "./reading";
 
@@ -32,7 +33,7 @@ async function post(data: Job) {
 const NEWARK = [-75.2, 39.2, -72, 43.3] as const;
 /** The map is there, and its estimate has been worked out. */
 async function mapAt(view: NowcastJob["view"] = NEWARK, { tilesAt = 7 as number | null } = {}) {
-  await post({ type: "run", id: 1, layers: [{ id: "loop", sees: { area: "conus" }, older: source("00"), newer: source("15"), gapMin: 15, behindMin: 0 }], grid: viewGrid(view), view, tilesAt, leads: NOWCAST_LEADS });
+  await post({ type: "run", id: 1, layers: [{ id: "loop", sees: sees({ area: "conus" }), older: source("00"), newer: source("15"), gapMin: 15, behindMin: 0 }], grid: viewGrid(view), view, tilesAt, leads: NOWCAST_LEADS });
   asked = [];
 }
 const read = (newer = "15") => post({ type: "read", id: 2, lat: LAT, lon: LON, older: source("00"), newer: source(newer), gapMin: 15 }) as Promise<ReadingResponse>;

@@ -1,10 +1,11 @@
-/** What only a search, a layer or a panel asks Open-Meteo for. The forecast and the air are in ./open-meteo, which every page starts with. */
+/** What only a search, a layer or a panel asks Open-Meteo for. The forecast and the air are in ./open-meteo, which come with ../forecast-load. */
 import { trueNow } from "../feeds/true-time";
 import type { BBox, LatLon } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
-import { FORECAST_URL, remap, type RawBlock } from "./forecast-shape";
 import { getJson, qs } from "./http";
-import { AIR_URL, ours, type RecentPrecip, type GridVariable, type ValueGrid, type Place } from "./open-meteo";
+import type { GridVariable, Place, RecentPrecip, ValueGrid } from "./open-meteo";
+import { AIR_URL, FORECAST_URL, remap, type RawBlock } from "./open-meteo-basics";
+import { ours } from "./place-names";
 
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 

@@ -1,7 +1,7 @@
-import { reverseGeocode } from "@/lib/api/open-meteo";
+import { reverseGeocode } from "@/lib/api/place-names";
 import { isUsableFix, MIN_MOVE_KM } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
-import { isSameFix, NAMELESS } from "@/lib/place-name";
+import { isSameFix, NAMELESS } from "@/lib/nameless";
 import { useAppStore } from "@/store/app-store";
 
 /** The place is shown without its town's name after this long. */

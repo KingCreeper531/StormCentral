@@ -16,7 +16,7 @@ describe("Radar with one finger", () => {
 
   it("moves the map back into sight for a tool that works on it: the time bar has moved the page up", () => {
     expect(read("../hooks/use-panel-focus.ts")).toContain('if (!scrollBack) ref.current?.scrollIntoView({ block: "nearest" })');
-    for (const f of ["draw/draw-tools.tsx", "map/measure-tool.tsx", "radar/archive-panel.tsx", "radar/legend-card.tsx"]) expect(read(f), f).toMatch(/usePanelFocus\(\w+, "\w+"\)/);
+    for (const f of ["draw/draw-tools.tsx", "map/measure-tool.tsx", "radar/archive-panel.tsx", "radar/key-panel.tsx"]) expect(read(f), f).toMatch(/usePanelFocus\(\w+, "\w+"\)/);
     // And above the sheet, not under it.
     expect(read("modes/severe-mode.tsx")).toContain("scrollPaddingBottom: sheet.peek");
   });

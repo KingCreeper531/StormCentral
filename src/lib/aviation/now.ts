@@ -21,6 +21,8 @@ export interface AirportNow extends LatLon {
   sky?: SkyCode;
   /** A machine alone reports, which sees no cloud over 12,000 feet: there may be more. */
   skyLeast?: true;
+  /** Something falls there, and did by its report before too, 20 to 75 minutes older: it goes on. Not known right after our server has started. */
+  goesOn?: true;
   /** Its height, in metres, when that's known. */
   elevM?: number;
 }

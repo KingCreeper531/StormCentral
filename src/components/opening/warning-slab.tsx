@@ -6,7 +6,7 @@ import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence, type Place, type WarningWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
-import { COVER, fitHeadline, PAD, PlainHeading, PrintedText, slabButton } from "./parts";
+import { COVER, fitHeadline, LETTER, PAD, PlainHeading, PrintedText, slabButton } from "./parts";
 import { openWarningText, openWhatToDo } from "./sheet-store";
 
 /** The shorter label where two buttons wouldn't fit side by side (under 20 rem). */
@@ -102,8 +102,8 @@ export function WarningSlab({
       {short ? t("What to do") : <Fitting long={t("What to do now")} short={t("What to do")} />}
     </button>
   );
-  const read = (
-    <button type="button" className={slabButton("line", w.level, bar ? "relative z-[1] hidden px-[15px] @xl:inline-flex" : "min-w-max flex-1")} onClick={() => openWarningText(w.alert)}>
+  const read = (own: string) => (
+    <button type="button" className={slabButton("line", w.level, own)} onClick={() => openWarningText(w.alert)}>
       <Fitting long={t("Read the warning")} short={t("Read it")} />
     </button>
   );
@@ -142,12 +142,17 @@ export function WarningSlab({
             )}
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <PlainHeading
-                className="-ml-px min-w-min grow basis-32 font-bold tracking-[-0.035em] break-words"
-                style={{ fontSize: fitHeadline(w.action, { max: 2.0625, twoLines: 1.75, min: 1.375, beside: "var(--bar-beside, 9.75rem)" }), lineHeight: 1.13 }}
+                className="slab-line -ml-px min-w-min grow basis-32 font-bold tracking-[-0.035em] break-words"
+                // Held sideways: on a line of its own (globals.css, slab-line).
+                style={{ "--ems": w.action.length * LETTER, fontSize: fitHeadline(w.action, { max: 2.0625, twoLines: 1.75, min: 1.375, beside: "var(--bar-beside, 9.75rem)" }), lineHeight: 1.13 } as React.CSSProperties}
               >
                 {w.action}
               </PlainHeading>
-              <span className="@xl:hidden">{what(true)}</span>
+              {/* Held sideways the buttons stand under it, or it would have half the column's width; the text is one press away there too. */}
+              <span className="slab-do flex gap-2.5 @xl:hidden">
+                {what(true)}
+                {read("relative z-[1] px-[15px]")}
+              </span>
             </div>
             {/* With two dangers at once only where to go: the rest is in "What to do". */}
             {w.both ? (
@@ -164,7 +169,7 @@ export function WarningSlab({
           </div>
           <div className="hidden shrink-0 gap-2.5 @xl:flex">
             {what(false)}
-            {read}
+            {read("relative z-[1] px-[15px]")}
           </div>
         </div>
         <PrintedText alert={w.alert} className={cn(PAD, "pb-3")} />
@@ -188,7 +193,7 @@ export function WarningSlab({
         {w.outside && <p className={cn("mt-0.5 text-[0.90625rem] leading-[1.1875rem] text-pretty md:mt-[3px] md:leading-5", !w.both && "font-semibold")}>{w.outside}</p>}
         <div className="mt-2.5 flex max-w-[30rem] flex-wrap gap-2.5 md:mt-[13px]">
           {what(false)}
-          {read}
+          {read("min-w-max flex-1")}
         </div>
         {/* Phones leave the small print to the sheet, except what makes this one worse than most, and how old it is. */}
         {(w.threat || w.timing) && (

@@ -1,26 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import type { Translator } from "@/lib/i18n/core";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { agesOf } from "@/lib/radar/joined-basics";
-import type { OwnMap } from "@/store/own-map-store";
-
-/**
- * Whose map it is and how old its scans are, while it's ours; null while it's NOAA's. Short: it has one line in the
- * legend. `now` is the device's time, `clock` what's known to be wrong with it.
- */
-export function ownMapCaption({ state, times, moved, clock }: Pick<OwnMap, "state" | "times" | "moved" | "clock">, now: number, t: Translator): string | null {
-  if (state !== "shown" || !times.length) return null;
-  const age = agesOf(times, now + clock);
-  if (!age) return t("Our map (Experiment)");
-  if (moved) {
-    return age.from === age.to
-      ? t("Our map (Experiment), moved to now. Scans {n} min old", { n: age.to })
-      : t("Our map (Experiment), moved to now. Scans {from} to {to} min old", { from: age.from, to: age.to });
-  }
-  return age.from === age.to ? t("Our map (Experiment), {n} min old", { n: age.to }) : t("Our map (Experiment), {from} to {to} min old", { from: age.from, to: age.to });
-}
 
 /**
  * A frame of the loop is ready when NOAA's pictures for it are in and, while our own map is up, our scans as well
