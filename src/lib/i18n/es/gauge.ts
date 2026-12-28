@@ -1,7 +1,7 @@
 /** The river gauge as a post (lib/gauge-post): Spanish for our own words. The weather service's sentences stay as they are. */
 export const GAUGE: Record<string, string> = {
   "River gauge": "Medidor de río",
-  "See this gauge as a post in 3D": "Ver este medidor como un poste en 3D",
+  "The gauge on a map, and in 3D": "El medidor en un mapa, y en 3D",
   "Now: {level} on the gauge, measured {ago}.": "Ahora: {level} en el medidor, medido {ago}.",
   "The last level is old: {level}, measured {ago}.": "El último nivel es viejo: {level}, medido {ago}.",
   "No level from this gauge in the last 24 hours.": "Este medidor no ha dado ningún nivel en las últimas 24 horas.",
